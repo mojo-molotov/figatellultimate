@@ -12,19 +12,15 @@
  * (`structured-data.test.ts`).
  */
 import { absoluteOn, plainSpaces, text, w3cDate } from './shared.js';
-import type { MetadataFields, Site, SiteEntryWithData, StructuredData } from './types.js';
+import type { MetadataFields, Person, Site, SiteEntryWithData, StructuredData } from './types.js';
+
+export type { Person } from './types.js';
 
 const CONTEXT = 'https://schema.org';
 
 /** Only the properties that have a value: schema.org data never carries empty ones. */
 const defined = (properties: Readonly<Record<string, unknown>>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(properties).filter(([, value]) => value !== undefined));
-
-/** An author or a term page's person: a name, and the page to find them. */
-export interface Person {
-  readonly name: string;
-  readonly url?: string | undefined;
-}
 
 /**
  * The schema.org data of an entry.

@@ -81,6 +81,25 @@ describe('metadataOf', () => {
     expect(calls[1]).not.toBe(calls[0]);
   });
 
+  it('includes authors in article Open Graph, metadata authors, and WordPress-style preview labels when given', () => {
+    const result = metadataOf(english, fields, site, {
+      authors: [
+        { name: 'Igor', url: '/authors/igor' },
+        { name: 'Napoléon', url: '/authors/napoleon' },
+      ],
+      authorLabel: 'Written by',
+    });
+
+    expect(result.authors).toEqual([
+      { name: 'Igor', url: 'https://example.com/authors/igor' },
+      { name: 'Napoléon', url: 'https://example.com/authors/napoleon' },
+    ]);
+    expect(result.openGraph.authors).toEqual(['Igor', 'Napoléon']);
+    expect(result.other).toEqual({ 'twitter:label1': 'Written by', 'twitter:data1': 'Igor, Napoléon' });
+    expect(Object.isFrozen(result.authors)).toBe(true);
+    expect(Object.isFrozen(result.other)).toBe(true);
+  });
+
   it('omits what the entry does not provide, keeps absolute images as they are, and defaults to website', () => {
     const page: SiteEntryWithData = {
       url: '/about',

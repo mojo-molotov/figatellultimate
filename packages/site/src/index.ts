@@ -51,6 +51,7 @@ import type {
   LocaleLink,
   MetadataFields,
   MountedUrl,
+  Person,
   Site,
   SiteEntry,
   SiteEntryWithData,
@@ -103,21 +104,32 @@ function titleOf(title: string | undefined, entry: SiteEntry, site: Site): strin
 }
 
 /**
- * The metadata of an entry, framework-free: canonical, translations, `x-default`, robots and Open Graph.
+ * The metadata of an entry, framework-free: canonical, translations, `x-default`, robots, authors and Open Graph.
  *
  * @param entry - A generated entry: its URL, locale, translations and frontmatter data.
  * @param fields - The frontmatter fields its collection declares (generated `metadataFields[collection]`).
  * @param site - The site's origin, name and default locale.
+ * @param extra - Optional authors (translated names and profile URLs) and localized preview label (e.g. `"Written by"`
+ *   for WordPress-style `twitter:label1` / `twitter:data1` link previews).
  * @returns Frozen metadata with absolute URLs: the title followed by the site's name (the name alone on a locale's
  *   home page), the canonical (the declared one when the entry has one, else its own
  *   URL, unprefixed for the default locale), the existing translations, `x-default` only when the default locale's
- *   translation exists, and Open Graph (an article's dates and tags when the collection's type is `article`).
+ *   translation exists, authors when given, and Open Graph (an article's dates, authors and tags when the collection's
+ *   type is `article`).
  *
  * @example
  * const metadata = metadataOf(found.entry, metadataFields[found.collection], site);
  * // { title, description, canonical: 'https://example.com/en/docs', alternates: { fr: …, en: … }, xDefault, openGraph }
  */
-export function metadataOf(entry: SiteEntryWithData, fields: MetadataFields, site: Site): EntryMetadata {
+export function metadataOf(
+  entry: SiteEntryWithData,
+  fields: MetadataFields,
+  site: Site,
+  extra: {
+    readonly authors?: readonly Person[] | undefined;
+    readonly authorLabel?: string | undefined;
+  } = {},
+): EntryMetadata {
   const absolute = absoluteOn(site);
   const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
   const title = text(read(fields.title));
@@ -134,6 +146,12 @@ export function metadataOf(entry: SiteEntryWithData, fields: MetadataFields, sit
   // A declared canonical replaces the computed one; translations and x-default stay the build's.
   const canonical = text(read(fields.canonical)) ?? absolute(entry.url);
   const type = fields.type ?? 'website';
+  const authors = (extra.authors ?? []).map((author) =>
+    Object.freeze({
+      name: author.name,
+      ...(author.url === undefined ? {} : { url: absolute(author.url) }),
+    }),
+  );
 
   const openGraph: Mutable<EntryMetadata['openGraph']> = {
     type,
@@ -154,6 +172,8 @@ export function metadataOf(entry: SiteEntryWithData, fields: MetadataFields, sit
 
   if (type === 'article' && modifiedTime !== undefined) openGraph.modifiedTime = modifiedTime;
 
+  if (type === 'article' && authors.length > 0) openGraph.authors = Object.freeze(authors.map((author) => author.name));
+
   if (type === 'article' && tags !== undefined) openGraph.tags = tags;
 
   const metadata: Mutable<EntryMetadata> = {
@@ -169,6 +189,16 @@ export function metadataOf(entry: SiteEntryWithData, fields: MetadataFields, sit
   if (description !== undefined) metadata.description = description;
 
   if (robots !== undefined) metadata.robots = robots;
+
+  if (authors.length > 0) {
+    metadata.authors = Object.freeze(authors);
+
+    if (extra.authorLabel !== undefined)
+      metadata.other = Object.freeze({
+        'twitter:label1': extra.authorLabel,
+        'twitter:data1': authors.map((author) => author.name).join(', '),
+      });
+  }
 
   if (xDefault !== undefined) metadata.xDefault = xDefault;
 

@@ -74,6 +74,12 @@ export interface MetadataFields {
   readonly schema?: 'WebPage' | 'Article' | 'BlogPosting' | 'TechArticle' | 'NewsArticle';
 }
 
+/** An author or a term page's person: a name, and the page to find them. */
+export interface Person {
+  readonly name: string;
+  readonly url?: string | undefined;
+}
+
 /** Framework-free metadata of an entry: absolute URLs, frozen. */
 export interface EntryMetadata {
   readonly title?: string;
@@ -82,6 +88,10 @@ export interface EntryMetadata {
   readonly canonical: string;
   /** The entry's robots directives, e.g. `'noindex'`. */
   readonly robots?: string;
+  /** The entry's authors: display names and absolute profile URLs when given. */
+  readonly authors?: readonly Person[];
+  /** Additional meta tags (e.g. WordPress-style `twitter:label1` / `twitter:data1` author preview labels). */
+  readonly other?: Readonly<Record<string, string>>;
   /** Existing translations only, absolute URL by locale. */
   readonly alternates: Readonly<Record<string, string>>;
   /** The default locale's URL, only when that translation exists. */
@@ -97,6 +107,7 @@ export interface EntryMetadata {
     readonly images?: readonly string[];
     readonly publishedTime?: string;
     readonly modifiedTime?: string;
+    readonly authors?: readonly string[];
     readonly tags?: readonly string[];
   };
 }
