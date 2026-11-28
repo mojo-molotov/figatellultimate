@@ -79,8 +79,10 @@
     --fig-mark-fg: #f3ede4;
     --fig-shadow: 0 14px 36px rgb(0 0 0 / 0.45);
     --fig-glow-color: #f97316;
-    --fig-glow-opacity: 0.24;
-    --scandola-card-bg: #1d1a17;
+    --fig-glow-opacity: 0.28;
+    --scandola-card-bg: color-mix(in srgb, #1d1a17 70%, transparent);
+    --scandola-glass-bg: color-mix(in srgb, #1d1a17 70%, transparent);
+    --scandola-glass-row: color-mix(in srgb, #131110 72%, transparent);
   }
 }
 
@@ -96,8 +98,10 @@
   --fig-mark-fg: #f3ede4;
   --fig-shadow: 0 14px 36px rgb(0 0 0 / 0.45);
   --fig-glow-color: #f97316;
-  --fig-glow-opacity: 0.24;
-  --scandola-card-bg: #1d1a17;
+  --fig-glow-opacity: 0.28;
+  --scandola-card-bg: color-mix(in srgb, #1d1a17 70%, transparent);
+  --scandola-glass-bg: color-mix(in srgb, #1d1a17 70%, transparent);
+  --scandola-glass-row: color-mix(in srgb, #131110 72%, transparent);
 }
 
 /* Warm volcanic-orange cursor glow on desktop screens in dark mode only (never on touch, light mode, or print). */
@@ -127,15 +131,15 @@
 
 /*
  * Porphyry diagonal-cleave view transition (replaces the default sunset/sunrise on Scandola): a crisp oblique blade
- * slices across the viewport from upper-left to lower-right towards dark (112deg) and back in the opposite direction
- * towards light (292deg), edged by a sharp volcanic terracotta-and-ember line. Longhands only so minifiers keep names.
+ * always sweeps left-to-right across the viewport (112deg) for both light -> dark and dark -> light, edged by a sharp
+ * volcanic terracotta-and-ember line. Longhands only so minifiers keep names.
  */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch]::view-transition-old(root),
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch]::view-transition-new(root),
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch] [data-slot='theme-horizon'] {
-    animation-duration: 900ms;
-    animation-timing-function: cubic-bezier(0.22, 0.85, 0.25, 1);
+    animation-duration: 1400ms;
+    animation-timing-function: cubic-bezier(0.32, 0.08, 0.22, 1);
   }
 
   /* Towards dark: obsidian slices diagonally from top-left to bottom-right behind a razor porphyry edge. */
@@ -175,17 +179,17 @@
     );
   }
 
-  /* Towards light: sunlit alabaster cuts back along the opposite diagonal (bottom-right to top-left). */
+  /* Towards light: sunlit alabaster sweeps left-to-right along the same 112deg diagonal. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-light']::view-transition-new(
       root
     ) {
     -webkit-mask-image: linear-gradient(
-      292deg,
+      112deg,
       #000 calc(var(--fig-horizon) - 10%),
       transparent calc(var(--fig-horizon) - 8.4%)
     );
     mask-image: linear-gradient(
-      292deg,
+      112deg,
       #000 calc(var(--fig-horizon) - 10%),
       transparent calc(var(--fig-horizon) - 8.4%)
     );
@@ -202,7 +206,7 @@
     [data-slot='theme-horizon'] {
     animation-name: fig-cleave-sweep, fig-cleave-fade;
     background: linear-gradient(
-      292deg,
+      112deg,
       transparent calc(var(--fig-horizon) - 14.5%),
       rgb(247 247 246 / 0.34) calc(var(--fig-horizon) - 11.2%),
       rgb(240 140 84 / 0.78) calc(var(--fig-horizon) - 9.8%),
@@ -1045,22 +1049,120 @@
   }
 }
 
-/* Code blocks: crisp white card in light mode (AA contrast for Shiki light), deep obsidian in dark mode. */
+/* Code blocks: crisp white card in light mode (AA contrast for Shiki light), frosted obsidian glass in dark mode. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='code-block-pre'].shiki {
   background-color: #ffffff;
   box-shadow: var(--fig-shadow);
 }
 
+/*
+ * Frosted volcanic obsidian glass in dark mode: navbar, cards, pager links, filter bars, blockquotes, tables, code
+ * blocks, the table of contents and the footer let the warm orange cursor glow shine softly through blurred dark stone.
+ */
 @media (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) [data-slot='navbar'] {
+    position: relative;
+    z-index: 50;
+    background: var(--scandola-glass-row);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    :is([data-slot='entry-card'], [data-slot='pager-link']) {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    :is(
+      [data-slot='listing-controls'],
+      [data-slot='mdx-blockquote'],
+      [data-slot='toc'],
+      [data-slot='toc-toggle'],
+      [data-slot='site-footer']
+    ) {
+    background: var(--scandola-glass-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='code-block-pre'].shiki {
-    background-color: #0d0c0b;
+    background-color: color-mix(in srgb, #0d0c0b 65%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.09),
+      var(--fig-shadow);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
   }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='mdx-table']
+    > table {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) [data-slot='mdx-tr'] {
+    background: var(--scandola-glass-row);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='mdx-tr']:nth-child(even) {
+    background: var(--scandola-glass-bg);
+  }
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='navbar'] {
+  position: relative;
+  z-index: 50;
+  background: var(--scandola-glass-row);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+  :is([data-slot='entry-card'], [data-slot='pager-link']) {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+  :is(
+    [data-slot='listing-controls'],
+    [data-slot='mdx-blockquote'],
+    [data-slot='toc'],
+    [data-slot='toc-toggle'],
+    [data-slot='site-footer']
+  ) {
+  background: var(--scandola-glass-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
   [data-slot='code-block-pre'].shiki {
-  background-color: #0d0c0b;
+  background-color: color-mix(in srgb, #0d0c0b 65%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    var(--fig-shadow);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='mdx-table'] > table {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='mdx-tr'] {
+  background: var(--scandola-glass-row);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+  [data-slot='mdx-tr']:nth-child(even) {
+  background: var(--scandola-glass-bg);
 }
 
 /* Pager cards on elevated surface with serif titles. */
@@ -1668,6 +1770,31 @@
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='navbar'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='entry-card'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='pager-link'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='listing-controls'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='mdx-blockquote'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='code-block-pre'].shiki,
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='mdx-table']
+    > table,
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='toc'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='toc-toggle'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='site-footer'] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
     [data-slot='entry-card'],
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
     [data-slot='pager-link'],
@@ -1679,5 +1806,20 @@
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
     [data-slot='entry-card'] {
     background: none;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='code-block-pre'].shiki {
+    background-color: var(--shiki-light-bg);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='mdx-tr'] {
+    background: none;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='mdx-tr']:nth-child(even) {
+    background: var(--fig-surface);
   }
 }

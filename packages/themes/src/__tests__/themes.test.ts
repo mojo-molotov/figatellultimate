@@ -578,12 +578,11 @@ describe('scandola.css', () => {
     );
   });
 
-  it('replaces the default sunset/sunrise with a sharp opposing diagonal porphyry cleave transition', () => {
+  it('replaces the default sunset/sunrise with a left-to-right diagonal porphyry cleave transition', () => {
     expect(source).toContain('animation-name: fig-cleave-sweep;');
     expect(source).toContain('animation-name: fig-cleave-shadow;');
     expect(source).toContain('animation-name: fig-cleave-gleam;');
-    expect(source).toContain('112deg');
-    expect(source).toContain('292deg');
+    expect(source.match(/112deg/g)?.length).toBe(6);
     expect(source).not.toMatch(/\banimation: /);
   });
 
@@ -615,6 +614,32 @@ describe('scandola.css', () => {
 
   it('keeps the author header frameless and side-by-side like Maquis and Calanque', () => {
     expect(rules.find((rule) => rule.selector === `${gate} [data-slot='author-header']`)).toBeUndefined();
+  });
+
+  it('frosts dark navbar, cards, controls, blockquotes, tables, code blocks, and footer over the cursor glow while printing plain', () => {
+    expect(rules.find((rule) => rule.selector === `${gate}[data-theme='dark']`)?.body).toContain(
+      '--scandola-card-bg: color-mix(',
+    );
+    expect(rules.find((rule) => rule.selector === `${gate}[data-theme='dark'] [data-slot='navbar']`)?.body).toContain(
+      'backdrop-filter: blur(12px);',
+    );
+    expect(
+      rules.find(
+        (rule) =>
+          rule.selector === `${gate}[data-theme='dark'] :is([data-slot='entry-card'], [data-slot='pager-link'])`,
+      )?.body,
+    ).toContain('backdrop-filter: blur(12px);');
+    expect(
+      rules.find(
+        (rule) =>
+          rule.selector.startsWith(`${gate}[data-theme='dark'] :is(`) &&
+          rule.selector.includes("[data-slot='site-footer']"),
+      )?.body,
+    ).toContain('backdrop-filter: blur(12px);');
+    expect(
+      rules.find((rule) => rule.selector === `${gate}[data-theme='dark'] [data-slot='code-block-pre'].shiki`)?.body,
+    ).toContain('backdrop-filter: blur(16px);');
+    expect(source).toContain('backdrop-filter: none;');
   });
 });
 
