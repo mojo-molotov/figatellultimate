@@ -35,8 +35,7 @@ function focusableBefore(element: Element): HTMLElement | null {
 }
 
 /**
- * Clears every facet's selection at once: the sort is kept, the reading position before the first selection
- * restored.
+ * Clears every facet's selection at once: the sort is kept, and the listing returns directly to page 1.
  *
  * @param props - The binding, the labels, and a button's props; `children` replace the label.
  * @returns A button rendered only while something is selected; since it then disappears, its click hands focus to

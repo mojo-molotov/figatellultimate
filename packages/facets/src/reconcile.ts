@@ -7,11 +7,12 @@
  *     ─────────────────   ───────────────   ─────────────────────────────────────────────────────
  *     page                any               the page asked for (clamped), settled by the engine for every
  *                                           strategy; the remembered page kept while no selection
- *     sort                some              follows the first visible element
+ *     sort                any               page 1, nothing remembered
+ *     clear (all facets)  none              page 1, nothing remembered
  *     add a value         some              follows the first visible element; remembers the page
  *                                           before the first selection
- *     remove / clear      some              keeps the page if the slices overlap, else follows
- *     remove / clear      none              the remembered page, else keeps or follows
+ *     remove / clear one  some              keeps the page if the slices overlap, else follows
+ *     remove / clear one  none              the remembered page, else keeps or follows
  *
  * Key design decisions:
  *     - A strategy is injected (`FacetedCollection.reconcile`), never hard-coded: apps pick the behavior by name.
@@ -46,12 +47,13 @@ function keepOrFollow(input: ReconcileInput): number {
 }
 
 /**
- * Keeps the reader's place: the default reconciliation.
+ * Keeps the reader's place while filtering by facets: the default reconciliation.
  *
- * - A sort change or an added value follows the first element that was visible: the page now holding it, page 1 when
- *   it is gone.
- * - A removed value keeps the page when the old and new slices share an element, follows the first one otherwise.
- * - Clearing every value restores the page remembered before the first selection.
+ * - A sort change or resetting every facet at once (`{ type: 'clear' }`) returns directly to page 1, forgetting any
+ *   remembered page.
+ * - An added facet value follows the first element that was visible: the page now holding it, page 1 when it is gone.
+ * - A removed value (or clearing a single facet) keeps the page when the old and new slices share an element, follows
+ *   the first one otherwise, and restores the page remembered before the first selection when no filter remains.
  * - Paginating during a selection forgets that page.
  *
  * @param input - The states before and after, the keys visible before, every key after, the page size.
@@ -59,7 +61,7 @@ function keepOrFollow(input: ReconcileInput): number {
  *
  * @example
  * // On page 3 with no selection, a value is checked: its page follows the first visible post, and page 3 is
- * // remembered; clearing every value later comes back to page 3.
+ * // remembered; unchecking it later comes back to page 3, while resetting all filters or changing sort goes to page 1.
  * defineFacetedCollection({ ...definition }); // keepReadingPosition is the default
  */
 export const keepReadingPosition: Reconcile = (input) => {
@@ -74,6 +76,9 @@ export const keepReadingPosition: Reconcile = (input) => {
     return { page, remembered: selectedAfter ? undefined : before.remembered };
   }
 
+  // Changing sort order or resetting every facet at once always starts fresh on page 1.
+  if (action.type === 'sort' || (action.type === 'clear' && action.facet === undefined)) return { page: 1 };
+
   if (!selectedAfter) {
     const restored = before.remembered;
 
@@ -82,9 +87,6 @@ export const keepReadingPosition: Reconcile = (input) => {
 
   // The page before the first selection, kept while a selection lasts.
   const remembered = selectedBefore ? before.remembered : before.page;
-
-  if (action.type === 'sort') return { page: follow(input), remembered };
-
   const removed =
     action.type === 'clear' || (before.facets[action.facet] ?? []).length > (after.facets[action.facet] ?? []).length;
 

@@ -90,7 +90,7 @@ describe('useFacetedCollection', () => {
     expect(binding().view.keys).toEqual(['/p/06', '/p/05', '/p/04', '/p/03', '/p/02']);
   });
 
-  it('replays the reconciliation through the URL: select, then clear back to the remembered page', () => {
+  it('replays the reconciliation through the URL: select, uncheck back to remembered page, and reset all to page 1', () => {
     const { binding, history, unmount } = mount('?page=3');
 
     cleanups.push(unmount);
@@ -100,9 +100,17 @@ describe('useFacetedCollection', () => {
     expect(history.at(-1)).toBe('?tags=release&page=2');
     expect(binding().state.remembered).toBe(3);
     act(() => {
-      binding().dispatch({ type: 'clear' });
+      binding().dispatch({ type: 'toggle', facet: 'tags', value: 'release' });
     });
     expect(history.at(-1)).toBe('?page=3');
+    act(() => {
+      binding().dispatch({ type: 'toggle', facet: 'tags', value: 'release' });
+    });
+    expect(history.at(-1)).toBe('?tags=release&page=2');
+    act(() => {
+      binding().dispatch({ type: 'clear' });
+    });
+    expect(history.at(-1)).toBe('');
   });
 
   it('a forged URL never breaks the view', () => {

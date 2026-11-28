@@ -331,11 +331,12 @@ describe('facets reset', () => {
     expect(reset()).toBeNull();
   });
 
-  it('clears every facet at once, keeps the sort, then hands focus to the control before it', async () => {
-    const { user, binding, history } = renderListing('?tags=bot&tags=guide&sort=date-asc', withReset);
+  it('clears every facet at once, keeps the sort, returns to page 1, then hands focus to the control before it', async () => {
+    const { user, binding, history } = renderListing('?tags=bot&tags=guide&sort=date-asc&page=2', withReset);
 
-    // Precondition: something is selected, so the reset has something to do.
+    // Precondition: something is selected on page 2, so the reset has something to do.
     expect(binding().state.facets['tags']).toEqual(['bot', 'guide']);
+    expect(binding().state.page).toBe(2);
     const button = reset();
 
     if (button === null) throw new Error('no reset');
@@ -343,6 +344,7 @@ describe('facets reset', () => {
     await user.click(button);
     expect(binding().state.facets['tags']).toEqual([]);
     expect(binding().state.sort).toBe('date-asc');
+    expect(binding().state.page).toBe(1);
     expect(history.at(-1)).toBe('?sort=date-asc');
     // Gone with the selection: focus is never lost, it goes to the sort select placed before it.
     expect(reset()).toBeNull();
@@ -382,8 +384,8 @@ describe('sort select', () => {
     expect(await violations(screen.getByRole('listbox'))).toEqual([]);
   });
 
-  it('keyboard: Enter opens on the current sort, ↓ and Enter choose, focus back to the trigger', async () => {
-    const { user, history } = renderListing();
+  it('keyboard: Enter opens on the current sort, ↓ and Enter choose, returning directly to page 1 with focus back on the trigger', async () => {
+    const { user, history } = renderListing('?page=3');
     const trigger = screen.getByRole('combobox', { name: '«trier»' });
 
     expect(trigger.textContent).toContain('«tri date-desc»');
@@ -391,8 +393,8 @@ describe('sort select', () => {
     await user.keyboard('{Enter}');
     expect(focused()?.textContent).toContain('«tri date-desc»');
     await user.keyboard('{ArrowDown}{Enter}');
-    // The page keeps the post being read in view (`keepReadingPosition`).
-    expect(history.at(-1)).toBe('?sort=date-asc&page=10');
+    // Sort changes always return directly to page 1 without reconciliation.
+    expect(history.at(-1)).toBe('?sort=date-asc');
     expect(focused()).toBe(screen.getByRole('combobox', { name: '«trier»' }));
     expect(screen.getByRole('combobox', { name: '«trier»' }).textContent).toContain('«tri date-asc»');
   });

@@ -8,16 +8,24 @@ const url = (i: number): string => `/blog/news/sub/post-${String(i).padStart(2, 
 const at = (search: string): SelectionState => engine().read(search);
 
 describe('transitions (keepReadingPosition)', () => {
-  it('change sort: the page holding the first element of the previous visible slice, in the new order', () => {
-    // date-desc page 2 shows posts 6..2; post 6 is the 7th in date-asc, so page 2.
+  it('change sort: goes directly back to page 1 without reconciliation, forgetting any remembered page', () => {
     const before = at('?page=2');
-
-    expect(engine().view(before).keys[0]).toBe(url(6));
     const { state, search } = engine().transition(before, { type: 'sort', sort: 'date-asc' });
 
-    expect(state.page).toBe(2);
-    expect(search).toBe('?sort=date-asc&page=2');
-    expect(engine().view(state).keys).toContain(url(6));
+    expect(state.page).toBe(1);
+    expect(state.remembered).toBeUndefined();
+    expect(search).toBe('?sort=date-asc');
+
+    // With an active facet selection too: sort still resets straight to page 1 and drops remembered.
+    const filtered = engine().transition(at('?page=3'), { type: 'toggle', facet: 'tags', value: 'release' }).state;
+
+    expect(filtered.page).toBe(2);
+    expect(filtered.remembered).toBe(3);
+    const sorted = engine().transition(filtered, { type: 'sort', sort: 'date-asc' });
+
+    expect(sorted.state.page).toBe(1);
+    expect(sorted.state.remembered).toBeUndefined();
+    expect(sorted.search).toBe('?tags=release&sort=date-asc');
   });
 
   it('add a value: same rule, on the new filtered and sorted list, and remember the page before the first selection', () => {
@@ -53,24 +61,42 @@ describe('transitions (keepReadingPosition)', () => {
     expect(state.remembered).toBe(1);
   });
 
-  it('clear every value: back to the page remembered before the first selection', () => {
+  it('unchecking the last value or clearing one facet restores the page remembered before the first selection', () => {
     const selected = engine().transition(at('?page=3'), { type: 'toggle', facet: 'tags', value: 'bot' }).state;
 
     expect(selected.remembered).toBe(3);
-    const { state, search } = engine().transition(selected, { type: 'clear' });
+    const unchecked = engine().transition(selected, { type: 'toggle', facet: 'tags', value: 'bot' });
 
-    expect(state.page).toBe(3);
-    expect(state.remembered).toBeUndefined();
-    expect(search).toBe('?page=3');
+    expect(unchecked.state.page).toBe(3);
+    expect(unchecked.state.remembered).toBeUndefined();
+    expect(unchecked.search).toBe('?page=3');
+
+    const clearedOne = engine().transition(selected, { type: 'clear', facet: 'tags' });
+
+    expect(clearedOne.state.page).toBe(3);
+    expect(clearedOne.state.remembered).toBeUndefined();
+    expect(clearedOne.search).toBe('?page=3');
   });
 
-  it('paginating during a selection forgets the remembered page; clearing then follows the removal rule', () => {
+  it('resetting all filters at once (clear without facet) goes directly back to page 1', () => {
+    const selected = engine().transition(at('?page=3'), { type: 'toggle', facet: 'tags', value: 'release' }).state;
+
+    expect(selected.page).toBe(2);
+    expect(selected.remembered).toBe(3);
+    const { state, search } = engine().transition(selected, { type: 'clear' });
+
+    expect(state.page).toBe(1);
+    expect(state.remembered).toBeUndefined();
+    expect(search).toBe('');
+  });
+
+  it('paginating during a selection forgets the remembered page; removing the last value then follows the removal rule', () => {
     const selected = engine().transition(at('?page=3'), { type: 'toggle', facet: 'tags', value: 'release' }).state;
     const paged = engine().transition(selected, { type: 'page', page: 1 }).state;
 
     expect(paged.remembered).toBeUndefined();
     // release page 1 starts with post 10; in the full list (date-desc) post 10 is on page 1.
-    const { state } = engine().transition(paged, { type: 'clear' });
+    const { state } = engine().transition(paged, { type: 'toggle', facet: 'tags', value: 'release' });
 
     expect(state.page).toBe(1);
   });
@@ -135,11 +161,11 @@ describe('backToFirstPage', () => {
   });
 
   it('keepReadingPosition stays the default', () => {
-    // keepReadingPosition follows the first visible element (page 2 in date-asc), page 1 does not.
-    const before = at('?page=2');
+    // keepReadingPosition follows the first visible element when filtering (page 2), backToFirstPage goes to page 1.
+    const before = at('?page=3');
 
-    expect(engine().transition(before, { type: 'sort', sort: 'date-asc' }).state.page).toBe(2);
-    expect(first.transition(before, { type: 'sort', sort: 'date-asc' }).state.page).toBe(1);
+    expect(engine().transition(before, { type: 'toggle', facet: 'tags', value: 'release' }).state.page).toBe(2);
+    expect(first.transition(before, { type: 'toggle', facet: 'tags', value: 'release' }).state.page).toBe(1);
   });
 });
 
