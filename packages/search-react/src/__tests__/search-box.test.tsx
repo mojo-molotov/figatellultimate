@@ -871,4 +871,84 @@ describe('SearchBox', () => {
     await user.keyboard('{ArrowDown}');
     expect(active()).toBe('/blog/post-0');
   });
+
+  it('keeps 4-way grid arrows working after Tab/Shift+Tab selection and isolates collection toolbar arrows from cmdk', async () => {
+    const entries = Array.from({ length: 6 }, (_, index) => ({
+      url: `/blog/post-${String(index)}`,
+      title: `Post ${String(index)}`,
+    }));
+    const search = createSearch<Collection>({
+      collections: ['pages', 'blog'],
+      locale: 'fr',
+      batch: 6,
+      debounce: 0,
+      load: () =>
+        Promise.resolve({
+          search: () =>
+            Promise.resolve({
+              results: entries.map((entry) => ({
+                data: () =>
+                  Promise.resolve({
+                    url: entry.url,
+                    excerpt: 'Extrait',
+                    meta: { title: entry.title },
+                    filters: { collection: ['blog'] },
+                  }),
+              })),
+            }),
+        }),
+    });
+    const user = userEvent.setup();
+
+    render(
+      <SearchBox search={search} filter={{ collections: ['pages', 'blog'], label: '«collections»' }} labels={LABELS} />,
+    );
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+
+    await user.type(input, 'chevaux');
+    await waitFor(() => {
+      expect(options()).toHaveLength(6);
+    });
+    options().forEach((option, index) => {
+      const col = index % 3;
+      const row = Math.floor(index / 3);
+
+      vi.spyOn(option, 'getBoundingClientRect').mockReturnValue(new DOMRect(col * 300, row * 240, 280, 220));
+    });
+
+    const active = (): string | null =>
+      options()
+        .find((option) => option.getAttribute('aria-selected') === 'true')
+        ?.getAttribute('data-value') ?? null;
+
+    // Tab into the collection toolbar: ↑/↓ must not leak to cmdk and move results in 1D.
+    await user.tab();
+    expect(document.activeElement).toBe(
+      within(screen.getByRole('toolbar', { name: '«collections»' })).getAllByRole('button')[0],
+    );
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(active()).toBe('/blog/post-0');
+
+    // Shift+Tab back into the field (simulating browser select-all on Tab focus): ←/→ must still navigate cards.
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(input);
+    input.setSelectionRange(0, input.value.length);
+    await user.keyboard('{ArrowRight}');
+    expect(active()).toBe('/blog/post-1');
+    expect(input.selectionStart).toBe(input.value.length);
+
+    // Moving the caret mid-text and pressing ↓ to resume grid navigation collapses the caret to the end so ←/→ work.
+    input.setSelectionRange(2, 2);
+    await user.keyboard('{ArrowDown}');
+    expect(active()).toBe('/blog/post-4');
+    await user.keyboard('{ArrowLeft}');
+    expect(active()).toBe('/blog/post-3');
+
+    // Leaving the grid with ↑ past row 0 and pressing → at the end of the query re-enters the grid at card 0.
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(active()).toBeNull();
+    input.setSelectionRange(0, input.value.length);
+    await user.keyboard('{ArrowRight}');
+    expect(active()).toBe('/blog/post-0');
+  });
 });

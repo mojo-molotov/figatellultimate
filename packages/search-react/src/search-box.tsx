@@ -340,6 +340,7 @@ export function SearchBox<C extends string>({
         items.current.get(results[last]?.url ?? '')?.scrollIntoView({ block: 'nearest' });
         // Focus returns to the field without scrolling the dialog back to the top (away from the last result).
         input.current?.focus({ preventScroll: true });
+        collapseCaretToEnd(input.current);
       }
 
       return;
@@ -374,6 +375,7 @@ export function SearchBox<C extends string>({
     const selectAt = (index: number): void => {
       setActive({ kind: 'index', index });
       items.current.get(results[index]?.url ?? '')?.scrollIntoView({ block: 'nearest' });
+      collapseCaretToEnd(input.current);
     };
 
     if (event.key === 'ArrowDown') {
@@ -424,15 +426,27 @@ export function SearchBox<C extends string>({
       return;
     }
 
-    // Horizontal arrows in a multi-column grid: navigate between cards while a card is active and the caret sits at
-    // the end of the query; leave text editing alone otherwise, and release the caret when backing past card 0.
+    // Horizontal arrows in a multi-column grid: navigate between cards while the caret sits at the end of the query
+    // (or the whole query was auto-selected by Tab-focusing back into the field). Forward from an inactive grid enters
+    // card 0; backward past card 0 releases the grid back to text editing in the field.
     const element = input.current;
-    const caretAtEnd = element.selectionStart === element.value.length && element.selectionEnd === element.value.length;
+    const len = element.value.length;
+    const allSelected = len > 0 && element.selectionStart === 0 && element.selectionEnd === len;
+    const caretAtEnd = (element.selectionStart === len && element.selectionEnd === len) || allSelected;
 
-    if (currentIndex === -1 || !caretAtEnd) return;
+    if (!caretAtEnd) return;
 
     const rtl = dir === 'rtl' || getComputedStyle(element).direction === 'rtl';
     const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1;
+
+    if (currentIndex === -1) {
+      if (step === 1) {
+        event.preventDefault();
+        selectAt(0);
+      }
+
+      return;
+    }
 
     if (step === -1 && currentIndex === 0) {
       setActive({ kind: 'value', value: '' });
@@ -756,9 +770,10 @@ export function SearchBoxInput({ onKeyDown, ...props }: ComponentProps<typeof Co
  * @param props - The Radix ToggleGroup's props.
  * @returns The toolbar, named by the filter's label; nothing without a filter.
  */
-export function SearchBoxCollections(
-  props: Omit<ComponentProps<typeof ToggleGroup.Root>, 'type' | 'value' | 'defaultValue' | 'onValueChange'>,
-): ReactNode {
+export function SearchBoxCollections({
+  onKeyDown,
+  ...props
+}: Omit<ComponentProps<typeof ToggleGroup.Root>, 'type' | 'value' | 'defaultValue' | 'onValueChange'>): ReactNode {
   const { filter, collectionLabel, only, setOnly, dir } = use('SearchBoxCollections');
 
   if (filter === undefined) return null;
@@ -770,6 +785,19 @@ export function SearchBoxCollections(
       onValueChange={setOnly}
       aria-label={filter.label}
       data-slot="search-box-collections"
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+
+        // Keep toolbar navigation and activation local so cmdk never hijacks vertical arrows into 1D result movement.
+        if (
+          event.key === 'ArrowUp' ||
+          event.key === 'ArrowDown' ||
+          event.key === 'Home' ||
+          event.key === 'End' ||
+          event.key === 'Enter'
+        )
+          event.stopPropagation();
+      }}
       {...(dir === undefined ? {} : { dir })}
       {...props}
     >
@@ -842,6 +870,15 @@ function Pause(): ReactNode {
 function assignRef<T>(target: Ref<T> | undefined, value: T | null): void {
   if (typeof target === 'function') target(value);
   else if (target !== undefined && target !== null) target.current = value;
+}
+
+/** Places the search field's caret at the end so 4-way grid arrows stay active after Tab focus or text edits. */
+function collapseCaretToEnd(element: HTMLInputElement | null): void {
+  if (element === null) return;
+
+  const end = element.value.length;
+
+  element.setSelectionRange(end, end);
 }
 
 /**
@@ -995,6 +1032,7 @@ export function SearchBoxMore({
         more();
         // Focus returns to the field without scrolling the dialog back to the top before the next batch lands.
         input.current?.focus({ preventScroll: true });
+        collapseCaretToEnd(input.current);
       }}
       {...props}
     >
