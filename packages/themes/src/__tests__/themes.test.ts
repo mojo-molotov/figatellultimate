@@ -50,7 +50,7 @@ const gateOf = (theme: string): string => `:root:where(:not([data-site-theme]), 
 describe.each([
   { theme: 'maquis', effects: true },
   { theme: 'calanque', effects: false },
-  { theme: 'scandola', effects: false },
+  { theme: 'scandola', effects: true },
 ])('the $theme theme', ({ theme, effects }) => {
   const source = sourceOf(theme);
   // The rules themselves, not a media block's own line (`@media … {` is parsed with the first rule inside it).
@@ -576,6 +576,45 @@ describe('scandola.css', () => {
     expect(rules.find((rule) => rule.selector === gate)?.body).toContain(
       'scrollbar-color: var(--fig-accent) var(--fig-bg);',
     );
+  });
+
+  it('replaces the default sunset/sunrise with a sharp opposing diagonal porphyry cleave transition', () => {
+    expect(source).toContain('animation-name: fig-cleave-sweep;');
+    expect(source).toContain('animation-name: fig-cleave-shadow;');
+    expect(source).toContain('animation-name: fig-cleave-gleam;');
+    expect(source).toContain('112deg');
+    expect(source).toContain('292deg');
+    expect(source).not.toMatch(/\banimation: /);
+  });
+
+  it('shows an orange cursor glow on desktop screens in dark mode only, without sparkles', () => {
+    expect(palettes.dark['--fig-glow-color']).toBe('#f97316');
+    expect(palettes.light['--fig-glow-color']).toBeUndefined();
+    expect(source).toContain("[data-slot='cursor-glow']");
+    expect(source).not.toContain("[data-slot='sparkles']");
+  });
+
+  it('uses twin collapsible flex spacers so full-bar navbar margins shrink symmetrically before compact mode', () => {
+    expect(
+      rules.find((rule) => rule.selector === `${gate} [data-slot='navbar']:is(:not([data-compact]), [data-measuring])`)
+        ?.body,
+    ).toBe('padding-inline: 0;');
+    expect(source).toContain('flex: 0 1 calc(var(--scandola-gutter) - var(--fig-space));');
+  });
+
+  it('aligns bottom listing pagination to the start once the grid has multiple columns, keeping flex-end on single-column screens', () => {
+    const multiCol = mediaOf(source).find(({ condition }) => condition === 'screen and (min-width: 42rem)');
+    const pagination = rulesOf(multiCol?.body ?? '').find(
+      (rule) =>
+        rule.selector ===
+        `${gate} [data-slot='listing-cards'] ~ [data-slot='pagination'] [data-slot='pagination-content']`,
+    );
+
+    expect(pagination?.body).toBe('justify-content: flex-start;');
+  });
+
+  it('keeps the author header frameless and side-by-side like Maquis and Calanque', () => {
+    expect(rules.find((rule) => rule.selector === `${gate} [data-slot='author-header']`)).toBeUndefined();
   });
 });
 

@@ -247,6 +247,44 @@ body > [data-layout] {
   }
 }
 
+/* Colorless diagonal-cleave keyframes for themes that swap the default sunset/sunrise for a sharp oblique sweep. */
+@keyframes fig-cleave-sweep {
+  from {
+    --fig-horizon: 0%;
+  }
+
+  to {
+    --fig-horizon: 120%;
+  }
+}
+
+@keyframes fig-cleave-fade {
+  0% {
+    opacity: 0;
+  }
+
+  8%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fig-cleave-shadow {
+  to {
+    filter: brightness(0.88) contrast(1.04);
+  }
+}
+
+@keyframes fig-cleave-gleam {
+  to {
+    filter: brightness(1.08) contrast(1.03);
+  }
+}
+
 [data-slot='site-footer-signature'] {
   margin: 0;
   text-align: center;

@@ -4,8 +4,8 @@
  *
  * Mobile-first, panoramic editorial fluidity: crisp mineral alabaster (`#f7f7f6`), cool-balanced stone (`#ececeb`),
  * deep basalt ink (`#141312`), burnt terracotta (`#b33814`) and editorial serif display typography by day; volcanic
- * obsidian (`#131110`) and warm ember-apricot (`#f08c54`) by night, with no decorative effects. Breaks out of the
- * narrow single-column mold into full-width adaptive multi-column grids (`auto-fit`), uniform vertical full-bleed
+ * obsidian (`#131110`), warm ember-apricot (`#f08c54`) and a warm orange cursor glow on desktop by night. Breaks out of
+ * the narrow single-column mold into full-width adaptive multi-column grids (`auto-fit`), uniform vertical full-bleed
  * editorial cards, centered panoramic hub layouts on `/docs` and `/blog`, a full-width reading stage beside a
  * right-docked table of contents, and a horizontal architectural footer on wide screens.
  *
@@ -14,7 +14,8 @@
  * the specificity of the rules it gates, so its tokens and layout overrides win over `base.css`, loaded before.
  *
  * Invariants (`themes.test.ts`, replayed on every theme): every rule gated; the same dark looks from the system's
- * preference and from `data-theme="dark"`; no effect shown; WCAG AA contrast in every palette; ink on white on paper.
+ * preference and from `data-theme="dark"`; cursor glow on a desktop screen in the dark theme only; WCAG AA contrast in
+ * every palette; ink on white on paper.
  */
 
 /*
@@ -77,6 +78,8 @@
     --fig-mark-bg: #593218;
     --fig-mark-fg: #f3ede4;
     --fig-shadow: 0 14px 36px rgb(0 0 0 / 0.45);
+    --fig-glow-color: #f97316;
+    --fig-glow-opacity: 0.24;
     --scandola-card-bg: #1d1a17;
   }
 }
@@ -92,7 +95,23 @@
   --fig-mark-bg: #593218;
   --fig-mark-fg: #f3ede4;
   --fig-shadow: 0 14px 36px rgb(0 0 0 / 0.45);
+  --fig-glow-color: #f97316;
+  --fig-glow-opacity: 0.24;
   --scandola-card-bg: #1d1a17;
+}
+
+/* Warm volcanic-orange cursor glow on desktop screens in dark mode only (never on touch, light mode, or print). */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='cursor-glow'] {
+    display: block;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='cursor-glow'] {
+    display: block;
+  }
 }
 
 /* Subtle obsidian top tone in dark mode only; light mode stays clean flat mineral alabaster. */
@@ -107,6 +126,94 @@
 }
 
 /*
+ * Porphyry diagonal-cleave view transition (replaces the default sunset/sunrise on Scandola): a crisp oblique blade
+ * slices across the viewport from upper-left to lower-right towards dark (112deg) and back in the opposite direction
+ * towards light (292deg), edged by a sharp volcanic terracotta-and-ember line. Longhands only so minifiers keep names.
+ */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch]::view-transition-old(root),
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch]::view-transition-new(root),
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch] [data-slot='theme-horizon'] {
+    animation-duration: 900ms;
+    animation-timing-function: cubic-bezier(0.22, 0.85, 0.25, 1);
+  }
+
+  /* Towards dark: obsidian slices diagonally from top-left to bottom-right behind a razor porphyry edge. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-dark']::view-transition-new(
+      root
+    ) {
+    -webkit-mask-image: linear-gradient(
+      112deg,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent calc(var(--fig-horizon) - 8.4%)
+    );
+    mask-image: linear-gradient(
+      112deg,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent calc(var(--fig-horizon) - 8.4%)
+    );
+    animation-name: fig-cleave-sweep;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-dark']::view-transition-old(
+      root
+    ) {
+    animation-name: fig-cleave-shadow;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-dark']
+    [data-slot='theme-horizon'] {
+    animation-name: fig-cleave-sweep, fig-cleave-fade;
+    background: linear-gradient(
+      112deg,
+      transparent calc(var(--fig-horizon) - 14.5%),
+      rgb(19 17 16 / 0.24) calc(var(--fig-horizon) - 11.2%),
+      rgb(179 56 20 / 0.72) calc(var(--fig-horizon) - 9.8%),
+      rgb(240 140 84 / 0.92) calc(var(--fig-horizon) - 9.1%),
+      rgb(255 224 194 / 0.85) calc(var(--fig-horizon) - 8.7%),
+      transparent calc(var(--fig-horizon) - 7.4%)
+    );
+  }
+
+  /* Towards light: sunlit alabaster cuts back along the opposite diagonal (bottom-right to top-left). */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-light']::view-transition-new(
+      root
+    ) {
+    -webkit-mask-image: linear-gradient(
+      292deg,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent calc(var(--fig-horizon) - 8.4%)
+    );
+    mask-image: linear-gradient(
+      292deg,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent calc(var(--fig-horizon) - 8.4%)
+    );
+    animation-name: fig-cleave-sweep;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-light']::view-transition-old(
+      root
+    ) {
+    animation-name: fig-cleave-gleam;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-light']
+    [data-slot='theme-horizon'] {
+    animation-name: fig-cleave-sweep, fig-cleave-fade;
+    background: linear-gradient(
+      292deg,
+      transparent calc(var(--fig-horizon) - 14.5%),
+      rgb(247 247 246 / 0.34) calc(var(--fig-horizon) - 11.2%),
+      rgb(240 140 84 / 0.78) calc(var(--fig-horizon) - 9.8%),
+      rgb(255 206 154 / 0.92) calc(var(--fig-horizon) - 9.1%),
+      rgb(255 248 236 / 0.9) calc(var(--fig-horizon) - 8.7%),
+      transparent calc(var(--fig-horizon) - 7.4%)
+    );
+  }
+}
+
+/*
  * Full-bleed architectural masthead: terracotta top hairline, fluid horizontal gutters matching the panoramic canvas,
  * crisp underlined active route indicator. Preserves single-line compact navbar measurement.
  */
@@ -115,6 +222,32 @@
   border-bottom-color: var(--fig-border);
   background: var(--fig-bg);
   box-shadow: inset 0 3px 0 var(--fig-accent);
+}
+
+/*
+ * Keep horizontal margins strictly symmetric as the viewport narrows: replace fixed inline padding on the full bar
+ * with twin collapsible flex spacers (`::before` / `::after`) that match `--scandola-gutter` when wide and shrink
+ * together down to `--fig-space + 1px` before `Navbar` flips to compact mode (so the right edge is never crushed).
+ */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar']:is(:not([data-compact]), [data-measuring]) {
+  padding-inline: 0;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar']:is(:not([data-compact]), [data-measuring])::before,
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar']:is(:not([data-compact]), [data-measuring])::after {
+  content: '';
+  flex: 0 1 calc(var(--scandola-gutter) - var(--fig-space));
+  min-width: 1px;
+  height: 1px;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar']:is(:not([data-compact]), [data-measuring])
+  [data-slot='navbar-extras'] {
+  flex-shrink: 0;
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
@@ -264,6 +397,14 @@
 @media screen and (min-width: 42rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='listing-cards'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Align bottom pagination to the start whenever the listing grid has 2+ columns; single-column (< 42rem) keeps flex-end. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-slot='listing-cards']
+    ~ [data-slot='pagination']
+    [data-slot='pagination-content'] {
+    justify-content: flex-start;
   }
 }
 
@@ -740,16 +881,9 @@
 }
 
 /*
- * Author profile masthead: a panoramic sandstone / charcoal stone dossier banner with an accent-ringed portrait.
+ * Author profile header: keeps the frameless side-by-side layout from `base.css` (matching Maquis and Calanque on both
+ * mobile and desktop) with Scandola's accent-ringed portrait and editorial display scale.
  */
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='author-header'] {
-  flex-wrap: wrap;
-  padding: clamp(1.25rem, 2.5vw, 2rem);
-  border: 1px solid var(--fig-border);
-  border-radius: var(--fig-radius);
-  background: var(--fig-surface);
-}
-
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='author-header'] img {
   box-shadow: 0 0 0 3px var(--fig-accent);
 }
