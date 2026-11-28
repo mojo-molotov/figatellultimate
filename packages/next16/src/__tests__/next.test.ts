@@ -67,6 +67,19 @@ describe('toNextMetadata: SEO overrides', () => {
     // Nothing declared, nothing set: Next keeps its default.
     expect(toNextMetadata(metadataOf(post, { title: 'title' }, site)).robots).toBeUndefined();
   });
+
+  it('maps article authors and WordPress-style author preview labels onto Next metadata', () => {
+    const metadata = toNextMetadata(
+      metadataOf(post, { title: 'title', publishedTime: 'date', tags: 'tags', type: 'article' }, site, {
+        authors: [{ name: 'Igor', url: '/authors/igor' }],
+        authorLabel: 'Written by',
+      }),
+    );
+
+    expect(metadata.authors).toEqual([{ name: 'Igor', url: 'https://example.com/authors/igor' }]);
+    expect(metadata.openGraph).toMatchObject({ type: 'article', authors: ['Igor'] });
+    expect(metadata.other).toEqual({ 'twitter:label1': 'Written by', 'twitter:data1': 'Igor' });
+  });
 });
 
 describe('toNextRobots', () => {

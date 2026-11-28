@@ -47,6 +47,7 @@ export function toNextMetadata(metadata: EntryMetadata): Metadata {
           type: 'article',
           ...(og.publishedTime === undefined ? {} : { publishedTime: og.publishedTime }),
           ...(og.modifiedTime === undefined ? {} : { modifiedTime: og.modifiedTime }),
+          ...(og.authors === undefined ? {} : { authors: [...og.authors] }),
           ...(og.tags === undefined ? {} : { tags: [...og.tags] }),
         }
       : { ...common, type: 'website' };
@@ -55,6 +56,15 @@ export function toNextMetadata(metadata: EntryMetadata): Metadata {
     ...(metadata.title === undefined ? {} : { title: metadata.title }),
     ...(metadata.description === undefined ? {} : { description: metadata.description }),
     ...(metadata.robots === undefined ? {} : { robots: metadata.robots }),
+    ...(metadata.authors === undefined
+      ? {}
+      : {
+          authors: metadata.authors.map((author) => ({
+            name: author.name,
+            ...(author.url === undefined ? {} : { url: author.url }),
+          })),
+        }),
+    ...(metadata.other === undefined ? {} : { other: { ...metadata.other } }),
     alternates: {
       canonical: metadata.canonical,
       languages: {
