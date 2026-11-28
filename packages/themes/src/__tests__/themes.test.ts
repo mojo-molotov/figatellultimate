@@ -675,6 +675,51 @@ describe('scandola.css', () => {
     expect(sourceOf('maquis')).not.toContain('fig-border-orbit');
     expect(sourceOf('calanque')).not.toContain('fig-border-orbit');
   });
+
+  it('detaches the desktop navbar on scroll with bouncy transitions while staying clear of the table of contents sidebar', () => {
+    const desktop = mediaOf(source).filter(
+      ({ condition }) => condition === 'screen and (hover: hover) and (pointer: fine)',
+    );
+    const desktopRules = desktop.flatMap(({ body }) => rulesOf(body));
+    const pinned =
+      desktopRules.find((rule) => rule.selector === `${gate} header > [data-slot='navbar']:not([data-compact])`)
+        ?.body ?? '';
+    const detached =
+      desktopRules.find(
+        (rule) =>
+          rule.selector ===
+          `${gate} header > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled]`,
+      )?.body ?? '';
+    const articleDetached =
+      desktopRules.find(
+        (rule) =>
+          rule.selector ===
+          `${gate} [data-layout='article']:has(> [data-slot='toc']) > header > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled]`,
+      )?.body ?? '';
+    const motion = mediaOf(source)
+      .filter(
+        ({ condition }) =>
+          condition === 'screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+      )
+      .flatMap(({ body }) => rulesOf(body));
+    const transitions =
+      motion.find(
+        (rule) => rule.selector === `${gate} header > [data-slot='navbar']:not([data-compact]):not([data-measuring])`,
+      )?.body ?? '';
+
+    expect(pinned).toContain('position: fixed;');
+    expect(detached).toContain('top: 0.75rem;');
+    expect(detached).toContain('border-radius: calc(var(--fig-radius) + 0.25rem);');
+    expect(detached).toContain('backdrop-filter: blur(14px);');
+    expect(articleDetached).toContain('--scandola-toc-reserve:');
+    expect(articleDetached).toContain(
+      'inset-inline-end: calc(var(--scandola-toc-reserve) + var(--scandola-stage-pad));',
+    );
+    expect(transitions).toContain('inset-inline-start 600ms cubic-bezier(0.34, 1.44, 0.64, 1)');
+    expect(transitions).toContain('top 640ms linear(');
+    expect(sourceOf('maquis')).not.toContain('[data-scrolled]');
+    expect(sourceOf('calanque')).not.toContain('[data-scrolled]');
+  });
 });
 
 describe('base.css and the design system', () => {

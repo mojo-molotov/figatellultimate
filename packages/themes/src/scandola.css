@@ -1167,6 +1167,193 @@
   background: var(--scandola-glass-bg);
 }
 
+/*
+ * Desktop floating navbar on scroll (non-compact, mouse/trackpad screens only): pinned at `top: 0` while `<header>`
+ * reserves its exact height (zero layout shift), then detaches with a bouncy spring animation into a frosted floating
+ * bar on `[data-scrolled]`. On article layouts, the detached bar reserves space for the table of contents sidebar and
+ * its toggle handle (`--scandola-toc-reserve`) and smoothly bounces aside whenever the TOC opens or collapses so it
+ * never overlaps the sidebar.
+ */
+@media screen and (hover: hover) and (pointer: fine) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    header:has(> [data-slot='navbar']:not([data-compact])) {
+    padding-block-start: 3.75rem;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) header > [data-slot='navbar']:not([data-compact]) {
+    position: fixed;
+    top: 0;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    z-index: 50;
+    box-sizing: border-box;
+    min-height: 3.75rem;
+    border: 1px solid transparent;
+    border-bottom-color: var(--fig-border);
+  }
+
+  /* Keep full viewport width while Navbar synchronously measures overflow so floating never falsely triggers compact mode. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) header > [data-slot='navbar'][data-measuring] {
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+  }
+
+  /* Leave comfortable breathing room under the floating navbar when jumping to an anchored heading. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) main :is(h2, h3)[id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled] {
+    --scandola-float-margin: max(var(--scandola-gutter), calc((100% - 68rem) / 2));
+    top: 0.75rem;
+    inset-inline-start: var(--scandola-float-margin);
+    inset-inline-end: var(--scandola-float-margin);
+    border-color: var(--fig-border);
+    border-radius: calc(var(--fig-radius) + 0.25rem);
+    background: color-mix(in srgb, #ffffff 84%, transparent);
+    box-shadow:
+      0 12px 32px rgb(20 19 18 / 0.11),
+      0 2px 8px rgb(20 19 18 / 0.06);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled]::before,
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled]::after {
+    flex: 0 1 0.85rem;
+  }
+
+  /* Narrow desktop article with collapsed right-edge TOC handle: reserve handle width so the floating bar never touches it. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(> [data-slot='toc'])
+    > header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled] {
+    --scandola-toc-reserve: 2.5rem;
+    --scandola-stage-pad: max(1.5rem, calc((100% - var(--scandola-toc-reserve) - 64rem) / 2));
+    inset-inline-start: var(--scandola-stage-pad);
+    inset-inline-end: calc(var(--scandola-toc-reserve) + var(--scandola-stage-pad));
+  }
+
+  /* If an overlay TOC drawer is opened on a narrow desktop (< 64rem), let the drawer slide cleanly above the navbar. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(> [data-slot='toc'][data-open='true'])
+    > header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled] {
+    z-index: 35;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (min-width: 64rem) {
+  /* Medium desktop (64rem–79.99rem): when the overlay TOC drawer opens, shift the floating bar cleanly left of it. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(> [data-slot='toc'][data-open='true'])
+    > header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled] {
+    --scandola-toc-reserve: calc(var(--toc-width, 16rem) + 2.5rem);
+    z-index: 50;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (min-width: 80rem) {
+  /* Wide desktop (>= 80rem): TOC is docked in column 2; stay centered inside column 1 and bounce when TOC toggles. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(> [data-slot='toc'])
+    > header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled] {
+    --scandola-toc-reserve: calc(var(--scandola-toc-col, 16rem) + 2.5rem);
+    z-index: 50;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled] {
+    border-color: color-mix(in srgb, var(--fig-accent) 26%, var(--fig-border));
+    background: color-mix(in srgb, #1a1714 78%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 16px 40px rgb(0 0 0 / 0.52),
+      0 4px 12px rgb(0 0 0 / 0.32);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+    header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled] {
+    border-color: color-mix(in srgb, var(--fig-accent) 26%, var(--fig-border));
+    background: color-mix(in srgb, #1a1714 78%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 16px 40px rgb(0 0 0 / 0.52),
+      0 4px 12px rgb(0 0 0 / 0.32);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
+/* Bouncy spring transitions for navbar detach/re-attach and TOC avoidance (motion allowed only). */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring]) {
+    transition:
+      top 640ms
+        linear(
+          0,
+          0.009,
+          0.035 2.1%,
+          0.141,
+          0.281 6.7%,
+          0.723 12.9%,
+          0.938 16.7%,
+          1.017,
+          1.077,
+          1.121,
+          1.149 24.3%,
+          1.159,
+          1.163,
+          1.161,
+          1.154 29.9%,
+          1.129 32.8%,
+          1.051 39.6%,
+          1.017 43.1%,
+          0.991,
+          0.977 51%,
+          0.974 53.8%,
+          0.975 57.1%,
+          0.997 69.8%,
+          1.003 76.9%,
+          1.004 83.8%,
+          1
+        ),
+      inset-inline-start 600ms cubic-bezier(0.34, 1.44, 0.64, 1),
+      inset-inline-end 600ms cubic-bezier(0.34, 1.44, 0.64, 1),
+      border-radius 480ms cubic-bezier(0.34, 1.35, 0.64, 1),
+      background-color 320ms ease,
+      border-color 320ms ease,
+      box-shadow 320ms ease;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])::before,
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    header
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring])::after {
+    transition: flex-basis 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+}
+
 /* Pager cards on elevated surface with serif titles. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='pager-link'] {
   background: var(--scandola-card-bg);

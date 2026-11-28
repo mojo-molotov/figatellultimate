@@ -301,4 +301,25 @@ describe('Navbar', () => {
     expect(found.length).toBeGreaterThan(5);
     expect(found.filter((text) => !/^«[^«»]*»$/.test(text))).toEqual([]);
   });
+
+  it('marks data-scrolled once the page scrolls past the threshold and clears it back near the top', () => {
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    renderNavbar();
+    const navbar = document.querySelector('[data-slot="navbar"]');
+
+    expect(navbar?.hasAttribute('data-scrolled')).toBe(false);
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 24 });
+    window.dispatchEvent(new Event('scroll'));
+    expect(navbar?.hasAttribute('data-scrolled')).toBe(true);
+
+    // Hysteresis: staying above the re-attach threshold keeps `data-scrolled` set.
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 8 });
+    window.dispatchEvent(new Event('scroll'));
+    expect(navbar?.hasAttribute('data-scrolled')).toBe(true);
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    window.dispatchEvent(new Event('scroll'));
+    expect(navbar?.hasAttribute('data-scrolled')).toBe(false);
+  });
 });

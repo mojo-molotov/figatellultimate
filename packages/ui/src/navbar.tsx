@@ -24,6 +24,7 @@ import { Direction, NavigationMenu } from 'radix-ui';
 import {
   createContext,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -33,6 +34,10 @@ import {
 } from 'react';
 
 import { Link } from './link.js';
+
+/** Scroll distance (px) past which `data-scrolled` is set on the navbar; hysteresis avoids jitter near the top. */
+const DETACH_AT = 12;
+const REATTACH_AT = 4;
 
 /**
  * What `navigationOf(locale)` gives (`#figatellultimate/navigation`): an entry link, or a section labelled by a message
@@ -154,11 +159,12 @@ export function Navbar<K extends string>({
 
     if (element === null) return undefined;
 
+    const container = element.parentElement ?? element;
     let lastWidth = -1;
     const measure = (force = false): void => {
-      // Only re-measure when the bar's width changes (or on font load): opening or closing the compact menu changes
-      // its height only, and toggling `data-measuring` hides the toggle (`display: none`), cancelling its transition.
-      const width = element.clientWidth;
+      // Only re-measure when the bar's available room changes (or on font load): opening or closing the compact menu
+      // changes its height only, and floating/detaching the bar narrows the bar itself without changing its container.
+      const width = container.clientWidth;
 
       if (!force && width === lastWidth) return;
 
@@ -178,7 +184,7 @@ export function Navbar<K extends string>({
             measure();
           });
 
-    observer?.observe(element);
+    observer?.observe(container);
 
     // Where the document knows its fonts (not every test environment does): measured again once they load.
     if ('fonts' in document)
@@ -190,6 +196,32 @@ export function Navbar<K extends string>({
       observer?.disconnect();
     };
   }, [items]);
+
+  // Mark the bar once the page has scrolled past a small threshold (with hysteresis so tiny scroll jitters near the
+  // top never oscillate): themes may detach the navbar into a floating bar when `data-scrolled` is present.
+  useEffect(() => {
+    const element = bar.current;
+
+    if (element === null) return undefined;
+
+    let scrolled = window.scrollY > DETACH_AT;
+    const update = (): void => {
+      const y = window.scrollY;
+      const next = scrolled ? y > REATTACH_AT : y > DETACH_AT;
+
+      if (next !== scrolled) {
+        scrolled = next;
+        element.toggleAttribute('data-scrolled', scrolled);
+      }
+    };
+
+    element.toggleAttribute('data-scrolled', scrolled);
+    window.addEventListener('scroll', update, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', update);
+    };
+  }, []);
   // Every section's label, translated here once: the parts below only see strings.
   const translated = new Map<NavigationNode, string>();
   const translate = (nodes: readonly NavigationNode<K>[]): void => {
