@@ -658,19 +658,17 @@ describe('scandola.css', () => {
         (rule) =>
           rule.selector === `${gate}[data-theme='dark'] [data-slot='pager-link']:hover [data-slot='pager-border']`,
       )?.body ?? '';
-    const hoveredComet =
-      pagerRules.find(
-        (rule) =>
-          rule.selector ===
-          `${gate}[data-theme='dark'] [data-slot='pager-link']:hover [data-slot='pager-border']::before`,
-      )?.body ?? '';
 
+    expect(track).toContain('display: none;');
     expect(track).toContain('content-box exclude');
+    expect(track).toContain('display 700ms allow-discrete');
     expect(comet).toContain('offset-path: inset(0 round var(--fig-radius));');
-    expect(comet).not.toContain('animation-name:');
+    expect(comet).toContain('animation-name: fig-border-orbit;');
+    expect(comet).toContain('animation-iteration-count: infinite;');
+    expect(hoveredTrack).toContain('display: block;');
     expect(hoveredTrack).toContain('opacity: 1;');
-    expect(hoveredComet).toContain('animation-name: fig-border-orbit;');
-    expect(hoveredComet).toContain('animation-iteration-count: infinite;');
+    expect(hoveredTrack).toContain('opacity 850ms ease-in-out');
+    expect(source).toContain('@starting-style');
     expect(rules.find((rule) => rule.selector === `${gate} [data-slot='pager-border']`)).toBeUndefined();
     expect(sourceOf('base')).toContain('@keyframes fig-border-orbit');
     expect(sourceOf('base')).toContain('offset-distance: 100%;');

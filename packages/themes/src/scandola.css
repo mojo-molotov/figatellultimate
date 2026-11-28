@@ -1181,19 +1181,20 @@
  * Desktop hover moving border on documentation pager links (Previous / Next) in dark mode only: a luminous comet
  * travels at constant linear speed along the rounded border perimeter via CSS motion path (`offset-path`), masked to a
  * 2px perimeter ring so frosted dark glass stays untouched. Light mode keeps its clean static accent border on hover.
- * The animation attaches only on `:hover` so every new hover restarts from the top-left corner (`0%`), while fade-in
- * applies on hover and hides immediately on mouse-leave so the reset never flashes.
+ * Transitioning `display` with `allow-discrete` keeps the ring alive during the 700ms fade-out (no jump back to 0%),
+ * then destroys `::before` once invisible so every new hover restarts cleanly from the top-left corner (`0%`) while
+ * `@starting-style` drives the smooth 850ms fade-in.
  */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='pager-link'] {
     position: relative;
-    transition: border-color 220ms ease;
+    transition: border-color 700ms ease;
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='pager-border'] {
-    display: block;
+    display: none;
     position: absolute;
     inset: -1px;
     box-sizing: border-box;
@@ -1209,6 +1210,9 @@
     mask:
       linear-gradient(#000000 0 0) content-box exclude,
       linear-gradient(#000000 0 0);
+    transition:
+      opacity 700ms ease-in-out,
+      display 700ms allow-discrete;
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
@@ -1229,6 +1233,10 @@
     offset-path: inset(0 round var(--fig-radius));
     offset-rotate: auto;
     offset-distance: 0%;
+    animation-name: fig-border-orbit;
+    animation-duration: 2800ms;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
@@ -1239,28 +1247,22 @@
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='pager-link']:hover
     [data-slot='pager-border'] {
+    display: block;
     opacity: 1;
-    transition: opacity 220ms ease;
-  }
-
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
-    [data-slot='pager-link']:hover
-    [data-slot='pager-border']::before {
-    animation-name: fig-border-orbit;
-    animation-duration: 2800ms;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
+    transition:
+      opacity 850ms ease-in-out,
+      display 850ms allow-discrete;
   }
 }
 
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='pager-link'] {
     position: relative;
-    transition: border-color 220ms ease;
+    transition: border-color 700ms ease;
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='pager-border'] {
-    display: block;
+    display: none;
     position: absolute;
     inset: -1px;
     box-sizing: border-box;
@@ -1276,6 +1278,9 @@
     mask:
       linear-gradient(#000000 0 0) content-box exclude,
       linear-gradient(#000000 0 0);
+    transition:
+      opacity 700ms ease-in-out,
+      display 700ms allow-discrete;
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
@@ -1296,6 +1301,10 @@
     offset-path: inset(0 round var(--fig-radius));
     offset-rotate: auto;
     offset-distance: 0%;
+    animation-name: fig-border-orbit;
+    animation-duration: 2800ms;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='pager-link']:hover {
@@ -1305,17 +1314,27 @@
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
     [data-slot='pager-link']:hover
     [data-slot='pager-border'] {
+    display: block;
     opacity: 1;
-    transition: opacity 220ms ease;
+    transition:
+      opacity 850ms ease-in-out,
+      display 850ms allow-discrete;
+  }
+}
+
+@starting-style {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='pager']
+    [data-slot='pager-link']:hover
+    [data-slot='pager-border'] {
+    opacity: 0;
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+    [data-slot='pager']
     [data-slot='pager-link']:hover
-    [data-slot='pager-border']::before {
-    animation-name: fig-border-orbit;
-    animation-duration: 2800ms;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
+    [data-slot='pager-border'] {
+    opacity: 0;
   }
 }
 
