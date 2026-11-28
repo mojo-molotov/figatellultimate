@@ -41,12 +41,11 @@ describe('Reveal', () => {
   });
 });
 
-describe('Reveal, under a burst of resizes', () => {
+describe('Reveal, on resize', () => {
   let top = 300;
   let measures = 0;
 
   beforeEach(() => {
-    vi.useFakeTimers();
     top = 300;
     // The page's layout, as a browser computes it: the slot's top before any scroll, changing with the screen.
     measures = 0;
@@ -57,14 +56,10 @@ describe('Reveal, under a burst of resizes', () => {
     });
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   const revealing = (): boolean | undefined =>
     screen.getByRole('contentinfo').closest('[data-slot="reveal"]')?.hasAttribute('data-revealing');
 
-  it('measures the first resize at once, the others once they settle, the last layout included', () => {
+  it('measures immediately on every resize', () => {
     render(
       <Reveal>
         <footer>made with love</footer>
@@ -76,37 +71,27 @@ describe('Reveal, under a burst of resizes', () => {
     act(() => {
       window.dispatchEvent(new Event('resize'));
     });
-
     expect(revealing()).toBe(true);
     top = 300;
     act(() => {
-      for (let index = 0; index < 20; index += 1) window.dispatchEvent(new Event('resize'));
+      window.dispatchEvent(new Event('resize'));
     });
-
-    // Throttled: the burst is not measured yet.
-    expect(revealing()).toBe(true);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-
     expect(revealing()).toBe(false);
   });
 
-  it('unmounted while a measure is pending: it never runs', () => {
+  it('stops measuring on resize once unmounted', () => {
     const { unmount } = render(
       <Reveal>
         <footer>made with love</footer>
       </Reveal>,
     );
 
-    act(() => {
-      window.dispatchEvent(new Event('resize'));
-      window.dispatchEvent(new Event('resize'));
-    });
     unmount();
     const measured = measures;
 
-    vi.advanceTimersByTime(1000);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
 
     expect(measures).toBe(measured);
   });

@@ -27,7 +27,7 @@ describe('Sparkles', () => {
   });
 });
 
-describe('Sparkles, under a burst of resizes', () => {
+describe('Sparkles, on resize', () => {
   // The browser's edges: a 2D context that draws nothing, the canvas's box, and a ResizeObserver fired by hand.
   const context = {
     setTransform: (): void => undefined,
@@ -40,11 +40,12 @@ describe('Sparkles, under a burst of resizes', () => {
   };
   let box = 1000;
   let resized: (() => void)[] = [];
+  let disconnected = false;
 
   beforeEach(() => {
-    vi.useFakeTimers();
     box = 1000;
     resized = [];
+    disconnected = false;
     Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: () => context });
     Object.defineProperty(HTMLCanvasElement.prototype, 'clientWidth', { configurable: true, get: () => box });
     vi.stubGlobal(
@@ -59,7 +60,8 @@ describe('Sparkles, under a burst of resizes', () => {
         }
 
         disconnect(): void {
-          // Nothing to release.
+          disconnected = true;
+          resized = [];
         }
       },
     );
@@ -70,7 +72,6 @@ describe('Sparkles, under a burst of resizes', () => {
     Reflect.deleteProperty(HTMLCanvasElement.prototype, 'getContext');
     Reflect.deleteProperty(HTMLCanvasElement.prototype, 'clientWidth');
     vi.unstubAllGlobals();
-    vi.useRealTimers();
   });
 
   const resize = (width: number): void => {
@@ -80,36 +81,26 @@ describe('Sparkles, under a burst of resizes', () => {
     });
   };
 
-  it('sizes the canvas on the first resize at once, on the others once they settle, the last size included', () => {
+  it('sizes the canvas immediately on every resize', () => {
     const { container } = render(<Sparkles />);
     const canvas = container.querySelector('canvas');
 
     expect(canvas?.width).toBe(1000);
     resize(1200);
-
     expect(canvas?.width).toBe(1200);
-
-    for (const width of [1300, 1400, 1500, 1600]) resize(width);
-
-    // Throttled: the burst is not drawn yet.
-    expect(canvas?.width).toBe(1200);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-
+    resize(1600);
     expect(canvas?.width).toBe(1600);
   });
 
-  it('unmounted while a resize is pending: it never runs, nothing starts again', () => {
+  it('disconnects its ResizeObserver on unmount', () => {
     const { container, unmount } = render(<Sparkles />);
     const canvas = container.querySelector('canvas');
 
     resize(1200);
-    resize(1600);
     unmount();
-    vi.advanceTimersByTime(1000);
+    resize(1600);
 
+    expect(disconnected).toBe(true);
     expect(canvas?.width).toBe(1200);
-    expect(vi.getTimerCount()).toBe(0);
   });
 });
