@@ -782,6 +782,44 @@ describe('listing options', () => {
     </>
   );
 
+  it('hides the gear when the unfiltered listing fits on a single page, and keeps it while a filter is active', () => {
+    const singlePageEngine = defineFacetedCollection<Post>({
+      items: POSTS.slice(0, 2),
+      key: (post) => post.url,
+      facets: {
+        tags: { values: (post) => post.tags },
+        kind: { values: (post) => [post.tags.length > 1 ? 'mixed' : 'single'] },
+      },
+      sorts: { 'date-desc': (a, b) => (a.date < b.date ? 1 : -1) },
+      perPage: 2,
+    });
+
+    function SinglePage({ initial = '' }: { readonly initial?: string }): ReactNode {
+      const [search, setSearch] = useState(initial);
+      const binding = useFacetedCollection(singlePageEngine, {
+        search,
+        navigate: setSearch,
+      });
+
+      return (
+        <main>
+          <ListingOptions binding={binding} labels={OPTIONS} locale="fr" icon={<svg data-test="gear" />}>
+            <FacetOptions binding={binding} facet="tags" labels={FACET} locale="fr" />
+            <FacetOptions binding={binding} facet="kind" labels={KIND} locale="fr" />
+            <FacetsReset binding={binding} labels={{ reset: '«réinitialiser»' }} />
+          </ListingOptions>
+        </main>
+      );
+    }
+
+    render(<SinglePage />);
+    expect(screen.queryByRole('button', { name: /«options/ })).toBeNull();
+    cleanup();
+    // Active filter narrowing down to 1 page keeps the gear visible so the user can change or clear it.
+    render(<SinglePage initial="?tags=bot" />);
+    expect(screen.getByRole('button', { name: '«options 1»' })).toBeTruthy();
+  });
+
   it('shows a single facet in place of the gear: nothing to group, its own list clearing it', async () => {
     const { user, history } = renderListing('?tags=bot', (binding) => (
       <ListingOptions binding={binding} labels={OPTIONS} locale="fr" icon={<svg data-test="gear" />}>

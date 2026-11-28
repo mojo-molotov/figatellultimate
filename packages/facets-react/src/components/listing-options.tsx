@@ -23,8 +23,12 @@
  *     - A gear from two facets on: a single one is shown in place of the gear (a panel holding
  *       one list is a click for nothing); its own list's "clear" stands for the reset, left out. The facets are its
  *       `FacetOptions` children: one wrapped in an app's component is not counted, the gear kept.
+ *     - Nothing for a single unfiltered page (`pages <= 1` with no term selected), as `PageSelect` and `Pagination`:
+ *       once every item fits on one page, the filters stay out of the way; a selection that narrows a multi-page list
+ *       down to one page keeps the control so the reader can change or clear it.
  *
- * Invariants (`components.test.tsx`): axe closed and open; a single facet in place of the gear, without the reset; the
+ * Invariants (`components.test.tsx`): axe closed and open; nothing for a single unfiltered page, kept when a filter
+ * narrows to one page; a single facet in place of the gear, without the reset; the
  * count of selected terms, absent without any, in the name; a widget's list opened inside never closes the panel; ↑ ↓
  * Home End between its widgets, a widget's own keys left to it; Escape closes it, focus back on the gear; no text of
  * its own.
@@ -81,6 +85,10 @@ export function ListingOptions({
 }: ListingOptionsProps): ReactNode {
   const selected = Object.values(binding.state.facets).reduce((sum, values) => sum + values.length, 0);
   const content = useRef<HTMLDivElement>(null);
+
+  // Nothing to filter when every item already fits on a single page and no filter is active.
+  if (binding.view.pages <= 1 && selected === 0) return null;
+
   const facets = Children.toArray(children).filter((child) => isValidElement(child) && child.type === FacetOptions);
   // ↑ ↓ (Home, End) move from a widget to the next, as in a menu, wrapping around; a key in a widget's own list
   // (its filter, its options), which bubbles here through React's tree, is the widget's.
