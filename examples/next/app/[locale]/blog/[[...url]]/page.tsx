@@ -35,7 +35,16 @@ export async function generateMetadata(props: PageProps<'/[locale]/blog/[[...url
 
   if (found === undefined) return {};
 
-  if (found.kind === 'entry') return entryMetadata(found);
+  if (found.kind === 'entry') {
+    const { entry } = found;
+    const t = await getTranslations({ locale: entry.locale });
+    const authors = entry.terms.authors.map((key) => ({
+      name: t(`taxonomies.authors.${key}.name`),
+      url: authorsTermUrl(key, entry.locale),
+    }));
+
+    return entryMetadata(found, { authors, authorLabel: t('ui.meta.writtenBy') });
+  }
 
   const { image } = found.folder;
   // Every page of a folder under its folder's title, without a number: the page is the list, wherever one reads it.

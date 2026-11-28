@@ -16,6 +16,7 @@ export const schema = {
     code: { copy: _, copied: _, tabs: _ },
     image: { open: _, close: _ },
     card: { tags: _, authors: _, more: _ },
+    meta: { writtenBy: _ },
     navbar: { nav: _, menu: _ },
     locales: { language: _ },
     // The site theme picker's options as spoken: as the light and dark toggle says its own (`toggle`).

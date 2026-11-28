@@ -216,6 +216,7 @@ const ui = {
   code: { copy: 'Copy the code', copied: 'Code copied', tabs: 'Package manager' },
   image: { open: 'Enlarge the image: {alt}', close: 'Close the image' },
   card: { tags: 'Tags', authors: 'Authors', more: 'More tags' },
+  meta: { writtenBy: 'Written by' },
   navbar: { nav: 'Main navigation', menu: 'Menu' },
   locales: { language: 'Language:' },
   theme: {

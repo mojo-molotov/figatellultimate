@@ -4,7 +4,14 @@
  * post's footer), so that a route imports only the client code of its own kind of page.
  */
 import { toNextMetadata } from '@figatellultimate/next16';
-import { markdownUrlOf, metadataOf, sectionOf, structuredDataOf, type ListingLocales } from '@figatellultimate/site';
+import {
+  markdownUrlOf,
+  metadataOf,
+  sectionOf,
+  structuredDataOf,
+  type ListingLocales,
+  type Person,
+} from '@figatellultimate/site';
 import { keptHeadings } from '@figatellultimate/toc';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -26,13 +33,17 @@ import { trailOf } from '../lib/trail';
 export type FoundEntry = Extract<UrlEntry, { kind: 'entry' }>;
 
 /**
- * An entry's metadata, from its frontmatter.
+ * An entry's metadata, from its frontmatter and optional translated authors.
  *
  * @param found - The entry.
- * @returns Next's metadata: title, description, alternates, Open Graph.
+ * @param extra - Optional authors and localized preview label (e.g. `"Écrit par"` / `"Written by"`).
+ * @returns Next's metadata: title, description, authors, alternates, Open Graph and preview labels.
  */
-export function entryMetadata(found: FoundEntry): Metadata {
-  return toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site));
+export function entryMetadata(
+  found: FoundEntry,
+  extra?: { readonly authors?: readonly Person[] | undefined; readonly authorLabel?: string | undefined },
+): Metadata {
+  return toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site, extra));
 }
 
 /**

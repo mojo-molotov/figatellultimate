@@ -206,6 +206,7 @@ const ui = {
   code: { copy: 'Copier le code', copied: 'Code copié', tabs: 'Gestionnaire de paquets' },
   image: { open: 'Agrandir l’image : {alt}', close: 'Fermer l’image' },
   card: { tags: 'Tags', authors: 'Auteurs', more: 'Autres tags' },
+  meta: { writtenBy: 'Écrit par' },
   navbar: { nav: 'Navigation principale', menu: 'Menu' },
   locales: { language: 'Langue :' },
   theme: {
