@@ -285,6 +285,17 @@ body > [data-layout] {
   }
 }
 
+/* Colorless border-orbit keyframes for themes that animate a moving light at constant speed along a border. */
+@keyframes fig-border-orbit {
+  from {
+    offset-distance: 0%;
+  }
+
+  to {
+    offset-distance: 100%;
+  }
+}
+
 [data-slot='site-footer-signature'] {
   margin: 0;
   text-align: center;

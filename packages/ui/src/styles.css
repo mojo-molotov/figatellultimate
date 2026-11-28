@@ -2237,6 +2237,11 @@ a[data-slot='entry-card-author'] {
   font-weight: 600;
 }
 
+/* Decorative border ring slot: hidden unless a theme animates a perimeter border on it. */
+[data-slot='pager-border'] {
+  display: none;
+}
+
 /* Code tabs: the variants of a code block, a tab each; the hidden ones prerendered, never shown or printed. */
 [data-slot='code-tabs'] {
   margin-block: calc(var(--fig-space) * 2);

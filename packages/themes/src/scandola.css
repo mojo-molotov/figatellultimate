@@ -83,6 +83,7 @@
     --scandola-card-bg: color-mix(in srgb, #1d1a17 70%, transparent);
     --scandola-glass-bg: color-mix(in srgb, #1d1a17 70%, transparent);
     --scandola-glass-row: color-mix(in srgb, #131110 72%, transparent);
+    --scandola-border-sheen: #fff0dc;
   }
 }
 
@@ -102,6 +103,7 @@
   --scandola-card-bg: color-mix(in srgb, #1d1a17 70%, transparent);
   --scandola-glass-bg: color-mix(in srgb, #1d1a17 70%, transparent);
   --scandola-glass-row: color-mix(in srgb, #131110 72%, transparent);
+  --scandola-border-sheen: #fff0dc;
 }
 
 /* Warm volcanic-orange cursor glow on desktop screens in dark mode only (never on touch, light mode, or print). */
@@ -1173,6 +1175,148 @@
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='pager-title'] {
   font-family: var(--fig-heading-font);
+}
+
+/*
+ * Desktop hover moving border on documentation pager links (Previous / Next) in dark mode only: a luminous comet
+ * travels at constant linear speed along the rounded border perimeter via CSS motion path (`offset-path`), masked to a
+ * 2px perimeter ring so frosted dark glass stays untouched. Light mode keeps its clean static accent border on hover.
+ * The animation attaches only on `:hover` so every new hover restarts from the top-left corner (`0%`), while fade-in
+ * applies on hover and hides immediately on mouse-leave so the reset never flashes.
+ */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='pager-link'] {
+    position: relative;
+    transition: border-color 220ms ease;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='pager-border'] {
+    display: block;
+    position: absolute;
+    inset: -1px;
+    box-sizing: border-box;
+    padding: 2px;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    -webkit-mask:
+      linear-gradient(#000000 0 0) content-box,
+      linear-gradient(#000000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000000 0 0) content-box exclude,
+      linear-gradient(#000000 0 0);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='pager-border']::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 6rem;
+    height: 2.5rem;
+    background: radial-gradient(
+      ellipse 50% 50% at 62% 50%,
+      var(--scandola-border-sheen) 0%,
+      var(--fig-accent) 36%,
+      color-mix(in srgb, var(--fig-accent) 42%, transparent) 68%,
+      transparent 100%
+    );
+    offset-path: inset(0 round var(--fig-radius));
+    offset-rotate: auto;
+    offset-distance: 0%;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='pager-link']:hover {
+    border-color: color-mix(in srgb, var(--fig-accent) 26%, var(--fig-border));
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='pager-link']:hover
+    [data-slot='pager-border'] {
+    opacity: 1;
+    transition: opacity 220ms ease;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='pager-link']:hover
+    [data-slot='pager-border']::before {
+    animation-name: fig-border-orbit;
+    animation-duration: 2800ms;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='pager-link'] {
+    position: relative;
+    transition: border-color 220ms ease;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='pager-border'] {
+    display: block;
+    position: absolute;
+    inset: -1px;
+    box-sizing: border-box;
+    padding: 2px;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    -webkit-mask:
+      linear-gradient(#000000 0 0) content-box,
+      linear-gradient(#000000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000000 0 0) content-box exclude,
+      linear-gradient(#000000 0 0);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+    [data-slot='pager-border']::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 6rem;
+    height: 2.5rem;
+    background: radial-gradient(
+      ellipse 50% 50% at 62% 50%,
+      var(--scandola-border-sheen) 0%,
+      var(--fig-accent) 36%,
+      color-mix(in srgb, var(--fig-accent) 42%, transparent) 68%,
+      transparent 100%
+    );
+    offset-path: inset(0 round var(--fig-radius));
+    offset-rotate: auto;
+    offset-distance: 0%;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='pager-link']:hover {
+    border-color: color-mix(in srgb, var(--fig-accent) 26%, var(--fig-border));
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+    [data-slot='pager-link']:hover
+    [data-slot='pager-border'] {
+    opacity: 1;
+    transition: opacity 220ms ease;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+    [data-slot='pager-link']:hover
+    [data-slot='pager-border']::before {
+    animation-name: fig-border-orbit;
+    animation-duration: 2800ms;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
 }
 
 /*

@@ -641,6 +641,42 @@ describe('scandola.css', () => {
     ).toContain('backdrop-filter: blur(16px);');
     expect(source).toContain('backdrop-filter: none;');
   });
+
+  it('animates a constant-speed moving border on documentation pager links on desktop hover in dark mode only, with motion allowed', () => {
+    const hoverMotion = mediaOf(source).filter(
+      ({ condition }) =>
+        condition === 'screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+    );
+    const pagerRules = hoverMotion.flatMap(({ body }) => rulesOf(body));
+    const track =
+      pagerRules.find((rule) => rule.selector === `${gate}[data-theme='dark'] [data-slot='pager-border']`)?.body ?? '';
+    const comet =
+      pagerRules.find((rule) => rule.selector === `${gate}[data-theme='dark'] [data-slot='pager-border']::before`)
+        ?.body ?? '';
+    const hoveredTrack =
+      pagerRules.find(
+        (rule) =>
+          rule.selector === `${gate}[data-theme='dark'] [data-slot='pager-link']:hover [data-slot='pager-border']`,
+      )?.body ?? '';
+    const hoveredComet =
+      pagerRules.find(
+        (rule) =>
+          rule.selector ===
+          `${gate}[data-theme='dark'] [data-slot='pager-link']:hover [data-slot='pager-border']::before`,
+      )?.body ?? '';
+
+    expect(track).toContain('content-box exclude');
+    expect(comet).toContain('offset-path: inset(0 round var(--fig-radius));');
+    expect(comet).not.toContain('animation-name:');
+    expect(hoveredTrack).toContain('opacity: 1;');
+    expect(hoveredComet).toContain('animation-name: fig-border-orbit;');
+    expect(hoveredComet).toContain('animation-iteration-count: infinite;');
+    expect(rules.find((rule) => rule.selector === `${gate} [data-slot='pager-border']`)).toBeUndefined();
+    expect(sourceOf('base')).toContain('@keyframes fig-border-orbit');
+    expect(sourceOf('base')).toContain('offset-distance: 100%;');
+    expect(sourceOf('maquis')).not.toContain('fig-border-orbit');
+    expect(sourceOf('calanque')).not.toContain('fig-border-orbit');
+  });
 });
 
 describe('base.css and the design system', () => {

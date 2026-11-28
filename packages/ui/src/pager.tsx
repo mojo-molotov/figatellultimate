@@ -58,12 +58,14 @@ export function Pager({ previous, next, labels, ...props }: PagerProps): ReactNo
     <nav aria-label={labels.nav} data-slot="pager" {...props}>
       {previous === undefined ? null : (
         <Link href={previous.url} data-slot="pager-link" data-direction="previous" rel="prev">
+          <span data-slot="pager-border" aria-hidden="true" />
           <span data-slot="pager-label">{labels.previous}</span>
           <span data-slot="pager-title">{previous.title}</span>
         </Link>
       )}
       {next === undefined ? null : (
         <Link href={next.url} data-slot="pager-link" data-direction="next" rel="next">
+          <span data-slot="pager-border" aria-hidden="true" />
           <span data-slot="pager-label">{labels.next}</span>
           <span data-slot="pager-title">{next.title}</span>
         </Link>
