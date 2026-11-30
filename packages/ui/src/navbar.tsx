@@ -16,7 +16,7 @@
  *       many links there are; a scrolling row, hiding links off the screen.
  *     - `data-compact` is set on the element, not rendered: the script may have set it before React hydrates.
  *     - A bar whose content would not fit its detached look (a theme's narrower `data-scrolled` bar) is marked
- *       `data-cramped`, and the theme keeps it attached: detaching is a look, never at the cost of its links. Its
+ *       `data-cramped`, and the theme leaves it in the page: detaching is a look, never at the cost of its links. Its
  *       detached look is tried at each measurement, on detaching, and once a transition of the bar ends.
  *     - A measurement never animates the bar: it settles (`data-settling`) from before `data-measuring` until its
  *       own look is computed again, and a theme leaves its transitions off while it settles. Otherwise the look the
@@ -62,7 +62,7 @@ function crampedWhenDetached(element: HTMLElement): boolean {
 }
 
 /**
- * Marks a bar whose content would not fit its detached look (`data-cramped`): a theme then keeps it attached. Tried
+ * Marks a bar whose content would not fit its detached look (`data-cramped`): a theme then leaves it in the page. Tried
  * settling, its look computed back before its transitions come back.
  */
 function markCramped(element: HTMLElement): void {
@@ -214,7 +214,7 @@ export function Navbar<K extends string>({
 
       delete element.dataset['measuring'];
       element.toggleAttribute('data-compact', overflows);
-      // Its detached look tried too: where its content would not fit it, themes keep it attached (`data-cramped`).
+      // Its detached look tried too: where its content would not fit it, themes leave it in the page (`data-cramped`).
       element.toggleAttribute('data-cramped', !overflows && crampedWhenDetached(element));
       // The bar's own look computed again, its transitions still off: lifting `data-settling` then changes nothing.
       element.getBoundingClientRect();
