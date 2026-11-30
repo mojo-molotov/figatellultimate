@@ -7,29 +7,9 @@
 import { createIndexLoader } from '@figatellultimate/facets-react';
 import * as v from 'valibot';
 
-import type { CardData, SectionData } from './cards';
+import { Card, Section, type CardData, type SectionData } from './card-data';
 import type { PostItem } from './facets';
 
-const Term = v.object({ key: v.string(), label: v.string() });
-const Author = v.object({
-  key: v.string(),
-  name: v.string(),
-  avatar: v.optional(v.string()),
-  bio: v.optional(v.string()),
-  href: v.optional(v.string()),
-});
-const Card = v.object({
-  href: v.string(),
-  title: v.string(),
-  description: v.optional(v.string()),
-  image: v.optional(v.string()),
-  date: v.optional(v.string()),
-  locale: v.string(),
-  tags: v.array(Term),
-  authors: v.array(Author),
-  labels: v.object({ tags: v.string(), authors: v.string(), more: v.string() }),
-  series: v.optional(v.object({ title: v.string(), label: v.string(), href: v.string() })),
-});
 const Index = v.object({
   items: v.array(
     v.object({
@@ -78,14 +58,6 @@ export const loadListingBatch: (url: string) => Promise<ListingBatch> = createIn
   v.parse(Batch, json),
 );
 
-const Section = v.object({
-  title: v.string(),
-  href: v.optional(v.string()),
-  description: v.optional(v.string()),
-  image: v.optional(v.string()),
-  posts: v.array(Card),
-  more: v.optional(v.object({ href: v.string(), text: v.string() })),
-});
 const FolderBatch = v.object({ keys: v.array(v.string()), sections: v.record(v.string(), Section) });
 
 /** A run of a folder page's pages (`batchesOf`): their subfolders' keys in the folders' order, and each one's section. */
