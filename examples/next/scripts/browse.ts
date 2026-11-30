@@ -722,6 +722,56 @@ try {
     await drawer.close();
   }
 
+  // Scandola's detached navbar never lets its content out: where it no longer fits the detached bar (narrower than
+  // the attached one, beside the table of contents' handle), the bar stays attached instead.
+  {
+    const narrow = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+
+    await narrow.goto(`${base}/blog/academy/linting/rule-written-then-checked`, { waitUntil: 'networkidle' });
+    await narrow.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await narrow.locator('[data-slot="site-theme-option"][value="scandola"]').click();
+    await narrow.waitForFunction(
+      () =>
+        document.documentElement.dataset['siteTheme'] === 'scandola' &&
+        !document.documentElement.hasAttribute('data-site-theme-switch'),
+    );
+    await narrow.evaluate(() => {
+      window.scrollTo(0, 1200);
+    });
+    const escaped: string[] = [];
+
+    for (let width = 900; width >= 640; width -= 10) {
+      await narrow.setViewportSize({ width, height: 800 });
+      await narrow.waitForFunction(
+        () =>
+          (document.querySelector('header > [data-slot="navbar"]')?.getAnimations({ subtree: true }) ?? []).length ===
+          0,
+      );
+      const out = await narrow.evaluate(() => {
+        const navbar = document.querySelector('header > [data-slot="navbar"]');
+        const toggle = navbar?.querySelector('[data-slot="theme-toggle"]');
+
+        if (navbar === null || navbar === undefined || toggle === null || toggle === undefined) return 'no navbar';
+
+        const bar = navbar.getBoundingClientRect();
+        const button = toggle.getBoundingClientRect();
+
+        return navbar.scrollWidth > navbar.clientWidth + 1 ||
+          button.right > bar.right + 0.5 ||
+          button.left < bar.left - 0.5
+          ? `${String(Math.round(button.right - bar.right))}px out`
+          : '';
+      });
+
+      if (out !== '') escaped.push(`${String(width)}px: ${out}`);
+    }
+
+    check(escaped.length === 0, `scandola navbar, detached: its theme toggle out of it at ${escaped.join(', ')}`);
+    await narrow.close();
+  }
+
   // What the site exposes to LLMs at its public URLs, through the proxy: each llms.txt, and a page's Markdown at its
   // URL with `.md` in either locale; a page left out has none.
   {
@@ -1838,6 +1888,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer; a zoom preloaded on hover; the chosen theme shown before hydration; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer, attached where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }
