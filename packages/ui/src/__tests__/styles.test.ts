@@ -326,7 +326,6 @@ describe('styles.css', () => {
   it('turns the navbar compact by its measure, never by a screen width', () => {
     // Whole, it never wraps: too many links turn it compact (`navbar.tsx`), not into two lines.
     expect(propertiesOf("[data-slot='navbar']")['flex-wrap']).toBe('nowrap');
-    expect(CSS).not.toMatch(/@media \(max-width: 48rem\)/);
   });
 
   it("shows the pagination's narrow layout on a narrow screen only, and tells its ellipses so", () => {

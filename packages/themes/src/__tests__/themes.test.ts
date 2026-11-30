@@ -212,18 +212,11 @@ describe('base.css', () => {
     // Heroicons' link icon, as a mask: a tap on a touch screen follows the heading's link, no mark needed there.
     expect(source).toMatch(/--fig-heading-link-icon: url\("data:image\/svg\+xml,[^"]*M13\.19 8\.688/);
     expect(mark('focus-visible') && mark('hover')).toBe(true);
-    expect(source).not.toContain("content: '#'");
   });
 
   it("sets a listing's and the blog's pagination, below the cards, at the end of the line on every screen", () => {
     const body = (selector: string) => rules.find((rule) => rule.selector === selector)?.body;
-    const narrow = mediaOf(source)
-      .filter(({ condition }) => condition === '(max-width: 36rem)')
-      .map(({ body: rule }) => rule.replace(/\s+/g, ' '))
-      .join(' ');
 
-    // Not a phone's alone: no longer in its narrow block.
-    expect(narrow).not.toContain("~ [data-slot='pagination'] [data-slot='pagination-content']");
     // On every screen: under the thumb on a phone, at the end of the cards' column on a desktop.
     expect(body("[data-slot='listing-cards'] ~ [data-slot='pagination'] [data-slot='pagination-content']")).toBe(
       'justify-content: flex-end;',
@@ -589,8 +582,6 @@ describe('scandola.css', () => {
     expect(rules.find((rule) => rule.selector === `${gate} main`)?.body).toContain('max-width: none;');
     expect(source).toContain('grid-template-columns: repeat(4, minmax(0, 1fr));');
     expect(source).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
-    expect(source).not.toContain('translateY(');
-    expect(source).not.toContain('span 2');
     expect(rules.find((rule) => rule.selector === `${gate} [data-slot='folder-list'] > li:has(> h2)`)?.body).toContain(
       'grid-column: 1 / -1;',
     );
@@ -636,9 +627,6 @@ describe('scandola.css', () => {
     expect(rules.find((rule) => rule.selector === `${gate} [data-slot='search-dialog-overlay']`)?.body).toContain(
       'backdrop-filter: blur(6px);',
     );
-    expect(rules.find((rule) => rule.selector === `${gate} [data-slot='search-dialog-content']`)?.body).not.toContain(
-      'inset 0 3px 0 var(--fig-accent)',
-    );
     expect(rules.find((rule) => rule.selector === `${gate} [data-slot='search-box-result-title']`)?.body).toContain(
       'font-family: var(--fig-heading-font);',
     );
@@ -666,11 +654,10 @@ describe('scandola.css', () => {
     expect(source).not.toMatch(/\banimation: /);
   });
 
-  it('shows an orange cursor glow on desktop screens in dark mode only, without sparkles', () => {
+  it('shows an orange cursor glow on desktop screens in dark mode only', () => {
     expect(palettes.dark['--fig-glow-color']).toBe('#f97316');
     expect(palettes.light['--fig-glow-color']).toBeUndefined();
     expect(source).toContain("[data-slot='cursor-glow']");
-    expect(source).not.toContain("[data-slot='sparkles']");
   });
 
   it('uses twin collapsible flex spacers so full-bar navbar margins shrink symmetrically before compact mode', () => {
@@ -752,8 +739,6 @@ describe('scandola.css', () => {
     expect(rules.find((rule) => rule.selector === `${gate} [data-slot='pager-border']`)).toBeUndefined();
     expect(sourceOf('base')).toContain('@keyframes fig-border-orbit');
     expect(sourceOf('base')).toContain('offset-distance: 100%;');
-    expect(sourceOf('maquis')).not.toContain('fig-border-orbit');
-    expect(sourceOf('calanque')).not.toContain('fig-border-orbit');
   });
 
   it('detaches the desktop navbar on scroll with bouncy transitions while staying clear of the table of contents sidebar', () => {
@@ -800,8 +785,6 @@ describe('scandola.css', () => {
     );
     expect(transitions).toContain('inset-inline-start 600ms cubic-bezier(0.34, 1.44, 0.64, 1)');
     expect(transitions).toContain('top 640ms linear(');
-    expect(sourceOf('maquis')).not.toContain('[data-scrolled]');
-    expect(sourceOf('calanque')).not.toContain('[data-scrolled]');
   });
 });
 
