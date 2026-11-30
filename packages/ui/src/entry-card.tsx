@@ -16,6 +16,7 @@
  * labels, the author preview on hover and focus, axe; the image lazy, or eager with a high priority, at the sizes an
  * app's preload repeats (`ENTRY_CARD_IMAGE_SIZES`); a level 1 rejected by the types (`entry-card.test-d.tsx`).
  */
+import { formatDate } from '@figatellultimate/site';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { EntryCardAuthor, type EntryAuthor } from './entry-card-author.js';
@@ -85,13 +86,6 @@ const HEADINGS = { 2: 'h2', 3: 'h3', 4: 'h4', 5: 'h5', 6: 'h6' } as const satisf
   `h${EntryCardHeadingLevel}`
 >;
 
-/** `2026-11-12` or a full ISO date, as a `Date`; `undefined` when it is not one. */
-function dateOf(value: string): Date | undefined {
-  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value);
-
-  return Number.isNaN(date.getTime()) ? undefined : date;
-}
-
 /**
  * An entry's preview: image, title link, localized date, description, tags, and authors with a preview card.
  *
@@ -125,12 +119,8 @@ export function EntryCard({
   ...props
 }: EntryCardProps): ReactNode {
   const Heading = HEADINGS[headingLevel];
-  const parsed = date === undefined ? undefined : dateOf(date);
-  // A date without a time is shown without one, in UTC so that it never shifts by a day.
-  const formatted =
-    parsed === undefined
-      ? undefined
-      : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(parsed);
+  // Read and shown as every helper of the site reads a date (`formatDate`): in UTC, so that it never shifts by a day.
+  const formatted = formatDate(date, locale);
 
   return (
     <article data-slot="entry-card" {...props}>

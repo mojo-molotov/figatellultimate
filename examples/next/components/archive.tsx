@@ -3,7 +3,7 @@
  * `@figatellultimate/site`), each one its date and its title. Written in a page's MDX (`<Archive />`): the page is
  * content, its title and its words the author's, and the list follows the posts.
  */
-import { archiveOf } from '@figatellultimate/site';
+import { archiveOf, formatDate } from '@figatellultimate/site';
 import { getLocale } from 'next-intl/server';
 import NextLink from 'next/link';
 import type { ReactNode } from 'react';
@@ -18,8 +18,6 @@ export async function Archive(): Promise<ReactNode> {
       .filter((item) => item.locale === locale && !item.reserved)
       .map(async (item) => ({ url: item.url, data: (await item.load()).data })),
   );
-  // A day without a time, in UTC: it never shifts by a day.
-  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
   return (
     <div data-slot="archive">
@@ -32,7 +30,7 @@ export async function Archive(): Promise<ReactNode> {
             {entries.map((post) => (
               <li key={post.url} data-slot="archive-post">
                 <time data-slot="archive-date" dateTime={post.data.date}>
-                  {day.format(new Date(post.data.date))}
+                  {formatDate(post.data.date, locale, { day: 'numeric', month: 'long' })}
                 </time>
                 <NextLink data-slot="archive-link" href={post.url}>
                   {post.data.title}

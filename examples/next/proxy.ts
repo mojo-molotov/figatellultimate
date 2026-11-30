@@ -1,4 +1,5 @@
 /** The locale proxy: unprefixed URLs served in the default locale; a page's Markdown served at its URL with `.md`. */
+import { pageUrlOfMarkdown } from '@figatellultimate/site';
 import createMiddleware from 'next-intl/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -8,17 +9,14 @@ import { routing } from './i18n/routing';
 const locales = createMiddleware(routing);
 
 /**
- * The route serving a page's Markdown (`app/[locale]/llms`), from the URL llms.txt links: the page's URL with `.md`
- * appended (`/en/docs/cli.md`), or `index.md` for the home (`markdownUrlOf` of `@figatellultimate/site`).
+ * The route serving a page's Markdown (`app/[locale]/llms`), from the URL llms.txt links (`markdownUrlOf` of
+ * `@figatellultimate/site`, undone by `pageUrlOfMarkdown`): `/en/docs/cli.md`, or `index.md` for the home.
  *
- * @param pathname - The requested path, ending with `.md`.
+ * @param page - The page the Markdown is of.
  * @returns The route's path, under the page's locale (the default one when unprefixed).
  */
-function markdownRoute(pathname: string): string {
-  const segments = pathname.slice(1, -'.md'.length).split('/');
-
-  if (segments.at(-1) === 'index') segments.pop();
-
+function markdownRoute(page: string): string {
+  const segments = page.split('/').filter((segment) => segment !== '');
   const [first, ...rest] = segments;
   const prefixed = routing.locales.find((locale) => locale === first);
   const path = prefixed === undefined ? segments : rest;
@@ -33,13 +31,13 @@ function markdownRoute(pathname: string): string {
  * @returns A rewrite to the Markdown route, or next-intl's answer.
  */
 export default function proxy(request: NextRequest): Response {
-  const { pathname } = request.nextUrl;
+  const page = pageUrlOfMarkdown(request.nextUrl.pathname);
 
-  if (!pathname.endsWith('.md')) return locales(request);
+  if (page === undefined) return locales(request);
 
   const url = request.nextUrl.clone();
 
-  url.pathname = markdownRoute(pathname);
+  url.pathname = markdownRoute(page);
 
   return NextResponse.rewrite(url);
 }

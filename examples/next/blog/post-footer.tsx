@@ -1,4 +1,5 @@
 /** The end of a post: its tags, authors and date. */
+import { formatDate } from '@figatellultimate/site';
 import { EntryCardAuthor } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -15,9 +16,7 @@ export async function PostFooter({ post }: { readonly post: BlogPost }): Promise
   const t = await getTranslations({ locale: post.locale });
   const { tags, authors } = post.terms;
   // As on its card: a long date for the locale, in UTC so that it never shifts by a day.
-  const date = new Intl.DateTimeFormat(post.locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(post.data.date),
-  );
+  const date = formatDate(post.data.date, post.locale);
 
   return (
     <footer data-slot="post-footer">

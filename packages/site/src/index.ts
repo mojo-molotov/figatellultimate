@@ -11,7 +11,7 @@
  *                         splitSectionBatches, pagedSectionsOf, breadcrumbOf, formatTrail, parseTrail
  *     structured-data.ts  structuredDataOf, breadcrumbListOf, personOf, jsonLd
  *     feed.ts             rssOf
- *     llms.ts             llmsTxtOf, llmsFullOf, markdownUrlOf, isLlmsExposed, exposedPagesOf
+ *     llms.ts             llmsTxtOf, llmsFullOf, markdownUrlOf, pageUrlOfMarkdown, isLlmsExposed, exposedPagesOf
  *     agents.ts           agentCatalogOf (ARD, AI Catalog)
  *     shared.ts           absolute URLs, dates, robots, cssString
  *
@@ -70,6 +70,7 @@ export {
 } from './structured-data.js';
 export { rssOf, type FeedChannel, type FeedInput } from './feed.js';
 export { archiveOf, type ArchiveYear } from './archive.js';
+export { formatDate } from './dates.js';
 export { oEmbedOf, type OEmbed, type OEmbedInput } from './oembed.js';
 export { agentCatalogOf, type AgentCatalog, type AgentCatalogEntry, type AgentResource } from './agents.js';
 export {
@@ -78,6 +79,7 @@ export {
   llmsFullOf,
   llmsTxtOf,
   markdownUrlOf,
+  pageUrlOfMarkdown,
   type ExposedEntryLookup,
   type ExposedPage,
   type ExposedPagesOptions,

@@ -12,7 +12,8 @@
  *       what an agent may skip. Every text is made one line and every link text escaped, so that no title, note or
  *       summary breaks the grammar (a property of `llms.test.ts`).
  *     - Each page linked by its Markdown version, as the proposal asks: `markdownUrlOf` appends `.md`, and
- *       `index.md` to a URL ending with a slash.
+ *       `index.md` to a URL ending with a slash; `pageUrlOfMarkdown` undoes it, for the route serving it, so that the
+ *       two never disagree.
  *     - `llms-full.txt` is not in the proposal: an extra many tools read, kept apart so that `llms.txt` stays exactly
  *       its format. Each page follows a rule and its source, its own H1 kept.
  *     - A page's Markdown is written by the MDX tool's adapter (`@figatellultimate/content-collections/llms`, which
@@ -21,7 +22,7 @@
  *       as the meta description. A page's Markdown keeps its typography: it is the content.
  *
  * Invariants (`llms.test.ts`): the spec's grammar whatever the texts hold (a property); the order of its parts; the
- * H1 alone when nothing else is given; plain spaces; the Markdown URLs.
+ * H1 alone when nothing else is given; plain spaces; the Markdown URLs, and back to their pages (a round trip).
  */
 import { absoluteOn, oneLine } from './shared.js';
 import type { MetadataFields, MountedUrl, Site } from './types.js';
@@ -183,6 +184,24 @@ export async function exposedPagesOf(options: ExposedPagesOptions): Promise<read
  */
 export function markdownUrlOf(url: string): string {
   return url.endsWith('/') ? `${url}index.md` : `${url}.md`;
+}
+
+/**
+ * The page a Markdown version is of: `markdownUrlOf` undone, for the route that serves it.
+ *
+ * @param url - A requested URL, a path or absolute.
+ * @returns The page's URL, `index.md` back to its slash; `undefined` when the URL is no Markdown version.
+ *
+ * @example
+ * pageUrlOfMarkdown('/en/docs/cli.md'); // '/en/docs/cli'
+ * pageUrlOfMarkdown('/index.md'); // '/'
+ */
+export function pageUrlOfMarkdown(url: string): string | undefined {
+  if (!url.endsWith('.md')) return undefined;
+
+  const page = url.slice(0, -'.md'.length);
+
+  return page.endsWith('/index') ? page.slice(0, -'index'.length) : page;
 }
 
 /** The H1, or a programming error: the proposal requires it. */

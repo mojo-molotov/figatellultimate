@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { exposedPagesOf, isLlmsExposed, llmsFullOf, llmsTxtOf, markdownUrlOf } from '../index.js';
+import { exposedPagesOf, isLlmsExposed, llmsFullOf, llmsTxtOf, markdownUrlOf, pageUrlOfMarkdown } from '../index.js';
 
 const site = { origin: 'https://example.dev', defaultLocale: 'fr' };
 
@@ -13,6 +13,31 @@ describe('markdownUrlOf', () => {
     ['an absolute URL', 'https://example.dev/en/docs/cli', 'https://example.dev/en/docs/cli.md'],
   ])('gives %s its Markdown version, as llms.txt asks', (_, url, markdown) => {
     expect(markdownUrlOf(url)).toBe(markdown);
+  });
+});
+
+describe('pageUrlOfMarkdown', () => {
+  it('gives back the page of every Markdown version: a round trip, the home and a folder’s slash included', () => {
+    const segment = fc.stringMatching(/^[a-z0-9-]{1,8}$/).filter((part) => part !== 'index');
+
+    fc.assert(
+      fc.property(fc.array(segment, { maxLength: 4 }), fc.boolean(), (segments, slash) => {
+        const url = segments.length === 0 ? '/' : `/${segments.join('/')}${slash ? '/' : ''}`;
+
+        expect(pageUrlOfMarkdown(markdownUrlOf(url))).toBe(url);
+      }),
+      {
+        examples: [
+          [[], false],
+          [['docs'], true],
+          [['en', 'docs', 'cli'], false],
+        ],
+      },
+    );
+  });
+
+  it('gives nothing for a URL that is no Markdown version', () => {
+    expect(pageUrlOfMarkdown('/docs/cli')).toBeUndefined();
   });
 });
 

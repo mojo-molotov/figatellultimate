@@ -2,6 +2,7 @@
  * A post's line above its title: its date, its modification date when it was updated since, and its reading time.
  * Out of the indexed body: the search indexes what the post says.
  */
+import { formatDate } from '@figatellultimate/site';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
@@ -16,17 +17,16 @@ import type { BlogPost } from '#figatellultimate/blog';
  */
 export async function PostMeta({ post }: { readonly post: BlogPost }): Promise<ReactNode> {
   const t = await getTranslations({ locale: post.locale });
-  const long = new Intl.DateTimeFormat(post.locale, { dateStyle: 'long', timeZone: 'UTC' });
   const { date, updated } = post.data;
 
   return (
     <p data-slot="post-meta" data-pagefind-ignore="all">
       <time data-slot="post-meta-date" dateTime={date}>
-        {long.format(new Date(date))}
+        {formatDate(date, post.locale)}
       </time>
       {updated === undefined || updated === date ? null : (
         <time data-slot="post-meta-updated" dateTime={updated}>
-          {t('ui.article.updated', { date: long.format(new Date(updated)) })}
+          {t('ui.article.updated', { date: formatDate(updated, post.locale) ?? updated })}
         </time>
       )}
       <span data-slot="post-meta-reading">{t('ui.article.reading', { minutes: post.reading.minutes })}</span>

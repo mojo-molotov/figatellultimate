@@ -139,6 +139,20 @@ describe('EntryCard', () => {
     expect(meta()).toBeNull();
   });
 
+  it('reads a date and time without a time zone as UTC, as the site does, whatever the machine’s time zone', () => {
+    render(
+      <EntryCard
+        href="/a"
+        title="«A»"
+        locale="fr"
+        date="2027-01-01 00:30"
+        labels={{ tags: '«Tags»', authors: '«Auteurs»', more: '«Autres tags»' }}
+      />,
+    );
+
+    expect(screen.getByText('1 janvier 2027')).toBeDefined();
+  });
+
   it('names its lists by the labels, tags and authors from the app', () => {
     renderCard();
     expect(within(screen.getByRole('list', { name: '«Tags»' })).getByText('«Bot»')).toBeDefined();
