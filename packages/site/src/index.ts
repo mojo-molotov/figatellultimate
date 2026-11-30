@@ -59,7 +59,15 @@ import type {
 } from './types.js';
 import { absoluteAlternates, absoluteOn, plainSpaces, text, texts, w3cDate } from './shared.js';
 
-export { breadcrumbListOf, jsonLd, personOf, structuredDataOf, type Person } from './structured-data.js';
+export {
+  breadcrumbListOf,
+  creativeWorkSeriesOf,
+  jsonLd,
+  personOf,
+  structuredDataOf,
+  type Person,
+  type SeriesRef,
+} from './structured-data.js';
 export { rssOf, type FeedChannel, type FeedInput } from './feed.js';
 export { agentCatalogOf, type AgentCatalog, type AgentCatalogEntry, type AgentResource } from './agents.js';
 export {
@@ -591,6 +599,63 @@ export function pagedSectionsOf<K extends string>(
 export interface Neighbour {
   readonly url: string;
   readonly title: string;
+}
+
+/** One entry in an ordered series, marked when it is the page currently being read. */
+export interface SeriesPart {
+  readonly url: string;
+  readonly title: string;
+  readonly order?: number | undefined;
+  readonly current: boolean;
+}
+
+/** Navigation state for an entry within its series: ordered parts, 1-based position, total, and previous/next links. */
+export interface SeriesNavigation {
+  readonly parts: readonly SeriesPart[];
+  readonly position: number;
+  readonly total: number;
+  readonly previous: Neighbour | undefined;
+  readonly next: Neighbour | undefined;
+}
+
+/**
+ * Navigation within an ordered series: the list of parts (the current one marked), its 1-based position and total,
+ * and the previous and next links ready for `<Pager>`.
+ *
+ * @param items - The series' entries in reading order (e.g. from an ordered taxonomy's term page).
+ * @param currentUrl - The URL of the entry currently being read.
+ * @returns Frozen navigation data, or `undefined` when `currentUrl` is not among `items`.
+ *
+ * @example
+ * const nav = seriesOf(entries.map((p) => ({ url: p.url, title: p.data.title, order: p.data.seriesOrder })), post.url);
+ */
+export function seriesOf(
+  items: readonly { readonly url: string; readonly title: string; readonly order?: number | undefined }[],
+  currentUrl: string,
+): SeriesNavigation | undefined {
+  const index = items.findIndex((item) => item.url === currentUrl);
+
+  if (index === -1) return undefined;
+
+  const neighbour = (item: { readonly url: string; readonly title: string } | undefined): Neighbour | undefined =>
+    item === undefined ? undefined : Object.freeze({ url: item.url, title: item.title });
+
+  return Object.freeze({
+    parts: Object.freeze(
+      items.map((item, i) =>
+        Object.freeze({
+          url: item.url,
+          title: item.title,
+          ...(item.order === undefined ? {} : { order: item.order }),
+          current: i === index,
+        }),
+      ),
+    ),
+    position: index + 1,
+    total: items.length,
+    previous: neighbour(items[index - 1]),
+    next: neighbour(items[index + 1]),
+  });
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { breadcrumbListOf, jsonLd, personOf, structuredDataOf } from '../index.js';
+import { breadcrumbListOf, creativeWorkSeriesOf, jsonLd, personOf, seriesOf, structuredDataOf } from '../index.js';
 import type { MetadataFields, Site, SiteEntryWithData } from '../types.js';
 
 const site: Site = { origin: 'https://example.com', name: 'figatellultimate', defaultLocale: 'fr' };
@@ -156,5 +156,72 @@ describe('jsonLd', () => {
 
     expect(json).not.toContain('<');
     expect(JSON.parse(json)).toEqual([data]);
+  });
+});
+
+describe('seriesOf and CreativeWorkSeries structured data', () => {
+  it('computes 1-based position, parts list, and previous/next neighbours for an ordered series', () => {
+    const items = [
+      { url: '/blog/a', title: 'Part One', order: 1 },
+      { url: '/blog/b', title: 'Part Two', order: 2 },
+      { url: '/blog/c', title: 'Part Three', order: 3 },
+    ];
+
+    expect(seriesOf(items, '/blog/b')).toEqual({
+      parts: [
+        { url: '/blog/a', title: 'Part One', order: 1, current: false },
+        { url: '/blog/b', title: 'Part Two', order: 2, current: true },
+        { url: '/blog/c', title: 'Part Three', order: 3, current: false },
+      ],
+      position: 2,
+      total: 3,
+      previous: { url: '/blog/a', title: 'Part One' },
+      next: { url: '/blog/c', title: 'Part Three' },
+    });
+    expect(seriesOf(items, '/blog/a')?.previous).toBeUndefined();
+    expect(seriesOf(items, '/blog/c')?.next).toBeUndefined();
+    expect(seriesOf(items, '/blog/other')).toBeUndefined();
+  });
+
+  it('adds isPartOf (CreativeWorkSeries) and position to structuredDataOf when series is provided', () => {
+    const result = structuredDataOf(post, fields, site, {
+      series: { name: 'Launch Saga', url: '/en/series/launch-saga', position: 2 },
+    });
+
+    expect(result['isPartOf']).toEqual({
+      '@type': 'CreativeWorkSeries',
+      name: 'Launch Saga',
+      url: 'https://example.com/en/series/launch-saga',
+    });
+    expect(result['position']).toBe(2);
+  });
+
+  it('describes a series term page as CreativeWorkSeries with ordered hasPart items', () => {
+    expect(
+      creativeWorkSeriesOf(
+        {
+          name: 'Launch Saga',
+          url: '/en/series/launch-saga',
+          description: 'Step by step\u00a0!',
+          locale: 'en',
+          parts: [
+            { name: 'Part One', url: '/en/blog/a', position: 1 },
+            { name: 'Part Two', url: '/en/blog/b', position: 2 },
+          ],
+        },
+        site,
+      ),
+    ).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'CreativeWorkSeries',
+      name: 'Launch Saga',
+      url: 'https://example.com/en/series/launch-saga',
+      description: 'Step by step !',
+      inLanguage: 'en',
+      hasPart: [
+        { '@type': 'CreativeWork', position: 1, name: 'Part One', url: 'https://example.com/en/blog/a' },
+        { '@type': 'CreativeWork', position: 2, name: 'Part Two', url: 'https://example.com/en/blog/b' },
+      ],
+    });
   });
 });

@@ -12,9 +12,9 @@
  * (`structured-data.test.ts`).
  */
 import { absoluteOn, plainSpaces, text, w3cDate } from './shared.js';
-import type { MetadataFields, Person, Site, SiteEntryWithData, StructuredData } from './types.js';
+import type { MetadataFields, Person, SeriesRef, Site, SiteEntryWithData, StructuredData } from './types.js';
 
-export type { Person } from './types.js';
+export type { Person, SeriesRef } from './types.js';
 
 const CONTEXT = 'https://schema.org';
 
@@ -41,7 +41,7 @@ export function structuredDataOf(
   entry: SiteEntryWithData,
   fields: MetadataFields,
   site: Site,
-  extra: { readonly authors?: readonly Person[] } = {},
+  extra: { readonly authors?: readonly Person[]; readonly series?: SeriesRef | undefined } = {},
 ): StructuredData {
   const absolute = absoluteOn(site);
   const read = (field: string | undefined): string | undefined =>
@@ -56,6 +56,7 @@ export function structuredDataOf(
   const modified = read(fields.modifiedTime) ?? published;
   const url = read(fields.canonical) ?? absolute(entry.url);
   const authors = extra.authors ?? [];
+  const { series } = extra;
 
   return Object.freeze({
     '@context': CONTEXT,
@@ -77,6 +78,14 @@ export function structuredDataOf(
                 }),
               ),
             ),
+      isPartOf:
+        series === undefined
+          ? undefined
+          : Object.freeze({
+              '@type': 'CreativeWorkSeries',
+              ...defined({ name: series.name, url: series.url === undefined ? undefined : absolute(series.url) }),
+            }),
+      position: series?.position,
       url,
       mainEntityOfPage: article ? url : undefined,
       inLanguage: entry.locale,
@@ -149,6 +158,54 @@ export function personOf(
       image: person.image === undefined ? undefined : absolute(person.image),
       description: person.description === undefined ? undefined : plainSpaces(person.description),
       sameAs: person.sameAs === undefined || person.sameAs.length === 0 ? undefined : Object.freeze([...person.sameAs]),
+    }),
+  });
+}
+
+/**
+ * A `CreativeWorkSeries`, e.g. for a series term page listing its parts in reading order.
+ *
+ * @param series - The series' name, URL, optional description, locale, and ordered parts.
+ * @param site - The site's origin.
+ * @returns A frozen `CreativeWorkSeries`, absolute URLs, empty properties left out.
+ *
+ * @example
+ * creativeWorkSeriesOf({ name: 'Type discipline', url: '/series/type-discipline', parts: [{ name: 'Part 1', url: '/blog/a', position: 1 }] }, site);
+ */
+export function creativeWorkSeriesOf(
+  series: {
+    readonly name: string;
+    readonly url: string;
+    readonly description?: string | undefined;
+    readonly locale?: string | undefined;
+    readonly parts?: readonly { readonly name: string; readonly url: string; readonly position?: number | undefined }[];
+  },
+  site: Site,
+): StructuredData {
+  const absolute = absoluteOn(site);
+  const parts = series.parts ?? [];
+
+  return Object.freeze({
+    '@context': CONTEXT,
+    '@type': 'CreativeWorkSeries',
+    ...defined({
+      name: series.name,
+      url: absolute(series.url),
+      description: series.description === undefined ? undefined : plainSpaces(series.description),
+      inLanguage: series.locale,
+      hasPart:
+        parts.length === 0
+          ? undefined
+          : Object.freeze(
+              parts.map((part, index) =>
+                Object.freeze({
+                  '@type': 'CreativeWork',
+                  position: part.position ?? index + 1,
+                  name: part.name,
+                  url: absolute(part.url),
+                }),
+              ),
+            ),
     }),
   });
 }

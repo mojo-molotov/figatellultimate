@@ -80,6 +80,13 @@ export interface Person {
   readonly url?: string | undefined;
 }
 
+/** A series an entry belongs to: its translated title, optional overview URL, and 1-based position. */
+export interface SeriesRef {
+  readonly name: string;
+  readonly url?: string | undefined;
+  readonly position?: number | undefined;
+}
+
 /** Framework-free metadata of an entry: absolute URLs, frozen. */
 export interface EntryMetadata {
   readonly title?: string;
