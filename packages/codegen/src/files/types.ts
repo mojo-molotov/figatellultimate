@@ -86,7 +86,7 @@ export function typesFile(
         property('terms', terms),
         property('reading', '{ readonly words: number; readonly minutes: number }'),
         property('related', 'readonly string[]'),
-        property('sourcePath', 'string'),
+        property('sourceFile', 'string', true),
         property('draft', 'boolean'),
         property('reserved', 'boolean'),
         property('query', 'Readonly<Record<string, string>>'),

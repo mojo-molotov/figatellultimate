@@ -66,7 +66,7 @@ export interface BlogPostIndexItem {
     readonly minutes: number;
   };
   readonly related: readonly string[];
-  readonly sourcePath: string;
+  readonly sourceFile?: string;
   readonly draft: boolean;
   readonly reserved: boolean;
   readonly query: Readonly<Record<string, string>>;
@@ -97,7 +97,6 @@ export const blogIndex = [
         terms: { "tags": ["cello"] },
         reading: { "words": 8, "minutes": 1 },
         related: [],
-        sourcePath: "patch-notes/bot/post-02.mdx",
         draft: false,
         reserved: false,
         query: { "locale": "fr", "category": "patch-notes", "subcategory": "bot", "slug": "post-02" },
@@ -114,7 +113,6 @@ export const blogIndex = [
         terms: { "tags": ["cello"] },
         reading: { "words": 9, "minutes": 1 },
         related: [],
-        sourcePath: "patch-notes/dashboard/en/post-01.mdx",
         draft: false,
         reserved: false,
         query: { "locale": "en", "category": "patch-notes", "subcategory": "dashboard", "slug": "post-01" },
@@ -131,7 +129,6 @@ export const blogIndex = [
         terms: { "tags": ["cello"] },
         reading: { "words": 8, "minutes": 1 },
         related: [],
-        sourcePath: "patch-notes/dashboard/post-01.mdx",
         draft: false,
         reserved: false,
         query: { "locale": "fr", "category": "patch-notes", "subcategory": "dashboard", "slug": "post-01" },

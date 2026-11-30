@@ -61,7 +61,7 @@ const Index = v.looseObject({
   blogIndex: v.array(
     v.looseObject({
       url: v.string(),
-      sourcePath: v.string(),
+      sourceFile: v.optional(v.string()),
       reading: v.object({ words: v.number(), minutes: v.number() }),
       related: v.array(v.string()),
     }),
@@ -93,7 +93,12 @@ beforeAll(async () => {
   // Precondition: the scenario is valid, so every file is generated.
   expect(assembly.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
 
-  for (const file of emit({ config, assembly, outputDirectory: folder.basePath }))
+  for (const file of emit({
+    config,
+    assembly,
+    outputDirectory: folder.basePath,
+    directories: { blog: 'content/blog' },
+  }))
     await folder.create(file.path, file.contents);
 
   items = v.parse(Index, await import(pathToFileURL(join(folder.basePath, 'blog', 'index.js')).href)).blogIndex;
@@ -113,7 +118,7 @@ describe('generated index items, run', () => {
     expect(item('/en/blog/news/a')?.related).toEqual([]);
   });
 
-  it('carry each entry’s source path, relative to its collection’s folder, for a link to edit it', () => {
-    expect(item('/en/blog/news/a')?.sourcePath).toBe('news/en/a.mdx');
+  it('carry each entry’s source file, from the project’s root through its collection’s folder, for a link to edit it', () => {
+    expect(item('/en/blog/news/a')?.sourceFile).toBe('content/blog/news/en/a.mdx');
   });
 });

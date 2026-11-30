@@ -12,22 +12,12 @@ export const site: Site = {
 /** The project's GitHub repository, linked from the navbar and the footer. */
 export const REPOSITORY_URL = 'https://github.com/mojo-molotov/figatellultimate';
 
-/** Each mounted collection's folder in the repository, as `content-collections.ts` declares it (`example:verify`). */
-const CONTENT_DIRECTORIES: Readonly<Partial<Record<string, string>>> = {
-  pages: 'examples/next/content/pages',
-  blog: 'examples/next/content/blog',
-  landingPages: 'examples/next/content/landing-pages',
-};
-
 /**
  * Where an entry's source is edited on GitHub.
  *
- * @param collection - Its collection.
- * @param sourcePath - Its path in its collection's folder (generated: `sourcePath`).
- * @returns GitHub's editor of its file on `main`, or `undefined` for a collection without a folder here.
+ * @param sourceFile - Its file from the project's root (generated: `sourceFile`), the project being `examples/next`.
+ * @returns GitHub's editor of its file on `main`, or `undefined` without one.
  */
-export function editUrlOf(collection: string, sourcePath: string): string | undefined {
-  const directory = CONTENT_DIRECTORIES[collection];
-
-  return directory === undefined ? undefined : `${REPOSITORY_URL}/edit/main/${directory}/${sourcePath}`;
+export function editUrlOf(sourceFile: string | undefined): string | undefined {
+  return sourceFile === undefined ? undefined : `${REPOSITORY_URL}/edit/main/examples/next/${sourceFile}`;
 }

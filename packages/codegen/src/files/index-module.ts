@@ -19,6 +19,7 @@ function indexItem(
   urls: UrlBuilder,
   alternates: Readonly<Record<string, Readonly<Record<string, string>>>>,
   related: readonly Entry[],
+  directory: string | undefined,
 ): (writer: CodeBlockWriter) => void {
   const { descriptor } = entry;
 
@@ -33,7 +34,9 @@ function indexItem(
     terms: literal(entry.terms),
     reading: literal(readingOf(entry.body, descriptor.locale)),
     related: literal(related.map((other) => urls.url(other.descriptor))),
-    sourcePath: literal(descriptor.sourcePath),
+    ...(directory === undefined
+      ? {}
+      : { sourceFile: literal(`${directory.replace(/\/+$/, '')}/${descriptor.sourcePath}`) }),
     draft: literal(entry.draft),
     reserved: literal(descriptor.reserved),
     query: literal(parameterValues(model.collection, entry)),
@@ -89,6 +92,7 @@ function addLookup(
   urls: UrlBuilder,
   locales: readonly string[],
   taxonomies: Readonly<Record<string, Taxonomy>>,
+  directory: string | undefined,
 ): void {
   const { name, type, parameters, entries } = model;
   const alternates = alternatesOf(model, urls, locales);
@@ -116,7 +120,7 @@ function addLookup(
           writer.write('[').newLine();
           writer.indent(() => {
             for (const entry of entries) {
-              indexItem(model, entry, urls, alternates, related.get(entry) ?? [])(writer);
+              indexItem(model, entry, urls, alternates, related.get(entry) ?? [], directory)(writer);
               writer.write(',').newLine();
             }
           });
@@ -320,6 +324,7 @@ function addList(file: ModuleBuilder, model: CollectionModel): void {
  * @param folders - The collection's folder pages' data.
  * @param messageKeys - Whether label keys are typed by the generated `MessageKey`.
  * @param taxonomies - The declared taxonomies: what relates entries (`related`), a series' parts left out.
+ * @param directory - The collection's project-relative folder, for each item's `sourceFile`; none when unknown.
  * @returns The generated file(s), built in memory; nothing is written.
  */
 export function indexFile(
@@ -330,10 +335,11 @@ export function indexFile(
   folders: readonly FolderData[] = [],
   messageKeys = false,
   taxonomies: Readonly<Record<string, Taxonomy>> = {},
+  directory?: string,
 ): GeneratedFile[] {
   return render(project, `${model.name}/index.ts`, 'module', (file) => {
     addImports(file, model.type);
-    addLookup(file, model, urls, locales, taxonomies);
+    addLookup(file, model, urls, locales, taxonomies, directory);
     addGetters(file, model);
     addList(file, model);
     addFacets(file, model, urls);
