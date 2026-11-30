@@ -289,3 +289,56 @@ describe("assemble: a taxonomy's content", () => {
     ]);
   });
 });
+
+describe('ordered taxonomies (series)', () => {
+  const series = defineTaxonomy(['saga', 'guide'], { ordered: 'seriesOrder', pages: { base: 'series' } });
+  const posts = defineCollection({
+    entry: 'post',
+    base: 'blog',
+    grammar: [locale({ optional: true }), slug()],
+    references: { series: 'series' },
+  });
+  const run = (docs: readonly { readonly sourcePath: string; readonly data: Readonly<Record<string, unknown>> }[]) =>
+    assemble({
+      analysis: analyze({
+        locales,
+        collections: { posts },
+        sources: docs.map(({ sourcePath }) => ({ collection: 'posts', sourcePath })),
+      }),
+      documents: docs.map(({ sourcePath, data }) => ({ collection: 'posts', sourcePath, data, body: '' })),
+      sourceDiagnostics: [],
+      collections: { posts },
+      taxonomies: { series },
+      environment: development,
+    });
+
+  it('keeps valid single-term ordered references and allows the same order across different locales', () => {
+    const assembly = run([
+      { sourcePath: 'a.mdx', data: { series: 'saga', seriesOrder: 1 } },
+      { sourcePath: 'b.mdx', data: { series: 'saga', seriesOrder: 2 } },
+      { sourcePath: 'en/a.mdx', data: { series: 'saga', seriesOrder: 1 } },
+      { sourcePath: 'standalone.mdx', data: {} },
+    ]);
+
+    expect(assembly.diagnostics).toEqual([]);
+    expect(assembly.entries).toHaveLength(4);
+  });
+
+  it('reports invalid order values, orphan orders, multi-term ordered references, and duplicate orders per locale', () => {
+    const assembly = run([
+      { sourcePath: 'bad-order.mdx', data: { series: 'saga', seriesOrder: 0 } },
+      { sourcePath: 'orphan.mdx', data: { seriesOrder: 1 } },
+      { sourcePath: 'multi.mdx', data: { series: ['saga', 'guide'], seriesOrder: 1 } },
+      { sourcePath: 'dup-1.mdx', data: { series: 'saga', seriesOrder: 2 } },
+      { sourcePath: 'dup-2.mdx', data: { series: 'saga', seriesOrder: 2 } },
+    ]);
+
+    expect(assembly.diagnostics.map((d) => [d.sourcePath, d.code])).toEqual([
+      ['bad-order.mdx', 'invalid-taxonomy-order'],
+      ['dup-1.mdx', 'duplicate-taxonomy-order'],
+      ['dup-2.mdx', 'duplicate-taxonomy-order'],
+      ['multi.mdx', 'invalid-taxonomy-reference'],
+      ['orphan.mdx', 'orphan-taxonomy-order'],
+    ]);
+  });
+});

@@ -190,6 +190,30 @@ export type InvalidTaxonomyReferenceDiagnostic = DiagnosticOf<
   'error',
   { readonly field: string; readonly taxonomy: string }
 >;
+/** An ordered taxonomy's order field holding something other than a positive integer. */
+export type InvalidTaxonomyOrderDiagnostic = DiagnosticOf<
+  'invalid-taxonomy-order',
+  'error',
+  { readonly field: string; readonly taxonomy: string }
+>;
+/** An ordered taxonomy's order field set on an entry that references no term of that taxonomy. */
+export type OrphanTaxonomyOrderDiagnostic = DiagnosticOf<
+  'orphan-taxonomy-order',
+  'error',
+  { readonly field: string; readonly taxonomy: string }
+>;
+/** Two kept entries in the same locale and term of an ordered taxonomy sharing the same order number. */
+export type DuplicateTaxonomyOrderDiagnostic = DiagnosticOf<
+  'duplicate-taxonomy-order',
+  'error',
+  {
+    readonly field: string;
+    readonly taxonomy: string;
+    readonly term: string;
+    readonly order: number;
+    readonly others: readonly string[];
+  }
+>;
 /** A taxonomy's content file whose name is not one of its terms; the closest terms suggested. */
 export type UnknownTermContentDiagnostic = DiagnosticOf<
   'unknown-term-content',
@@ -260,6 +284,9 @@ export type ErrorDiagnostic =
   | UnknownTaxonomyTermDiagnostic
   | DuplicateTaxonomyTermDiagnostic
   | InvalidTaxonomyReferenceDiagnostic
+  | InvalidTaxonomyOrderDiagnostic
+  | OrphanTaxonomyOrderDiagnostic
+  | DuplicateTaxonomyOrderDiagnostic
   | UnknownTermContentDiagnostic
   | InvalidDraftFlagDiagnostic
   | InvalidMetadataFieldDiagnostic

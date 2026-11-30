@@ -19,13 +19,16 @@
 import { analyze, type Analysis, type SourceInput } from '../paths/analyze.js';
 import {
   compareExcluded,
+  duplicateTaxonomyOrders,
   idOf,
   joinEntry,
   missingDocument,
+  orderedValuesOf,
   resolveTaxonomies,
   unusedTestOnly,
   type Assembly,
   type Entry,
+  type OrderedEntry,
 } from './assemble.js';
 import type { Collection } from '../declarations/collection.js';
 import { compareDiagnostics, diagnostic, type Diagnostic } from '../shared/diagnostics.js';
@@ -38,7 +41,7 @@ import { INHERIT_FIELD } from '../shared/inherit-field.js';
 import { err, ok, type Result } from '../shared/result.js';
 import { folderPagesOf } from '../paths/folders.js';
 import { routeShadowings } from './routes.js';
-import { termPageCollisions, termPagesOf, type TermsOf } from './term-pages.js';
+import { termPageCollisions, termPagesOf } from './term-pages.js';
 import { completeFrontmatter, type WrittenVersion } from './inherit.js';
 
 /** Thrown when figatellultimate's collections and the delegated tool's do not match (invalid configuration). */
@@ -168,12 +171,18 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   const versions = new Map<string, WrittenVersion>();
   const waiting: { descriptor: EntryDescriptor; document: SourceDocument }[] = [];
   const versionId = (collection: string, key: string, locale: string): string => `${collection}\0${key}\0${locale}`;
-  // What term pages need of the kept entries: their place and terms, never their data or body.
-  const kept: TermsOf[] = [];
+  // What term pages and ordered-taxonomy checks need of the kept entries: never their full data or body.
+  const kept: OrderedEntry[] = [];
   /** A join's outcome recorded: the entry kept (and returned), excluded, or its errors reported. */
   const settle = (outcome: ReturnType<typeof joinEntry>, document: SourceDocument): Entry | undefined => {
     if (outcome.kind === 'entry') {
-      kept.push({ descriptor: outcome.entry.descriptor, terms: outcome.entry.terms });
+      const collection = collections[outcome.entry.descriptor.collection];
+
+      kept.push({
+        descriptor: outcome.entry.descriptor,
+        terms: outcome.entry.terms,
+        orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, outcome.entry.data),
+      });
 
       return outcome.entry;
     }
@@ -274,6 +283,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   }
 
   diagnostics.push(...unusedTestOnly(collections, analysis.entries));
+  diagnostics.push(...duplicateTaxonomyOrders(collections, taxonomies, kept));
   diagnostics.push(...pagesDiagnostics(input, taxonomies, kept));
 
   yield Object.freeze({
@@ -325,7 +335,7 @@ export async function loadContent(input: LoadContentInput): Promise<Assembly> {
 function pagesDiagnostics(
   input: LoadContentInput,
   taxonomies: Readonly<Record<string, Taxonomy>>,
-  kept: readonly TermsOf[],
+  kept: readonly OrderedEntry[],
 ): Diagnostic[] {
   const { locales, collections } = input;
   const urls = input.urls ?? createUrlBuilder(locales);

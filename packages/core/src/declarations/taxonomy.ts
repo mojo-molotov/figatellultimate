@@ -29,6 +29,11 @@ export interface Taxonomy<T extends string = string, D = unknown> {
   readonly pages: TermPages | null;
   /** The unmounted collection holding each term's content (its entries keyed by term), or `null`. */
   readonly content: string | null;
+  /**
+   * Frontmatter numeric field ordering entries within each term (e.g. `'seriesOrder'` for a series): lower first on
+   * term pages, validated as a positive integer unique per term and locale. `null` when unordered.
+   */
+  readonly ordered: string | null;
 }
 
 /** Where a taxonomy's term pages live, and how many entries each page lists. */
@@ -91,6 +96,12 @@ export interface TaxonomyOptions {
    * author's long bio in `content/authors/<term>.mdx`, shown on the term's page. Requires `pages`.
    */
   readonly content?: string;
+  /**
+   * Frontmatter field holding a positive integer reading order within each term (e.g. `'seriesOrder'`): each entry
+   * belongs to at most one term of the taxonomy, term pages sort ascending by it, and duplicates per term and locale
+   * are reported at build time.
+   */
+  readonly ordered?: string;
 }
 
 /** Term pages: a valid base, and every term a valid URL segment (the naming rule of segments). */
@@ -213,11 +224,19 @@ export function defineTaxonomy(
       throw new InvalidTaxonomyError('Taxonomy content is shown on the term pages: declare `pages` too.');
   }
 
+  const ordered: unknown = options.ordered ?? null;
+
+  if (ordered !== null && (typeof ordered !== 'string' || ordered.trim() === ''))
+    throw new InvalidTaxonomyError(
+      'Taxonomy ordered: name the frontmatter field holding the reading order, e.g. "seriesOrder".',
+    );
+
   return Object.freeze({
     terms: Object.freeze(terms),
     data: isList ? null : frozenCopy(input),
     messages: Object.freeze([...messages]),
     pages: validatePages(options.pages, terms, messages),
     content,
+    ordered,
   });
 }

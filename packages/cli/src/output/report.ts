@@ -200,6 +200,21 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `field ${quote(d.data.field)} must be a ${d.data.taxonomy} term or a list of them`,
         hint: `e.g. \`${d.data.field}: [a, b]\``,
       };
+    case 'invalid-taxonomy-order':
+      return {
+        message: `field ${quote(d.data.field)} orders ${d.data.taxonomy} entries and must be a positive whole number`,
+        hint: `e.g. \`${d.data.field}: 1\``,
+      };
+    case 'orphan-taxonomy-order':
+      return {
+        message: `field ${quote(d.data.field)} sets a ${d.data.taxonomy} order, but this entry belongs to no ${d.data.taxonomy}`,
+        hint: `add a ${d.data.taxonomy} reference, or remove \`${d.data.field}\``,
+      };
+    case 'duplicate-taxonomy-order':
+      return {
+        message: `${d.data.taxonomy} ${quote(d.data.term)} already has an entry at position ${String(d.data.order)} (${d.data.others.join(', ')})`,
+        hint: `give each entry in ${quote(d.data.term)} its own \`${d.data.field}\` number`,
+      };
     case 'unknown-term-content':
       return {
         message: `${quote(d.data.term)} is not a ${d.data.taxonomy} term: this file is a term's content, named after it`,

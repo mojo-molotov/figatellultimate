@@ -12,7 +12,13 @@
  */
 import type { Analysis, SourceInput } from '../paths/analyze.js';
 import { matchesReservation, type Collection } from '../declarations/collection.js';
-import { compareDiagnostics, diagnostic, type Diagnostic, type FileErrorDiagnostic } from '../shared/diagnostics.js';
+import {
+  compareDiagnostics,
+  compareText,
+  diagnostic,
+  type Diagnostic,
+  type FileErrorDiagnostic,
+} from '../shared/diagnostics.js';
 import type { EntryDescriptor } from '../paths/descriptor.js';
 import type { Environment, SourceDocument } from './ports.js';
 import { combine, err, map, ok, type Result } from '../shared/result.js';
@@ -142,7 +148,7 @@ function checkMetadata(entry: EntryDescriptor, collection: Collection, data: Sou
   return first === undefined ? ok(null) : err(first, ...rest);
 }
 
-/** Checks one reference field: shape, unknown terms (with suggestions), duplicates. */
+/** Checks one reference field: shape (single term for ordered taxonomies), unknown terms (with suggestions), duplicates. */
 function checkReference(
   entry: EntryDescriptor,
   field: string,
@@ -152,7 +158,11 @@ function checkReference(
 ): Result<readonly [string, readonly string[]], FileErrorDiagnostic> {
   const terms = value === undefined ? [] : typeof value === 'string' ? [value] : value;
 
-  if (!Array.isArray(terms) || !terms.every((term): term is string => typeof term === 'string')) {
+  if (
+    !Array.isArray(terms) ||
+    !terms.every((term): term is string => typeof term === 'string') ||
+    (taxonomy.ordered !== null && terms.length > 1)
+  ) {
     return err(
       located(entry, {
         code: 'invalid-taxonomy-reference',
@@ -182,6 +192,164 @@ function checkReference(
   );
 
   return map(combine([...unknown, ...duplicates]), () => [field, terms] as const);
+}
+
+/** Checks every ordered taxonomy's order field on one entry: positive integer, and only present when a term is set. */
+function checkTaxonomyOrders(
+  entry: EntryDescriptor,
+  collection: Collection,
+  taxonomies: Readonly<Record<string, Taxonomy>>,
+  data: SourceDocument['data'],
+): Result<null, FileErrorDiagnostic> {
+  const problems: FileErrorDiagnostic[] = [];
+
+  for (const [field, taxonomyName] of Object.entries(collection.references)) {
+    const orderField = taxonomies[taxonomyName]?.ordered;
+
+    if (orderField === undefined || orderField === null) continue;
+
+    const rawOrder = data[orderField];
+
+    if (rawOrder === undefined) continue;
+
+    if (typeof rawOrder !== 'number' || !Number.isInteger(rawOrder) || rawOrder < 1) {
+      problems.push(
+        located(entry, {
+          code: 'invalid-taxonomy-order',
+          severity: 'error',
+          data: { field: orderField, taxonomy: taxonomyName },
+          suggestions: [],
+        }),
+      );
+      continue;
+    }
+
+    const rawRef = data[field];
+    const hasTerm = (typeof rawRef === 'string' && rawRef !== '') || (Array.isArray(rawRef) && rawRef.length > 0);
+
+    if (!hasTerm) {
+      problems.push(
+        located(entry, {
+          code: 'orphan-taxonomy-order',
+          severity: 'error',
+          data: { field: orderField, taxonomy: taxonomyName },
+          suggestions: [],
+        }),
+      );
+    }
+  }
+
+  const [first, ...rest] = problems;
+
+  return first === undefined ? ok(null) : err(first, ...rest);
+}
+
+/** Lightweight ordered-taxonomy slice of a kept entry: what duplicate-order checks need, without holding body/data. */
+export interface OrderedEntry {
+  readonly descriptor: EntryDescriptor;
+  readonly terms: Readonly<Record<string, readonly string[]>>;
+  readonly orders: Readonly<Record<string, number>>;
+}
+
+/**
+ * Every place an entry holds in the ordered taxonomies its collection references (a series' `seriesOrder`).
+ *
+ * @param collection - The entry's collection: the taxonomies it references.
+ * @param taxonomies - The declared taxonomies: which are ordered, and by which field.
+ * @param data - The entry's frontmatter.
+ * @returns Each ordered taxonomy's place, by taxonomy name; only positive whole numbers, the rest being reported.
+ */
+export function orderedValuesOf(
+  collection: Collection,
+  taxonomies: Readonly<Record<string, Taxonomy>>,
+  data: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, number>> {
+  const out: Record<string, number> = {};
+
+  for (const taxonomyName of Object.values(collection.references)) {
+    const orderField = taxonomies[taxonomyName]?.ordered;
+
+    if (orderField === undefined || orderField === null) continue;
+
+    const value = data[orderField];
+
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 1) out[taxonomyName] = value;
+  }
+
+  return Object.freeze(out);
+}
+
+/**
+ * Reports duplicate order numbers among kept, non-reserved entries sharing the same `(taxonomy, locale, term)`.
+ *
+ * @param collections - The declared collections.
+ * @param taxonomies - The declared taxonomies.
+ * @param entries - The kept entries (or their lightweight `OrderedEntry` slices).
+ * @returns One `duplicate-taxonomy-order` error per colliding entry.
+ */
+export function duplicateTaxonomyOrders(
+  collections: Readonly<Record<string, Collection>>,
+  taxonomies: Readonly<Record<string, Taxonomy>>,
+  entries: readonly OrderedEntry[],
+): FileErrorDiagnostic[] {
+  const groups = new Map<
+    string,
+    { field: string; taxonomy: string; term: string; order: number; items: EntryDescriptor[] }
+  >();
+
+  for (const entry of entries) {
+    if (entry.descriptor.reserved) continue;
+
+    const references = collections[entry.descriptor.collection]?.references ?? {};
+
+    for (const [field, taxonomyName] of Object.entries(references)) {
+      const orderField = taxonomies[taxonomyName]?.ordered;
+
+      if (orderField === undefined || orderField === null) continue;
+
+      const order = entry.orders[taxonomyName];
+
+      if (order === undefined) continue;
+
+      for (const term of entry.terms[field] ?? []) {
+        const key = `${taxonomyName}\u0000${entry.descriptor.locale}\u0000${term}\u0000${String(order)}`;
+        const group = groups.get(key) ?? { field: orderField, taxonomy: taxonomyName, term, order, items: [] };
+
+        group.items.push(entry.descriptor);
+        groups.set(key, group);
+      }
+    }
+  }
+
+  const diagnostics: FileErrorDiagnostic[] = [];
+
+  for (const group of groups.values()) {
+    if (group.items.length < 2) continue;
+
+    for (const descriptor of group.items) {
+      const others = group.items
+        .filter((other) => other !== descriptor)
+        .map((other) => other.sourcePath)
+        .sort(compareText);
+
+      diagnostics.push(
+        located(descriptor, {
+          code: 'duplicate-taxonomy-order',
+          severity: 'error',
+          data: {
+            field: group.field,
+            taxonomy: group.taxonomy,
+            term: group.term,
+            order: group.order,
+            others,
+          },
+          suggestions: [],
+        }),
+      );
+    }
+  }
+
+  return diagnostics;
 }
 
 /**
@@ -267,6 +435,7 @@ export function joinEntry(
   const checked = combine([
     checkDraft(descriptor, collection, document.data),
     combine(references),
+    checkTaxonomyOrders(descriptor, collection, taxonomies, document.data),
     checkMetadata(descriptor, collection, document.data),
     checkTermContent(descriptor, taxonomies),
   ]);
@@ -421,6 +590,21 @@ export function assemble(input: AssembleInput): Assembly {
   }
 
   diagnostics.push(...unusedTestOnly(collections, analysis.entries));
+  diagnostics.push(
+    ...duplicateTaxonomyOrders(
+      collections,
+      taxonomies,
+      entries.map((entry) => {
+        const collection = collections[entry.descriptor.collection];
+
+        return {
+          descriptor: entry.descriptor,
+          terms: entry.terms,
+          orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, entry.data),
+        };
+      }),
+    ),
+  );
 
   return Object.freeze({
     entries: Object.freeze(entries),
