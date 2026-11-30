@@ -460,6 +460,18 @@ describe('calanque.css', () => {
     },
   );
 
+  it('keeps a pressed theme toggle in its hover blend while it switches: the same color as every bar control hovered', () => {
+    const hover = rules.find((rule) =>
+      rule.selector.includes("[data-slot='theme-toggle'], [data-slot='search-dialog-trigger']):hover"),
+    )?.body;
+    const pressed = rules.find((rule) =>
+      rule.selector.endsWith("[data-slot='navbar'] [data-slot='theme-toggle'][data-switching][data-hovered]"),
+    )?.body;
+
+    // Precondition: the bar's controls have a hover blend.
+    expect(hover).toMatch(/^background: #[0-9a-f]{6};$/);
+    expect(pressed).toBe(hover);
+  });
   it("prints ink on white, whatever the screen's theme", () => {
     expect(palettes.print['--fig-bg']).toBe('#ffffff');
   });

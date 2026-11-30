@@ -176,6 +176,14 @@
   background: #002538;
 }
 
+/* Pressed under the pointer (`data-hovered`: the switch's view transition takes `:hover` away), it keeps its hover
+   blend while it switches: never darkening at the click, nor flashing back to the blend once the switch ends. */
+:root:where(:not([data-site-theme]), [data-site-theme='calanque'])
+  [data-slot='navbar']
+  [data-slot='theme-toggle'][data-switching][data-hovered] {
+  background: #1a3b4c;
+}
+
 /*
  * Mediterranean tide view transition (replaces the default sunset/sunrise on Calanque): towards dark, the deep ocean
  * tide rises from the bottom behind a cerulean-and-seafoam crest; towards light, the dark cove recedes back down to
