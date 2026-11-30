@@ -81,7 +81,17 @@ describe.each([
             expect(selector.includes(':not([data-settling])'), selector).toBe(true);
   });
 
-  it('detaches the navbar only where its links fit the detached bar: a cramped one stays attached', () => {
+  it('never fixes a cramped navbar, nor reserves its height: it stays in the page, as on a phone', () => {
+    for (const rule of rules)
+      for (const selector of selectorsOf(rule.selector))
+        if (
+          /(^|; )(position: fixed|padding-block-start:)/.test(rule.body) &&
+          /\[data-slot='navbar'\]:not\(\[data-compact\]\)/.test(selector)
+        )
+          expect(selector.includes(':not([data-cramped])'), selector).toBe(true);
+  });
+
+  it('detaches the navbar only where its links fit the detached bar: a cramped one stays in the page', () => {
     for (const rule of rules)
       for (const selector of selectorsOf(rule.selector))
         // The bar's detached look: `[data-scrolled]` on the navbar itself, never inside a `:not(…)`.
@@ -529,14 +539,14 @@ describe('scandola.css', () => {
 
   it("starts the table of contents' drawer under the attached navbar, by the height its header reserves for it", () => {
     const reserved = rules.find((rule) =>
-      rule.selector.endsWith("header:has(> [data-slot='navbar']:not([data-compact]))"),
+      rule.selector.endsWith("header:has(> [data-slot='navbar']:not([data-compact]):not([data-cramped]))"),
     )?.body;
     const drawer = rules.find((rule) =>
       rule.selector
         .replace(/\(\s+/g, '(')
         .replace(/\s+\)/g, ')')
         .endsWith(
-          "[data-layout='article']:has(> header > [data-slot='navbar']:not([data-compact]):is(:not([data-scrolled]), [data-cramped])) > [data-slot='toc']",
+          "[data-layout='article']:has(> header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-scrolled])) > [data-slot='toc']",
         ),
     )?.body;
     const height = /padding-block-start: ([^;]+);/.exec(reserved ?? '')?.[1];
@@ -548,8 +558,7 @@ describe('scandola.css', () => {
     expect(
       mediaOf(source).some(
         ({ condition, body }) =>
-          condition.includes('(width < 80rem)') &&
-          /:is\(\s*:not\(\[data-scrolled\]\),\s*\[data-cramped\]\s*\)/.test(body),
+          condition.includes('(width < 80rem)') && body.includes(':not([data-cramped]):not([data-scrolled])'),
       ),
     ).toBe(true);
   });
@@ -734,8 +743,9 @@ describe('scandola.css', () => {
     );
     const desktopRules = desktop.flatMap(({ body }) => rulesOf(body));
     const pinned =
-      desktopRules.find((rule) => rule.selector === `${gate} header > [data-slot='navbar']:not([data-compact])`)
-        ?.body ?? '';
+      desktopRules.find(
+        (rule) => rule.selector === `${gate} header > [data-slot='navbar']:not([data-compact]):not([data-cramped])`,
+      )?.body ?? '';
     const detached =
       desktopRules.find(
         (rule) =>

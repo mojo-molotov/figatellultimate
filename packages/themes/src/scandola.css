@@ -1182,15 +1182,17 @@
  * bar on `[data-scrolled]`. On article layouts, the detached bar reserves space for the table of contents sidebar and
  * its toggle handle (`--scandola-toc-reserve`) and smoothly bounces aside whenever the TOC opens or collapses so it
  * never overlaps the sidebar. Where its links would not fit the detached bar (`data-cramped`, the navbar's own
- * measure), it stays attached: detaching is a look, never at the cost of its links.
+ * measure), it is neither detached nor fixed: it stays in the page and scrolls away with it, as on a phone.
  */
 @media screen and (hover: hover) and (pointer: fine) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
-    header:has(> [data-slot='navbar']:not([data-compact])) {
+    header:has(> [data-slot='navbar']:not([data-compact]):not([data-cramped])) {
     padding-block-start: 3.75rem;
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) header > [data-slot='navbar']:not([data-compact]) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    header
+    > [data-slot='navbar']:not([data-compact]):not([data-cramped]) {
     position: fixed;
     top: 0;
     inset-inline-start: 0;
@@ -1260,12 +1262,11 @@
 }
 
 @media screen and (hover: hover) and (pointer: fine) and (width < 80rem) {
-  /* The table of contents as a drawer, the navbar attached (at the page's top, or kept so where it is too narrow to
-     detach, `data-cramped`), fixed above it: the drawer starts under the bar, as the docked one does on a wide screen,
-     so that its content is never hidden by it. */
+  /* The table of contents as a drawer, the navbar attached at the page's top (fixed, above it): the drawer starts
+     under the bar, as the docked one does on a wide screen, so that its content is never hidden by it. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(
-      > header > [data-slot='navbar']:not([data-compact]):is(:not([data-scrolled]), [data-cramped])
+      > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-scrolled])
     )
     > [data-slot='toc'] {
     inset-block-start: 3.75rem;
