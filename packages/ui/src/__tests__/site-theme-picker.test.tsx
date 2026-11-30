@@ -135,38 +135,43 @@ describe('SiteThemePicker', () => {
     expect(screen.getByRole('button', { name: '«passer au thème Maquis»' })).toBe(shown);
   });
 
-  it('preloads a non-default theme stylesheet on hover and awaits its load before the transition', async () => {
-    const transition = vi.fn((apply: () => void) => {
-      apply();
-    });
+  // happy-dom loads no stylesheet, so the test holds it loading and fires its `load` itself; a real browser requests
+  // it at once, the test server answering before the click, so that "still loading" cannot be held there.
+  it.skipIf(inBrowser)(
+    'preloads a non-default theme stylesheet on hover and awaits its load before the transition',
+    async () => {
+      const transition = vi.fn((apply: () => void) => {
+        apply();
+      });
 
-    render(
-      <SiteThemePicker
-        themes={THEMES}
-        names={NAMES}
-        label="«Thème»"
-        transition={transition}
-        stylesheetBase="/themes/"
-      />,
-    );
-    const button = screen.getByRole('button', { name: '«Calanque»' });
+      render(
+        <SiteThemePicker
+          themes={THEMES}
+          names={NAMES}
+          label="«Thème»"
+          transition={transition}
+          stylesheetBase="/themes/"
+        />,
+      );
+      const button = screen.getByRole('button', { name: '«Calanque»' });
 
-    await userEvent.hover(button);
-    const link = document.head.querySelector('link[data-site-theme-sheet="calanque"]');
+      await userEvent.hover(button);
+      const link = document.head.querySelector('link[data-site-theme-sheet="calanque"]');
 
-    expect(link?.getAttribute('href')).toBe('/themes/calanque.css');
-    // Pinning the default theme on `<html data-site-theme>` prevents the prefetched stylesheet's `:not([data-site-theme])`
-    // standalone gate from hijacking the page on hover before any click.
-    expect(root.dataset['siteTheme']).toBe('maquis');
-    await userEvent.click(button);
-    // Still loading: the transition waits for the stylesheet's `load` event.
-    expect(transition).not.toHaveBeenCalled();
-    link?.dispatchEvent(new Event('load'));
-    await waitFor(() => {
-      expect(transition).toHaveBeenCalledTimes(1);
-    });
-    expect(root.dataset['siteTheme']).toBe('calanque');
-  });
+      expect(link?.getAttribute('href')).toBe('/themes/calanque.css');
+      // Pinning the default theme on `<html data-site-theme>` prevents the prefetched stylesheet's `:not([data-site-theme])`
+      // standalone gate from hijacking the page on hover before any click.
+      expect(root.dataset['siteTheme']).toBe('maquis');
+      await userEvent.click(button);
+      // Still loading: the transition waits for the stylesheet's `load` event.
+      expect(transition).not.toHaveBeenCalled();
+      link?.dispatchEvent(new Event('load'));
+      await waitFor(() => {
+        expect(transition).toHaveBeenCalledTimes(1);
+      });
+      expect(root.dataset['siteTheme']).toBe('calanque');
+    },
+  );
 
   it('never injects a lazy stylesheet for the default theme', async () => {
     root.dataset['siteTheme'] = 'calanque';
