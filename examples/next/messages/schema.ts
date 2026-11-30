@@ -30,6 +30,8 @@ export const schema = {
     },
     footer: { nav: _, made: _, love: _ },
     pager: { nav: _, previous: _, next: _ },
+    // A post's series: its box's landmark and progress, its page's link, a card's badge, and the parts' pager.
+    series: { nav: _, progress: _, overview: _, badge: _, pager: _ },
     feed: { title: _, description: _ },
     // What the site exposes to LLMs (`/llms.txt`, `/llms-full.txt`): its summary, and its documentation's list.
     llms: { summary: _, docs: _ },

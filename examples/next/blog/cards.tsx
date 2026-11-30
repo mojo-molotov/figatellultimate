@@ -24,6 +24,8 @@ export interface CardData {
   readonly tags: readonly EntryTag[];
   readonly authors: readonly EntryAuthor[];
   readonly labels: EntryCardLabels;
+  /** The series it belongs to: its title, the post's place in it (`Type discipline · 2/4`), and its page. */
+  readonly series?: { readonly title: string; readonly label: string; readonly href: string } | undefined;
 }
 
 /** A subfolder's section as data, its texts translated: a category's card, or a subcategory with its latest posts. */

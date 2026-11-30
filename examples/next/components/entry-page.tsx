@@ -11,6 +11,7 @@ import {
   structuredDataOf,
   type ListingLocales,
   type Person,
+  type SeriesRef,
 } from '@figatellultimate/site';
 import { keptHeadings } from '@figatellultimate/toc';
 import type { Metadata } from 'next';
@@ -51,8 +52,9 @@ export function entryMetadata(
  * when it has sections, or the plain one.
  *
  * @param props - The entry; whether it always takes the article's layout (a post); its authors, for its structured
- *   data; its section's list of pages (`SectionPages`, out of the indexed body); and what follows its body in the
- *   article's layout (a pager, a post's footer).
+ *   data; its section's list of pages (`SectionPages`, out of the indexed body); what precedes its body (a post's
+ *   series box) and its series, for its structured data; and what follows its body in the article's layout (a pager,
+ *   a post's footer).
  * @returns The page.
  */
 export async function EntryPage(props: {
@@ -60,6 +62,10 @@ export async function EntryPage(props: {
   readonly article?: boolean;
   readonly authors?: readonly { readonly name: string; readonly url: string | undefined }[];
   readonly section?: ReactNode;
+  /** What precedes the body, under the breadcrumb (a post's series box). */
+  readonly intro?: ReactNode;
+  /** The series it belongs to, for its structured data (`isPartOf`). */
+  readonly series?: SeriesRef | undefined;
   readonly footer?: ReactNode;
   /** Paged section descriptors per locale, so the locale switcher follows `/docs/page/N` ↔ `/en/docs/page/N`. */
   readonly listing?: ListingLocales | undefined;
@@ -106,7 +112,10 @@ export async function EntryPage(props: {
       <PrintMargins title={entry.data.title} url={currentUrl} />
       <StructuredDataScript
         data={[
-          structuredDataOf(entry, metadataFields[found.collection], site, { authors: props.authors ?? [] }),
+          structuredDataOf(entry, metadataFields[found.collection], site, {
+            authors: props.authors ?? [],
+            series: props.series,
+          }),
           await breadcrumbDataOf(entry.locale, entry.url, entry.data.title),
         ]}
       />
@@ -130,7 +139,10 @@ export async function EntryPage(props: {
           title={entry.data.title}
           listing={props.listing}
         />
-        <main data-collection={found.collection}>{body}</main>
+        <main data-collection={found.collection}>
+          {props.intro}
+          {body}
+        </main>
       </>
     );
 
@@ -143,6 +155,7 @@ export async function EntryPage(props: {
       <Toc headings={entry.data.headings} labels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }} />
       <main data-collection={found.collection}>
         <PageCrumbs locale={entry.locale} url={entry.url} title={entry.data.title} />
+        {props.intro}
         {body}
         {props.footer}
       </main>

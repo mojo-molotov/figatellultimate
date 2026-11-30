@@ -1,6 +1,7 @@
 /** The blog's route: its posts and its folder pages (the blog, a category, a subcategory), prerendered. */
 import { toNextMetadata } from '@figatellultimate/next16';
 import { pageMetadataOf } from '@figatellultimate/site';
+import { Pager, Series } from '@figatellultimate/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -14,6 +15,7 @@ import { PostFooter } from '../../../../blog/post-footer';
 import { EntryPage, entryMetadata } from '../../../../components/entry-page';
 import { PrintMargins } from '../../../../components/print-margins';
 import { pageAt } from '../../../../lib/route-page';
+import { seriesOfPost } from '../../../../lib/series';
 import { breadcrumbDataOf, StructuredDataScript } from '../../../../components/structured-data';
 import { site } from '../../../../site';
 
@@ -84,5 +86,45 @@ export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>
     url: authorsTermUrl(key, entry.locale),
   }));
 
-  return <EntryPage found={found} article authors={authors} footer={<PostFooter post={entry} />} />;
+  // A post of a series: its box above the body (closed unless the post opens it), its parts' pager below it.
+  const series = await seriesOfPost(entry);
+  const { position, total, previous, next } = series?.navigation ?? { position: 0, total: 0 };
+
+  return (
+    <EntryPage
+      found={found}
+      article
+      authors={authors}
+      {...(series === undefined
+        ? {}
+        : {
+            series: { name: series.title, url: series.url, position },
+            intro: (
+              <Series
+                title={series.title}
+                parts={series.navigation.parts}
+                href={series.url}
+                defaultOpen={entry.data.seriesOpened}
+                labels={{
+                  nav: t('ui.series.nav', { title: series.title }),
+                  progress: t('ui.series.progress', { position, total }),
+                  overview: t('ui.series.overview'),
+                }}
+              />
+            ),
+          })}
+      footer={
+        <>
+          {series === undefined ? null : (
+            <Pager
+              previous={previous}
+              next={next}
+              labels={{ nav: t('ui.series.pager'), previous: t('ui.pager.previous'), next: t('ui.pager.next') }}
+            />
+          )}
+          <PostFooter post={entry} />
+        </>
+      }
+    />
+  );
 }

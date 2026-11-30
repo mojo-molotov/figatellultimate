@@ -28,6 +28,7 @@ const Card = v.object({
   tags: v.array(Term),
   authors: v.array(Author),
   labels: v.object({ tags: v.string(), authors: v.string(), more: v.string() }),
+  series: v.optional(v.object({ title: v.string(), label: v.string(), href: v.string() })),
 });
 const Index = v.object({
   items: v.array(

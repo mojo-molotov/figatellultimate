@@ -195,6 +195,16 @@ const taxonomies = {
     igor: { name: 'Igor', bio: 'Règne sur l’Igoristan, le cœur et la codegen.' },
     napoleon: { name: 'Napoléon', bio: 'Pare-feu impérial des guides et du design system.' },
   },
+  series: {
+    'type-discipline': {
+      title: 'La discipline des types',
+      description: 'Le cursus TypeScript de l’Académie impériale, du premier cours à l’examen final.',
+    },
+    'vigil-tales': {
+      title: 'Contes de veillée',
+      description: 'Les histoires que l’on se raconte au maquis, une veillée après l’autre.',
+    },
+  },
 } as const satisfies AppMessages['taxonomies'];
 
 const ui = {
@@ -223,6 +233,13 @@ const ui = {
   },
   footer: { nav: 'Plan du site', made: 'Made with', love: 'amour' },
   pager: { nav: 'Pages précédente et suivante', previous: 'Précédent', next: 'Suivant' },
+  series: {
+    nav: 'Série : {title}',
+    progress: 'Partie {position} sur {total}',
+    overview: 'Voir toute la série',
+    badge: '{title} · {position}/{total}',
+    pager: 'Parties précédente et suivante de la série',
+  },
   notFound: {
     title: 'Page introuvable',
     text: 'Cette page n’existe pas, ou plus : elle a peut-être été déplacée.',

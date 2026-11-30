@@ -878,7 +878,8 @@ for (const item of mountedUrls) {
   const types = structuredDataOf(html).map((data) => data['@type']);
   const expected =
     item.kind === 'term'
-      ? ['Person']
+      ? // An author described as a person, a series as a series of works.
+        [item.collection === 'series' ? 'CreativeWorkSeries' : 'Person']
       : item.kind === 'folder'
         ? ['BreadcrumbList']
         : item.collection === 'blog'
@@ -1413,11 +1414,88 @@ for (const item of mountedUrls) {
   }
 }
 
+// Series: read from the content's frontmatter (`series`, `seriesOrder`), never from the generated code. Each series'
+// page lists its parts in reading order, in both locales; each part shows its box (its place, the others linked, the
+// series' page), the pager to its neighbours and `isPartOf` with its position; its box opens only when the post asks
+// (`seriesOpened`); its card carries its badge. Precondition: the example has series.
+const seriesParts = new Map<string, { slug: string; order: number; opened: boolean }[]>();
+
+for (const file of frenchFiles(blogDir)) {
+  const text = readFileSync(file, 'utf8');
+  const series = /^series: ([a-z0-9-]+)$/m.exec(text)?.[1];
+  const order = Number(/^seriesOrder: (\d+)$/m.exec(text)?.[1]);
+
+  if (series === undefined) continue;
+
+  const slug = file.slice(blogDir.length).replace(/\.mdx$/, '');
+
+  seriesParts.set(series, [
+    ...(seriesParts.get(series) ?? []),
+    { slug, order, opened: /^seriesOpened: true$/m.test(text) },
+  ]);
+}
+
+check(seriesParts.size >= 2, `series: ${String(seriesParts.size)} in the content, the example shows two`);
+
+for (const [series, unordered] of seriesParts) {
+  const parts = [...unordered].sort((a, b) => a.order - b.order);
+
+  for (const [prefix, progress] of [
+    ['', (position: number) => `Partie ${String(position)} sur ${String(parts.length)}`],
+    ['/en', (position: number) => `Part ${String(position)} of ${String(parts.length)}`],
+  ] as const) {
+    const urls = parts.map((part) => `${prefix}/blog${part.slug}`);
+    const page = htmlOf(`${prefix}/series/${series}`) ?? '';
+
+    check(
+      JSON.stringify(hrefsOf(page, 'entry-card-link')) === JSON.stringify(urls),
+      `${prefix}/series/${series}: parts not listed in reading order (${hrefsOf(page, 'entry-card-link').join(', ')})`,
+    );
+    check(page.includes('"@type":"CreativeWorkSeries"'), `${prefix}/series/${series}: no CreativeWorkSeries data`);
+
+    for (const [index, url] of urls.entries()) {
+      const html = htmlOf(url) ?? '';
+      const opened = prefix === '' && parts[index]?.opened === true;
+
+      check(html.includes('data-slot="series"'), `${url}: no series box`);
+      check(html.includes(`data-slot="series-progress">${progress(index + 1)}<`), `${url}: series progress missing`);
+      check(
+        JSON.stringify(hrefsOf(html, 'series-link')) === JSON.stringify(urls.filter((other) => other !== url)),
+        `${url}: the series box does not link every other part in order`,
+      );
+      check(html.includes(`data-slot="series-overview" href="${prefix}/series/${series}"`), `${url}: no series link`);
+      check(
+        html.includes(opened ? '<details data-slot="series-details" open=""' : '<details data-slot="series-details">'),
+        `${url}: the series box should start ${opened ? 'open' : 'closed'}`,
+      );
+      check(
+        html.includes(`"isPartOf":{"@type":"CreativeWorkSeries"`) &&
+          html.includes(`"url":"${absolute(`${prefix}/series/${series}`)}"`) &&
+          html.includes(`"position":${String(index + 1)}`),
+        `${url}: isPartOf missing, or without the series' URL or its position`,
+      );
+
+      // The pager to its neighbours in the series, in reading order.
+      for (const neighbour of [urls[index - 1], urls[index + 1]])
+        if (neighbour !== undefined) check(html.includes(`href="${neighbour}"`), `${url}: no link to ${neighbour}`);
+    }
+
+    // The badge on the parts' cards, in their subcategory's listing.
+    const listing = htmlOf(urls[0]?.replace(/\/[^/]+$/, '') ?? '') ?? '';
+    const badges = [...listing.matchAll(/data-slot="entry-card-series-badge" href="([^"]+)">([^<]+)</g)];
+
+    check(
+      badges.length === parts.length && badges.every(([, href]) => href === `${prefix}/series/${series}`),
+      `${prefix}/series/${series}: its parts' cards do not all carry the series badge (${String(badges.length)})`,
+    );
+  }
+}
+
 if (problems.length > 0) {
   console.error(`✖ ${String(problems.length)} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   process.exitCode = 1;
 } else {
   console.log(
-    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
+    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
   );
 }

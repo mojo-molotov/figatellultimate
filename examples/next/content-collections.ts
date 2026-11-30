@@ -80,7 +80,16 @@ const blog = withFigatellultimate(
     name: 'blog',
     directory: 'content/blog',
     include: '**/*.mdx',
-    schema: v.object({ ...common, date: v.string(), tags: v.array(v.string()), authors: v.array(v.string()) }),
+    schema: v.object({
+      ...common,
+      date: v.string(),
+      tags: v.array(v.string()),
+      authors: v.array(v.string()),
+      // The series a post belongs to, its place in it, and whether its series box starts open (closed by default).
+      series: v.optional(v.string()),
+      seriesOrder: v.optional(v.number()),
+      seriesOpened: v.optional(v.boolean(), false),
+    }),
     transform,
   }),
 );

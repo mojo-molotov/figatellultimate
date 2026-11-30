@@ -50,13 +50,13 @@ export default defineConfig({
       base: 'blog',
       grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
       indexForbiddenUnder: ['category', 'subcategory'],
-      references: { tags: 'tags', authors: 'authors' },
+      references: { tags: 'tags', authors: 'authors', series: 'series' },
       // The blog's own page (`$root`), its categories and its subcategories: each one's title and description.
       messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
       draft: 'draft',
       metadata: { ...metadata, publishedTime: 'date', tags: 'tags', type: 'article', schema: 'BlogPosting' },
       // Written once, in French: a translation writes its title and description, the rest comes from the French post.
-      shared: ['featuredPictureUrl', 'date', 'authors', 'tags', 'updated'],
+      shared: ['featuredPictureUrl', 'date', 'authors', 'tags', 'updated', 'series', 'seriesOrder'],
       // The blog, category and subcategory pages, mounted like entries.
       // Each folder's image for its previews and Open Graph: declared, else its newest post's.
       folderPages: {
@@ -150,6 +150,14 @@ export default defineConfig({
         content: 'authorBios',
       },
     ),
+    // Series: posts read in order, at most one series a post, its place in it written once (`seriesOrder`, shared by
+    // its translations). Each series has its page, its parts in reading order (`/series/type-discipline`), and its
+    // title and description in every locale.
+    series: defineTaxonomy(['type-discipline', 'vigil-tales'], {
+      messages: ['title', 'description'],
+      pages: { base: 'series', metadata: { description: 'description' } },
+      ordered: 'seriesOrder',
+    }),
   },
   // The navbar, generated from the content: pages and one level of folders, then the blog's categories and
   // subcategories, linked to their listing pages.

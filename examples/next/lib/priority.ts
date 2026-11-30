@@ -22,6 +22,8 @@ export const PRIORITY_CARDS = {
   subcategory: { mobile: 1, desktop: 2 },
   /** An author's page: their posts, under their bio. */
   author: { mobile: 1, desktop: 2 },
+  /** A series' page: its parts, in reading order. */
+  series: { mobile: 1, desktop: 2 },
   /** A section's page (`/docs`): its pages, subfolder headings aside. */
   section: { mobile: 1, desktop: 2 },
 } as const satisfies Readonly<Record<string, { readonly mobile: number; readonly desktop: number }>>;

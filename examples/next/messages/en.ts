@@ -207,6 +207,16 @@ const taxonomies = {
     igor: { name: 'Igor', bio: 'Rules Igoristan, the core and the codegen.' },
     napoleon: { name: 'Napoléon', bio: 'Imperial firewall of the guides and the design system.' },
   },
+  series: {
+    'type-discipline': {
+      title: 'Type discipline',
+      description: 'The Imperial Academy’s TypeScript course, from the first lesson to the final exam.',
+    },
+    'vigil-tales': {
+      title: 'Vigil tales',
+      description: 'The stories told in the maquis, one night’s vigil after another.',
+    },
+  },
 } as const satisfies AppMessages['taxonomies'];
 
 const ui = {
@@ -233,6 +243,13 @@ const ui = {
   },
   footer: { nav: 'Site map', made: 'Made with', love: 'love' },
   pager: { nav: 'Previous and next pages', previous: 'Previous', next: 'Next' },
+  series: {
+    nav: 'Series: {title}',
+    progress: 'Part {position} of {total}',
+    overview: 'See the whole series',
+    badge: '{title} · {position}/{total}',
+    pager: 'Previous and next parts of the series',
+  },
   notFound: {
     title: 'Page not found',
     text: 'This page does not exist, or no longer does: it may have moved.',

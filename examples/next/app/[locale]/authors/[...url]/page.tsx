@@ -25,7 +25,7 @@ export function generateStaticParams(): { locale: string; url: string[] }[] {
 async function pageOf(props: PageProps<'/[locale]/authors/[...url]'>) {
   const found = await pageAt(props.params, 'authors');
 
-  return found?.kind === 'term' ? found : undefined;
+  return found?.kind === 'term' && found.taxonomy === 'authors' ? found : undefined;
 }
 
 export async function generateMetadata(props: PageProps<'/[locale]/authors/[...url]'>): Promise<Metadata> {

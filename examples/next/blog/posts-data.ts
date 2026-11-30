@@ -15,7 +15,7 @@ import {
 } from '#figatellultimate/blog';
 import type { Locale } from '#figatellultimate/locales';
 import { taxonomies } from '#figatellultimate/taxonomies';
-import { authorsTermUrl } from '#figatellultimate/terms';
+import { authorsTermUrl, findSeriesTermByUrl, seriesTermUrl, type SeriesTermPage } from '#figatellultimate/terms';
 
 import type { CardData, SectionData } from './cards';
 import type { PostItem } from './facets';
@@ -57,10 +57,42 @@ export async function cardDataOf(
               : { bio: t(`taxonomies.authors.${key}.bio`), href: authorsTermUrl(key, locale) }),
           })),
           labels,
+          ...seriesBadge(post),
         },
       ];
     }),
   );
+
+  /** A card's series badge: the series' title, the post's place in it and its count, read from the series' page. */
+  function seriesBadge(post: BlogPost): Pick<CardData, 'series'> {
+    const page = seriesPageOf(post);
+    const position = page === undefined ? -1 : page.entries.findIndex((entry) => entry.item.url === post.url);
+
+    if (page === undefined || position === -1) return {};
+
+    const title = t(`taxonomies.series.${page.term}.title`);
+
+    return {
+      series: {
+        title,
+        label: t('ui.series.badge', { title, position: position + 1, total: page.entries.length }),
+        href: page.url,
+      },
+    };
+  }
+}
+
+/**
+ * The series' page in the post's locale, where its series has one: its parts in reading order.
+ *
+ * @param post - The post's terms and locale.
+ * @returns The series' page, or `undefined` when the post belongs to no series.
+ */
+export function seriesPageOf(post: Pick<BlogPost, 'terms' | 'locale'>): SeriesTermPage | undefined {
+  const key = post.terms.series[0];
+  const url = key === undefined ? undefined : seriesTermUrl(key, post.locale);
+
+  return url === undefined ? undefined : findSeriesTermByUrl(url);
 }
 
 /** A subfolder's key among its folder's: its segments, unique there. */
