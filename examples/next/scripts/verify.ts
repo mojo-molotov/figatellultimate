@@ -1491,11 +1491,48 @@ for (const [series, unordered] of seriesParts) {
   }
 }
 
+// Each post's oEmbed response, what Discord shows its authors from: announced in its head by an absolute URL, served
+// for it in its locale, naming every author its page names (`article:author`), linked to the first one's page (its
+// `rel="author"`), in its own language. Precondition: some posts have several authors.
+let coWritten = 0;
+
+for (const item of mountedUrls.filter((page) => page.kind === 'entry' && page.collection === 'blog')) {
+  const html = htmlOf(item.url) ?? '';
+  const head = html.slice(0, html.indexOf('</head>'));
+  const href = /<link rel="alternate" type="application\/json\+oembed" href="([^"]+)"/.exec(head)?.[1];
+  const names = [...head.matchAll(/<meta property="article:author" content="([^"]+)"/g)].map((match) => match[1] ?? '');
+  const firstAuthor = /<link rel="author" href="([^"]+)"/.exec(head)?.[1];
+
+  if (names.length > 1) coWritten += 1;
+
+  if (href === undefined || !href.startsWith(`${ORIGIN}/`)) {
+    problems.push(`${item.url}: no oEmbed link in its head`);
+    continue;
+  }
+
+  const served = join(app, item.locale, `${segmentsOf(href.slice(ORIGIN.length), item.locale).join('/')}.body`);
+  const embed: unknown = existsSync(served) ? JSON.parse(readFileSync(served, 'utf8')) : undefined;
+  const field = (name: string): unknown => (isRecord(embed) ? embed[name] : undefined);
+  const authorName = field('author_name');
+
+  check(
+    field('type') === 'link' && field('version') === '1.0',
+    `${item.url}: its oEmbed response missing or not a link (${served})`,
+  );
+  check(
+    typeof authorName === 'string' && names.length > 0 && names.every((name) => authorName.includes(name)),
+    `${item.url}: its oEmbed author "${String(authorName)}" does not name ${names.join(', ')}`,
+  );
+  check(field('author_url') === firstAuthor, `${item.url}: its oEmbed author link is not its first author's page`);
+}
+
+check(coWritten > 0, 'oEmbed: no post with several authors to check');
+
 if (problems.length > 0) {
   console.error(`✖ ${String(problems.length)} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   process.exitCode = 1;
 } else {
   console.log(
-    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
+    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
   );
 }

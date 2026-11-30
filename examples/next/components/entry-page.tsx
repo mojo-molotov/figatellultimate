@@ -53,7 +53,7 @@ export function entryMetadata(
  *
  * @param props - The entry; whether it always takes the article's layout (a post); its authors, for its structured
  *   data; its section's list of pages (`SectionPages`, out of the indexed body); what precedes its body (a post's
- *   series box) and its series, for its structured data; and what follows its body in the article's layout (a pager,
+ *   series box) and its series, for its structured data; its oEmbed response's URL; and what follows its body in the article's layout (a pager,
  *   a post's footer).
  * @returns The page.
  */
@@ -66,6 +66,8 @@ export async function EntryPage(props: {
   readonly intro?: ReactNode;
   /** The series it belongs to, for its structured data (`isPartOf`). */
   readonly series?: SeriesRef | undefined;
+  /** Its oEmbed response's absolute URL, announced in its head: what Discord reads its authors from. */
+  readonly oembed?: string | undefined;
   readonly footer?: ReactNode;
   /** Paged section descriptors per locale, so the locale switcher follows `/docs/page/N` ↔ `/en/docs/page/N`. */
   readonly listing?: ListingLocales | undefined;
@@ -109,6 +111,9 @@ export async function EntryPage(props: {
           <link rel="describedby" href={urlOf(entry.locale, ['llms.txt'])} />
         </>
       ) : null}
+      {props.oembed === undefined ? null : (
+        <link rel="alternate" type="application/json+oembed" href={props.oembed} title={entry.data.title} />
+      )}
       <PrintMargins title={entry.data.title} url={currentUrl} />
       <StructuredDataScript
         data={[

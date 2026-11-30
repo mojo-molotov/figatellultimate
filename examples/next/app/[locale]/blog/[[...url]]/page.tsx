@@ -8,7 +8,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { authorsTermUrl } from '#figatellultimate/terms';
-import { routeParamsOf } from '#figatellultimate/urls';
+import { routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 import { BlogFolderPage, folderTitle } from '../../../../blog/folder-page';
 import { PostFooter } from '../../../../blog/post-footer';
@@ -95,6 +95,8 @@ export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>
       found={found}
       article
       authors={authors}
+      // Its oEmbed response (`app/[locale]/oembed`): Discord shows its authors from it.
+      oembed={`${site.origin}${urlOf(entry.locale, ['oembed', ...segmentsOf(entry.url, entry.locale)])}`}
       {...(series === undefined
         ? {}
         : {
