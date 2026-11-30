@@ -112,6 +112,8 @@ describe('ResponsiveBatchList and BatchPagination', () => {
   it('unmounts pagination on phones and reveals batches sequentially on scroll', async () => {
     stubMatchMedia(true);
     let callback: IntersectionObserverCallback | undefined;
+    // How many observers were built: the hook builds one for each next batch, after the batch shows.
+    let built = 0;
 
     class StubObserver implements IntersectionObserver {
       readonly root = null;
@@ -121,6 +123,7 @@ describe('ResponsiveBatchList and BatchPagination', () => {
 
       constructor(cb: IntersectionObserverCallback) {
         callback = cb;
+        built += 1;
       }
 
       observe(): void {}
@@ -132,6 +135,8 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     }
 
     vi.stubGlobal('IntersectionObserver', StubObserver);
+    // The observer an intersection reports, built before the component's own: building one replaces `callback`.
+    const observer = new StubObserver(() => undefined);
     const load = vi.fn((url: string) => Promise.resolve(BATCHES[url] ?? []));
     const { container } = render(<Demo load={load} />);
 
@@ -155,15 +160,19 @@ describe('ResponsiveBatchList and BatchPagination', () => {
               time: 0,
             },
           ],
-          new StubObserver(() => undefined),
+          observer,
         );
       });
     };
+
+    const before = built;
 
     intersect();
     await waitFor(() => {
       expect(screen.getByText('Item 3')).toBeDefined();
       expect(screen.getByText('Item 1')).toBeDefined();
+      // The next batch's observer built: an intersection before it would reach the previous one's.
+      expect(built).toBeGreaterThan(before);
     });
 
     intersect();

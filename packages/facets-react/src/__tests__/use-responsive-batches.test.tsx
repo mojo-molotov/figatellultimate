@@ -100,6 +100,8 @@ describe('useResponsiveBatches', () => {
   it('appends batches sequentially on a phone viewport as the sentinel intersects', async () => {
     stubMatchMedia(true);
     let callback: IntersectionObserverCallback | undefined;
+    // How many observers were built: the hook builds one for each next batch, after the batch shows.
+    let built = 0;
 
     class StubObserver implements IntersectionObserver {
       readonly root = null;
@@ -109,6 +111,7 @@ describe('useResponsiveBatches', () => {
 
       constructor(cb: IntersectionObserverCallback) {
         callback = cb;
+        built += 1;
       }
 
       observe(): void {}
@@ -120,6 +123,8 @@ describe('useResponsiveBatches', () => {
     }
 
     vi.stubGlobal('IntersectionObserver', StubObserver);
+    // The observer an intersection reports, built before the component's own: building one replaces `callback`.
+    const observer = new StubObserver(() => undefined);
     const load = vi.fn((url: string) => Promise.resolve(BATCHES[url] ?? []));
 
     render(<Harness batchUrls={['/batches/1', '/batches/2']} load={load} />);
@@ -149,14 +154,18 @@ describe('useResponsiveBatches', () => {
               time: 0,
             },
           ],
-          new StubObserver(() => undefined),
+          observer,
         );
       });
     };
 
+    const before = built;
+
     trigger();
     await waitFor(() => {
       expect(screen.getByTestId('scroll-items').textContent).toBe('e,f');
+      // The next batch's observer built: an intersection before it would reach the previous one's.
+      expect(built).toBeGreaterThan(before);
     });
     trigger();
     await waitFor(() => {
