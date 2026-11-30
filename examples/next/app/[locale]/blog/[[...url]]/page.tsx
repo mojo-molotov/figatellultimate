@@ -12,6 +12,8 @@ import { routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 import { BlogFolderPage, folderTitle } from '../../../../blog/folder-page';
 import { PostFooter } from '../../../../blog/post-footer';
+import { PostMeta } from '../../../../blog/post-meta';
+import { RelatedPosts } from '../../../../blog/related-posts';
 import { EntryPage, entryMetadata } from '../../../../components/entry-page';
 import { PrintMargins } from '../../../../components/print-margins';
 import { pageAt } from '../../../../lib/route-page';
@@ -95,6 +97,7 @@ export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>
       found={found}
       article
       authors={authors}
+      meta={<PostMeta post={entry} />}
       // Its oEmbed response (`app/[locale]/oembed`): Discord shows its authors from it.
       oembed={`${site.origin}${urlOf(entry.locale, ['oembed', ...segmentsOf(entry.url, entry.locale)])}`}
       {...(series === undefined
@@ -125,6 +128,7 @@ export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>
             />
           )}
           <PostFooter post={entry} />
+          <RelatedPosts post={entry} />
         </>
       }
     />

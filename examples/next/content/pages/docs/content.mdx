@@ -89,3 +89,17 @@ content/blog/news/Bad Name.mdx
 ```
 
 Une erreur arrête le build en laissant le dernier code généré valide en place ; un avertissement, comme une réservation qui ne correspond à aucune entrée, ne l’arrête pas. Une information dit seulement ce que le build a choisi de lui-même, comme un dossier qui montre l’image de sa dernière entrée.
+
+## Les encadrés et les légendes
+
+Un encadré s’écrit comme sur GitHub, une citation ouverte par sa sorte : `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`. Un titre à lui suit la sorte, et un `-` ou un `+` le replie, fermé ou ouvert.
+
+> [!TIP]
+> Le titre par défaut d’un encadré vient des messages de l’application, dans la langue du lecteur.
+
+> [!WARNING]- Avant de migrer
+> Sauvegardez le contenu, puis lancez `figatellultimate build` pour voir tous les diagnostics d’un coup.
+
+Une image seule dans son paragraphe, avec un titre, devient une figure : son titre est sa légende.
+
+![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')

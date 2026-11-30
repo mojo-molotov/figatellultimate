@@ -23,6 +23,7 @@ import { metadataFields, urlOf, type UrlEntry } from '#figatellultimate/urls';
 
 import { site } from '../site';
 import { isExposed } from '../lib/llms';
+import { EntryEnd } from './entry-end';
 import { Body } from './mdx';
 import { PrintMargins } from './print-margins';
 import { PageCrumbs, SiteHeader } from './site-header';
@@ -52,8 +53,8 @@ export function entryMetadata(
  * when it has sections, or the plain one.
  *
  * @param props - The entry; whether it always takes the article's layout (a post); its authors, for its structured
- *   data; its section's list of pages (`SectionPages`, out of the indexed body); what precedes its body (a post's
- *   series box) and its series, for its structured data; its oEmbed response's URL; and what follows its body in the article's layout (a pager,
+ *   data; its section's list of pages (`SectionPages`, out of the indexed body); the line above its title (a post's
+ *   date and reading time); what precedes its body (a post's series box) and its series, for its structured data; its oEmbed response's URL; and what follows its body in the article's layout (a pager,
  *   a post's footer).
  * @returns The page.
  */
@@ -62,6 +63,8 @@ export async function EntryPage(props: {
   readonly article?: boolean;
   readonly authors?: readonly { readonly name: string; readonly url: string | undefined }[];
   readonly section?: ReactNode;
+  /** The line above its title (a post's date, its modification and its reading time). */
+  readonly meta?: ReactNode;
   /** What precedes the body, under the breadcrumb (a post's series box). */
   readonly intro?: ReactNode;
   /** The series it belongs to, for its structured data (`isPartOf`). */
@@ -100,6 +103,13 @@ export async function EntryPage(props: {
       </div>
       {/* Out of the indexed body: a section's page lists its pages, which are indexed on their own. */}
       {props.section}
+      <EntryEnd
+        collection={found.collection}
+        sourcePath={entry.sourcePath}
+        url={entry.url}
+        title={entry.data.title}
+        locale={entry.locale}
+      />
     </>
   );
   const data = (
@@ -145,6 +155,7 @@ export async function EntryPage(props: {
           listing={props.listing}
         />
         <main data-collection={found.collection}>
+          {props.meta}
           {props.intro}
           {body}
         </main>
@@ -160,6 +171,7 @@ export async function EntryPage(props: {
       <Toc headings={entry.data.headings} labels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }} />
       <main data-collection={found.collection}>
         <PageCrumbs locale={entry.locale} url={entry.url} title={entry.data.title} />
+        {props.meta}
         {props.intro}
         {body}
         {props.footer}

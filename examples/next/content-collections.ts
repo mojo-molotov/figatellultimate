@@ -6,8 +6,10 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import remarkGfm from 'remark-gfm';
 import {
   compileWithHeadings,
+  rehypeCallouts,
   rehypeCodeGroups,
   rehypeExternalLinks,
+  rehypeFigures,
   rehypeLlmExclude,
   withFigatellultimate,
 } from '@figatellultimate/content-collections/config';
@@ -45,6 +47,10 @@ const transform = async <D extends { content: string; _meta: Meta }>(
       rehypePlugins: [
         // Consecutive blocks marked npm, pnpm, yarn, bun: one block in tabs.
         rehypeCodeGroups,
+        // GitHub's callouts (`> [!NOTE]`, folded with `-` or `+`), shown by the design system's `Callout`.
+        rehypeCallouts,
+        // An image alone in its paragraph, with a title: a figure, its title its caption.
+        rehypeFigures,
         // `<llm-exclude>`: its content shown in the page, the tag gone; left out of the page's Markdown for LLMs.
         rehypeLlmExclude,
         // External links default to `rel="nofollow"`, leaving links to this site's own origin untouched.

@@ -87,3 +87,17 @@ content/blog/news/Bad Name.mdx
 ```
 
 An error stops the build, leaving the last valid generated code in place; a warning, such as a reservation matching no entry, does not. An info only tells what the build chose on its own, such as a folder showing its newest entry’s image.
+
+## Callouts and captions
+
+A callout is written as on GitHub, a quotation opened by its kind: `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`. A title of its own follows the kind, and a `-` or a `+` folds it, closed or open.
+
+> [!TIP]
+> A callout’s default title comes from the application’s messages, in the reader’s language.
+
+> [!WARNING]- Before you migrate
+> Back up the content, then run `figatellultimate build` to see every diagnostic at once.
+
+An image alone in its paragraph, with a title, becomes a figure: its title is its caption.
+
+![A sample cover](/covers/placeholder-1.jpeg 'A caption under the image')

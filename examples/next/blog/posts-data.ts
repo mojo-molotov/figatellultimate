@@ -46,6 +46,7 @@ export async function cardDataOf(
           description: post.data.metadescription,
           image: post.data.featuredPictureUrl,
           date: post.data.date,
+          reading: t('ui.article.reading', { minutes: post.reading.minutes }),
           locale,
           tags: tags.map((key) => ({ key, label: t(`taxonomies.tags.${key}.label`) })),
           authors: authors.map((key) => ({

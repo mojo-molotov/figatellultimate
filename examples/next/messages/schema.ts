@@ -32,6 +32,14 @@ export const schema = {
     pager: { nav: _, previous: _, next: _ },
     // A post's series: its box's landmark and progress, its page's link, a card's badge, and the parts' pager.
     series: { nav: _, progress: _, overview: _, badge: _, pager: _ },
+    // A post's line above its title: its reading time and its modification date.
+    article: { reading: _, updated: _ },
+    // The callouts' default titles, by kind (`> [!NOTE]`): a callout's own title replaces it.
+    callout: { note: _, tip: _, important: _, warning: _, caution: _ },
+    // The end of an entry: its share button, its link to edit it, and a post's related posts.
+    share: { share: _, copy: _, copied: _ },
+    edit: _,
+    related: { title: _ },
     feed: { title: _, description: _ },
     // What the site exposes to LLMs (`/llms.txt`, `/llms-full.txt`): its summary, and its documentation's list.
     llms: { summary: _, docs: _ },

@@ -250,6 +250,11 @@ const ui = {
     badge: '{title} · {position}/{total}',
     pager: 'Previous and next parts of the series',
   },
+  article: { reading: '{minutes} min read', updated: 'Updated on {date}' },
+  callout: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
+  share: { share: 'Share', copy: 'Copy link', copied: 'Link copied' },
+  edit: 'Edit this page on GitHub',
+  related: { title: 'Read next' },
   notFound: {
     title: 'Page not found',
     text: 'This page does not exist, or no longer does: it may have moved.',

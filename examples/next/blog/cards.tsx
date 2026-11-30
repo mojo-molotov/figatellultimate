@@ -20,6 +20,8 @@ export interface CardData {
   readonly description?: string | undefined;
   readonly image?: string | undefined;
   readonly date?: string | undefined;
+  /** Its reading time, worded for the locale (`4 min de lecture`). */
+  readonly reading?: string | undefined;
   readonly locale: string;
   readonly tags: readonly EntryTag[];
   readonly authors: readonly EntryAuthor[];

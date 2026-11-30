@@ -4,6 +4,8 @@ import { ScrollRegion } from '@figatellultimate/ui';
 import NextLink from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 
+import { Archive } from './archive';
+import { Aside } from './callout';
 import { Code, CodeGroup } from './code';
 import { Zoom } from './zoom';
 
@@ -52,6 +54,10 @@ const components = {
   code: (props: ComponentProps<'code'>): ReactNode => <code data-slot="mdx-code" {...props} />,
   pre: Code,
   img: Zoom,
+  // A callout (`rehypeCallouts`: `> [!NOTE]`), folded as written; any other `aside` as is.
+  aside: Aside,
+  // The blog's archive, every post by year (`<Archive />` in a page's MDX).
+  Archive,
 } satisfies ComponentProps<typeof MDXContent>['components'];
 
 /** Renders an entry's body, compiled by the delegated tool (`@content-collections/mdx`). */

@@ -57,6 +57,8 @@ export default defineConfig({
       metadata: { ...metadata, publishedTime: 'date', tags: 'tags', type: 'article', schema: 'BlogPosting' },
       // Written once, in French: a translation writes its title and description, the rest comes from the French post.
       shared: ['featuredPictureUrl', 'date', 'authors', 'tags', 'updated', 'series', 'seriesOrder'],
+      // Each post's related posts, at its end: a shared tag says more of a subject than a shared author.
+      related: { weights: { tags: 2, authors: 1 } },
       // The blog, category and subcategory pages, mounted like entries.
       // Each folder's image for its previews and Open Graph: declared, else its newest post's.
       folderPages: {

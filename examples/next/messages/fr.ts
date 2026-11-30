@@ -240,6 +240,11 @@ const ui = {
     badge: '{title} · {position}/{total}',
     pager: 'Parties précédente et suivante de la série',
   },
+  article: { reading: '{minutes} min de lecture', updated: 'Mis à jour le {date}' },
+  callout: { note: 'Remarque', tip: 'Astuce', important: 'Important', warning: 'Attention', caution: 'Prudence' },
+  share: { share: 'Partager', copy: 'Copier le lien', copied: 'Lien copié' },
+  edit: 'Modifier cette page sur GitHub',
+  related: { title: 'À lire aussi' },
   notFound: {
     title: 'Page introuvable',
     text: 'Cette page n’existe pas, ou plus : elle a peut-être été déplacée.',

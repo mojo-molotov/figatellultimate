@@ -17,7 +17,7 @@ import { taxonomies } from '#figatellultimate/taxonomies';
 import { findAuthorsTermByUrl } from '#figatellultimate/terms';
 import { mountedUrls, segmentsOf } from '#figatellultimate/urls';
 
-import { site } from '../site.ts';
+import { REPOSITORY_URL, site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 
 const ORIGIN = site.origin;
@@ -1528,11 +1528,145 @@ for (const item of mountedUrls.filter((page) => page.kind === 'entry' && page.co
 
 check(coWritten > 0, 'oEmbed: no post with several authors to check');
 
+// Reading, related posts, an entry's end, callouts, figures and the archive, read from the content's frontmatter,
+// never from the generated code. Each post shows its reading time above its title, its modification date only when
+// it was updated since, at most three related posts each sharing a tag or an author with it and never a part of its
+// series; every entry page its share button and a link editing its own source; the documentation its callouts and its
+// figure; each locale's archive every post of its language once, newest year first. Preconditions: a post updated, a
+// post with related posts.
+const frontmatterOf = (file: string) => {
+  const text = readFileSync(file, 'utf8');
+  const list = (field: string): string[] =>
+    (new RegExp(`^${field}: \\[([^\\]]*)\\]$`, 'm').exec(text)?.[1] ?? '')
+      .split(',')
+      .map((term) => term.trim())
+      .filter((term) => term !== '');
+  const value = (field: string): string | undefined => new RegExp(`^${field}: '?([^'\\n]+)'?$`, 'm').exec(text)?.[1];
+
+  return {
+    tags: list('tags'),
+    authors: list('authors'),
+    series: value('series'),
+    date: value('date'),
+    updated: value('updated'),
+  };
+};
+const frenchPosts = frenchFiles(blogDir).map((file) => ({
+  url: `/blog${file.slice(blogDir.length).replace(/\.mdx$/, '')}`,
+  ...frontmatterOf(file),
+}));
+const frenchPost = new Map(frenchPosts.map((one) => [one.url, one]));
+let withRelated = 0;
+let updatedShown = 0;
+
+for (const one of frenchPosts) {
+  const html = htmlOf(one.url);
+
+  // A draft: left out of production.
+  if (html === undefined) continue;
+
+  const meta = /<p data-slot="post-meta"[^>]*>(.*?)<\/p>/s.exec(html)?.[1] ?? '';
+  const updated = one.updated !== undefined && one.updated !== one.date;
+  const related = hrefsOf(/<section data-slot="related-posts".*?<\/section>/s.exec(html)?.[0] ?? '', 'entry-card-link');
+
+  check(/data-slot="post-meta-reading">\d+ min de lecture</.test(meta), `${one.url}: no reading time above its title`);
+  check(
+    meta.includes('data-slot="post-meta-updated"') === updated,
+    `${one.url}: its modification date ${updated ? 'missing' : 'shown, though it was not updated'}`,
+  );
+  check(html.includes('"wordCount":') && html.includes('"timeRequired":"PT'), `${one.url}: no length in its data`);
+  check(related.length <= 3, `${one.url}: ${String(related.length)} related posts, 3 at most`);
+
+  for (const link of related) {
+    const other = frenchPost.get(link);
+
+    check(
+      other !== undefined &&
+        link !== one.url &&
+        (other.tags.some((tag) => one.tags.includes(tag)) || other.authors.some((who) => one.authors.includes(who))) &&
+        (one.series === undefined || other.series !== one.series),
+      `${one.url}: its related ${link} shares none of its tags nor authors, or is a part of its series`,
+    );
+  }
+
+  if (updated) updatedShown += 1;
+
+  if (related.length > 0) withRelated += 1;
+}
+
+check(updatedShown > 0, 'updated: no updated post to check');
+check(withRelated > 0, 'related posts: none shown');
+check(
+  (htmlOf('/blog/empire/decrees') ?? '').includes('data-slot="entry-card-reading"'),
+  '/blog/empire/decrees: its cards carry no reading time',
+);
+
+const repository = join(import.meta.dirname, '..', '..', '..');
+const editing = `${REPOSITORY_URL}/edit/main/`;
+
+for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
+  const html = htmlOf(item.url) ?? '';
+  const edit = hrefsOf(html, 'entry-edit')[0] ?? '';
+
+  check(
+    edit.startsWith(editing) && existsSync(join(repository, edit.slice(editing.length))),
+    `${item.url}: its edit link does not open its own source (${edit})`,
+  );
+  check(html.includes('data-slot="share-button"'), `${item.url}: no share button`);
+}
+
+for (const [url, tip, warning, caption] of [
+  ['/docs/content', 'Astuce', 'Avant de migrer', 'Une légende sous l’image'],
+  ['/en/docs/content', 'Tip', 'Before you migrate', 'A caption under the image'],
+] as const) {
+  const html = htmlOf(url) ?? '';
+
+  check(
+    /<div role="note" data-slot="callout" data-kind="tip">.*?<span>([^<]+)<\/span>/s.exec(html)?.[1] === tip,
+    `${url}: no tip titled by its kind's label "${tip}"`,
+  );
+  check(
+    /<details data-slot="callout" data-kind="warning"><summary data-slot="callout-title">.*?<span>([^<]+)<\/span>/s.exec(
+      html,
+    )?.[1] === warning,
+    `${url}: no closed warning titled "${warning}"`,
+  );
+  check(
+    /<figure data-slot="figure">(?:(?!<\/figure>).)*?<img(?![^>]*\btitle=)[^>]*>.*?<figcaption data-slot="figure-caption">([^<]+)</s.exec(
+      html,
+    )?.[1] === caption,
+    `${url}: no figure captioned "${caption}", its image without a title`,
+  );
+}
+
+for (const [prefix, language] of [
+  ['', 'fr'],
+  ['/en', 'en'],
+] as const) {
+  const html = htmlOf(`${prefix}/archive`) ?? '';
+  const listed = hrefsOf(html, 'archive-link');
+  const expected = mountedUrls
+    .filter((entry) => entry.kind === 'entry' && entry.collection === 'blog' && entry.locale === language)
+    .map((entry) => entry.url);
+  const years = [...html.matchAll(/data-slot="page-h2"[^>]*>(\d{4})</g)].map((match) => Number(match[1]));
+
+  check(
+    listed.length === expected.length &&
+      new Set(listed).size === listed.length &&
+      expected.every((url) => listed.includes(url)),
+    `${prefix}/archive: lists ${String(listed.length)} posts, ${String(expected.length)} expected, each once`,
+  );
+  check(
+    years.length > 1 && years.every((year, index) => index === 0 || (years[index - 1] ?? 0) > year),
+    `${prefix}/archive: its years not newest first (${years.join(', ')})`,
+  );
+}
+
 if (problems.length > 0) {
   console.error(`✖ ${String(problems.length)} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   process.exitCode = 1;
 } else {
   console.log(
-    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
+    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, every entry's share button and edit link, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
   );
 }
