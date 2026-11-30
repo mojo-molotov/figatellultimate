@@ -138,6 +138,13 @@ describe('base.css', () => {
   const source = sourceOf('base');
   const rules = rulesOf(source);
 
+  it("wraps the site theme picker's options as one item: all beside its label, or all on the next line", () => {
+    const options = rulesOf(sourceOf('base')).find((rule) => rule.selector === "[data-slot='site-theme-options']");
+
+    expect(options?.body).toContain('display: flex;');
+    expect(options?.body).toContain('flex-wrap: wrap;');
+    expect(options?.body).toContain('min-width: 0;');
+  });
   it('is shared: no theme gate, no color of its own outside the print margins', () => {
     // No gate (`[data-site-theme='…']`): the change of theme's own mark (`data-site-theme-switch`) is shared.
     expect(source).not.toMatch(/\[data-site-theme=/);

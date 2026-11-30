@@ -96,6 +96,17 @@ body > [data-layout] {
   margin: 0 0 calc(var(--fig-space) * 1.5);
 }
 
+/* Its options together, one item of the line: beside the label while they all fit there, all on the next line
+   otherwise, never split between the two; still wrapping among themselves where one line cannot hold them. */
+[data-slot='site-theme-options'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fig-space);
+  min-width: 0;
+}
+
 [data-slot='site-theme-option'] {
   padding: 0.15rem 0.75rem;
   border: 1px solid var(--fig-border);
