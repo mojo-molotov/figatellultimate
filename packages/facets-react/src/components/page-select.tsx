@@ -19,7 +19,7 @@
 import { Select, VisuallyHidden } from 'radix-ui';
 import { useMemo, type ComponentProps, type ReactNode } from 'react';
 
-import { useTapToClose } from './tap-to-close.js';
+import { useTapToClose } from '@figatellultimate/dismiss/react';
 
 import type { FacetedCollectionBinding } from '../use-faceted-collection.js';
 import { numberFormat } from './context.js';

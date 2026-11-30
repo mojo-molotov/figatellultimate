@@ -11,7 +11,9 @@
  *     - Its own small runtime package: the page select (`@figatellultimate/facets-react`) and the search's sort
  *       (`@figatellultimate/search-react`) both need it, two adapters that may not import each other.
  *     - Pure, on plain values (a point, a box, a time): no DOM or framework type, as every runtime package; each
- *       adapter hands it what its events measure.
+ *       adapter hands it what its events measure. Its React side, the one both adapters use, is an entry of its own
+ *       (`@figatellultimate/dismiss/react`, React an optional peer): one hook rather than a copy in each adapter, the
+ *       model's entry still without the DOM library.
  *     - The press told to be on the trigger by its position: its target is the document, the page taking no pointer.
  *     - A click more than a tap after the press (`TAP`) is a new one: a finger lifted late or sliding away reopens.
  *

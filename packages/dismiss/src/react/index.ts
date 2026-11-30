@@ -1,14 +1,22 @@
 /**
- * A select whose list opens below its trigger, closed by a tap on that trigger and kept closed: React's side of
- * `tapToClose` of `@figatellultimate/dismiss`, which says why and how.
+ * `@figatellultimate/dismiss/react`: a select whose list opens below its trigger, closed by a tap on that trigger and
+ * kept closed. React's side of `tapToClose` (`../index.ts`, which says why and how), shared by the page select of
+ * `@figatellultimate/facets-react` and the search's sort of `@figatellultimate/search-react`.
  *
- * Invariant (`components.test.tsx`): a tap on the trigger of an open list closes it, and it stays closed.
+ * Key design decisions:
+ *     - An entry of its own beside the pure model, React an optional peer: the model's entry still knows no DOM nor
+ *       framework (its `tsconfig.json` has no DOM library and leaves this folder out; this one's adds it).
+ *     - Radix's outside `pointerdown` read by its position on the trigger: its target is the document.
+ *
+ * Invariant (`components.test.tsx` of facets-react, `search-box.test.tsx` of search-react): a tap on the trigger of
+ * an open list closes it, and it stays closed.
  */
-import { tapToClose, within } from '@figatellultimate/dismiss';
 import { useMemo, useRef, type MouseEvent, type RefObject } from 'react';
 
+import { tapToClose, within } from '../index.js';
+
 /** The pointer event Radix hands an outside `pointerdown`, the part read here. */
-interface OutsideEvent {
+export interface OutsideEvent {
   readonly detail: { readonly originalEvent: PointerEvent };
 }
 

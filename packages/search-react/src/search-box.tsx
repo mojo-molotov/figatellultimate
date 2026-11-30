@@ -44,7 +44,7 @@ import {
   type RefObject,
 } from 'react';
 
-import { useTapToClose } from './tap-to-close.js';
+import { useTapToClose } from '@figatellultimate/dismiss/react';
 import { useSearch, type SearchBinding } from './use-search.js';
 
 /** Every text of the search box, visible or for assistive technologies: no default, no English. */

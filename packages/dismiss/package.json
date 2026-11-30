@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/dismiss",
   "version": "0.0.0",
-  "description": "Dismissal model of figatellultimate: a popup closed by a tap on its own trigger stays closed, pure.",
+  "description": "Dismissal model of figatellultimate: a popup closed by a tap on its own trigger stays closed, pure, with its React side.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -11,6 +11,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./react": {
+      "@figatellultimate/source": "./src/react/index.ts",
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -18,6 +23,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./react": {
+        "types": "./dist/react/index.d.ts",
+        "default": "./dist/react/index.js"
       },
       "./package.json": "./package.json"
     }
@@ -27,7 +36,7 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/react",
     "test": "vitest run --config ../../vitest.config.ts --project dismiss",
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
@@ -35,5 +44,16 @@
   "figatellultimate": {
     "role": "runtime"
   },
-  "devDependencies": {}
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "react": "19.3.1"
+  }
 }
