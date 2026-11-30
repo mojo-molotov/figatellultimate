@@ -606,6 +606,56 @@ try {
     await stable.close();
   }
 
+  // Scandola's navbar, detached on a desktop: a resize adapts it where it floats. Never pinned back to the top to replay
+  // its detaching: the bar's measurement (`data-measuring`, at full width) never shows, nor starts a transition.
+  {
+    const floating = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const state = () =>
+      floating.evaluate(async () => {
+        // Two frames: a transition the resize started is running by then.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const navbar = document.querySelector('header > [data-slot="navbar"]');
+
+        return {
+          detached: navbar?.hasAttribute('data-scrolled') ?? false,
+          top: navbar === null ? '' : getComputedStyle(navbar).top,
+          running: (navbar?.getAnimations({ subtree: true }) ?? []).map((animation) =>
+            animation instanceof CSSTransition ? animation.transitionProperty : 'animation',
+          ),
+        };
+      });
+
+    await floating.goto(`${base}/blog/academy/typescript/diploma-of-banned-any`, { waitUntil: 'networkidle' });
+    // The theme picker is in the footer, revealed at the page's end on a desktop.
+    await floating.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await floating.locator('[data-slot="site-theme-option"][value="scandola"]').click();
+    await floating.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
+    await floating.evaluate(() => {
+      window.scrollTo(0, 1200);
+    });
+    // Detached, its detaching over.
+    await floating.waitForFunction(() => {
+      const navbar = document.querySelector('header > [data-slot="navbar"]');
+
+      return navbar?.hasAttribute('data-scrolled') === true && navbar.getAnimations({ subtree: true }).length === 0;
+    });
+    const before = await state();
+
+    for (const width of [1180, 1100, 1240]) {
+      await floating.setViewportSize({ width, height: 900 });
+      const after = await state();
+
+      check(
+        after.detached && after.top === before.top && after.running.length === 0,
+        `scandola navbar, detached, resized to ${String(width)}px: pinned back or replaying its detaching (${JSON.stringify({ before, after })})`,
+      );
+    }
+
+    await floating.close();
+  }
+
   // What the site exposes to LLMs at its public URLs, through the proxy: each llms.txt, and a page's Markdown at its
   // URL with `.md` in either locale; a page left out has none.
   {
@@ -1722,6 +1772,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit; a zoom preloaded on hover; the chosen theme shown before hydration; the code at AA contrast in every theme, light and dark; the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize; a zoom preloaded on hover; the chosen theme shown before hydration; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }
