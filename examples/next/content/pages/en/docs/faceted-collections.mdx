@@ -58,7 +58,7 @@ A facet in `any` mode keeps an item carrying one of the checked values; in `all`
 
 ### Where the page lands
 
-Changing a filter keeps the reader’s place by default (`keepReadingPosition`): the page holding the first post they were looking at. `backToFirstPage` goes back to page 1 instead.
+Changing a filter keeps the reader’s place by default (`keepReadingPosition`): the page holding the first post they were looking at, and removing the last filter goes back to the page they were on before the first one. Changing the sort, or clearing every filter at once, starts again from page 1. `backToFirstPage` always goes back to page 1.
 
 ## In React
 
