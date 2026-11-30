@@ -11,7 +11,7 @@ import { getTranslations } from 'next-intl/server';
 import { locales, type Locale } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { findPageByUrl } from '#figatellultimate/pages';
-import { pageSegment, urlOf } from '#figatellultimate/urls';
+import { pageSegment, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 export { splitSectionBatches };
 
@@ -30,16 +30,9 @@ export type SectionBatchItem =
       readonly image?: string | undefined;
     };
 
-/** The path segments of a section's URL, without any leading locale prefix. */
-function sectionSegmentsOf(locale: Locale, url: string): string[] {
-  const segments = url.split('/').filter(Boolean);
-
-  return segments[0] === locale ? segments.slice(1) : segments;
-}
-
 /** The public URL of a section's JSON batch (`batchIndex` from 0). */
 export function sectionBatchUrl(locale: Locale, url: string, batchIndex: number): string {
-  return urlOf(locale, ['section-batches', ...sectionSegmentsOf(locale, url), String(batchIndex)]);
+  return urlOf(locale, ['section-batches', ...segmentsOf(url, locale), String(batchIndex)]);
 }
 
 /** The public URL of a section's 1-based page (`/docs` for page 1, `/docs/page/2` for page 2). */
@@ -104,7 +97,7 @@ export async function sectionItemsOf(locale: Locale, url: string): Promise<Secti
 export function allSectionBatchParams(): { readonly locale: Locale; readonly slug: string[] }[] {
   return locales.flatMap((locale) =>
     pagedSectionsOf(navigationOf(locale), SECTION_BATCH_SIZE).flatMap(({ url, batches }) => {
-      const segments = sectionSegmentsOf(locale, url);
+      const segments = segmentsOf(url, locale);
 
       return Array.from({ length: batches }, (_, index) => ({
         locale,
@@ -118,7 +111,7 @@ export function allSectionBatchParams(): { readonly locale: Locale; readonly slu
 export function allSectionPageParams(): { locale: Locale; url: string[] }[] {
   return locales.flatMap((locale) =>
     pagedSectionsOf(navigationOf(locale), SECTION_BATCH_SIZE).flatMap(({ url, batches }) => {
-      const segments = sectionSegmentsOf(locale, url);
+      const segments = segmentsOf(url, locale);
 
       return Array.from({ length: batches - 1 }, (_, index) => ({
         locale,

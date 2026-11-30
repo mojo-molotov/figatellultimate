@@ -8,6 +8,7 @@ import { locales } from '#figatellultimate/locales';
 import { metadataFields, mountedUrls, urlOf } from '#figatellultimate/urls';
 
 import { routing } from '../../../i18n/routing';
+import { authorsOf } from '../../../lib/authors';
 import { site } from '../../../site';
 
 // The blog's RSS feed per locale, prerendered: `/feed.xml` and `/en/feed.xml` (the proxy serves the former).
@@ -33,7 +34,11 @@ export async function GET(
     posts.map(({ item }) => [item.url, item.terms.tags.map((key) => t(`taxonomies.tags.${key}.label`))]),
   );
   const names = new Map(
-    posts.map(({ item }) => [item.url, item.terms.authors.map((key) => t(`taxonomies.authors.${key}.name`))]),
+    await Promise.all(
+      posts.map(
+        async ({ item }) => [item.url, (await authorsOf(item.terms.authors, locale)).map(({ name }) => name)] as const,
+      ),
+    ),
   );
   const xml = rssOf({
     channel: {

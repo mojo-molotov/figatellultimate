@@ -7,7 +7,6 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { authorsTermUrl } from '#figatellultimate/terms';
 import { routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 import { BlogFolderPage, folderTitle } from '../../../../blog/folder-page';
@@ -16,6 +15,7 @@ import { PostMeta } from '../../../../blog/post-meta';
 import { RelatedPosts } from '../../../../blog/related-posts';
 import { EntryPage, entryMetadata } from '../../../../components/entry-page';
 import { PrintMargins } from '../../../../components/print-margins';
+import { authorsOf } from '../../../../lib/authors';
 import { pageAt } from '../../../../lib/route-page';
 import { seriesOfPost } from '../../../../lib/series';
 import { breadcrumbDataOf, StructuredDataScript } from '../../../../components/structured-data';
@@ -42,10 +42,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/blog/[[...url
   if (found.kind === 'entry') {
     const { entry } = found;
     const t = await getTranslations({ locale: entry.locale });
-    const authors = entry.terms.authors.map((key) => ({
-      name: t(`taxonomies.authors.${key}.name`),
-      url: authorsTermUrl(key, entry.locale),
-    }));
+    const authors = await authorsOf(entry.terms.authors, entry.locale);
 
     return entryMetadata(found, { authors, authorLabel: t('ui.meta.writtenBy') });
   }
@@ -83,10 +80,7 @@ export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>
   const { entry } = found;
   const t = await getTranslations({ locale: entry.locale });
   // schema.org data: the post with its authors' names and pages.
-  const authors = entry.terms.authors.map((key) => ({
-    name: t(`taxonomies.authors.${key}.name`),
-    url: authorsTermUrl(key, entry.locale),
-  }));
+  const authors = await authorsOf(entry.terms.authors, entry.locale);
 
   // A post of a series: its box above the body (closed unless the post opens it), its parts' pager below it.
   const series = await seriesOfPost(entry);

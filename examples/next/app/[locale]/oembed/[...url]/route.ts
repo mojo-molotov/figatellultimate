@@ -5,12 +5,11 @@
  */
 import { oEmbedOf } from '@figatellultimate/site';
 import { hasLocale } from 'next-intl';
-import { getTranslations } from 'next-intl/server';
 
-import { authorsTermUrl } from '#figatellultimate/terms';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 import { routing } from '../../../../i18n/routing';
+import { authorsOf } from '../../../../lib/authors';
 import { site } from '../../../../site';
 
 export const dynamic = 'force-static';
@@ -35,11 +34,7 @@ export async function GET(
   if (found?.kind !== 'entry' || found.collection !== 'blog') return new Response(null, { status: 404 });
 
   const { entry } = found;
-  const t = await getTranslations({ locale });
-  const authors = entry.terms.authors.map((key) => ({
-    name: t(`taxonomies.authors.${key}.name`),
-    url: authorsTermUrl(key, entry.locale),
-  }));
+  const authors = await authorsOf(entry.terms.authors, entry.locale);
 
   return Response.json(oEmbedOf({ title: entry.data.title, locale: entry.locale, authors }, site));
 }
