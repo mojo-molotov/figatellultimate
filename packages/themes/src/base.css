@@ -76,6 +76,10 @@ body > [data-layout] {
 [data-slot='site-footer'] a:focus-visible {
   color: var(--fig-accent);
   text-decoration: underline;
+  /* The design system's focus (`[data-slot]:focus-visible`, the breadcrumb's): the footer's links are the app's own,
+     without a slot of their own, and would otherwise get the browser's ring. */
+  outline: 2px solid var(--fig-accent);
+  outline-offset: 2px;
 }
 
 /* Hovered with a mouse or a trackpad only: a tap would leave the link underlined. */

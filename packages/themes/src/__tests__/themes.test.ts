@@ -815,4 +815,23 @@ describe('base.css and the design system', () => {
     expect(docked).toBeDefined();
     expect(laid).toBe(docked);
   });
+
+  it("focuses the footer's links as the design system focuses every component, never with the browser's ring", () => {
+    const ui = readFileSync(join(import.meta.dirname, '..', '..', '..', 'ui', 'src', 'styles.css'), 'utf8');
+    const outline = (body: string | undefined): string[] =>
+      (body ?? '')
+        .split(';')
+        .filter((declaration) => /^\s*outline/.test(declaration))
+        .map((d) => d.trim());
+    const component = rulesOf(ui.replace(/\/\*[\s\S]*?\*\//g, '')).find(
+      (rule) => rule.selector === '[data-slot]:focus-visible',
+    )?.body;
+    const footer = rulesOf(sourceOf('base')).find(
+      (rule) => rule.selector === "[data-slot='site-footer'] a:focus-visible",
+    )?.body;
+
+    // Precondition: the design system draws an outline.
+    expect(outline(component).length).toBeGreaterThan(0);
+    expect(outline(footer)).toEqual(outline(component));
+  });
 });
