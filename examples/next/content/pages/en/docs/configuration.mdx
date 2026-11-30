@@ -177,6 +177,20 @@ authors: defineTaxonomy(
 
 Likewise, `pages.metadata.description` names the messages field that describes each term page for its SEO, e.g. an author's bio: `pages: { base: 'authors', metadata: { description: 'bio' } }`. That field must be one of its `messages`.
 
+### Series
+
+A series is an ordered taxonomy: `ordered` names the frontmatter field holding each entry’s place in its term. An entry then belongs to at most one series, and its term page lists the series’ parts in reading order rather than newest first.
+
+```ts
+series: defineTaxonomy(['type-discipline'], {
+  messages: ['title', 'description'],
+  pages: { base: 'series', metadata: { description: 'description' } },
+  ordered: 'seriesOrder',
+}),
+```
+
+A post then writes `series: type-discipline` and `seriesOrder: 2`; shared by its translations (`shared`), they are written once. The build reports an order that is not a positive whole number (`invalid-taxonomy-order`), an order on an entry in no series (`orphan-taxonomy-order`) and two parts of one series at the same place in one language (`duplicate-taxonomy-order`).
+
 ## Navigation
 
 `navigation` says which collections appear in the navbar, in which order and how many levels deep. A folder added to the content appears by itself, in every language.

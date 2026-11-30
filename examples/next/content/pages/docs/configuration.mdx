@@ -179,6 +179,20 @@ authors: defineTaxonomy(
 
 De même, `pages.metadata.description` nomme le champ des messages qui décrit chaque page de terme pour le SEO, par exemple la bio d’un auteur : `pages: { base: 'authors', metadata: { description: 'bio' } }`. Ce champ doit être l’un de ses `messages`.
 
+### Les séries
+
+Une série est une taxonomie ordonnée : `ordered` nomme le champ du frontmatter qui porte la place de chaque entrée dans son terme. Une entrée appartient alors à une série au plus, et la page de son terme liste les parties de la série dans l’ordre de lecture plutôt que de la plus récente à la plus ancienne.
+
+```ts
+series: defineTaxonomy(['type-discipline'], {
+  messages: ['title', 'description'],
+  pages: { base: 'series', metadata: { description: 'description' } },
+  ordered: 'seriesOrder',
+}),
+```
+
+Un billet écrit alors `series: type-discipline` et `seriesOrder: 2` ; partagés par ses traductions (`shared`), ils sont écrits une seule fois. Le build signale un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`), un ordre sur une entrée d’aucune série (`orphan-taxonomy-order`) et deux parties d’une même série à la même place dans une même langue (`duplicate-taxonomy-order`).
+
 ## La navigation
 
 `navigation` dit quelles collections apparaissent dans la barre de navigation, dans quel ordre et sur combien de niveaux. Un dossier ajouté au contenu y apparaît de lui-même, dans chaque langue.

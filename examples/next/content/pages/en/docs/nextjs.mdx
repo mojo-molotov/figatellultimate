@@ -113,7 +113,7 @@ The sitemap lists every indexable page with its translations and its modificatio
 
 ## Structured data and feeds
 
-`structuredDataOf` gives an entry’s schema.org data (a `BlogPosting` with its authors, a `WebPage`), `breadcrumbListOf` its breadcrumb; `jsonLd` serializes them for a `<script type="application/ld+json">`. `rssOf` writes a collection’s RSS feed per language.
+`structuredDataOf` gives an entry’s schema.org data (a `BlogPosting` with its authors and its series, `isPartOf`, a `WebPage`), `breadcrumbListOf` its breadcrumb, `creativeWorkSeriesOf` a series’ page; `jsonLd` serializes them for a `<script type="application/ld+json">`. `rssOf` writes a collection’s RSS feed per language. `seriesOf` places a post in its series, from its term page: every part with the current one marked, its position, and its previous and next parts, for `Series` and `Pager`.
 
 ## llms.txt
 
