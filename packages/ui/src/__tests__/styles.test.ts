@@ -398,6 +398,16 @@ describe('styles.css', () => {
     ).toEqual([TOC_WIDE_MEDIA]);
   });
 
+  it('turns every transition of a settling navbar off, the generic ones included, its pseudo-elements too', () => {
+    expect(
+      propertiesOf(
+        "[data-slot='navbar'][data-settling],\n[data-slot='navbar'][data-settling]::before,\n[data-slot='navbar'][data-settling]::after",
+      ),
+    ).toEqual({
+      transition: 'none',
+    });
+  });
+
   it('keeps focus visible on every component', () => {
     expect(CSS).toMatch(/\[data-slot\]:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--fig-accent\)/);
   });

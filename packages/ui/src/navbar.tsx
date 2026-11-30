@@ -15,6 +15,9 @@
  *       the same way before the first paint: no layout switch once hydrated. Rejected: a breakpoint, blind to how
  *       many links there are; a scrolling row, hiding links off the screen.
  *     - `data-compact` is set on the element, not rendered: the script may have set it before React hydrates.
+ *     - A bar whose content would not fit its detached look (a theme's narrower `data-scrolled` bar) is marked
+ *       `data-cramped`, and the theme keeps it attached: detaching is a look, never at the cost of its links. Its
+ *       detached look is tried at each measurement, on detaching, and once a transition of the bar ends.
  *     - A measurement never animates the bar: it settles (`data-settling`) from before `data-measuring` until its
  *       own look is computed again, and a theme leaves its transitions off while it settles. Otherwise the look the
  *       theme gives the measured bar (Scandola's full width, pinned to the top) would start every transition back to
@@ -23,7 +26,7 @@
  * Invariants (`navbar.test.tsx`, `navbar-layout.test.tsx` in real browsers): real links, the current page marked, the
  * menus by click and keyboard, the compact bar's disclosure, axe; one line while its links fit, compact once they do
  * not, whatever the screen, again as its room changes; compact before hydration by its script; settling around a
- * measurement.
+ * measurement; cramped where its detached look is too narrow for it (`navbar-layout.test.tsx`).
  */
 import { Direction, NavigationMenu } from 'radix-ui';
 import {
@@ -39,6 +42,35 @@ import {
 } from 'react';
 
 import { Link } from './link.js';
+
+/**
+ * Whether a bar's content overflows its detached look (`data-scrolled`, as a theme draws it), tried at once and put
+ * back: the caller holds it settling (`data-settling`), so that the try never shows nor starts a transition.
+ */
+function crampedWhenDetached(element: HTMLElement): boolean {
+  const scrolled = element.hasAttribute('data-scrolled');
+  const cramped = element.hasAttribute('data-cramped');
+
+  element.toggleAttribute('data-scrolled', true);
+  element.toggleAttribute('data-cramped', false);
+  const overflows = element.scrollWidth > element.clientWidth + 1;
+
+  element.toggleAttribute('data-scrolled', scrolled);
+  element.toggleAttribute('data-cramped', cramped);
+
+  return overflows;
+}
+
+/**
+ * Marks a bar whose content would not fit its detached look (`data-cramped`): a theme then keeps it attached. Tried
+ * settling, its look computed back before its transitions come back.
+ */
+function markCramped(element: HTMLElement): void {
+  element.dataset['settling'] = '';
+  element.toggleAttribute('data-cramped', !element.hasAttribute('data-compact') && crampedWhenDetached(element));
+  element.getBoundingClientRect();
+  delete element.dataset['settling'];
+}
 
 /** Scroll distance (px) past which `data-scrolled` is set on the navbar; hysteresis avoids jitter near the top. */
 const DETACH_AT = 12;
@@ -182,9 +214,18 @@ export function Navbar<K extends string>({
 
       delete element.dataset['measuring'];
       element.toggleAttribute('data-compact', overflows);
+      // Its detached look tried too: where its content would not fit it, themes keep it attached (`data-cramped`).
+      element.toggleAttribute('data-cramped', !overflows && crampedWhenDetached(element));
       // The bar's own look computed again, its transitions still off: lifting `data-settling` then changes nothing.
       element.getBoundingClientRect();
       delete element.dataset['settling'];
+    };
+    // Once the bar's own transitions are over (a detached bar narrowed beside an opened table of contents), its
+    // detached look tried again: never while one still runs, which settling would cut short. Only the bar's own:
+    // its content's and its pseudo-elements' end here too, and a try restarting theirs would try again, forever.
+    const settled = (event: TransitionEvent): void => {
+      if (event.target === element && event.pseudoElement === '' && element.getAnimations().length === 0)
+        markCramped(element);
     };
 
     measure(true);
@@ -196,6 +237,7 @@ export function Navbar<K extends string>({
           });
 
     observer?.observe(container);
+    element.addEventListener('transitionend', settled);
 
     // Where the document knows its fonts (not every test environment does): measured again once they load.
     if ('fonts' in document)
@@ -205,6 +247,7 @@ export function Navbar<K extends string>({
 
     return () => {
       observer?.disconnect();
+      element.removeEventListener('transitionend', settled);
     };
   }, [items]);
 
@@ -222,6 +265,10 @@ export function Navbar<K extends string>({
 
       if (next !== scrolled) {
         scrolled = next;
+
+        // About to detach: its detached look tried first, the room beside it may have changed since its last measure.
+        if (scrolled) markCramped(element);
+
         element.toggleAttribute('data-scrolled', scrolled);
       }
     };

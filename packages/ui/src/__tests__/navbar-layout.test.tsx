@@ -360,4 +360,37 @@ describe('Navbar layout with styles.css', () => {
       expect(getComputedStyle(link).outlineStyle).toBe('solid');
     },
   );
+
+  it.skipIf(!inBrowser)(
+    'marks itself cramped where its detached look is too narrow for its links, and only there',
+    async () => {
+      // A theme's detached look, narrower than the bar: too narrow for its links, then wide enough.
+      const look = document.createElement('style');
+
+      look.textContent = "[data-slot='navbar'][data-scrolled]:not([data-cramped]) { width: 120px; }";
+      document.head.append(look);
+
+      try {
+        render(
+          <div data-testid="room" style={{ width: '900px' }}>
+            <Navbar items={ITEMS} t={(key) => key} labels={{ nav: 'Navigation', menu: 'Menu' }} />
+          </div>,
+        );
+        const navbar = screen.getByTestId('room').querySelector('[data-slot="navbar"]');
+
+        // Precondition: its links fit the bar itself.
+        await waitFor(() => {
+          expect([navbar?.hasAttribute('data-compact'), navbar?.hasAttribute('data-cramped')]).toEqual([false, true]);
+        });
+        look.textContent = "[data-slot='navbar'][data-scrolled]:not([data-cramped]) { width: 880px; }";
+        // Its room changed: measured again.
+        screen.getByTestId('room').style.width = '890px';
+        await waitFor(() => {
+          expect(navbar?.hasAttribute('data-cramped')).toBe(false);
+        });
+      } finally {
+        look.remove();
+      }
+    },
+  );
 });

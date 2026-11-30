@@ -1791,6 +1791,16 @@ a[data-slot='entry-card-author'] {
 }
 
 /*
+ * A navbar settling around a measurement (`data-settling`, the Navbar's): no transition at all, the generic ones above
+ * included, so that a look it is measured in (whole, or detached) never starts one, nor ends one that tries again.
+ */
+[data-slot='navbar'][data-settling],
+[data-slot='navbar'][data-settling]::before,
+[data-slot='navbar'][data-settling]::after {
+  transition: none;
+}
+
+/*
  * Table of contents: a sidebar drawer docked against a screen edge, full height, sliding out
  * toward it; its handle stays at the edge. Wide screens: in the margin, open by default. Narrow: over the content.
  */
