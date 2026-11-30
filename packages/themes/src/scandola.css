@@ -9,9 +9,13 @@
  * editorial cards, centered panoramic hub layouts on `/docs` and `/blog`, a full-width reading stage beside a
  * right-docked table of contents, and a horizontal architectural footer on wide screens.
  *
- * Key design decision: every rule is gated (`:root:where(:not([data-site-theme]), [data-site-theme='scandola'])`):
- * the theme applies alone, or when `<html data-site-theme="scandola">` picks it among several loaded; `:where` keeps
- * the specificity of the rules it gates, so its tokens and layout overrides win over `base.css`, loaded before.
+ * Key design decisions:
+ *     - Every rule is gated (`:root:where(:not([data-site-theme]), [data-site-theme='scandola'])`): the theme applies
+ *       alone, or when `<html data-site-theme="scandola">` picks it among several loaded; `:where` keeps the
+ *       specificity of the rules it gates, so its tokens and layout overrides win over `base.css`, loaded before.
+ *     - The dark code blocks are frosted glass over the page's gradient, the cursor glow showing through, kept for
+ *       their look: a background no contrast checker can measure, so their contrast goes unchecked
+ *       (`scripts/browse.ts` of the example checks that nothing else keeps it from measuring).
  *
  * Invariants (`themes.test.ts`, replayed on every theme): every rule gated; the same dark looks from the system's
  * preference and from `data-theme="dark"`; cursor glow on a desktop screen in the dark theme only; WCAG AA contrast in
