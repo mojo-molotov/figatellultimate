@@ -74,6 +74,15 @@ describe('SiteThemePicker', () => {
       />,
     );
 
+  it('holds its options in one group after its label, so that they wrap together, never one by one', () => {
+    picker();
+    const group = screen.getByRole('group', { name: '«Thème»' });
+    const parts = [...group.children].map((child) => child.getAttribute('data-slot'));
+    const options = group.querySelector('[data-slot="site-theme-options"]');
+
+    expect(parts).toEqual(['site-theme-label', 'site-theme-options']);
+    expect([...(options?.children ?? [])].map((child) => child.getAttribute('value'))).toEqual([...THEMES]);
+  });
   it('names its group and shows the page’s theme pressed once mounted', async () => {
     root.dataset['siteTheme'] = 'calanque';
     picker();

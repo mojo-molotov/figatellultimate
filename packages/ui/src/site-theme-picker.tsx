@@ -140,7 +140,8 @@ export interface SiteThemeSpoken {
  * The site theme picker.
  *
  * @param props - The themes, their names, the group's name, and how a change is applied.
- * @returns A group of buttons, `data-slot="site-theme"`, each option `data-slot="site-theme-option"`.
+ * @returns A group of buttons, `data-slot="site-theme"`: its label, then its options together
+ *   (`data-slot="site-theme-options"`), each one `data-slot="site-theme-option"`.
  *
  * @example
  * <SiteThemePicker themes={['maquis', 'calanque']} names={names} label="Theme" transition={siteThemeTransition} />
@@ -231,36 +232,39 @@ export function SiteThemePicker<T extends string>({
       <span data-slot="site-theme-label" aria-hidden>
         {label}
       </span>
-      {themes.map((theme) => (
-        <button
-          key={theme}
-          type="button"
-          data-slot="site-theme-option"
-          value={theme}
-          {...(spoken === undefined
-            ? { 'aria-pressed': current === undefined ? undefined : current === theme }
-            : {
-                'aria-label':
-                  current === undefined
-                    ? spoken[theme].unknown
-                    : current === theme
-                      ? spoken[theme].on
-                      : spoken[theme].choose,
-              })}
-          {...(current === theme ? { 'data-current': '' } : {})}
-          onPointerEnter={() => {
-            prefetch(theme);
-          }}
-          onFocus={() => {
-            prefetch(theme);
-          }}
-          onClick={() => {
-            choose(theme);
-          }}
-        >
-          {names[theme]}
-        </button>
-      ))}
+      {/* The options in one group: beside the label while they all fit there, all on the next line otherwise. */}
+      <span data-slot="site-theme-options">
+        {themes.map((theme) => (
+          <button
+            key={theme}
+            type="button"
+            data-slot="site-theme-option"
+            value={theme}
+            {...(spoken === undefined
+              ? { 'aria-pressed': current === undefined ? undefined : current === theme }
+              : {
+                  'aria-label':
+                    current === undefined
+                      ? spoken[theme].unknown
+                      : current === theme
+                        ? spoken[theme].on
+                        : spoken[theme].choose,
+                })}
+            {...(current === theme ? { 'data-current': '' } : {})}
+            onPointerEnter={() => {
+              prefetch(theme);
+            }}
+            onFocus={() => {
+              prefetch(theme);
+            }}
+            onClick={() => {
+              choose(theme);
+            }}
+          >
+            {names[theme]}
+          </button>
+        ))}
+      </span>
     </div>
   );
 }
