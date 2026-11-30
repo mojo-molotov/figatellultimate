@@ -796,6 +796,56 @@ try {
     await narrow.close();
   }
 
+  // Calanque's theme toggle, pressed under the pointer: its look holds while the page switches, never darkening at the
+  // click nor flashing back once the switch ends (its hover blend kept, frame by frame).
+  {
+    const toggle = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+
+    await toggle.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+    await toggle.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await toggle.locator('[data-slot="site-theme-option"][value="calanque"]').click();
+    await toggle.waitForFunction(
+      () =>
+        document.documentElement.dataset['siteTheme'] === 'calanque' &&
+        !document.documentElement.hasAttribute('data-site-theme-switch'),
+    );
+    await toggle.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    const button = toggle.locator('header [data-slot="theme-toggle"]');
+
+    await button.hover();
+    // Hovered, its hover blend faded in.
+    await toggle.waitForFunction(
+      () => document.querySelector('header [data-slot="theme-toggle"]')?.getAnimations().length === 0,
+    );
+    await toggle.evaluate(() => {
+      const element = document.querySelector('header [data-slot="theme-toggle"]');
+      const seen: string[] = [];
+      const started = performance.now();
+      const frame = (): void => {
+        if (element !== null) seen.push(getComputedStyle(element).backgroundColor);
+
+        if (performance.now() - started < 2200) requestAnimationFrame(frame);
+      };
+
+      Reflect.set(window, '__toggleLooks', seen);
+      requestAnimationFrame(frame);
+    });
+    await button.click();
+    await toggle.waitForTimeout(2400);
+    const looks = await toggle.evaluate((): unknown => Reflect.get(window, '__toggleLooks'));
+    const distinct = Array.isArray(looks) ? [...new Set(looks)] : [];
+
+    check(
+      distinct.length === 1,
+      `calanque theme toggle, pressed: its background changed while switching (${distinct.join(' → ')})`,
+    );
+    await toggle.close();
+  }
+
   // What the site exposes to LLMs at its public URLs, through the proxy: each llms.txt, and a page's Markdown at its
   // URL with `.md` in either locale; a page left out has none.
   {
@@ -1912,6 +1962,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }
