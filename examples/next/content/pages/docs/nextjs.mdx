@@ -115,7 +115,7 @@ Le sitemap liste chaque page indexable avec ses traductions et sa date de modifi
 
 ## Données structurées et flux
 
-`structuredDataOf` donne les données schema.org d’une entrée (un `BlogPosting` avec ses auteurs et sa série, `isPartOf`, une `WebPage`), `breadcrumbListOf` son fil d’Ariane, `creativeWorkSeriesOf` la page d’une série ; `jsonLd` les sérialise pour un `<script type="application/ld+json">`. `rssOf` écrit le flux RSS d’une collection, par langue. `seriesOf` situe un billet dans sa série, à partir de la page de son terme : chaque partie, l’actuelle marquée, sa position, et ses parties précédente et suivante, pour `Series` et `Pager`.
+`structuredDataOf` donne les données schema.org d’une entrée (un `BlogPosting` avec ses auteurs et sa série, `isPartOf`, une `WebPage`), `breadcrumbListOf` son fil d’Ariane, `creativeWorkSeriesOf` la page d’une série ; `jsonLd` les sérialise pour un `<script type="application/ld+json">`. `rssOf` écrit le flux RSS d’une collection, par langue. `oEmbedOf` écrit la réponse oEmbed d’une entrée, où Discord lit ses auteurs : chaque auteur nommé dans la langue de l’entrée, lié à la page du premier ; servez-la depuis une route et annoncez-la avec `<link rel="alternate" type="application/json+oembed">`. `seriesOf` situe un billet dans sa série, à partir de la page de son terme : chaque partie, l’actuelle marquée, sa position, et ses parties précédente et suivante, pour `Series` et `Pager`.
 
 ## llms.txt
 

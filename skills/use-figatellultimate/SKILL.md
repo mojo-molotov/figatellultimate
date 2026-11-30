@@ -238,7 +238,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 
 - Metadata: `toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site))` for an entry, `pageMetadataOf` for a folder or term page (above), with `site = { origin, name, defaultLocale }`.
 - Sitemap and robots: `toNextSitemap(sitemapOf(mountedUrls, site))`, `toNextRobots(site)`; `noindex` pages are left out.
-- Structured data and feeds: `structuredDataOf`, `breadcrumbListOf`, `jsonLd`, `rssOf`.
+- Structured data and feeds: `structuredDataOf`, `breadcrumbListOf`, `jsonLd`, `rssOf`; `oEmbedOf` for an entry's oEmbed response (Discord shows its authors from it, never from Open Graph), served by a route and announced by `<link rel="alternate" type="application/json+oembed">`.
 - llms.txt: `llmsTxtOf`, `llmsFullOf`, `isLlmsExposed`, `exposedPagesOf` and `markdownUrlOf` (`@figatellultimate/site`) collect exposed pages and write the files, `llmsMarkdownOf(entry.body, { components })` (`@figatellultimate/content-collections/llms`) each page's Markdown, served at the page's URL plus `.md`.
 - Redirects: `toNextRedirects` of the `redirects.json` that `migrate` writes.
 - Links, images and themes: wrap the layout in `UiProvider` (`link={NextLink}`, `image={NextImage}`) of `@figatellultimate/ui`; `rehypeImageSizes` of `@figatellultimate/content-collections/images` measures content images at build time; `cardImagePriority` of `@figatellultimate/next16/images` preloads desktop above-the-fold cards without affecting mobile; `themeStylesheetRoute` of `@figatellultimate/next16/themes` serves lazy non-default theme stylesheets matched by `siteThemeScript` and `SiteThemePicker` (`stylesheetBase`).
