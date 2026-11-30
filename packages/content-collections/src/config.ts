@@ -170,6 +170,8 @@ export function withFigatellultimate<C extends WrappableCollection>(collection: 
 
 export { rehypeHeadings, type HastNode } from './headings.js';
 export { rehypeCodeGroups, type CodeGroupNode } from './code-groups.js';
+export { CALLOUT_KINDS, rehypeCallouts, type CalloutKind, type CalloutNode } from './callouts.js';
+export { rehypeFigures, type FigureNode } from './figures.js';
 export {
   rehypeExternalLinks,
   type ExternalLinkAttribute,

@@ -51,6 +51,14 @@ describe('structuredDataOf', () => {
     });
   });
 
+  it("gives an article its length: its words and its reading time as an ISO 8601 duration, a page's left out", () => {
+    const read = { ...post, reading: { words: 812, minutes: 4 } };
+
+    expect(structuredDataOf(read, fields, site)).toMatchObject({ wordCount: 812, timeRequired: 'PT4M' });
+    expect(structuredDataOf(read, { ...fields, schema: 'WebPage' }, site)).not.toHaveProperty('wordCount');
+    expect(structuredDataOf(post, fields, site)).not.toHaveProperty('timeRequired');
+  });
+
   it('is a WebPage with a name by default, and leaves out what the entry does not give', () => {
     const page: SiteEntryWithData = {
       url: '/about',

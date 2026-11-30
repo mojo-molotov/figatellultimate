@@ -794,9 +794,14 @@
   gap: 0.6rem var(--fig-space);
 }
 
-/* Editorial eyebrow dateline placed above the serif title (`<time>` is non-interactive, keeping keyboard focus order). */
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-date'] {
+/* Editorial eyebrow dateline placed above the serif title (the date and the reading time are non-interactive,
+   keeping keyboard focus order). */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-meta'] {
   order: -1;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is([data-slot='entry-card-date'], [data-slot='entry-card-reading']) {
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -930,7 +935,7 @@
   line-height: 1.8;
 }
 
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='mdx-h2'] {
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) :is([data-slot='mdx-h2'], [data-slot='page-h2']) {
   font-size: clamp(1.45rem, 2.4vw, 2rem);
   border-block-end: 1px solid var(--fig-border);
 }

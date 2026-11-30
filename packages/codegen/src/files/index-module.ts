@@ -2,7 +2,7 @@
  * `<collection>/index`: the light index, the getters (`getX`, `findX`, `findXByUrl`, `listX`, `isXQuery`), the
  * facet indexes keyed by entry URL, and the folder pages.
  */
-import type { Entry, UrlBuilder } from '@figatellultimate/core';
+import { readingOf, relatedOf, type Entry, type Taxonomy, type UrlBuilder } from '@figatellultimate/core';
 import { VariableDeclarationKind, Writers, type CodeBlockWriter, type Project } from 'ts-morph';
 
 import { entryModule, literal, parameterValues, pascal, type CollectionModel } from '../model.js';
@@ -18,6 +18,7 @@ function indexItem(
   entry: Entry,
   urls: UrlBuilder,
   alternates: Readonly<Record<string, Readonly<Record<string, string>>>>,
+  related: readonly Entry[],
 ): (writer: CodeBlockWriter) => void {
   const { descriptor } = entry;
 
@@ -30,6 +31,9 @@ function indexItem(
     segments: literal(descriptor.segments),
     slug: literal(descriptor.slug),
     terms: literal(entry.terms),
+    reading: literal(readingOf(entry.body, descriptor.locale)),
+    related: literal(related.map((other) => urls.url(other.descriptor))),
+    sourcePath: literal(descriptor.sourcePath),
     draft: literal(entry.draft),
     reserved: literal(descriptor.reserved),
     query: literal(parameterValues(model.collection, entry)),
@@ -79,9 +83,16 @@ function alternatesOf(
   );
 }
 
-function addLookup(file: ModuleBuilder, model: CollectionModel, urls: UrlBuilder, locales: readonly string[]): void {
+function addLookup(
+  file: ModuleBuilder,
+  model: CollectionModel,
+  urls: UrlBuilder,
+  locales: readonly string[],
+  taxonomies: Readonly<Record<string, Taxonomy>>,
+): void {
   const { name, type, parameters, entries } = model;
   const alternates = alternatesOf(model, urls, locales);
+  const related = relatedOf({ entries, collection: model.collection, taxonomies });
   const constant = (
     declaration: { name: string; type?: string; initializer: string | ((w: CodeBlockWriter) => void) },
     docs?: string,
@@ -105,7 +116,7 @@ function addLookup(file: ModuleBuilder, model: CollectionModel, urls: UrlBuilder
           writer.write('[').newLine();
           writer.indent(() => {
             for (const entry of entries) {
-              indexItem(model, entry, urls, alternates)(writer);
+              indexItem(model, entry, urls, alternates, related.get(entry) ?? [])(writer);
               writer.write(',').newLine();
             }
           });
@@ -308,6 +319,7 @@ function addList(file: ModuleBuilder, model: CollectionModel): void {
  * @param locales - The declared locales.
  * @param folders - The collection's folder pages' data.
  * @param messageKeys - Whether label keys are typed by the generated `MessageKey`.
+ * @param taxonomies - The declared taxonomies: what relates entries (`related`), a series' parts left out.
  * @returns The generated file(s), built in memory; nothing is written.
  */
 export function indexFile(
@@ -317,10 +329,11 @@ export function indexFile(
   locales: readonly string[],
   folders: readonly FolderData[] = [],
   messageKeys = false,
+  taxonomies: Readonly<Record<string, Taxonomy>> = {},
 ): GeneratedFile[] {
   return render(project, `${model.name}/index.ts`, 'module', (file) => {
     addImports(file, model.type);
-    addLookup(file, model, urls, locales);
+    addLookup(file, model, urls, locales, taxonomies);
     addGetters(file, model);
     addList(file, model);
     addFacets(file, model, urls);

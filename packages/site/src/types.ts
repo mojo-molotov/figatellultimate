@@ -56,6 +56,8 @@ export interface LocaleLink {
 /** A generated entry, with its frontmatter data. */
 export interface SiteEntryWithData extends SiteEntry {
   readonly data: Readonly<Record<string, unknown>>;
+  /** Its words of prose and the minutes they take to read (generated). */
+  readonly reading?: { readonly words: number; readonly minutes: number } | undefined;
 }
 
 /** The frontmatter fields a collection declares for its metadata, as generated in `metadataFields`. */

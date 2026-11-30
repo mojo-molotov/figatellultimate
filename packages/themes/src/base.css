@@ -573,7 +573,7 @@ main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-body'] 
 }
 
 main:is([data-folder='category'], [data-listing])
-  :is([data-slot='entry-card-title'], [data-slot='entry-card-date'], [data-slot='entry-card-description']) {
+  :is([data-slot='entry-card-title'], [data-slot='entry-card-meta'], [data-slot='entry-card-description']) {
   grid-column: 1 / -1;
 }
 
@@ -804,6 +804,80 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   margin-block-start: 0;
 }
 
+/* A post's line above its title: its date, its modification and its reading time, a dot between them (decorative:
+   no text read for it). */
+[data-slot='post-meta'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--fig-space);
+  margin: calc(var(--fig-space) * 2) 0 0;
+  color: var(--fig-muted);
+  font-size: 0.9rem;
+}
+
+[data-slot='post-meta'] > * + *::before {
+  content: '·' / '';
+  margin-inline-end: var(--fig-space);
+}
+
+/* The end of an entry: its share button, then its link to edit it, on one line while they fit. */
+[data-slot='entry-end'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fig-space) calc(var(--fig-space) * 2);
+  margin-block-start: calc(var(--fig-space) * 4);
+}
+
+[data-slot='entry-edit'] {
+  color: var(--fig-muted);
+  font-size: 0.9rem;
+}
+
+/* A post's related posts, after its footer: their cards in a grid as wide as the text allows. */
+[data-slot='related-posts'] {
+  margin-block-start: calc(var(--fig-space) * 5);
+}
+
+[data-slot='related-posts-cards'] {
+  display: grid;
+  gap: calc(var(--fig-space) * 2);
+  margin-block-start: calc(var(--fig-space) * 2);
+}
+
+/* The blog's archive: a year's heading, then its posts, each its date in a column of its own and its title. */
+[data-slot='archive-posts'] {
+  display: grid;
+  gap: var(--fig-space);
+  margin: calc(var(--fig-space) * 2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot='archive-post'] {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0 calc(var(--fig-space) * 2);
+  align-items: baseline;
+}
+
+[data-slot='archive-date'] {
+  color: var(--fig-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot='archive-link'] {
+  color: var(--fig-accent);
+}
+
+/* On a phone: the date above its title, the title the whole width. */
+@media (max-width: 36rem) {
+  [data-slot='archive-post'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* The effects (`@figatellultimate/effects`): hidden, unless a theme shows them. */
 [data-slot='sparkles'],
 [data-slot='cursor-glow'] {
@@ -821,6 +895,7 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
 
 [data-slot='mdx-h1'],
 [data-slot='mdx-h2'],
+[data-slot='page-h2'],
 [data-slot='mdx-h3'],
 [data-slot='mdx-h4'],
 [data-slot='mdx-h5'],
@@ -837,7 +912,9 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   font-weight: 700;
 }
 
-[data-slot='mdx-h2'] {
+/* An h2 of the content, and one the app adds around it (a post's related posts, an archive's years): alike. */
+[data-slot='mdx-h2'],
+[data-slot='page-h2'] {
   margin-block-start: calc(var(--fig-space) * 5);
   padding-block-end: calc(var(--fig-space) / 2);
   border-block-end: 1px solid var(--fig-border);
@@ -1095,7 +1172,9 @@ main :is(h1, h2, h3, h4, h5, h6) {
   [data-slot='reveal']:has([data-slot='site-footer']),
   [data-slot='listing-toolbar'],
   [data-slot='listing-controls'],
-  [data-slot='listing-total'] {
+  [data-slot='listing-total'],
+  [data-slot='entry-end'],
+  [data-slot='related-posts'] {
     display: none;
   }
 

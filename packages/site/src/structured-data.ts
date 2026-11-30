@@ -30,8 +30,9 @@ const defined = (properties: Readonly<Record<string, unknown>>): Record<string, 
  * @param site - The site's origin and name (an article's publisher).
  * @param extra - Its authors' names (translated by the app) and pages.
  * @returns A frozen object: `headline` for an article type or `name` for a page, the description, the image, the
- *   dates as W3C dates (`dateModified` falling back to the publication), the authors, the URL (the declared canonical
- *   when there is one), the language; empty properties left out.
+ *   dates as W3C dates (`dateModified` falling back to the publication), the authors, an article's length (`wordCount`,
+ *   `timeRequired` as an ISO 8601 duration) when the entry carries its reading, the URL (the declared canonical when
+ *   there is one), the language; empty properties left out.
  *
  * @example
  * structuredDataOf(post, metadataFields.blog, site, { authors: [{ name: 'Gustave', url: '/authors/gustave' }] });
@@ -86,6 +87,8 @@ export function structuredDataOf(
               ...defined({ name: series.name, url: series.url === undefined ? undefined : absolute(series.url) }),
             }),
       position: series?.position,
+      wordCount: article ? entry.reading?.words : undefined,
+      timeRequired: article && entry.reading !== undefined ? `PT${String(entry.reading.minutes)}M` : undefined,
       url,
       mainEntityOfPage: article ? url : undefined,
       inLanguage: entry.locale,

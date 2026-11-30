@@ -45,6 +45,8 @@ export interface EntryCardProps extends Omit<ComponentProps<'article'>, 'title'>
   readonly image?: string | undefined;
   /** An ISO date, shown for the locale. */
   readonly date?: string | undefined;
+  /** Its reading time, as the app words it (`4 min de lecture`), beside the date. */
+  readonly reading?: string | undefined;
   /** Formats the date, e.g. the page's locale. */
   readonly locale: string;
   readonly tags?: readonly EntryTag[] | undefined;
@@ -111,6 +113,7 @@ export function EntryCard({
   description,
   image,
   date,
+  reading,
   locale,
   tags = [],
   authors = [],
@@ -150,10 +153,15 @@ export function EntryCard({
             {title}
           </Link>
         </Heading>
-        {formatted === undefined || date === undefined ? null : (
-          <time data-slot="entry-card-date" dateTime={date}>
-            {formatted}
-          </time>
+        {(formatted === undefined || date === undefined) && reading === undefined ? null : (
+          <p data-slot="entry-card-meta">
+            {formatted === undefined || date === undefined ? null : (
+              <time data-slot="entry-card-date" dateTime={date}>
+                {formatted}
+              </time>
+            )}
+            {reading === undefined ? null : <span data-slot="entry-card-reading">{reading}</span>}
+          </p>
         )}
         {series === undefined ? null : (
           <div data-slot="entry-card-series">

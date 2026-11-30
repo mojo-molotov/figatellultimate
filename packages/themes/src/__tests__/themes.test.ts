@@ -350,13 +350,15 @@ describe('base.css', () => {
     expect(source).toMatch(/font-family: var\(--fig-heading-font, inherit\)/);
   });
 
-  it('prints the article alone: no footer, no listing controls, no transition caught halfway', () => {
+  it('prints the article alone: no footer, no listing controls, no share nor related posts, no transition caught halfway', () => {
     const print = source.slice(source.indexOf('@media print'));
 
     for (const hidden of [
       "[data-slot='site-footer']",
       "[data-slot='listing-toolbar']",
       "[data-slot='listing-controls']",
+      "[data-slot='entry-end']",
+      "[data-slot='related-posts']",
     ])
       expect(print).toContain(hidden);
 

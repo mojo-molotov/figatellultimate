@@ -125,6 +125,20 @@ describe('EntryCard', () => {
     expect(screen.getByText('November 12, 2026')).toBeDefined();
   });
 
+  it('shows the reading time the app words beside the date, and alone without a date; nothing without either', () => {
+    const labels = { tags: '«Tags»', authors: '«Auteurs»', more: '«Autres tags»' };
+    const meta = () => document.querySelector('[data-slot="entry-card-meta"]');
+
+    render(<EntryCard href="/a" title="«A»" locale="fr" date="2026-11-12" reading="«4 min»" labels={labels} />);
+    expect(meta()?.textContent).toBe('12 novembre 2026«4 min»');
+    cleanup();
+    render(<EntryCard href="/a" title="«A»" locale="fr" reading="«4 min»" labels={labels} />);
+    expect(meta()?.textContent).toBe('«4 min»');
+    cleanup();
+    render(<EntryCard href="/a" title="«A»" locale="fr" labels={labels} />);
+    expect(meta()).toBeNull();
+  });
+
   it('names its lists by the labels, tags and authors from the app', () => {
     renderCard();
     expect(within(screen.getByRole('list', { name: '«Tags»' })).getByText('«Bot»')).toBeDefined();

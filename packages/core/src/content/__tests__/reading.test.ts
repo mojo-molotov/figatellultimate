@@ -1,0 +1,43 @@
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { readingOf, WORDS_PER_MINUTE } from '../reading.js';
+
+/** `n` distinct-looking prose words. */
+const prose = (n: number): string => Array.from({ length: n }, (_, index) => `mot${String(index)}`).join(' ');
+
+describe('readingOf', () => {
+  it('counts the prose words, and its reading time at the pace of a reader, a minute at least', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 3000 }), (words) => {
+        expect(readingOf(prose(words), 'fr')).toEqual({
+          words,
+          minutes: Math.max(1, Math.ceil(words / WORDS_PER_MINUTE)),
+        });
+      }),
+      { examples: [[0], [1], [WORDS_PER_MINUTE], [WORDS_PER_MINUTE + 1]] },
+    );
+  });
+
+  it.each([
+    ['a fenced code block', 'Un deux.\n\n```ts\nconst a = b + c;\nexport const d = 1;\n```\n\nTrois.'],
+    ['a tilde code block', 'Un deux.\n\n~~~\nnpm install figatellultimate\n~~~\n\nTrois.'],
+    ['inline code', 'Un `const answer = 42` deux trois.'],
+    ['the ESM of MDX', "import { Chart } from './chart';\nexport const meta = { a: 1 };\n\nUn deux trois."],
+    ['a frontmatter', '---\ntitle: Ignored title words\n---\nUn deux trois.'],
+    ['an image', 'Un ![a long alternative text](/images/picture.png) deux trois.'],
+    ['a link’s address, its text kept', 'Un [deux](https://example.com/some/long/path) trois.'],
+    ['a bare URL', 'Un deux trois https://example.com/a/b/c.'],
+    ['JSX and HTML tags, their text kept', 'Un <Callout kind="note" title="x">deux</Callout> <br /> trois.'],
+    ['Markdown punctuation', '# Un\n\n- **deux**\n- _trois_'],
+  ])('reads %s as no prose', (_, body) => {
+    expect(readingOf(body, 'fr').words).toBe(3);
+  });
+
+  it('segments words by the entry’s language, a script without spaces included', () => {
+    // Japanese writes no space between words: a naive split would read the sentence as one word.
+    const { words } = readingOf('私は猫が好きです。', 'ja');
+
+    expect(words).toBeGreaterThan(1);
+  });
+});

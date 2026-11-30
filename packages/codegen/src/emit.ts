@@ -92,6 +92,7 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
         config.locales.list,
         folderData(name, collection, model.entries, folders, (entry) => urls.url(entry.descriptor)),
         messageKeys,
+        config.taxonomies ?? {},
       ),
     );
 

@@ -251,6 +251,58 @@ describe('defineCollection: llms', () => {
   });
 });
 
+describe('defineCollection: related', () => {
+  const grammar = [locale({ optional: true }), segment('category'), slug()] as const;
+  const references = { tags: 'tags', authors: 'authors' };
+
+  it('relates nothing by default; keeps the weight of each reference field and the limit, 3 by default, frozen', () => {
+    expect(defineCollection({ entry: 'post', base: '', grammar, references }).related).toBeNull();
+    const collection = defineCollection({
+      entry: 'post',
+      base: '',
+      grammar,
+      references,
+      related: { weights: { tags: 2, authors: 1 } },
+    });
+
+    expect(collection.related).toEqual({ weights: { tags: 2, authors: 1 }, limit: 3 });
+    expect(Object.isFrozen(collection.related)).toBe(true);
+    expect(Object.isFrozen(collection.related?.weights)).toBe(true);
+    expect(
+      defineCollection({ entry: 'post', base: '', grammar, references, related: { weights: { tags: 1 }, limit: 4 } })
+        .related?.limit,
+    ).toBe(4);
+  });
+
+  it.each<[string, unknown]>([
+    ['no weight', { weights: {} }],
+    ['a field that references no taxonomy', { weights: { categories: 1 } }],
+    ['a weight of zero', { weights: { tags: 0 } }],
+    ['a weight that is not a number', { weights: { tags: '2' } }],
+    ['an infinite weight', { weights: { tags: Number.POSITIVE_INFINITY } }],
+    ['a limit of zero', { weights: { tags: 1 }, limit: 0 }],
+    ['a fractional limit', { weights: { tags: 1 }, limit: 1.5 }],
+  ])('throws InvalidCollectionError on %s', (_, related) => {
+    expect(() =>
+      // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
+      defineCollection({ entry: 'post', base: '', grammar, references, related }),
+    ).toThrow(InvalidCollectionError);
+  });
+
+  it('throws on a collection without pages: nothing to link', () => {
+    expect(() =>
+      defineCollection({
+        entry: 'post',
+        base: '',
+        grammar,
+        references,
+        mounted: false,
+        related: { weights: { tags: 1 } },
+      }),
+    ).toThrow(InvalidCollectionError);
+  });
+});
+
 describe('defineCollection: mounted', () => {
   const grammar = [locale({ optional: true }), slug()] as const;
 

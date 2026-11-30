@@ -16,6 +16,9 @@
  *     - What a collection exposes to LLMs (`llms`, the app's `llms.txt` and each page's Markdown) is declared with it:
  *       its keys by the patterns `reserved` takes, and a boolean frontmatter field leaving an entry out (as `draft`
  *       does). Nothing by default; never from a collection without pages, nothing to link.
+ *     - Related entries (`related`) are declared as weights on its reference fields (`{ tags: 2, authors: 1 }`): a
+ *       shared tag says more of a subject than a shared author, and the weights say so as data. Nothing by default;
+ *       never from a collection without pages.
  *
  * Invariants (`collection.test.ts`, `collection.test-d.ts`): every invalid declaration throws; segment names
  * inferred.
@@ -120,6 +123,24 @@ export interface CollectionInput<E extends string, G extends readonly GrammarPar
   readonly mounted?: boolean;
   /** Folders with a page of their own, mounted like entries; `null` or absent for none. */
   readonly folderPages?: FolderPagesInput<SegmentNames<G>> | null;
+  /**
+   * Each entry's related entries (`content/related.ts`): a positive weight per reference field, what a term shared
+   * there is worth, and how many to keep (default 3). Nothing when absent.
+   */
+  readonly related?: RelatedInput | null;
+}
+
+/** How a collection relates its entries: what a term shared in each reference field is worth, and how many. */
+export interface RelatedInput {
+  readonly weights: Readonly<Record<string, number>>;
+  /** How many related entries to keep, at most. Default: 3. */
+  readonly limit?: number;
+}
+
+/** A collection's related entries, as validated. */
+export interface Related {
+  readonly weights: Readonly<Record<string, number>>;
+  readonly limit: number;
 }
 
 /** The message fields a collection requires: per segment name, and `$root` for its own page. */
@@ -202,6 +223,8 @@ export interface Collection<E extends string = string, G extends readonly Gramma
   readonly mounted: boolean;
   /** `null` when no folder has a page. */
   readonly folderPages: FolderPages<SegmentNames<G>> | null;
+  /** `null` when it relates nothing. */
+  readonly related: Related | null;
 }
 
 const IDENTIFIER = /^[a-z][a-zA-Z0-9]*$/;
@@ -486,6 +509,10 @@ export function defineCollection<const E extends string, const G extends readonl
 
   if (!mounted && llms !== null) fail(entry, 'an unmounted collection has no pages to expose: remove llms');
 
+  const related = validateRelated(entry, input.related, references);
+
+  if (!mounted && related !== null) fail(entry, 'an unmounted collection has no pages to relate: remove related');
+
   return Object.freeze({
     entry,
     base,
@@ -505,8 +532,37 @@ export function defineCollection<const E extends string, const G extends readonl
     llms,
     mounted,
     folderPages,
+    related,
     messages: frozenMessages(segmentNames, input.messages ?? {}),
   });
+}
+
+const DEFAULT_RELATED_LIMIT = 3;
+
+function validateRelated(entry: string, input: unknown, references: Readonly<Record<string, string>>): Related | null {
+  if (input === undefined || input === null) return null;
+
+  const weights: unknown = typeof input === 'object' ? Reflect.get(input, 'weights') : undefined;
+  const limit: unknown = typeof input === 'object' ? (Reflect.get(input, 'limit') ?? DEFAULT_RELATED_LIMIT) : undefined;
+
+  if (typeof weights !== 'object' || weights === null || Object.keys(weights).length === 0)
+    fail(entry, 'related.weights must weigh at least one reference field, e.g. { tags: 2, authors: 1 }');
+
+  const kept: Record<string, number> = {};
+
+  for (const [field, weight] of Object.entries(weights)) {
+    if (!(field in references)) fail(entry, `related.weights names "${field}", which references no taxonomy`);
+
+    if (typeof weight !== 'number' || !Number.isFinite(weight) || weight <= 0)
+      fail(entry, `related.weights.${field} must be a positive number`);
+
+    kept[field] = weight;
+  }
+
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1)
+    fail(entry, 'related.limit must be a positive integer');
+
+  return Object.freeze({ weights: Object.freeze(kept), limit });
 }
 
 /** Freezes a value in place and gives it back with its own type (`Object.freeze` would give `Readonly<T>`). */

@@ -83,6 +83,19 @@ describe('styles.css', () => {
     }
   });
 
+  it.each(['light', 'dark'] as const)(
+    "draws each callout's edge and icon at 3:1 on its surface at least in the %s theme (WCAG non-text contrast)",
+    (theme) => {
+      const values = tokens(theme);
+
+      for (const kind of ['note', 'tip', 'important', 'warning', 'caution'])
+        expect(
+          contrast(values[`--fig-callout-${kind}`] ?? '', values['--fig-surface'] ?? ''),
+          kind,
+        ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   it("switches Shiki's code to its dark theme under the same rules as the tokens", () => {
     const body = (selector: string): string => {
       const at = CSS.indexOf(selector);
@@ -132,6 +145,7 @@ describe('styles.css', () => {
       'theme-toggle',
       'code-block-copy',
       'pagination',
+      'share-button',
     ])
       expect(print).toContain(`[data-slot='${slot}']`);
 

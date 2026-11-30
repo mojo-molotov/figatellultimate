@@ -1,0 +1,92 @@
+/**
+ * Callouts written as GitHub writes them (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`): a
+ * rehype plugin of the MDX compilation, each one rendered by `Callout` (`@figatellultimate/ui`) through the MDX
+ * `aside`.
+ *
+ *     > [!WARNING]- Before you migrate  ──> <aside data-callout="warning" data-callout-fold="closed"
+ *     > Back up your content.                      data-callout-title="Before you migrate"><p>Back up…</p></aside>
+ *
+ * Key design decisions:
+ *     - GitHub's syntax, the one a repository's README already renders: the same Markdown reads the same on GitHub.
+ *     - A title of its own after the marker, else none: the default title is the kind's, a word in the reader's
+ *       language that the app's messages give (`Callout`'s labels), never written by the plugin.
+ *     - Folded as Obsidian writes it: `-` closed, `+` open, nothing for a callout that never folds.
+ *     - An unknown kind (`[!DANGER]`) is a plain quotation: nothing guessed, nothing lost.
+ *     - Structural hast types, as `rehypeCodeGroups`: no dependency for the user's config to load.
+ *
+ * Invariants (`callouts.test.ts`): each kind, any case; its own title and its fold read from the marker's line; the
+ * marker's line out of the body, an emptied first paragraph removed; an unknown kind, a marker not first, or a
+ * quotation without one left as written; callouts inside any element.
+ */
+
+/** The kinds of callout, GitHub's. */
+export const CALLOUT_KINDS = ['note', 'tip', 'important', 'warning', 'caution'] as const;
+
+/** A kind of callout. */
+export type CalloutKind = (typeof CALLOUT_KINDS)[number];
+
+/** The part of a hast node this plugin reads and writes: structural, so that no hast types are required. */
+export interface CalloutNode {
+  readonly type: string;
+  tagName?: string | undefined;
+  value?: string | undefined;
+  properties?: Record<string, unknown> | undefined;
+  children?: CalloutNode[] | undefined;
+}
+
+const MARKER = /^[ \t]*\[!([A-Za-z]+)\]([+-]?)[ \t]*([^\n]*)(?:\n|$)/;
+
+const isKind = (value: string): value is CalloutKind => CALLOUT_KINDS.some((kind) => kind === value);
+const isBlank = (node: CalloutNode): boolean => node.type === 'text' && (node.value ?? '').trim() === '';
+
+/** A quotation as a callout, in place: `true` when its first paragraph opens with a known marker. */
+function toCallout(quote: CalloutNode): boolean {
+  const children = quote.children ?? [];
+  const paragraph = children.find((child) => !isBlank(child));
+  const first = paragraph?.children?.[0];
+
+  if (paragraph?.tagName !== 'p' || first?.type !== 'text') return false;
+
+  const match = MARKER.exec(first.value ?? '');
+  const kind = match?.[1]?.toLowerCase();
+
+  if (match === null || kind === undefined || !isKind(kind)) return false;
+
+  const [whole, , fold, title] = match;
+
+  first.value = (first.value ?? '').slice(whole.length);
+
+  // The marker's line was the whole paragraph: nothing of it is left to show.
+  if ((paragraph.children ?? []).every(isBlank)) quote.children = children.filter((child) => child !== paragraph);
+
+  quote.tagName = 'aside';
+  quote.properties = {
+    dataCallout: kind,
+    ...(fold === '' ? {} : { dataCalloutFold: fold === '-' ? 'closed' : 'open' }),
+    ...(title === undefined || title.trim() === '' ? {} : { dataCalloutTitle: title.trim() }),
+  };
+
+  return true;
+}
+
+/**
+ * Turns every quotation opening with a callout's marker (`> [!NOTE]`, an optional `-` or `+` to fold it, an
+ * optional title after it) into an `aside[data-callout]`: what `Callout` of `@figatellultimate/ui` shows, through the
+ * MDX `aside`.
+ *
+ * @returns The rehype plugin: each callout's kind in `data-callout`, its fold (`closed`, `open`) in
+ *   `data-callout-fold`, its own title in `data-callout-title`, its marker's line out of its body.
+ *
+ * @example
+ * compileMDX(context, document, { rehypePlugins: [rehypeCallouts] });
+ * // components: { aside: (props) => <Callout {...calloutProps(props)} labels={labels} /> }
+ */
+export function rehypeCallouts(): (tree: CalloutNode) => void {
+  const visit = (node: CalloutNode): void => {
+    if (node.type === 'element' && node.tagName === 'blockquote') toCallout(node);
+
+    for (const child of node.children ?? []) visit(child);
+  };
+
+  return visit;
+}

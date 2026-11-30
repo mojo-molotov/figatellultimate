@@ -69,6 +69,7 @@ export {
   type SeriesRef,
 } from './structured-data.js';
 export { rssOf, type FeedChannel, type FeedInput } from './feed.js';
+export { archiveOf, type ArchiveYear } from './archive.js';
 export { oEmbedOf, type OEmbed, type OEmbedInput } from './oembed.js';
 export { agentCatalogOf, type AgentCatalog, type AgentCatalogEntry, type AgentResource } from './agents.js';
 export {

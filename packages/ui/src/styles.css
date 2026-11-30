@@ -23,6 +23,11 @@
   --fig-accent-fg: #ffffff;
   --fig-mark-bg: #fde68a;
   --fig-mark-fg: #1a1a1a;
+  --fig-callout-note: #0969da;
+  --fig-callout-tip: #1a7f37;
+  --fig-callout-important: #8250df;
+  --fig-callout-warning: #9a6700;
+  --fig-callout-caution: #cf222e;
   --fig-radius: 6px;
   --fig-space: 0.5rem;
   --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
@@ -41,6 +46,11 @@
     --fig-accent-fg: #0b1020;
     --fig-mark-bg: #854d0e;
     --fig-mark-fg: #fef3c7;
+    --fig-callout-note: #4493f8;
+    --fig-callout-tip: #3fb950;
+    --fig-callout-important: #ab7df8;
+    --fig-callout-warning: #d29922;
+    --fig-callout-caution: #f85149;
     --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
   }
 }
@@ -55,6 +65,11 @@
   --fig-accent-fg: #0b1020;
   --fig-mark-bg: #854d0e;
   --fig-mark-fg: #fef3c7;
+  --fig-callout-note: #4493f8;
+  --fig-callout-tip: #3fb950;
+  --fig-callout-important: #ab7df8;
+  --fig-callout-warning: #d29922;
+  --fig-callout-caution: #f85149;
   --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 
@@ -627,9 +642,24 @@
   text-decoration: underline;
 }
 
+/* The date and the reading time on one line, a dot between them (decorative: no text read for it). */
+[data-slot='entry-card-meta'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--fig-space);
+  margin: 0;
+  color: var(--fig-muted);
+  font-size: 0.85rem;
+}
+
 [data-slot='entry-card-date'] {
   color: var(--fig-muted);
   font-size: 0.85rem;
+}
+
+[data-slot='entry-card-date'] + [data-slot='entry-card-reading']::before {
+  content: '·' / '';
+  margin-inline-end: var(--fig-space);
 }
 
 [data-slot='entry-card-series'] {
@@ -2700,6 +2730,144 @@ a[data-slot='entry-card-author'] {
  * the search, the locale switcher, the theme toggle, a code block's copy button, the listings' pagination, filters
  * and sort). The breadcrumb stays: on paper too, it says where the page comes from.
  */
+/* Callout: a note set apart from the prose, its kind's color on its edge and its icon (never on its text, which keeps
+   the page's contrast), folded in a native disclosure when the content asks. */
+[data-slot='callout'] {
+  --fig-callout: var(--fig-callout-note);
+
+  display: block;
+  margin-block: 1.25em;
+  padding: calc(var(--fig-space) * 1.5) calc(var(--fig-space) * 2);
+  border: 1px solid var(--fig-border);
+  border-inline-start: 4px solid var(--fig-callout);
+  border-radius: var(--fig-radius);
+  background: var(--fig-surface);
+  color: var(--fig-fg);
+}
+
+[data-slot='callout'][data-kind='tip'] {
+  --fig-callout: var(--fig-callout-tip);
+}
+
+[data-slot='callout'][data-kind='important'] {
+  --fig-callout: var(--fig-callout-important);
+}
+
+[data-slot='callout'][data-kind='warning'] {
+  --fig-callout: var(--fig-callout-warning);
+}
+
+[data-slot='callout'][data-kind='caution'] {
+  --fig-callout: var(--fig-callout-caution);
+}
+
+[data-slot='callout-title'] {
+  display: flex;
+  align-items: center;
+  gap: var(--fig-space);
+  margin: 0;
+  font-weight: 600;
+}
+
+summary[data-slot='callout-title'] {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary[data-slot='callout-title']::-webkit-details-marker {
+  display: none;
+}
+
+/* A folded callout's chevron, turned over while it is open. */
+summary[data-slot='callout-title']::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-start: auto;
+  border-right: 1.5px solid var(--fig-muted);
+  border-bottom: 1.5px solid var(--fig-muted);
+  transform: rotate(45deg);
+}
+
+[data-slot='callout'][open] > summary[data-slot='callout-title']::after {
+  transform: rotate(-135deg);
+}
+
+[data-slot='callout-icon'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--fig-callout);
+}
+
+[data-slot='callout-content'] {
+  margin-block-start: var(--fig-space);
+}
+
+[data-slot='callout-content'] > :first-child {
+  margin-block-start: 0;
+}
+
+[data-slot='callout-content'] > :last-child {
+  margin-block-end: 0;
+}
+
+/* Figure: an image and its caption, the caption under it in the muted text. */
+[data-slot='figure'] {
+  display: grid;
+  justify-items: center;
+  gap: var(--fig-space);
+  margin: 1.5em 0;
+}
+
+[data-slot='figure-caption'] {
+  color: var(--fig-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* Share button: its icon and what it does, a control's box. */
+[data-slot='share-button'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fig-space);
+  padding: calc(var(--fig-space) * 0.75) calc(var(--fig-space) * 1.5);
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+[data-slot='share-button'][data-state='copied'] {
+  border-color: var(--fig-accent);
+  color: var(--fig-accent);
+}
+
+[data-slot='share-button-icon'] {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Announced, never shown: the button's state says it to sighted readers. */
+[data-slot='share-button-status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='share-button']:hover {
+    background: var(--fig-surface);
+  }
+}
+
 @media print {
   /* The page's margins are the root's background: white, even when a theme library sets the dark color scheme
      inline on <html> (hence `!important`, the only way past an inline style). */
@@ -2715,6 +2883,11 @@ a[data-slot='entry-card-author'] {
     --fig-accent-fg: #ffffff;
     --fig-mark-bg: #fde68a;
     --fig-mark-fg: #1a1a1a;
+    --fig-callout-note: #0969da;
+    --fig-callout-tip: #1a7f37;
+    --fig-callout-important: #8250df;
+    --fig-callout-warning: #9a6700;
+    --fig-callout-caution: #cf222e;
     --fig-shadow: none;
   }
 
@@ -2737,6 +2910,7 @@ a[data-slot='entry-card-author'] {
   [data-slot='pagination'],
   [data-slot='pager'],
   [data-slot='series'],
+  [data-slot='share-button'],
   [data-slot='facet-options-trigger'],
   [data-slot='facets-reset'],
   [data-slot='listing-options-trigger'],
@@ -2753,6 +2927,8 @@ a[data-slot='entry-card-author'] {
   }
 
   [data-slot='code-block'],
+  [data-slot='callout'],
+  [data-slot='figure'],
   [data-slot='entry-card'],
   [data-slot='image-zoom-trigger'],
   [data-slot='image-zoom-image'] {

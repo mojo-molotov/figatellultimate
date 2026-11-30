@@ -26,6 +26,8 @@
 export { analyze, hasErrors, type Analysis, type AnalyzeInput, type SourceInput } from './paths/analyze.js';
 export { assemble, type Assembly, type AssembleInput, type Entry } from './content/assemble.js';
 export { localImageReferences, type ImageReference, type ImageSource } from './content/images.js';
+export { readingOf, WORDS_PER_MINUTE, type Reading } from './content/reading.js';
+export { relatedOf, type RelatedInput as RelatedOfInput } from './content/related.js';
 export {
   defineCollection,
   exposedToLlms,
@@ -38,6 +40,8 @@ export {
   type FolderPages,
   type CollectionMessages,
   type FolderPagesInput as CollectionFolderPagesInput,
+  type Related,
+  type RelatedInput,
 } from './declarations/collection.js';
 export {
   defineConfig,
