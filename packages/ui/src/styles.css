@@ -647,6 +647,37 @@
   font-size: 0.85rem;
 }
 
+[data-slot='entry-card-series'] {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+[data-slot='entry-card-series-badge'] {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.12rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--fig-accent) 32%, var(--fig-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fig-accent) 10%, var(--fig-surface));
+  color: var(--fig-accent);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+[data-slot='entry-card-series-badge']:focus-visible {
+  text-decoration: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a[data-slot='entry-card-series-badge']:hover {
+    border-color: var(--fig-accent);
+    text-decoration: underline;
+  }
+}
+
 [data-slot='entry-card-description'] {
   --entry-card-description-lines: 3;
   display: -webkit-box;
@@ -2242,6 +2273,147 @@ a[data-slot='entry-card-author'] {
   display: none;
 }
 
+/* Series: collapsible episode list on an article page, closed by default unless `defaultOpen` is set. */
+[data-slot='series'] {
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-surface);
+  color: var(--fig-fg);
+}
+
+[data-slot='series-summary'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--fig-space) * 1.5);
+  padding: calc(var(--fig-space) * 1.25) calc(var(--fig-space) * 2);
+  list-style: none;
+  cursor: pointer;
+}
+
+[data-slot='series-summary']::-webkit-details-marker {
+  display: none;
+}
+
+[data-slot='series-heading'] {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+[data-slot='series-progress'] {
+  color: var(--fig-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot='series-title'] {
+  color: var(--fig-fg);
+  font-weight: 600;
+}
+
+[data-slot='series-chevron'] {
+  flex: none;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 1.5px solid var(--fig-muted);
+  border-bottom: 1.5px solid var(--fig-muted);
+  transform: rotate(45deg);
+}
+
+[data-slot='series-details'][open] [data-slot='series-chevron'] {
+  transform: rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='series-chevron'] {
+    transition: transform 180ms ease;
+  }
+}
+
+[data-slot='series-body'] {
+  padding: 0 calc(var(--fig-space) * 2) calc(var(--fig-space) * 1.5);
+  border-block-start: 1px solid var(--fig-border);
+}
+
+[data-slot='series-list'] {
+  display: grid;
+  gap: calc(var(--fig-space) * 0.6);
+  margin: calc(var(--fig-space) * 1.25) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot='series-item'] {
+  display: flex;
+  align-items: baseline;
+  gap: var(--fig-space);
+}
+
+[data-slot='series-index'] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background: var(--fig-bg);
+  color: var(--fig-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot='series-item'][data-current] [data-slot='series-index'] {
+  background: var(--fig-accent);
+  color: var(--fig-accent-fg);
+}
+
+[data-slot='series-link'] {
+  color: var(--fig-fg);
+  text-decoration: none;
+}
+
+[data-slot='series-link']:focus-visible {
+  color: var(--fig-accent);
+  text-decoration: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='series-link']:hover {
+    color: var(--fig-accent);
+    text-decoration: underline;
+  }
+
+  [data-slot='series-overview']:hover {
+    text-decoration: underline;
+  }
+}
+
+[data-slot='series-current'] {
+  color: var(--fig-accent);
+  font-weight: 600;
+}
+
+[data-slot='series-overview'] {
+  display: inline-block;
+  margin-block-start: calc(var(--fig-space) * 1.25);
+  color: var(--fig-accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+[data-slot='series-overview']:focus-visible {
+  text-decoration: underline;
+}
+
 /* Code tabs: the variants of a code block, a tab each; the hidden ones prerendered, never shown or printed. */
 [data-slot='code-tabs'] {
   margin-block: calc(var(--fig-space) * 2);
@@ -2569,6 +2741,7 @@ a[data-slot='entry-card-author'] {
   [data-slot='code-block-copy'],
   [data-slot='pagination'],
   [data-slot='pager'],
+  [data-slot='series'],
   [data-slot='facet-options-trigger'],
   [data-slot='facets-reset'],
   [data-slot='listing-options-trigger'],

@@ -90,6 +90,33 @@ describe('EntryCard', () => {
     );
   });
 
+  it.each([
+    [{ title: '«Saga»', label: '«Saga · 2/4»', href: '/series/saga' }, 'A', '«Saga · 2/4»', '/series/saga'],
+    [{ title: '«Saga»' }, 'SPAN', '«Saga»', null],
+  ])(
+    "shows the series it belongs to, its label or its title, linked to the series' page when given one",
+    (series, tag, text, href) => {
+      render(
+        <EntryCard
+          href="/blog/a"
+          title="«A»"
+          locale="fr"
+          series={series}
+          labels={{ tags: '«Tags»', authors: '«Auteurs»', more: '«Autres tags»' }}
+        />,
+      );
+      const badge = document.querySelector('[data-slot="entry-card-series-badge"]');
+
+      expect([badge?.tagName, badge?.textContent, badge?.getAttribute('href') ?? null]).toEqual([tag, text, href]);
+    },
+  );
+
+  it('shows no series badge for an entry in no series', () => {
+    renderCard();
+
+    expect(document.querySelector('[data-slot="entry-card-series"]')).toBeNull();
+  });
+
   it('shows the date for the locale, without shifting it by a day', () => {
     renderCard('fr');
     expect(screen.getByText('12 novembre 2026').getAttribute('datetime')).toBe('2026-11-12');

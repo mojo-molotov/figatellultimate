@@ -49,6 +49,15 @@ export interface EntryCardProps extends Omit<ComponentProps<'article'>, 'title'>
   readonly locale: string;
   readonly tags?: readonly EntryTag[] | undefined;
   readonly authors?: readonly EntryAuthor[] | undefined;
+  /** Optional series badge shown on the card (linked to the series overview page when `href` is given). */
+  readonly series?:
+    | {
+        readonly title: string;
+        /** Optional compact label (e.g. `"Type discipline · 2/4"`); defaults to `title`. */
+        readonly label?: string | undefined;
+        readonly href?: string | undefined;
+      }
+    | undefined;
   readonly labels: EntryCardLabels;
   /** The title's heading level, where the card lands in the page's outline: 2 (default) right under its `<h1>`. */
   readonly headingLevel?: EntryCardHeadingLevel | undefined;
@@ -105,6 +114,7 @@ export function EntryCard({
   locale,
   tags = [],
   authors = [],
+  series,
   labels,
   headingLevel = 2,
   priority = false,
@@ -144,6 +154,17 @@ export function EntryCard({
           <time data-slot="entry-card-date" dateTime={date}>
             {formatted}
           </time>
+        )}
+        {series === undefined ? null : (
+          <div data-slot="entry-card-series">
+            {series.href === undefined ? (
+              <span data-slot="entry-card-series-badge">{series.label ?? series.title}</span>
+            ) : (
+              <Link href={series.href} data-slot="entry-card-series-badge">
+                {series.label ?? series.title}
+              </Link>
+            )}
+          </div>
         )}
         {description === undefined ? null : <p data-slot="entry-card-description">{description}</p>}
         {tags.length === 0 ? null : <EntryCardTags tags={tags} labels={labels} locale={locale} />}
