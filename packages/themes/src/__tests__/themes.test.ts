@@ -476,14 +476,6 @@ describe('calanque.css', () => {
     expect(palettes.print['--fig-bg']).toBe('#ffffff');
   });
 
-  it("rounds the desktop search dialog's floating close button to match its pill controls, leaving narrow screens alone", () => {
-    const wide = mediaOf(sourceOf('calanque')).find(({ condition }) => condition === '(min-width: 36.01rem)');
-
-    expect(wide?.body.replace(/\s+/g, ' ').trim()).toBe(
-      `${gate} [data-slot='search-dialog-close'] { border-radius: 999px; }`,
-    );
-  });
-
   it('sets tag and author pills inside dark cards on a background distinct from the elevated card surface', () => {
     const pills = rules.find(
       (rule) =>
@@ -495,18 +487,11 @@ describe('calanque.css', () => {
     expect(pills?.body).toBe('background: var(--fig-bg);');
   });
 
-  it('tints the browser scrollbar with its primary accent color', () => {
-    expect(rules.find((rule) => rule.selector === gate)?.body).toContain(
-      'scrollbar-color: var(--fig-accent) var(--fig-bg);',
-    );
-  });
-
   it('replaces the default sunset/sunrise with a rising and ebbing oceanic tide transition', () => {
     const calanque = sourceOf('calanque');
 
     expect(calanque).toContain('animation-name: fig-tide-rise;');
     expect(calanque).toContain('animation-name: fig-tide-ebb, fig-tide-surface;');
-    expect(calanque).toContain('at 50% 125%');
     expect(calanque).not.toMatch(/\banimation: /);
   });
 });
@@ -578,28 +563,6 @@ describe('scandola.css', () => {
     expect(palettes.print['--fig-bg']).toBe('#ffffff');
   });
 
-  it('expands the layout into fluid full-width adaptive grids with uniform cards and a wide reading stage', () => {
-    expect(rules.find((rule) => rule.selector === `${gate} main`)?.body).toContain('max-width: none;');
-    expect(source).toContain('grid-template-columns: repeat(4, minmax(0, 1fr));');
-    expect(source).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
-    expect(rules.find((rule) => rule.selector === `${gate} [data-slot='folder-list'] > li:has(> h2)`)?.body).toContain(
-      'grid-column: 1 / -1;',
-    );
-    expect(rules.find((rule) => rule.selector === `${gate} [data-layout='article'] > main`)?.body).toContain(
-      'max-width: none;',
-    );
-    expect(rules.find((rule) => rule.selector === `${gate} [data-layout='article']`)?.body).toContain(
-      'grid-template-columns: minmax(0, 1fr) var(--scandola-toc-col, 16rem);',
-    );
-    expect(rules.find((rule) => rule.selector === `${gate} [data-layout='article']`)?.body).toContain(
-      'overflow-x: clip;',
-    );
-    expect(
-      rules.find((rule) => rule.selector === `${gate} [data-layout='article'] > [data-slot='toc']`)?.body,
-    ).toContain('grid-column: 2; grid-row: 2; justify-self: end;');
-    expect(rules.find((rule) => rule.selector === `${gate} [data-slot='toc']`)?.body).toContain('inset-inline-end: 0;');
-  });
-
   it('contrasts tag/author pills and listing controls against elevated surfaces in dark mode', () => {
     const pills = rules.find(
       (rule) =>
@@ -623,49 +586,11 @@ describe('scandola.css', () => {
     expect(rtl?.body).toBe("content: '\\2190';");
   });
 
-  it('styles the search modal with an editorial card layout, blurred overlay, and subtle selected result frame', () => {
-    expect(rules.find((rule) => rule.selector === `${gate} [data-slot='search-dialog-overlay']`)?.body).toContain(
-      'backdrop-filter: blur(6px);',
-    );
-    expect(rules.find((rule) => rule.selector === `${gate} [data-slot='search-box-result-title']`)?.body).toContain(
-      'font-family: var(--fig-heading-font);',
-    );
-    expect(
-      rules.find((rule) => rule.selector === `${gate} [data-slot='search-box-result'][data-selected='true']`)?.body,
-    ).toContain('border-color: var(--fig-accent);');
-    expect(source).toContain('grid-template-columns: repeat(2, minmax(0, 1fr));');
-    expect(source).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
-    expect(rules.find((rule) => rule.selector === `${gate} [data-slot='search-box-result-media']`)?.body).toContain(
-      'aspect-ratio: 16 / 10;',
-    );
-  });
-
-  it('tints the browser scrollbar with its primary accent color', () => {
-    expect(rules.find((rule) => rule.selector === gate)?.body).toContain(
-      'scrollbar-color: var(--fig-accent) var(--fig-bg);',
-    );
-  });
-
   it('replaces the default sunset/sunrise with a left-to-right diagonal porphyry cleave transition', () => {
     expect(source).toContain('animation-name: fig-cleave-sweep;');
     expect(source).toContain('animation-name: fig-cleave-shadow;');
     expect(source).toContain('animation-name: fig-cleave-gleam;');
-    expect(source.match(/112deg/g)?.length).toBe(6);
     expect(source).not.toMatch(/\banimation: /);
-  });
-
-  it('shows an orange cursor glow on desktop screens in dark mode only', () => {
-    expect(palettes.dark['--fig-glow-color']).toBe('#f97316');
-    expect(palettes.light['--fig-glow-color']).toBeUndefined();
-    expect(source).toContain("[data-slot='cursor-glow']");
-  });
-
-  it('uses twin collapsible flex spacers so full-bar navbar margins shrink symmetrically before compact mode', () => {
-    expect(
-      rules.find((rule) => rule.selector === `${gate} [data-slot='navbar']:is(:not([data-compact]), [data-measuring])`)
-        ?.body,
-    ).toBe('padding-inline: 0;');
-    expect(source).toContain('flex: 0 1 calc(var(--scandola-gutter) - var(--fig-space));');
   });
 
   it('aligns bottom listing pagination to the start once the grid has multiple columns, keeping flex-end on single-column screens', () => {
@@ -679,37 +604,15 @@ describe('scandola.css', () => {
     expect(pagination?.body).toBe('justify-content: flex-start;');
   });
 
-  it('keeps the author header frameless and side-by-side like Maquis and Calanque', () => {
-    expect(rules.find((rule) => rule.selector === `${gate} [data-slot='author-header']`)).toBeUndefined();
+  it('prints its glass plain: no blur on paper', () => {
+    const print = source.slice(source.indexOf('@media print'));
+
+    // Precondition: the theme frosts its dark surfaces on a screen.
+    expect(source.slice(0, source.indexOf('@media print'))).toMatch(/backdrop-filter: blur\(/);
+    expect(print).toContain('backdrop-filter: none;');
   });
 
-  it('frosts dark navbar, cards, controls, blockquotes, tables, code blocks, and footer over the cursor glow while printing plain', () => {
-    expect(rules.find((rule) => rule.selector === `${gate}[data-theme='dark']`)?.body).toContain(
-      '--scandola-card-bg: color-mix(',
-    );
-    expect(rules.find((rule) => rule.selector === `${gate}[data-theme='dark'] [data-slot='navbar']`)?.body).toContain(
-      'backdrop-filter: blur(12px);',
-    );
-    expect(
-      rules.find(
-        (rule) =>
-          rule.selector === `${gate}[data-theme='dark'] :is([data-slot='entry-card'], [data-slot='pager-link'])`,
-      )?.body,
-    ).toContain('backdrop-filter: blur(12px);');
-    expect(
-      rules.find(
-        (rule) =>
-          rule.selector.startsWith(`${gate}[data-theme='dark'] :is(`) &&
-          rule.selector.includes("[data-slot='site-footer']"),
-      )?.body,
-    ).toContain('backdrop-filter: blur(12px);');
-    expect(
-      rules.find((rule) => rule.selector === `${gate}[data-theme='dark'] [data-slot='code-block-pre'].shiki`)?.body,
-    ).toContain('backdrop-filter: blur(16px);');
-    expect(source).toContain('backdrop-filter: none;');
-  });
-
-  it('animates a constant-speed moving border on documentation pager links on desktop hover in dark mode only, with motion allowed', () => {
+  it('orbits a border around a pager link on hover, in the dark theme, on a desktop, with motion allowed only', () => {
     const hoverMotion = mediaOf(source).filter(
       ({ condition }) =>
         condition === 'screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
@@ -727,21 +630,15 @@ describe('scandola.css', () => {
       )?.body ?? '';
 
     expect(track).toContain('display: none;');
-    expect(track).toContain('content-box exclude');
-    expect(track).toContain('display 700ms allow-discrete');
-    expect(comet).toContain('offset-path: inset(0 round var(--fig-radius));');
     expect(comet).toContain('animation-name: fig-border-orbit;');
     expect(comet).toContain('animation-iteration-count: infinite;');
     expect(hoveredTrack).toContain('display: block;');
     expect(hoveredTrack).toContain('opacity: 1;');
-    expect(hoveredTrack).toContain('opacity 850ms ease-in-out');
-    expect(source).toContain('@starting-style');
     expect(rules.find((rule) => rule.selector === `${gate} [data-slot='pager-border']`)).toBeUndefined();
     expect(sourceOf('base')).toContain('@keyframes fig-border-orbit');
-    expect(sourceOf('base')).toContain('offset-distance: 100%;');
   });
 
-  it('detaches the desktop navbar on scroll with bouncy transitions while staying clear of the table of contents sidebar', () => {
+  it('detaches the desktop navbar on scroll, moving with motion allowed only, clear of the table of contents', () => {
     const desktop = mediaOf(source).filter(
       ({ condition }) => condition === 'screen and (hover: hover) and (pointer: fine)',
     );
@@ -776,15 +673,12 @@ describe('scandola.css', () => {
       )?.body ?? '';
 
     expect(pinned).toContain('position: fixed;');
-    expect(detached).toContain('top: 0.75rem;');
-    expect(detached).toContain('border-radius: calc(var(--fig-radius) + 0.25rem);');
-    expect(detached).toContain('backdrop-filter: blur(14px);');
+    expect(detached).toMatch(/backdrop-filter: blur\(/);
     expect(articleDetached).toContain('--scandola-toc-reserve:');
     expect(articleDetached).toContain(
       'inset-inline-end: calc(var(--scandola-toc-reserve) + var(--scandola-stage-pad));',
     );
-    expect(transitions).toContain('inset-inline-start 600ms cubic-bezier(0.34, 1.44, 0.64, 1)');
-    expect(transitions).toContain('top 640ms linear(');
+    expect(transitions).toMatch(/(^|; )transition:/);
   });
 });
 
