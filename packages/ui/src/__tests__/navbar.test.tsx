@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -76,6 +76,34 @@ describe('Navbar', () => {
     expect(within(nav).getByRole('link', { name: '«À propos»' }).getAttribute('aria-current')).toBe('page');
     expect(within(nav).getByRole('button', { name: '«content.pages.docs.$.title»' })).toBeDefined();
     expect(within(nav).getByRole('button', { name: '«nav.blog»' })).toBeDefined();
+  });
+
+  it('settles around a measurement: its transitions off while it is measured whole, and until its own look is back', async () => {
+    const changes: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        if (record.target instanceof HTMLElement && record.target.dataset['slot'] === 'navbar')
+          changes.push(record.attributeName ?? '');
+    });
+
+    observer.observe(document.body, {
+      subtree: true,
+      attributeFilter: ['data-measuring', 'data-settling'],
+    });
+    renderNavbar();
+    // Each attribute set, then removed: settling around measuring, for every measurement (a browser measures again
+    // once its fonts load), neither left once measured.
+    const settled = ['data-settling', 'data-measuring', 'data-measuring', 'data-settling'];
+
+    await waitFor(() => {
+      expect(changes.length).toBeGreaterThan(0);
+    });
+    expect(changes.length % settled.length).toBe(0);
+    expect(changes).toEqual(changes.map((_, index) => settled[index % settled.length]));
+    const navbar = screen.getByRole('navigation', { name: LABELS.nav }).closest('[data-slot="navbar"]');
+
+    expect([navbar?.hasAttribute('data-measuring'), navbar?.hasAttribute('data-settling')]).toEqual([false, false]);
+    observer.disconnect();
   });
 
   it('passes axe, closed and with a section open', async () => {

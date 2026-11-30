@@ -15,10 +15,15 @@
  *       the same way before the first paint: no layout switch once hydrated. Rejected: a breakpoint, blind to how
  *       many links there are; a scrolling row, hiding links off the screen.
  *     - `data-compact` is set on the element, not rendered: the script may have set it before React hydrates.
+ *     - A measurement never animates the bar: it settles (`data-settling`) from before `data-measuring` until its
+ *       own look is computed again, and a theme leaves its transitions off while it settles. Otherwise the look the
+ *       theme gives the measured bar (Scandola's full width, pinned to the top) would start every transition back to
+ *       the bar's own, replaying a detached bar's detaching on each resize.
  *
  * Invariants (`navbar.test.tsx`, `navbar-layout.test.tsx` in real browsers): real links, the current page marked, the
  * menus by click and keyboard, the compact bar's disclosure, axe; one line while its links fit, compact once they do
- * not, whatever the screen, again as its room changes; compact before hydration by its script.
+ * not, whatever the screen, again as its room changes; compact before hydration by its script; settling around a
+ * measurement.
  */
 import { Direction, NavigationMenu } from 'radix-ui';
 import {
@@ -169,11 +174,17 @@ export function Navbar<K extends string>({
       if (!force && width === lastWidth) return;
 
       lastWidth = width;
+      // Settling for the whole measurement: a theme's transitions are off (`[data-settling]`), so that the look it
+      // computes for `data-measuring` (read by `scrollWidth`) never becomes the start of a transition back.
+      element.dataset['settling'] = '';
       element.dataset['measuring'] = '';
       const overflows = element.scrollWidth > element.clientWidth + 1;
 
       delete element.dataset['measuring'];
       element.toggleAttribute('data-compact', overflows);
+      // The bar's own look computed again, its transitions still off: lifting `data-settling` then changes nothing.
+      element.getBoundingClientRect();
+      delete element.dataset['settling'];
     };
 
     measure(true);
