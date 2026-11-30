@@ -2,7 +2,8 @@
 // The inline scripts as data: a value the app passes can never close their <script> element.
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { siteThemeScript, tocScript } from '../scripts.js';
+import { CODE_TABS_STORAGE_KEY } from '../code-tabs.js';
+import { SITE_THEME_STORAGE_KEY, siteThemeScript, THEME_STORAGE_KEY, TOC_STORAGE_KEY, tocScript } from '../scripts.js';
 
 /** A storage key that would close the element and open another, were it written as it is. */
 const HOSTILE = '</script><script>document.title="injected"</script>';
@@ -46,5 +47,15 @@ describe('inline scripts', () => {
     remember();
     run(script());
     expect(applied()).toBe(expected);
+  });
+});
+
+describe('storage keys', () => {
+  it("names every default key the same way: the library's name, a hyphen, what it remembers", () => {
+    const keys = [THEME_STORAGE_KEY, SITE_THEME_STORAGE_KEY, TOC_STORAGE_KEY, CODE_TABS_STORAGE_KEY];
+
+    for (const key of keys) expect(key).toMatch(/^figatellultimate-[a-z]+(?:-[a-z]+)*$/);
+
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

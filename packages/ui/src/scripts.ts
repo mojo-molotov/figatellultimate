@@ -19,7 +19,7 @@ const literal = (value: unknown): string => JSON.stringify(value).replaceAll('<'
 export const THEME_STORAGE_KEY = 'figatellultimate-theme';
 
 /** Where `TableOfContents` remembers the visitor's choice by default. */
-export const TOC_STORAGE_KEY = 'figatellultimate:toc';
+export const TOC_STORAGE_KEY = 'figatellultimate-toc';
 
 /**
  * The inline script that applies the remembered theme before the first paint, so that a dark choice never flashes
