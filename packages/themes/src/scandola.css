@@ -1258,6 +1258,16 @@
   }
 }
 
+@media screen and (hover: hover) and (pointer: fine) and (width < 80rem) {
+  /* The table of contents as a drawer, the navbar attached at the page's top (fixed, above it): the drawer starts
+     under the bar, as the docked one does on a wide screen, so that its content is never hidden by it. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(> header > [data-slot='navbar']:not([data-compact]):not([data-scrolled]))
+    > [data-slot='toc'] {
+    inset-block-start: 3.75rem;
+  }
+}
+
 @media screen and (hover: hover) and (pointer: fine) and (min-width: 64rem) {
   /* Medium desktop (64rem–79.99rem): when the overlay TOC drawer opens, shift the floating bar cleanly left of it. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])

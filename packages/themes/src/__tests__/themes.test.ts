@@ -519,6 +519,27 @@ describe('scandola.css', () => {
     },
   );
 
+  it("starts the table of contents' drawer under the attached navbar, by the height its header reserves for it", () => {
+    const reserved = rules.find((rule) =>
+      rule.selector.endsWith("header:has(> [data-slot='navbar']:not([data-compact]))"),
+    )?.body;
+    const drawer = rules.find((rule) =>
+      rule.selector.endsWith(
+        "[data-layout='article']:has(> header > [data-slot='navbar']:not([data-compact]):not([data-scrolled])) > [data-slot='toc']",
+      ),
+    )?.body;
+    const height = /padding-block-start: ([^;]+);/.exec(reserved ?? '')?.[1];
+
+    // Precondition: the header reserves the attached bar's height.
+    expect(height).toBeDefined();
+    expect(drawer).toBe(`inset-block-start: ${height ?? ''};`);
+    // Only while the drawer is a drawer: docked from 80rem on, it sits in its column under the header already.
+    expect(
+      mediaOf(source).some(
+        ({ condition, body }) => condition.includes('(width < 80rem)') && body.includes(':not([data-scrolled]))'),
+      ),
+    ).toBe(true);
+  });
   it("prints ink on white, whatever the screen's theme", () => {
     expect(palettes.print['--fig-bg']).toBe('#ffffff');
   });
