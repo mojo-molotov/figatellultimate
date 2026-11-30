@@ -73,6 +73,14 @@ describe.each([
     ).toBe(true);
   });
 
+  it('never animates the navbar while it settles around a measurement: a resize keeps a detached bar where it floats', () => {
+    for (const rule of rules)
+      if (/(^|; )transition:/.test(rule.body))
+        for (const selector of selectorsOf(rule.selector))
+          if (/\[data-slot='navbar'\](?![-\w])/.test(selector))
+            expect(selector.includes(':not([data-settling])'), selector).toBe(true);
+  });
+
   it('gates every rule: it applies alone, or when data-site-theme names it', () => {
     // Precondition: the theme has rules.
     expect(rules.length).toBeGreaterThan(3);
@@ -714,7 +722,9 @@ describe('scandola.css', () => {
       .flatMap(({ body }) => rulesOf(body));
     const transitions =
       motion.find(
-        (rule) => rule.selector === `${gate} header > [data-slot='navbar']:not([data-compact]):not([data-measuring])`,
+        (rule) =>
+          rule.selector ===
+          `${gate} header > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-settling])`,
       )?.body ?? '';
 
     expect(pinned).toContain('position: fixed;');

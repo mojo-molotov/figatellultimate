@@ -1310,11 +1310,14 @@
   }
 }
 
-/* Bouncy spring transitions for navbar detach/re-attach and TOC avoidance (motion allowed only). */
+/*
+ * Bouncy spring transitions for navbar detach/re-attach and TOC avoidance (motion allowed only), never while the bar
+ * settles around a measurement (`data-settling`): its full-width measured look must not replay the detaching.
+ */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     header
-    > [data-slot='navbar']:not([data-compact]):not([data-measuring]) {
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-settling]) {
     transition:
       top 640ms
         linear(
@@ -1355,10 +1358,10 @@
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     header
-    > [data-slot='navbar']:not([data-compact]):not([data-measuring])::before,
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-settling])::before,
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     header
-    > [data-slot='navbar']:not([data-compact]):not([data-measuring])::after {
+    > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-settling])::after {
     transition: flex-basis 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
   }
 }
