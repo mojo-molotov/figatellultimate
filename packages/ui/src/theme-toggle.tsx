@@ -6,7 +6,9 @@
  * Key design decisions:
  *     - A click swaps the icons along an orbit (the stylesheet): the one leaving sets to the right, below the button's
  *       horizon, as the sun at dusk, while the other rises from the left. Only a click plays it (`data-switching`,
- *       while it runs): neither the page's load nor a change of the system's preference.
+ *       while it runs): neither the page's load nor a change of the system's preference. It names the theme it goes
+ *       to (`to-dark`, `to-light`), and the orbit is picked by it, never by the page's theme: the button shows it
+ *       before the page changes theme, and an orbit picked by the old theme played backwards for a frame.
  *     - While it plays, the button is `aria-disabled` and ignores presses: it keeps the focus (a keyboard user stays on
  *       it), unlike `disabled`. It ends once the icons' animation and the page's transition both have (a press would
  *       otherwise cut the page's short), or after a while if neither runs (no stylesheet).
@@ -209,7 +211,9 @@ export function ThemeToggle({
   const own = useSyncExternalStore<Theme | undefined>(subscribe, currentTheme, () => undefined);
   const theme = onThemeChange === undefined ? own : given;
   // While the orbit and the page's transition play: presses are ignored, so that none cuts the page's short.
-  const [switching, setSwitching] = useState(false);
+  // The theme it switches to, while the orbit and the page's transition play (`data-switching="to-dark"`): the
+  // stylesheet picks the orbit by it, never by the page's theme, which changes only once the switch has begun.
+  const [switching, setSwitching] = useState<Theme | undefined>(undefined);
   // Whether it was pressed under the pointer: a view transition takes `:hover` away while it plays (the pointer is
   // over the transition's layer), so that a theme keeping its hover look reads this instead (`data-hovered`).
   const [hovered, setHovered] = useState(false);
@@ -218,7 +222,7 @@ export function ThemeToggle({
   const orbited = useRef<(() => void) | undefined>(undefined);
   const end = (): void => {
     clearTimeout(fallback.current);
-    setSwitching(false);
+    setSwitching(undefined);
   };
 
   useEffect(
@@ -234,10 +238,10 @@ export function ThemeToggle({
       data-slot="theme-toggle"
       aria-label={theme === undefined ? labels.unknown : labels[theme]}
       data-theme={theme}
-      {...(switching ? { 'aria-disabled': true, 'data-switching': '' } : {})}
-      {...(switching && hovered ? { 'data-hovered': '' } : {})}
+      {...(switching === undefined ? {} : { 'aria-disabled': true, 'data-switching': `to-${switching}` })}
+      {...(switching !== undefined && hovered ? { 'data-hovered': '' } : {})}
       onClick={(event) => {
-        if (switching) return;
+        if (switching !== undefined) return;
 
         const under = event.currentTarget.matches(':hover');
 
@@ -250,7 +254,7 @@ export function ThemeToggle({
         if (!animates()) return;
 
         setHovered(under);
-        setSwitching(true);
+        setSwitching(next);
         fallback.current = setTimeout(end, SWITCH_FALLBACK_MS);
         const orbit = new Promise<void>((resolve) => {
           orbited.current = resolve;

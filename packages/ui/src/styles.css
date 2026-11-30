@@ -280,30 +280,15 @@
     animation-fill-mode: both;
   }
 
-  /* The light theme: the moon (what a click gives now) rises, the sun sets. */
-  [data-slot='theme-toggle'][data-switching] [data-slot='theme-toggle-moon'] {
+  /* Picked by the theme it goes to (`data-switching`), never by the page's, which changes once the switch has begun:
+     towards dark, the sun (what a click then gives) rises and the moon sets; towards light, the other way. */
+  [data-slot='theme-toggle'][data-switching='to-dark'] [data-slot='theme-toggle-sun'],
+  [data-slot='theme-toggle'][data-switching='to-light'] [data-slot='theme-toggle-moon'] {
     animation-name: fig-theme-rise;
   }
 
-  [data-slot='theme-toggle'][data-switching] [data-slot='theme-toggle-sun'] {
-    animation-name: fig-theme-set;
-  }
-
-  :root[data-theme='dark'] [data-slot='theme-toggle'][data-switching] [data-slot='theme-toggle-sun'] {
-    animation-name: fig-theme-rise;
-  }
-
-  :root[data-theme='dark'] [data-slot='theme-toggle'][data-switching] [data-slot='theme-toggle-moon'] {
-    animation-name: fig-theme-set;
-  }
-}
-
-@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) [data-slot='theme-toggle'][data-switching] [data-slot='theme-toggle-sun'] {
-    animation-name: fig-theme-rise;
-  }
-
-  :root:not([data-theme='light']) [data-slot='theme-toggle'][data-switching] [data-slot='theme-toggle-moon'] {
+  [data-slot='theme-toggle'][data-switching='to-dark'] [data-slot='theme-toggle-moon'],
+  [data-slot='theme-toggle'][data-switching='to-light'] [data-slot='theme-toggle-sun'] {
     animation-name: fig-theme-set;
   }
 }

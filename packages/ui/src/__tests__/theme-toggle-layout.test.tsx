@@ -173,4 +173,49 @@ describe('ThemeToggle, styled', () => {
       });
     },
   );
+
+  it.skipIf(!inBrowser)(
+    'plays the orbit towards the theme a click gives from its first frame, before the page shows that theme',
+    async () => {
+      // Precondition: the browser does not ask for reduced motion (the orbit is then off on purpose).
+      expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(false);
+      document.documentElement.dataset['theme'] = 'light';
+      render(
+        <ThemeToggle
+          labels={{
+            light: 'Thème clair, passer au thème sombre',
+            dark: 'Thème sombre, passer au thème clair',
+            unknown: 'Changer de thème',
+          }}
+        />,
+      );
+      const button = screen.getByRole('button', { name: /^Thème|^Changer/ });
+      const nameOf = (slot: string): string => {
+        const animation = button.querySelector(`[data-slot="${slot}"]`)?.getAnimations()[0];
+
+        return animation instanceof CSSAnimation ? animation.animationName : 'none';
+      };
+      // Each icon's animation as the switch begins, while the page is still light.
+      const first: string[] = [];
+      const observer = new MutationObserver(() => {
+        if (first.length === 0 && button.hasAttribute('data-switching'))
+          first.push(
+            document.documentElement.dataset['theme'] ?? '',
+            nameOf('theme-toggle-sun'),
+            nameOf('theme-toggle-moon'),
+          );
+      });
+
+      observer.observe(button, { attributes: true, attributeFilter: ['data-switching'] });
+      button.click();
+      // To the dark theme: the sun (what a click then gives) rises, the moon sets, from the first frame on.
+      await waitFor(() => {
+        expect(first).toEqual(['light', 'fig-theme-rise', 'fig-theme-set']);
+      });
+      observer.disconnect();
+      await waitFor(() => {
+        expect(button.hasAttribute('data-switching')).toBe(false);
+      });
+    },
+  );
 });
