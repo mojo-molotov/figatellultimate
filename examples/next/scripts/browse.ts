@@ -741,9 +741,15 @@ try {
       window.scrollTo(0, 1200);
     });
     const escaped: string[] = [];
+    const pinned: string[] = [];
+    let cramped = 0;
 
     for (let width = 900; width >= 640; width -= 10) {
       await narrow.setViewportSize({ width, height: 800 });
+      // Two frames: the bar's resize observer, which measures it again, runs before the next one paints.
+      await narrow.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
       await narrow.waitForFunction(
         () =>
           (document.querySelector('header > [data-slot="navbar"]')?.getAnimations({ subtree: true }) ?? []).length ===
@@ -766,9 +772,27 @@ try {
       });
 
       if (out !== '') escaped.push(`${String(width)}px: ${out}`);
+
+      // Too narrow to detach: in the page, as on a phone, scrolled away with it, never pinned to the screen's top.
+      const left = await narrow.evaluate(() => {
+        const navbar = document.querySelector('header > [data-slot="navbar"]');
+
+        return navbar?.hasAttribute('data-cramped') === true
+          ? { fixed: getComputedStyle(navbar).position === 'fixed', bottom: navbar.getBoundingClientRect().bottom }
+          : undefined;
+      });
+
+      if (left !== undefined) {
+        cramped += 1;
+
+        if (left.fixed || left.bottom > 0) pinned.push(`${String(width)}px`);
+      }
     }
 
     check(escaped.length === 0, `scandola navbar, detached: its theme toggle out of it at ${escaped.join(', ')}`);
+    // Precondition: some widths are too narrow to detach it.
+    check(cramped > 0, 'scandola navbar: never too narrow to detach between 900px and 640px');
+    check(pinned.length === 0, `scandola navbar, too narrow to detach, still pinned at ${pinned.join(', ')}`);
     await narrow.close();
   }
 
@@ -1888,6 +1912,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer, attached where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }
