@@ -132,4 +132,45 @@ describe('ThemeToggle, styled', () => {
       expect(getComputedStyle(document.documentElement).overflow).not.toBe('hidden');
     },
   );
+
+  it.skipIf(!inBrowser)(
+    'remembers a press under the pointer while it switches: a view transition takes its hover away meanwhile',
+    async () => {
+      // A real pointer: `:hover` follows it, never a dispatched event.
+      const { userEvent: pointer } = await import('vitest/browser');
+
+      document.documentElement.dataset['theme'] = 'light';
+      render(
+        <ThemeToggle
+          labels={{
+            light: 'Thème clair, passer au thème sombre',
+            dark: 'Thème sombre, passer au thème clair',
+            unknown: 'Changer de thème',
+          }}
+        />,
+      );
+      const button = screen.getByRole('button', { name: /^Thème|^Changer/ });
+
+      await pointer.hover(button);
+      // Precondition: hovered.
+      expect(button.matches(':hover')).toBe(true);
+      await pointer.click(button);
+      await waitFor(() => {
+        expect([button.hasAttribute('data-switching'), button.hasAttribute('data-hovered')]).toEqual([true, true]);
+      });
+      await waitFor(() => {
+        expect([button.hasAttribute('data-switching'), button.hasAttribute('data-hovered')]).toEqual([false, false]);
+      });
+      // Pressed from the keyboard, the pointer elsewhere: switching, never hovered.
+      await pointer.unhover(button);
+      button.focus();
+      await pointer.keyboard('{Enter}');
+      await waitFor(() => {
+        expect([button.hasAttribute('data-switching'), button.hasAttribute('data-hovered')]).toEqual([true, false]);
+      });
+      await waitFor(() => {
+        expect(button.hasAttribute('data-switching')).toBe(false);
+      });
+    },
+  );
 });

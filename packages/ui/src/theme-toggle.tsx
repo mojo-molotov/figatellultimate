@@ -19,13 +19,17 @@
  *       once.
  *     - On a desktop only (a mouse or a trackpad): on a touch screen, or with `prefers-reduced-motion`, no orbit, no
  *       sunset and never disabled; the theme simply changes.
+ *     - Pressed under the pointer, it says so while it switches (`data-hovered`): a view transition takes `:hover`
+ *       away as it plays (the pointer is over the transition's layer), and a theme giving it a hover look keeps it
+ *       there, so that it neither loses that look at the click nor fades it back in once the switch ends.
  *
  *     - An action, named by the theme on and the one a press gives: a screen reader says
  *       both, rather than a pressed "Dark theme". Rejected: `aria-pressed`, which says the state but not the action.
  *
  * Invariants (`theme-toggle.test.tsx`, `theme-toggle-layout.test.tsx` in real browsers): its name for each theme, its
  * storage wrapped (a page without storage still works), controlled mode, the icon before hydration, the orbit played
- * and the presses ignored while it runs, the page's sunset or sunrise, none of them with reduced motion.
+ * and the presses ignored while it runs, the page's sunset or sunrise, none of them with reduced motion; a press under
+ * the pointer remembered while it switches.
  */
 import { MoonIcon, SunIcon } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
@@ -206,6 +210,9 @@ export function ThemeToggle({
   const theme = onThemeChange === undefined ? own : given;
   // While the orbit and the page's transition play: presses are ignored, so that none cuts the page's short.
   const [switching, setSwitching] = useState(false);
+  // Whether it was pressed under the pointer: a view transition takes `:hover` away while it plays (the pointer is
+  // over the transition's layer), so that a theme keeping its hover look reads this instead (`data-hovered`).
+  const [hovered, setHovered] = useState(false);
   const fallback = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Ends the orbit's wait: its icons' animation ended.
   const orbited = useRef<(() => void) | undefined>(undefined);
@@ -228,8 +235,11 @@ export function ThemeToggle({
       aria-label={theme === undefined ? labels.unknown : labels[theme]}
       data-theme={theme}
       {...(switching ? { 'aria-disabled': true, 'data-switching': '' } : {})}
-      onClick={() => {
+      {...(switching && hovered ? { 'data-hovered': '' } : {})}
+      onClick={(event) => {
         if (switching) return;
+
+        const under = event.currentTarget.matches(':hover');
 
         const next = (onThemeChange === undefined ? currentTheme() : theme) === 'dark' ? 'light' : 'dark';
         const page = switchTo(next, () => {
@@ -239,6 +249,7 @@ export function ThemeToggle({
 
         if (!animates()) return;
 
+        setHovered(under);
         setSwitching(true);
         fallback.current = setTimeout(end, SWITCH_FALLBACK_MS);
         const orbit = new Promise<void>((resolve) => {
