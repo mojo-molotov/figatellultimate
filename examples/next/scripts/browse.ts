@@ -656,6 +656,72 @@ try {
     await floating.close();
   }
 
+  // Scandola's table of contents as a drawer (below 80rem), opened with the navbar attached at the page's top or
+  // detached: its content is never under the navbar, its title the first thing seen in it.
+  {
+    const drawer = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+
+    await drawer.goto(`${base}/blog/maquis/corsicamon/corsicadex-entry-castagnu`, { waitUntil: 'networkidle' });
+    await drawer.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await drawer.locator('[data-slot="site-theme-option"][value="scandola"]').click();
+    // The theme applied, its switching transition over.
+    await drawer.waitForFunction(
+      () =>
+        document.documentElement.dataset['siteTheme'] === 'scandola' &&
+        !document.documentElement.hasAttribute('data-site-theme-switch'),
+    );
+
+    for (const width of [900, 1100])
+      for (const [where, y] of [
+        ['at the top', 0],
+        ['scrolled', 1200],
+      ] as const) {
+        await drawer.setViewportSize({ width, height: 800 });
+
+        // Closed first: an open drawer may hold the page still, and the navbar would stay as it was.
+        if ((await drawer.locator('[data-slot="toc"]').getAttribute('data-open')) === 'true')
+          await drawer.locator('[data-slot="toc-toggle"]').click();
+
+        await drawer.evaluate((top) => {
+          window.scrollTo(0, top);
+        }, y);
+        await drawer.waitForFunction(
+          (detached) =>
+            document.querySelector('header > [data-slot="navbar"]')?.hasAttribute('data-scrolled') === detached,
+          y > 0,
+        );
+        await drawer.locator('[data-slot="toc-toggle"]').click();
+
+        // Opened, the navbar and the drawer settled.
+        await drawer.waitForFunction(
+          () =>
+            document.querySelector('[data-slot="toc"]')?.getAttribute('data-open') === 'true' &&
+            ['header > [data-slot="navbar"]', '[data-slot="toc"]'].every(
+              (selector) => (document.querySelector(selector)?.getAnimations({ subtree: true }) ?? []).length === 0,
+            ),
+        );
+        const covered = await drawer.evaluate(() => {
+          const title = document.querySelector('[data-slot="toc-title"]');
+          const toc = document.querySelector('[data-slot="toc"]');
+
+          if (title === null || toc === null) return 'no title';
+
+          const box = title.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + 8, box.top + box.height / 2);
+
+          return hit !== null && toc.contains(hit)
+            ? ''
+            : (hit?.closest('[data-slot]')?.getAttribute('data-slot') ?? 'nothing');
+        });
+
+        check(covered === '', `scandola toc drawer at ${String(width)}px, ${where}: its title under ${covered}`);
+      }
+
+    await drawer.close();
+  }
+
   // What the site exposes to LLMs at its public URLs, through the proxy: each llms.txt, and a page's Markdown at its
   // URL with `.md` in either locale; a page left out has none.
   {
@@ -1772,6 +1838,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize; a zoom preloaded on hover; the chosen theme shown before hydration; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer; a zoom preloaded on hover; the chosen theme shown before hydration; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }
