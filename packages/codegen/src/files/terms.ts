@@ -14,7 +14,10 @@ import { compareText, literal, pascal, type CollectionModel } from '../model.js'
 import { render, type GeneratedFile } from '../render.js';
 import { property, union } from './type-builders.js';
 
-/** One term's data, on its first page: its entries by collection and URL, newest first, and its further pages. */
+/**
+ * One term's data, on its first page: its entries by collection and URL, newest first (in reading order for an
+ * ordered taxonomy), and its further pages.
+ */
 export interface TermData {
   readonly url: string;
   readonly locale: string;
@@ -40,7 +43,8 @@ export interface TermData {
 
 /**
  * Every term page's data: in its locale, the kept, non-reserved entries referencing its term from any
- * collection, newest first by each collection's date field, then by collection and key. Pure, deterministic.
+ * collection, newest first by each collection's date field (an ordered taxonomy's in reading order, by its order
+ * field), then by collection and key. Pure, deterministic.
  *
  * @param config - The config: references and date fields.
  * @param entries - The kept entries.
@@ -64,6 +68,19 @@ export function termData(
     compareText(dateOf(b), dateOf(a)) ||
     compareText(a.descriptor.collection, b.descriptor.collection) ||
     compareText(a.descriptor.key, b.descriptor.key);
+  const byOrder = (orderField: string) => {
+    const rankOf = (entry: Entry): number => {
+      const value = entry.data[orderField];
+
+      return typeof value === 'number' && Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
+    };
+
+    return (a: Entry, b: Entry): number =>
+      rankOf(a) - rankOf(b) ||
+      compareText(dateOf(a), dateOf(b)) ||
+      compareText(a.descriptor.collection, b.descriptor.collection) ||
+      compareText(a.descriptor.key, b.descriptor.key);
+  };
   const references = (entry: Entry, taxonomy: string, term: string): boolean =>
     Object.entries(config.collections[entry.descriptor.collection]?.references ?? {}).some(
       ([field, name]) => name === taxonomy && (entry.terms[field] ?? []).includes(term),
@@ -82,6 +99,7 @@ export function termData(
 
     const perPage = config.taxonomies?.[page.taxonomy]?.pages?.perPage;
     const description = config.taxonomies?.[page.taxonomy]?.pages?.metadata?.description;
+    const orderField = config.taxonomies?.[page.taxonomy]?.ordered ?? null;
 
     return [
       {
@@ -107,7 +125,7 @@ export function termData(
               !entry.descriptor.reserved &&
               references(entry, page.taxonomy, page.term),
           )
-          .sort(newestFirst)
+          .sort(orderField === null ? newestFirst : byOrder(orderField))
           .map((entry) => ({ collection: entry.descriptor.collection, url: url(entry) })),
       },
     ];
@@ -158,6 +176,12 @@ export function termsFile(
   if (taxonomies.length === 0) return [];
 
   const referencing = models.filter(({ name }) => taxonomies.some((t) => t.collections.includes(name)));
+  // How a term page orders its entries, as its type's documentation says: a series in its reading order.
+  const orderOf = (taxonomy: string): string => {
+    const field = config.taxonomies?.[taxonomy]?.ordered ?? null;
+
+    return field === null ? 'newest first' : `in reading order (\`${field}\`)`;
+  };
   const contentOf = (taxonomy: string): CollectionModel | undefined => {
     const content = config.taxonomies?.[taxonomy]?.content;
 
@@ -255,7 +279,7 @@ export function termsFile(
       file.addInterface({
         name: `${prefix}TermPage`,
         isExported: true,
-        docs: [`A ${name} term's page: neutral data, rendered by the app; its entries newest first.`],
+        docs: [`A ${name} term's page: neutral data, rendered by the app; its entries ${orderOf(name)}.`],
         properties: [
           property('url', 'string'),
           property('locale', 'Locale'),
