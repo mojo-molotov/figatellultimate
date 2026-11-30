@@ -273,9 +273,21 @@
   box-shadow: var(--fig-shadow);
 }
 
+/* A post's series box: the cards' surface and rounding, so that it reads as one more of the article's panels. */
+:root:where(:not([data-site-theme]), [data-site-theme='calanque']) [data-slot='series'] {
+  background: #ffffff;
+  border-color: var(--fig-border);
+  box-shadow: var(--fig-shadow);
+}
+
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='calanque']):not([data-theme='light'])
     [data-slot='entry-card'] {
+    background: var(--fig-surface);
+    border-color: var(--fig-border);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='calanque']):not([data-theme='light']) [data-slot='series'] {
     background: var(--fig-surface);
     border-color: var(--fig-border);
   }
@@ -294,6 +306,11 @@
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='calanque'])[data-theme='dark'] [data-slot='entry-card'] {
+  background: var(--fig-surface);
+  border-color: var(--fig-border);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='calanque'])[data-theme='dark'] [data-slot='series'] {
   background: var(--fig-surface);
   border-color: var(--fig-border);
 }

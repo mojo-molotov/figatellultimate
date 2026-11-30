@@ -63,6 +63,16 @@ describe.each([
     expect(own?.body).toBe('border-color: var(--fig-accent); color: var(--fig-accent);');
   });
 
+  it("dresses a post's series box as one of its own panels: a surface, a shadow or a frosted glass", () => {
+    expect(
+      rules.some(
+        (rule) =>
+          selectorsOf(rule.selector).some((selector) => selector.endsWith("[data-slot='series']")) &&
+          /(^|; )(background|box-shadow|backdrop-filter):/.test(rule.body),
+      ),
+    ).toBe(true);
+  });
+
   it('gates every rule: it applies alone, or when data-site-theme names it', () => {
     // Precondition: the theme has rules.
     expect(rules.length).toBeGreaterThan(3);

@@ -331,6 +331,10 @@ main :is(h2, h3)[id] {
   margin-block-end: calc(var(--fig-space) * 3);
 }
 
+[data-layout='article'] > main > [data-slot='series'] {
+  margin-block-end: calc(var(--fig-space) * 3);
+}
+
 /* Narrow screens: the drawer's handle sits right under the navbar, and stays there while scrolling. */
 [data-layout='article'] > [data-slot='toc'] {
   --toc-handle-top: 4rem;
@@ -558,6 +562,10 @@ main:is([data-folder='category'], [data-listing])
   grid-column: 1 / -1;
 }
 
+main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-series'] {
+  grid-column: 1 / -1;
+}
+
 main[data-folder='category'] [data-slot='entry-card-title'] {
   --entry-card-title-lines: 1;
 }
@@ -731,6 +739,20 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
 }
 
 [data-slot='author-header'] p {
+  margin: var(--fig-space) 0 0;
+  color: var(--fig-muted);
+}
+
+/* A series overview page (`/series/<slug>`): its title, description and ordered episodes below. */
+[data-slot='series-header'] {
+  margin-block-end: calc(var(--fig-space) * 4);
+}
+
+[data-slot='series-header'] h1 {
+  margin: 0;
+}
+
+[data-slot='series-header'] p {
   margin: var(--fig-space) 0 0;
   color: var(--fig-muted);
 }

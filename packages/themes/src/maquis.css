@@ -41,6 +41,12 @@
     backdrop-filter: blur(12px);
   }
 
+  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light']) [data-slot='series'] {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
   :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light'])
     [data-slot='code-block-pre'].shiki {
     background-color: color-mix(in srgb, var(--shiki-dark-bg) 60%, transparent);
@@ -67,6 +73,12 @@
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='entry-card'] {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='series'] {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);

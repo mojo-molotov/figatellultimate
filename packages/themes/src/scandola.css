@@ -827,12 +827,17 @@
   :is(
     [data-slot='entry-card-tag'],
     [data-slot='entry-card-tags-more-trigger'],
-    [data-slot='entry-card-tags-more'] > span
+    [data-slot='entry-card-tags-more'] > span,
+    [data-slot='entry-card-series-badge']
   ) {
   border-radius: 4px;
   font-size: 0.76rem;
   font-weight: 500;
   letter-spacing: 0.02em;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-series-badge'] {
+  font-weight: 600;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1352,6 +1357,36 @@
     > [data-slot='navbar']:not([data-compact]):not([data-measuring])::after {
     transition: flex-basis 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
   }
+}
+
+/* Series box on elevated architectural surface with serif title and frosted obsidian glass in dark mode. */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='series'] {
+  background: var(--scandola-card-bg);
+  box-shadow: var(--fig-shadow);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='series-title'] {
+  font-family: var(--fig-heading-font);
+  font-size: 1.08rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) [data-slot='series'] {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='series'] {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* Series overview page header (`/series/<slug>`). */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='series-header'] h1 {
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  padding-block-end: clamp(0.65rem, 1.4vw, 1.1rem);
+  border-block-end: 2px solid var(--fig-accent);
 }
 
 /* Pager cards on elevated surface with serif titles. */
