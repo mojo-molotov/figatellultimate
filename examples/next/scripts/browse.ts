@@ -846,6 +846,55 @@ try {
     await toggle.close();
   }
 
+  // The footer's site theme picker, in every theme: its options all on its label's line, or all below it, never some
+  // beside it and the rest wrapped.
+  {
+    const footer = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const split: string[] = [];
+
+    await footer.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+
+    for (const site of ['maquis', 'calanque', 'scandola'] as const) {
+      await footer.setViewportSize({ width: 1280, height: 800 });
+      await footer.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+
+      if (site !== 'maquis') {
+        await footer.locator(`[data-slot="site-theme-option"][value="${site}"]`).click();
+        await footer.waitForFunction(
+          (name) =>
+            document.documentElement.dataset['siteTheme'] === name &&
+            !document.documentElement.hasAttribute('data-site-theme-switch'),
+          site,
+        );
+      }
+
+      for (let width = 1280; width >= 320; width -= 20) {
+        await footer.setViewportSize({ width, height: 800 });
+        const lines = await footer.evaluate(() => {
+          const label = document.querySelector('[data-slot="site-theme-label"]')?.getBoundingClientRect();
+          const options = [...document.querySelectorAll('[data-slot="site-theme-option"]')].map((option) =>
+            option.getBoundingClientRect(),
+          );
+
+          // On its label's line: an option overlapping it vertically.
+          return label === undefined
+            ? []
+            : options.map((option) => option.top < label.bottom && option.bottom > label.top);
+        });
+
+        if (lines.some(Boolean) && !lines.every(Boolean)) split.push(`${site} ${String(width)}px`);
+      }
+    }
+
+    check(
+      split.length === 0,
+      `footer theme picker: some options beside its label, the rest wrapped, at ${split.join(', ')}`,
+    );
+    await footer.close();
+  }
+
   // What the site exposes to LLMs at its public URLs, through the proxy: each llms.txt, and a page's Markdown at its
   // URL with `.md` in either locale; a page left out has none.
   {
@@ -1962,6 +2011,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }
