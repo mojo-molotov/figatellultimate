@@ -81,6 +81,14 @@ describe.each([
             expect(selector.includes(':not([data-settling])'), selector).toBe(true);
   });
 
+  it('detaches the navbar only where its links fit the detached bar: a cramped one stays attached', () => {
+    for (const rule of rules)
+      for (const selector of selectorsOf(rule.selector))
+        // The bar's detached look: `[data-scrolled]` on the navbar itself, never inside a `:not(…)`.
+        if (/\[data-slot='navbar'\][^ ]*[^(]\[data-scrolled\]/.test(selector))
+          expect(selector.includes(':not([data-cramped])'), selector).toBe(true);
+  });
+
   it('gates every rule: it applies alone, or when data-site-theme names it', () => {
     // Precondition: the theme has rules.
     expect(rules.length).toBeGreaterThan(3);
@@ -524,9 +532,12 @@ describe('scandola.css', () => {
       rule.selector.endsWith("header:has(> [data-slot='navbar']:not([data-compact]))"),
     )?.body;
     const drawer = rules.find((rule) =>
-      rule.selector.endsWith(
-        "[data-layout='article']:has(> header > [data-slot='navbar']:not([data-compact]):not([data-scrolled])) > [data-slot='toc']",
-      ),
+      rule.selector
+        .replace(/\(\s+/g, '(')
+        .replace(/\s+\)/g, ')')
+        .endsWith(
+          "[data-layout='article']:has(> header > [data-slot='navbar']:not([data-compact]):is(:not([data-scrolled]), [data-cramped])) > [data-slot='toc']",
+        ),
     )?.body;
     const height = /padding-block-start: ([^;]+);/.exec(reserved ?? '')?.[1];
 
@@ -536,7 +547,9 @@ describe('scandola.css', () => {
     // Only while the drawer is a drawer: docked from 80rem on, it sits in its column under the header already.
     expect(
       mediaOf(source).some(
-        ({ condition, body }) => condition.includes('(width < 80rem)') && body.includes(':not([data-scrolled]))'),
+        ({ condition, body }) =>
+          condition.includes('(width < 80rem)') &&
+          /:is\(\s*:not\(\[data-scrolled\]\),\s*\[data-cramped\]\s*\)/.test(body),
       ),
     ).toBe(true);
   });
@@ -727,13 +740,13 @@ describe('scandola.css', () => {
       desktopRules.find(
         (rule) =>
           rule.selector ===
-          `${gate} header > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled]`,
+          `${gate} header > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-cramped])[data-scrolled]`,
       )?.body ?? '';
     const articleDetached =
       desktopRules.find(
         (rule) =>
           rule.selector ===
-          `${gate} [data-layout='article']:has(> [data-slot='toc']) > header > [data-slot='navbar']:not([data-compact]):not([data-measuring])[data-scrolled]`,
+          `${gate} [data-layout='article']:has(> [data-slot='toc']) > header > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-cramped])[data-scrolled]`,
       )?.body ?? '';
     const motion = mediaOf(source)
       .filter(
