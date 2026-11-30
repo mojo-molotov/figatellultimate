@@ -10,14 +10,14 @@
  */
 import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react';
 
+import { DESKTOP_MEDIA } from './media.js';
+
 // Chunks of their own (`React.lazy`): their code is fetched only on a device that shows them.
 const CursorGlow = lazy(() => import('./cursor-glow.js').then((module) => ({ default: module.CursorGlow })));
 const Sparkles = lazy(() => import('./sparkles.js').then((module) => ({ default: module.Sparkles })));
 
-/** A mouse (or a trackpad): the glow follows it. */
-const POINTER = '(hover: hover) and (pointer: fine)';
 /** A mouse and room for margins beside the 48rem column: the sparkles' place. */
-const WIDE = `${POINTER} and (min-width: 64rem)`;
+const WIDE = `${DESKTOP_MEDIA} and (min-width: 64rem)`;
 
 /** Whether a media query holds, following its changes (a window resized, a mouse plugged in); `false` on the server. */
 function useMedia(query: string): boolean {
@@ -46,7 +46,7 @@ function useMedia(query: string): boolean {
  * <body>{children}<Effects /></body>
  */
 export function Effects(): ReactNode {
-  const pointer = useMedia(POINTER);
+  const pointer = useMedia(DESKTOP_MEDIA);
   const wide = useMedia(WIDE);
 
   return (

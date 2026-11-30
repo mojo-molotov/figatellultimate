@@ -8,6 +8,8 @@
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 
+import { REDUCED_MOTION_MEDIA } from './media.js';
+
 /** The text column's width in rem when `--fig-sparkles-column` is unset: particles only beside it. */
 const COLUMN_REM = 48;
 /** Particles per square pixel of margin: a few dozen on a wide screen. */
@@ -50,7 +52,7 @@ export function Sparkles(): ReactNode {
 
     if (element == null || context == null) return undefined;
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = window.matchMedia(REDUCED_MOTION_MEDIA);
     const dark = window.matchMedia('(prefers-color-scheme: dark)');
     let particles: Particle[] = [];
     let frame = 0;

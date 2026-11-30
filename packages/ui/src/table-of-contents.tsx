@@ -54,6 +54,7 @@ import {
 } from 'react';
 
 import { TOC_STORAGE_KEY as STORAGE_KEY } from './scripts.js';
+import { matches, REDUCED_MOTION_MEDIA, store, stored, useMedia } from './browser.js';
 
 /** The table of contents' own texts: no default, no English. */
 export interface TableOfContentsLabels {
@@ -156,17 +157,6 @@ function measure(
 }
 
 const noSubscription = (): (() => void) => () => undefined;
-const subscribeWide = (onChange: () => void): (() => void) => {
-  const media = window.matchMedia(TOC_WIDE_MEDIA);
-
-  media.addEventListener('change', onChange);
-
-  return () => {
-    media.removeEventListener('change', onChange);
-  };
-};
-
-const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A click that leaves the browser's own behavior alone: a modifier (a new tab, a new window) or another button. */
 const modified = (event: {
@@ -181,21 +171,13 @@ const modified = (event: {
 
 /** The visitor's choice on wide screens, where storage works; `null` otherwise or when none was made. */
 function remembered(key: string): boolean | null {
-  try {
-    const value = window.localStorage.getItem(key);
+  const value = stored(key);
 
-    return value === 'open' ? true : value === 'closed' ? false : null;
-  } catch {
-    return null;
-  }
+  return value === 'open' ? true : value === 'closed' ? false : null;
 }
 
 function remember(key: string, open: boolean): void {
-  try {
-    window.localStorage.setItem(key, open ? 'open' : 'closed');
-  } catch {
-    // A convenience only: without storage the table of contents still works.
-  }
+  store(key, open ? 'open' : 'closed');
 }
 
 /** What following a heading needs from the component: its refs, and how to mark the current heading. */
@@ -267,7 +249,7 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null): (() => void) | 
 function fitPanel(nav: HTMLElement | null, box: HTMLElement | null, activeLink: HTMLAnchorElement | undefined): void {
   if (nav === null || box === null) return;
 
-  if (!window.matchMedia(TOC_WIDE_MEDIA).matches) {
+  if (!matches(TOC_WIDE_MEDIA)) {
     nav.style.removeProperty('--toc-panel-height');
 
     return;
@@ -333,11 +315,7 @@ export function TableOfContents({
     () => true,
     () => false,
   );
-  const wide = useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia(TOC_WIDE_MEDIA).matches,
-    () => false,
-  );
+  const wide = useMedia(TOC_WIDE_MEDIA);
   const stored = useSyncExternalStore(
     noSubscription,
     () => remembered(storageKey),
@@ -493,7 +471,7 @@ export function TableOfContents({
     };
     // A drawer over the content (narrow screens) closes on Escape, as a menu does.
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !window.matchMedia(TOC_WIDE_MEDIA).matches) setChosen({ wide: false, open: false });
+      if (event.key === 'Escape' && !matches(TOC_WIDE_MEDIA)) setChosen({ wide: false, open: false });
     };
     const media = window.matchMedia(TOC_WIDE_MEDIA);
     const parent = nav.current?.parentElement;
@@ -564,7 +542,7 @@ export function TableOfContents({
 
     const top = box.scrollTop + (inner.top - outer.top) - (box.clientHeight - inner.height) / 2;
 
-    box.scrollTo({ top, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    box.scrollTo({ top, behavior: matches(REDUCED_MOTION_MEDIA) ? 'auto' : 'smooth' });
   }, [active, visible, open]);
 
   if (ids.length === 0) return null;

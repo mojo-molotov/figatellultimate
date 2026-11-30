@@ -28,6 +28,7 @@
  * not, whatever the screen, again as its room changes; compact before hydration by its script; settling around a
  * measurement; cramped where its detached look is too narrow for it (`navbar-layout.test.tsx`).
  */
+import type { NavigationNode, NavigationSection } from '@figatellultimate/site';
 import { Direction, NavigationMenu } from 'radix-ui';
 import {
   createContext,
@@ -77,22 +78,10 @@ const DETACH_AT = 12;
 const REATTACH_AT = 4;
 
 /**
- * What `navigationOf(locale)` gives (`#figatellultimate/navigation`): an entry link, or a section labelled by a message
- * key `K` (the generated `MessageKey`).
+ * What `navigationOf(locale)` gives (`#figatellultimate/navigation`), as `@figatellultimate/site` reads it: an entry
+ * link, or a section labelled by a message key `K`.
  */
-export type NavigationNode<K extends string = string> =
-  { readonly kind: 'entry'; readonly url: string; readonly title: string; readonly key: string } | NavigationSection<K>;
-
-/** A section of the navigation: a folder or a labelled collection. */
-export interface NavigationSection<K extends string = string> {
-  readonly kind: 'section';
-  /** A message key, translated by the navbar's `t`. */
-  readonly label: K;
-  readonly url?: string | undefined;
-  /** `false`: a link to its page instead of a menu, when it has one. */
-  readonly menu?: false | undefined;
-  readonly children: readonly NavigationNode<K>[];
-}
+export type { NavigationNode, NavigationSection } from '@figatellultimate/site';
 
 /** Every text of the navbar of its own; entry titles and section labels come from the content. */
 export interface NavbarLabels {

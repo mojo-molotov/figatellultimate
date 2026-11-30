@@ -23,6 +23,8 @@
 import { Tabs } from 'radix-ui';
 import { Children, isValidElement, useSyncExternalStore, type ReactNode } from 'react';
 
+import { store, stored } from './browser.js';
+
 /** Where the chosen label is remembered by default (`storageKey`). */
 export const CODE_TABS_STORAGE_KEY = 'figatellultimate-code-tab';
 
@@ -31,21 +33,11 @@ const listeners = new Set<() => void>();
 const remembered = new Map<string, string>();
 
 function read(key: string): string | undefined {
-  try {
-    return window.localStorage.getItem(key) ?? undefined;
-  } catch {
-    return remembered.get(key);
-  }
+  return stored(key) ?? remembered.get(key);
 }
 
 function choose(key: string, label: string): void {
-  remembered.set(key, label);
-
-  try {
-    window.localStorage.setItem(key, label);
-  } catch {
-    // Not allowed: this page only.
-  }
+  if (!store(key, label)) remembered.set(key, label);
 
   for (const listener of listeners) listener();
 }

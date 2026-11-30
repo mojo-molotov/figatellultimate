@@ -25,6 +25,7 @@
  */
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 
+import { store, stored } from './browser.js';
 import { SITE_THEME_STORAGE_KEY } from './scripts.js';
 
 const pendingStylesheets = new Map<string, { readonly link: HTMLLinkElement; readonly promise: Promise<void> }>();
@@ -165,19 +166,15 @@ export function SiteThemePicker<T extends string>({
 
   // Restore a remembered theme if a parameterized root layout (e.g. locale switch) re-rendered `<html data-site-theme>`.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(storageKey);
+    const remembered = stored(storageKey);
 
-      if (stored === null || !themes.some((theme) => theme === stored)) return;
+    if (remembered === undefined || !themes.some((theme) => theme === remembered)) return;
 
-      if (stylesheetBase !== undefined && stored !== themes[0])
-        void ensureThemeStylesheet(stored, stylesheetBase, themes[0]);
+    if (stylesheetBase !== undefined && remembered !== themes[0])
+      void ensureThemeStylesheet(remembered, stylesheetBase, themes[0]);
 
-      if (document.documentElement.dataset['siteTheme'] !== stored)
-        document.documentElement.dataset['siteTheme'] = stored;
-    } catch {
-      // Without storage, the choice lasts the visit.
-    }
+    if (document.documentElement.dataset['siteTheme'] !== remembered)
+      document.documentElement.dataset['siteTheme'] = remembered;
   }, [themes, storageKey, stylesheetBase]);
 
   const applyTheme = (theme: T): void => {
@@ -185,11 +182,7 @@ export function SiteThemePicker<T extends string>({
       document.documentElement.dataset['siteTheme'] = theme;
     });
 
-    try {
-      localStorage.setItem(storageKey, theme);
-    } catch {
-      // A convenience only: without storage, the choice lasts the visit.
-    }
+    store(storageKey, theme);
   };
 
   const choose = (theme: T): void => {

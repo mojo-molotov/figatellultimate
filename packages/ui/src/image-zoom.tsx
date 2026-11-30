@@ -31,34 +31,13 @@
  * Invariants (`image-zoom.test.tsx` and `image-zoom-layout.test.tsx` in real browsers).
  */
 import { Dialog, VisuallyHidden } from 'radix-ui';
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ComponentProps,
-  type PointerEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from 'react';
 
+import { useMedia } from './browser.js';
 import { Image, pixelsOf } from './image.js';
 
 /** Where an image zooms by default (`media`): a mouse or a trackpad, and a wide screen. */
 export const IMAGE_ZOOM_MEDIA = '(hover: hover) and (pointer: fine) and (min-width: 64rem)';
-
-/** A media query's subscription, for `useSyncExternalStore`. */
-const subscribeTo =
-  (query: string) =>
-  (onChange: () => void): (() => void) => {
-    const media = window.matchMedia(query);
-
-    media.addEventListener('change', onChange);
-
-    return () => {
-      media.removeEventListener('change', onChange);
-    };
-  };
 
 /** Every text of the zoom of its own. */
 export interface ImageZoomLabels {
@@ -89,12 +68,7 @@ export type ImageZoomProps = ComponentProps<'img'> & {
  */
 export function ImageZoom({ labels, media = IMAGE_ZOOM_MEDIA, ...props }: ImageZoomProps): ReactNode {
   // The server cannot know the device: the plain image first, the button once hydrated where the query holds.
-  const subscribe = useMemo(() => subscribeTo(media), [media]);
-  const desktop = useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(media).matches,
-    () => false,
-  );
+  const desktop = useMedia(media);
   const trigger = useRef<HTMLButtonElement>(null);
   const { src, width: givenWidth, height: givenHeight, ...rest } = props;
   // Pixels only: an image component reads no `50%`.

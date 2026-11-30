@@ -10,6 +10,7 @@
  * Invariants (`site-theme-transition.test.ts`): the page marked while it plays on a desktop and cleared once it ends;
  * at once on a touch screen, with reduced motion, or without view transitions, the page never marked.
  */
+import { animates } from './media.js';
 
 /** The page's latest blur: only it clears the mark it set on the root when it ends. */
 let latest: ViewTransition | undefined;
@@ -24,13 +25,7 @@ let latest: ViewTransition | undefined;
  * <SiteThemePicker themes={themes} names={names} label={label} transition={siteThemeTransition} />
  */
 export function siteThemeTransition(apply: () => void): void {
-  const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-  if (
-    !desktop ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    !('startViewTransition' in document)
-  ) {
+  if (!animates() || !('startViewTransition' in document)) {
     apply();
 
     return;

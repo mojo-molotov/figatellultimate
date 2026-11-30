@@ -36,6 +36,7 @@
 import { MoonIcon, SunIcon } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 
+import { animates, matches, store } from './browser.js';
 import { THEME_STORAGE_KEY as STORAGE_KEY } from './scripts.js';
 
 /**
@@ -43,14 +44,6 @@ import { THEME_STORAGE_KEY as STORAGE_KEY } from './scripts.js';
  * transition (1.6 s) and the orbit (600 ms), in the stylesheet.
  */
 const SWITCH_FALLBACK_MS = 2500;
-
-/**
- * Whether the switch animates: on a desktop (a mouse or a trackpad), motion allowed. A touch screen, or reduced
- * motion, changes the theme at once.
- */
-const animates = (): boolean =>
-  window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The longest a view transition waits for the page to show the new theme (a library sets it a moment later). */
 const APPLIED_WITHIN_MS = 300;
@@ -124,10 +117,11 @@ function switchTo(theme: Theme, apply: () => void): Promise<void> {
 /** A color theme. */
 export type Theme = 'light' | 'dark';
 
+const DARK_MEDIA = '(prefers-color-scheme: dark)';
 const listeners = new Set<() => void>();
 const subscribe = (onChange: () => void): (() => void) => {
   listeners.add(onChange);
-  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const media = window.matchMedia(DARK_MEDIA);
 
   media.addEventListener('change', onChange);
 
@@ -143,17 +137,13 @@ function currentTheme(): Theme {
 
   if (chosen === 'light' || chosen === 'dark') return chosen;
 
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return matches(DARK_MEDIA) ? 'dark' : 'light';
 }
 
 function choose(theme: Theme): void {
   document.documentElement.dataset['theme'] = theme;
 
-  try {
-    localStorage.setItem(STORAGE_KEY, theme);
-  } catch {
-    // Storage may be unavailable (private mode, blocked): the choice holds for this page.
-  }
+  store(STORAGE_KEY, theme);
 
   for (const listener of listeners) listener();
 }
