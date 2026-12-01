@@ -103,7 +103,7 @@ metadata: { title: 'title', description: 'description', image: 'cover', publishe
 folderPages: { root: true, levels: ['category', 'subcategory'], preview: 2, images: { news: '/covers/news.jpeg' } },
 ```
 
-`perPage` splits a level's folder pages, or the root's, into pages of that many items: subfolders, or entries for a level with no subfolder. Each further page is a page of its own, at `…/page/N`, prerendered with its slice, in the sitemap and translated; a locale with fewer entries has fewer pages.
+`perPage` splits a level’s folder pages, or the root’s, into pages of that many items: subfolders, or entries for a level with no subfolder. Each further page is a page of its own, at `…/page/N`, prerendered with its slice, in the sitemap and translated; a locale with fewer entries has fewer pages.
 
 ```ts
 folderPages: { root: true, levels: ['category', 'subcategory'], perPage: { root: 6, subcategory: 5 } },
@@ -111,7 +111,7 @@ folderPages: { root: true, levels: ['category', 'subcategory'], perPage: { root:
 
 `index` gives each paginated listing of entries an index, at `/<index>/<its segments>` in each language: every entry a filter or a sort needs, fetched by the browser instead of the page (see the faceted collections). A taxonomy’s `pages` take it too, for its terms; both need a page size.
 
-A folder page has no frontmatter: its SEO is declared like an entry's `metadata`, but naming a field of the folder's messages. `metadata.description` gives every folder page its meta description; each level with pages must declare that field in its `messages`, or the config is refused. The collection's own page declares its fields in `messages.$root`, at `content.blog.$`, and follows the same rule: with `folderPages.root`, it must declare that field too.
+A folder page has no frontmatter: its SEO is declared like an entry’s `metadata`, but naming a field of the folder’s messages. `metadata.description` gives every folder page its meta description; each level with pages must declare that field in its `messages`, or the config is refused. The collection’s own page declares its fields in `messages.$root`, at `content.blog.$`, and follows the same rule: with `folderPages.root`, it must declare that field too.
 
 ```ts
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
@@ -175,7 +175,7 @@ authors: defineTaxonomy(
 
 `content` names an unmounted collection whose entries are keyed by term: `content/authors/ada.mdx` is Ada’s long bio, shown on her page. It is optional, per term and per language.
 
-Likewise, `pages.metadata.description` names the messages field that describes each term page for its SEO, e.g. an author's bio: `pages: { base: 'authors', metadata: { description: 'bio' } }`. That field must be one of its `messages`.
+Likewise, `pages.metadata.description` names the messages field that describes each term page for its SEO, e.g. an author’s bio: `pages: { base: 'authors', metadata: { description: 'bio' } }`. That field must be one of its `messages`.
 
 ### Series
 

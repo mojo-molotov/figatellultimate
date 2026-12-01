@@ -71,9 +71,9 @@ In a Next.js application, next-intl reads the same messages, typed by the same d
 
 ## Precompiled messages
 
-In a Next.js application, every message can be compiled once, at build time: no page then ships the ICU parser, nor the catalog of messages. Keys are typed with `runtime: 'use-intl'` in the config's `messages`.
+In a Next.js application, every message can be compiled once, at build time: no page then ships the ICU parser, nor the catalog of messages. Keys are typed with `runtime: 'use-intl'` in the config’s `messages`.
 
-On the server, `precompiledLoader` compiles each language's messages once per process (`precompileMessages` for a single tree), and next-intl reads them with its `format-only` runtime, which `withPrecompiledMessages` gives it:
+On the server, `precompiledLoader` compiles each language’s messages once per process (`precompileMessages` for a single tree), and next-intl reads them with its `format-only` runtime, which `withPrecompiledMessages` gives it:
 
 ```ts
 // i18n/request.ts
@@ -106,4 +106,4 @@ Client components receive their texts from the server, already formatted. Those 
 formatPrecompiled(found, locale, { count: results.length });
 ```
 
-The key types the arguments: leaving out `count` does not compile. A date shows in the browser's time zone; on the server, a named date style (`{day, date, long}`) is declared in next-intl's `formats`.
+The key types the arguments: leaving out `count` does not compile. A date shows in the browser’s time zone; on the server, a named date style (`{day, date, long}`) is declared in next-intl’s `formats`.

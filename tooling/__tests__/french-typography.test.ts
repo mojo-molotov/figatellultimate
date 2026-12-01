@@ -17,7 +17,10 @@
  *     - The apostrophe between two letters only: a quote opening or closing a string (`'archive'`) is code's.
  *     - The messages' strings are read with the compiler, so that the code's own `;` is never mistaken for prose.
  *
- * Limitations: English text is not checked (it takes no space there); a French text outside the content and the
+ * The English text (`en` folders, `messages/en.ts`) takes no such space, and is checked for its apostrophes alone: a
+ * typographic one between two letters, as the French.
+ *
+ * Limitations: a French text outside the content and the
  * messages (a component's literal) is not checked, and has none by design.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -57,6 +60,38 @@ function findingsOf(text: string): string[] {
       return `line ${String(line)}: "${text.slice(Math.max(0, match.index - 20), match.index + 2).trim()}" needs ${fix}`;
     }),
   );
+}
+
+/** The typographic apostrophe's rule alone, for the English text. */
+const STRAIGHT_APOSTROPHE = WRONG.filter(({ fix }) => fix.includes('apostrophe'));
+
+/**
+ * The straight apostrophes of an English text, each with its line.
+ *
+ * @param text - Markdown or a message, English.
+ * @returns One finding per straight apostrophe between two letters, in order.
+ */
+function apostrophesOf(text: string): string[] {
+  const prose = text.replace(NOT_PROSE, (match) => match.replace(/[^\n]/g, ' '));
+
+  return STRAIGHT_APOSTROPHE.flatMap(({ pattern, fix }) =>
+    [...prose.matchAll(pattern)].map((match) => {
+      const line = prose.slice(0, match.index).split('\n').length;
+
+      return `line ${String(line)}: "${text.slice(Math.max(0, match.index - 20), match.index + 2).trim()}" needs ${fix}`;
+    }),
+  );
+}
+
+/** The English MDX files of the example's content: every file under an `en` folder. */
+function englishContent(dir: string, inside = false): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+
+    if (entry.isDirectory()) return englishContent(path, inside || entry.name === 'en');
+
+    return inside && entry.name.endsWith('.mdx') ? [path] : [];
+  });
 }
 
 /** The French MDX files of the example's content: every file not under an `en` folder. */
@@ -123,4 +158,21 @@ describe("the example's French text", () => {
 
     expect(findingsOf(text)).toEqual([]);
   });
+});
+
+describe("the example's English text", () => {
+  const files = [...englishContent(join(EXAMPLE, 'content')), join(EXAMPLE, 'messages', 'en.ts')];
+
+  it('covers the content and the messages', () => {
+    expect(files.length).toBeGreaterThan(100);
+  });
+
+  it.each(files.map((file) => [relative(ROOT, file), file]))(
+    '%s writes its apostrophes typographically',
+    (_name, file) => {
+      const text = file.endsWith('.ts') ? stringsOf(file) : readFileSync(file, 'utf8');
+
+      expect(apostrophesOf(text)).toEqual([]);
+    },
+  );
 });
