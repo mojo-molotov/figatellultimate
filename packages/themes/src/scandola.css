@@ -1055,6 +1055,14 @@
   }
 }
 
+/* The docked table of contents opened and closed as it slides: its column grows and shrinks with it, the article
+   giving it room or taking it back at the same pace, rather than both jumping at once. */
+@media (min-width: 80rem) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-layout='article'] {
+    transition: grid-template-columns 220ms ease;
+  }
+}
+
 @media (min-width: 96rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-layout='article'] {
     --scandola-toc-col: 18rem;
@@ -1315,7 +1323,10 @@
       > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-settling])
     )
     > [data-slot='toc'] {
-    transition: top 240ms ease;
+    /* Beside the design system's own slide: a `transition` replaces the one before it, never adds to it. */
+    transition:
+      top 240ms ease,
+      transform 220ms ease;
   }
 }
 
