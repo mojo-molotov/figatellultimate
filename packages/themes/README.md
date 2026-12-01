@@ -16,4 +16,6 @@ import '@figatellultimate/themes/palette-calanque.css';
 
 Several layouts and palettes can be loaded at once: `<html data-site-theme="scandola" data-site-palette="calanque">` picks one of each.
 
+With Tailwind CSS v4, import `@figatellultimate/themes/tailwind.css` after the stylesheets: its utilities bound to the tokens (`bg-surface`, `text-fg`, `rounded-fig`, `max-w-narrow`, the spacing unit half of `--fig-space`, `dark:`), above every layer of the stylesheets. Optional: an app without Tailwind never pays for it.
+
 Tests: [Allure report](https://mojo-molotov.github.io/figatellultimate/ci/) · [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)

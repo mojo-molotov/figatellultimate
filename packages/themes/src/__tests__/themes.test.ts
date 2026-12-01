@@ -824,6 +824,15 @@ describe('base.css and the design system', () => {
     expect(bridge).toContain('--color-accent: var(--fig-accent);');
     expect(bridge).toContain('@custom-variant dark');
   });
+
+  it("binds Tailwind's spacing and text width to the system's, so that a layout changing them moves utilities too", () => {
+    const bridge = readFileSync(join(import.meta.dirname, '..', 'tailwind.css'), 'utf8');
+
+    // Tailwind's unit, a quarter of a rem: half the system's space (0.5rem), `p-4` still 1rem by default.
+    expect(bridge).toContain('--spacing: calc(var(--fig-space) / 2);');
+    // `max-w-narrow`: the reading column's width.
+    expect(bridge).toContain('--container-narrow: var(--fig-narrow);');
+  });
 });
 
 describe('exported metadata (index.ts)', () => {

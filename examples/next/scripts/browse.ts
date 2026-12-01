@@ -945,6 +945,72 @@ try {
     check(dots.length === 0, `a search result's date wrapped with its dot at the line's start: ${dots.join('; ')}`);
   }
 
+  // The Tailwind page's block, utilities alone, follows the palette and the brightness the reader picks: its colors are
+  // the tokens' (the bridge, `@figatellultimate/themes/tailwind.css`), its `dark:` badge the dark's.
+  {
+    const unbound: string[] = [];
+
+    for (const look of ['maquis', 'calanque', 'scandola'] as const)
+      for (const scheme of ['light', 'dark'] as const) {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+
+        await page.addInitScript(
+          ([layout, palette]) => {
+            localStorage.setItem('figatellultimate-site-theme', layout);
+            localStorage.setItem('figatellultimate-site-palette', palette);
+          },
+          [LOOKS[look].layout, LOOKS[look].palette] as const,
+        );
+        await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
+        const seen = await page.evaluate(() => {
+          const block = document.querySelector('[data-tailwind-demo]');
+          // A token's value as the page computes a color from it.
+          const token = (name: string): string => {
+            const probe = document.createElement('span');
+
+            probe.style.color = `var(${name})`;
+            document.body.append(probe);
+            const color = getComputedStyle(probe).color;
+
+            probe.remove();
+
+            return color;
+          };
+          const background = (selector: string): string =>
+            getComputedStyle(block?.querySelector(selector) ?? block ?? document.body).backgroundColor;
+          const shown = (element: Element | undefined): boolean =>
+            element !== undefined && getComputedStyle(element).display !== 'none';
+          const [day, night] = [...(block?.querySelectorAll('span > span') ?? [])];
+
+          return block === null
+            ? undefined
+            : {
+                surface: [getComputedStyle(block).backgroundColor, token('--fig-surface')],
+                accent: [background('[data-tailwind-tile="accent"]'), token('--fig-accent')],
+                page: [background('[data-tailwind-tile="page"]'), token('--fig-bg')],
+                badge: [shown(day), shown(night)],
+              };
+        });
+
+        if (seen === undefined) unbound.push(`${look} ${scheme}: no block`);
+        else {
+          for (const [name, [actual, expected]] of Object.entries({
+            surface: seen.surface,
+            accent: seen.accent,
+            page: seen.page,
+          }))
+            if (actual !== expected) unbound.push(`${look} ${scheme} ${name}: ${String(actual)} ≠ ${String(expected)}`);
+
+          if (seen.badge[0] !== (scheme === 'light') || seen.badge[1] !== (scheme === 'dark'))
+            unbound.push(`${look} ${scheme}: its dark: badge ${JSON.stringify(seen.badge)}`);
+        }
+
+        await page.close();
+      }
+
+    check(unbound.length === 0, `/docs/tailwind: the utilities not bound to the tokens: ${unbound.join('; ')}`);
+  }
+
   // Switching locale preserves the visitor's appearance (the Calanque palette stays when moving from `/docs` to
   // `/en/docs`, never reset to the default by the `[locale]` layout re-rendering `<html>`).
   {
@@ -1930,6 +1996,10 @@ try {
         localStorage.setItem('figatellultimate-site-palette', palette);
       }, look);
       await page.goto(`${base}${url}`, { waitUntil: 'load' });
+      // The rendered page itself, never a document between two (a 404 rendered on demand, a slow runner): its main
+      // content and its title there before axe reads it.
+      await page.locator('main').first().waitFor();
+      await page.waitForFunction(() => document.title !== '' && document.documentElement.lang !== '');
       await page.addScriptTag({ path: axePath });
       const { passed, violations } = await page.evaluate(async () => {
         const results = await window.axe.run(document, {
@@ -2625,6 +2695,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ a search result's date wrapping without its dot; every kind of page at 320px with every look, never sideways, the navbar on one line, every target 24px at least, the handle under it; the appearance's dialog passing axe with every layout and palette, light and dark, framed as the search's in every layout and centered, a blur behind it, a layout blurring and a palette fading, the dialog changing with the page inside its transition, never closed nor selecting the page by a burst of clicks while it plays, open until Escape; previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the footer's links focused as the breadcrumb's, in every look; the code at AA contrast in every look, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts with every layout and palette; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ the Tailwind page's utilities following the palette and the brightness; a search result's date wrapping without its dot; every kind of page at 320px with every look, never sideways, the navbar on one line, every target 24px at least, the handle under it; the appearance's dialog passing axe with every layout and palette, light and dark, framed as the search's in every layout and centered, a blur behind it, a layout blurring and a palette fading, the dialog changing with the page inside its transition, never closed nor selecting the page by a burst of clicks while it plays, open until Escape; previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the footer's links focused as the breadcrumb's, in every look; the code at AA contrast in every look, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts with every layout and palette; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }

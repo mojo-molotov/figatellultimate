@@ -1,0 +1,56 @@
+---
+title: 'Tailwind'
+metadescription: 'The bridge between Tailwind CSS v4 and figatellultimate’s tokens, and a block of utilities following the layout and the palette picked.'
+---
+
+# Tailwind
+
+Tailwind is optional. `@figatellultimate/themes/tailwind.css` binds Tailwind CSS v4 to the design system’s tokens: its utilities then follow the layout, the palette and the brightness picked, as the components do. An app that does not import it pays nothing.
+
+## Wiring the bridge
+
+figatellultimate’s stylesheets live in named CSS layers, from `fig.ui` to `fig.palette`. The bridge declares their order, with Tailwind’s around them: utilities win over every one of them, without `!important`. Preflight is left out, so that the MDX and the native headings keep their style.
+
+```css
+/* app/globals.css */
+@layer theme, base, fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import '@figatellultimate/ui/styles.css';
+@import '@figatellultimate/effects/styles.css';
+@import '@figatellultimate/themes/base.css';
+@import '@figatellultimate/themes/maquis.css';
+@import '@figatellultimate/themes/palette-maquis.css';
+@import '@figatellultimate/themes/tailwind.css';
+@import 'tailwindcss/utilities.css' layer(utilities);
+```
+
+For the build, Tailwind’s PostCSS plugin (`@tailwindcss/postcss`) is enough.
+
+## What follows the tokens
+
+- The colors: `bg-surface`, `bg-bg`, `text-fg`, `text-muted`, `border-border`, `bg-accent`, `text-accent-fg`, `bg-mark-bg`, and the callouts’ colors.
+- The font, the radius and the shadow: `font-sans`, `font-heading`, `rounded-fig`, `shadow-fig`.
+- The spacing: Tailwind’s unit is half of `--fig-space`, so that `p-4` stays 1rem by default and follows a layout or an app that changes `--fig-space`.
+- The reading width: `max-w-narrow`, that of `--fig-narrow`.
+- The `dark:` variant, following the dark chosen as the system’s.
+
+Tailwind’s type scale, breakpoints and the rest of its theme stay its own.
+
+## What wins over
+
+A utility wins over every figatellultimate layer, the layouts and the palettes included: put on an element a layout or a palette styles, it holds whatever the reader picks. That is a utility’s role, and the reason to take its colors from the tokens. A raw color (`bg-sky-500`) stays the same under every palette.
+
+## Demonstration
+
+This block is made of utilities alone. Change the layout, the palette or the brightness with the navbar’s “Appearance” button: it follows.
+
+<TailwindDemo
+  title="A block of utilities"
+  body="Its background, its text, its border, its radius, its shadow and its padding come from the tokens, through the bridge; its reading width too."
+  day="Day"
+  night="Night"
+  page="bg-bg"
+  accent="bg-accent"
+  mark="bg-mark-bg"
+/>

@@ -6,6 +6,21 @@
  * token into Tailwind's `@theme inline` namespace (`bg-surface`, `text-fg`, `text-muted`, `border-border`,
  * `bg-accent`, `text-accent-fg`, `font-heading`, `rounded-fig`, `shadow-fig`, …), and wires `dark:` to match both
  * forced `<html data-theme="dark">` and system `prefers-color-scheme: dark`.
+ *
+ * Key design decisions:
+ *     - Opt-in: an app that wants Tailwind imports this bridge after the stylesheets; one that does not never pays
+ *       for it.
+ *     - The tokens, never Tailwind's palette: a utility bound to a token (`bg-surface`) follows the palette picked and
+ *       the brightness, as the components do; a raw one (`bg-sky-500`) stays the same under every palette.
+ *     - Tailwind's spacing unit is half the system's space (`--spacing: calc(var(--fig-space) / 2)`): `p-4` is 1rem
+ *       as usual, and follows a layout or an app that changes `--fig-space`; `max-w-narrow` is the reading column's
+ *       width (`--fig-narrow`). Tailwind's own type scale, breakpoints and other keys are left as they are.
+ *     - A utility wins over every figatellultimate layer, the layouts and the palettes included: put on an element a
+ *       layout or a palette styles, it holds whatever the visitor picks. That is the point of a utility, and why its
+ *       colors should come from the tokens.
+ *
+ * Invariants (`themes.test.ts`): the layer order declared; the tokens, the spacing unit and the text width bound;
+ * the `dark:` variant defined.
  */
 
 @layer theme, base, fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette, components, utilities;
@@ -41,4 +56,8 @@
   --font-heading: var(--fig-heading-font, var(--fig-font));
   --radius-fig: var(--fig-radius);
   --shadow-fig: var(--fig-shadow);
+  /* Tailwind's unit, a quarter of a rem by default: half the system's space, so `p-4` stays 1rem. */
+  --spacing: calc(var(--fig-space) / 2);
+  /* `max-w-narrow`: the reading column. */
+  --container-narrow: var(--fig-narrow);
 }

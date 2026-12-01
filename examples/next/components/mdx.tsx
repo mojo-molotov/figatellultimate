@@ -6,6 +6,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Archive } from './archive';
 import { Aside } from './callout';
 import { Code, CodeGroup } from './code';
+import { TailwindDemo } from './tailwind-demo';
 import { Zoom } from './zoom';
 
 const components = createMdxComponents({
@@ -15,6 +16,7 @@ const components = createMdxComponents({
     img: Zoom,
     aside: Aside,
     Archive,
+    TailwindDemo,
   },
 }) satisfies ComponentProps<typeof MDXContent>['components'];
 
