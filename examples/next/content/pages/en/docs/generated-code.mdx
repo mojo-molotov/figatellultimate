@@ -18,14 +18,14 @@ const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' 
 post.data.title; // typed by the collection's schema
 ```
 
-| Export                     | Gives                                                                                                     |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `getBlogPost(query)`       | An entry known to exist: the query is checked by the types, segment by segment and language by language.  |
-| `findBlogPost(query)`      | The same for an untrusted query, or `undefined`.                                                          |
-| `findBlogPostByUrl(url)`   | The entry at a URL, as the build produced it.                                                             |
-| `blogIndex`                | The light index: every entry’s URL, language, translations and terms, its data and body loaded on demand. |
-| `listBlog(filter)`         | The index entries of a language, a category, a subcategory.                                               |
-| `findBlogFolderByUrl(url)` | A folder page, when the collection declares `folderPages`.                                                |
+| Export                     | Gives                                                                                                                                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getBlogPost(query)`       | An entry known to exist: the query is checked by the types, segment by segment and language by language.                                                                                                    |
+| `findBlogPost(query)`      | The same for an untrusted query, or `undefined`.                                                                                                                                                            |
+| `findBlogPostByUrl(url)`   | The entry at a URL, as the build produced it.                                                                                                                                                               |
+| `blogIndex`                | The light index: every entry’s URL, language, translations and terms, its reading time (`reading`, its words of prose and minutes) and its related entries (`related`); its data and body loaded on demand. |
+| `listBlog(filter)`         | The index entries of a language, a category, a subcategory.                                                                                                                                                 |
+| `findBlogFolderByUrl(url)` | A folder page, when the collection declares `folderPages`.                                                                                                                                                  |
 
 Data and bodies are separate modules, loaded only when an entry is read: listing a thousand posts never loads a thousand bodies.
 

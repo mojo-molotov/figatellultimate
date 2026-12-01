@@ -191,6 +191,14 @@ series: defineTaxonomy(['type-discipline'], {
 
 A post then writes `series: type-discipline` and `seriesOrder: 2`; shared by its translations (`shared`), they are written once. The build reports an order that is not a positive whole number (`invalid-taxonomy-order`), an order on an entry in no series (`orphan-taxonomy-order`) and two parts of one series at the same place in one language (`duplicate-taxonomy-order`).
 
+## Related entries
+
+`related` gives each entry its related entries, computed at build time: those of its collection and language sharing the most of its terms, each reference field weighing what it says of the subject. The other parts of its series are never among them (its series shows them already), nor a reserved entry, nor one sharing nothing; among equals, the most recent first. The generated index carries their URLs (`related`), three at most by default (`limit`).
+
+```ts
+blog: defineCollection({ ..., related: { weights: { tags: 2, authors: 1 } } }),
+```
+
 ## Navigation
 
 `navigation` says which collections appear in the navbar, in which order and how many levels deep. A folder added to the content appears by itself, in every language.
@@ -200,6 +208,12 @@ navigation: [
   { collection: 'pages', depth: 1, menus: false },
   { collection: 'blog', depth: 2, label: 'nav.blog' },
 ],
+```
+
+`exclude` leaves entries out of the navigation, by key or key prefix (`'legal/*'`), as `reserved` takes them: they stay mounted, in the sitemap and the search, and the app links them where it wants (a footer).
+
+```ts
+{ collection: 'pages', depth: 1, menus: false, exclude: ['archive'] },
 ```
 
 ## Images

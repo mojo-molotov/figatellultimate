@@ -20,14 +20,14 @@ const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' 
 post.data.title; // typé par le schéma de la collection
 ```
 
-| Export                     | Donne                                                                                                                            |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `getBlogPost(query)`       | Une entrée dont l’existence est connue : la requête est vérifiée par les types, segment par segment et langue par langue.        |
-| `findBlogPost(query)`      | La même chose pour une requête non vérifiée, ou `undefined`.                                                                     |
-| `findBlogPostByUrl(url)`   | L’entrée à une URL, telle que le build l’a produite.                                                                             |
-| `blogIndex`                | L’index léger : l’URL, la langue, les traductions et les termes de chaque entrée, ses données et son corps chargés à la demande. |
-| `listBlog(filter)`         | Les entrées de l’index d’une langue, d’une catégorie, d’une sous-catégorie.                                                      |
-| `findBlogFolderByUrl(url)` | Une page de dossier, quand la collection déclare `folderPages`.                                                                  |
+| Export                     | Donne                                                                                                                                                                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getBlogPost(query)`       | Une entrée dont l’existence est connue : la requête est vérifiée par les types, segment par segment et langue par langue.                                                                                                              |
+| `findBlogPost(query)`      | La même chose pour une requête non vérifiée, ou `undefined`.                                                                                                                                                                           |
+| `findBlogPostByUrl(url)`   | L’entrée à une URL, telle que le build l’a produite.                                                                                                                                                                                   |
+| `blogIndex`                | L’index léger : l’URL, la langue, les traductions et les termes de chaque entrée, son temps de lecture (`reading`, ses mots de prose et ses minutes) et ses entrées liées (`related`) ; ses données et son corps chargés à la demande. |
+| `listBlog(filter)`         | Les entrées de l’index d’une langue, d’une catégorie, d’une sous-catégorie.                                                                                                                                                            |
+| `findBlogFolderByUrl(url)` | Une page de dossier, quand la collection déclare `folderPages`.                                                                                                                                                                        |
 
 Les données et les corps sont des modules à part, chargés seulement quand une entrée est lue : lister mille billets ne charge jamais mille corps.
 

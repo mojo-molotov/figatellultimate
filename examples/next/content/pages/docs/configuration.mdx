@@ -193,6 +193,14 @@ series: defineTaxonomy(['type-discipline'], {
 
 Un billet écrit alors `series: type-discipline` et `seriesOrder: 2` ; partagés par ses traductions (`shared`), ils sont écrits une seule fois. Le build signale un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`), un ordre sur une entrée d’aucune série (`orphan-taxonomy-order`) et deux parties d’une même série à la même place dans une même langue (`duplicate-taxonomy-order`).
 
+## Les entrées liées
+
+`related` donne à chaque entrée ses entrées liées, calculées au build : celles de sa collection et de sa langue qui partagent le plus de ses termes, chaque champ de référence pesant ce qu’il dit du sujet. Les autres parties de sa série n’y sont jamais (sa série les montre déjà), ni une entrée réservée, ni une entrée qui ne partage rien ; à égalité, la plus récente d’abord. L’index généré porte leurs URL (`related`), trois au plus par défaut (`limit`).
+
+```ts
+blog: defineCollection({ ..., related: { weights: { tags: 2, authors: 1 } } }),
+```
+
 ## La navigation
 
 `navigation` dit quelles collections apparaissent dans la barre de navigation, dans quel ordre et sur combien de niveaux. Un dossier ajouté au contenu y apparaît de lui-même, dans chaque langue.
@@ -202,6 +210,12 @@ navigation: [
   { collection: 'pages', depth: 1, menus: false },
   { collection: 'blog', depth: 2, label: 'nav.blog' },
 ],
+```
+
+`exclude` laisse des entrées hors de la navigation, par clé ou par préfixe (`'legal/*'`), comme `reserved` : elles restent montées, dans le sitemap et la recherche, et l’application les lie où elle veut (un pied de page).
+
+```ts
+{ collection: 'pages', depth: 1, menus: false, exclude: ['archive'] },
 ```
 
 ## Les images
