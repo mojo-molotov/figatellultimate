@@ -1,5 +1,5 @@
 /** The end of a post: its tags, authors and date, its related posts, then its share button. */
-import { formatDate } from '@figatellultimate/site';
+import { absoluteUrl, formatDate } from '@figatellultimate/site';
 import { EntryCardAuthor, ShareButton } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -52,7 +52,7 @@ export async function PostFooter({ post }: { readonly post: BlogPost }): Promise
       {/* The post's own: under its related posts, at the line's start, the footer's last row. */}
       <div data-slot="post-share">
         <ShareButton
-          url={`${site.origin}${post.url}`}
+          url={absoluteUrl(site, post.url)}
           title={post.data.title}
           labels={{ share: t('ui.share.share'), copy: t('ui.share.copy'), copied: t('ui.share.copied') }}
         />

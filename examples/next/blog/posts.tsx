@@ -38,6 +38,7 @@ import { postsEngine, type PostItem } from './facets';
 import { loadListingIndex, loadListingBatch, loadListingChunk } from './listing-index';
 import type { FacetLabels, ListingLabels } from './listing-labels';
 import { PAGINATION_ICONS } from './pagination-icons';
+import { pageSelectLabelsOf, paginationLabelsOf } from './pagination-labels';
 
 /**
  * A listing paginated in its path: its page, its pages, its posts' count, its first page's URL, the segment its pages'
@@ -178,12 +179,7 @@ function PostsView({
         {heading}
         <PageSelect
           binding={binding}
-          labels={{
-            trigger: labels.pagination.jump,
-            current: (page, pages) => formatPrecompiled(labels.pagination.short, locale, { page, pages }),
-            spoken: (page, pages) => formatPrecompiled(labels.pagination.spoken, locale, { page, pages }),
-            page: (page) => formatPrecompiled(labels.pagination.page, locale, { page }),
-          }}
+          labels={pageSelectLabelsOf(labels.pagination, locale)}
           locale={locale}
           dir={dir}
         />
@@ -237,15 +233,7 @@ function PostsView({
       </ol>
       <Pagination
         binding={binding}
-        labels={{
-          nav: labels.pagination.nav,
-          previous: labels.pagination.previous,
-          next: labels.pagination.next,
-          page: (page) => formatPrecompiled(labels.pagination.page, locale, { page }),
-          current: (page, pages) => formatPrecompiled(labels.pagination.current, locale, { page, pages }),
-          more: (pages) =>
-            formatPrecompiled(labels.pagination.more, locale, { from: pages[0] ?? 0, to: pages.at(-1) ?? 0 }),
-        }}
+        labels={paginationLabelsOf(labels.pagination, locale)}
         locale={locale}
         dir={dir}
         icons={PAGINATION_ICONS}

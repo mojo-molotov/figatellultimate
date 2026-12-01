@@ -4,6 +4,18 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import {
+  CATEGORY_CARD_IMAGE_SIZES,
+  LAYOUT_PREVIEW_SPECS,
+  PROSE_IMAGE_SIZES,
+  SCANDOLA_SEARCH_COVER_MEDIA,
+  SCANDOLA_SEARCH_COVER_SIZES,
+  SITE_PALETTES,
+  SITE_THEMES,
+  THEME_APPEARANCE,
+  THEME_SWATCHES,
+} from '../index.js';
+
 /** A stylesheet, comments removed, media blocks kept. */
 const sourceOf = (name: string): string =>
   readFileSync(join(import.meta.dirname, '..', `${name}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -744,5 +756,52 @@ describe('base.css and the design system', () => {
     // Precondition: the design system draws an outline.
     expect(outline(component).length).toBeGreaterThan(0);
     expect(outline(footer)).toEqual(outline(component));
+  });
+});
+
+describe('exported metadata (index.ts)', () => {
+  it('keeps THEME_SWATCHES synchronized with the stylesheets and design system tokens', () => {
+    const ui = readFileSync(join(import.meta.dirname, '..', '..', '..', 'ui', 'src', 'styles.css'), 'utf8');
+    const token = (source: string, selector: string, name: string): string | undefined => {
+      const start = source.indexOf(`${selector} {`);
+      const block = start === -1 ? '' : source.slice(start, source.indexOf('}', start));
+
+      return new RegExp(`${name}: (#[0-9a-f]{6});`).exec(block)?.[1];
+    };
+
+    for (const palette of SITE_PALETTES) {
+      const source = palette === 'maquis' ? ui : sourceOf(`palette-${palette}`);
+      const gate =
+        palette === 'maquis' ? ':root' : `:root:where(:not([data-site-palette]), [data-site-palette='${palette}'])`;
+      const light = token(source, gate, '--fig-bg');
+
+      expect(THEME_SWATCHES[palette], palette).toEqual({
+        light,
+        dark: token(source, `${gate}[data-theme='dark']`, '--fig-bg'),
+        accent: token(source, gate, '--fig-accent'),
+        nightAccent: token(source, `${gate}[data-theme='dark']`, '--fig-accent'),
+        bar: token(source, `${gate} [data-slot='navbar']`, 'background') ?? light,
+      });
+    }
+  });
+
+  it('ships layout preview specs and appearance metadata for every declared layout', () => {
+    expect(THEME_APPEARANCE.layouts).toEqual(SITE_THEMES);
+    expect(THEME_APPEARANCE.palettes).toEqual(SITE_PALETTES);
+
+    for (const layout of SITE_THEMES) {
+      expect(LAYOUT_PREVIEW_SPECS[layout].viewBox).toBe('0 0 160 100');
+      expect(LAYOUT_PREVIEW_SPECS[layout].rects.length).toBeGreaterThan(1);
+    }
+  });
+
+  it('keeps exported image sizes and search cover breakpoint aligned with base.css and scandola.css', () => {
+    expect(sourceOf('base')).toContain('@media (max-width: 36rem)');
+    expect(CATEGORY_CARD_IMAGE_SIZES).toContain('(max-width: 36rem)');
+    expect(sourceOf('base')).toContain('max-width: 48rem;');
+    expect(PROSE_IMAGE_SIZES).toContain('(max-width: 48rem)');
+    expect(sourceOf('scandola')).toContain(`@media ${SCANDOLA_SEARCH_COVER_MEDIA}`);
+    expect(sourceOf('scandola')).toContain('@media (min-width: 78rem)');
+    expect(SCANDOLA_SEARCH_COVER_SIZES).toContain('(min-width: 78rem)');
   });
 });

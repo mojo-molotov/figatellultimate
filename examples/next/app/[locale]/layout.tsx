@@ -3,7 +3,7 @@ import { Effects } from '@figatellultimate/effects';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { hasLocale } from 'next-intl';
-import { siteAppearanceScript, tocScript } from '@figatellultimate/ui/scripts';
+import { siteAppearanceScript, THEME_STORAGE_KEY, tocScript } from '@figatellultimate/ui/scripts';
 import { ThemeProvider } from 'next-themes';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -61,12 +61,7 @@ export default async function LocaleLayout(props: LayoutProps<'/[locale]'>): Pro
       </head>
       <body>
         {/* The stylesheet's dark tokens follow `data-theme`; without a choice, the system's preference. */}
-        <ThemeProvider
-          attribute="data-theme"
-          storageKey="figatellultimate-theme"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider attribute="data-theme" storageKey={THEME_STORAGE_KEY} enableSystem disableTransitionOnChange>
           {/* Client-side navigations and next/image through a single UiProvider: the layout stays mounted. */}
           <AppProviders>{props.children}</AppProviders>
           <SiteFooter locale={locale} />

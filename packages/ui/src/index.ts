@@ -21,7 +21,9 @@
  *       importing a framework; plain `<img>` without one.
  */
 
+export * from './appearance-hooks.js';
 export * from './appearance-picker.js';
+export * from './archive.js';
 export * from './breadcrumb.js';
 export * from './callout.js';
 export * from './code-block.js';
@@ -31,7 +33,9 @@ export * from './entry-card.js';
 export * from './entry-card-author.js';
 export * from './image-zoom.js';
 export { ImageProvider, type ImageComponent, type ImageProps } from './image.js';
+export * from './layout-previews.js';
 export { LinkProvider, type LinkComponent, type LinkProps } from './link.js';
+export * from './mdx.js';
 export * from './provider.js';
 export * from './locale-switcher.js';
 export * from './navbar.js';
@@ -39,4 +43,5 @@ export * from './pager.js';
 export * from './print-margins.js';
 export * from './series.js';
 export * from './share-button.js';
+export * from './structured-data-script.js';
 export * from './table-of-contents.js';

@@ -1,6 +1,6 @@
 /** The blog's route: its posts and its folder pages (the blog, a category, a subcategory), prerendered. */
 import { toNextMetadata } from '@figatellultimate/next16';
-import { pageMetadataOf } from '@figatellultimate/site';
+import { absoluteUrl, pageMetadataOf } from '@figatellultimate/site';
 import { Pager, Series } from '@figatellultimate/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -92,7 +92,7 @@ export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>
       authors={authors}
       meta={<PostMeta post={entry} />}
       // Its oEmbed response (`app/[locale]/oembed`): Discord shows its authors from it.
-      oembed={`${site.origin}${urlOf(entry.locale, ['oembed', ...segmentsOf(entry.url, entry.locale)])}`}
+      oembed={absoluteUrl(site, urlOf(entry.locale, ['oembed', ...segmentsOf(entry.url, entry.locale)]))}
       {...(series === undefined
         ? {}
         : {

@@ -83,3 +83,41 @@ export function Callout({ kind, title, fold, labels, children, ...props }: Callo
     </details>
   );
 }
+
+/** Props of `CalloutAside`: an `<aside>` optionally annotated by `rehypeCallouts`. */
+export type CalloutAsideProps = HTMLAttributes<HTMLElement> & {
+  readonly 'data-callout'?: string | undefined;
+  readonly 'data-callout-fold'?: string | undefined;
+  readonly 'data-callout-title'?: string | undefined;
+  readonly labels: Readonly<Partial<Record<string, string>>>;
+};
+
+/**
+ * MDX `<aside>` adapter for `rehypeCallouts`: renders `<Callout>` when `data-callout` is present (preserving optional
+ * `data-callout-fold` and `data-callout-title`), and falls back to a plain `<aside>` otherwise.
+ *
+ * @param props - `<aside>` attributes, optional `data-callout*` attributes, and localized kind labels.
+ * @returns A `<Callout>` or plain `<aside>`.
+ *
+ * @example
+ * <CalloutAside data-callout="note" labels={{ note: 'Note' }}>Text</CalloutAside>
+ */
+export function CalloutAside({
+  'data-callout': kind,
+  'data-callout-fold': fold,
+  'data-callout-title': title,
+  labels,
+  ...props
+}: CalloutAsideProps): ReactNode {
+  if (kind === undefined) return <aside {...props} />;
+
+  return (
+    <Callout
+      kind={kind}
+      fold={fold === 'open' || fold === 'closed' ? fold : undefined}
+      title={title}
+      labels={labels}
+      {...props}
+    />
+  );
+}

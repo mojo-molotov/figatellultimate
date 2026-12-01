@@ -1,6 +1,6 @@
 /** The root route: the pages (the home, the documentation and its `/page/N` slices), prerendered with their metadata. */
 import { toNextMetadata } from '@figatellultimate/next16';
-import { metadataOf, neighboursOf } from '@figatellultimate/site';
+import { metadataOf, neighboursOf, pagedAlternatesOf, parsePagedSegments } from '@figatellultimate/site';
 import { Pager } from '@figatellultimate/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -41,20 +41,15 @@ async function pageOf(
   if (direct?.kind === 'entry') return { found: direct, sectionPage: 1 };
 
   const { locale, url = [] } = await props.params;
-  const pageRaw = url.at(-1);
+  const parsed = parsePagedSegments(url, pageSegment);
 
-  if (url.length < 3 || url.at(-2) !== pageSegment || pageRaw === undefined || !/^[1-9]\d*$/.test(pageRaw))
-    return undefined;
+  if (parsed === undefined) return undefined;
 
-  const sectionPage = Number(pageRaw);
+  const base = await pageAt(Promise.resolve({ locale, url: parsed.base }), '');
 
-  if (sectionPage < 2) return undefined;
+  if (base?.kind !== 'entry' || parsed.page > sectionPageCount(base.entry.locale, base.entry.url)) return undefined;
 
-  const base = await pageAt(Promise.resolve({ locale, url: url.slice(0, -2) }), '');
-
-  if (base?.kind !== 'entry' || sectionPage > sectionPageCount(base.entry.locale, base.entry.url)) return undefined;
-
-  return { found: base, sectionPage };
+  return { found: base, sectionPage: parsed.page };
 }
 
 export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>): Promise<Metadata> {
@@ -67,22 +62,14 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
   if (sectionPage === 1) return entryMetadata(found);
 
   const { entry } = found;
-  const alternates = Object.fromEntries(
-    Object.entries(entry.alternates).flatMap(([code, target]) => {
-      if (target === undefined) return [];
-
+  const alternates = pagedAlternatesOf(entry.alternates, sectionPage, {
+    pagesOf: (code, target) => {
       const known = locales.find((candidate): candidate is Locale => candidate === code);
 
-      return [
-        [
-          code,
-          known !== undefined && sectionPageCount(known, target) >= sectionPage
-            ? sectionPageUrl(target, sectionPage)
-            : target,
-        ] as const,
-      ];
-    }),
-  );
+      return known === undefined ? 0 : sectionPageCount(known, target);
+    },
+    urlOfPage: sectionPageUrl,
+  });
 
   return toNextMetadata(
     metadataOf(

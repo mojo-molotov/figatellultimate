@@ -1,14 +1,18 @@
 /** The header of every page and its breadcrumb, from the content's navigation. */
 import { SEARCH_SORTS } from '@figatellultimate/search';
-import { breadcrumbOf, localeLinksOf, type ListingLocales } from '@figatellultimate/site';
-import type { NavigationNode } from '@figatellultimate/ui';
+import {
+  breadcrumbOf,
+  localeLinksOf,
+  searchableCollectionsOf,
+  translateNavigation,
+  type ListingLocales,
+} from '@figatellultimate/site';
 import { searchShortcutScript } from '@figatellultimate/search-react/scripts';
 import { navbarScript } from '@figatellultimate/ui/scripts';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import { locales, type Locale } from '#figatellultimate/locales';
-import type { MessageKey } from '#figatellultimate/messages';
 import { navigationOf } from '#figatellultimate/navigation';
 import { mountedUrls, pageSegment } from '#figatellultimate/urls';
 
@@ -17,15 +21,7 @@ import { Crumbs } from './crumbs';
 import { HeaderBar, type HeaderLabels } from './header-bar';
 
 /** The collections the search covers: those the config makes searchable, read from the build, never listed by hand. */
-const searchable = [
-  ...new Set(mountedUrls.flatMap((item) => (item.kind === 'entry' && item.searchable ? [item.collection] : []))),
-];
-
-/** The navigation with its sections' labels translated: the client header receives text, not message keys. */
-const translated = (items: readonly NavigationNode<MessageKey>[], t: (key: MessageKey) => string): NavigationNode[] =>
-  items.map((item) =>
-    item.kind === 'entry' ? item : { ...item, label: t(item.label), children: translated(item.children, t) },
-  );
+const searchable = searchableCollectionsOf(mountedUrls);
 
 /** Every text of the client header, formatted here; the two that take a count, precompiled. */
 async function headerLabels(locale: Locale): Promise<HeaderLabels> {
@@ -114,7 +110,7 @@ export async function SiteHeader({
       <HeaderBar
         locale={locale}
         url={url}
-        items={translated(items, (key) => t(key))}
+        items={translateNavigation(items, (key) => t(key))}
         links={localeLinksOf(translates, mountedUrls, locales)}
         labels={await headerLabels(locale)}
         listing={listing}

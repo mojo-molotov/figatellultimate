@@ -1,11 +1,17 @@
 /**
  * Static JSON batches and prerendered `/page/N` routes for a section's list of pages (`/docs`, `/docs/page/2`, …):
- * each page prerenders its slice of four cards, and every batch (0..N-1) is also served as static JSON
- * (`app/[locale]/section-batches/[...slug]/route.ts`) for instant desktop page switches and phone scroll-loading.
- * Pure batching helpers live in `@figatellultimate/site`.
+ * delegates batching, listing-locale discovery and static param generation to `@figatellultimate/site`.
  */
 import { pagedHref } from '@figatellultimate/facets';
-import { pagedSectionsOf, sectionOf, splitSectionBatches, type ListingLocales } from '@figatellultimate/site';
+import {
+  pagedSectionsOf,
+  sectionBatchParamsOf,
+  sectionListingLocalesOf,
+  sectionOf,
+  sectionPageParamsOf,
+  splitSectionBatches,
+  type ListingLocales,
+} from '@figatellultimate/site';
 import { getTranslations } from 'next-intl/server';
 
 import { locales, type Locale } from '#figatellultimate/locales';
@@ -45,24 +51,11 @@ export function sectionPageCount(locale: Locale, url: string): number {
   return pagedSectionsOf(navigationOf(locale), SECTION_BATCH_SIZE).find((entry) => entry.url === url)?.batches ?? 0;
 }
 
-/**
- * Listing descriptors per locale for a multi-page section (e.g. `/docs` and `/en/docs`), so `usePagedLocaleLinks`
- * keeps the locale switcher aligned with `/docs/page/N` ↔ `/en/docs/page/N`.
- */
+/** Listing descriptors per locale for a multi-page section so `usePagedLocaleLinks` follows `/page/N`. */
 export function sectionListingLocales(
   alternates: Readonly<Partial<Record<string, string>>>,
 ): ListingLocales | undefined {
-  const entries = locales.flatMap((locale) => {
-    const first = alternates[locale];
-
-    if (first === undefined) return [];
-
-    const pages = sectionPageCount(locale, first);
-
-    return pages > 1 ? ([[locale, { first, pages }]] as const) : [];
-  });
-
-  return entries.length === 0 ? undefined : Object.fromEntries(entries);
+  return sectionListingLocalesOf(alternates, { locales, pagesOf: sectionPageCount });
 }
 
 /** Every item of a section in its reading order, with each page's frontmatter description and image. */
@@ -94,29 +87,24 @@ export async function sectionItemsOf(locale: Locale, url: string): Promise<Secti
 }
 
 /** Every `{ locale, slug }` parameter for `app/[locale]/section-batches/[...slug]/route.ts` (batches `0..N-1`). */
-export function allSectionBatchParams(): { readonly locale: Locale; readonly slug: string[] }[] {
-  return locales.flatMap((locale) =>
-    pagedSectionsOf(navigationOf(locale), SECTION_BATCH_SIZE).flatMap(({ url, batches }) => {
-      const segments = segmentsOf(url, locale);
-
-      return Array.from({ length: batches }, (_, index) => ({
-        locale,
-        slug: [...segments, String(index)],
-      }));
+export function allSectionBatchParams(): { readonly locale: Locale; readonly slug: readonly string[] }[] {
+  return [
+    ...sectionBatchParamsOf({
+      locales,
+      navigationOf,
+      segmentsOf,
+      batchSize: SECTION_BATCH_SIZE,
     }),
-  );
+  ];
 }
 
 /** Every `{ locale, url }` parameter for prerendered section pages `2..N` (`/docs/page/2`, `/en/docs/page/2`, …). */
 export function allSectionPageParams(): { locale: Locale; url: string[] }[] {
-  return locales.flatMap((locale) =>
-    pagedSectionsOf(navigationOf(locale), SECTION_BATCH_SIZE).flatMap(({ url, batches }) => {
-      const segments = segmentsOf(url, locale);
-
-      return Array.from({ length: batches - 1 }, (_, index) => ({
-        locale,
-        url: [...segments, pageSegment, String(index + 2)],
-      }));
-    }),
-  );
+  return sectionPageParamsOf({
+    locales,
+    navigationOf,
+    segmentsOf,
+    batchSize: SECTION_BATCH_SIZE,
+    pageSegment,
+  }).map(({ locale, url }) => ({ locale, url: [...url] }));
 }

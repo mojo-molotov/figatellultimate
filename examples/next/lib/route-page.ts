@@ -1,32 +1,18 @@
 /**
- * What every content route shares: the page a request finds, below the route's base; its prerendered params are
- * `routeParamsOf` of `#figatellultimate/urls`. The app has a route per base (`splitRoutes: true`):
- * `app/[locale]/[[...url]]` for the pages, `blog/[[...url]]`, `lp` and `authors` for theirs, each one importing only
- * its own kind of page.
+ * What every content route shares: delegates locale validation and base-prefixed URL resolution to
+ * `createPageResolver` of `@figatellultimate/next16/routes`.
  */
-import { hasLocale } from 'next-intl';
+import { createPageResolver, type ContentRouteParams } from '@figatellultimate/next16/routes';
 
+import { locales } from '#figatellultimate/locales';
 import { findByUrl, urlOf, type RouteBase, type UrlEntry } from '#figatellultimate/urls';
 
-import { routing } from '../i18n/routing';
-
 /** A content route's params: its locale, and its path below its base (absent at the base itself). */
-export interface RouteParams {
-  readonly locale: string;
-  readonly url?: readonly string[] | undefined;
-}
+export type RouteParams = ContentRouteParams;
 
-/**
- * The page a request finds under a route's base, if any.
- *
- * @param params - The route's params.
- * @param base - The route's base.
- * @returns The mounted page, or `undefined` for an unknown locale or URL.
- */
-export async function pageAt(params: Promise<RouteParams>, base: RouteBase): Promise<UrlEntry | undefined> {
-  const { locale, url = [] } = await params;
+const resolvePage = createPageResolver({ locales, urlOf, findByUrl });
 
-  if (!hasLocale(routing.locales, locale)) return undefined;
-
-  return findByUrl(urlOf(locale, [...base.split('/').filter((part) => part !== ''), ...url]));
+/** The page a request finds under a route's base, if any. */
+export function pageAt(params: Promise<RouteParams>, base: RouteBase): Promise<UrlEntry | undefined> {
+  return resolvePage(params, base);
 }

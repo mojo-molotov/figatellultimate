@@ -2,9 +2,11 @@
 import { defaultLocale } from '#figatellultimate/locales';
 import type { Site } from '@figatellultimate/site';
 
+import { SITE_ORIGIN } from './site-origin.ts';
+
 /** The published site, declared once. */
 export const site: Site = {
-  origin: 'https://figatellultimate.vercel.app',
+  origin: SITE_ORIGIN,
   name: 'Figatellultimate',
   defaultLocale,
 };

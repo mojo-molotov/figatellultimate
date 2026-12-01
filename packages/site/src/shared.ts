@@ -18,6 +18,19 @@ export const absoluteOn =
       : `${site.origin.replace(/\/+$/, '')}${path.startsWith('/') ? '' : '/'}${path}`;
 
 /**
+ * Resolves a built path against the site's origin, stripping trailing slashes on the origin and leaving already-absolute
+ * URLs untouched.
+ *
+ * @param site - The site, with its origin.
+ * @param path - A path on the site, or an absolute URL.
+ * @returns The absolute URL.
+ *
+ * @example
+ * absoluteUrl({ origin: 'https://example.com/', defaultLocale: 'en' }, '/docs'); // 'https://example.com/docs'
+ */
+export const absoluteUrl = (site: Site, path: string): string => absoluteOn(site)(path);
+
+/**
  * No-break spaces (U+00A0, the narrow U+202F, the figure U+2007) as plain spaces: for the descriptions machines read
  * (meta, Open Graph, structured data), the French spacing being the page's typography.
  *

@@ -118,3 +118,23 @@ export function siteAppearanceScript<L extends string, P extends string>(appeara
     `if(L!==${literal(layouts[0])})a(L);if(P!==${literal(palettes[0])})a('palette-'+P)}}catch(e){}`
   );
 }
+
+/**
+ * Lists the stylesheet names served lazily under `stylesheetBase` for a site's appearance: every non-default layout
+ * (`<layout>`) and every non-default palette (`palette-<palette>`).
+ *
+ * @param appearance - The site's layouts and palettes (first entry of each is loaded upfront).
+ * @returns Frozen list of lazy stylesheet names without the `.css` extension.
+ *
+ * @example
+ * lazyStylesheetsOf({ layouts: ['maquis', 'scandola'], palettes: ['maquis', 'calanque', 'scandola'] });
+ * // ['scandola', 'palette-calanque', 'palette-scandola']
+ */
+export function lazyStylesheetsOf<L extends string, P extends string>(
+  appearance: Pick<SiteAppearance<L, P>, 'layouts' | 'palettes'>,
+): readonly string[] {
+  return Object.freeze([
+    ...appearance.layouts.slice(1),
+    ...appearance.palettes.slice(1).map((palette) => `palette-${palette}`),
+  ]);
+}

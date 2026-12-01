@@ -18,7 +18,6 @@ import { PageSelect, Pagination, usePagedCollection, useResponsiveBatches } from
 import { NextUrlBoundary } from '@figatellultimate/next16/facets';
 import { Collector } from '@figatellultimate/effects';
 import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
-import { formatPrecompiled } from '@figatellultimate/use-intl/format';
 import NextLink from 'next/link';
 import { useCallback, useMemo, type ReactNode } from 'react';
 
@@ -29,6 +28,7 @@ import { PostCard, type SectionData } from './cards';
 import { loadFolderBatch } from './listing-index';
 import type { ListingLabels } from './listing-labels';
 import { PAGINATION_ICONS } from './pagination-icons';
+import { pageSelectLabelsOf, paginationLabelsOf } from './pagination-labels';
 
 /**
  * A folder page: its page, its pages, its subfolders' count and page size, its first page, the segment its pages'
@@ -160,14 +160,7 @@ function SectionsView({
   const pagination = scrollMode ? null : (
     <Pagination
       binding={binding}
-      labels={{
-        nav: labels.nav,
-        previous: labels.previous,
-        next: labels.next,
-        page: (number) => formatPrecompiled(labels.page, locale, { page: number }),
-        current: (number, total) => formatPrecompiled(labels.current, locale, { page: number, pages: total }),
-        more: (hidden) => formatPrecompiled(labels.more, locale, { from: hidden[0] ?? 0, to: hidden.at(-1) ?? 0 }),
-      }}
+      labels={paginationLabelsOf(labels, locale)}
       locale={locale}
       dir={localeInfo[locale].dir}
       icons={PAGINATION_ICONS}
@@ -187,12 +180,7 @@ function SectionsView({
       {scrollMode ? null : (
         <PageSelect
           binding={binding}
-          labels={{
-            trigger: labels.jump,
-            current: (page, pages) => formatPrecompiled(labels.short, locale, { page, pages }),
-            spoken: (page, pages) => formatPrecompiled(labels.spoken, locale, { page, pages }),
-            page: (page) => formatPrecompiled(labels.page, locale, { page }),
-          }}
+          labels={pageSelectLabelsOf(labels, locale)}
           locale={locale}
           dir={localeInfo[locale].dir}
         />

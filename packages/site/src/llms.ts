@@ -60,6 +60,28 @@ export interface ExposedPagesOptions {
   readonly toMarkdown: (body: string) => string;
 }
 
+/** Options of `exposedMarkdownOf`. */
+export interface ExposedMarkdownOptions {
+  /** Every mounted URL (generated `mountedUrls`). */
+  readonly urls: readonly MountedUrl[];
+  /** The requested page's URL. */
+  readonly url: string;
+  /** Looks up a mounted entry by URL (generated `findByUrl`). */
+  readonly find: (url: string) => Promise<ExposedEntryLookup | { readonly kind: string } | undefined>;
+  /** Turns an entry's raw MDX body into LLM Markdown (`llmsMarkdownOf` of `@figatellultimate/content-collections/llms`). */
+  readonly toMarkdown: (body: string) => string;
+}
+
+/** Options of `markdownRouteOf`. */
+export interface MarkdownRouteOptions {
+  /** Declared locales of the site. */
+  readonly locales: readonly string[];
+  /** Default locale served without a URL prefix. */
+  readonly defaultLocale: string;
+  /** Route base segment under `/<locale>/`; default `'llms'`. */
+  readonly base?: string | undefined;
+}
+
 /** A link of a file list: its name, its URL (a path on the site, or absolute), and what it holds. */
 export interface LlmsLink {
   readonly title: string;
@@ -170,6 +192,50 @@ export async function exposedPagesOf(options: ExposedPagesOptions): Promise<read
         }),
       ),
   );
+}
+
+/**
+ * Loads one page's LLM Markdown when it is exposed (`llms: true` in `mountedUrls`).
+ *
+ * @param options - Mounted URLs, target page URL, entry loader and Markdown converter.
+ * @returns The page's Markdown, or `undefined` when not exposed or not found.
+ *
+ * @example
+ * await exposedMarkdownOf({ urls: mountedUrls, url: '/docs/cli', find: findByUrl, toMarkdown: llmsMarkdownOf });
+ */
+export async function exposedMarkdownOf(options: ExposedMarkdownOptions): Promise<string | undefined> {
+  const { urls, url, find, toMarkdown } = options;
+
+  if (!isLlmsExposed(urls, url)) return undefined;
+
+  const found = await find(url);
+
+  if (found === undefined || found.kind !== 'entry' || !('entry' in found)) return undefined;
+
+  return toMarkdown(found.entry.body);
+}
+
+/**
+ * Maps a page URL (from `pageUrlOfMarkdown`) to its internal locale-prefixed Markdown route path.
+ *
+ * @param page - The page URL, e.g. `'/docs/cli'`, `'/en/docs/cli'` or `'/'`.
+ * @param options - Declared locales, default locale, and optional route base (`'llms'` by default).
+ * @returns The internal route path, e.g. `'/fr/llms/docs/cli'` or `'/en/llms'`.
+ *
+ * @example
+ * markdownRouteOf('/docs/cli', { locales: ['fr', 'en'], defaultLocale: 'fr' }); // '/fr/llms/docs/cli'
+ * markdownRouteOf('/en', { locales: ['fr', 'en'], defaultLocale: 'fr' }); // '/en/llms'
+ */
+export function markdownRouteOf(page: string, options: MarkdownRouteOptions): string {
+  const { locales, defaultLocale, base = 'llms' } = options;
+  const trimmedBase = base.replace(/^\/+|\/+$/g, '');
+  const segments = page.split('/').filter((segment) => segment !== '');
+  const [first, ...rest] = segments;
+  const prefixed = locales.find((locale) => locale === first);
+  const path = prefixed === undefined ? segments : rest;
+  const locale = prefixed ?? defaultLocale;
+
+  return `/${locale}/${trimmedBase}${path.length === 0 ? '' : `/${path.join('/')}`}`;
 }
 
 /**

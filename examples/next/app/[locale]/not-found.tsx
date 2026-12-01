@@ -12,6 +12,7 @@
  *
  * Limitation: a URL the locale proxy does not route (one with an extension, e.g. `/nope.txt`) gets Next's own 404.
  */
+import { formatTitle } from '@figatellultimate/site';
 import { hasLocale } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import NextLink from 'next/link';
@@ -40,7 +41,7 @@ export default async function NotFound(): Promise<ReactNode> {
   return (
     <>
       {/* React puts it in the head: Next's not-found file takes no metadata of its own. */}
-      <title>{site.name === undefined ? title : `${title} · ${site.name}`}</title>
+      <title>{formatTitle(title, site)}</title>
       {/* Nothing of the navigation is current; the locale switcher offers the other locales' home pages. */}
       <SiteHeader locale={locale} url="" translates={home} breadcrumb={false} />
       <main data-page="not-found">

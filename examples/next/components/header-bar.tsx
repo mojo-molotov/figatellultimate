@@ -9,10 +9,14 @@ import { SearchDialog } from '@figatellultimate/search-react';
 import { usePagedLocaleLinks } from '@figatellultimate/next16/facets';
 import { parseTrail, type ListingLocales, type LocaleLink } from '@figatellultimate/site';
 import { sitePaletteTransition, siteThemeTransition } from '@figatellultimate/effects';
+import { SCANDOLA_SEARCH_COVER_MEDIA, SCANDOLA_SEARCH_COVER_SIZES } from '@figatellultimate/themes';
 import {
   AppearancePicker,
+  isBrightness,
   LocaleSwitcher,
   Navbar,
+  useMedia,
+  useSiteTheme,
   type AppearanceLabels,
   type AppearancePickerProps,
   type NavigationNode,
@@ -20,7 +24,7 @@ import {
 import Image from 'next/image';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { localeInfo, locales, type Locale } from '#figatellultimate/locales';
 
@@ -29,6 +33,7 @@ import type { Precompiled } from '@figatellultimate/use-intl/precompile';
 
 import { APPEARANCE, SWATCHES, type SitePalette, type SiteTheme } from '../lib/site-themes';
 import { LAYOUT_PREVIEWS } from './appearance-previews';
+import { GitHubIcon } from './github-icon';
 import { REPOSITORY_URL } from '../site';
 
 /** Every text of the client header, formatted on the server; the two that take a count, precompiled. */
@@ -72,25 +77,6 @@ const nameOf = (code: string): string => {
   return known === undefined ? code : localeInfo[known].label;
 };
 
-/** Subscribes to wide-screen and site-theme changes so Scandola search cover thumbnails update reactively. */
-function subscribeSearchCovers(onChange: () => void): () => void {
-  const wide = window.matchMedia('(min-width: 64rem)');
-  const observer = new MutationObserver(onChange);
-
-  wide.addEventListener('change', onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-site-theme'] });
-
-  return () => {
-    wide.removeEventListener('change', onChange);
-    observer.disconnect();
-  };
-}
-
-const getSearchCoversSnapshot = (): boolean =>
-  window.matchMedia('(min-width: 64rem)').matches && document.documentElement.dataset['siteTheme'] === 'scandola';
-
-const getSearchCoversServerSnapshot = (): boolean => false;
-
 /**
  * The client header: the navbar from the content (its sections' labels translated on the server), with the search
  * button, the locale switcher and the theme toggle.
@@ -119,11 +105,9 @@ export function HeaderBar(props: {
   const [mounted, setMounted] = useState(false);
   // Cover thumbnails in search results are exclusive to Scandola when there is plenty of horizontal room (`>= 64rem`),
   // so other themes and narrow viewports never render or fetch extra images.
-  const showSearchCovers = useSyncExternalStore(
-    subscribeSearchCovers,
-    getSearchCoversSnapshot,
-    getSearchCoversServerSnapshot,
-  );
+  const wideSearch = useMedia(SCANDOLA_SEARCH_COVER_MEDIA);
+  const siteTheme = useSiteTheme();
+  const showSearchCovers = wideSearch && siteTheme === 'scandola';
 
   useEffect(() => {
     setMounted(true);
@@ -131,11 +115,6 @@ export function HeaderBar(props: {
   // 6 results per batch divides evenly across 1, 2 and 3-column responsive search grids.
   const search = useMemo(() => createSearch({ locale, collections: searchable, batch: 6 }), [locale, searchable]);
   const dir = localeInfo[locale].dir;
-  const githubIcon = (
-    <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor" aria-hidden>
-      <path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.58 7.18 9.97.53.1.72-.23.72-.5 0-.25-.01-1.08-.01-1.95-2.92.63-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.05.07 1.61 1.08 1.61 1.08.94 1.6 2.46 1.14 3.06.87.09-.68.37-1.14.67-1.4-2.33-.26-4.78-1.17-4.78-5.19 0-1.15.41-2.08 1.08-2.82-.11-.26-.47-1.33.1-2.78 0 0 .88-.28 2.89 1.08a10.1 10.1 0 0 1 5.26 0c2.01-1.36 2.89-1.08 2.89-1.08.57 1.45.21 2.52.1 2.78.67.74 1.08 1.67 1.08 2.82 0 4.03-2.46 4.92-4.8 5.18.38.33.71.97.71 1.95 0 1.41-.01 2.55-.01 2.9 0 .28.19.61.72.5A10.51 10.51 0 0 0 22.5 12C22.5 6.2 17.8 1.5 12 1.5Z" />
-    </svg>
-  );
 
   return (
     <Navbar
@@ -149,7 +128,7 @@ export function HeaderBar(props: {
       menuDepth={1}
       menuEnd={
         <a data-slot="navbar-link" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
-          {githubIcon}
+          <GitHubIcon size={18} />
           <span>GitHub</span>
         </a>
       }
@@ -167,7 +146,7 @@ export function HeaderBar(props: {
                 const cover = result.meta['cover'];
 
                 return cover === undefined ? undefined : (
-                  <Image src={cover} alt="" width={400} height={250} sizes="(min-width: 78rem) 380px, 420px" />
+                  <Image src={cover} alt="" width={400} height={250} sizes={SCANDOLA_SEARCH_COVER_SIZES} />
                 );
               }
             : undefined
@@ -228,7 +207,7 @@ export function HeaderBar(props: {
         swatches={SWATCHES}
         transition={siteThemeTransition}
         paletteTransition={sitePaletteTransition}
-        brightness={mounted && (theme === 'system' || theme === 'light' || theme === 'dark') ? theme : undefined}
+        brightness={mounted && isBrightness(theme) ? theme : undefined}
         onBrightnessChange={setTheme}
       />
     </Navbar>

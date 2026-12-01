@@ -78,21 +78,25 @@ export { formatDate } from './dates.js';
 export { oEmbedOf, type OEmbed, type OEmbedInput } from './oembed.js';
 export { agentCatalogOf, type AgentCatalog, type AgentCatalogEntry, type AgentResource } from './agents.js';
 export {
+  exposedMarkdownOf,
   exposedPagesOf,
   isLlmsExposed,
   llmsFullOf,
   llmsTxtOf,
+  markdownRouteOf,
   markdownUrlOf,
   pageUrlOfMarkdown,
   type ExposedEntryLookup,
+  type ExposedMarkdownOptions,
   type ExposedPage,
   type ExposedPagesOptions,
   type LlmsFullInput,
   type LlmsInput,
   type LlmsLink,
   type LlmsSection,
+  type MarkdownRouteOptions,
 } from './llms.js';
-export { cssString } from './shared.js';
+export { absoluteUrl, cssString } from './shared.js';
 export type {
   EntryMetadata,
   LocaleLink,
@@ -107,16 +111,34 @@ export type {
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
-/** The page's title with the site's name: the name alone on a locale's home page or an untitled page. */
-function titleOf(title: string | undefined, entry: SiteEntry, site: Site): string | undefined {
+/**
+ * Formats a page title with the site's name (`site.titleTemplate ?? '%s · <name>'`), returning the site's name alone
+ * when `title` is omitted or `title` alone when the site has no name.
+ *
+ * @param title - The page's own title, or `undefined` for an untitled page.
+ * @param site - The site's name and optional `titleTemplate`.
+ * @returns The formatted title, or `undefined` when neither title nor site name is set.
+ *
+ * @example
+ * formatTitle('Not found', { origin: 'https://example.com', defaultLocale: 'en', name: 'Acme' });
+ * // 'Not found · Acme'
+ */
+export function formatTitle(title: string | undefined, site: Site): string | undefined {
   const { name } = site;
 
   if (name === undefined) return title;
 
-  if (title === undefined || entry.url === '/' || entry.url === `/${entry.locale}`) return name;
+  if (title === undefined) return name;
 
   // A function, never a string: a replacement string reads `$$` and `$&` in the title as patterns.
   return (site.titleTemplate ?? `%s · ${name}`).replaceAll('%s', () => title);
+}
+
+/** The page's title with the site's name: the name alone on a locale's home page or an untitled page. */
+function titleOf(title: string | undefined, entry: SiteEntry, site: Site): string | undefined {
+  if (entry.url === '/' || entry.url === `/${entry.locale}`) return site.name ?? title;
+
+  return formatTitle(title, site);
 }
 
 /**
@@ -608,6 +630,213 @@ export function pagedSectionsOf<K extends string>(
   visit(nodes);
 
   return Object.freeze(found);
+}
+
+/**
+ * Recursively translates every section's `label` message key in a navigation tree into plain strings.
+ *
+ * @param items - Navigation nodes whose section labels are message keys.
+ * @param translate - Translates a section's message key.
+ * @returns Frozen navigation tree with translated section labels.
+ *
+ * @example
+ * translateNavigation(navigationOf('fr'), t);
+ */
+export function translateNavigation<K extends string>(
+  items: readonly NavigationNode<K>[],
+  translate: (key: K) => string,
+): readonly NavigationNode[] {
+  return Object.freeze(
+    items.map((node): NavigationNode =>
+      node.kind === 'section'
+        ? Object.freeze({
+            ...node,
+            label: translate(node.label),
+            children: translateNavigation(node.children, translate),
+          })
+        : Object.freeze({ ...node }),
+    ),
+  );
+}
+
+/**
+ * Collects the unique collection names that are marked `searchable: true` in `mountedUrls`, in declaration order.
+ *
+ * @param urls - Every mounted URL (generated `mountedUrls`).
+ * @returns Frozen list of searchable collection names.
+ *
+ * @example
+ * searchableCollectionsOf(mountedUrls); // ['pages', 'blog']
+ */
+export function searchableCollectionsOf(
+  urls: readonly {
+    readonly kind?: string | undefined;
+    readonly collection?: string | undefined;
+    readonly searchable?: boolean | undefined;
+  }[],
+): readonly string[] {
+  const seen = new Set<string>();
+
+  for (const item of urls) {
+    if (item.kind === 'entry' && item.searchable === true && item.collection !== undefined) seen.add(item.collection);
+  }
+
+  return Object.freeze([...seen]);
+}
+
+/** Parsed paged URL segments (`parsePagedSegments`): base segments before the page segment, and 1-based page (`>= 2`). */
+export interface PagedSegments {
+  readonly base: readonly string[];
+  readonly page: number;
+}
+
+/**
+ * Parses trailing `[..., pageSegment, N]` segments from a catch-all URL parameter array.
+ *
+ * @param segments - Catch-all URL segments (e.g. `['docs', 'page', '2']`).
+ * @param pageSegment - Configured page segment name (generated `pageSegment`).
+ * @returns Frozen `{ base, page }` when `segments` ends with `[pageSegment, N]` (`N >= 2`) after at least one base
+ *   segment; `undefined` otherwise.
+ *
+ * @example
+ * parsePagedSegments(['docs', 'page', '2'], 'page'); // { base: ['docs'], page: 2 }
+ * parsePagedSegments(['docs', 'page', '1'], 'page'); // undefined
+ */
+export function parsePagedSegments(segments: readonly string[], pageSegment: string): PagedSegments | undefined {
+  const pageRaw = segments.at(-1);
+
+  if (segments.length < 3 || segments.at(-2) !== pageSegment || pageRaw === undefined || !/^[1-9]\d*$/.test(pageRaw))
+    return undefined;
+
+  const page = Number(pageRaw);
+
+  if (!Number.isSafeInteger(page) || page < 2) return undefined;
+
+  return Object.freeze({ base: Object.freeze(segments.slice(0, -2)), page });
+}
+
+/**
+ * Rewrites a section's `alternates` for page `N > 1`: links to page `N` in every locale that has at least `N` pages,
+ * and falls back to the section's first page in locales with fewer pages.
+ *
+ * @param alternates - The section's first-page alternates by locale.
+ * @param page - Current 1-based page number.
+ * @param options - Page counter per locale and URL builder for a page.
+ * @returns Frozen alternates map for `page`.
+ *
+ * @example
+ * pagedAlternatesOf(entry.alternates, 2, { pagesOf, urlOfPage });
+ */
+export function pagedAlternatesOf(
+  alternates: Readonly<Partial<Record<string, string>>>,
+  page: number,
+  options: {
+    readonly pagesOf: (locale: string, first: string) => number;
+    readonly urlOfPage: (first: string, page: number) => string;
+  },
+): Readonly<Record<string, string>> {
+  return Object.freeze(
+    Object.fromEntries(
+      Object.entries(alternates).flatMap(([locale, first]) => {
+        if (first === undefined) return [];
+
+        const target = page > 1 && options.pagesOf(locale, first) >= page ? options.urlOfPage(first, page) : first;
+
+        return [[locale, target] as const];
+      }),
+    ),
+  );
+}
+
+/**
+ * Builds `ListingLocales` for a multi-page section across all declared locales, so `pageLocaleLinks` keeps the locale
+ * switcher aligned across `/page/N` slices.
+ *
+ * @param alternates - The section's first-page alternates by locale.
+ * @param options - Declared locales and page counter per locale.
+ * @returns Frozen `ListingLocales`, or `undefined` when no locale has more than one page.
+ *
+ * @example
+ * sectionListingLocalesOf(entry.alternates, { locales, pagesOf });
+ */
+export function sectionListingLocalesOf<L extends string>(
+  alternates: Readonly<Partial<Record<string, string>>>,
+  options: {
+    readonly locales: readonly L[];
+    readonly pagesOf: (locale: L, first: string) => number;
+  },
+): ListingLocales | undefined {
+  const entries = options.locales.flatMap((locale) => {
+    const first = alternates[locale];
+
+    if (first === undefined) return [];
+
+    const pages = options.pagesOf(locale, first);
+
+    return pages > 1 ? ([[locale, Object.freeze({ first, pages })]] as const) : [];
+  });
+
+  return entries.length === 0 ? undefined : Object.freeze(Object.fromEntries(entries));
+}
+
+/**
+ * Generates `{ locale, slug }` static params for every multi-page section's JSON batches (`0..batches-1`).
+ *
+ * @param options - Declared locales, navigation tree lookup, URL-to-segments helper and batch size.
+ * @returns Frozen static params array for the section-batches route.
+ *
+ * @example
+ * sectionBatchParamsOf({ locales, navigationOf, segmentsOf, batchSize: 4 });
+ */
+export function sectionBatchParamsOf<L extends string>(options: {
+  readonly locales: readonly L[];
+  readonly navigationOf: (locale: L) => readonly NavigationNode[];
+  readonly segmentsOf: (url: string, locale: L) => readonly string[];
+  readonly batchSize: number;
+}): readonly { readonly locale: L; readonly slug: readonly string[] }[] {
+  return Object.freeze(
+    options.locales.flatMap((locale) =>
+      pagedSectionsOf(options.navigationOf(locale), options.batchSize).flatMap(({ url, batches }) => {
+        const segments = options.segmentsOf(url, locale);
+
+        return Array.from({ length: batches }, (_, index) =>
+          Object.freeze({ locale, slug: Object.freeze([...segments, String(index)]) }),
+        );
+      }),
+    ),
+  );
+}
+
+/**
+ * Generates `{ locale, url }` static params for every multi-page section's prerendered pages `2..batches`.
+ *
+ * @param options - Declared locales, navigation tree lookup, URL-to-segments helper, batch size and page segment.
+ * @returns Frozen static params array for the catch-all page route.
+ *
+ * @example
+ * sectionPageParamsOf({ locales, navigationOf, segmentsOf, batchSize: 4, pageSegment: 'page' });
+ */
+export function sectionPageParamsOf<L extends string>(options: {
+  readonly locales: readonly L[];
+  readonly navigationOf: (locale: L) => readonly NavigationNode[];
+  readonly segmentsOf: (url: string, locale: L) => readonly string[];
+  readonly batchSize: number;
+  readonly pageSegment: string;
+}): readonly { readonly locale: L; readonly url: readonly string[] }[] {
+  return Object.freeze(
+    options.locales.flatMap((locale) =>
+      pagedSectionsOf(options.navigationOf(locale), options.batchSize).flatMap(({ url, batches }) => {
+        const segments = options.segmentsOf(url, locale);
+
+        return Array.from({ length: batches - 1 }, (_, index) =>
+          Object.freeze({
+            locale,
+            url: Object.freeze([...segments, options.pageSegment, String(index + 2)]),
+          }),
+        );
+      }),
+    ),
+  );
 }
 
 /** A page next to another in its section: its URL and title. */

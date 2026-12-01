@@ -1,0 +1,89 @@
+// @vitest-environment happy-dom
+import { render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { useIdlePreload } from '../index.js';
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('useIdlePreload', () => {
+  it('skips preloading when skipMedia matches', () => {
+    const load = vi.fn(() => Promise.resolve());
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true })),
+    );
+    vi.useFakeTimers();
+
+    function Probe() {
+      useIdlePreload(load);
+
+      return null;
+    }
+
+    render(<Probe />);
+    vi.advanceTimersByTime(2000);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('uses requestIdleCallback when available and cancels on unmount', () => {
+    const load = vi.fn(() => Promise.resolve());
+    let scheduled: (() => void) | undefined;
+    const cancel = vi.fn();
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    );
+    vi.stubGlobal(
+      'requestIdleCallback',
+      vi.fn((cb: () => void) => {
+        scheduled = cb;
+
+        return 42;
+      }),
+    );
+    vi.stubGlobal('cancelIdleCallback', cancel);
+
+    function Probe() {
+      useIdlePreload(load);
+
+      return null;
+    }
+
+    const { unmount } = render(<Probe />);
+
+    expect(scheduled).toBeDefined();
+    scheduled?.();
+    expect(load).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(cancel).toHaveBeenCalledWith(42);
+  });
+
+  it('falls back to setTimeout when requestIdleCallback is absent', () => {
+    const load = vi.fn(() => Promise.resolve());
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    );
+    vi.stubGlobal('requestIdleCallback', undefined);
+    vi.useFakeTimers();
+
+    function Probe() {
+      useIdlePreload(load, { fallbackDelay: 500 });
+
+      return null;
+    }
+
+    render(<Probe />);
+    vi.advanceTimersByTime(499);
+    expect(load).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+});

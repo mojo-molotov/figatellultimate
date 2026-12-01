@@ -8,6 +8,11 @@
     "*.css"
   ],
   "exports": {
+    ".": {
+      "@figatellultimate/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./base.css": {
       "@figatellultimate/source": "./src/base.css",
       "default": "./dist/base.css"
@@ -36,6 +41,10 @@
   },
   "publishConfig": {
     "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
       "./base.css": {
         "default": "./dist/base.css"
       },
@@ -61,7 +70,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "node -e \"const fs=require('node:fs');fs.mkdirSync('dist',{recursive:true});for(const f of ['base','maquis','scandola','palette-maquis','palette-calanque','palette-scandola'])fs.copyFileSync('src/'+f+'.css','dist/'+f+'.css')\"",
+    "build": "tsdown && node -e \"const fs=require('node:fs');fs.mkdirSync('dist',{recursive:true});for(const f of ['base','maquis','scandola','palette-maquis','palette-calanque','palette-scandola'])fs.copyFileSync('src/'+f+'.css','dist/'+f+'.css')\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config ../../vitest.config.ts --project themes",
     "lint:package": "publint --strict"

@@ -1,25 +1,12 @@
-/** The MDX `aside`: a callout (`rehypeCallouts`), the design system's `Callout`, its kinds' titles from the messages. */
+/** The MDX `aside`: delegates callout dispatch to `CalloutAside` of `@figatellultimate/ui`, with translated labels. */
 import type { CalloutKind } from '@figatellultimate/content-collections/config';
-import { Callout } from '@figatellultimate/ui';
+import { CalloutAside, type CalloutAsideProps } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
-import type { ComponentProps, ReactNode } from 'react';
-
-/** What `rehypeCallouts` writes on a callout's `aside`. */
-type CalloutAside = ComponentProps<'aside'> & {
-  readonly 'data-callout'?: string;
-  readonly 'data-callout-fold'?: string;
-  readonly 'data-callout-title'?: string;
-};
+import type { ReactNode } from 'react';
 
 /** MDX's `aside`: a callout of its kind, folded as written; any other `aside` as is. */
-export async function Aside({
-  'data-callout': kind,
-  'data-callout-fold': fold,
-  'data-callout-title': title,
-  children,
-  ...props
-}: CalloutAside): Promise<ReactNode> {
-  if (kind === undefined) return <aside {...props}>{children}</aside>;
+export async function Aside(props: Omit<CalloutAsideProps, 'labels'>): Promise<ReactNode> {
+  if (props['data-callout'] === undefined) return <aside {...props} />;
 
   const t = await getTranslations('ui.callout');
   const labels = {
@@ -30,14 +17,5 @@ export async function Aside({
     caution: t('caution'),
   } as const satisfies Record<CalloutKind, string>;
 
-  return (
-    <Callout
-      kind={kind}
-      labels={labels}
-      {...(title === undefined ? {} : { title })}
-      {...(fold === 'open' || fold === 'closed' ? { fold } : {})}
-    >
-      {children}
-    </Callout>
-  );
+  return <CalloutAside {...props} labels={labels} />;
 }

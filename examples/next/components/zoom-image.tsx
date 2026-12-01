@@ -1,6 +1,7 @@
 'use client';
 
 /** The image zoom with its labels as plain strings: a server component cannot hand a function to a client one. */
+import { PROSE_IMAGE_SIZES } from '@figatellultimate/themes';
 import { ImageZoom } from '@figatellultimate/ui';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -10,6 +11,5 @@ export function ZoomImage({
   close,
   ...props
 }: ComponentProps<'img'> & { readonly open: string; readonly close: string }): ReactNode {
-  // As wide as the text's column (48rem), the whole screen below it: the size `next/image` serves.
-  return <ImageZoom sizes="(max-width: 48rem) 100vw, 48rem" {...props} labels={{ open: () => open, close }} />;
+  return <ImageZoom sizes={PROSE_IMAGE_SIZES} {...props} labels={{ open: () => open, close }} />;
 }

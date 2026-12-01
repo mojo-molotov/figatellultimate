@@ -4,13 +4,13 @@
  * desktop-only `<link rel="preload" media>` mechanics to `cardImagePriority` of `@figatellultimate/next16/images`.
  */
 import { cardImagePriority, DEFAULT_DESKTOP_MEDIA } from '@figatellultimate/next16/images';
+import { CATEGORY_CARD_IMAGE_SIZES } from '@figatellultimate/themes';
 import { ENTRY_CARD_IMAGE_SIZES } from '@figatellultimate/ui';
+
+export { CATEGORY_CARD_IMAGE_SIZES };
 
 /** Where a desktop starts: the cards beyond a phone's count are preloaded from this width on. */
 export const DESKTOP_MEDIA = DEFAULT_DESKTOP_MEDIA;
-
-/** Compact category preview image sizes (matches `base.css`: `5.5rem` on a phone, `8rem` on a desktop). */
-export const CATEGORY_CARD_IMAGE_SIZES = '(max-width: 36rem) 5.5rem, 8rem';
 
 /** Each kind of page's count, on a phone and on a desktop (at least as many). */
 export const PRIORITY_CARDS = {

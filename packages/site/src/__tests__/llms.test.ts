@@ -1,7 +1,16 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { exposedPagesOf, isLlmsExposed, llmsFullOf, llmsTxtOf, markdownUrlOf, pageUrlOfMarkdown } from '../index.js';
+import {
+  exposedMarkdownOf,
+  exposedPagesOf,
+  isLlmsExposed,
+  llmsFullOf,
+  llmsTxtOf,
+  markdownRouteOf,
+  markdownUrlOf,
+  pageUrlOfMarkdown,
+} from '../index.js';
 
 const site = { origin: 'https://example.dev', defaultLocale: 'fr' };
 
@@ -227,5 +236,29 @@ describe('isLlmsExposed and exposedPagesOf', () => {
       { url: '/docs/beta', title: 'Beta', markdown: '# Beta\n' },
     ]);
     expect(Object.isFrozen(pages)).toBe(true);
+  });
+
+  it('loads one exposed page’s Markdown and returns undefined when unexposed or absent', async () => {
+    const find = (url: string) => {
+      const entry = entries.get(url);
+
+      return Promise.resolve(entry === undefined ? undefined : { kind: 'entry', collection: 'pages', entry });
+    };
+
+    expect(await exposedMarkdownOf({ urls, url: '/docs/cli', find, toMarkdown: (body) => `${body}\n` })).toBe(
+      '# CLI\n',
+    );
+    expect(await exposedMarkdownOf({ urls, url: '/docs', find, toMarkdown: (body) => `${body}\n` })).toBeUndefined();
+    expect(await exposedMarkdownOf({ urls, url: '/unknown', find, toMarkdown: (body) => `${body}\n` })).toBeUndefined();
+  });
+
+  it('maps a page URL to its internal locale-prefixed Markdown route', () => {
+    const options = { locales: ['fr', 'en'], defaultLocale: 'fr' };
+
+    expect(markdownRouteOf('/docs/cli', options)).toBe('/fr/llms/docs/cli');
+    expect(markdownRouteOf('/', options)).toBe('/fr/llms');
+    expect(markdownRouteOf('/en/docs/cli', options)).toBe('/en/llms/docs/cli');
+    expect(markdownRouteOf('/en', options)).toBe('/en/llms');
+    expect(markdownRouteOf('/docs/cli', { ...options, base: '/md/' })).toBe('/fr/md/docs/cli');
   });
 });

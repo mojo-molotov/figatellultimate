@@ -46,6 +46,9 @@ export const animates = (): boolean => matches(DESKTOP_MEDIA) && !matches(REDUCE
  *
  * @param query - The media query.
  * @returns Whether it holds, again as it changes (a window resized, a mouse plugged in); `false` on the server.
+ *
+ * @example
+ * const wide = useMedia('(min-width: 64rem)');
  */
 export function useMedia(query: string): boolean {
   const subscribe = useMemo(

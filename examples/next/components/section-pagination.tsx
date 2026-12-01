@@ -7,7 +7,6 @@
  */
 import { BatchPagination } from '@figatellultimate/facets-react';
 import { NextUrlBoundary } from '@figatellultimate/next16/facets';
-import { formatPrecompiled } from '@figatellultimate/use-intl/format';
 import type { ReactNode } from 'react';
 
 import { localeInfo, type Locale } from '#figatellultimate/locales';
@@ -15,6 +14,7 @@ import { pageSegment } from '#figatellultimate/urls';
 
 import type { ListingLabels } from '../blog/listing-labels';
 import { PAGINATION_ICONS } from '../blog/pagination-icons';
+import { pageSelectLabelsOf, paginationLabelsOf } from '../blog/pagination-labels';
 
 export interface SectionPaginationProps {
   readonly first: string;
@@ -57,20 +57,8 @@ export function SectionPagination({
           dir={dir}
           onPageChange={onPageChange}
           onPrefetchPage={onPrefetchPage}
-          selectLabels={{
-            trigger: labels.jump,
-            current: (current, pages) => formatPrecompiled(labels.short, locale, { page: current, pages }),
-            spoken: (current, pages) => formatPrecompiled(labels.spoken, locale, { page: current, pages }),
-            page: (number) => formatPrecompiled(labels.page, locale, { page: number }),
-          }}
-          paginationLabels={{
-            nav: labels.nav,
-            previous: labels.previous,
-            next: labels.next,
-            page: (number) => formatPrecompiled(labels.page, locale, { page: number }),
-            current: (number, total) => formatPrecompiled(labels.current, locale, { page: number, pages: total }),
-            more: (hidden) => formatPrecompiled(labels.more, locale, { from: hidden[0] ?? 0, to: hidden.at(-1) ?? 0 }),
-          }}
+          selectLabels={pageSelectLabelsOf(labels, locale)}
+          paginationLabels={paginationLabelsOf(labels, locale)}
           icons={PAGINATION_ICONS}
         />
       )}
