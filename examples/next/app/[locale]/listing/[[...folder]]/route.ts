@@ -38,7 +38,7 @@ export const { GET, generateStaticParams } = listingIndexRoute({
       locale: folder.locale,
       folder: [...Object.values(folder.segments), ...chunkPath(chunk)],
     }),
-    build: async (folder, chunk) => listingChunkOf(await postsOf(folder.entries), folder.locale, chunk),
+    build: async (folder, chunk) => listingChunkOf(folder.entries, folder.locale, chunk),
   },
   // Every paginated folder's batches, ten pages each, in the server's order: `/listing/news/bot/pages/11`.
   pages: {

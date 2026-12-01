@@ -56,7 +56,7 @@ export interface ListingChunks<L, P extends Params> {
   readonly count: (listing: L) => number;
   /** A chunk's params in the route, e.g. the listing's and `chunkPath(chunk)`: `{ locale, folder: [...segments, 'cards', '3'] }`. */
   readonly params: (listing: L, chunk: number) => P;
-  /** A chunk's content: the cards of its run of positions. */
+  /** A chunk's content: the cards of its run of positions, built from that run alone (never the whole listing). */
   readonly build: (listing: L, chunk: number) => unknown;
 }
 

@@ -220,23 +220,25 @@ export const chunkCountOf = (count: number): number =>
   indexStrategyOf(count) === 'split' ? Math.ceil(count / CARD_CHUNK) : 0;
 
 /**
- * A chunk of a split listing's cards, by default position (`chunkOf`), keyed by URL.
+ * A chunk of a split listing's cards, by default position (`chunkOf`), keyed by URL. Only the chunk's own posts are
+ * loaded: a listing of n posts has n / CARD_CHUNK chunks, and loading every post for each one made its build
+ * quadratic.
  *
- * @param posts - The listing's posts, in its default order.
+ * @param entries - The listing's light index items, in its default order.
  * @param locale - Their locale.
  * @param chunk - The chunk's number.
  * @param currentAuthor - On an author's listing, that author.
  * @returns The chunk's JSON.
  */
 export async function listingChunkOf(
-  posts: readonly BlogPost[],
+  entries: readonly { readonly url: string }[],
   locale: Locale,
   chunk: number,
   currentAuthor?: string,
 ): Promise<{ readonly cards: Record<string, CardData> }> {
-  return {
-    cards: await cardDataOf(posts.slice(chunk * CARD_CHUNK, (chunk + 1) * CARD_CHUNK), locale, currentAuthor),
-  };
+  const posts = await postsOf(entries.slice(chunk * CARD_CHUNK, (chunk + 1) * CARD_CHUNK));
+
+  return { cards: await cardDataOf(posts, locale, currentAuthor) };
 }
 
 /**

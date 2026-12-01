@@ -124,13 +124,14 @@ export const { GET, generateStaticParams } = listingIndexRoute({
 
 The example has two: `listing/[[...folder]]` for a subcategory’s posts, `author-listing/[...term]` for an author’s, across every subcategory.
 
-The index adapts to the listing’s volume, chosen at build time, where every listing’s size is known: up to `SPLIT_INDEX_AT` posts (200) it is whole, every item and its card in one file; beyond it, it is split (`indexStrategyOf` of `@figatellultimate/facets`). A split index holds numbers only: each post’s terms as their numbers in a dictionary sent once (`termsOf`), each sort as a rank computed at build time (`ranksOf`), so that the browser sorts in the build’s order exactly, and no title nor date travels. Its cards live beside it, in chunks of `CARD_CHUNK` (24) by default position, at `<index>/cards/<n>` (`chunkPath`), produced by the same route (its `chunks` option); `useIndexChunks` of `@figatellultimate/facets-react` loads the view’s at once (`chunksOf`), and the next page’s on idle. A whole index costs about eighty bytes gzip per post, a split one about a dozen, plus a chunk of a kilobyte and a half per view (the load test measures it). The example’s great registry, `/blog/empire/registry` and its 480 posts, is split.
+The index adapts to the listing’s volume, chosen at build time, where every listing’s size is known: up to `SPLIT_INDEX_AT` posts (200) it is whole, every item and its card in one file; beyond it, it is split (`indexStrategyOf` of `@figatellultimate/facets`). A split index holds numbers only: each post’s terms as their numbers in a dictionary sent once (`termsOf`), each sort as a rank computed at build time (`ranksOf`), so that the browser sorts in the build’s order exactly, and no title nor date travels. Its cards live beside it, in chunks of `CARD_CHUNK` (24) by default position, at `<index>/cards/<n>` (`chunkPath`), produced by the same route (its `chunks` option), each built from its own posts only (loading the whole listing for every chunk would make the build quadratic); `useIndexChunks` of `@figatellultimate/facets-react` loads the view’s at once (`chunksOf`), and the next page’s on idle. A whole index costs about eighty bytes gzip per post, a split one about a dozen, plus a chunk of a kilobyte and a half per view (the load test measures it). The example’s great registry, `/blog/empire/registry` and its 480 posts, is split.
 
 ```ts
 // Beside a split index, its cards in chunks: /listing/empire/registry/cards/3
 chunks: {
   count: (folder) => (indexStrategyOf(folder.entries.length) === 'split' ? Math.ceil(folder.entries.length / CARD_CHUNK) : 0),
   params: (folder, chunk) => ({ locale: folder.locale, folder: [...Object.values(folder.segments), ...chunkPath(chunk)] }),
+  // Only the chunk's own posts: folder.entries.slice(chunk * CARD_CHUNK, (chunk + 1) * CARD_CHUNK).
   build: (folder, chunk) => chunkOf(folder, chunk),
 },
 // In the listing: the view's chunks at once, the next page's on idle.

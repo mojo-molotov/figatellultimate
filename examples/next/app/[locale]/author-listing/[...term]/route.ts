@@ -25,7 +25,12 @@ export const { GET, generateStaticParams } = listingIndexRoute({
     count: (page) => chunkCountOf(page.entries.length),
     params: (page, chunk) => ({ locale: page.locale, term: [page.term, ...chunkPath(chunk)] }),
     build: async (page, chunk) =>
-      listingChunkOf(await postsOf(page.entries.map((entry) => entry.item)), page.locale, chunk, page.term),
+      listingChunkOf(
+        page.entries.map((entry) => entry.item),
+        page.locale,
+        chunk,
+        page.term,
+      ),
   },
   pages: {
     count: (page) => page.pages,
