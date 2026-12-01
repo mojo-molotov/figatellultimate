@@ -9,13 +9,15 @@ import type { ReactNode } from 'react';
 
 import type { Locale } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
+import { findPageByUrl } from '#figatellultimate/pages';
+import { urlOf } from '#figatellultimate/urls';
 
 import { REPOSITORY_URL, site } from '../site';
 import { SiteThemePicker } from './site-theme-picker';
 
 /**
  * The footer: a link to each section of the content's navigation that has a page, then to each page at its root,
- * in this locale; then "figatellultimate · Made with ❤️". Revealed from under the page; out of the search.
+ * then to the archive, in this locale; then "figatellultimate · Made with ❤️". Revealed from under the page; out of the search.
  */
 export async function SiteFooter({ locale }: { readonly locale: Locale }): Promise<ReactNode> {
   const t = await getTranslations({ locale });
@@ -26,12 +28,15 @@ export async function SiteFooter({ locale }: { readonly locale: Locale }): Promi
     unknown: t('ui.theme.pick.unknown', { name }),
   });
   const items = navigationOf(locale);
+  const archive = await findPageByUrl(urlOf(locale, ['archive']));
   // The sections with a page (the documentation, the blog), then the pages at the root (home).
   const links = [
     ...items.flatMap((node) =>
       node.kind === 'section' && node.url !== undefined ? [{ url: node.url, label: t(node.label) }] : [],
     ),
     ...items.flatMap((node) => (node.kind === 'entry' ? [{ url: node.url, label: node.title }] : [])),
+    // The archive, out of the navbar (`exclude` in the navigation): the footer is where it is linked.
+    ...(archive === undefined ? [] : [{ url: archive.url, label: archive.data.title }]),
   ];
 
   return (

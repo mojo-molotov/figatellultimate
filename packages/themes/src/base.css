@@ -829,14 +829,12 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   margin-block-start: calc(var(--fig-space) * 4);
 }
 
-/* A post's related posts, after its footer: their cards in a grid as wide as the text allows. */
+/* A post's related posts, after its footer: a listing's cards (`listing-cards`), laid out as each theme's listings. */
 [data-slot='related-posts'] {
   margin-block-start: calc(var(--fig-space) * 5);
 }
 
-[data-slot='related-posts-cards'] {
-  display: grid;
-  gap: calc(var(--fig-space) * 2);
+[data-slot='related-posts'] > [data-slot='listing-cards'] {
   margin-block-start: calc(var(--fig-space) * 2);
 }
 

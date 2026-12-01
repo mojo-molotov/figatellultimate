@@ -1,6 +1,6 @@
 /**
  * A post's related posts, at its end: the posts sharing the most of its tags, then of its authors (`related` in the
- * blog's declaration, computed at build time), as compact cards. Out of the indexed body.
+ * blog's declaration, computed at build time), laid out as a listing's cards. Out of the indexed body.
  */
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -30,13 +30,18 @@ export async function RelatedPosts({ post }: { readonly post: BlogPost }): Promi
     // Named by its heading's text, without an id: the article's own headings are the only ones its contents list.
     <section data-slot="related-posts" aria-label={t('ui.related.title')} data-pagefind-ignore="all">
       <h2 data-slot="page-h2">{t('ui.related.title')}</h2>
-      <div data-slot="related-posts-cards">
+      {/* A listing's cards: each theme lays them out as its listings, its adaptive grid included. */}
+      <ul data-slot="listing-cards">
         {posts.map((related) => {
           const card = cards[related.url];
 
-          return card === undefined ? null : <PostCard key={related.url} card={card} headingLevel={3} />;
+          return card === undefined ? null : (
+            <li key={related.url}>
+              <PostCard card={card} headingLevel={3} />
+            </li>
+          );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

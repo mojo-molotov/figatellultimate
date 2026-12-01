@@ -103,7 +103,6 @@ export async function EntryPage(props: {
       </div>
       {/* Out of the indexed body: a section's page lists its pages, which are indexed on their own. */}
       {props.section}
-      <EntryEnd url={entry.url} title={entry.data.title} locale={entry.locale} />
     </>
   );
   const data = (
@@ -168,6 +167,9 @@ export async function EntryPage(props: {
         {props.meta}
         {props.intro}
         {body}
+        {/* An article's share button (a post, a documentation page): the plain layout's pages (the home, a section's
+            page, the archive) have none. */}
+        <EntryEnd url={entry.url} title={entry.data.title} locale={entry.locale} />
         {props.footer}
       </main>
     </div>

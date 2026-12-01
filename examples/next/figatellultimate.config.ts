@@ -165,7 +165,8 @@ export default defineConfig({
   // subcategories, linked to their listing pages.
   navigation: [
     // Pages' folders are links to their page (`/docs`), which lists them: no menu.
-    { collection: 'pages', depth: 1, menus: false },
+    // The archive left out of the navbar: the footer links it.
+    { collection: 'pages', depth: 1, menus: false, exclude: ['archive'] },
     // The blog, its categories and subcategories, each with its page: the breadcrumb follows every level; the
     // navbar's menus only list the categories (`menuDepth`).
     { collection: 'blog', depth: 2, label: 'nav.blog' },
