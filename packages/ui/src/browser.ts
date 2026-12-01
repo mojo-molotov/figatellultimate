@@ -23,6 +23,9 @@ const DESKTOP_MEDIA = '(hover: hover) and (pointer: fine)';
 /** The visitor asks for less motion. */
 export const REDUCED_MOTION_MEDIA = '(prefers-reduced-motion: reduce)';
 
+/** A touch screen: no hover, a coarse pointer (a finger). */
+export const TOUCH_MEDIA = '(hover: none) and (pointer: coarse)';
+
 /**
  * Whether a media query holds now.
  *

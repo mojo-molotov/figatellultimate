@@ -1,25 +1,32 @@
 'use client';
 
 /**
- * A page's share button: the device's own share sheet where the browser offers one, else a copy of its link.
+ * A page's share button: the device's own share sheet on a touch screen, else a copy of its link.
  *
- *     the Web Share API offered ──> "Share"      ──> the sheet (the apps the reader has, Mastodon's included)
- *     not offered               ──> "Copy link"  ──> the clipboard, the copy confirmed and announced
+ *     a touch screen offering the Web Share API ──> "Share"      ──> the sheet (the reader's apps, Mastodon's too)
+ *     anything else                              ──> "Copy link"  ──> the clipboard, the copy shown and announced
  *
  * Key design decisions:
  *     - No list of networks, no script nor pixel of a third party: the sheet knows the reader's apps, and a link
  *       copied goes anywhere, an instance of Mastodon included.
- *     - The copy prerendered: the server cannot know the device; once hydrated, the button becomes a share where the
- *       browser offers one.
+ *     - The share sheet on a touch screen only: a desktop browser may expose the Web Share API and open nothing (Brave
+ *       does), while a copy of the link works in every browser; a phone is where the sheet is the reader's way.
+ *     - The copy prerendered: the server cannot know the device; once hydrated, the button becomes a share where it
+ *       is offered.
+ *     - A copy shown on the button itself (its text, for 2 s) and announced: a state drawn by its border alone was
+ *       missed.
  *     - A share the reader dismisses is no failure: nothing happens; a share the browser refuses falls back to the
  *       copy.
  *     - The copy confirmed by its state and announced (a polite live region), as the code block's.
  *
- * Invariants (`share-button.test.tsx`): the copy without the Web Share API, confirmed and announced, then idle;
- * a share with it, its title and URL; a dismissed share does nothing, a refused one copies; no text of its own.
+ * Invariants (`share-button.test.tsx`): the copy without the Web Share API, or with it off a touch screen, shown and
+ * announced, then idle; a share on a touch screen offering it, its title and URL; a dismissed share does nothing, a
+ * refused one copies; no text of its own.
  */
 import { LinkIcon, ShareIcon } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
+
+import { matches, TOUCH_MEDIA } from './browser.js';
 
 /** How long a copy stays confirmed. */
 const COPIED_MS = 2000;
@@ -43,14 +50,15 @@ export interface ShareButtonProps extends Omit<ComponentProps<'button'>, 'onClic
 }
 
 const noSubscription = (): (() => void) => () => undefined;
-const canShare = (): boolean => typeof navigator.share === 'function';
+/** A touch screen whose browser offers the Web Share API: there, the sheet is how a reader shares. */
+const canShare = (): boolean => typeof navigator.share === 'function' && matches(TOUCH_MEDIA);
 
 /**
  * Shares a page: the device's share sheet, or a copy of its link.
  *
  * @param props - The page's absolute URL and title, the labels, and a `<button>`'s props.
- * @returns The button, named by what it does; a copy confirmed (`data-state="copied"`) and announced by a polite live
- *   region.
+ * @returns The button, named by what it does; a copy shown on it (`data-state="copied"`, its text) and announced by
+ *   a polite live region.
  *
  * @example
  * <ShareButton url={`${site.origin}${entry.url}`} title={title}
@@ -107,7 +115,7 @@ export function ShareButton({ url, title, labels, ...props }: ShareButtonProps):
         {...props}
       >
         <Icon data-slot="share-button-icon" aria-hidden="true" />
-        <span>{shares ? labels.share : labels.copy}</span>
+        <span>{copied ? labels.copied : shares ? labels.share : labels.copy}</span>
       </button>
       {/* Present from the start: a live region only announces what changes inside it. */}
       <span data-slot="share-button-status" aria-live="polite">

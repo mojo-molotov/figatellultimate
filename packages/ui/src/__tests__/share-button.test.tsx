@@ -11,20 +11,27 @@ const URL = 'https://example.com/blog/news/launch';
 
 const status = (): Element | null => document.querySelector('[data-slot="share-button-status"]');
 
-/** The Web Share API, as a phone's browser offers it. */
-function offerShare(share: (data: ShareData) => Promise<void>): void {
+/** The Web Share API, as a phone's browser offers it, on a touch screen or, as Brave, on a desktop. */
+function offerShare(share: (data: ShareData) => Promise<void>, { touch = true } = {}): void {
   Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: touch && query === '(hover: none) and (pointer: coarse)',
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
 
 afterEach(() => {
   cleanup();
   Reflect.deleteProperty(navigator, 'share');
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe('ShareButton', () => {
-  it('copies the link without the Web Share API, confirmed and announced, then idle; and passes axe', async () => {
+  it('copies the link without the Web Share API, shown on the button and announced, then idle; and passes axe', async () => {
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -34,6 +41,7 @@ describe('ShareButton', () => {
     await user.click(button);
     expect(await navigator.clipboard.readText()).toBe(URL);
     expect(button.getAttribute('data-state')).toBe('copied');
+    expect(button.textContent).toBe('«Lien copié»');
     expect(status()?.textContent).toBe('«Lien copié»');
 
     const results = await axe.run(document.body, { rules: { region: { enabled: false } } });
@@ -44,9 +52,22 @@ describe('ShareButton', () => {
       expect(button.getAttribute('data-state')).toBe('idle');
     });
     expect(status()?.textContent).toBe('');
+    expect(button.textContent).toBe('«Copier le lien»');
   });
 
-  it('opens the share sheet with the Web Share API, with the page’s title and URL', async () => {
+  it('copies the link on a desktop even where the browser offers the Web Share API, which may open nothing there', async () => {
+    const share = vi.fn(() => new Promise<void>(() => undefined));
+    const user = userEvent.setup();
+
+    offerShare(share, { touch: false });
+    render(<ShareButton url={URL} title="«Lancement»" labels={LABELS} />);
+    await user.click(screen.getByRole('button', { name: '«Copier le lien»' }));
+
+    expect(share).not.toHaveBeenCalled();
+    expect(await navigator.clipboard.readText()).toBe(URL);
+  });
+
+  it('opens the share sheet on a touch screen offering the Web Share API, with the page’s title and URL', async () => {
     const share = vi.fn(() => Promise.resolve());
     const user = userEvent.setup();
 
