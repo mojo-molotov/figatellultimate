@@ -611,6 +611,43 @@ try {
     await stable.close();
   }
 
+  // A post's series box unfolds and folds its parts, in every site theme: its height grows and shrinks over frames,
+  // never at once (the native disclosure, animated by the stylesheet).
+  for (const site of ['maquis', 'calanque', 'scandola'] as const) {
+    const unfolding = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+    await unfolding.addInitScript((name) => {
+      localStorage.setItem('figatellultimate-site-theme', name);
+    }, site);
+    await unfolding.goto(`${base}/blog/academy/typescript/diploma-of-banned-any`, { waitUntil: 'networkidle' });
+
+    for (const move of ['open', 'close'] as const) {
+      const steps = await unfolding.evaluate(async () => {
+        const details = document.querySelector('[data-slot="series-details"]');
+        const summary = details?.querySelector('summary');
+
+        if (!(details instanceof HTMLElement) || !(summary instanceof HTMLElement)) return 0;
+
+        const height = (): number => Math.round(details.getBoundingClientRect().height);
+        const seen = [height()];
+        const start = performance.now();
+
+        summary.click();
+
+        while (performance.now() - start < 400) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          seen.push(height());
+        }
+
+        return new Set(seen).size;
+      });
+
+      check(steps >= 4, `${site}: the series box ${move}s at once instead of unfolding (${String(steps)} heights)`);
+    }
+
+    await unfolding.close();
+  }
+
   // The table of contents opens and closes as it slides, docked or as a drawer, in every site theme: never a jump of
   // the panel or of the article beside it (Scandola's docked column once vanished in one frame).
   for (const site of ['maquis', 'calanque', 'scandola'] as const)
@@ -2232,6 +2269,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, its links focused as the breadcrumb's, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts in every theme; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box unfolding and folding, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, its links focused as the breadcrumb's, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts in every theme; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }
