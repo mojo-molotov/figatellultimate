@@ -1,0 +1,196 @@
+/*
+ * @figatellultimate/themes/palette-scandola.css: the scandola palette, on any layout of `@figatellultimate/themes` and
+ * the design system's tokens.
+ *
+ * Crisp mineral alabaster, cool stone, basalt ink and burnt terracotta by day; volcanic obsidian, warm charcoal stone,
+ * ember-apricot accents and a warm orange cursor glow on a desktop by night; a left-to-right porphyry cleave from one
+ * to the other.
+ *
+ * Key design decisions:
+ *     - Every rule is gated (`:root:where(:not([data-site-palette]), [data-site-palette='scandola'])`): the palette
+ *       applies alone, or when `<html data-site-palette="scandola">` picks it among several loaded, on whatever layout
+ *       `data-site-theme` picks.
+ *     - Colors only: the tokens, the cursor glow's, and the exact night tints the scandola layout reads
+ *       (`--scandola-sheen`, `--scandola-ink`, `--scandola-bar`, `--scandola-raised`), each derived from the tokens
+ *       there under another palette.
+ *
+ * Invariants (`themes.test.ts`, replayed on every palette): every rule gated; the same dark looks from the system's
+ * preference and from `data-theme="dark"`; the cursor glow on a desktop screen in the dark theme only; WCAG AA
+ * contrast in every palette; ink on white on paper.
+ */
+
+/* Light: crisp mineral alabaster (zero yellow cast), neutral stone, basalt ink and deep terracotta accents. */
+:root:where(:not([data-site-palette]), [data-site-palette='scandola']) {
+  --fig-fg: #141312;
+  --fig-bg: #f7f7f6;
+  --fig-surface: #ececeb;
+  --fig-muted: #4b4946;
+  --fig-border: #c9c8c5;
+  --fig-accent: #b33814;
+  --fig-accent-fg: #ffffff;
+  --fig-mark-bg: #f8d8cc;
+  --fig-mark-fg: #141312;
+  --fig-shadow: 0 8px 24px rgb(20 19 18 / 0.08);
+}
+
+/* Dark: volcanic obsidian night, warm charcoal stone and ember-apricot accents (system preference or forced). */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-palette]), [data-site-palette='scandola']):not([data-theme='light']) {
+    --fig-fg: #f3ede4;
+    --fig-bg: #131110;
+    --fig-surface: #1d1a17;
+    --fig-muted: #b2a696;
+    --fig-border: #342e29;
+    --fig-accent: #f08c54;
+    --fig-accent-fg: #131110;
+    --fig-mark-bg: #593218;
+    --fig-mark-fg: #f3ede4;
+    --fig-shadow: 0 14px 36px rgb(0 0 0 / 0.45);
+    --fig-glow-color: #f97316;
+    --fig-glow-opacity: 0.28;
+    --scandola-sheen: #fff0dc;
+    --scandola-ink: #0d0c0b;
+    --scandola-bar: #1a1714;
+    --scandola-raised: #26221e;
+  }
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme='dark'] {
+  --fig-fg: #f3ede4;
+  --fig-bg: #131110;
+  --fig-surface: #1d1a17;
+  --fig-muted: #b2a696;
+  --fig-border: #342e29;
+  --fig-accent: #f08c54;
+  --fig-accent-fg: #131110;
+  --fig-mark-bg: #593218;
+  --fig-mark-fg: #f3ede4;
+  --fig-shadow: 0 14px 36px rgb(0 0 0 / 0.45);
+  --fig-glow-color: #f97316;
+  --fig-glow-opacity: 0.28;
+  --scandola-sheen: #fff0dc;
+  --scandola-ink: #0d0c0b;
+  --scandola-bar: #1a1714;
+  --scandola-raised: #26221e;
+}
+
+/* Warm volcanic-orange cursor glow on desktop screens in dark mode only (never on touch, light mode, or print). */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme='dark'] [data-slot='cursor-glow'] {
+    display: block;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-palette]), [data-site-palette='scandola']):not([data-theme='light'])
+    [data-slot='cursor-glow'] {
+    display: block;
+  }
+}
+
+/*
+ * Porphyry diagonal-cleave view transition (replaces the default sunset/sunrise on Scandola): a crisp oblique blade
+ * always sweeps left-to-right across the viewport (112deg) for both light -> dark and dark -> light, edged by a sharp
+ * volcanic terracotta-and-ember line. Longhands only so minifiers keep names.
+ */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme-switch]::view-transition-old(root),
+  :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme-switch]::view-transition-new(root),
+  :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme-switch]
+    [data-slot='theme-horizon'] {
+    animation-duration: 1400ms;
+    animation-timing-function: cubic-bezier(0.32, 0.08, 0.22, 1);
+  }
+
+  /* Towards dark: obsidian slices diagonally from top-left to bottom-right behind a razor porphyry edge. */
+  :root:where(
+      :not([data-site-palette]),
+      [data-site-palette='scandola']
+    )[data-theme-switch='to-dark']::view-transition-new(root) {
+    -webkit-mask-image: linear-gradient(
+      112deg,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent calc(var(--fig-horizon) - 8.4%)
+    );
+    mask-image: linear-gradient(
+      112deg,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent calc(var(--fig-horizon) - 8.4%)
+    );
+    animation-name: fig-cleave-sweep;
+  }
+
+  :root:where(
+      :not([data-site-palette]),
+      [data-site-palette='scandola']
+    )[data-theme-switch='to-dark']::view-transition-old(root) {
+    animation-name: fig-cleave-shadow;
+  }
+
+  :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme-switch='to-dark']
+    [data-slot='theme-horizon'] {
+    animation-name: fig-cleave-sweep, fig-cleave-fade;
+    background: linear-gradient(
+      112deg,
+      transparent calc(var(--fig-horizon) - 14.5%),
+      rgb(19 17 16 / 0.24) calc(var(--fig-horizon) - 11.2%),
+      rgb(179 56 20 / 0.72) calc(var(--fig-horizon) - 9.8%),
+      rgb(240 140 84 / 0.92) calc(var(--fig-horizon) - 9.1%),
+      rgb(255 224 194 / 0.85) calc(var(--fig-horizon) - 8.7%),
+      transparent calc(var(--fig-horizon) - 7.4%)
+    );
+  }
+
+  /* Towards light: sunlit alabaster sweeps left-to-right along the same 112deg diagonal. */
+  :root:where(
+      :not([data-site-palette]),
+      [data-site-palette='scandola']
+    )[data-theme-switch='to-light']::view-transition-new(root) {
+    -webkit-mask-image: linear-gradient(
+      112deg,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent calc(var(--fig-horizon) - 8.4%)
+    );
+    mask-image: linear-gradient(
+      112deg,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent calc(var(--fig-horizon) - 8.4%)
+    );
+    animation-name: fig-cleave-sweep;
+  }
+
+  :root:where(
+      :not([data-site-palette]),
+      [data-site-palette='scandola']
+    )[data-theme-switch='to-light']::view-transition-old(root) {
+    animation-name: fig-cleave-gleam;
+  }
+
+  :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme-switch='to-light']
+    [data-slot='theme-horizon'] {
+    animation-name: fig-cleave-sweep, fig-cleave-fade;
+    background: linear-gradient(
+      112deg,
+      transparent calc(var(--fig-horizon) - 14.5%),
+      rgb(247 247 246 / 0.34) calc(var(--fig-horizon) - 11.2%),
+      rgb(240 140 84 / 0.78) calc(var(--fig-horizon) - 9.8%),
+      rgb(255 206 154 / 0.92) calc(var(--fig-horizon) - 9.1%),
+      rgb(255 248 236 / 0.9) calc(var(--fig-horizon) - 8.7%),
+      transparent calc(var(--fig-horizon) - 7.4%)
+    );
+  }
+}
+
+/* Print: ink on white, whatever the screen's theme. */
+@media print {
+  :root:where(:not([data-site-palette]), [data-site-palette='scandola']):is([data-theme], :not([data-theme])) {
+    --fig-fg: #141312;
+    --fig-bg: #ffffff;
+    --fig-surface: #ececeb;
+    --fig-muted: #4b4946;
+    --fig-border: #c9c8c5;
+    --fig-accent: #b33814;
+    --fig-accent-fg: #ffffff;
+    --fig-shadow: none;
+  }
+}

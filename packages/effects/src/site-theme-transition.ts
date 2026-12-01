@@ -1,46 +1,66 @@
 /**
- * The site theme's change as a blur: the page blurs, changes theme, then comes back sharp (a view transition,
- * `<html data-site-theme-switch>` while it plays; the motion is `@figatellultimate/themes/base.css`'s).
+ * The site's appearance changing, the page following: a new layout as a blur (the page blurs, changes, then comes back
+ * sharp), a new palette as a soft fade from the old colors to the new ones; a view transition each, the page marked
+ * while it plays (`<html data-site-theme-switch>`, `data-site-palette-switch`), the motion
+ * `@figatellultimate/themes/base.css`'s.
  *
  * Key design decisions:
+ *     - A blur for a layout, whose shapes move: the eye loses them, then finds the new ones. A fade for a palette,
+ *       whose shapes stay: a lens's effect for colors alone would be too much.
  *     - On a desktop only (a mouse or a trackpad), motion allowed, where view transitions run: a touch screen changes
- *       the theme at once.
- *     - Only the latest blur clears the mark when it ends: a newer one, started meanwhile, keeps it.
+ *       at once.
+ *     - Only the latest transition clears its mark when it ends: a newer one, started meanwhile, keeps it.
  *
- * Invariants (`site-theme-transition.test.ts`): the page marked while it plays on a desktop and cleared once it ends;
- * at once on a touch screen, with reduced motion, or without view transitions, the page never marked.
+ * Invariants (`site-theme-transition.test.ts`, replayed on each): the page marked while it plays on a desktop and
+ * cleared once it ends; at once on a touch screen, with reduced motion, or without view transitions, never marked.
  */
 import { animates } from './media.js';
 
-/** The page's latest blur: only it clears the mark it set on the root when it ends. */
-let latest: ViewTransition | undefined;
+/** A change of the site's appearance, its page marked by `mark` (`<html data-…>`) while its view transition plays. */
+function marked(mark: 'data-site-theme-switch' | 'data-site-palette-switch'): (apply: () => void) => void {
+  // The page's latest transition of this kind: only it clears the mark it set on the root when it ends.
+  let latest: ViewTransition | undefined;
+
+  return (apply) => {
+    if (!animates() || !('startViewTransition' in document)) {
+      apply();
+
+      return;
+    }
+
+    const root = document.documentElement;
+
+    root.setAttribute(mark, '');
+    const transition = document.startViewTransition(apply);
+
+    latest = transition;
+    void transition.finished.finally(() => {
+      if (latest !== transition) return;
+
+      latest = undefined;
+      root.removeAttribute(mark);
+    });
+  };
+}
 
 /**
- * Applies a site theme's change, the page blurring from the old theme to the new one.
+ * Applies a change of layout, the page blurring from the old one to the new one.
  *
- * @param apply - Changes the theme (sets `<html data-site-theme>`).
+ * @param apply - Changes the layout (sets `<html data-site-theme>`).
  * @returns Nothing: `apply` runs at once, or inside the view transition.
  *
  * @example
- * <SiteThemePicker themes={themes} names={names} label={label} transition={siteThemeTransition} />
+ * <AppearancePicker {...appearance} names={names} labels={labels} transition={siteThemeTransition} />
  */
-export function siteThemeTransition(apply: () => void): void {
-  if (!animates() || !('startViewTransition' in document)) {
-    apply();
+export const siteThemeTransition: (apply: () => void) => void = marked('data-site-theme-switch');
 
-    return;
-  }
-
-  const root = document.documentElement;
-
-  root.dataset['siteThemeSwitch'] = '';
-  const transition = document.startViewTransition(apply);
-
-  latest = transition;
-  void transition.finished.finally(() => {
-    if (latest !== transition) return;
-
-    latest = undefined;
-    delete root.dataset['siteThemeSwitch'];
-  });
-}
+/**
+ * Applies a change of palette, the page fading softly from the old colors to the new ones.
+ *
+ * @param apply - Changes the palette (sets `<html data-site-palette>`).
+ * @returns Nothing: `apply` runs at once, or inside the view transition.
+ *
+ * @example
+ * <AppearancePicker {...appearance} names={names} labels={labels} paletteTransition={sitePaletteTransition} />
+ */
+export const sitePaletteTransition: (apply: () => void) => void = marked('data-site-palette-switch');

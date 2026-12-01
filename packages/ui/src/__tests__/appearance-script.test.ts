@@ -1,0 +1,93 @@
+// @vitest-environment happy-dom
+// The appearance's inline script, run as the browser runs it in <head>, before the first paint.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, siteAppearanceScript } from '../scripts.js';
+import { heldStylesheets } from './held-stylesheets.js';
+
+const APPEARANCE = {
+  layouts: ['maquis', 'scandola'],
+  palettes: ['maquis', 'calanque', 'scandola'],
+  ownPalette: { maquis: 'maquis', scandola: 'scandola' },
+  stylesheetBase: '/themes/',
+  moved: { calanque: { layout: 'maquis', palette: 'calanque' } },
+} as const;
+
+const run = (script: string): void => {
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- the inline script's own text, run as the page would (happy-dom runs no inline script).
+  new Function(script)();
+};
+const root = document.documentElement;
+const sheets = (): (string | null)[][] =>
+  [...document.head.querySelectorAll('link[data-site-theme-sheet]')].map((link) => [
+    link.getAttribute('href'),
+    link.getAttribute('blocking'),
+  ]);
+
+const network = heldStylesheets();
+
+beforeEach(() => {
+  network.hold();
+});
+
+afterEach(() => {
+  network.release();
+  delete root.dataset['siteTheme'];
+  delete root.dataset['sitePalette'];
+  localStorage.clear();
+
+  for (const link of document.head.querySelectorAll('link[data-site-theme-sheet]')) link.remove();
+
+  vi.restoreAllMocks();
+});
+
+describe('siteAppearanceScript', () => {
+  it('applies a remembered layout and palette the site offers, their stylesheets loaded before the first paint', () => {
+    localStorage.setItem(SITE_THEME_STORAGE_KEY, 'scandola');
+    localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'calanque');
+    run(siteAppearanceScript(APPEARANCE));
+
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'calanque']);
+    expect(sheets()).toEqual([
+      ['/themes/scandola.css', 'render'],
+      ['/themes/palette-calanque.css', 'render'],
+    ]);
+  });
+
+  it('gives a remembered layout its own palette while none is chosen', () => {
+    localStorage.setItem(SITE_THEME_STORAGE_KEY, 'scandola');
+    run(siteAppearanceScript(APPEARANCE));
+
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'scandola']);
+  });
+
+  it('leaves the default untouched, nothing loaded, for nothing remembered or a value the site does not offer', () => {
+    run(siteAppearanceScript(APPEARANCE));
+    localStorage.setItem(SITE_THEME_STORAGE_KEY, 'unknown');
+    localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'unknown');
+    run(siteAppearanceScript(APPEARANCE));
+
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette'], sheets()]).toEqual([undefined, undefined, []]);
+  });
+
+  it('turns a remembered value the site moved into what replaced it, remembered anew', () => {
+    localStorage.setItem(SITE_THEME_STORAGE_KEY, 'calanque');
+    run(siteAppearanceScript(APPEARANCE));
+
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['maquis', 'calanque']);
+    expect([localStorage.getItem(SITE_THEME_STORAGE_KEY), localStorage.getItem(SITE_PALETTE_STORAGE_KEY)]).toEqual([
+      'maquis',
+      'calanque',
+    ]);
+  });
+
+  it('never throws without storage', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+
+    expect(() => {
+      run(siteAppearanceScript(APPEARANCE));
+    }).not.toThrow();
+  });
+});

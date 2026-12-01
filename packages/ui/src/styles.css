@@ -105,7 +105,8 @@
   [data-slot='pagination-ellipsis'],
   [data-slot='search-box-collection'],
   [data-slot='search-box-more'],
-  [data-slot='theme-toggle'],
+  [data-slot='appearance-trigger'],
+  [data-slot='appearance-option'],
   [data-slot='search-dialog-trigger']
 ) {
   display: inline-flex;
@@ -147,7 +148,8 @@
     [data-slot='pagination-ellipsis'],
     [data-slot='search-box-collection'],
     [data-slot='search-box-more'],
-    [data-slot='theme-toggle'],
+    [data-slot='appearance-trigger'],
+    [data-slot='appearance-option'],
     [data-slot='search-dialog-trigger']
   ):hover {
     background: var(--fig-surface);
@@ -235,86 +237,226 @@
   outline: none;
 }
 
-/* Theme toggle: a heroicon, drawn with the current color. */
-[data-slot='theme-toggle'] {
+/* The appearance picker's button: a heroicon, drawn with the current color, framed as the navbar's other controls. */
+[data-slot='appearance-trigger'] {
   border-color: var(--fig-border);
 }
 
-/* Its icon is what a click gives: the moon in the light theme, the sun in the dark one, chosen by the page's
-   theme rather than the button's state, so that it is right before hydration too. */
-[data-slot='theme-toggle-sun'],
-[data-slot='theme-toggle-moon'] {
+[data-slot='appearance-trigger-icon'] {
   width: 1.15rem;
   height: 1.15rem;
 }
 
-[data-slot='theme-toggle-sun'] {
-  display: none;
+/* Its dialog: the search dialog's frame (below), centered on the screen rather than near its top: a short dialog of
+   choices, never growing with results. Above the frame's own place (the attribute for specificity, the frame's rule
+   coming later). */
+[data-slot='appearance-dialog'][role='dialog'] {
+  top: 50%;
+  transform: translate(-50%, -50%);
 }
 
-:root[data-theme='dark'] [data-slot='theme-toggle-sun'] {
+/*
+ * No text selected behind the dialog, nor anywhere while the page changes: a view transition hands every click to its
+ * layer, the page's root, where a burst of clicks would select the page's text.
+ */
+:root:has([data-slot='appearance-dialog']),
+:root:is([data-theme-switch], [data-site-theme-switch], [data-site-palette-switch]) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Its title the frame's first line. */
+[data-slot='appearance-title'] {
+  margin: 0;
+  font-family: var(--fig-heading-font, inherit);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[data-slot='appearance-body'] {
+  display: grid;
+  gap: calc(var(--fig-space) * 2.5);
+}
+
+/* On a narrow screen, the close button inside the frame at the title's end: room kept for it. */
+@media (max-width: 36rem) {
+  [data-slot='appearance-title'] {
+    margin-inline-end: calc(2.5rem + var(--fig-space));
+    line-height: 2.5rem;
+  }
+}
+
+[data-slot='appearance-group'] {
+  display: grid;
+  gap: var(--fig-space);
+  min-width: 0;
+}
+
+/* A group's name: quiet, above its options. */
+[data-slot='appearance-group-label'] {
+  color: var(--fig-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A group's options in one row of equal columns, whatever the screen: none wider than another, none wrapped alone. */
+[data-slot='appearance-options'] {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--fig-space);
+}
+
+/* An option as a card: its figure above its name, the chosen one ringed in the accent, its name kept in the text's
+   color, readable in every palette. */
+[data-slot='appearance-option'] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: calc(var(--fig-space) * 0.75);
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: var(--fig-space) calc(var(--fig-space) * 0.75);
+  border-color: var(--fig-border);
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  text-align: center;
+}
+
+[data-slot='appearance-option'][aria-pressed='true'] {
+  border-color: var(--fig-accent);
+  box-shadow: inset 0 0 0 1px var(--fig-accent);
+}
+
+[data-slot='appearance-option-label'] {
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+/* A layout's preview: the app's drawing of its shapes, in the muted color, in the accent once chosen. */
+[data-slot='appearance-preview'] {
   display: block;
-}
-
-:root[data-theme='dark'] [data-slot='theme-toggle-moon'] {
-  display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) [data-slot='theme-toggle-sun'] {
-    display: block;
-  }
-
-  :root:not([data-theme='light']) [data-slot='theme-toggle-moon'] {
-    display: none;
-  }
-}
-
-/* The icons stacked in one cell, the button clipping what goes below its horizon. */
-[data-slot='theme-toggle'] {
-  display: inline-grid;
-  place-items: center;
+  width: 100%;
+  max-width: 8rem;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
+  border-radius: calc(var(--fig-radius) * 0.6);
+  background: var(--fig-surface);
+  color: var(--fig-muted);
+  /* Ringed in the page's color: still apart from its card once the card takes the surface's on hover. */
+  box-shadow: 0 0 0 3px var(--fig-bg);
 }
 
-[data-slot='theme-toggle-sun'],
-[data-slot='theme-toggle-moon'] {
-  grid-area: 1 / 1;
+[data-slot='appearance-option'][aria-pressed='true'] > [data-slot='appearance-preview'] {
+  color: var(--fig-accent);
 }
 
-/* A click swaps them along an orbit around a point below the button: the leaving icon sets to the right, the other
-   rises from the left (`data-switching`, while it plays): on a desktop only (a mouse or a trackpad), never with
-   reduced motion. */
-@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  [data-slot='theme-toggle'][data-switching] :is([data-slot='theme-toggle-sun'], [data-slot='theme-toggle-moon']) {
-    display: block;
-    transform-origin: 50% 190%;
-    /* Longhands: a shorthand without a name is rewritten by CSS minifiers (Next's) into a zero duration. */
-    animation-duration: 600ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+[data-slot='appearance-preview'] > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * A palette's swatch: a small page, its bar on top, its day and its night side by side, each with its accent, so that
+ * two palettes alike in their page tell apart by their bar and their night.
+ */
+[data-slot='appearance-swatch'] {
+  position: relative;
+  display: block;
+  width: 4.5rem;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: calc(var(--fig-radius) * 0.6);
+  background:
+    linear-gradient(var(--appearance-swatch-bar) 0 0) top / 100% 26% no-repeat,
+    linear-gradient(90deg, var(--appearance-swatch-light) 0 50%, var(--appearance-swatch-dark) 50%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fig-fg) 22%, transparent),
+    0 0 0 3px var(--fig-bg);
+}
+
+[data-slot='appearance-swatch']::before,
+[data-slot='appearance-swatch']::after {
+  content: '';
+  position: absolute;
+  top: 48%;
+  width: 28%;
+  height: 16%;
+  border-radius: 999px;
+}
+
+[data-slot='appearance-swatch']::before {
+  inset-inline-start: 11%;
+  background: var(--appearance-swatch-accent);
+}
+
+[data-slot='appearance-swatch']::after {
+  inset-inline-end: 11%;
+  background: var(--appearance-swatch-night-accent);
+}
+
+[data-slot='appearance-icon'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+/* The brightness as a segmented control: its options on one track, the chosen one raised on it. */
+[data-slot='appearance-group'][data-group='brightness'] > [data-slot='appearance-options'] {
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-surface);
+}
+
+[data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option'] {
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: calc(var(--fig-space) / 2);
+  min-height: 2.25rem;
+  padding: calc(var(--fig-space) / 2);
+  border-color: transparent;
+  border-radius: calc(var(--fig-radius) * 0.75);
+  background: transparent;
+}
+
+/* Hovered, a segment lightens on its track (the controls' hover, the surface, would be the track itself). */
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option']:hover {
+    background: color-mix(in srgb, var(--fig-bg) 55%, var(--fig-surface));
+  }
+}
+
+[data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option'][aria-pressed='true'] {
+  border-color: var(--fig-border);
+  background: var(--fig-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+/* A narrow phone: a brightness's icon above its name, the three still on one track; the names a size smaller. */
+@media (max-width: 24rem) {
+  [data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option'] {
+    grid-auto-flow: row;
   }
 
-  /* Picked by the theme it goes to (`data-switching`), never by the page's, which changes once the switch has begun:
-     towards dark, the sun (what a click then gives) rises and the moon sets; towards light, the other way. */
-  [data-slot='theme-toggle'][data-switching='to-dark'] [data-slot='theme-toggle-sun'],
-  [data-slot='theme-toggle'][data-switching='to-light'] [data-slot='theme-toggle-moon'] {
-    animation-name: fig-theme-rise;
-  }
-
-  [data-slot='theme-toggle'][data-switching='to-dark'] [data-slot='theme-toggle-moon'],
-  [data-slot='theme-toggle'][data-switching='to-light'] [data-slot='theme-toggle-sun'] {
-    animation-name: fig-theme-set;
+  [data-slot='appearance-option-label'] {
+    font-size: 0.82rem;
   }
 }
 
 /*
- * The whole page follows the toggle as a sunset or a sunrise (a view transition): the new theme shows behind a mask
- * whose edge is a wide arc, as the horizon seen from afar, fast while far and slowing as it nears, the light always
+ * The whole page follows a change of brightness as a sunset or a sunrise (a view transition): the new one shows behind
+ * a mask whose edge is a wide arc, as the horizon seen from afar, fast while far and slowing as it nears, the light always
  * coming from the top (the night falling, the day breaking), a band of sky following the edge, while the old page warms and dims
  * (dusk) or warms and brightens (dawn) beneath it; on a desktop only, never with reduced motion. `data-theme-switch` on
- * the root, set by
- * `ThemeToggle` while it plays, tells the way. Longhands only (see the toggle's orbit).
+ * the root, set by `AppearancePicker` while it plays, tells the way. Longhands only: a shorthand without a name is
+ * rewritten by CSS minifiers into a zero duration.
  */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   /* The page holds still while it plays: no scrolling (wheel, keys, the scrollbar), its gutter kept, so that the
@@ -330,27 +472,6 @@
     animation-timing-function: cubic-bezier(0.35, 0.1, 0.25, 1);
     animation-fill-mode: both;
     mix-blend-mode: normal;
-  }
-
-  /* The toggle that was pressed stays live above the sweep, its orbit seen from start to end: captured on its own
-     (its new state only, never a frozen image of the old one). Only the pressed one: two elements cannot share a
-     transition's name. */
-  [data-slot='theme-toggle'][data-switching] {
-    view-transition-name: fig-theme-toggle;
-    /* Opaque, in the new theme's colors: captured on its own, a transparent button would show the old page through. */
-    background: var(--fig-bg);
-  }
-
-  :root[data-theme-switch]::view-transition-old(fig-theme-toggle) {
-    display: none;
-  }
-
-  :root[data-theme-switch]::view-transition-new(fig-theme-toggle) {
-    animation-name: none;
-  }
-
-  :root[data-theme-switch]::view-transition-group(fig-theme-toggle) {
-    animation-name: none;
   }
 
   /* Towards dark: the night falls from the top, its edge a wide arc, over a day turning to dusk. */
@@ -504,30 +625,6 @@
 @keyframes fig-dawn {
   to {
     filter: sepia(0.6) saturate(1.8) hue-rotate(-25deg) brightness(1.2);
-  }
-}
-
-@keyframes fig-theme-rise {
-  from {
-    opacity: 0;
-    transform: rotate(-90deg);
-  }
-
-  to {
-    opacity: 1;
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes fig-theme-set {
-  from {
-    opacity: 1;
-    transform: rotate(0deg);
-  }
-
-  to {
-    opacity: 0;
-    transform: rotate(90deg);
   }
 }
 
@@ -1630,14 +1727,17 @@ a[data-slot='entry-card-author'] {
   display: none;
 }
 
-[data-slot='search-dialog-overlay'] {
+/* The veil under a dialog, the search's and the appearance's: the page dimmed and blurred behind it. */
+:is([data-slot='search-dialog-overlay'], [data-slot='appearance-overlay']) {
   position: fixed;
   inset: 0;
   background: rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   z-index: 60;
 }
 
-[data-slot='search-dialog-content'] {
+:is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
   position: fixed;
   /* The visible screen's height (`dvh`), not the tallest one (`vh`): a phone's address bar, shown at the bottom, would
      otherwise cover the dialog's end, its last results out of reach. `vh` first, for a browser without `dvh`. */
@@ -1664,7 +1764,7 @@ a[data-slot='entry-card-author'] {
 }
 
 /* On a desktop, the inner body scrolls so the floating close button stays anchored on the outer corner, unclipped. */
-[data-slot='search-dialog-body'] {
+:is([data-slot='search-dialog-body'], [data-slot='appearance-body']) {
   box-sizing: border-box;
   min-width: 0;
   max-height: 80vh;
@@ -1677,7 +1777,7 @@ a[data-slot='entry-card-author'] {
 }
 
 /* Floating close button on the outer top-end corner, styled with the theme's tokens and staying put while scrolling. */
-[data-slot='search-dialog-close'] {
+:is([data-slot='search-dialog-close'], [data-slot='appearance-close']) {
   position: absolute;
   inset-block-start: -1.125rem;
   inset-inline-end: -1.125rem;
@@ -1694,7 +1794,7 @@ a[data-slot='entry-card-author'] {
   cursor: pointer;
 }
 
-[data-slot='search-dialog-close-icon'] {
+:is([data-slot='search-dialog-close-icon'], [data-slot='appearance-close-icon']) {
   position: absolute;
   inset: 0.45rem;
   background: currentColor;
@@ -1702,14 +1802,14 @@ a[data-slot='entry-card-author'] {
     center / contain no-repeat;
 }
 
-[data-slot='search-dialog-close']:focus-visible {
+:is([data-slot='search-dialog-close'], [data-slot='appearance-close']):focus-visible {
   background: var(--fig-surface);
   color: var(--fig-fg);
   transform: scale(1.1) rotate(3deg);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [data-slot='search-dialog-close']:hover {
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):hover {
     background: var(--fig-surface);
     color: var(--fig-fg);
     transform: scale(1.1) rotate(3deg);
@@ -1718,7 +1818,8 @@ a[data-slot='entry-card-author'] {
 
 @media (prefers-reduced-motion: no-preference) {
   /* Above the generic `[data-slot]` color transitions below, which would otherwise replace it. */
-  [data-slot='search-dialog-content'] > [data-slot='search-dialog-close'] {
+  :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog'])
+    > :is([data-slot='search-dialog-close'], [data-slot='appearance-close']) {
     transition:
       background-color 120ms ease,
       color 120ms ease,
@@ -1728,15 +1829,15 @@ a[data-slot='entry-card-author'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot='search-dialog-close']:hover,
-  [data-slot='search-dialog-close']:focus-visible {
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):hover,
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):focus-visible {
     transform: none;
   }
 }
 
 /* On a narrow screen, keep the close button inside the dialog at the field's end so nothing overhangs the viewport. */
 @media (max-width: 36rem) {
-  [data-slot='search-dialog-content'] {
+  :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
     max-height: 80vh;
     max-height: 80dvh;
     overflow-y: auto;
@@ -1744,14 +1845,14 @@ a[data-slot='entry-card-author'] {
     scroll-padding-block: calc(var(--fig-space) * 2);
   }
 
-  [data-slot='search-dialog-body'] {
+  :is([data-slot='search-dialog-body'], [data-slot='appearance-body']) {
     max-height: none;
     overflow: visible;
     padding: 0;
     scroll-padding-block: 0;
   }
 
-  [data-slot='search-dialog-close'] {
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']) {
     inset-block-start: calc(var(--fig-space) * 2);
     inset-inline-end: calc(var(--fig-space) * 2);
     display: inline-flex;
@@ -1768,14 +1869,14 @@ a[data-slot='entry-card-author'] {
     box-sizing: border-box;
   }
 
-  [data-slot='search-dialog-close']:focus-visible {
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):focus-visible {
     background: transparent;
     color: inherit;
     transform: none;
   }
 
-  [data-slot='search-dialog-close-icon'],
-  [data-slot='search-dialog-close-icon']::after {
+  :is([data-slot='search-dialog-close-icon'], [data-slot='appearance-close-icon']),
+  :is([data-slot='search-dialog-close-icon'], [data-slot='appearance-close-icon'])::after {
     position: static;
     inset: auto;
     display: block;
@@ -1786,7 +1887,7 @@ a[data-slot='entry-card-author'] {
     transform: rotate(45deg);
   }
 
-  [data-slot='search-dialog-close-icon']::after {
+  :is([data-slot='search-dialog-close-icon'], [data-slot='appearance-close-icon'])::after {
     content: '';
     transform: rotate(90deg);
   }
@@ -2924,7 +3025,7 @@ summary[data-slot='callout-title']::after {
   [data-slot='search-dialog-trigger'],
   [data-slot='search-box'],
   [data-slot='locale-switcher'],
-  [data-slot='theme-toggle'],
+  [data-slot='appearance-trigger'],
   [data-slot='code-block-copy'],
   [data-slot='pagination'],
   [data-slot='pager'],

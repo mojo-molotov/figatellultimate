@@ -153,13 +153,13 @@ export interface NavbarProps<K extends string = string> extends Omit<
  *
  * @param props - The navigation tree of the page's locale (`navigationOf(locale)`), the current URL, the app's
  *   translator for section labels, the labels, how many levels a section's menu lists, the reading direction, and
- *   extras (search, locale switcher, theme toggle) as children.
+ *   extras (search, locale switcher, appearance picker) as children.
  * @returns A Radix NavigationMenu (a landmark; a section's menu opens and closes on a click or the keyboard, never on
  *   hover; Escape back to the trigger), and a disclosure toggle for narrow screens.
  *
  * @example
  * <Navbar items={navigationOf(locale)} current={url} t={t} labels={{ nav: 'Navigation', menu: 'Menu' }} menuDepth={1}>
- *   <SearchDialog … /><LocaleSwitcher … /><ThemeToggle … />
+ *   <SearchDialog … /><LocaleSwitcher … /><AppearancePicker … />
  * </Navbar>
  */
 export function Navbar<K extends string>({

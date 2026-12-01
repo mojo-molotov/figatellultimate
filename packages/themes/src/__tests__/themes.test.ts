@@ -45,23 +45,84 @@ const mediaOf = (source: string) =>
   }));
 
 const gateOf = (theme: string): string => `:root:where(:not([data-site-theme]), [data-site-theme='${theme}'])`;
+const paletteGateOf = (palette: string): string =>
+  `:root:where(:not([data-site-palette]), [data-site-palette='${palette}'])`;
 
-/** The theme's looks, written once and replayed on every theme. */
+/** A stylesheet's rules themselves, not a media block's own line (`@media … {` is parsed with the first rule in it). */
+const ownRulesOf = (source: string) =>
+  rulesOf(source).map((rule) => ({
+    ...rule,
+    // The formatter wraps a long gate inside its parentheses: read as written on one line.
+    selector: rule.selector
+      .replace(/^@media[^{]*$/, '')
+      .replace(/\(\s+/g, '(')
+      .replace(/\s+\)/g, ')'),
+  }));
+
+/** The media blocks showing an effect (the cursor glow, the sparkles). */
+const effectsOf = (source: string) =>
+  mediaOf(source).filter(({ body }) => /\[data-slot='(cursor-glow|sparkles)'\][^{]*\{[^}]*display: block/.test(body));
+
+/** What every stylesheet of the package does, layout or palette: written once, replayed on each. */
 describe.each([
-  { theme: 'maquis', effects: true },
-  { theme: 'calanque', effects: false },
-  { theme: 'scandola', effects: true },
-])('the $theme theme', ({ theme, effects }) => {
-  const source = sourceOf(theme);
-  // The rules themselves, not a media block's own line (`@media … {` is parsed with the first rule inside it).
-  const rules = rulesOf(source).map((rule) => ({ ...rule, selector: rule.selector.replace(/^@media[^{]*$/, '') }));
-  const gate = gateOf(theme);
+  { name: 'maquis', gate: gateOf('maquis') },
+  { name: 'scandola', gate: gateOf('scandola') },
+  { name: 'palette-maquis', gate: paletteGateOf('maquis') },
+  { name: 'palette-calanque', gate: paletteGateOf('calanque') },
+  { name: 'palette-scandola', gate: paletteGateOf('scandola') },
+])('$name.css', ({ name, gate }) => {
+  const rules = ownRulesOf(sourceOf(name));
 
-  it("shows its own option of the site's theme picker as chosen from the first paint, before any script runs", () => {
-    const own = rules.find(({ selector }) => selector === `${gate} [data-slot='site-theme-option'][value='${theme}']`);
+  it('gates every rule: it applies alone, or when its attribute names it', () => {
+    // Precondition: the stylesheet has rules.
+    expect(rules.length).toBeGreaterThan(3);
 
-    expect(own?.body).toBe('border-color: var(--fig-accent); color: var(--fig-accent);');
+    for (const rule of rules)
+      for (const selector of selectorsOf(rule.selector)) expect(selector.startsWith(gate), selector).toBe(true);
   });
+
+  it('gives the same dark looks from the system preference and from data-theme="dark"', () => {
+    const fromSystem = rules.filter((rule) => rule.selector.startsWith(`${gate}:not([data-theme='light'])`));
+
+    // Precondition: the stylesheet has dark looks.
+    expect(fromSystem.length).toBeGreaterThan(0);
+
+    for (const rule of fromSystem) {
+      const forced = rule.selector.replaceAll(`${gate}:not([data-theme='light'])`, `${gate}[data-theme='dark']`);
+
+      expect(rules.find((candidate) => candidate.selector === forced)?.body, forced).toBe(rule.body);
+    }
+  });
+});
+
+/** A palette's looks, written once and replayed on every palette: its colors, its effects, its transition. */
+describe.each([
+  { palette: 'maquis', effects: true },
+  { palette: 'calanque', effects: false },
+  { palette: 'scandola', effects: true },
+])('the $palette palette', ({ palette, effects }) => {
+  const source = sourceOf(`palette-${palette}`);
+
+  it(effects ? 'shows the effects on a screen, in the dark theme only' : 'shows no effect', () => {
+    const showing = effectsOf(source);
+
+    expect(showing.length > 0).toBe(effects);
+
+    for (const { condition, body } of showing) {
+      expect(condition).toMatch(/^screen and /);
+      expect(body).toMatch(/\[data-theme='dark'\]|:not\(\[data-theme='light'\]\)/);
+    }
+  });
+
+  it("sets colors only: never the shapes, which are the layout's", () => {
+    expect(source).not.toMatch(/--fig-(heading-font|radius|space)\b\s*:|font-family:|grid-template/);
+  });
+});
+
+/** A layout's looks, written once and replayed on every layout. */
+describe.each(['maquis', 'scandola'])('the %s layout', (theme) => {
+  const source = sourceOf(theme);
+  const rules = ownRulesOf(source);
 
   it("dresses a post's series box as one of its own panels: a surface, a shadow or a frosted glass", () => {
     expect(
@@ -99,37 +160,22 @@ describe.each([
           expect(selector.includes(':not([data-cramped])'), selector).toBe(true);
   });
 
-  it('gates every rule: it applies alone, or when data-site-theme names it', () => {
-    // Precondition: the theme has rules.
-    expect(rules.length).toBeGreaterThan(3);
-
-    for (const rule of rules)
-      for (const selector of selectorsOf(rule.selector)) expect(selector.startsWith(gate), selector).toBe(true);
-  });
-
-  it('gives the same dark looks from the system preference and from data-theme="dark"', () => {
-    const fromSystem = rules.filter((rule) => rule.selector.startsWith(`${gate}:not([data-theme='light'])`));
-
-    // Precondition: the theme has dark looks.
-    expect(fromSystem.length).toBeGreaterThan(0);
-
-    for (const rule of fromSystem) {
-      const forced = rule.selector.replaceAll(`${gate}:not([data-theme='light'])`, `${gate}[data-theme='dark']`);
-
-      expect(rules.find((candidate) => candidate.selector === forced)?.body, forced).toBe(rule.body);
-    }
-  });
-
-  it(effects ? 'shows the effects on a screen, in the dark theme only' : 'shows no effect', () => {
-    const showing = mediaOf(source).filter(({ body }) =>
-      /\[data-slot='(cursor-glow|sparkles)'\][^{]*\{[^}]*display: block/.test(body),
+  it('leaves every hue to the palette: no color token, no effect, no transition, neutral colors only', () => {
+    // The palette's tokens, never set here.
+    expect(source).not.toMatch(
+      /--fig-(fg|bg|surface|muted|border|accent|accent-fg|mark-bg|mark-fg|shadow|glow-[a-z]+)\s*:/,
     );
+    expect(effectsOf(source)).toEqual([]);
+    expect(source).not.toContain('[data-theme-switch');
 
-    expect(showing.length > 0).toBe(effects);
+    // Black and white, or a near-black shadow: every other color is a token, or a palette's variable.
+    for (const [color] of source.matchAll(/#[0-9a-f]{3,8}\b|rgb\([^)]*\)/gi)) {
+      const channels = /^rgb\((\d+) (\d+) (\d+)/.exec(color)?.slice(1).map(Number);
+      const neutral = channels
+        ? channels.every((channel) => channel <= 30) || channels.every((channel) => channel === 255)
+        : /^#(000|fff)(\1)?$/i.test(color);
 
-    for (const { condition, body } of showing) {
-      expect(condition).toMatch(/^screen and /);
-      expect(body).toMatch(/\[data-theme='dark'\]|:not\(\[data-theme='light'\]\)/);
+      expect(neutral, color).toBe(true);
     }
   });
 });
@@ -138,13 +184,6 @@ describe('base.css', () => {
   const source = sourceOf('base');
   const rules = rulesOf(source);
 
-  it("wraps the site theme picker's options as one item: all beside its label, or all on the next line", () => {
-    const options = rulesOf(sourceOf('base')).find((rule) => rule.selector === "[data-slot='site-theme-options']");
-
-    expect(options?.body).toContain('display: flex;');
-    expect(options?.body).toContain('flex-wrap: wrap;');
-    expect(options?.body).toContain('min-width: 0;');
-  });
   it('is shared: no theme gate, no color of its own outside the print margins', () => {
     // No gate (`[data-site-theme='…']`): the change of theme's own mark (`data-site-theme-switch`) is shared.
     expect(source).not.toMatch(/\[data-site-theme=/);
@@ -374,7 +413,7 @@ describe('base.css', () => {
   });
 });
 
-describe('maquis.css', () => {
+describe('maquis.css, the layout', () => {
   const source = sourceOf('maquis');
   const rules = rulesOf(source);
   const forced = `${gateOf('maquis')}[data-theme='dark']`;
@@ -422,9 +461,10 @@ function contrast(a: string, b: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe('calanque.css', () => {
-  const rules = rulesOf(sourceOf('calanque'));
-  const gate = gateOf('calanque');
+describe('palette-calanque.css', () => {
+  const source = sourceOf('palette-calanque');
+  const rules = rulesOf(source);
+  const gate = paletteGateOf('calanque');
   const tokensOf = (selector: string): Readonly<Record<string, string>> =>
     Object.fromEntries(
       [
@@ -461,46 +501,21 @@ describe('calanque.css', () => {
     },
   );
 
-  it('keeps a pressed theme toggle in its hover blend while it switches: the same color as every bar control hovered', () => {
-    const hover = rules.find((rule) =>
-      rule.selector.includes("[data-slot='theme-toggle'], [data-slot='search-dialog-trigger']):hover"),
-    )?.body;
-    const pressed = rules.find((rule) =>
-      rule.selector.endsWith("[data-slot='navbar'] [data-slot='theme-toggle'][data-switching][data-hovered]"),
-    )?.body;
-
-    // Precondition: the bar's controls have a hover blend.
-    expect(hover).toMatch(/^background: #[0-9a-f]{6};$/);
-    expect(pressed).toBe(hover);
-  });
   it("prints ink on white, whatever the screen's theme", () => {
     expect(palettes.print['--fig-bg']).toBe('#ffffff');
   });
 
-  it('sets tag and author pills inside dark cards on a background distinct from the elevated card surface', () => {
-    const pills = rules.find(
-      (rule) =>
-        rule.selector.startsWith(`${gate}[data-theme='dark'] [data-slot='entry-card'] :is(`) &&
-        rule.selector.includes("[data-slot='entry-card-tag']") &&
-        rule.selector.includes("[data-slot='entry-card-author']"),
-    );
-
-    expect(pills?.body).toBe('background: var(--fig-bg);');
-  });
-
   it('replaces the default sunset/sunrise with a rising and ebbing oceanic tide transition', () => {
-    const calanque = sourceOf('calanque');
-
-    expect(calanque).toContain('animation-name: fig-tide-rise;');
-    expect(calanque).toContain('animation-name: fig-tide-ebb, fig-tide-surface;');
-    expect(calanque).not.toMatch(/\banimation: /);
+    expect(source).toContain('animation-name: fig-tide-rise;');
+    expect(source).toContain('animation-name: fig-tide-ebb, fig-tide-surface;');
+    expect(source).not.toMatch(/\banimation: /);
   });
 });
 
-describe('scandola.css', () => {
-  const source = sourceOf('scandola');
+describe('palette-scandola.css', () => {
+  const source = sourceOf('palette-scandola');
   const rules = rulesOf(source);
-  const gate = gateOf('scandola');
+  const gate = paletteGateOf('scandola');
   const tokensOf = (selector: string): Readonly<Record<string, string>> =>
     Object.fromEntries(
       [
@@ -535,6 +550,35 @@ describe('scandola.css', () => {
     },
   );
 
+  it("prints ink on white, whatever the screen's theme", () => {
+    expect(palettes.print['--fig-bg']).toBe('#ffffff');
+  });
+
+  it('replaces the default sunset/sunrise with a left-to-right diagonal porphyry cleave transition', () => {
+    expect(source).toContain('animation-name: fig-cleave-sweep;');
+    expect(source).toContain('animation-name: fig-cleave-shadow;');
+    expect(source).toContain('animation-name: fig-cleave-gleam;');
+    expect(source).not.toMatch(/\banimation: /);
+  });
+
+  it('gives the scandola layout its exact night tints, which the layout derives from the tokens under another palette', () => {
+    const layout = sourceOf('scandola');
+
+    for (const tint of ['sheen', 'ink', 'bar', 'raised']) {
+      expect(source, tint).toMatch(new RegExp(`--scandola-${tint}: #[0-9a-f]{6};`));
+
+      // Every read with a fallback: never an invalid color without this palette.
+      for (const [, next] of layout.matchAll(new RegExp(`var\\(--scandola-${tint}([,)])`, 'g')))
+        expect(next, tint).toBe(',');
+    }
+  });
+});
+
+describe('scandola.css, the layout', () => {
+  const source = sourceOf('scandola');
+  const rules = rulesOf(source);
+  const gate = gateOf('scandola');
+
   it("starts the table of contents' drawer under the attached navbar, by the height its header reserves for it", () => {
     const reserved = rules.find((rule) =>
       rule.selector.endsWith("header:has(> [data-slot='navbar']:not([data-compact]):not([data-cramped]))"),
@@ -560,10 +604,6 @@ describe('scandola.css', () => {
       ),
     ).toBe(true);
   });
-  it("prints ink on white, whatever the screen's theme", () => {
-    expect(palettes.print['--fig-bg']).toBe('#ffffff');
-  });
-
   it('contrasts tag/author pills and listing controls against elevated surfaces in dark mode', () => {
     const pills = rules.find(
       (rule) =>
@@ -585,13 +625,6 @@ describe('scandola.css', () => {
     );
 
     expect(rtl?.body).toBe("content: '\\2190';");
-  });
-
-  it('replaces the default sunset/sunrise with a left-to-right diagonal porphyry cleave transition', () => {
-    expect(source).toContain('animation-name: fig-cleave-sweep;');
-    expect(source).toContain('animation-name: fig-cleave-shadow;');
-    expect(source).toContain('animation-name: fig-cleave-gleam;');
-    expect(source).not.toMatch(/\banimation: /);
   });
 
   it('aligns bottom listing pagination to the start once the grid has multiple columns, keeping flex-end on single-column screens', () => {

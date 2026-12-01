@@ -22,29 +22,10 @@
  * every palette; ink on white on paper.
  */
 
-/*
- * The site's theme picker: this theme's option shown as chosen from the first paint, read from `<html data-site-theme>`
- * (set before it by the app's script), never once the page is hydrated: the choice never fades in on load.
- */
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='site-theme-option'][value='scandola'] {
-  border-color: var(--fig-accent);
-  color: var(--fig-accent);
-}
-
-/* Light palette: crisp mineral alabaster (zero yellow cast), neutral stone, basalt ink and deep terracotta accents. */
+/* The layout's own: its display typography, its rounding, its gutters, its scrollbars on the palette's colors. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) {
   --fig-heading-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
-  --fig-fg: #141312;
-  --fig-bg: #f7f7f6;
-  --fig-surface: #ececeb;
-  --fig-muted: #4b4946;
-  --fig-border: #c9c8c5;
-  --fig-accent: #b33814;
-  --fig-accent-fg: #ffffff;
-  --fig-mark-bg: #f8d8cc;
-  --fig-mark-fg: #141312;
   --fig-radius: 0.875rem;
-  --fig-shadow: 0 8px 24px rgb(20 19 18 / 0.08);
   --scandola-gutter: clamp(1rem, 3.2vw, 4rem);
   --scandola-card-bg: #ffffff;
   scrollbar-color: var(--fig-accent) var(--fig-bg);
@@ -69,158 +50,40 @@
   background: var(--fig-accent);
 }
 
-/* Dark palette: volcanic obsidian night, warm charcoal stone and ember-apricot accents (system preference or forced). */
+/* Its dark surfaces, frosted over the page: the palette's surface and page, the palette's sheen on an orbiting edge. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) {
-    --fig-fg: #f3ede4;
-    --fig-bg: #131110;
-    --fig-surface: #1d1a17;
-    --fig-muted: #b2a696;
-    --fig-border: #342e29;
-    --fig-accent: #f08c54;
-    --fig-accent-fg: #131110;
-    --fig-mark-bg: #593218;
-    --fig-mark-fg: #f3ede4;
-    --fig-shadow: 0 14px 36px rgb(0 0 0 / 0.45);
-    --fig-glow-color: #f97316;
-    --fig-glow-opacity: 0.28;
-    --scandola-card-bg: color-mix(in srgb, #1d1a17 70%, transparent);
-    --scandola-glass-bg: color-mix(in srgb, #1d1a17 70%, transparent);
-    --scandola-glass-row: color-mix(in srgb, #131110 72%, transparent);
-    --scandola-border-sheen: #fff0dc;
+    --scandola-card-bg: color-mix(in srgb, var(--fig-surface) 70%, transparent);
+    --scandola-glass-bg: color-mix(in srgb, var(--fig-surface) 70%, transparent);
+    --scandola-glass-row: color-mix(in srgb, var(--fig-bg) 72%, transparent);
+    --scandola-border-sheen: var(--scandola-sheen, color-mix(in srgb, var(--fig-accent) 12%, #ffffff));
   }
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] {
-  --fig-fg: #f3ede4;
-  --fig-bg: #131110;
-  --fig-surface: #1d1a17;
-  --fig-muted: #b2a696;
-  --fig-border: #342e29;
-  --fig-accent: #f08c54;
-  --fig-accent-fg: #131110;
-  --fig-mark-bg: #593218;
-  --fig-mark-fg: #f3ede4;
-  --fig-shadow: 0 14px 36px rgb(0 0 0 / 0.45);
-  --fig-glow-color: #f97316;
-  --fig-glow-opacity: 0.28;
-  --scandola-card-bg: color-mix(in srgb, #1d1a17 70%, transparent);
-  --scandola-glass-bg: color-mix(in srgb, #1d1a17 70%, transparent);
-  --scandola-glass-row: color-mix(in srgb, #131110 72%, transparent);
-  --scandola-border-sheen: #fff0dc;
-}
-
-/* Warm volcanic-orange cursor glow on desktop screens in dark mode only (never on touch, light mode, or print). */
-@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='cursor-glow'] {
-    display: block;
-  }
-}
-
-@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
-    [data-slot='cursor-glow'] {
-    display: block;
-  }
+  --scandola-card-bg: color-mix(in srgb, var(--fig-surface) 70%, transparent);
+  --scandola-glass-bg: color-mix(in srgb, var(--fig-surface) 70%, transparent);
+  --scandola-glass-row: color-mix(in srgb, var(--fig-bg) 72%, transparent);
+  --scandola-border-sheen: var(--scandola-sheen, color-mix(in srgb, var(--fig-accent) 12%, #ffffff));
 }
 
 /* Subtle obsidian top tone in dark mode only; light mode stays clean flat mineral alabaster. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) body {
-    background-image: linear-gradient(180deg, rgb(29 26 23 / 0.75) 0%, transparent 18rem);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--fig-surface) 75%, transparent) 0%,
+      transparent 18rem
+    );
   }
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] body {
-  background-image: linear-gradient(180deg, rgb(29 26 23 / 0.75) 0%, transparent 18rem);
-}
-
-/*
- * Porphyry diagonal-cleave view transition (replaces the default sunset/sunrise on Scandola): a crisp oblique blade
- * always sweeps left-to-right across the viewport (112deg) for both light -> dark and dark -> light, edged by a sharp
- * volcanic terracotta-and-ember line. Longhands only so minifiers keep names.
- */
-@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch]::view-transition-old(root),
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch]::view-transition-new(root),
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch] [data-slot='theme-horizon'] {
-    animation-duration: 1400ms;
-    animation-timing-function: cubic-bezier(0.32, 0.08, 0.22, 1);
-  }
-
-  /* Towards dark: obsidian slices diagonally from top-left to bottom-right behind a razor porphyry edge. */
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-dark']::view-transition-new(
-      root
-    ) {
-    -webkit-mask-image: linear-gradient(
-      112deg,
-      #000 calc(var(--fig-horizon) - 10%),
-      transparent calc(var(--fig-horizon) - 8.4%)
-    );
-    mask-image: linear-gradient(
-      112deg,
-      #000 calc(var(--fig-horizon) - 10%),
-      transparent calc(var(--fig-horizon) - 8.4%)
-    );
-    animation-name: fig-cleave-sweep;
-  }
-
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-dark']::view-transition-old(
-      root
-    ) {
-    animation-name: fig-cleave-shadow;
-  }
-
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-dark']
-    [data-slot='theme-horizon'] {
-    animation-name: fig-cleave-sweep, fig-cleave-fade;
-    background: linear-gradient(
-      112deg,
-      transparent calc(var(--fig-horizon) - 14.5%),
-      rgb(19 17 16 / 0.24) calc(var(--fig-horizon) - 11.2%),
-      rgb(179 56 20 / 0.72) calc(var(--fig-horizon) - 9.8%),
-      rgb(240 140 84 / 0.92) calc(var(--fig-horizon) - 9.1%),
-      rgb(255 224 194 / 0.85) calc(var(--fig-horizon) - 8.7%),
-      transparent calc(var(--fig-horizon) - 7.4%)
-    );
-  }
-
-  /* Towards light: sunlit alabaster sweeps left-to-right along the same 112deg diagonal. */
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-light']::view-transition-new(
-      root
-    ) {
-    -webkit-mask-image: linear-gradient(
-      112deg,
-      #000 calc(var(--fig-horizon) - 10%),
-      transparent calc(var(--fig-horizon) - 8.4%)
-    );
-    mask-image: linear-gradient(
-      112deg,
-      #000 calc(var(--fig-horizon) - 10%),
-      transparent calc(var(--fig-horizon) - 8.4%)
-    );
-    animation-name: fig-cleave-sweep;
-  }
-
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-light']::view-transition-old(
-      root
-    ) {
-    animation-name: fig-cleave-gleam;
-  }
-
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme-switch='to-light']
-    [data-slot='theme-horizon'] {
-    animation-name: fig-cleave-sweep, fig-cleave-fade;
-    background: linear-gradient(
-      112deg,
-      transparent calc(var(--fig-horizon) - 14.5%),
-      rgb(247 247 246 / 0.34) calc(var(--fig-horizon) - 11.2%),
-      rgb(240 140 84 / 0.78) calc(var(--fig-horizon) - 9.8%),
-      rgb(255 206 154 / 0.92) calc(var(--fig-horizon) - 9.1%),
-      rgb(255 248 236 / 0.9) calc(var(--fig-horizon) - 8.7%),
-      transparent calc(var(--fig-horizon) - 7.4%)
-    );
-  }
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fig-surface) 75%, transparent) 0%,
+    transparent 18rem
+  );
 }
 
 /*
@@ -1113,7 +976,11 @@
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='code-block-pre'].shiki {
-    background-color: color-mix(in srgb, #0d0c0b 65%, transparent);
+    background-color: color-mix(
+      in srgb,
+      var(--scandola-ink, color-mix(in srgb, var(--fig-bg) 60%, #000000)) 65%,
+      transparent
+    );
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.09),
       var(--fig-shadow);
@@ -1167,7 +1034,11 @@
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
   [data-slot='code-block-pre'].shiki {
-  background-color: color-mix(in srgb, #0d0c0b 65%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--scandola-ink, color-mix(in srgb, var(--fig-bg) 60%, #000000)) 65%,
+    transparent
+  );
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.09),
     var(--fig-shadow);
@@ -1346,7 +1217,7 @@
     header
     > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-cramped])[data-scrolled] {
     border-color: color-mix(in srgb, var(--fig-accent) 26%, var(--fig-border));
-    background: color-mix(in srgb, #1a1714 78%, transparent);
+    background: color-mix(in srgb, var(--scandola-bar, var(--fig-surface)) 78%, transparent);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.08),
       0 16px 40px rgb(0 0 0 / 0.52),
@@ -1361,7 +1232,7 @@
     header
     > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-cramped])[data-scrolled] {
     border-color: color-mix(in srgb, var(--fig-accent) 26%, var(--fig-border));
-    background: color-mix(in srgb, #1a1714 78%, transparent);
+    background: color-mix(in srgb, var(--scandola-bar, var(--fig-surface)) 78%, transparent);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.08),
       0 16px 40px rgb(0 0 0 / 0.52),
@@ -1633,7 +1504,8 @@
  * card-framed results with editorial eyebrow trails, serif titles, and subtle accent selection that keeps highlighted
  * excerpts crisp in both light and dark modes.
  */
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-dialog-overlay'] {
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is([data-slot='search-dialog-overlay'], [data-slot='appearance-overlay']) {
   background: rgb(28 25 23 / 0.42);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -1641,17 +1513,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
-    [data-slot='search-dialog-overlay'] {
+    :is([data-slot='search-dialog-overlay'], [data-slot='appearance-overlay']) {
     background: rgb(10 9 8 / 0.7);
   }
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
-  [data-slot='search-dialog-overlay'] {
+  :is([data-slot='search-dialog-overlay'], [data-slot='appearance-overlay']) {
   background: rgb(10 9 8 / 0.7);
 }
 
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-dialog-content'] {
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
   width: min(46rem, calc(100vw - 2.5rem));
   border-color: var(--fig-border);
   border-radius: calc(var(--fig-radius) + 0.125rem);
@@ -1662,7 +1535,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-dialog-content'] {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
     transition:
       width 220ms ease,
       top 220ms ease;
@@ -1671,7 +1545,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
-    [data-slot='search-dialog-content'] {
+    :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
     box-shadow:
       0 28px 72px rgb(0 0 0 / 0.65),
       0 0 0 1px rgb(255 255 255 / 0.04);
@@ -1679,7 +1553,7 @@
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
-  [data-slot='search-dialog-content'] {
+  :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
   box-shadow:
     0 28px 72px rgb(0 0 0 / 0.65),
     0 0 0 1px rgb(255 255 255 / 0.04);
@@ -1847,7 +1721,7 @@
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='search-box-result'][data-selected='true'] {
-    background: #26221e;
+    background: var(--scandola-raised, color-mix(in srgb, var(--fig-surface) 88%, #ffffff));
     box-shadow:
       inset 3px 0 0 var(--fig-accent),
       0 6px 18px rgb(0 0 0 / 0.35);
@@ -1865,7 +1739,7 @@
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
   [data-slot='search-box-result'][data-selected='true'] {
-  background: #26221e;
+  background: var(--scandola-raised, color-mix(in srgb, var(--fig-surface) 88%, #ffffff));
   box-shadow:
     inset 3px 0 0 var(--fig-accent),
     0 6px 18px rgb(0 0 0 / 0.35);
@@ -1957,7 +1831,8 @@
 }
 
 @media (min-width: 36.01rem) {
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-dialog-body'] {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    :is([data-slot='search-dialog-body'], [data-slot='appearance-body']) {
     padding: clamp(1.25rem, 2.4vw, 1.75rem);
     scroll-padding-block: clamp(1.25rem, 2.4vw, 1.75rem);
   }
@@ -1975,7 +1850,8 @@
     min-height: 3.1rem;
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-dialog-close'] {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    :is([data-slot='search-dialog-close'], [data-slot='appearance-close']) {
     inset-block-start: -1rem;
     inset-inline-end: -1rem;
     width: 2.25rem;
@@ -1987,7 +1863,8 @@
     box-shadow: 0 6px 18px rgb(28 25 23 / 0.14);
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-dialog-close']:focus-visible {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):focus-visible {
     border-color: var(--fig-accent);
     background: var(--fig-accent);
     color: var(--fig-accent-fg);
@@ -1995,7 +1872,8 @@
 }
 
 @media (min-width: 36.01rem) and (hover: hover) and (pointer: fine) {
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-dialog-close']:hover {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):hover {
     border-color: var(--fig-accent);
     background: var(--fig-accent);
     color: var(--fig-accent-fg);
@@ -2050,7 +1928,7 @@
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-slot='search-dialog-content']:has([data-slot='search-box-result'])
-    [data-slot='search-dialog-body'] {
+    :is([data-slot='search-dialog-body'], [data-slot='appearance-body']) {
     max-height: 86vh;
     max-height: 86dvh;
   }
@@ -2167,10 +2045,6 @@
     margin: 0;
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='site-theme'] {
-    margin: 0;
-  }
-
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='site-footer-signature'] {
     text-align: end;
   }
@@ -2189,14 +2063,6 @@
 /* Print: clean single-column ink on white, whatever the screen's theme. */
 @media print {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme])) {
-    --fig-fg: #141312;
-    --fig-bg: #ffffff;
-    --fig-surface: #ececeb;
-    --fig-muted: #4b4946;
-    --fig-border: #c9c8c5;
-    --fig-accent: #b33814;
-    --fig-accent-fg: #ffffff;
-    --fig-shadow: none;
     --scandola-card-bg: #ffffff;
   }
 

@@ -1,0 +1,446 @@
+'use client';
+
+/**
+ * The site's appearance picker: a button opening one dialog of every choice, the layout, the brightness and the
+ * palette (stylesheets of `@figatellultimate/themes`, picked by `<html data-site-theme>`, `data-site-palette` and
+ * `data-theme`), each applied at once and remembered.
+ *
+ *     the button ──> the dialog │ layout: one of the site's
+ *                               │ brightness: System · Light · Dark
+ *                               │ palette: one of the site's
+ *                               ▼
+ *                    each choice applied at once, the dialog left open; Escape or a click outside closes it
+ *
+ * Key design decisions:
+ *     - Two axes: a layout (the shapes) and a palette (the colors), any layout with any palette. A palette the
+ *       visitor has not chosen is the layout's own (`ownPalette`), so that a layout shows as designed until a palette
+ *       is picked; a palette once chosen stays across a change of layout.
+ *     - One dialog (Radix) for every choice, left open as each is made, so that the visitor sees the result and tries
+ *       another; it changes with the page, inside the same transition. Escape or a click outside closes it, the
+ *       focus back on the button; a click while the page changes never does (a view transition takes the pointer,
+ *       every click then landing outside the dialog). Rejected: a palette's dialog over the layouts', whose
+ *       transition played before it showed.
+ *     - The brightness on its own (`<html data-theme>`, remembered, with `themeScript`) or controlled by a theme
+ *       library (`brightness`, `onBrightnessChange`, e.g. next-themes). A change from light to dark, or back, plays
+ *       the page's sunset or sunrise (`theme-switch.ts`), the palette's own sweep where it has one; a change that keeps
+ *       the brightness shown (System to the same one) changes nothing on screen.
+ *     - A layout goes through the app's `transition` (e.g. `siteThemeTransition` of `@figatellultimate/effects`, a
+ *       blur, the shapes moving), a palette alone through its `paletteTransition` (e.g. `sitePaletteTransition`, a
+ *       soft fade, the shapes holding still): a look is decorative, out of the design system.
+ *     - Lazy stylesheets (`stylesheetBase`, as `siteAppearanceScript`): loaded on hover or focus, awaited before the
+ *       switch, the page's attributes pinned first (`stylesheets.ts`).
+ *     - An icon button: its name is its label, never a brand ("Appearance"); the options' names are the app's.
+ *     - Each option shows what it gives: a layout its preview (the app's drawing of its shapes), a brightness its icon,
+ *       a palette its swatch (its page by day and by night, its accent). The design system knows no palette's
+ *       colors: the app gives them (`swatches`), as its palettes set them; the option's name stays its accessible
+ *       name, the figure hidden from assistive technologies.
+ *     - The search dialog's frame (`styles.css`, a theme's), shared rather than copied: its veil, its place and width,
+ *       its body, its close button, and no animation of its own, so that the two dialogs never drift apart.
+ *     - Storage wrapped: without it, the choices last the visit.
+ *
+ * Invariants (`appearance-picker.test.tsx`): the button named, its dialog with the shown choices pressed (axe); each
+ * option's figure hidden, its name its accessible name; a layout applied with its own palette, remembered, the dialog
+ * left open; a palette applied, remembered, kept across layouts; a palette alone through its own transition, a layout
+ * through its own; Escape closing the dialog, the focus back on the button, a click while the page changes never, nor
+ * one landing on the page's root; the brightness on its own and controlled; the sunset's way on the root while it
+ * plays, none with reduced motion; lazy stylesheets loaded on hover, never twice, awaited, a failure switching all the
+ * same; the remembered appearance restored on remount; no storage needed.
+ */
+import { ComputerDesktopIcon, MoonIcon, SunIcon, SwatchIcon } from '@heroicons/react/24/outline';
+import { Dialog } from 'radix-ui';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+
+import { forget, matches, store, stored } from './browser.js';
+import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, THEME_STORAGE_KEY, type SiteAppearance } from './scripts.js';
+import { ensureStylesheet } from './stylesheets.js';
+import { currentTheme, DARK_MEDIA, switchTo, type Theme } from './theme-switch.js';
+
+/** A brightness to choose: the system's, or one of the two. */
+export type Brightness = 'system' | Theme;
+
+/** The picker's own texts. */
+export interface AppearanceLabels {
+  /** The button's accessible name and the dialog's title, e.g. "Appearance". */
+  readonly trigger: string;
+  /** The layouts' group name, e.g. "Layout". */
+  readonly layouts: string;
+  /** The brightness group's name, e.g. "Brightness". */
+  readonly brightness: string;
+  /** The brightness options: the system's, light, dark. */
+  readonly system: string;
+  readonly light: string;
+  readonly dark: string;
+  /** The palettes' group name, e.g. "Colors". */
+  readonly colors: string;
+  /** The dialog's close button's name. */
+  readonly close: string;
+}
+
+/**
+ * A palette's swatch (`AppearancePickerProps['swatches']`), drawn as a small page: its bar, its page by day with its
+ * accent, its page by night with its night's accent.
+ */
+export interface AppearanceSwatch {
+  /** The page by day. */
+  readonly light: string;
+  /** The page by night. */
+  readonly dark: string;
+  /** The accent by day. */
+  readonly accent: string;
+  /** The accent by night. */
+  readonly nightAccent: string;
+  /** The navbar by day: the page's own, or the palette's bar (a navy one, a dark one). */
+  readonly bar: string;
+}
+
+/** The brightness options' icons: the system's, the day's, the night's. */
+const BRIGHTNESS_ICONS = { system: ComputerDesktopIcon, light: SunIcon, dark: MoonIcon } as const;
+
+/** What `AppearancePicker` takes. */
+export interface AppearancePickerProps<L extends string, P extends string> extends SiteAppearance<L, P> {
+  /** Each layout's and palette's name, their options' text. */
+  readonly names: { readonly layouts: Readonly<Record<L, string>>; readonly palettes: Readonly<Record<P, string>> };
+  readonly labels: AppearanceLabels;
+  /** Each layout's preview, drawn by the app (e.g. a small SVG of its shapes, in `currentColor`); none: its name alone. */
+  readonly previews?: Readonly<Record<L, ReactNode>> | undefined;
+  /**
+   * Each palette's swatch: its page by day and by night, and its accent (`#rrggbb` or any CSS color); none: its name
+   * alone. The design system knows no palette's colors: the app gives them, as its palettes set them.
+   */
+  readonly swatches?: Readonly<Record<P, AppearanceSwatch>> | undefined;
+  /** How a layout is applied, e.g. `siteThemeTransition` of `@figatellultimate/effects` (a blur); default at once. */
+  readonly transition?: ((apply: () => void) => void) | undefined;
+  /**
+   * How a palette alone is applied, e.g. `sitePaletteTransition` of `@figatellultimate/effects` (a soft fade); default
+   * `transition`.
+   */
+  readonly paletteTransition?: ((apply: () => void) => void) | undefined;
+  /**
+   * The brightness chosen, controlled by a theme library (`undefined` until it knows it), with `onBrightnessChange`;
+   * none: the picker sets `<html data-theme>` and remembers it itself.
+   */
+  readonly brightness?: Brightness | undefined;
+  /** Asks the theme library for a brightness; given with `brightness`. */
+  readonly onBrightnessChange?: ((brightness: Brightness) => void) | undefined;
+}
+
+/** Follows `<html>`'s appearance attributes: the picker, the script or another tab may change them. */
+const subscribe = (onChange: () => void): (() => void) => {
+  const observer = new MutationObserver(onChange);
+
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-site-theme', 'data-site-palette', 'data-theme'],
+  });
+
+  return () => {
+    observer.disconnect();
+  };
+};
+
+/** The appearance attributes as one value: a snapshot that changes only when one of them does. */
+const snapshot = (): string => {
+  const { siteTheme = '', sitePalette = '' } = document.documentElement.dataset;
+
+  return `${siteTheme} ${sitePalette}`;
+};
+
+/** Whether the page is changing: a sunset, a blur or a fade playing (`data-theme-switch`, `data-site-…-switch`). */
+const changing = (): boolean => {
+  const { themeSwitch, siteThemeSwitch, sitePaletteSwitch } = document.documentElement.dataset;
+
+  return themeSwitch !== undefined || siteThemeSwitch !== undefined || sitePaletteSwitch !== undefined;
+};
+
+/** The brightness remembered on its own: the system's without a choice. */
+const ownBrightness = (): Brightness => {
+  const remembered = stored(THEME_STORAGE_KEY);
+
+  return remembered === 'light' || remembered === 'dark' ? remembered : 'system';
+};
+
+/**
+ * The site's appearance picker.
+ *
+ * @param props - The site's layouts, palettes and each layout's own palette, their names, the texts, how a layout or a
+ *   palette is applied, the lazy stylesheets' prefix, and optionally a theme library's brightness.
+ * @returns The button (`data-slot="appearance-trigger"`) and its dialog (`data-slot="appearance-dialog"`), its groups
+ *   (`data-slot="appearance-group"`, `data-group="layout|brightness|palette"`), each option a
+ *   `data-slot="appearance-option"` button, pressed when shown.
+ *
+ * @example
+ * <AppearancePicker layouts={['maquis', 'scandola']} palettes={['maquis', 'calanque']} ownPalette={own} names={names} labels={labels} />
+ */
+export function AppearancePicker<L extends string, P extends string>({
+  layouts,
+  palettes,
+  ownPalette,
+  stylesheetBase,
+  storageKeys = {},
+  names,
+  labels,
+  previews,
+  swatches,
+  transition = (apply) => {
+    apply();
+  },
+  paletteTransition = transition,
+  brightness: given,
+  onBrightnessChange,
+}: AppearancePickerProps<L, P>): ReactNode {
+  const layoutKey = storageKeys.layout ?? SITE_THEME_STORAGE_KEY;
+  const paletteKey = storageKeys.palette ?? SITE_PALETTE_STORAGE_KEY;
+  // Read where the browser is (the server has no storage): the brightness options only show once a dialog opens.
+  const [own, setOwn] = useState<Brightness>(ownBrightness);
+  // The page's appearance, read once mounted (the server cannot know the visitor's), followed as it changes.
+  const attributes = useSyncExternalStore(subscribe, snapshot, () => undefined);
+  const [shownTheme, shownPalette] = attributes?.split(' ') ?? [];
+  const layout = layouts.find((candidate) => candidate === shownTheme) ?? layouts[0];
+  const palette =
+    palettes.find((candidate) => candidate === shownPalette) ?? (layout === undefined ? undefined : ownPalette[layout]);
+  const brightness = onBrightnessChange === undefined ? own : given;
+
+  /** A chosen palette remembered, if it is one the site offers. */
+  const chosenPalette = (): P | undefined => {
+    const remembered = stored(paletteKey);
+
+    return palettes.find((candidate) => candidate === remembered);
+  };
+
+  /** Loads what an appearance needs, the page's attributes pinned to what it shows. */
+  const load = (next: { readonly layout: L; readonly palette: P }): Promise<void>[] => {
+    if (stylesheetBase === undefined || layout === undefined || palette === undefined) return [];
+
+    return [
+      ...(next.layout === layouts[0]
+        ? []
+        : [
+            ensureStylesheet(`${stylesheetBase}${next.layout}.css`, next.layout, {
+              attribute: 'siteTheme',
+              value: layout,
+            }),
+          ]),
+      ...(next.palette === palettes[0]
+        ? []
+        : [
+            ensureStylesheet(`${stylesheetBase}palette-${next.palette}.css`, `palette-${next.palette}`, {
+              attribute: 'sitePalette',
+              value: palette,
+            }),
+          ]),
+    ];
+  };
+
+  /**
+   * Applies an appearance once what it needs has loaded (or failed): through the app's transition for a new layout,
+   * its palette's for a new palette alone.
+   */
+  const apply = (next: { readonly layout: L; readonly palette: P }): void => {
+    const play = next.layout === layout ? paletteTransition : transition;
+    const show = (): void => {
+      play(() => {
+        document.documentElement.dataset['siteTheme'] = next.layout;
+        document.documentElement.dataset['sitePalette'] = next.palette;
+      });
+    };
+    const tasks = load(next);
+
+    if (tasks.length === 0) show();
+    else void Promise.allSettled(tasks).then(show);
+  };
+
+  // A remembered appearance the page lost (a root layout re-rendered `<html>` on a change of locale): shown again.
+  useEffect(() => {
+    const remembered = layouts.find((candidate) => candidate === stored(layoutKey)) ?? layouts[0];
+    const chosen = palettes.find((candidate) => candidate === stored(paletteKey));
+
+    if (remembered === undefined || (remembered === layouts[0] && chosen === undefined)) return;
+
+    const next = { layout: remembered, palette: chosen ?? ownPalette[remembered] };
+    const { siteTheme, sitePalette } = document.documentElement.dataset;
+
+    if (siteTheme === next.layout && sitePalette === next.palette) return;
+
+    void Promise.allSettled(load(next)).then(() => {
+      document.documentElement.dataset['siteTheme'] = next.layout;
+      document.documentElement.dataset['sitePalette'] = next.palette;
+    });
+    // Once mounted: the remembered appearance, never each render's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once, on mount, as the inline script does on load.
+  }, []);
+
+  const chooseLayout = (next: L): void => {
+    store(layoutKey, next);
+    apply({ layout: next, palette: chosenPalette() ?? ownPalette[next] });
+  };
+
+  const choosePalette = (next: P): void => {
+    if (layout === undefined) return;
+
+    store(paletteKey, next);
+    apply({ layout, palette: next });
+  };
+
+  const chooseBrightness = (next: Brightness): void => {
+    const before = currentTheme();
+    const after = next === 'system' ? (matches(DARK_MEDIA) ? 'dark' : 'light') : next;
+    const set = (): void => {
+      if (onBrightnessChange !== undefined) {
+        onBrightnessChange(next);
+
+        return;
+      }
+
+      if (next === 'system') {
+        delete document.documentElement.dataset['theme'];
+        forget(THEME_STORAGE_KEY);
+      } else {
+        document.documentElement.dataset['theme'] = next;
+        store(THEME_STORAGE_KEY, next);
+      }
+
+      setOwn(next);
+    };
+
+    if (after === before) set();
+    else void switchTo(after, set);
+  };
+
+  /** Loads ahead what an option would show. */
+  const prefetch = (next: { readonly layout: L; readonly palette: P }): void => {
+    void Promise.allSettled(load(next));
+  };
+
+  const option = (
+    key: string,
+    name: string,
+    pressed: boolean,
+    choose: () => void,
+    options: { readonly ahead?: () => void; readonly figure?: ReactNode } = {},
+  ): ReactNode => (
+    <button
+      key={key}
+      type="button"
+      data-slot="appearance-option"
+      value={key}
+      aria-pressed={attributes === undefined ? undefined : pressed}
+      onPointerEnter={options.ahead}
+      onFocus={options.ahead}
+      onClick={choose}
+    >
+      {options.figure}
+      <span data-slot="appearance-option-label">{name}</span>
+    </button>
+  );
+  /** A palette's swatch: a small page, its bar on top, its day and its night side by side, each with its accent. */
+  const swatch = (colors: AppearanceSwatch): ReactNode => {
+    const style: CSSProperties & Record<`--${string}`, string> = {
+      '--appearance-swatch-light': colors.light,
+      '--appearance-swatch-dark': colors.dark,
+      '--appearance-swatch-accent': colors.accent,
+      '--appearance-swatch-night-accent': colors.nightAccent,
+      '--appearance-swatch-bar': colors.bar,
+    };
+
+    return <span data-slot="appearance-swatch" aria-hidden style={style} />;
+  };
+  const group = (name: string, kind: string, options: ReactNode): ReactNode => (
+    <div role="group" aria-label={name} data-slot="appearance-group" data-group={kind}>
+      <span data-slot="appearance-group-label" aria-hidden>
+        {name}
+      </span>
+      <span data-slot="appearance-options">{options}</span>
+    </div>
+  );
+
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger data-slot="appearance-trigger" aria-label={labels.trigger}>
+        <SwatchIcon data-slot="appearance-trigger-icon" aria-hidden />
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay data-slot="appearance-overlay" />
+        <Dialog.Content
+          data-slot="appearance-dialog"
+          aria-describedby={undefined}
+          onInteractOutside={(event) => {
+            // While the page changes (a view transition plays), the browser hands every click to the transition's
+            // layer, outside the dialog: a click on the dialog itself, never one to close it. That layer's clicks land
+            // on the page's root, even as the transition ends; a reader's click beside the dialog lands on its veil.
+            if (changing() || event.detail.originalEvent.target === document.documentElement) event.preventDefault();
+          }}
+        >
+          {/* The search dialog's frame, shared: its body scrolls, its close button floats on the outer corner. */}
+          <div data-slot="appearance-body">
+            <Dialog.Title data-slot="appearance-title">{labels.trigger}</Dialog.Title>
+            {group(
+              labels.layouts,
+              'layout',
+              layouts.map((candidate) =>
+                option(
+                  candidate,
+                  names.layouts[candidate],
+                  candidate === layout,
+                  () => {
+                    chooseLayout(candidate);
+                  },
+                  {
+                    ahead: () => {
+                      prefetch({ layout: candidate, palette: chosenPalette() ?? ownPalette[candidate] });
+                    },
+                    figure:
+                      previews === undefined ? undefined : (
+                        <span data-slot="appearance-preview" aria-hidden>
+                          {previews[candidate]}
+                        </span>
+                      ),
+                  },
+                ),
+              ),
+            )}
+            {group(
+              labels.brightness,
+              'brightness',
+              (['system', 'light', 'dark'] as const).map((candidate) => {
+                const Icon = BRIGHTNESS_ICONS[candidate];
+
+                return option(
+                  candidate,
+                  labels[candidate],
+                  candidate === brightness,
+                  () => {
+                    chooseBrightness(candidate);
+                  },
+                  { figure: <Icon data-slot="appearance-icon" aria-hidden /> },
+                );
+              }),
+            )}
+            {group(
+              labels.colors,
+              'palette',
+              palettes.map((candidate) =>
+                option(
+                  candidate,
+                  names.palettes[candidate],
+                  candidate === palette,
+                  () => {
+                    choosePalette(candidate);
+                  },
+                  {
+                    ahead: () => {
+                      if (layout !== undefined) prefetch({ layout, palette: candidate });
+                    },
+                    figure: swatches === undefined ? undefined : swatch(swatches[candidate]),
+                  },
+                ),
+              ),
+            )}
+          </div>
+          <Dialog.Close data-slot="appearance-close" aria-label={labels.close}>
+            <span data-slot="appearance-close-icon" aria-hidden />
+          </Dialog.Close>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

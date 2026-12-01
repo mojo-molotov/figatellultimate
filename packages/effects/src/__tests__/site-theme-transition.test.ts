@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { siteThemeTransition } from '../index.js';
+import { sitePaletteTransition, siteThemeTransition } from '../index.js';
 
 const root = document.documentElement;
 
@@ -45,19 +45,24 @@ afterEach(() => {
   vi.restoreAllMocks();
   Reflect.deleteProperty(document, 'startViewTransition');
   delete root.dataset['siteThemeSwitch'];
+  delete root.dataset['sitePaletteSwitch'];
 });
 
-describe('siteThemeTransition', () => {
-  it('marks the page while the blur plays on a desktop, and clears the mark once it ends', async () => {
+/** Each change of the site's appearance, its own mark on the page while it plays: written once, replayed on each. */
+describe.each([
+  { name: 'siteThemeTransition', transition: siteThemeTransition, mark: 'siteThemeSwitch' },
+  { name: 'sitePaletteTransition', transition: sitePaletteTransition, mark: 'sitePaletteSwitch' },
+] as const)('$name', ({ transition, mark }) => {
+  it('marks the page while it plays on a desktop, and clears the mark once it ends', async () => {
     screenIs({ desktop: true });
     const transitions = viewTransitions();
     const apply = vi.fn();
 
-    siteThemeTransition(apply);
+    transition(apply);
     expect(apply).toHaveBeenCalledTimes(1);
-    expect(root.dataset['siteThemeSwitch']).toBe('');
+    expect(root.dataset[mark]).toBe('');
     await transitions.end();
-    expect(root.dataset['siteThemeSwitch']).toBeUndefined();
+    expect(root.dataset[mark]).toBeUndefined();
   });
 
   it.each([
@@ -68,17 +73,17 @@ describe('siteThemeTransition', () => {
     viewTransitions();
     const apply = vi.fn();
 
-    siteThemeTransition(apply);
+    transition(apply);
     expect(apply).toHaveBeenCalledTimes(1);
-    expect(root.dataset['siteThemeSwitch']).toBeUndefined();
+    expect(root.dataset[mark]).toBeUndefined();
   });
 
   it('applies at once without view transitions', () => {
     screenIs({ desktop: true });
     const apply = vi.fn();
 
-    siteThemeTransition(apply);
+    transition(apply);
     expect(apply).toHaveBeenCalledTimes(1);
-    expect(root.dataset['siteThemeSwitch']).toBeUndefined();
+    expect(root.dataset[mark]).toBeUndefined();
   });
 });

@@ -21,6 +21,7 @@
  *       importing a framework; plain `<img>` without one.
  */
 
+export * from './appearance-picker.js';
 export * from './breadcrumb.js';
 export * from './callout.js';
 export * from './code-block.js';
@@ -39,5 +40,3 @@ export * from './print-margins.js';
 export * from './series.js';
 export * from './share-button.js';
 export * from './table-of-contents.js';
-export * from './site-theme-picker.js';
-export * from './theme-toggle.js';

@@ -90,42 +90,6 @@ body > [data-layout] {
   }
 }
 
-/* The site's theme picker (an app's own slot): its options as quiet pills, the chosen one in the accent. */
-[data-slot='site-theme'] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--fig-space);
-  margin: 0 0 calc(var(--fig-space) * 1.5);
-}
-
-/* Its options together, one item of the line: beside the label while they all fit there, all on the next line
-   otherwise, never split between the two; still wrapping among themselves where one line cannot hold them. */
-[data-slot='site-theme-options'] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--fig-space);
-  min-width: 0;
-}
-
-[data-slot='site-theme-option'] {
-  padding: 0.15rem 0.75rem;
-  border: 1px solid var(--fig-border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--fig-fg);
-  font: inherit;
-  cursor: pointer;
-}
-
-[data-slot='site-theme-option']:is([aria-pressed='true'], [data-current]) {
-  border-color: var(--fig-accent);
-  color: var(--fig-accent);
-}
-
 /*
  * A change of the site's theme (`siteThemeTransition` of effects sets `<html data-site-theme-switch>` while its view transition
  * plays): the page loses its focus as a lens does (a soft blur, a slight zoom in, a glow), changes theme while out of
@@ -155,6 +119,24 @@ body > [data-layout] {
 
   :root[data-site-theme-switch]::view-transition-new(root) {
     animation-name: fig-blur-back;
+  }
+}
+
+/*
+ * A change of palette (`sitePaletteTransition` of effects sets `<html data-site-palette-switch>` while its view
+ * transition plays): the old colors fade softly into the new ones, the shapes holding still; on a desktop only, never
+ * with reduced motion. Longhands only, as the blur.
+ */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root[data-site-palette-switch] {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  :root[data-site-palette-switch]::view-transition-old(root),
+  :root[data-site-palette-switch]::view-transition-new(root) {
+    animation-duration: 600ms;
+    animation-timing-function: ease;
   }
 }
 

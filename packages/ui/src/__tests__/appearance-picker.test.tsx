@@ -1,0 +1,363 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import axe from 'axe-core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AppearancePicker, type AppearancePickerProps } from '../index.js';
+import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, THEME_STORAGE_KEY } from '../scripts.js';
+import { heldStylesheets } from './held-stylesheets.js';
+
+type Layout = 'maquis' | 'scandola';
+type Palette = 'maquis' | 'calanque' | 'scandola';
+
+const APPEARANCE = {
+  layouts: ['maquis', 'scandola'],
+  palettes: ['maquis', 'calanque', 'scandola'],
+  ownPalette: { maquis: 'maquis', scandola: 'scandola' },
+} as const satisfies Pick<AppearancePickerProps<Layout, Palette>, 'layouts' | 'palettes' | 'ownPalette'>;
+const NAMES = {
+  layouts: { maquis: '«Maquis»', scandola: '«Scandola»' },
+  palettes: { maquis: '«Palette Maquis»', calanque: '«Palette Calanque»', scandola: '«Palette Scandola»' },
+};
+const LABELS = {
+  trigger: '«Apparence»',
+  layouts: '«Mise en page»',
+  brightness: '«Luminosité»',
+  system: '«Système»',
+  light: '«Clair»',
+  dark: '«Sombre»',
+  colors: '«Couleurs»',
+  close: '«Fermer»',
+};
+const root = document.documentElement;
+/** happy-dom holds the stylesheets' requests (`heldStylesheets`); a real browser does not. */
+const inBrowser = !navigator.userAgent.includes('HappyDOM');
+const network = heldStylesheets();
+
+/**
+ * The page's view transition, at once: these tests check the picker, not the animation; a real one would outlive its
+ * test and switch the brightness during the next.
+ */
+const immediate = (update: () => Promise<void>) => {
+  const done = update();
+
+  return { finished: done, ready: done, updateCallbackDone: done, skipTransition: () => undefined };
+};
+
+function renderPicker(props: Partial<AppearancePickerProps<Layout, Palette>> = {}) {
+  const user = userEvent.setup();
+
+  render(<AppearancePicker {...APPEARANCE} names={NAMES} labels={LABELS} {...props} />);
+
+  return { user, trigger: screen.getByRole('button', { name: LABELS.trigger }) };
+}
+
+/** The dialog, once open. */
+const dialog = (): HTMLElement => screen.getByRole('dialog', { name: LABELS.trigger });
+/** An option of a group (layouts and palettes share names: each found in its group). */
+const option = (group: string, name: string): HTMLElement =>
+  within(screen.getByRole('group', { name: group })).getByRole('button', { name });
+
+beforeEach(() => {
+  network.hold();
+  Object.defineProperty(document, 'startViewTransition', { configurable: true, value: immediate });
+});
+
+afterEach(() => {
+  cleanup();
+  network.release();
+  delete root.dataset['siteTheme'];
+  delete root.dataset['sitePalette'];
+  delete root.dataset['theme'];
+  delete root.dataset['themeSwitch'];
+  localStorage.clear();
+  Reflect.deleteProperty(document, 'startViewTransition');
+  vi.restoreAllMocks();
+});
+
+describe('AppearancePicker', () => {
+  it('is an icon button named by its label, opening one dialog of every choice, the shown ones pressed; passes axe', async () => {
+    const { user, trigger } = renderPicker();
+
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(trigger.textContent).toBe('');
+    expect((await axe.run(document.body, { rules: { region: { enabled: false } } })).violations).toEqual([]);
+    await user.click(trigger);
+
+    expect(within(dialog()).getByRole('heading', { name: LABELS.trigger })).toBeDefined();
+    expect(
+      within(dialog())
+        .getAllByRole('button', { pressed: true })
+        .map((button) => button.textContent),
+    ).toEqual([NAMES.layouts.maquis, LABELS.system, NAMES.palettes.maquis]);
+    // Radix hides the rest of the page while the modal is open: the dialog itself is checked.
+    expect((await axe.run(dialog())).violations).toEqual([]);
+  });
+
+  it('shows each option what it gives, a preview, an icon or a swatch, hidden from assistive technologies', async () => {
+    const { user, trigger } = renderPicker({
+      previews: { maquis: <svg data-testid="maquis" />, scandola: <svg data-testid="scandola" /> },
+      swatches: {
+        maquis: { light: '#ffffff', dark: '#121212', accent: '#1d4ed8', nightAccent: '#7aa2ff', bar: '#ffffff' },
+        calanque: { light: '#eef1f4', dark: '#002538', accent: '#00609e', nightAccent: '#52b2e8', bar: '#002538' },
+        scandola: { light: '#f7f7f6', dark: '#131110', accent: '#b33814', nightAccent: '#f08c54', bar: '#f7f7f6' },
+      },
+    });
+
+    await user.click(trigger);
+    // Each option still named by its name alone: the figure says nothing more.
+    expect(
+      option(LABELS.layouts, NAMES.layouts.scandola)
+        .querySelector('[data-slot="appearance-preview"]')
+        ?.getAttribute('aria-hidden'),
+    ).toBe('true');
+    expect(option(LABELS.brightness, LABELS.dark).querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    const swatch = option(LABELS.colors, NAMES.palettes.calanque).querySelector<HTMLElement>(
+      '[data-slot="appearance-swatch"]',
+    );
+
+    expect([
+      swatch?.getAttribute('aria-hidden'),
+      swatch?.style.getPropertyValue('--appearance-swatch-dark'),
+      swatch?.style.getPropertyValue('--appearance-swatch-bar'),
+    ]).toEqual(['true', '#002538', '#002538']);
+    expect((await axe.run(dialog())).violations).toEqual([]);
+  });
+
+  it('applies a layout at once with its own palette, remembers it, the dialog left open', async () => {
+    const transition = vi.fn((apply: () => void) => {
+      apply();
+    });
+    const { user, trigger } = renderPicker({ transition });
+
+    await user.click(trigger);
+    await user.click(option(LABELS.layouts, NAMES.layouts.scandola));
+
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'scandola']);
+    expect(transition).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(SITE_THEME_STORAGE_KEY)).toBe('scandola');
+    // No palette chosen yet: none remembered, the layout's own followed.
+    expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBeNull();
+    expect(option(LABELS.colors, NAMES.palettes.scandola).getAttribute('aria-pressed')).toBe('true');
+    expect(dialog()).toBeDefined();
+  });
+
+  it('changes a palette through its own transition, softer than a layout’s, the layout through its own', async () => {
+    const transition = vi.fn((apply: () => void) => {
+      apply();
+    });
+    const paletteTransition = vi.fn((apply: () => void) => {
+      apply();
+    });
+    const { user, trigger } = renderPicker({ transition, paletteTransition });
+
+    await user.click(trigger);
+    await user.click(option(LABELS.colors, NAMES.palettes.calanque));
+    expect([transition.mock.calls.length, paletteTransition.mock.calls.length]).toEqual([0, 1]);
+    await user.click(option(LABELS.layouts, NAMES.layouts.scandola));
+    expect([transition.mock.calls.length, paletteTransition.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('applies a palette at once and remembers it, kept across a later change of layout', async () => {
+    const { user, trigger } = renderPicker();
+
+    await user.click(trigger);
+    await user.click(option(LABELS.colors, NAMES.palettes.calanque));
+
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['maquis', 'calanque']);
+    expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBe('calanque');
+    expect(option(LABELS.colors, NAMES.palettes.calanque).getAttribute('aria-pressed')).toBe('true');
+    await user.click(option(LABELS.layouts, NAMES.layouts.scandola));
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'calanque']);
+  });
+
+  it.each(['themeSwitch', 'siteThemeSwitch', 'sitePaletteSwitch'] as const)(
+    'stays open on a click while the page changes (%s: the transition takes the pointer), and closes on one after',
+    async (way) => {
+      const { user, trigger } = renderPicker();
+
+      await user.click(trigger);
+      // A view transition plays: the browser hands every click to its layer, outside the dialog.
+      root.dataset[way] = 'to-dark';
+      // A press beside the dialog: the page under a modal takes no pointer (Radix), a mouse reaches it all the same.
+      const beside = userEvent.setup({ pointerEventsCheck: 0 });
+      const pressOutside = async (): Promise<void> => {
+        await beside.pointer({ keys: '[MouseLeft]', target: document.body });
+      };
+
+      await pressOutside();
+      expect(screen.queryByRole('dialog')).not.toBeNull();
+      root.removeAttribute(`data-${way.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`);
+      await pressOutside();
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+    },
+  );
+
+  it('stays open on a press that lands on the page root itself, a transition just ended: never a click beside it', async () => {
+    const { trigger } = renderPicker();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+
+    await user.click(trigger);
+    // The transition's layer hands its clicks to the root; a reader's click beside the dialog lands on its veil.
+    await user.pointer({ keys: '[MouseLeft]', target: document.documentElement });
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+  });
+
+  it('closes on Escape, the focus back on the button', async () => {
+    const { user, trigger } = renderPicker();
+
+    await user.click(trigger);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it.each([
+    ['dark', LABELS.dark, 'dark'],
+    ['light', LABELS.light, 'light'],
+  ] as const)(
+    'on its own, sets the %s brightness on <html> and remembers it; System forgets it',
+    async (_, label, theme) => {
+      const { user, trigger } = renderPicker();
+
+      await user.click(trigger);
+      await user.click(screen.getByRole('button', { name: label }));
+
+      expect([root.dataset['theme'], localStorage.getItem(THEME_STORAGE_KEY)]).toEqual([theme, theme]);
+      expect(screen.getByRole('button', { name: label }).getAttribute('aria-pressed')).toBe('true');
+      await user.click(screen.getByRole('button', { name: LABELS.system }));
+      expect([root.dataset['theme'], localStorage.getItem(THEME_STORAGE_KEY)]).toEqual([undefined, null]);
+    },
+  );
+
+  it('controlled by a theme library (next-themes): it shows the given brightness and asks for another one', async () => {
+    const onBrightnessChange = vi.fn();
+    const { user, trigger } = renderPicker({ brightness: 'system', onBrightnessChange });
+
+    await user.click(trigger);
+    expect(screen.getByRole('button', { name: LABELS.system }).getAttribute('aria-pressed')).toBe('true');
+    await user.click(screen.getByRole('button', { name: LABELS.dark }));
+    expect(onBrightnessChange).toHaveBeenCalledWith('dark');
+    // The library sets the page's attribute and remembers: never the picker.
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+  });
+
+  it('plays the sunset from light to dark: a view transition, its way on <html> while it plays', async () => {
+    const ways: string[] = [];
+    let finish = (): void => undefined;
+
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: (update: () => Promise<void>) => {
+        ways.push(root.dataset['themeSwitch'] ?? '');
+        const done = update();
+
+        return {
+          updateCallbackDone: done,
+          ready: done,
+          finished: done.then(
+            () =>
+              new Promise<void>((resolve) => {
+                finish = resolve;
+              }),
+          ),
+          skipTransition: () => undefined,
+        };
+      },
+    });
+    root.dataset['theme'] = 'light';
+    const { user, trigger } = renderPicker();
+
+    await user.click(trigger);
+    fireEvent.click(screen.getByRole('button', { name: LABELS.dark }));
+    expect(ways).toEqual(['to-dark']);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await act(async () => {
+      finish();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect([root.dataset['theme'], root.dataset['themeSwitch']]).toEqual(['dark', undefined]);
+  });
+
+  it('with reduced motion: no sunset, the brightness changed at once', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+
+      if (query === '(prefers-reduced-motion: reduce)') Object.defineProperty(list, 'matches', { value: true });
+
+      return list;
+    });
+    const sunset = vi.fn();
+
+    Object.defineProperty(document, 'startViewTransition', { configurable: true, value: sunset });
+    root.dataset['theme'] = 'light';
+    const { user, trigger } = renderPicker();
+
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: LABELS.dark }));
+    expect(sunset).not.toHaveBeenCalled();
+    expect(root.dataset['theme']).toBe('dark');
+  });
+
+  // The requests held and answered by the test (`heldStylesheets`), in happy-dom: a real browser requests them from
+  // its own server at once, so that "still loading" cannot be held there.
+  it.skipIf(inBrowser)('loads a lazy stylesheet on hover, never twice, and switches once it has loaded', async () => {
+    const { user, trigger } = renderPicker({ stylesheetBase: '/themes/' });
+
+    await user.click(trigger);
+    await user.hover(option(LABELS.layouts, NAMES.layouts.scandola));
+    // The layout and its own palette, the page's attributes pinned to what it shows before they load.
+    expect(network.requested()).toEqual(['/themes/scandola.css', '/themes/palette-scandola.css']);
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['maquis', 'maquis']);
+    await user.click(option(LABELS.layouts, NAMES.layouts.scandola));
+    // Still loading: the page waits.
+    expect(root.dataset['siteTheme']).toBe('maquis');
+    await network.answer('/themes/scandola.css');
+    await network.answer('/themes/palette-scandola.css');
+    await waitFor(() => {
+      expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'scandola']);
+    });
+    expect(network.requested()).toHaveLength(2);
+  });
+
+  it('switches all the same when a stylesheet fails to load, never stuck', async () => {
+    // The browser reports the failed request in the console: expected here.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { user, trigger } = renderPicker({ stylesheetBase: '/themes/' });
+
+    await user.click(trigger);
+    await user.click(option(LABELS.colors, NAMES.palettes.calanque));
+    await network.answer('/themes/palette-calanque.css', false);
+    await waitFor(() => {
+      expect(root.dataset['sitePalette']).toBe('calanque');
+    });
+  });
+
+  it('restores the remembered appearance on remount, when the page reset <html> (a root layout re-rendered)', async () => {
+    localStorage.setItem(SITE_THEME_STORAGE_KEY, 'scandola');
+    localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'calanque');
+    renderPicker();
+
+    await waitFor(() => {
+      expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'calanque']);
+    });
+  });
+
+  it('works without storage: the choice lasts the visit', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    const { user, trigger } = renderPicker();
+
+    await user.click(trigger);
+    await user.click(option(LABELS.layouts, NAMES.layouts.scandola));
+    expect(root.dataset['siteTheme']).toBe('scandola');
+  });
+});

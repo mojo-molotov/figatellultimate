@@ -6,7 +6,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { EntryCard, LocaleSwitcher, Navbar, ThemeToggle, type NavigationNode } from '../index.js';
+import { AppearancePicker, EntryCard, LocaleSwitcher, Navbar, type NavigationNode } from '../index.js';
 import { navbarScript } from '../scripts.js';
 
 const inBrowser = !navigator.userAgent.includes('HappyDOM');
@@ -176,7 +176,22 @@ describe('Navbar layout with styles.css', () => {
             names={() => 'Français'}
             labels={{ language: 'Langue' }}
           />
-          <ThemeToggle labels={{ light: 'Clair', dark: 'Sombre', unknown: 'Thème' }} />
+          <AppearancePicker
+            layouts={['maquis']}
+            palettes={['maquis']}
+            ownPalette={{ maquis: 'maquis' }}
+            names={{ layouts: { maquis: 'Maquis' }, palettes: { maquis: 'Maquis' } }}
+            labels={{
+              trigger: 'Apparence',
+              layouts: 'Mise en page',
+              brightness: 'Luminosité',
+              system: 'Système',
+              light: 'Clair',
+              dark: 'Sombre',
+              colors: 'Couleurs',
+              close: 'Fermer',
+            }}
+          />
         </Navbar>
       </div>,
     );
@@ -184,7 +199,7 @@ describe('Navbar layout with styles.css', () => {
       screen.getByRole('link', { name: 'Accueil' }),
       screen.getByRole('button', { name: 'docs' }),
       screen.getByRole('button', { name: /Français/ }),
-      screen.getByRole('button', { name: /^(Clair|Sombre|Thème)$/ }),
+      screen.getByRole('button', { name: 'Apparence' }),
     ].map((element) => element.getBoundingClientRect());
     const [first] = boxes;
 

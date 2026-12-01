@@ -1,6 +1,6 @@
 # @figatellultimate/themes
 
-Themes for figatellultimate apps, over `@figatellultimate/ui` and `@figatellultimate/effects`, on their tokens and slots: `base.css` lays out the page, the listings and the MDX typography; each theme sets its looks and layout. **maquis**: dark glass over the previews and the code, the effects in the dark theme only. **calanque**: deep ocean-navy navbar, elevated white cards with vignetted paper grain on light mode, navy night in dark mode, no effect. **scandola**: mobile-first panoramic editorial layout — full-width adaptive multi-column grids, uniform vertical full-bleed cards, crisp mineral alabaster and terracotta by day, volcanic obsidian and ember by night, no effect.
+Themes for figatellultimate apps, over `@figatellultimate/ui` and `@figatellultimate/effects`, on their tokens and slots: `base.css` lays out the page, the listings and the MDX typography; a layout sets the shapes, a palette the colors, any layout with any palette. Layouts: **maquis**, the design system's own shapes with dark glass over the previews and the code; **scandola**, a mobile-first panoramic editorial layout of full-width adaptive grids. Palettes: **maquis**, the design system's own colors, the effects in the dark theme; **calanque**, a deep ocean-navy bar, a grained light canvas, a navy night, no effect; **scandola**, alabaster and terracotta by day, obsidian and ember by night, the cursor glow in the dark theme.
 
 ```sh
 pnpm add @figatellultimate/themes @figatellultimate/ui @figatellultimate/effects
@@ -10,9 +10,10 @@ pnpm add @figatellultimate/themes @figatellultimate/ui @figatellultimate/effects
 import '@figatellultimate/ui/styles.css';
 import '@figatellultimate/effects/styles.css';
 import '@figatellultimate/themes/base.css';
-import '@figatellultimate/themes/calanque.css';
+import '@figatellultimate/themes/maquis.css';
+import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Several themes can be loaded at once: `<html data-site-theme="calanque">` picks one.
+Several layouts and palettes can be loaded at once: `<html data-site-theme="scandola" data-site-palette="calanque">` picks one of each.
 
 Tests: [Allure report](https://mojo-molotov.github.io/figatellultimate/ci/) · [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)

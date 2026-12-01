@@ -3,17 +3,17 @@
  * `localStorage` where it is allowed.
  *
  * Key design decisions:
- *     - One definition of a desktop with motion allowed (`animates`): the theme toggle's orbit and the table of
- *       contents' smooth scroll read the same queries, so that they never disagree on what a touch screen or reduced
- *       motion turns off.
+ *     - One definition of a desktop with motion allowed (`animates`): the page's sunset from one brightness to the
+ *       other and the table of contents' smooth scroll read the same queries, so that they never disagree on what a
+ *       touch screen or reduced motion turns off.
  *     - A followed media query is `false` on the server (`useMedia`): the prerendered page is the plain one, the
  *       desktop's look once hydrated where the query holds.
  *     - Storage never throws: private browsing or blocked storage leaves a choice to this page, a convenience lost,
  *       never a component broken.
  *
- * Invariants: no orbit nor sunset on a touch screen or with reduced motion (`theme-toggle.test.tsx`); a zoom only
- * where its query holds, following it (`image-zoom.test.tsx`); every component working without storage
- * (`theme-toggle.test.tsx`, `site-theme-picker.test.tsx`, `table-of-contents.test.tsx`, `code-tabs.test.tsx`).
+ * Invariants: no sunset on a touch screen or with reduced motion (`appearance-picker.test.tsx`); a zoom only where
+ * its query holds, following it (`image-zoom.test.tsx`); every component working without storage
+ * (`appearance-picker.test.tsx`, `table-of-contents.test.tsx`, `code-tabs.test.tsx`).
  */
 import { useMemo, useSyncExternalStore } from 'react';
 
@@ -97,5 +97,18 @@ export function store(key: string, value: string): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Forgets a remembered value where storage is allowed; nothing otherwise.
+ *
+ * @param key - Its storage key.
+ */
+export function forget(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Storage blocked: nothing was remembered here.
   }
 }

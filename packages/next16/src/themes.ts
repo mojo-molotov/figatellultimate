@@ -1,7 +1,8 @@
 /**
- * `@figatellultimate/next16/themes`: static CSS route for lazy non-default site themes (`/themes/<name>.css`), a
- * server entry. Keeps unused theme stylesheets out of the initial CSS bundle while serving immutable static files
- * matched by `siteThemeScript` and `SiteThemePicker` (`stylesheetBase: '/themes/'`).
+ * `@figatellultimate/next16/themes`: static CSS route for the lazy stylesheets of the site's appearance, its layouts
+ * and palettes (`/themes/<name>.css`), a server entry. Keeps unused stylesheets out of the initial CSS bundle while
+ * serving immutable static files matched by `siteAppearanceScript` and `AppearancePicker` (`stylesheetBase:
+ * '/themes/'`).
  *
  *     app/themes/[name]/route.ts
  *       export const dynamic = 'force-static';           ← written in the route: Next reads them as literals

@@ -1,0 +1,51 @@
+/*
+ * @figatellultimate/themes/palette-maquis.css: the maquis palette, on any layout of `@figatellultimate/themes` and the
+ * design system's tokens.
+ *
+ * The design system's own colors, untouched; by night, on a desktop, the cursor glow and the sparkles on listing
+ * pages; the design system's sunset and sunrise from one to the other.
+ *
+ * Key design decisions:
+ *     - Every rule is gated (`:root:where(:not([data-site-palette]), [data-site-palette='maquis'])`): the palette
+ *       applies alone, or when `<html data-site-palette="maquis">` picks it among several loaded, on whatever layout
+ *       `data-site-theme` picks.
+ *     - No token of its own: its colors are the design system's, so that another palette loaded before it never
+ *       leaks once this one is picked (every other palette is gated by its own name).
+ *
+ * Invariants (`themes.test.ts`, replayed on every palette): every rule gated; the effects on a screen, in the dark
+ * theme only.
+ */
+
+/*
+ * The effects (`@figatellultimate/effects`, hidden by `base.css`): shown in the dark theme only; the sparkles on listing pages
+ * only (a folder page, an author's page, a section's list of pages), with room for margins.
+ */
+
+@media screen and (min-width: 64rem) {
+  :root:where(:not([data-site-palette]), [data-site-palette='maquis'])[data-theme='dark']
+    body:has(main:is([data-listing], [data-folder]), [data-slot='folder-list'])
+    [data-slot='sparkles'] {
+    display: block;
+  }
+}
+
+@media screen and (min-width: 64rem) and (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-palette]), [data-site-palette='maquis']):not([data-theme='light'])
+    body:has(main:is([data-listing], [data-folder]), [data-slot='folder-list'])
+    [data-slot='sparkles'] {
+    display: block;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-palette]), [data-site-palette='maquis'])[data-theme='dark'] [data-slot='cursor-glow'] {
+    display: block;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-palette]), [data-site-palette='maquis']):not([data-theme='light'])
+    [data-slot='cursor-glow'] {
+    display: block;
+  }
+}

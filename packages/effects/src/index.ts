@@ -10,7 +10,8 @@
  *     Hearts ──── a heart changing color every few seconds, cross-fading (a footer's "made with ❤️")
  *     Reveal ──── a footer revealed from under the page as it scrolls into view, where the page has the room
  *     Backdrop ── an image behind a section's content, faint, vignetted and faded in (a 404)
- *     siteThemeTransition ── site theme change as a blur (`SiteThemePicker`'s `transition`), motion from the theme
+ *     siteThemeTransition ── a layout's change as a blur (`AppearancePicker`'s `transition`), motion from the theme
+ *     sitePaletteTransition ── a palette's change as a soft fade (`paletteTransition`), motion from the theme
  *     styles.css ── positions, masks, motion; colors and sizes as tokens (--fig-glow-*, --fig-collector-color,
  *                   --fig-sparkles-*, --fig-backdrop-*)
  *
@@ -31,5 +32,5 @@ export { CursorGlow } from './cursor-glow.js';
 export { Effects } from './effects.js';
 export { HEARTS, Hearts, type HeartsProps } from './hearts.js';
 export { Reveal } from './reveal.js';
-export { siteThemeTransition } from './site-theme-transition.js';
+export { sitePaletteTransition, siteThemeTransition } from './site-theme-transition.js';
 export { Sparkles } from './sparkles.js';

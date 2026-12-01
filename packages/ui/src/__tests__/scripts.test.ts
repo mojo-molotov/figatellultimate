@@ -3,7 +3,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CODE_TABS_STORAGE_KEY } from '../code-tabs.js';
-import { SITE_THEME_STORAGE_KEY, siteThemeScript, THEME_STORAGE_KEY, TOC_STORAGE_KEY, tocScript } from '../scripts.js';
+import {
+  SITE_PALETTE_STORAGE_KEY,
+  SITE_THEME_STORAGE_KEY,
+  siteAppearanceScript,
+  THEME_STORAGE_KEY,
+  TOC_STORAGE_KEY,
+  tocScript,
+} from '../scripts.js';
 
 /** A storage key that would close the element and open another, were it written as it is. */
 const HOSTILE = '</script><script>document.title="injected"</script>';
@@ -18,6 +25,7 @@ const root = document.documentElement;
 afterEach(() => {
   delete root.dataset['toc'];
   delete root.dataset['siteTheme'];
+  delete root.dataset['sitePalette'];
   localStorage.clear();
 });
 
@@ -33,8 +41,14 @@ describe('inline scripts', () => {
       'closed',
     ],
     [
-      'siteThemeScript',
-      () => siteThemeScript(['calanque', HOSTILE], HOSTILE),
+      'siteAppearanceScript',
+      () =>
+        siteAppearanceScript({
+          layouts: ['maquis', 'calanque', HOSTILE],
+          palettes: ['maquis', HOSTILE],
+          ownPalette: { maquis: 'maquis', calanque: 'maquis', [HOSTILE]: HOSTILE },
+          storageKeys: { layout: HOSTILE, palette: HOSTILE },
+        }),
       () => {
         localStorage.setItem(HOSTILE, 'calanque');
       },
@@ -52,7 +66,13 @@ describe('inline scripts', () => {
 
 describe('storage keys', () => {
   it("names every default key the same way: the library's name, a hyphen, what it remembers", () => {
-    const keys = [THEME_STORAGE_KEY, SITE_THEME_STORAGE_KEY, TOC_STORAGE_KEY, CODE_TABS_STORAGE_KEY];
+    const keys = [
+      THEME_STORAGE_KEY,
+      SITE_THEME_STORAGE_KEY,
+      SITE_PALETTE_STORAGE_KEY,
+      TOC_STORAGE_KEY,
+      CODE_TABS_STORAGE_KEY,
+    ];
 
     for (const key of keys) expect(key).toMatch(/^figatellultimate-[a-z]+(?:-[a-z]+)*$/);
 

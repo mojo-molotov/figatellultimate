@@ -1,25 +1,18 @@
 /*
- * @figatellultimate/themes/maquis.css: the maquis theme, on `base.css` (loaded before it) and the design system's tokens.
+ * @figatellultimate/themes/maquis.css: the maquis layout, on `base.css` (loaded before it) and a palette.
  *
- * Dark glass over the previews, the code and the tables, where the effects show: the cursor glow, and the sparkles on
- * listing pages, in the dark theme only. Its colors are the design system's own.
+ * The maquis layout: the design system's own shapes, with dark glass over the previews, the code and the tables, so
+ * that a palette's effects (the cursor glow, the sparkles) show through frosted glass, never under plain text. Its
+ * colors are its palette's (`palette-*.css`, picked by `data-site-palette`).
  *
  * Key design decision: every rule is gated (`:root:where(:not([data-site-theme]), [data-site-theme='maquis'])`): the
  * theme applies alone, or when `<html data-site-theme="maquis">` picks it among several loaded; `:where` keeps the
  * specificity of the rules it gates.
  *
- * Invariants (`themes.test.ts`, replayed on every theme): every rule gated; the same dark looks from the system's
- * preference and from `data-theme="dark"`; the effects shown on a screen only, in the dark theme only.
+ * Invariants (`themes.test.ts`, replayed on every layout): every rule gated; the same dark looks from the system's
+ * preference and from `data-theme="dark"`; no color of its own beyond neutral ones; no effect shown, no transition.
  */
 
-/*
- * The site's theme picker: this theme's option shown as chosen from the first paint, read from `<html data-site-theme>`
- * (set before it by the app's script), never once the page is hydrated: the choice never fades in on load.
- */
-:root:where(:not([data-site-theme]), [data-site-theme='maquis']) [data-slot='site-theme-option'][value='maquis'] {
-  border-color: var(--fig-accent);
-  color: var(--fig-accent);
-}
 /*
  * Glass in the dark theme (the maquis theme's): every preview (the post, page and category
  * cards, the code blocks) and every table three quarters opaque over a blur of what lies behind it, the cursor glow.
@@ -103,39 +96,6 @@
 :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark']
   [data-slot='mdx-tr']:nth-child(even) {
   background: color-mix(in srgb, var(--fig-surface) 75%, transparent);
-}
-
-/*
- * The effects (`@figatellultimate/effects`, hidden by `base.css`): shown in the dark theme only; the sparkles on listing pages
- * only (a folder page, an author's page, a section's list of pages), with room for margins.
- */
-
-@media screen and (min-width: 64rem) {
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark']
-    body:has(main:is([data-listing], [data-folder]), [data-slot='folder-list'])
-    [data-slot='sparkles'] {
-    display: block;
-  }
-}
-
-@media screen and (min-width: 64rem) and (prefers-color-scheme: dark) {
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light'])
-    body:has(main:is([data-listing], [data-folder]), [data-slot='folder-list'])
-    [data-slot='sparkles'] {
-    display: block;
-  }
-}
-
-@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='cursor-glow'] {
-    display: block;
-  }
-}
-
-@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light']) [data-slot='cursor-glow'] {
-    display: block;
-  }
 }
 
 /* Print: the glass stays on screen; the cards, the code and the tables print plain. */

@@ -142,7 +142,7 @@ describe('styles.css', () => {
       'toc',
       'search-dialog-trigger',
       'locale-switcher',
-      'theme-toggle',
+      'appearance-trigger',
       'code-block-copy',
       'pagination',
       'share-button',
@@ -165,18 +165,39 @@ describe('styles.css', () => {
     );
   });
 
-  it("plays the theme toggle's orbit on a click, on a desktop only, never with reduced motion, in longhands", () => {
-    // A mouse or a trackpad, motion allowed: never on a touch screen.
-    const desktop = '@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
-    const start = CSS.indexOf(desktop, CSS.indexOf('theme-toggle'));
-    const motion = CSS.slice(start);
+  it("centers the appearance's dialog, never selects the page behind it, and keeps its hovers seen", () => {
+    expect(propertiesOf("[data-slot='appearance-dialog'][role='dialog']")).toMatchObject({
+      top: '50%',
+      transform: 'translate(-50%, -50%)',
+    });
+    expect(
+      propertiesOf(
+        ":root:has([data-slot='appearance-dialog']),\n:root:is([data-theme-switch], [data-site-theme-switch], [data-site-palette-switch])",
+      )['user-select'],
+    ).toBe('none');
+    // A preview ringed in the page's color, apart from its card hovered in the surface's.
+    expect(propertiesOf("[data-slot='appearance-preview']")['box-shadow']).toBe('0 0 0 3px var(--fig-bg)');
+    expect(CSS).toMatch(
+      /\[data-group='brightness'\] \[data-slot='appearance-option'\]:hover \{\s*background: color-mix\(in srgb, var\(--fig-bg\)/,
+    );
+  });
 
-    // Precondition: the orbit sits in that block.
-    expect(start).toBeGreaterThan(-1);
+  it("frames the appearance's dialog as the search dialog: one rule for both, every part of the frame", () => {
+    for (const [search, appearance] of [
+      ['search-dialog-overlay', 'appearance-overlay'],
+      ['search-dialog-content', 'appearance-dialog'],
+      ['search-dialog-body', 'appearance-body'],
+      ['search-dialog-close', 'appearance-close'],
+      ['search-dialog-close-icon', 'appearance-close-icon'],
+    ] as const)
+      expect(CSS).toContain(`:is([data-slot='${search}'], [data-slot='${appearance}']) {`);
 
-    expect(motion).toMatch(/\[data-slot='theme-toggle'\]\[data-switching\][^{]*\{[^}]*animation-duration: 600ms;/);
-    // A shorthand without an animation's name: minifiers rewrite it to a zero duration, and the orbit never plays.
-    expect(motion.slice(0, motion.indexOf('@keyframes fig-theme-rise'))).not.toMatch(/animation: /);
+    // The page dimmed and blurred behind either dialog, whatever the layout.
+    expect(propertiesOf(":is([data-slot='search-dialog-overlay'], [data-slot='appearance-overlay'])")).toMatchObject({
+      'backdrop-filter': 'blur(6px)',
+    });
+    // No look of its own: never an animation the search dialog lacks.
+    expect(CSS).not.toMatch(/\[data-slot='appearance-(dialog|overlay)'\][^{]*\{[^}]*animation/);
   });
 
   it("zooms a card's image on hover with a mouse only, never from the keyboard nor with reduced motion", () => {
@@ -277,7 +298,11 @@ describe('styles.css', () => {
   });
 
   it("keeps the search dialog to the screen: one shrinking column, a result's long word breaks", () => {
-    expect(propertiesOf("[data-slot='search-dialog-content']")['grid-template-columns']).toBe('minmax(0, 1fr)');
+    expect(
+      propertiesOf(":is([data-slot='search-dialog-content'], [data-slot='appearance-dialog'])")[
+        'grid-template-columns'
+      ],
+    ).toBe('minmax(0, 1fr)');
     expect(CSS).toMatch(
       /\n\[data-slot='search-box'\] \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\);[^}]*min-width: 0;[^}]*overflow-wrap: anywhere;/,
     );
@@ -285,9 +310,13 @@ describe('styles.css', () => {
   });
 
   it("gives the search field and results the dialog's whole width on a desktop, with a floating close button that stays put while scrolling; keeps the inline close button on a narrow screen", () => {
-    expect(propertiesOf("[data-slot='search-dialog-content']")['overflow-y']).toBeUndefined();
-    expect(propertiesOf("[data-slot='search-dialog-body']")['overflow-y']).toBe('auto');
-    expect(propertiesOf("[data-slot='search-dialog-close']")).toMatchObject({
+    expect(
+      propertiesOf(":is([data-slot='search-dialog-content'], [data-slot='appearance-dialog'])")['overflow-y'],
+    ).toBeUndefined();
+    expect(propertiesOf(":is([data-slot='search-dialog-body'], [data-slot='appearance-body'])")['overflow-y']).toBe(
+      'auto',
+    );
+    expect(propertiesOf(":is([data-slot='search-dialog-close'], [data-slot='appearance-close'])")).toMatchObject({
       position: 'absolute',
       'inset-block-start': '-1.125rem',
       'inset-inline-end': '-1.125rem',
@@ -296,12 +325,15 @@ describe('styles.css', () => {
       color: 'var(--fig-muted)',
     });
     const narrow = CSS.slice(
-      CSS.indexOf('@media (max-width: 36rem)', CSS.indexOf("[data-slot='search-dialog-content'] {")),
+      CSS.indexOf(
+        '@media (max-width: 36rem)',
+        CSS.indexOf(":is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {"),
+      ),
     );
     const block = narrow.slice(0, narrow.indexOf('\n}\n'));
 
-    expect(block).toMatch(/\[data-slot='search-dialog-content'\] \{[^}]*overflow-y: auto;/);
-    expect(block).toMatch(/\[data-slot='search-dialog-close'\] \{[^}]*background: transparent;/);
+    expect(block).toMatch(/\[data-slot='appearance-dialog'\]\) \{[^}]*overflow-y: auto;/);
+    expect(block).toMatch(/\[data-slot='appearance-close'\]\) \{[^}]*background: transparent;/);
     expect(block).toMatch(/\[data-slot='search-box-field'\] \{\s*margin-inline-end:/);
   });
 

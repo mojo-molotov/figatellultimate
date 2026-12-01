@@ -1,0 +1,281 @@
+/*
+ * @figatellultimate/themes/palette-calanque.css: the calanque palette, on any layout of `@figatellultimate/themes` and
+ * the design system's tokens.
+ *
+ * Mediterranean clarity: a deep ocean-navy navbar (`#002538`) over a cool grey canvas with a faint paper grain,
+ * cerulean accents; a deep ocean-navy night in the dark theme, with no decorative effect; a rising and ebbing tide
+ * from one to the other.
+ *
+ * Key design decisions:
+ *     - Every rule is gated (`:root:where(:not([data-site-palette]), [data-site-palette='calanque'])`): the palette
+ *       applies alone, or when `<html data-site-palette="calanque">` picks it among several loaded, on whatever layout
+ *       `data-site-theme` picks; `:where` keeps the specificity of the rules it gates, so its tokens win over the
+ *       design system's, loaded before.
+ *     - Colors only: the shapes are the layout's, so that the navy bar and the grain dress any of them.
+ *
+ * Invariants (`themes.test.ts`, replayed on every palette): every rule gated; the same dark looks from the system's
+ * preference and from `data-theme="dark"`; no effect shown; WCAG AA contrast in every palette; ink on white on paper.
+ */
+
+:root:where(:not([data-site-palette]), [data-site-palette='calanque']) {
+  --fig-fg: #0f1720;
+  --fig-bg: #eef1f4;
+  --fig-surface: #dfe5eb;
+  --fig-muted: #424b54;
+  --fig-border: #b8c4cf;
+  --fig-accent: #00609e;
+  --fig-accent-fg: #ffffff;
+  --fig-mark-bg: #cde6f7;
+  --fig-mark-fg: #0f1720;
+  --fig-shadow: 0 2px 10px rgb(0 37 56 / 0.1);
+  scrollbar-color: var(--fig-accent) var(--fig-bg);
+}
+
+/* Fallback for WebKit builds without `scrollbar-color` (modern Chromium/Firefox prefer inherited `scrollbar-color`). */
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])::-webkit-scrollbar,
+:root:where(:not([data-site-palette]), [data-site-palette='calanque']) *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])::-webkit-scrollbar-track,
+:root:where(:not([data-site-palette]), [data-site-palette='calanque']) *::-webkit-scrollbar-track {
+  background: var(--fig-bg);
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])::-webkit-scrollbar-thumb,
+:root:where(:not([data-site-palette]), [data-site-palette='calanque']) *::-webkit-scrollbar-thumb {
+  border: 2px solid var(--fig-bg);
+  border-radius: 999px;
+  background: var(--fig-accent);
+}
+
+/* The deep ocean-navy night: the system's preference unless the page forces light, or forced dark. */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque']):not([data-theme='light']) {
+    --fig-fg: #eef3f7;
+    --fig-bg: #002538;
+    --fig-surface: #0a354d;
+    --fig-muted: #9eb7c7;
+    --fig-border: #1b4963;
+    --fig-accent: #52b2e8;
+    --fig-accent-fg: #002538;
+    --fig-mark-bg: #134a6b;
+    --fig-mark-fg: #eef3f7;
+    --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+  }
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])[data-theme='dark'] {
+  --fig-fg: #eef3f7;
+  --fig-bg: #002538;
+  --fig-surface: #0a354d;
+  --fig-muted: #9eb7c7;
+  --fig-border: #1b4963;
+  --fig-accent: #52b2e8;
+  --fig-accent-fg: #002538;
+  --fig-mark-bg: #134a6b;
+  --fig-mark-fg: #eef3f7;
+  --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+}
+
+/* Subtle monochrome paper grain on the light canvas only (off in dark mode and print). */
+:root:where(:not([data-site-palette]), [data-site-palette='calanque']) body {
+  background-image:
+    radial-gradient(
+      ellipse 75% 80% at 50% 45%,
+      rgb(238 241 244 / 0.72) 0%,
+      rgb(238 241 244 / 0.25) 62%,
+      transparent 100%
+    ),
+    url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAAADFBMVEUAAAAPFyAPFyD////QiYmCAAAABHRSTlMACRASBTk+DAAABBhJREFUeNoN0FtMU2cAB/D/dy7QQsFz6CnUAVquax3JWrCICdu+Q0+hxYKntBBvbDKJw6TLAHHi5kMLhW0qWjY6gTCHcTF7bEzcRsaSU1dw0ZKBINMl7hazy8syHEtMXLL5/nv6gc4Q3hzTpvs+oqBOy13MsqnlphwS/rFCOL1XmmLx04Y1kJEjCMZITg+ZMQA1rY9p9V51Pd+uLhQIDdvB/nXR0ysqg4yXvc/OZxvxpOyL8+Xh+pa0NiI6Yw0UeCCYMiPN1CwqszsrT97FJXkCssweYK6phJNF4AxZDJFGc6LIbavjrnRfQ5t1QVfmquzgglEcfh0c1h7Qe4JvMrCQoJLpVN8g9Pwadm9WLNCu3a5iOtmHndJmvKrlUW2mEpTeG105jX1N+bOh7ZGblvwcB7MsWeBeyi8o73hNHsocnDY8+cWEg2xvwuEIhX25BYh78gyoRgOmxm8fcid5Z2OPTGAYipMvlYbKuVYuhwvbCNw6XgbDX9kSZEIjEG8h3D3tHIBYFg+NsxLBVnAfCys3poNYLk2EP+V0XlyQfy+2nnMQ+696QR9jWiAIvs4C3XRGxat0l6cqdwlvjsqi4du8viG+368XarxIhk/dZ/LU9THjB3byoiRh8SjfFegm4rwIIxfP0XDiyKxyxHde4v11FSXfN12FO6rlPSaurKCR5HJ/chwG/Krn+GrRwfTGf0bnQ86Gs+PILqHFBjoerBJNnIj4MzY2/ZxvI5iPDvbdBA+Lw6oKLzXdY7o+p4OR/ouoWTJ28bVJllbsaXtW/awEYrtYHSLhoqMRUilsvlCDbqZ6942qYZ8/tg+gAotNQghdzPp6i0ln6pQvuzFWfKRNuaO162kN59dNaOgVlGaDsd07Dol0yrgOr078xDpyy36+XIWY3fovFuN8Kr1DpSV+vSXlcxFIciGGrSlvht7OH3UPr+CVpcKw3i/lNTaG20Zqh+oQUVSzz3WJIbdTUbGjDpjvUVbXtKg2ychF6A5LSI5ml7QZ6sQIUhx74OcBsGPze6rPbL0ZWCH2wW3zGnJXB+Xn60/31xQAX4lrFmgzwTSZzYDK8EbCyOt4Z+C7iQvDtfU4Rd+QCQ0g+xspHcma4xKX76hGV2wbVOtaGc3nR9i+G3/s16RRrCeyhFLm5C6GrEw0VEoaGIl6yv/eoov5WhTJr0QBkUs+NBtoaSntN9iiScQy0tg/4OdmmlPJDIsqQ+k1BYcWSHTRNdXXeujwAB5vmk8qxWt8s40Lv182Z8XxVOH1D5OcyLHtFo4yb8PYWd9qubmzkP8tqqdyRwCWiDrzlpO/zet2/PO0xA/KlC43RjXlxD2r/5jwgwwsOHqU7tV2QrLUiMg+FY96PKqeeMU52XqMO7cVPLGYx8lVgfcZ4HxZjvwPAJ9G63Fmz+0AAAAASUVORK5CYII=');
+  background-size:
+    100% 100%,
+    64px 64px;
+  background-attachment: fixed, scroll;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque']):not([data-theme='light']) body {
+    background-image: none;
+  }
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])[data-theme='dark'] body {
+  background-image: none;
+}
+
+/* Deep ocean-navy navbar in both light and dark modes, with crisp light text and sky-blue active highlights. */
+:root:where(:not([data-site-palette]), [data-site-palette='calanque']) [data-slot='navbar'] {
+  background: #002538;
+  color: #eef3f7;
+  border-bottom-color: #001a28;
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+  [data-slot='navbar-list']
+  > [data-slot='navbar-item']
+  > [data-slot='navbar-link'][aria-current='page'],
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+  [data-slot='navbar-list']
+  > [data-slot='navbar-item'][data-active]
+  > :is([data-slot='navbar-trigger'], [data-slot='navbar-link']) {
+  color: #64c0f4;
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+  [data-slot='navbar']
+  :is(
+    [data-slot='search-dialog-trigger'],
+    [data-slot='locale-switcher'],
+    [data-slot='appearance-trigger'],
+    [data-slot='navbar-toggle']
+  ) {
+  border-color: rgb(255 255 255 / 0.22);
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+  [data-slot='navbar']
+  [data-slot='search-dialog-trigger'] {
+  color: #c2d6e3;
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+  [data-slot='navbar']
+  [data-slot='search-dialog-shortcut'] {
+  border-color: rgb(255 255 255 / 0.24);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Opaque blend (10% white over #002538) on top-level navy bar controls only: keeps dropdown links light. */
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+    [data-slot='navbar']
+    > [data-slot='navbar-toggle']:hover,
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+    [data-slot='navbar-list']
+    > [data-slot='navbar-item']
+    > :is([data-slot='navbar-trigger'], [data-slot='navbar-link']):hover,
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+    [data-slot='navbar-extras']
+    > :is([data-slot='locale-switcher'], [data-slot='appearance-trigger'], [data-slot='search-dialog-trigger']):hover {
+    background: #1a3b4c;
+  }
+}
+
+/*
+ * Mediterranean tide view transition (replaces the default sunset/sunrise on Calanque): towards dark, the deep ocean
+ * tide rises from the bottom behind a cerulean-and-seafoam crest; towards light, the dark cove recedes back down to
+ * the bottom, uncovering sunlit day behind the retreating seafoam line. Longhands only so minifiers keep the names.
+ */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])[data-theme-switch]::view-transition-old(root),
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])[data-theme-switch]::view-transition-new(root),
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])[data-theme-switch]
+    [data-slot='theme-horizon'] {
+    animation-duration: 1300ms;
+    animation-timing-function: cubic-bezier(0.28, 0.08, 0.22, 1);
+  }
+
+  /* Rising tide (light -> dark): deep ocean navy swells upward from the bottom over the cooling sunlit page. */
+  :root:where(
+      :not([data-site-palette]),
+      [data-site-palette='calanque']
+    )[data-theme-switch='to-dark']::view-transition-new(root) {
+    -webkit-mask-image: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% 125%,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent var(--fig-horizon)
+    );
+    mask-image: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% 125%,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent var(--fig-horizon)
+    );
+    animation-name: fig-tide-rise;
+  }
+
+  :root:where(
+      :not([data-site-palette]),
+      [data-site-palette='calanque']
+    )[data-theme-switch='to-dark']::view-transition-old(root) {
+    animation-name: fig-tide-submerge;
+  }
+
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])[data-theme-switch='to-dark']
+    [data-slot='theme-horizon'] {
+    animation-name: fig-tide-rise, fig-tide-fade;
+    background: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% 125%,
+      transparent calc(var(--fig-horizon) - var(--fig-horizon-band)),
+      rgb(0 72 114 / 0.36) calc(var(--fig-horizon) - var(--fig-horizon-band) * 0.58),
+      rgb(82 178 232 / 0.42) calc(var(--fig-horizon) - var(--fig-horizon-band) * 0.22),
+      rgb(218 245 255 / 0.48) var(--fig-horizon),
+      transparent calc(var(--fig-horizon) + var(--fig-horizon-band) * 0.3)
+    );
+  }
+
+  /* Ebbing tide (dark -> light): the dark ocean sits on top and recedes back down to the bottom, revealing daylight. */
+  :root:where(
+      :not([data-site-palette]),
+      [data-site-palette='calanque']
+    )[data-theme-switch='to-light']::view-transition-new(root) {
+    z-index: 1;
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation-name: none;
+  }
+
+  :root:where(
+      :not([data-site-palette]),
+      [data-site-palette='calanque']
+    )[data-theme-switch='to-light']::view-transition-old(root) {
+    z-index: 2;
+    -webkit-mask-image: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% 125%,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent var(--fig-horizon)
+    );
+    mask-image: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% 125%,
+      #000 calc(var(--fig-horizon) - 10%),
+      transparent var(--fig-horizon)
+    );
+    animation-name: fig-tide-ebb, fig-tide-surface;
+  }
+
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])[data-theme-switch='to-light']
+    [data-slot='theme-horizon'] {
+    animation-name: fig-tide-ebb, fig-tide-fade;
+    background: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% 125%,
+      transparent calc(var(--fig-horizon) - var(--fig-horizon-band)),
+      rgb(0 72 114 / 0.32) calc(var(--fig-horizon) - var(--fig-horizon-band) * 0.58),
+      rgb(82 178 232 / 0.42) calc(var(--fig-horizon) - var(--fig-horizon-band) * 0.22),
+      rgb(228 248 255 / 0.52) var(--fig-horizon),
+      transparent calc(var(--fig-horizon) + var(--fig-horizon-band) * 0.3)
+    );
+  }
+}
+
+/* Code blocks: a crisp white card in the light theme, for the Shiki light theme's comments to keep AA contrast. */
+:root:where(:not([data-site-palette]), [data-site-palette='calanque']) [data-slot='code-block-pre'].shiki {
+  background-color: #ffffff;
+}
+
+/* Print: ink on white, whatever the screen's theme. */
+@media print {
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque']):is([data-theme], :not([data-theme])) {
+    --fig-fg: #1d2731;
+    --fig-bg: #ffffff;
+    --fig-surface: #f2f2f2;
+    --fig-muted: #575757;
+    --fig-border: #d8dfe4;
+    --fig-accent: #0068a3;
+    --fig-accent-fg: #ffffff;
+    --fig-shadow: none;
+  }
+
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque']):is([data-theme], :not([data-theme])) body {
+    background-image: none;
+  }
+}

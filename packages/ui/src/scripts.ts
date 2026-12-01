@@ -1,7 +1,7 @@
 /**
  * `@figatellultimate/ui/scripts`: the inline scripts a page puts in its `<head>`, run before the first paint, so that a
- * remembered choice (the theme, the site's theme, a closed table of contents) never flashes on load, and a navbar
- * that does not fit is compact from the first paint.
+ * remembered choice (the brightness, the site's layout and palette, a closed table of contents) never flashes on load,
+ * and a navbar that does not fit is compact from the first paint.
  *
  * Key design decisions:
  *     - An entry of its own, without `'use client'`: a server component (a root layout) calls these, which it cannot do
@@ -15,7 +15,7 @@
  */
 const literal = (value: unknown): string => JSON.stringify(value).replaceAll('<', '\\u003c');
 
-/** Where `ThemeToggle` remembers the visitor's theme (a per-visitor convenience). */
+/** Where `AppearancePicker` remembers the visitor's brightness on its own (a per-visitor convenience). */
 export const THEME_STORAGE_KEY = 'figatellultimate-theme';
 
 /** Where `TableOfContents` remembers the visitor's choice by default. */
@@ -57,34 +57,64 @@ export function tocScript(storageKey: string = TOC_STORAGE_KEY): string {
  */
 export const navbarScript: string = `try{document.querySelectorAll('[data-slot="navbar"]').forEach(function(n){n.setAttribute('data-measuring','');var o=n.scrollWidth>n.clientWidth+1;n.removeAttribute('data-measuring');if(o)n.setAttribute('data-compact','');else n.removeAttribute('data-compact')})}catch(e){}`;
 
-/** Where `SiteThemePicker` remembers the visitor's site theme by default. */
+/** Where `AppearancePicker` remembers the visitor's layout by default. */
 export const SITE_THEME_STORAGE_KEY = 'figatellultimate-site-theme';
 
+/** Where `AppearancePicker` remembers the visitor's palette by default, once chosen. */
+export const SITE_PALETTE_STORAGE_KEY = 'figatellultimate-site-palette';
+
 /**
- * The inline script that applies the remembered site theme (a stylesheet of `@figatellultimate/themes`, picked by
- * `<html data-site-theme>`) before the first paint, so that the page never flashes the default one. When non-default
- * themes are lazy-loaded (`stylesheetBase`, e.g. `'/themes/'`), it also injects `<link rel="stylesheet">` for a
- * remembered non-default theme before the first paint.
+ * The site's appearance: its layouts and palettes (stylesheets of `@figatellultimate/themes`, picked by
+ * `<html data-site-theme>` and `data-site-palette`), shared by `siteAppearanceScript` and `AppearancePicker`.
+ */
+export interface SiteAppearance<L extends string, P extends string> {
+  /** The layouts the site offers, the first one loaded upfront. */
+  readonly layouts: readonly L[];
+  /** The palettes the site offers, the first one loaded upfront. */
+  readonly palettes: readonly P[];
+  /** Each layout's own palette: the one it shows while the visitor has chosen none. */
+  readonly ownPalette: Readonly<Record<L, P>>;
+  /**
+   * The URL prefix (e.g. `'/themes/'`) serving the other stylesheets lazily: a layout as `<base><layout>.css`, a
+   * palette as `<base>palette-<palette>.css`. None: every stylesheet is loaded upfront.
+   */
+  readonly stylesheetBase?: string | undefined;
+  /**
+   * A remembered layout the site no longer offers, and what replaced it (e.g. a theme merged into a layout and a
+   * palette): turned into it and remembered anew, before the first paint.
+   */
+  readonly moved?: Readonly<Record<string, { readonly layout: L; readonly palette: P }>> | undefined;
+  /** Where the choices are remembered; default `SITE_THEME_STORAGE_KEY` and `SITE_PALETTE_STORAGE_KEY`. */
+  readonly storageKeys?: { readonly layout?: string | undefined; readonly palette?: string | undefined } | undefined;
+}
+
+/**
+ * The inline script that applies the remembered appearance before the first paint, so that the page never flashes the
+ * default one: the layout and the palette on `<html>`, and their lazy stylesheets loaded render-blocking. A palette
+ * not chosen is the layout's own; a value the site does not offer is ignored, one it moved is turned into what
+ * replaced it.
  *
- * @param themes - The themes the site offers, the first one loaded by default: a remembered value outside them is
- *   ignored.
- * @param storageKey - Where the picker stores the choice; the same as its `storageKey`.
- * @param stylesheetBase - Optional URL prefix (e.g. `'/themes/'`) serving lazy non-default theme stylesheets as
- *   `<base><theme>.css`.
+ * @param appearance - The site's layouts, palettes, each layout's own palette, the lazy stylesheets' prefix, what moved.
  * @returns The script's text, for a `<script>` in the `<head>`.
  *
  * @example
- * <script dangerouslySetInnerHTML={{ __html: siteThemeScript(['maquis', 'calanque'], undefined, '/themes/') }} />
+ * <script dangerouslySetInnerHTML={{ __html: siteAppearanceScript({ layouts, palettes, ownPalette, stylesheetBase: '/themes/' }) }} />
  */
-export function siteThemeScript(
-  themes: readonly string[],
-  storageKey: string = SITE_THEME_STORAGE_KEY,
-  stylesheetBase?: string,
-): string {
-  const load =
+export function siteAppearanceScript<L extends string, P extends string>(appearance: SiteAppearance<L, P>): string {
+  const { layouts, palettes, ownPalette, stylesheetBase, moved = {}, storageKeys = {} } = appearance;
+  const layoutKey = literal(storageKeys.layout ?? SITE_THEME_STORAGE_KEY);
+  const paletteKey = literal(storageKeys.palette ?? SITE_PALETTE_STORAGE_KEY);
+  const sheet =
     stylesheetBase === undefined
-      ? ''
-      : `if(t!==${literal(themes[0])}){var l=document.createElement('link');l.rel='stylesheet';l.href=${literal(stylesheetBase)}+t+'.css';l.dataset.siteThemeSheet=t;l.setAttribute('blocking','render');document.head.appendChild(l)}`;
+      ? 'function a(){}'
+      : `function a(n){var k=document.createElement('link');k.rel='stylesheet';k.href=${literal(stylesheetBase)}+n+'.css';k.dataset.siteThemeSheet=n;k.setAttribute('blocking','render');document.head.appendChild(k)}`;
 
-  return `try{var t=localStorage.getItem(${literal(storageKey)});if(${literal(themes)}.indexOf(t)>-1){document.documentElement.dataset.siteTheme=t;${load}}}catch(e){}`;
+  return (
+    `try{${sheet}var s=localStorage,l=s.getItem(${layoutKey}),p=s.getItem(${paletteKey}),m=${literal(moved)}[l];` +
+    `if(m&&${literal(layouts)}.indexOf(l)<0){l=m.layout;p=m.palette;s.setItem(${layoutKey},l);s.setItem(${paletteKey},p)}` +
+    `if(${literal(layouts)}.indexOf(l)<0)l=null;if(${literal(palettes)}.indexOf(p)<0)p=null;` +
+    `var L=l||${literal(layouts[0])},P=p||${literal(ownPalette)}[L],r=document.documentElement;` +
+    `if(L!==${literal(layouts[0])}||P!==${literal(palettes[0])}){r.dataset.siteTheme=L;r.dataset.sitePalette=P;` +
+    `if(L!==${literal(layouts[0])})a(L);if(P!==${literal(palettes[0])})a('palette-'+P)}}catch(e){}`
+  );
 }
