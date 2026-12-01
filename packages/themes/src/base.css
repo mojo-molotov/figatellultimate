@@ -820,18 +820,13 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   margin-inline-end: var(--fig-space);
 }
 
-/* The end of an entry: its share button, then its link to edit it, on one line while they fit. */
+/* The end of an entry: its share button. */
 [data-slot='entry-end'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--fig-space) calc(var(--fig-space) * 2);
   margin-block-start: calc(var(--fig-space) * 4);
-}
-
-[data-slot='entry-edit'] {
-  color: var(--fig-muted);
-  font-size: 0.9rem;
 }
 
 /* A post's related posts, after its footer: their cards in a grid as wide as the text allows. */

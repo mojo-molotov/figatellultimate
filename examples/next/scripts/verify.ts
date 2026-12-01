@@ -17,7 +17,7 @@ import { taxonomies } from '#figatellultimate/taxonomies';
 import { findAuthorsTermByUrl } from '#figatellultimate/terms';
 import { mountedUrls, segmentsOf } from '#figatellultimate/urls';
 
-import { REPOSITORY_URL, site } from '../site.ts';
+import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 
 const ORIGIN = site.origin;
@@ -1531,7 +1531,7 @@ check(coWritten > 0, 'oEmbed: no post with several authors to check');
 // Reading, related posts, an entry's end, callouts, figures and the archive, read from the content's frontmatter,
 // never from the generated code. Each post shows its reading time above its title, its modification date only when
 // it was updated since, at most three related posts each sharing a tag or an author with it and never a part of its
-// series; every entry page its share button and a link editing its own source; the documentation its callouts and its
+// series; every entry page its share button; the documentation its callouts and its
 // figure; each locale's archive every post of its language once, newest year first. Preconditions: a post updated, a
 // post with related posts.
 const frontmatterOf = (file: string) => {
@@ -1601,17 +1601,9 @@ check(
   '/blog/empire/decrees: its cards carry no reading time',
 );
 
-const repository = join(import.meta.dirname, '..', '..', '..');
-const editing = `${REPOSITORY_URL}/edit/main/`;
-
 for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
   const html = htmlOf(item.url) ?? '';
-  const edit = hrefsOf(html, 'entry-edit')[0] ?? '';
 
-  check(
-    edit.startsWith(editing) && existsSync(join(repository, edit.slice(editing.length))),
-    `${item.url}: its edit link does not open its own source (${edit})`,
-  );
   check(html.includes('data-slot="share-button"'), `${item.url}: no share button`);
 }
 
@@ -1667,6 +1659,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, every entry's share button and edit link, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
+    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, every entry's share button, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
   );
 }

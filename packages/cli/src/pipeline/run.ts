@@ -209,10 +209,7 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
   if (!write || hasErrors) {
     // Nothing written: the app's types are the output on disk, read only when it is what this run would write.
     const unused = checksUnused
-      ? (await isWritten(
-          outputDirectory,
-          emit({ config, assembly, outputDirectory, messages: messages.model, directories }),
-        ))
+      ? (await isWritten(outputDirectory, emit({ config, assembly, outputDirectory, messages: messages.model })))
         ? unusedMessagesOf(config, directory, outputDirectory, messages.model)
         : { check: 'stale' as const, diagnostics: [] }
       : undefined;
@@ -231,7 +228,7 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
   // Last checkpoint: a superseded run must not overwrite the output with a stale generation.
   signal?.throwIfAborted();
   const committed = await createNodeFileWriter(outputDirectory).commit(
-    emit({ config, assembly, outputDirectory, messages: messages?.model, directories }),
+    emit({ config, assembly, outputDirectory, messages: messages?.model }),
   );
   const unused =
     checksUnused && committed.ok ? unusedMessagesOf(config, directory, outputDirectory, messages.model) : undefined;

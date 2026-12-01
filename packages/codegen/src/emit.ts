@@ -45,11 +45,6 @@ export interface EmitInput {
   readonly outputDirectory: string;
   /** The analyzed messages: `messages/` is emitted when the config declares them and they are given. */
   readonly messages?: MessagesModel | undefined;
-  /**
-   * Each collection's project-relative folder, as the content source declares it (`directories()`): an index item's
-   * `sourceFile`, e.g. for a link editing it; absent for a collection not listed.
-   */
-  readonly directories?: Readonly<Record<string, string>> | undefined;
 }
 
 /**
@@ -98,7 +93,6 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
         folderData(name, collection, model.entries, folders, (entry) => urls.url(entry.descriptor)),
         messageKeys,
         config.taxonomies ?? {},
-        input.directories?.[name],
       ),
     );
 

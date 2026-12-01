@@ -1,6 +1,6 @@
 /**
- * The end of an entry's page, after its body: its share button and its link to edit it on GitHub. Out of the indexed
- * body: the search indexes what the entry says.
+ * The end of an entry's page, after its body: its share button. Out of the indexed body: the search indexes what the
+ * entry says.
  */
 import { ShareButton } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
@@ -8,22 +8,20 @@ import type { ReactNode } from 'react';
 
 import type { Locale } from '#figatellultimate/locales';
 
-import { editUrlOf, site } from '../site';
+import { site } from '../site';
 
 /**
- * An entry's share button and its link to edit its source.
+ * An entry's share button.
  *
- * @param props - The entry's source file (generated), its URL, its title and its locale.
- * @returns The row: the share sheet, or a copy of the page's absolute URL; the edit link, opening GitHub's editor.
+ * @param props - The entry's URL, its title and its locale.
+ * @returns The row: the share sheet on a touch screen, else a copy of the page's absolute URL.
  */
 export async function EntryEnd(props: {
-  readonly sourceFile: string | undefined;
   readonly url: string;
   readonly title: string;
   readonly locale: Locale;
 }): Promise<ReactNode> {
   const t = await getTranslations({ locale: props.locale });
-  const edit = editUrlOf(props.sourceFile);
 
   return (
     <div data-slot="entry-end" data-pagefind-ignore="all">
@@ -32,11 +30,6 @@ export async function EntryEnd(props: {
         title={props.title}
         labels={{ share: t('ui.share.share'), copy: t('ui.share.copy'), copied: t('ui.share.copied') }}
       />
-      {edit === undefined ? null : (
-        <a data-slot="entry-edit" href={edit} rel="noopener">
-          {t('ui.edit')}
-        </a>
-      )}
     </div>
   );
 }

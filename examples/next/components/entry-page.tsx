@@ -103,7 +103,7 @@ export async function EntryPage(props: {
       </div>
       {/* Out of the indexed body: a section's page lists its pages, which are indexed on their own. */}
       {props.section}
-      <EntryEnd sourceFile={entry.sourceFile} url={entry.url} title={entry.data.title} locale={entry.locale} />
+      <EntryEnd url={entry.url} title={entry.data.title} locale={entry.locale} />
     </>
   );
   const data = (

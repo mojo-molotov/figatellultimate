@@ -36,9 +36,8 @@ export const schema = {
     article: { reading: _, updated: _ },
     // The callouts' default titles, by kind (`> [!NOTE]`): a callout's own title replaces it.
     callout: { note: _, tip: _, important: _, warning: _, caution: _ },
-    // The end of an entry: its share button, its link to edit it, and a post's related posts.
+    // The end of an entry: its share button, and a post's related posts.
     share: { share: _, copy: _, copied: _ },
-    edit: _,
     related: { title: _ },
     feed: { title: _, description: _ },
     // What the site exposes to LLMs (`/llms.txt`, `/llms-full.txt`): its summary, and its documentation's list.
