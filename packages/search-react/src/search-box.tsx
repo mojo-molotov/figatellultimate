@@ -20,9 +20,9 @@
  *       Rejected: an `aria-placeholder`, which a native input's placeholder overrides.
  *
  * Invariants (`search-box.test.tsx`, in happy-dom and in real browsers): axe empty and with results, the keyboard flow
- * (past the results' ends included), new tabs, the sort, its spoken names, dates, the highlight announced once per
- * change, no text of its own; a result named by its title, place and date, its excerpt its description, a trail's
- * chevrons not heard.
+ * (past the results' ends included), new tabs, the sort (chosen with Enter as with Space, never opening a result), its
+ * spoken names, dates, the highlight announced once per change, no text of its own; a result named by its title,
+ * place and date, its excerpt its description, a trail's chevrons not heard.
  */
 import type { Search, SearchResult, SearchSort } from '@figatellultimate/search';
 import { Command } from 'cmdk';
@@ -649,7 +649,8 @@ function SortText({
  *
  * @param props - The Radix trigger's props.
  * @returns A Radix Select of the offered sorts, named by its label; nothing when the box offers none. Its arrow keys
- *   open it, never move the list's active result.
+ *   open it, never move the list's active result; Enter in its list chooses a sort, as Space does, never opening a
+ *   result.
  */
 export function SearchBoxSort(props: ComponentProps<typeof Select.Trigger>): ReactNode {
   const { sortBy, sort, setSort, dir } = use('SearchBoxSort');
@@ -692,6 +693,11 @@ export function SearchBoxSort(props: ComponentProps<typeof Select.Trigger>): Rea
           position="popper"
           align="end"
           onPointerDownOutside={closesOnTrigger}
+          // Its keys its own: in a portal, a React event still bubbles to the box, whose Enter would open the active
+          // result once this list had chosen its sort.
+          onKeyDown={(event) => {
+            event.stopPropagation();
+          }}
         >
           <Select.Viewport>
             {sortBy.sorts.map((name) => (

@@ -263,6 +263,26 @@ describe('SearchBox', () => {
     expect(await violations()).toEqual([]);
   });
 
+  it('chooses a sort with Enter from the keyboard, as with Space: never opening the active result behind it', async () => {
+    const { user, field, opened } = renderBox({ sort: true });
+    const select = screen.getByRole('combobox', { name: '«trier»' });
+
+    await user.type(field(), 'chevaux');
+    await waitFor(() => {
+      expect(options()).toHaveLength(5);
+    });
+    // Precondition: a result is active, which Enter in the field would open.
+    expect(active()).toBe('/doc/0');
+    select.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('option', { name: '«tri title-desc»' });
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
+    await waitFor(() => {
+      expect(sorts.at(-1)).toEqual({ title: 'desc' });
+    });
+    expect(opened).toEqual([]);
+  });
+
   it('shows a sort short when closed, read by its spoken name, and its list by the spoken names', async () => {
     const { user } = renderBox({ sort: 'spoken' });
     const select = screen.getByRole('combobox', { name: '«trier»' });
