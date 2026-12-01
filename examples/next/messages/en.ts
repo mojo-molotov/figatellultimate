@@ -239,6 +239,8 @@ const ui = {
   appearance: {
     trigger: 'Appearance',
     layouts: 'Layout',
+    centered: 'Centered',
+    full: 'Full',
     brightness: 'Brightness',
     system: 'System',
     light: 'Light',

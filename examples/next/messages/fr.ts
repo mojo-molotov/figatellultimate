@@ -228,6 +228,8 @@ const ui = {
   appearance: {
     trigger: 'Apparence',
     layouts: 'Mise en page',
+    centered: 'Centré',
+    full: 'Plein',
     brightness: 'Luminosité',
     system: 'Système',
     light: 'Clair',

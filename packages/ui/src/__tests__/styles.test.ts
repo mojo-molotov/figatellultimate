@@ -175,8 +175,16 @@ describe('styles.css', () => {
         ":root:has([data-slot='appearance-dialog']),\n:root:is([data-theme-switch], [data-site-theme-switch], [data-site-palette-switch])",
       )['user-select'],
     ).toBe('none');
-    // A preview ringed in the page's color, apart from its card hovered in the surface's.
+    // A preview and a swatch ringed in the page's color, apart from their card hovered in the surface's; never on a
+    // touch screen, which has no hover.
     expect(propertiesOf("[data-slot='appearance-preview']")['box-shadow']).toBe('0 0 0 3px var(--fig-bg)');
+    expect(propertiesOf("[data-slot='appearance-swatch']")).toMatchObject({
+      width: '100%',
+      'max-width': '4.5rem',
+    });
+    expect(CSS).toMatch(
+      /@media \(hover: none\), \(pointer: coarse\) \{\s*\[data-slot='appearance-preview'\] \{\s*box-shadow: none;\s*\}\s*\[data-slot='appearance-swatch'\] \{\s*box-shadow: inset 0 0 0 1px color-mix\(in srgb, var\(--fig-fg\) 22%, transparent\);/,
+    );
     expect(CSS).toMatch(
       /\[data-group='brightness'\] \[data-slot='appearance-option'\]:hover \{\s*background: color-mix\(in srgb, var\(--fig-bg\)/,
     );

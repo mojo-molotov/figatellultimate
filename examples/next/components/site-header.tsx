@@ -68,7 +68,7 @@ async function headerLabels(locale: Locale): Promise<HeaderLabels> {
         close: ui('appearance.close'),
       },
       names: {
-        layouts: { maquis: ui('appearance.maquis'), scandola: ui('appearance.scandola') },
+        layouts: { maquis: ui('appearance.centered'), scandola: ui('appearance.full') },
         palettes: {
           maquis: ui('appearance.maquis'),
           calanque: ui('appearance.calanque'),

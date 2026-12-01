@@ -23,6 +23,8 @@ export const schema = {
     appearance: {
       trigger: _,
       layouts: _,
+      centered: _,
+      full: _,
       brightness: _,
       system: _,
       light: _,

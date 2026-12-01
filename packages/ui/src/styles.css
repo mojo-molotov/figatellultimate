@@ -368,7 +368,8 @@
 [data-slot='appearance-swatch'] {
   position: relative;
   display: block;
-  width: 4.5rem;
+  width: 100%;
+  max-width: 4.5rem;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: calc(var(--fig-radius) * 0.6);
@@ -378,6 +379,17 @@
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--fig-fg) 22%, transparent),
     0 0 0 3px var(--fig-bg);
+}
+
+/* A touch screen has no hover: no ring there, which would only look odd around a preview or a swatch. */
+@media (hover: none), (pointer: coarse) {
+  [data-slot='appearance-preview'] {
+    box-shadow: none;
+  }
+
+  [data-slot='appearance-swatch'] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fig-fg) 22%, transparent);
+  }
 }
 
 [data-slot='appearance-swatch']::before,
