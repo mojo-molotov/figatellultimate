@@ -17,5 +17,6 @@ export * from './components/pagination.js';
 export * from './components/responsive-batch-list.js';
 export * from './components/sort-select.js';
 export * from './use-faceted-collection.js';
+export * from './use-index-chunks.js';
 export * from './use-paged-collection.js';
 export * from './use-responsive-batches.js';

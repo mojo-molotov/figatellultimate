@@ -54,6 +54,7 @@ import {
 } from '@figatellultimate/facets';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { whenIdle } from './idle.js';
 import { useFacetedCollection, type FacetedCollectionBinding } from './use-faceted-collection.js';
 
 /** A page of a collection paginated in its path, as the server knows it. */
@@ -123,23 +124,6 @@ export interface PagedCollection<I, S extends Batch = Batch> {
 
 /** How close to a batch's edge the next one is loaded: a reader moving on never reaches an unloaded page. */
 const BATCH_MARGIN = 3;
-
-/** After the page's own work: `requestIdleCallback` where there is one, a short delay elsewhere. */
-function whenIdle(run: () => void): () => void {
-  if (typeof requestIdleCallback === 'function') {
-    const handle = requestIdleCallback(run);
-
-    return () => {
-      cancelIdleCallback(handle);
-    };
-  }
-
-  const handle = setTimeout(run, 200);
-
-  return () => {
-    clearTimeout(handle);
-  };
-}
 
 /**
  * A faceted collection paginated in its path, its index loaded on demand.
