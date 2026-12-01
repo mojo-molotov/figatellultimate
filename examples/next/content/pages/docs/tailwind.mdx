@@ -9,6 +9,20 @@ order: 11
 
 Tailwind est facultatif. `@figatellultimate/themes/tailwind.css` relie Tailwind CSS v4 aux tokens du design system : ses utilitaires suivent alors la mise en page, la palette et la luminosité choisies, comme les composants. Une app qui ne l’importe pas ne paie rien.
 
+## Démonstration
+
+Ce bloc n’est fait que d’utilitaires. Changez la mise en page, la palette ou la luminosité avec le bouton « Apparence » de la barre : il suit.
+
+<TailwindDemo
+  title="Un bloc en utilitaires"
+  body="Son fond, son texte, sa bordure, son arrondi, son ombre et ses marges viennent des tokens, par le pont ; sa largeur de lecture aussi."
+  day="Jour"
+  night="Nuit"
+  page="bg-bg"
+  accent="bg-accent"
+  mark="bg-mark-bg"
+/>
+
 ## Brancher le pont
 
 Les feuilles de figatellultimate vivent dans des couches CSS nommées, de `fig.ui` à `fig.palette`. Le pont déclare leur ordre, avec celles de Tailwind autour : les utilitaires passent au-dessus de toutes, sans `!important`. Preflight est laissé de côté, pour que le MDX et les titres natifs gardent leur style.
@@ -42,17 +56,3 @@ L’échelle typographique, les points de rupture et le reste du thème de Tailw
 ## Ce qui passe au-dessus
 
 Un utilitaire l’emporte sur toutes les couches de figatellultimate, mises en page et palettes comprises : posé sur un élément qu’une mise en page ou une palette stylent, il tient quel que soit le choix du lecteur. C’est le rôle d’un utilitaire, et la raison de prendre ses couleurs dans les tokens. Une couleur brute (`bg-sky-500`) reste la même sous toutes les palettes.
-
-## Démonstration
-
-Ce bloc n’est fait que d’utilitaires. Changez la mise en page, la palette ou la luminosité avec le bouton « Apparence » de la barre : il suit.
-
-<TailwindDemo
-  title="Un bloc en utilitaires"
-  body="Son fond, son texte, sa bordure, son arrondi, son ombre et ses marges viennent des tokens, par le pont ; sa largeur de lecture aussi."
-  day="Jour"
-  night="Nuit"
-  page="bg-bg"
-  accent="bg-accent"
-  mark="bg-mark-bg"
-/>
