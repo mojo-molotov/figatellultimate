@@ -130,3 +130,36 @@ describe('listingIndexRoute: batches of listings without an index', () => {
     expect(build).not.toHaveBeenCalled();
   });
 });
+
+describe('listingIndexRoute: card chunks', () => {
+  const chunk = vi.fn((listing: Listing, number: number) => Promise.resolve({ cards: listing.posts, chunk: number }));
+  const chunked = listingIndexRoute({
+    listings: () => LISTINGS.slice(0, 2),
+    params: (listing) => ({ locale: listing.locale, folder: listing.segments }),
+    build,
+    chunks: {
+      // A split index for the first listing (two chunks), a whole one for the other (none).
+      count: (listing) => (listing.locale === 'fr' ? 2 : 0),
+      params: (listing, number) => ({ locale: listing.locale, folder: [...listing.segments, 'cards', String(number)] }),
+      build: chunk,
+    },
+  });
+
+  it('prerenders each listing’s index, then the chunks of those split, from 0, none for a whole index', () => {
+    expect(chunked.generateStaticParams()).toEqual([
+      { locale: 'fr', folder: ['news', 'bot'] },
+      { locale: 'en', folder: ['news', 'bot'] },
+      { locale: 'fr', folder: ['news', 'bot', 'cards', '0'] },
+      { locale: 'fr', folder: ['news', 'bot', 'cards', '1'] },
+    ]);
+  });
+
+  it('answers a chunk as JSON, built from its listing and its number alone', async () => {
+    const response = await chunked.GET(new Request('https://example.org/'), {
+      params: Promise.resolve({ locale: 'fr', folder: ['news', 'bot', 'cards', '1'] }),
+    });
+
+    expect(await response.json()).toEqual({ cards: ['a', 'b'], chunk: 1 });
+    expect(chunk).toHaveBeenLastCalledWith(LISTINGS[0], 1);
+  });
+});

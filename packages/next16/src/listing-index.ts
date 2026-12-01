@@ -17,9 +17,12 @@
  *
  *     - Batches without an index: a folder of folders has nothing to filter, but its pages are batched alike
  *       (`pages.listings`), under the same route.
+ *     - A split index's cards in chunks (`chunks`), under the same route: the app says how many each listing has, 0 for
+ *       a whole index, so that the strategy stays the app's, chosen by volume at build time.
  *
  * Invariants (`listing-index.test.ts`): one index per listing, at its params, then the batches when `pages` is given,
- * each built from its own range, of other listings when `pages.listings` says so, without an index; a listing's index
+ * each built from its own range, of other listings when `pages.listings` says so, without an index; then the chunks
+ * of each split index, from 0, none for a whole one, each built from its number; a listing's index
  * built from it alone, as JSON; a 404 for unknown params, nothing built.
  */
 import { PAGES_PER_BATCH, batchesOf } from '@figatellultimate/facets';
@@ -40,6 +43,21 @@ export interface ListingIndexRouteOptions<L, P extends Params> {
    * a static JSON the browser loads to show those pages itself (`usePagedCollection`'s `batches`). None without it.
    */
   readonly pages?: ListingBatches<L, P> | undefined;
+  /**
+   * The cards of a split index (`indexStrategyOf` of `@figatellultimate/facets`), in chunks by default position: each
+   * a static JSON the browser loads for the views that need it. None without it.
+   */
+  readonly chunks?: ListingChunks<L, P> | undefined;
+}
+
+/** What a split index's chunks are made of: their count, each one's params and content. */
+export interface ListingChunks<L, P extends Params> {
+  /** The listing's count of chunks: 0 for a whole index, which holds its cards. */
+  readonly count: (listing: L) => number;
+  /** A chunk's params in the route, e.g. the listing's and `chunkPath(chunk)`: `{ locale, folder: [...segments, 'cards', '3'] }`. */
+  readonly params: (listing: L, chunk: number) => P;
+  /** A chunk's content: the cards of its run of positions. */
+  readonly build: (listing: L, chunk: number) => unknown;
 }
 
 /** What a listing's batches are made of: its count of pages, each batch's params and content. */
@@ -89,7 +107,7 @@ const same = (a: string | readonly string[] | undefined, b: string | readonly st
  * });
  */
 export function listingIndexRoute<L, P extends Params>(options: ListingIndexRouteOptions<L, P>): ListingIndexRoute<P> {
-  const { listings, params, build, pages } = options;
+  const { listings, params, build, pages, chunks } = options;
   // Every file the route serves: each listing's index, then the batches of each listing with batches.
   const files = (): { readonly params: P; readonly content: () => unknown }[] => [
     ...listings().map((listing) => ({ params: params(listing), content: () => build(listing) })),
@@ -99,6 +117,14 @@ export function listingIndexRoute<L, P extends Params>(options: ListingIndexRout
           batchesOf(pages.count(listing), pages.size ?? PAGES_PER_BATCH).map((range) => ({
             params: pages.params(listing, range.from),
             content: () => pages.build(listing, range),
+          })),
+        )),
+    ...(chunks === undefined
+      ? []
+      : listings().flatMap((listing) =>
+          Array.from({ length: Math.max(0, chunks.count(listing)) }, (_, chunk) => ({
+            params: chunks.params(listing, chunk),
+            content: () => chunks.build(listing, chunk),
           })),
         )),
   ];
