@@ -41,6 +41,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
@@ -1089,12 +1090,47 @@ export function SearchBoxResult({
   );
 }
 
+/** Mobile screens (narrow viewport or touch-only pointer): load further search batches on scroll instead of a button. */
+const MOBILE_MORE_MEDIA = '(max-width: 36rem), (hover: none), (pointer: coarse)';
+
+const subscribeMobileMore = (onChange: () => void): (() => void) => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => undefined;
+
+  const media = window.matchMedia(MOBILE_MORE_MEDIA);
+
+  if (typeof media.addEventListener !== 'function') return () => undefined;
+
+  media.addEventListener('change', onChange);
+
+  return () => {
+    media.removeEventListener('change', onChange);
+  };
+};
+
+const readMobileMore = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  typeof IntersectionObserver === 'function' &&
+  window.matchMedia(MOBILE_MORE_MEDIA).matches;
+
+function scrollRootOf(element: HTMLElement): Element | null {
+  for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
+    const overflowY = getComputedStyle(parent).overflowY;
+
+    if (overflowY === 'auto' || overflowY === 'scroll') return parent;
+  }
+
+  return null;
+}
+
 /**
  * "See more": loads the next batch.
  *
  * @param props - A button's props; `children` replace the label.
- * @returns A button rendered while more results exist; the first new result becomes active, focus back in the field.
- *   ↓ on the last result reaches it, ↑ from it comes back to the last result, in the field.
+ * @returns On desktop, a button rendered while more results exist (the first new result becomes active, focus back in
+ *   the field; ↓ on the last result reaches it, ↑ from it comes back to the last result). On mobile viewports and touch
+ *   screens, an invisible scroll sentinel that automatically loads the next batch as the user scrolls without moving
+ *   focus or reopening the virtual keyboard.
  */
 export function SearchBoxMore({
   children,
@@ -1105,10 +1141,38 @@ export function SearchBoxMore({
 }: ComponentProps<'button'>): ReactNode {
   const { binding, labels, input, more: button, activateFrom } = use('SearchBoxMore');
   const lastPointer = useRef('');
-
-  if (binding.more === undefined) return null;
-
+  const sentinel = useRef<HTMLDivElement>(null);
+  const autoLoad = useSyncExternalStore(subscribeMobileMore, readMobileMore, () => false);
   const more = binding.more;
+
+  useEffect(() => {
+    if (!autoLoad || more === undefined) return;
+
+    const node = sentinel.current;
+
+    if (node === null) return;
+
+    let requested = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (requested || !entries.some((entry) => entry.isIntersecting)) return;
+
+        requested = true;
+        more();
+      },
+      { root: scrollRootOf(node), rootMargin: '0px 0px 200px 0px' },
+    );
+
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [autoLoad, more]);
+
+  if (more === undefined) return null;
+
+  if (autoLoad) return <div ref={sentinel} data-slot="search-box-more-sentinel" aria-hidden="true" />;
 
   return (
     <button

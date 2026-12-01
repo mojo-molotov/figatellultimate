@@ -1,0 +1,392 @@
+/*
+ * A popup's item shows its focus by its highlight (Radix highlights the item it focuses): no outline over it, which
+ * would draw the focus twice. A navbar menu's link, with no highlight of its own, keeps its outline.
+ */
+:is(
+  [data-slot='locale-switcher-item'],
+  [data-slot='facet-options-item'],
+  [data-slot='facet-options-clear'],
+  [data-slot='page-select-item'],
+  [data-slot='sort-select-item'],
+  [data-slot='search-box-sort-item'],
+  [data-slot='pagination-ellipsis-item'],
+  [data-slot='search-box-result']
+):focus-visible {
+  outline: none;
+}
+
+/* The appearance picker's button: a heroicon, drawn with the current color, framed as the navbar's other controls. */
+[data-slot='appearance-trigger'] {
+  border-color: var(--fig-border);
+}
+
+[data-slot='appearance-trigger-icon'] {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* Its dialog: the search dialog's frame (below), centered on the screen rather than near its top: a short dialog of
+   choices, never growing with results. Above the frame's own place (the attribute for specificity, the frame's rule
+   coming later). */
+[data-slot='appearance-dialog'][role='dialog'] {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/*
+ * No text selected behind the dialog, nor anywhere while the page changes: a view transition hands every click to its
+ * layer, the page's root, where a burst of clicks would select the page's text.
+ */
+:root:has([data-slot='appearance-dialog']),
+:root:is([data-theme-switch], [data-site-theme-switch], [data-site-palette-switch]) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Its title the frame's first line. */
+[data-slot='appearance-title'] {
+  margin: 0;
+  font-family: var(--fig-heading-font, inherit);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[data-slot='appearance-body'] {
+  display: grid;
+  gap: calc(var(--fig-space) * 2.5);
+}
+
+/* On a narrow screen, the close button inside the frame at the title's end: room kept for it. */
+@media (max-width: 36rem) {
+  [data-slot='appearance-title'] {
+    margin-inline-end: calc(2.5rem + var(--fig-space));
+    line-height: 2.5rem;
+  }
+}
+
+[data-slot='appearance-group'] {
+  display: grid;
+  gap: var(--fig-space);
+  min-width: 0;
+}
+
+/* A group's name: quiet, above its options. */
+[data-slot='appearance-group-label'] {
+  color: var(--fig-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A group's options in one row of equal columns, whatever the screen: none wider than another, none wrapped alone. */
+[data-slot='appearance-options'] {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--fig-space);
+}
+
+/* An option as a card: its figure above its name, the chosen one ringed in the accent, its name kept in the text's
+   color, readable in every palette. */
+[data-slot='appearance-option'] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: calc(var(--fig-space) * 0.75);
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: var(--fig-space) calc(var(--fig-space) * 0.75);
+  border-color: var(--fig-border);
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  text-align: center;
+}
+
+[data-slot='appearance-option'][aria-pressed='true'] {
+  border-color: var(--fig-accent);
+  box-shadow: inset 0 0 0 1px var(--fig-accent);
+}
+
+[data-slot='appearance-option-label'] {
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+/* A layout's preview: the app's drawing of its shapes, in the muted color, in the accent once chosen. */
+[data-slot='appearance-preview'] {
+  display: block;
+  width: 100%;
+  max-width: 8rem;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: calc(var(--fig-radius) * 0.6);
+  background: var(--fig-surface);
+  color: var(--fig-muted);
+  /* Ringed in the page's color: still apart from its card once the card takes the surface's on hover. */
+  box-shadow: 0 0 0 3px var(--fig-bg);
+}
+
+[data-slot='appearance-option'][aria-pressed='true'] > [data-slot='appearance-preview'] {
+  color: var(--fig-accent);
+}
+
+[data-slot='appearance-preview'] > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * A palette's swatch: a small page, its bar on top, its day and its night side by side, each with its accent, so that
+ * two palettes alike in their page tell apart by their bar and their night.
+ */
+[data-slot='appearance-swatch'] {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 4.5rem;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: calc(var(--fig-radius) * 0.6);
+  background:
+    linear-gradient(var(--appearance-swatch-bar) 0 0) top / 100% 26% no-repeat,
+    linear-gradient(90deg, var(--appearance-swatch-light) 0 50%, var(--appearance-swatch-dark) 50%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fig-fg) 22%, transparent),
+    0 0 0 3px var(--fig-bg);
+}
+
+/* A touch screen has no hover: no ring there, which would only look odd around a preview or a swatch. */
+@media (hover: none), (pointer: coarse) {
+  [data-slot='appearance-preview'] {
+    box-shadow: none;
+  }
+
+  [data-slot='appearance-swatch'] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fig-fg) 22%, transparent);
+  }
+}
+
+[data-slot='appearance-swatch']::before,
+[data-slot='appearance-swatch']::after {
+  content: '';
+  position: absolute;
+  top: 48%;
+  width: 28%;
+  height: 16%;
+  border-radius: 999px;
+}
+
+[data-slot='appearance-swatch']::before {
+  inset-inline-start: 11%;
+  background: var(--appearance-swatch-accent);
+}
+
+[data-slot='appearance-swatch']::after {
+  inset-inline-end: 11%;
+  background: var(--appearance-swatch-night-accent);
+}
+
+[data-slot='appearance-icon'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+/* The brightness as a segmented control: its options on one track, the chosen one raised on it. */
+[data-slot='appearance-group'][data-group='brightness'] > [data-slot='appearance-options'] {
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-surface);
+}
+
+[data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option'] {
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: calc(var(--fig-space) / 2);
+  min-height: 2.25rem;
+  padding: calc(var(--fig-space) / 2);
+  border-color: transparent;
+  border-radius: calc(var(--fig-radius) * 0.75);
+  background: transparent;
+}
+
+/* Hovered, a segment lightens on its track (the controls' hover, the surface, would be the track itself). */
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option']:hover {
+    background: color-mix(in srgb, var(--fig-bg) 55%, var(--fig-surface));
+  }
+}
+
+[data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option'][aria-pressed='true'] {
+  border-color: var(--fig-border);
+  background: var(--fig-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+/* A narrow phone: a brightness's icon above its name, the three still on one track; the names a size smaller. */
+@media (max-width: 24rem) {
+  [data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option'] {
+    grid-auto-flow: row;
+  }
+
+  [data-slot='appearance-option-label'] {
+    font-size: 0.82rem;
+  }
+}
+
+/*
+ * The whole page follows a change of brightness as a sunset or a sunrise (a view transition): the new one shows behind
+ * a mask whose edge is a wide arc, as the horizon seen from afar, fast while far and slowing as it nears, the light always
+ * coming from the top (the night falling, the day breaking), a band of sky following the edge, while the old page warms and dims
+ * (dusk) or warms and brightens (dawn) beneath it; on a desktop only, never with reduced motion. `data-theme-switch` on
+ * the root, set by `AppearancePicker` while it plays, tells the way. Longhands only: a shorthand without a name is
+ * rewritten by CSS minifiers into a zero duration.
+ */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* The page holds still while it plays: no scrolling (wheel, keys, the scrollbar), its gutter kept, so that the
+     two captured pages and the page after them keep one width. */
+  :root[data-theme-switch] {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  :root[data-theme-switch]::view-transition-old(root),
+  :root[data-theme-switch]::view-transition-new(root) {
+    animation-duration: 1600ms;
+    animation-timing-function: cubic-bezier(0.35, 0.1, 0.25, 1);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+
+  /* Towards dark: the night falls from the top, its edge a wide arc, over a day turning to dusk. */
+  :root[data-theme-switch='to-dark']::view-transition-new(root) {
+    -webkit-mask-image: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% -20%,
+      #000 calc(var(--fig-horizon) - 12%),
+      transparent var(--fig-horizon)
+    );
+    mask-image: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% -20%,
+      #000 calc(var(--fig-horizon) - 12%),
+      transparent var(--fig-horizon)
+    );
+    animation-name: fig-horizon;
+  }
+
+  :root[data-theme-switch='to-dark']::view-transition-old(root) {
+    animation-name: fig-dusk;
+  }
+
+  /* Towards light: the day comes from the top too, the same arc over a night turning to dawn. */
+  :root[data-theme-switch='to-light']::view-transition-new(root) {
+    -webkit-mask-image: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% -20%,
+      #000 calc(var(--fig-horizon) - 12%),
+      transparent var(--fig-horizon)
+    );
+    mask-image: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% -20%,
+      #000 calc(var(--fig-horizon) - 12%),
+      transparent var(--fig-horizon)
+    );
+    animation-name: fig-horizon;
+  }
+
+  :root[data-theme-switch='to-light']::view-transition-old(root) {
+    animation-name: fig-dawn;
+  }
+
+  /*
+   * The sky along the horizon (`ThemeToggle` adds this layer while the page switches): the same arc, a band of light
+   * following its edge, violet on the night's side, pink, then orange on the day's, as at dusk and dawn. Above the
+   * pages (its own name), live (its new state only).
+   */
+  [data-slot='theme-horizon'] {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    pointer-events: none;
+    view-transition-name: fig-theme-horizon;
+    /* The band fades out over the last stretch: gone before the layer is, never cut at the end. */
+    animation-name: fig-horizon, fig-horizon-fade;
+    animation-duration: 1600ms;
+    animation-timing-function: cubic-bezier(0.35, 0.1, 0.25, 1);
+    animation-fill-mode: both;
+  }
+
+  :root[data-theme-switch='to-dark'] [data-slot='theme-horizon'] {
+    background: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% -20%,
+      transparent calc(var(--fig-horizon) - var(--fig-horizon-band)),
+      rgb(96 62 160 / 0.32) calc(var(--fig-horizon) - var(--fig-horizon-band) * 0.6),
+      rgb(226 112 140 / 0.34) calc(var(--fig-horizon) - var(--fig-horizon-band) * 0.27),
+      rgb(255 168 92 / 0.4) var(--fig-horizon),
+      transparent calc(var(--fig-horizon) + var(--fig-horizon-band) * 0.35)
+    );
+  }
+
+  :root[data-theme-switch='to-light'] [data-slot='theme-horizon'] {
+    background: radial-gradient(
+      ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% -20%,
+      transparent calc(var(--fig-horizon) - var(--fig-horizon-band)),
+      rgb(255 168 92 / 0.4) calc(var(--fig-horizon) - var(--fig-horizon-band) * 0.6),
+      rgb(226 112 140 / 0.34) calc(var(--fig-horizon) - var(--fig-horizon-band) * 0.27),
+      rgb(96 62 160 / 0.32) var(--fig-horizon),
+      transparent calc(var(--fig-horizon) + var(--fig-horizon-band) * 0.35)
+    );
+  }
+
+  :root[data-theme-switch]::view-transition-group(fig-theme-horizon),
+  :root[data-theme-switch]::view-transition-new(fig-theme-horizon) {
+    animation-name: none;
+  }
+}
+
+/*
+ * Easing in, then slowing as it nears, unhurried (1.6 s); the light stretching as it spreads, as along a real
+ * horizon: a round glow at first, flattening into a wide arc, its band of sky widening.
+ */
+@keyframes fig-horizon {
+  from {
+    --fig-horizon: 0%;
+    --fig-horizon-x: 70%;
+    --fig-horizon-y: 140%;
+    --fig-horizon-band: 8%;
+  }
+
+  to {
+    --fig-horizon: 150%;
+    --fig-horizon-x: 230%;
+    --fig-horizon-y: 95%;
+    --fig-horizon-band: 30%;
+  }
+}
+
+@keyframes fig-horizon-fade {
+  0%,
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fig-dusk {
+  to {
+    filter: sepia(0.5) saturate(1.6) hue-rotate(-20deg) brightness(0.75);
+  }
+}
+
+@keyframes fig-dawn {
+  to {
+    filter: sepia(0.6) saturate(1.8) hue-rotate(-25deg) brightness(1.2);
+  }
+}

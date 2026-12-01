@@ -1,0 +1,17 @@
+/*
+ * Hybrid styling entry:
+ *   - `@figatellultimate/*` stylesheets live in explicit cascade layers (`fig.ui` → `fig.palette`)
+ *   - Tailwind CSS v4 (`theme` + `utilities`, without Preflight so MDX prose and native headings stay untouched)
+ *     sits above every figatellultimate layer and binds semantic utilities (`bg-surface`, `text-fg`, `text-accent`,
+ *     `border-border`, `font-heading`, `rounded-fig`, …) directly to `--fig-*` via `@figatellultimate/themes/tailwind.css`.
+ */
+@layer theme, base, fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import '@figatellultimate/ui/styles.css';
+@import '@figatellultimate/effects/styles.css';
+@import '@figatellultimate/themes/base.css';
+@import '@figatellultimate/themes/maquis.css';
+@import '@figatellultimate/themes/palette-maquis.css';
+@import '@figatellultimate/themes/tailwind.css';
+@import 'tailwindcss/utilities.css' layer(utilities);

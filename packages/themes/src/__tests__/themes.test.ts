@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
+import { bundle } from 'lightningcss';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -16,9 +17,21 @@ import {
   THEME_SWATCHES,
 } from '../index.js';
 
-/** A stylesheet, comments removed, media blocks kept. */
-const sourceOf = (name: string): string =>
-  readFileSync(join(import.meta.dirname, '..', `${name}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+/** Reads a CSS entrypoint with local `@import` partials expanded in order, comments and layer headers stripped. */
+function readEntryCss(entryPath: string): string {
+  const dir = dirname(entryPath);
+  const expanded = readFileSync(entryPath, 'utf8').replace(/@import\s+['"](\.[^'"]+)['"][^;]*;/g, (_, target: string) =>
+    readEntryCss(join(dir, target)),
+  );
+
+  return expanded
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@layer\s+[^{;]+;/g, '')
+    .replace(/@layer\s+[\w.-]+\s*\{([\s\S]*)\}\s*$/m, '$1');
+}
+
+/** A stylesheet, comments and `@layer` wrappers removed, media blocks kept. */
+const sourceOf = (name: string): string => readEntryCss(join(import.meta.dirname, '..', `${name}.css`));
 
 /** Every rule's selector and body, whitespace collapsed. */
 const rulesOf = (source: string) =>
@@ -757,8 +770,10 @@ describe('scandola.css, the layout', () => {
 });
 
 describe('base.css and the design system', () => {
+  const uiCss = (): string => readEntryCss(join(import.meta.dirname, '..', '..', '..', 'ui', 'src', 'styles.css'));
+
   it('lays the article out at the width the design system docks its table of contents', () => {
-    const ui = readFileSync(join(import.meta.dirname, '..', '..', '..', 'ui', 'src', 'styles.css'), 'utf8');
+    const ui = uiCss();
     const docked = /@media (\(min-width: \d+rem\)) \{\s*(?:\/\*[\s\S]*?\*\/\s*)?\[data-slot='toc'\]/.exec(ui)?.[1];
     const laid = /@media (\(min-width: \d+rem\)) \{\s*\[data-layout='article'\] \{/.exec(sourceOf('base'))?.[1];
 
@@ -768,15 +783,13 @@ describe('base.css and the design system', () => {
   });
 
   it("focuses the footer's links as the design system focuses every component, never with the browser's ring", () => {
-    const ui = readFileSync(join(import.meta.dirname, '..', '..', '..', 'ui', 'src', 'styles.css'), 'utf8');
+    const ui = uiCss();
     const outline = (body: string | undefined): string[] =>
       (body ?? '')
         .split(';')
         .filter((declaration) => /^\s*outline/.test(declaration))
         .map((d) => d.trim());
-    const component = rulesOf(ui.replace(/\/\*[\s\S]*?\*\//g, '')).find(
-      (rule) => rule.selector === '[data-slot]:focus-visible',
-    )?.body;
+    const component = rulesOf(ui).find((rule) => rule.selector === '[data-slot]:focus-visible')?.body;
     const footer = rulesOf(sourceOf('base')).find(
       (rule) => rule.selector === "[data-slot='site-footer'] a:focus-visible",
     )?.body;
@@ -785,11 +798,37 @@ describe('base.css and the design system', () => {
     expect(outline(component).length).toBeGreaterThan(0);
     expect(outline(footer)).toEqual(outline(component));
   });
+
+  it('bundles every theme stylesheet into its explicit cascade layer and exports a Tailwind v4 bridge', () => {
+    for (const [name, layer] of [
+      ['base', 'fig.base'],
+      ['maquis', 'fig.layout'],
+      ['scandola', 'fig.layout'],
+      ['palette-maquis', 'fig.palette'],
+      ['palette-calanque', 'fig.palette'],
+      ['palette-scandola', 'fig.palette'],
+    ] as const) {
+      const bundled = Buffer.from(
+        bundle({ filename: join(import.meta.dirname, '..', `${name}.css`), minify: false }).code,
+      ).toString('utf8');
+
+      expect(bundled, name).toContain(`@layer ${layer} {`);
+    }
+
+    const bridge = readFileSync(join(import.meta.dirname, '..', 'tailwind.css'), 'utf8');
+
+    expect(bridge).toContain(
+      '@layer theme, base, fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette, components, utilities;',
+    );
+    expect(bridge).toContain('@theme inline {');
+    expect(bridge).toContain('--color-accent: var(--fig-accent);');
+    expect(bridge).toContain('@custom-variant dark');
+  });
 });
 
 describe('exported metadata (index.ts)', () => {
   it('keeps THEME_SWATCHES synchronized with the stylesheets and design system tokens', () => {
-    const ui = readFileSync(join(import.meta.dirname, '..', '..', '..', 'ui', 'src', 'styles.css'), 'utf8');
+    const ui = readEntryCss(join(import.meta.dirname, '..', '..', '..', 'ui', 'src', 'styles.css'));
     const token = (source: string, selector: string, name: string): string | undefined => {
       const start = source.indexOf(`${selector} {`);
       const block = start === -1 ? '' : source.slice(start, source.indexOf('}', start));

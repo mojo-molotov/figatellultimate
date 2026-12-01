@@ -1,0 +1,541 @@
+/* A list's pages replace each other in place (a page of posts, of sections): the screen stays still under the
+   pagination. The browser's scroll anchoring would otherwise pick an element of the new page and scroll to keep it
+   where the old one was, shifting the page under the mouse (checked by the example's `scripts/browse.ts`). */
+main:is([data-listing], [data-folder]),
+main:has([data-slot='section-list']) {
+  overflow-anchor: none;
+}
+
+/* A listing's heading and its compact pagination on one line, the pagination at its end; below the heading when they
+   do not fit, as a folder's heading and its pagination. */
+[data-slot='listing-toolbar'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fig-space) calc(var(--fig-space) * 2);
+  /* Close to the controls below: one header, the heading's line then the count's. */
+  margin-bottom: var(--fig-space);
+}
+
+[data-slot='listing-toolbar'] > :is(h1, h2) {
+  margin: 0;
+}
+
+/* The compact pagination at the toolbar's end. */
+[data-slot='listing-toolbar'] > [data-slot='page-select-trigger'] {
+  margin-inline-start: auto;
+}
+
+/* A single page: no compact pagination, and no empty line in its place. */
+[data-slot='listing-toolbar']:empty {
+  display: none;
+}
+
+/* The list's controls: its count at the start, the sort then the gear holding the filters at the end of the line. */
+[data-slot='listing-controls'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fig-space);
+  margin-bottom: calc(var(--fig-space) * 2);
+}
+
+[data-slot='listing-controls'] > [data-slot='listing-total'] {
+  margin: 0;
+  margin-inline-end: auto;
+}
+
+[data-slot='listing-cards'] {
+  display: grid;
+  gap: calc(var(--fig-space) * 2);
+  margin: 0 0 calc(var(--fig-space) * 2);
+  padding: 0;
+  list-style: none;
+}
+
+/* A listing's pagination, below its cards (an author's page, a subcategory): at the end of the line on every screen,
+   under the thumb on a phone, as a category's on its last line. */
+[data-slot='listing-cards'] ~ [data-slot='pagination'] [data-slot='pagination-content'] {
+  justify-content: flex-end;
+}
+
+header > [data-slot='breadcrumb'] {
+  max-width: 48rem;
+  margin: calc(var(--fig-space) * 2) auto 0;
+  padding: 0 calc(var(--fig-space) * 2);
+}
+
+/* The blog's own page: its categories, each a link and a description. */
+[data-slot='folder-list'] {
+  display: grid;
+  gap: calc(var(--fig-space) * 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The blog's and a category's pages, as a listing's: a heading (the blog's title, a category's first section) and the
+   compact pagination (a select) on one line, the select at its end, a phone's included: the title wraps within its
+   room rather than push the select below it. The full pagination follows the sections. */
+[data-slot='folder-heading'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--fig-space) * 2);
+  margin-block-end: calc(var(--fig-space) * 2);
+}
+
+[data-slot='folder-heading'] > :is(h1, h2) {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-slot='folder-heading'] > [data-slot='page-select-trigger'] {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+/* On a section's heading: the heading's own space around it (an `h2`'s margins), as the other sections have. */
+[data-slot='folder-section'] > [data-slot='folder-heading'] {
+  margin-block: 0.83em;
+  font-size: 1.5em;
+}
+
+[data-slot='folder-section'] > [data-slot='folder-heading'] > h2 {
+  font-size: 1em;
+}
+
+[data-slot='folder-section'] > [data-slot='folder-heading'] > [data-slot='page-select-trigger'] {
+  font-size: 1rem;
+}
+
+/* A category's last section ends the page: its "see more" and the full pagination on one line, the pagination at its
+   end; on a narrow screen, the pagination below it, at the end of its line, under the thumb. Both at the line's top:
+   the link, a line of its own (`folder-end-more`), sits as in every other section, the taller pagination beside it
+   moving it not. */
+[data-slot='folder-end'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--fig-space) * 2);
+}
+
+[data-slot='folder-end'] > [data-slot='pagination'] {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 36rem) {
+  [data-slot='folder-end'] > [data-slot='pagination'] {
+    flex-basis: 100%;
+  }
+
+  [data-slot='folder-end'] > [data-slot='pagination'] [data-slot='pagination-content'] {
+    justify-content: flex-end;
+  }
+}
+
+/* The blog's full pagination below its categories, apart from them, at the end of the line on every screen, as a
+   listing's below its cards. */
+:is([data-slot='folder-list'], [data-slot='folder-section']) ~ [data-slot='pagination'] {
+  margin-block-start: calc(var(--fig-space) * 2);
+}
+
+:is([data-slot='folder-list'], [data-slot='folder-section'])
+  ~ [data-slot='pagination']
+  [data-slot='pagination-content'] {
+  justify-content: flex-end;
+}
+
+/* Category pages (`/blog/academy`, …): align their top `<h1>` with `/blog`, `/docs` and listing pages (no default
+   browser `0.67em` top margin). */
+main[data-folder] > h1 {
+  margin-block-start: 0;
+}
+
+/* A category's previews, compact: a narrower image, one line of title and of description. A listing's cards keep
+   their size; the tags and the authors are side by side in both (below). */
+main[data-folder='category'] [data-slot='entry-card'] {
+  grid-template-columns: 8rem 1fr;
+  gap: calc(var(--fig-space) * 1.5);
+  padding: var(--fig-space);
+}
+
+main[data-folder='category'] [data-slot='entry-card-media'] {
+  min-height: 5rem;
+  aspect-ratio: auto;
+}
+
+/* The tags and the authors side by side on one line, a category's previews and every listing's cards alike (a
+   subcategory's, an author's): the text above them across the card. */
+main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-body'] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--fig-space) / 2) var(--fig-space);
+}
+
+main:is([data-folder='category'], [data-listing])
+  :is([data-slot='entry-card-title'], [data-slot='entry-card-meta'], [data-slot='entry-card-description']) {
+  grid-column: 1 / -1;
+}
+
+main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-series'] {
+  grid-column: 1 / -1;
+}
+
+main[data-folder='category'] [data-slot='entry-card-title'] {
+  --entry-card-title-lines: 1;
+}
+
+main[data-folder='category'] [data-slot='entry-card-description'] {
+  --entry-card-description-lines: 1;
+}
+
+/* The tags and the authors side by side, on one centre line: without the margin that sets the authors apart from tags
+   above them, which would put the avatars lower than the tags. */
+main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-authors'] {
+  margin-block-start: 0;
+}
+
+main[data-folder='category'] [data-slot='listing-cards'] {
+  gap: var(--fig-space);
+}
+
+/* On a narrow screen, still side by side: a smaller image leaves the text its room. An author with an avatar shows
+   it alone, their name kept for screen readers and in their hover card: the tags get the room, the rest behind the
+   « +N » pill. */
+@media (max-width: 36rem) {
+  main[data-folder='category'] [data-slot='entry-card'] {
+    grid-template-columns: 5.5rem 1fr;
+  }
+
+  main:is([data-folder='category'], [data-listing])
+    [data-slot='entry-card-author']:has([data-slot='entry-card-avatar']) {
+    padding-inline: 0.2rem;
+  }
+
+  main:is([data-folder='category'], [data-listing])
+    [data-slot='entry-card-author']:has([data-slot='entry-card-avatar'])
+    [data-slot='entry-card-author-label'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* A section's list of pages, after its page's text: apart from it. */
+[data-pagefind-body] + [data-slot='folder-list'] {
+  margin-block-start: calc(var(--fig-space) * 4);
+}
+
+/* A section's list (`/docs`): paginated on a desktop (select beside the heading on the first line, pagination below at
+   the end), scroll-loaded on a phone (pagination controls hidden on a phone). `display: contents` keeps the indexed
+   body (`[data-pagefind-body]`) and the section list separated in the DOM while aligning the page select with the
+   page's heading in `<main>`'s grid. */
+main:has(> [data-slot='section-list']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+  column-gap: calc(var(--fig-space) * 2);
+}
+
+main:has(> [data-slot='section-list']) > :is([data-pagefind-body], [data-pagefind-ignore]),
+main:has(> [data-slot='section-list']) > :is([data-pagefind-body], [data-pagefind-ignore]) > [data-slot='mdx'],
+main:has(> [data-slot='section-list']) > [data-slot='section-list'] {
+  display: contents;
+}
+
+main:has(> [data-slot='section-list']) [data-slot='mdx'] > :not([data-slot='mdx-h1']),
+main:has(> [data-slot='section-list']) > [data-slot='section-list'] > :not([data-slot='page-select-trigger']) {
+  grid-column: 1 / -1;
+}
+
+main:has(> [data-slot='section-list']) [data-slot='mdx-h1'] {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+
+main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot='page-select-trigger'] {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  margin: 0;
+}
+
+main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot='folder-list'] {
+  margin-block-start: calc(var(--fig-space) * 2);
+}
+
+@media (max-width: 36rem) {
+  [data-slot='section-list'][data-scroll-batches] > :is([data-slot='page-select-trigger'], [data-slot='pagination']),
+  main[data-scroll-batches] :is([data-slot='page-select-trigger'], [data-slot='pagination']) {
+    display: none;
+  }
+}
+
+/* A section's list loading further batches on scroll (`/docs`): a small spinner below the list, matching the search
+   modal's (hidden until loading, after a short delay so a fast batch never flashes; still with reduced motion). */
+[data-slot='section-list-status'] {
+  display: flex;
+  justify-content: center;
+  padding-block: calc(var(--fig-space) * 2);
+}
+
+[data-slot='section-list-spinner'] {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--fig-border);
+  border-top-color: var(--fig-accent);
+  border-radius: 50%;
+  opacity: 0;
+  visibility: hidden;
+}
+
+[data-slot='section-list-status'][data-status='loading'] > [data-slot='section-list-spinner'] {
+  visibility: visible;
+  animation:
+    fig-section-spin 700ms linear infinite,
+    fig-section-appear 1ms linear 150ms forwards;
+}
+
+@keyframes fig-section-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fig-section-appear {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='section-list-status'][data-status='loading'] > [data-slot='section-list-spinner'] {
+    animation: fig-section-appear 1ms linear 150ms forwards;
+  }
+}
+
+[data-slot='folder-section'] {
+  margin-bottom: calc(var(--fig-space) * 4);
+}
+
+[data-slot='folder-section'] h2 a {
+  color: inherit;
+}
+
+/* A section's "see more": a link of its own, at least 24px tall (WCAG 2.5.8). */
+[data-slot='folder-more'] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* An author's page: their avatar beside their name and short bio, their long bio, then their posts. */
+[data-slot='author-bio'] {
+  margin-block: calc(var(--fig-space) * 3);
+}
+
+[data-slot='author-header'] {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--fig-space) * 3);
+  margin-block-end: calc(var(--fig-space) * 4);
+}
+
+[data-slot='author-header'] img {
+  flex: none;
+  border-radius: 50%;
+}
+
+[data-slot='author-header'] h1 {
+  margin: 0;
+}
+
+[data-slot='author-header'] p {
+  margin: var(--fig-space) 0 0;
+  color: var(--fig-muted);
+}
+
+/* A series overview page (`/series/<slug>`): its title, description and ordered episodes below. */
+[data-slot='series-header'] {
+  margin-block-end: calc(var(--fig-space) * 4);
+}
+
+[data-slot='series-header'] h1 {
+  margin: 0;
+}
+
+[data-slot='series-header'] p {
+  margin: var(--fig-space) 0 0;
+  color: var(--fig-muted);
+}
+
+/* How many posts the filters give: under the toolbar, quiet. */
+[data-slot='listing-total'] {
+  margin: 0 0 var(--fig-space);
+  color: var(--fig-muted);
+  font-size: 0.9rem;
+}
+
+/* The end of a post: its tags at the start, its signature (authors, then date) at the end of the line, as a letter. */
+[data-slot='post-footer'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(var(--fig-space) * 2);
+  margin-block-start: calc(var(--fig-space) * 5);
+  padding-block-start: calc(var(--fig-space) * 3);
+  border-block-start: 1px solid var(--fig-border);
+}
+
+/* The share button, the footer's last row at its start, the size of an author's pill: its height, its text and its
+   rounded ends, a border telling it a button. */
+[data-slot='post-footer'] > [data-slot='post-share'] {
+  flex: 1 1 100%;
+  margin-block-start: calc(var(--fig-space) * 2);
+}
+
+[data-slot='post-share'] > [data-slot='share-button'] {
+  gap: 0.4rem;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+[data-slot='post-share'] > [data-slot='share-button'] > [data-slot='share-button-icon'] {
+  width: 1rem;
+  height: 1rem;
+}
+
+[data-slot='post-signature'] {
+  display: grid;
+  justify-items: end;
+  gap: calc(var(--fig-space) / 2);
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+[data-slot='post-footer'] [data-slot='entry-card-authors'] {
+  justify-content: flex-end;
+  margin-block-start: 0;
+}
+
+/* A post's line above its title: its date, its modification and its reading time, a dot between them (decorative:
+   no text read for it). */
+[data-slot='post-meta'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--fig-space);
+  margin: calc(var(--fig-space) * 2) 0 0;
+  color: var(--fig-muted);
+  font-size: 0.9rem;
+}
+
+[data-slot='post-meta'] > * + *::before {
+  content: '·' / '';
+  margin-inline-end: var(--fig-space);
+}
+
+/* A post's related posts, the footer's last row, under its tags and signature: a quiet label (an h2, drawn small),
+   then a compact list. */
+[data-slot='post-footer'] > [data-slot='related-posts'] {
+  flex: 1 1 100%;
+  /* Set apart from the signature above it: a row of its own, not the signature's last line. */
+  margin-block-start: calc(var(--fig-space) * 4);
+}
+
+[data-slot='related-posts-title'] {
+  margin: 0;
+  color: var(--fig-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* One low line a post: its title, then its date and reading time at the line's end, a hairline between the lines;
+   every line laid out alike (a title too long wraps in its own column), and on a phone every date under its title. */
+[data-slot='related-list'] {
+  display: grid;
+  margin: calc(var(--fig-space) * 1.5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot='related-item'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: calc(var(--fig-space) / 4) calc(var(--fig-space) * 2);
+  padding-block: var(--fig-space);
+  border-block-end: 1px solid var(--fig-border);
+}
+
+@media (max-width: 36rem) {
+  [data-slot='related-item'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+[data-slot='related-link'] {
+  min-width: 0;
+  color: var(--fig-accent);
+}
+
+[data-slot='related-meta'] {
+  display: flex;
+  gap: var(--fig-space);
+  color: var(--fig-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+[data-slot='related-meta'] > * + *::before {
+  content: '·' / '';
+  margin-inline-end: var(--fig-space);
+}
+
+/* The blog's archive: a year's heading, then its posts, each its date in a column of its own and its title. */
+[data-slot='archive-posts'] {
+  display: grid;
+  gap: var(--fig-space);
+  margin: calc(var(--fig-space) * 2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot='archive-post'] {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0 calc(var(--fig-space) * 2);
+  align-items: baseline;
+}
+
+[data-slot='archive-date'] {
+  color: var(--fig-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot='archive-link'] {
+  color: var(--fig-accent);
+}
+
+/* On a phone: the date above its title, the title the whole width. */
+@media (max-width: 36rem) {
+  [data-slot='archive-post'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

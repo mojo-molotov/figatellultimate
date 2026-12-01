@@ -1,0 +1,315 @@
+/*
+ * A navbar settling around a measurement (`data-settling`, the Navbar's): no transition at all, the generic ones above
+ * included, so that a look it is measured in (whole, or detached) never starts one, nor ends one that tries again.
+ */
+[data-slot='navbar'][data-settling],
+[data-slot='navbar'][data-settling]::before,
+[data-slot='navbar'][data-settling]::after {
+  transition: none;
+}
+
+/*
+ * Table of contents: a sidebar drawer docked against a screen edge, full height, sliding out
+ * toward it; its handle stays at the edge. Wide screens: in the margin, open by default. Narrow: over the content.
+ */
+[data-slot='toc'] {
+  --toc-width: 16rem;
+  --toc-out: -100%;
+  position: fixed;
+  z-index: 40;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: min(var(--toc-width), calc(100vw - 3rem));
+  box-sizing: border-box;
+  font-size: 0.9rem;
+  transform: translateX(0);
+  /* The drawer's surface on this fixed frame, never on the panel that scrolls: Safari on iOS paints a scrolling box's
+     background over its content's extent only, until it is scrolled, and a short list showed the page through. */
+  border-inline-end: 1px solid var(--fig-border);
+  background: var(--fig-bg);
+}
+
+[data-slot='toc'][data-side='end'] {
+  --toc-out: 100%;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  border-inline-end: 0;
+  border-inline-start: 1px solid var(--fig-border);
+}
+
+:dir(rtl) [data-slot='toc'],
+[dir='rtl'] [data-slot='toc'] {
+  --toc-out: 100%;
+}
+
+:dir(rtl) [data-slot='toc'][data-side='end'],
+[dir='rtl'] [data-slot='toc'][data-side='end'] {
+  --toc-out: -100%;
+}
+
+/* Closed: slid out toward its edge, its content out of reach; before hydration, closed on narrow screens. */
+[data-slot='toc'][data-open='false'],
+[data-slot='toc']:not([data-open]) {
+  transform: translateX(var(--toc-out));
+}
+
+[data-slot='toc'][data-open='false'] [data-slot='toc-panel'],
+[data-slot='toc']:not([data-open]) [data-slot='toc-panel'] {
+  visibility: hidden;
+}
+
+[data-slot='toc-panel'] {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--fig-space) * 2);
+  box-shadow: 0 0 2rem rgb(0 0 0 / 0.15);
+}
+
+[data-slot='toc-title'] {
+  margin: 0 0 var(--fig-space);
+  color: var(--fig-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* The handle: a tab on the panel's inner edge, visible when the panel is out. */
+[data-slot='toc-toggle'] {
+  position: absolute;
+  /* Narrow screens: where the app wants it (e.g. right under its navbar), staying there while scrolling. */
+  inset-block-start: var(--toc-handle-top, calc(var(--fig-space) * 2));
+  inset-inline-start: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--fig-border);
+  border-inline-start: 0;
+  border-start-end-radius: var(--fig-radius);
+  border-end-end-radius: var(--fig-radius);
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  cursor: pointer;
+}
+
+[data-slot='toc'][data-side='end'] [data-slot='toc-toggle'] {
+  inset-inline-start: auto;
+  inset-inline-end: 100%;
+  border-inline-start: 1px solid var(--fig-border);
+  border-inline-end: 0;
+  border-radius: var(--fig-radius) 0 0 var(--fig-radius);
+}
+
+/* Past 200px of scrolling, the collapsed drawer's handle (the one that brings it back) fades out of the reader's
+   way, on every screen; back on keyboard focus, and on hover with a mouse or a trackpad (a tap would leave it
+   back). The open drawer's handle stays as it is. */
+[data-slot='toc'][data-scrolled][data-open='false'] [data-slot='toc-toggle']:not(:focus-visible) {
+  opacity: 0.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='toc'][data-scrolled][data-open='false'] [data-slot='toc-toggle']:hover {
+    opacity: 1;
+  }
+}
+
+/* Its chevron points where the panel will go: out when open, in when closed. */
+[data-slot='toc-toggle']::after {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid currentColor;
+  border-width: 0 0 1.5px 1.5px;
+  transform: translateX(15%) rotate(45deg);
+}
+
+[data-slot='toc'][data-open='false'] [data-slot='toc-toggle']::after,
+[data-slot='toc']:not([data-open]) [data-slot='toc-toggle']::after {
+  transform: translateX(-15%) rotate(-135deg);
+}
+
+[data-slot='toc'][data-side='end'] [data-slot='toc-toggle']::after {
+  transform: translateX(-15%) rotate(-135deg);
+}
+
+[data-slot='toc'][data-side='end'][data-open='false'] [data-slot='toc-toggle']::after,
+[data-slot='toc'][data-side='end']:not([data-open]) [data-slot='toc-toggle']::after {
+  transform: translateX(15%) rotate(45deg);
+}
+
+:dir(rtl) [data-slot='toc-toggle']::after,
+[dir='rtl'] [data-slot='toc-toggle']::after {
+  scale: -1 1;
+}
+
+[data-slot='toc-list'] {
+  position: relative;
+  padding-inline-start: 2px;
+}
+
+[data-slot='toc-items'],
+[data-slot='toc-items'] ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The track, and the line sliding and stretching along the sections on screen. */
+[data-slot='toc-list']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--fig-border);
+}
+
+/* Quiet: it shows the range on screen; the accent belongs to the heading being read. */
+[data-slot='toc-indicator'] {
+  position: absolute;
+  inset-inline-start: 0;
+  z-index: 1;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--fig-muted);
+}
+
+/* Indented by its nesting level (`data-level`, set by the component), spanning the list: its bar sits on the track. */
+[data-slot='toc-link'] {
+  position: relative;
+  display: block;
+  padding-block: 0.25rem;
+  padding-inline: calc(var(--fig-space) * (1 + 1.5 * var(--toc-level, 0))) var(--fig-space);
+  color: var(--fig-muted);
+  text-decoration: none;
+}
+/* `data-level` (set by the component) as a number the indentation can compute with. */
+[data-slot='toc-link'][data-level='1'] {
+  --toc-level: 1;
+}
+[data-slot='toc-link'][data-level='2'] {
+  --toc-level: 2;
+}
+[data-slot='toc-link'][data-level='3'] {
+  --toc-level: 3;
+}
+[data-slot='toc-link'][data-level='4'] {
+  --toc-level: 4;
+}
+[data-slot='toc-link'][data-level='5'] {
+  --toc-level: 5;
+}
+
+[data-slot='toc-link'][data-visible] {
+  color: var(--fig-fg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='toc-link']:hover {
+    color: var(--fig-fg);
+  }
+}
+
+[data-slot='toc-link'][aria-current='location'] {
+  color: var(--fig-accent);
+  font-weight: 600;
+}
+
+/* The heading being read: its own accent bar on the track, above the range's line. */
+[data-slot='toc-link'][aria-current='location']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.2rem;
+  inset-inline-start: -2px;
+  z-index: 2;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--fig-accent);
+}
+
+/* Wide screens: docked in the page's margin, under the site's header once scrolled; open by default, no shadow. */
+@media (min-width: 80rem) {
+  /* Sticky from where the page puts it (e.g. right under the navbar) to the top: never pulled up by a bottom edge. A
+     sticky element stops at its container's end; the negative margin lets it stay docked past it, as when the page
+     ends before the screen (a footer revealed from under it), without changing the layout. */
+  [data-slot='toc'] {
+    position: sticky;
+    inset-block: auto;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    margin-block-end: -100vh;
+    margin-block-end: -100dvh;
+  }
+
+  [data-slot='toc']:not([data-open]) {
+    transform: translateX(0);
+  }
+
+  [data-slot='toc']:not([data-open]) [data-slot='toc-panel'] {
+    visibility: visible;
+  }
+
+  [data-slot='toc']:not([data-open]) [data-slot='toc-toggle']::after {
+    transform: translateX(15%) rotate(45deg);
+  }
+
+  /* Closed by the visitor (`tocScript`, before the first paint): closed from the prerendered page, never sliding shut. */
+  :root[data-toc='closed'] [data-slot='toc']:not([data-open]) {
+    transform: translateX(var(--toc-out));
+  }
+
+  :root[data-toc='closed'] [data-slot='toc']:not([data-open]) [data-slot='toc-panel'] {
+    visibility: hidden;
+  }
+
+  :root[data-toc='closed'] [data-slot='toc']:not([data-open]) [data-slot='toc-toggle']::after {
+    transform: translateX(-15%) rotate(-135deg);
+  }
+
+  :root[data-toc='closed'] [data-slot='toc'][data-side='end']:not([data-open]) [data-slot='toc-toggle']::after {
+    transform: translateX(15%) rotate(45deg);
+  }
+
+  [data-slot='toc-panel'] {
+    height: var(--toc-panel-height, 100%);
+    box-shadow: none;
+  }
+
+  [data-slot='toc-toggle'] {
+    inset-block-start: calc(var(--fig-space) * 2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='toc'] {
+    transition: transform 220ms ease;
+  }
+
+  [data-slot='toc-toggle'] {
+    transition: opacity 200ms ease;
+  }
+
+  [data-slot='toc-panel'] {
+    transition: visibility 0s linear 0s;
+  }
+
+  [data-slot='toc'][data-open='false'] [data-slot='toc-panel'] {
+    transition: visibility 0s linear 220ms;
+  }
+
+  [data-slot='toc-indicator'] {
+    transition:
+      top 180ms ease,
+      height 180ms ease;
+  }
+
+  [data-slot='toc-link'] {
+    transition: color 120ms ease;
+  }
+}

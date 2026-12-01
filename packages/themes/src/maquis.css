@@ -13,34 +13,75 @@
  * preference and from `data-theme="dark"`; no color of its own beyond neutral ones; no effect shown, no transition.
  */
 
-/*
+@layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
+
+@layer fig.layout {
+  /*
  * Glass in the dark theme (the maquis theme's): every preview (the post, page and category
  * cards, the code blocks) and every table three quarters opaque over a blur of what lies behind it, the cursor glow.
  * A table's rows alternate their tints, both glass: never a transparent row, the glow always behind frosted glass.
  * A code block's glass is thinner (60%, a stronger blur) and catches the light along its top edge.
  */
-:root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] {
-  --glass-bg: color-mix(in srgb, var(--fig-bg) 75%, transparent);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light']) {
+  :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] {
     --glass-bg: color-mix(in srgb, var(--fig-bg) 75%, transparent);
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light']) [data-slot='entry-card'] {
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light']) {
+      --glass-bg: color-mix(in srgb, var(--fig-bg) 75%, transparent);
+    }
+
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light'])
+      [data-slot='entry-card'] {
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light']) [data-slot='series'] {
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light'])
+      [data-slot='code-block-pre'].shiki {
+      background-color: color-mix(in srgb, var(--shiki-dark-bg) 60%, transparent);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light'])
+      [data-slot='mdx-table']
+      > table {
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light']) [data-slot='mdx-tr'] {
+      background: var(--glass-bg);
+    }
+
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light'])
+      [data-slot='mdx-tr']:nth-child(even) {
+      background: color-mix(in srgb, var(--fig-surface) 75%, transparent);
+    }
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='entry-card'] {
     background: var(--glass-bg);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light']) [data-slot='series'] {
+  :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='series'] {
     background: var(--glass-bg);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light'])
+  :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark']
     [data-slot='code-block-pre'].shiki {
     background-color: color-mix(in srgb, var(--shiki-dark-bg) 60%, transparent);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
@@ -48,89 +89,54 @@
     backdrop-filter: blur(16px);
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light'])
-    [data-slot='mdx-table']
-    > table {
+  :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='mdx-table'] > table {
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light']) [data-slot='mdx-tr'] {
+  :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='mdx-tr'] {
     background: var(--glass-bg);
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):not([data-theme='light'])
+  :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark']
     [data-slot='mdx-tr']:nth-child(even) {
     background: color-mix(in srgb, var(--fig-surface) 75%, transparent);
   }
-}
 
-:root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='entry-card'] {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
+  /* Print: the glass stays on screen; the cards, the code and the tables print plain. */
+  @media print {
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
+      [data-slot='entry-card'],
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
+      [data-slot='code-block-pre'].shiki,
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
+      [data-slot='mdx-table']
+      > table {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
 
-:root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='series'] {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
+      [data-slot='entry-card'] {
+      background: none;
+    }
 
-:root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='code-block-pre'].shiki {
-  background-color: color-mix(in srgb, var(--shiki-dark-bg) 60%, transparent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-}
+    /* The code's own light background, not the dark glass nor its lit edge. */
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
+      [data-slot='code-block-pre'].shiki {
+      background-color: var(--shiki-light-bg);
+      box-shadow: none;
+    }
 
-:root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='mdx-table'] > table {
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
+    /* A table's rows as on a light screen: plain, every other one tinted. */
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
+      [data-slot='mdx-tr'] {
+      background: none;
+    }
 
-:root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] [data-slot='mdx-tr'] {
-  background: var(--glass-bg);
-}
-
-:root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark']
-  [data-slot='mdx-tr']:nth-child(even) {
-  background: color-mix(in srgb, var(--fig-surface) 75%, transparent);
-}
-
-/* Print: the glass stays on screen; the cards, the code and the tables print plain. */
-@media print {
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
-    [data-slot='entry-card'],
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
-    [data-slot='code-block-pre'].shiki,
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
-    [data-slot='mdx-table']
-    > table {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
-    [data-slot='entry-card'] {
-    background: none;
-  }
-
-  /* The code's own light background, not the dark glass nor its lit edge. */
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
-    [data-slot='code-block-pre'].shiki {
-    background-color: var(--shiki-light-bg);
-    box-shadow: none;
-  }
-
-  /* A table's rows as on a light screen: plain, every other one tinted. */
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
-    [data-slot='mdx-tr'] {
-    background: none;
-  }
-
-  :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
-    [data-slot='mdx-tr']:nth-child(even) {
-    background: var(--fig-surface);
+    :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
+      [data-slot='mdx-tr']:nth-child(even) {
+      background: var(--fig-surface);
+    }
   }
 }

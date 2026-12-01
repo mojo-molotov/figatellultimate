@@ -1,18 +1,26 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
+import { bundle } from 'lightningcss';
 import { describe, expect, it } from 'vitest';
 
 import { TOC_WIDE_MEDIA } from '../index.js';
 
-/** The stylesheet, comments removed (a selector named in a comment is no rule). */
-const SOURCE_NO_COMMENTS = readFileSync(join(import.meta.dirname, '..', 'styles.css'), 'utf8').replace(
-  /\/\*[\s\S]*?\*\//g,
-  '',
-);
+/** Reads a CSS entrypoint with local `@import` partials expanded in order. */
+function readEntryCss(entryPath: string): string {
+  const dir = dirname(entryPath);
 
-const CSS = readFileSync(join(import.meta.dirname, '..', 'styles.css'), 'utf8');
+  return readFileSync(entryPath, 'utf8').replace(/@import\s+['"](\.[^'"]+)['"][^;]*;/g, (_, target: string) =>
+    readEntryCss(join(dir, target)),
+  );
+}
+
+const ENTRY_PATH = join(import.meta.dirname, '..', 'styles.css');
+const CSS = readEntryCss(ENTRY_PATH);
+
+/** The stylesheet, comments removed (a selector named in a comment is no rule). */
+const SOURCE_NO_COMMENTS = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** The tokens declared in the rule whose selector is `selector`. */
 function declared(selector: string): Record<string, string> {
@@ -463,5 +471,13 @@ describe('styles.css', () => {
 
   it('keeps focus visible on every component', () => {
     expect(CSS).toMatch(/\[data-slot\]:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--fig-accent\)/);
+  });
+
+  it('bundles all partials into the fig.ui cascade layer via Lightning CSS', () => {
+    const bundled = Buffer.from(bundle({ filename: ENTRY_PATH, minify: false }).code).toString('utf8');
+
+    expect(bundled).toContain('@layer fig.ui {');
+    expect(bundled).toContain('@layer fig.effects, fig.base, fig.layout, fig.palette;');
+    expect(bundled).toContain('@property --fig-horizon');
   });
 });

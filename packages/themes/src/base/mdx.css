@@ -1,0 +1,230 @@
+/* The effects (`@figatellultimate/effects`): hidden, unless a theme shows them. */
+[data-slot='sparkles'],
+[data-slot='cursor-glow'] {
+  display: none;
+}
+
+/*
+ * An entry's body: every primitive of the MDX registry (the app's MDX components, one `data-slot` per element) by its `data-slot`, with the
+ * design system's tokens, as shadcn's typography for MDX. `CodeBlock` and `ImageZoom` are styled by
+ * `@figatellultimate/ui/styles.css`; only their place in the text is set here.
+ */
+[data-slot='mdx'] {
+  overflow-wrap: break-word;
+}
+
+[data-slot='mdx-h1'],
+[data-slot='mdx-h2'],
+[data-slot='page-h2'],
+[data-slot='mdx-h3'],
+[data-slot='mdx-h4'],
+[data-slot='mdx-h5'],
+[data-slot='mdx-h6'] {
+  margin: calc(var(--fig-space) * 4) 0 0;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+[data-slot='mdx-h1'] {
+  margin-block-start: var(--fig-space);
+  font-size: 2.25rem;
+  font-weight: 700;
+}
+
+/* An h2 of the content, and one the app adds around it (a post's related posts, an archive's years): alike. */
+[data-slot='mdx-h2'],
+[data-slot='page-h2'] {
+  margin-block-start: calc(var(--fig-space) * 5);
+  padding-block-end: calc(var(--fig-space) / 2);
+  border-block-end: 1px solid var(--fig-border);
+  font-size: 1.75rem;
+}
+
+[data-slot='mdx-h2']:first-child {
+  margin-block-start: 0;
+}
+
+[data-slot='mdx-h3'] {
+  font-size: 1.4rem;
+}
+
+[data-slot='mdx-h4'] {
+  font-size: 1.2rem;
+}
+
+[data-slot='mdx-h5'] {
+  font-size: 1.05rem;
+}
+
+[data-slot='mdx-h6'] {
+  font-size: 1rem;
+}
+
+/* Each heading links to itself (rehype-autolink-headings): the heading's color, a quiet "#" on hover. */
+:is([data-slot='mdx-h2'], [data-slot='mdx-h3'], [data-slot='mdx-h4']) > [data-slot='mdx-a'] {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+/*
+ * A section heading's link mark: a link icon (Heroicons' `link`, its outline drawn in the muted color), on keyboard
+ * focus and, with a mouse or a trackpad, on hover. None on a touch screen: a tap on the heading follows its link
+ * already. Decorative: the heading's own text names the link.
+ */
+:is([data-slot='mdx-h2'], [data-slot='mdx-h3'], [data-slot='mdx-h4']) > [data-slot='mdx-a'] {
+  --fig-heading-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244'/%3E%3C/svg%3E");
+}
+
+:is([data-slot='mdx-h2'], [data-slot='mdx-h3'], [data-slot='mdx-h4']) > [data-slot='mdx-a']:focus-visible::after {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-start: 0.4rem;
+  background: var(--fig-muted);
+  mask: var(--fig-heading-link-icon) center / contain no-repeat;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot='mdx-h2'], [data-slot='mdx-h3'], [data-slot='mdx-h4']) > [data-slot='mdx-a']:hover::after {
+    content: '';
+    display: inline-block;
+    width: 0.7em;
+    height: 0.7em;
+    margin-inline-start: 0.4rem;
+    background: var(--fig-muted);
+    mask: var(--fig-heading-link-icon) center / contain no-repeat;
+  }
+}
+
+[data-slot='mdx-p'] {
+  margin: 0;
+  line-height: 1.75;
+}
+
+[data-slot='mdx-p']:not(:first-child) {
+  margin-block-start: calc(var(--fig-space) * 3);
+}
+
+[data-slot='mdx-a'] {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+[data-slot='mdx-ul'],
+[data-slot='mdx-ol'] {
+  margin: calc(var(--fig-space) * 3) 0;
+  padding-inline-start: calc(var(--fig-space) * 3);
+}
+
+[data-slot='mdx-ul'] {
+  list-style: disc;
+}
+
+[data-slot='mdx-ol'] {
+  list-style: decimal;
+}
+
+[data-slot='mdx-li'] {
+  line-height: 1.75;
+}
+
+[data-slot='mdx-li'] + [data-slot='mdx-li'] {
+  margin-block-start: var(--fig-space);
+}
+
+[data-slot='mdx-blockquote'] {
+  margin: calc(var(--fig-space) * 3) 0 0;
+  padding-inline-start: calc(var(--fig-space) * 3);
+  border-inline-start: 2px solid var(--fig-border);
+  color: var(--fig-muted);
+  font-style: italic;
+}
+
+[data-slot='mdx-table'] {
+  width: 100%;
+  margin: calc(var(--fig-space) * 3) 0;
+  overflow-x: auto;
+}
+
+[data-slot='mdx-table'] > table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+[data-slot='mdx-tr'] {
+  border-block-start: 1px solid var(--fig-border);
+}
+
+[data-slot='mdx-tr']:nth-child(even) {
+  background: var(--fig-surface);
+}
+
+[data-slot='mdx-th'],
+[data-slot='mdx-td'] {
+  padding: var(--fig-space) calc(var(--fig-space) * 2);
+  border: 1px solid var(--fig-border);
+  text-align: start;
+}
+
+[data-slot='mdx-th'] {
+  font-weight: 700;
+}
+
+:is([data-slot='mdx-th'], [data-slot='mdx-td'])[align='center'] {
+  text-align: center;
+}
+
+:is([data-slot='mdx-th'], [data-slot='mdx-td'])[align='right'] {
+  text-align: end;
+}
+
+[data-slot='mdx-hr'] {
+  margin: calc(var(--fig-space) * 4) 0;
+  border: 0;
+  border-block-start: 1px solid var(--fig-border);
+}
+
+/* Inline code only: a block's code is Shiki's, inside `CodeBlock`. */
+:not(pre) > [data-slot='mdx-code'] {
+  /* Left to right in a right-to-left sentence too, isolated, so that neither reorders the other. */
+  direction: ltr;
+  unicode-bidi: isolate;
+  padding: 0.15em 0.35em;
+  border-radius: calc(var(--fig-radius) / 1.5);
+  background: var(--fig-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+}
+
+/* Images span the text, at a reasonable height; the zoom shows them whole. Their measured `height` only reserves the
+   room: scaled with the width. */
+[data-slot='mdx'] [data-slot='image-zoom-image'] {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 22rem;
+  object-fit: cover;
+  border-radius: var(--fig-radius);
+}
+
+[data-slot='mdx'] [data-slot='code-block'] {
+  margin-block: calc(var(--fig-space) * 3);
+}
+
+/* A group of blocks in tabs: spaced as one block, each right under its tabs. */
+[data-slot='mdx'] [data-slot='code-tabs'] {
+  margin-block: calc(var(--fig-space) * 3);
+}
+
+[data-slot='mdx'] [data-slot='code-tabs-content'] [data-slot='code-block'] {
+  margin-block: var(--fig-space) 0;
+}
+
+/* The headings' font: a theme's own (`--fig-heading-font`), the text's by default. */
+main :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--fig-heading-font, inherit);
+}

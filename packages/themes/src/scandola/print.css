@@ -1,0 +1,82 @@
+/* Print: clean single-column ink on white, whatever the screen's theme. */
+@media print {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme])) {
+    --scandola-card-bg: #ffffff;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme])) body {
+    background-image: none;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme])) main,
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-layout='article']
+    > main {
+    max-width: none;
+    padding: 0;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-layout='article'] {
+    display: block;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    :is([data-slot='folder-list'], [data-slot='listing-cards']) {
+    grid-template-columns: 1fr;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='navbar'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='entry-card'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='pager-link'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='listing-controls'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='mdx-blockquote'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='code-block-pre'].shiki,
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='mdx-table']
+    > table,
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='toc'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='toc-toggle'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='site-footer'] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='entry-card'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='pager-link'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='code-block-pre'].shiki {
+    box-shadow: none;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='entry-card'] {
+    background: none;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='code-block-pre'].shiki {
+    background-color: var(--shiki-light-bg);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='mdx-tr'] {
+    background: none;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is([data-theme], :not([data-theme]))
+    [data-slot='mdx-tr']:nth-child(even) {
+    background: var(--fig-surface);
+  }
+}

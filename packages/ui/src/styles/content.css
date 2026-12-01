@@ -1,0 +1,835 @@
+/* Code block: Shiki's output, a copy button over its corner, an announcement. */
+[data-slot='code-block'] {
+  /* Code reads left to right whatever the page's language: its lines, its punctuation, its copy button at its end. */
+  direction: ltr;
+  position: relative;
+  margin-block: calc(var(--fig-space) * 2);
+}
+
+[data-slot='code-block-pre'] {
+  margin: 0;
+  padding: calc(var(--fig-space) * 2);
+  /* Room for the button: the first line never runs under it. */
+  padding-inline-end: 3rem;
+  overflow-x: auto;
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-surface);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+/*
+ * Shiki's two themes: light by default, dark under the same rules as the tokens. The block
+ * carries the background, its tokens only their color (an app may make the block translucent).
+ */
+[data-slot='code-block-pre'].shiki {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+
+[data-slot='code-block-pre'].shiki span {
+  color: var(--shiki-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) [data-slot='code-block-pre'].shiki {
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg);
+  }
+
+  :root:not([data-theme='light']) [data-slot='code-block-pre'].shiki span {
+    color: var(--shiki-dark);
+  }
+}
+
+:root[data-theme='dark'] [data-slot='code-block-pre'].shiki {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}
+
+:root[data-theme='dark'] [data-slot='code-block-pre'].shiki span {
+  color: var(--shiki-dark);
+}
+
+/* Shown while the block is hovered, on keyboard focus and once copied; always on touch screens. */
+[data-slot='code-block-copy'] {
+  position: absolute;
+  inset-block-start: var(--fig-space);
+  inset-inline-end: var(--fig-space);
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-bg);
+  color: var(--fig-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+/* Shown while the block is hovered, on keyboard focus, and while it confirms a copy. Letting go (`done`), it keeps
+   its check while it fades: a mouse gone meanwhile never sees the clipboard come back first. */
+[data-slot='code-block-copy']:focus-visible,
+[data-slot='code-block-copy'][data-state='copied'] {
+  opacity: 1;
+}
+
+[data-slot='code-block-copy']:focus-visible {
+  color: var(--fig-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='code-block']:hover [data-slot='code-block-copy'] {
+    opacity: 1;
+  }
+
+  [data-slot='code-block-copy']:hover {
+    color: var(--fig-accent);
+  }
+}
+
+@media (hover: none) {
+  [data-slot='code-block-copy'] {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='code-block-copy'] {
+    transition: none;
+  }
+}
+
+/* The icon, drawn with the current color: a clipboard, a check once copied. */
+[data-slot='code-block-copy']::before {
+  content: '';
+  position: absolute;
+  inset: 0.4rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='2' width='8' height='4' rx='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+[data-slot='code-block-copy']:is([data-state='copied'], [data-state='done']) {
+  color: var(--fig-accent);
+}
+
+[data-slot='code-block-copy']:is([data-state='copied'], [data-state='done'])::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
+/* Announced, never shown: the icon says it to sighted readers. */
+[data-slot='code-block-status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Pager: the previous page at the start, the next at the end, each a box with its word and its title. */
+[data-slot='pager'] {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--fig-space) * 2);
+  margin-block-start: calc(var(--fig-space) * 4);
+}
+
+[data-slot='pager-link'] {
+  display: grid;
+  gap: calc(var(--fig-space) * 0.5);
+  min-width: 0;
+  padding: calc(var(--fig-space) * 1.5) calc(var(--fig-space) * 2);
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  color: var(--fig-fg);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='pager-link']:hover {
+    border-color: var(--fig-accent);
+  }
+}
+
+[data-slot='pager-link'][data-direction='next'] {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+[data-slot='pager-label'] {
+  color: var(--fig-muted);
+  font-size: 0.8rem;
+}
+
+[data-slot='pager-title'] {
+  color: var(--fig-accent);
+  font-weight: 600;
+}
+
+/* Decorative border ring slot: hidden unless a theme animates a perimeter border on it. */
+[data-slot='pager-border'] {
+  display: none;
+}
+
+/* Series: collapsible episode list on an article page, closed by default unless `defaultOpen` is set. */
+[data-slot='series'] {
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-surface);
+  color: var(--fig-fg);
+}
+
+[data-slot='series-summary'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--fig-space) * 1.5);
+  padding: calc(var(--fig-space) * 1.25) calc(var(--fig-space) * 2);
+  list-style: none;
+  cursor: pointer;
+}
+
+[data-slot='series-summary']::-webkit-details-marker {
+  display: none;
+}
+
+[data-slot='series-heading'] {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+[data-slot='series-progress'] {
+  color: var(--fig-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot='series-title'] {
+  color: var(--fig-fg);
+  font-weight: 600;
+}
+
+[data-slot='series-chevron'] {
+  flex: none;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 1.5px solid var(--fig-muted);
+  border-bottom: 1.5px solid var(--fig-muted);
+  transform: rotate(45deg);
+}
+
+[data-slot='series-details'][open] [data-slot='series-chevron'] {
+  transform: rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='series-chevron'] {
+    transition: transform 180ms ease;
+  }
+
+  /* Its parts unfold and fold, at the chevron's pace: the disclosure's content from no height to its own (`auto`,
+     made interpolable), still the native `<details>` (keyboard, screen readers, no script). A browser without
+     `::details-content` opens it at once, as before. */
+  [data-slot='series-details'] {
+    interpolate-size: allow-keywords;
+  }
+
+  [data-slot='series-details']::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 220ms ease,
+      content-visibility 220ms allow-discrete;
+  }
+
+  [data-slot='series-details'][open]::details-content {
+    height: auto;
+  }
+}
+
+[data-slot='series-body'] {
+  padding: 0 calc(var(--fig-space) * 2) calc(var(--fig-space) * 1.5);
+  border-block-start: 1px solid var(--fig-border);
+}
+
+[data-slot='series-list'] {
+  display: grid;
+  gap: calc(var(--fig-space) * 0.6);
+  margin: calc(var(--fig-space) * 1.25) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot='series-item'] {
+  display: flex;
+  align-items: baseline;
+  gap: var(--fig-space);
+}
+
+[data-slot='series-index'] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background: var(--fig-bg);
+  color: var(--fig-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot='series-item'][data-current] [data-slot='series-index'] {
+  background: var(--fig-accent);
+  color: var(--fig-accent-fg);
+}
+
+[data-slot='series-link'] {
+  color: var(--fig-fg);
+  text-decoration: none;
+}
+
+[data-slot='series-link']:focus-visible {
+  color: var(--fig-accent);
+  text-decoration: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='series-link']:hover {
+    color: var(--fig-accent);
+    text-decoration: underline;
+  }
+
+  [data-slot='series-overview']:hover {
+    text-decoration: underline;
+  }
+}
+
+[data-slot='series-current'] {
+  color: var(--fig-accent);
+  font-weight: 600;
+}
+
+[data-slot='series-overview'] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  margin-block-start: calc(var(--fig-space) * 1.25);
+  color: var(--fig-accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+[data-slot='series-overview']:focus-visible {
+  text-decoration: underline;
+}
+
+/* Code tabs: the variants of a code block, a tab each; the hidden ones prerendered, never shown or printed. */
+[data-slot='code-tabs'] {
+  margin-block: calc(var(--fig-space) * 2);
+}
+
+[data-slot='code-tabs-list'] {
+  display: flex;
+  gap: calc(var(--fig-space) * 0.5);
+  border-block-end: 1px solid var(--fig-border);
+}
+
+[data-slot='code-tabs-trigger'] {
+  margin-block-end: -1px;
+  padding: calc(var(--fig-space) * 0.75) calc(var(--fig-space) * 1.5);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--fig-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='code-tabs-trigger']:hover {
+    color: var(--fig-fg);
+  }
+}
+
+[data-slot='code-tabs-trigger'][data-state='active'] {
+  border-block-end-color: var(--fig-accent);
+  color: var(--fig-fg);
+}
+
+[data-slot='code-tabs-content'][data-state='inactive'] {
+  display: none;
+}
+
+/* The block right under its tabs. */
+[data-slot='code-tabs-content'] [data-slot='code-block'] {
+  margin-block-start: var(--fig-space);
+}
+
+/* Image zoom: the image a button on desktops, enlarged in an animated modal. */
+/* A block spanning the content's width, as the image it replaces: the app's image rules (`width: 100%`) still size
+   the image against the content, not against the button. */
+[data-slot='image-zoom-trigger'] {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fig-radius);
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+}
+
+[data-slot='image-zoom-trigger'] [data-slot='image-zoom-image'] {
+  display: block;
+  max-width: 100%;
+}
+
+/* The backdrop fades in with a blur; the image comes in 3D on a spring and leaves tilted, shrinking. */
+[data-slot='image-zoom-overlay'] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(10px);
+}
+
+[data-slot='image-zoom-overlay'][data-state='open'] {
+  animation: fig-zoom-backdrop-in 250ms ease-out;
+}
+
+[data-slot='image-zoom-overlay'][data-state='closed'] {
+  animation: fig-zoom-backdrop-out 200ms ease-in forwards;
+}
+
+[data-slot='image-zoom-content'] {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+  translate: -50% -50%;
+  outline: none;
+}
+
+[data-slot='image-zoom-content'][data-state='open'] {
+  /* The reference's spring (stiffness 260, damping 15), sampled: it overshoots, then settles. */
+  animation: fig-zoom-in 700ms
+    linear(
+      0,
+      0.038,
+      0.137,
+      0.275,
+      0.433,
+      0.595,
+      0.749,
+      0.884,
+      0.996,
+      1.082,
+      1.142,
+      1.177,
+      1.191,
+      1.188,
+      1.172,
+      1.148,
+      1.118,
+      1.087,
+      1.057,
+      1.03,
+      1.007,
+      0.989,
+      0.976,
+      0.968,
+      0.964,
+      0.963,
+      0.966,
+      0.97,
+      0.976,
+      0.982,
+      0.987,
+      0.993,
+      0.998,
+      1.001,
+      1.004,
+      1.006,
+      1.007,
+      1.007,
+      1.007,
+      1.006,
+      1
+    );
+}
+
+[data-slot='image-zoom-content'][data-state='closed'] {
+  animation: fig-zoom-out 200ms ease-in forwards;
+}
+
+/* The frame clips the image while it is zoomed; the close button stays outside it. */
+[data-slot='image-zoom-frame'] {
+  overflow: hidden;
+  border-radius: calc(var(--fig-radius) * 2);
+  box-shadow: var(--fig-shadow);
+  cursor: zoom-in;
+  touch-action: none;
+}
+
+[data-slot='image-zoom-full'] {
+  display: block;
+  /* The screen at most, never beyond the image's natural size; its `width` and `height` scaled together. */
+  width: auto;
+  height: auto;
+  max-width: 90vw;
+  /* The visible screen, a phone's address bar aside (`vh` for a browser without `dvh`). */
+  max-height: 90vh;
+  max-height: 90dvh;
+  user-select: none;
+}
+
+/* Its own size, the screen at most, its height included (`ImageZoom` gives its width and ratio). */
+[data-slot='image-zoom-full'][data-sized] {
+  width: min(90vw, var(--fig-zoom-width), calc(90vh * var(--fig-zoom-ratio)));
+  width: min(90vw, var(--fig-zoom-width), calc(90dvh * var(--fig-zoom-ratio)));
+}
+
+/* Held: ×2.5 around the pressed point, which follows the mouse (`transform-origin`, set by the component). */
+[data-slot='image-zoom-full'][data-zoomed] {
+  transform: scale(2.5);
+}
+
+/* Held, the zoom out: on the frame, whose cursor the browser shows while it holds the pointer, wherever the image's. */
+[data-slot='image-zoom-frame'][data-zoomed] {
+  cursor: zoom-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Back to the whole image from where it was zoomed: slower, decelerating, the point kept by the component. */
+  [data-slot='image-zoom-frame'] [data-slot='image-zoom-full'] {
+    transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-slot='image-zoom-frame'] [data-slot='image-zoom-full'][data-zoomed] {
+    transition: transform 200ms ease;
+  }
+}
+
+[data-slot='image-zoom-close'] {
+  position: absolute;
+  inset-block-start: -0.75rem;
+  inset-inline-end: -0.75rem;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #000000;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 200ms ease;
+}
+
+[data-slot='image-zoom-close']::before {
+  content: '';
+  position: absolute;
+  inset: 0.45rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+[data-slot='image-zoom-close']:focus-visible {
+  color: #ffffff;
+  transform: scale(1.1) rotate(3deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='image-zoom-close']:hover {
+    color: #ffffff;
+    transform: scale(1.1) rotate(3deg);
+  }
+}
+
+@keyframes fig-zoom-backdrop-in {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+}
+
+@keyframes fig-zoom-backdrop-out {
+  to {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+}
+
+@keyframes fig-zoom-in {
+  from {
+    opacity: 0;
+    transform: perspective(800px) rotateX(40deg) scale(0.5) translateY(40px);
+  }
+}
+
+@keyframes fig-zoom-out {
+  to {
+    opacity: 0;
+    transform: perspective(800px) rotateX(10deg) scale(0.8);
+  }
+}
+
+@keyframes fig-zoom-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fig-zoom-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: fades only. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='image-zoom-content'][data-state='open'] {
+    animation: fig-zoom-fade 150ms ease-out;
+  }
+
+  [data-slot='image-zoom-content'][data-state='closed'] {
+    animation: fig-zoom-fade-out 150ms ease-in forwards;
+  }
+
+  [data-slot='image-zoom-close'] {
+    transition: none;
+  }
+
+  [data-slot='image-zoom-close']:hover,
+  [data-slot='image-zoom-close']:focus-visible {
+    transform: none;
+  }
+}
+
+/*
+ * Print: the content alone, in black on white whatever the theme, with ink only where the text needs it. The light
+ * tokens (`:root:is([data-theme], :not([data-theme]))` outranks the dark rules, being as specific and later), the
+ * light code, no shadow; the controls that only make sense on a screen are hidden (the navbar, the table of contents,
+ * the search, the locale switcher, the theme toggle, a code block's copy button, the listings' pagination, filters
+ * and sort). The breadcrumb stays: on paper too, it says where the page comes from.
+ */
+/* Callout: a note set apart from the prose, its kind's color on its edge and its icon (never on its text, which keeps
+   the page's contrast), folded in a native disclosure when the content asks. */
+[data-slot='callout'] {
+  --fig-callout: var(--fig-callout-note);
+
+  display: block;
+  margin-block: 1.25em;
+  padding: calc(var(--fig-space) * 1.5) calc(var(--fig-space) * 2);
+  border: 1px solid var(--fig-border);
+  border-inline-start: 4px solid var(--fig-callout);
+  border-radius: var(--fig-radius);
+  background: var(--fig-surface);
+  color: var(--fig-fg);
+}
+
+[data-slot='callout'][data-kind='tip'] {
+  --fig-callout: var(--fig-callout-tip);
+}
+
+[data-slot='callout'][data-kind='important'] {
+  --fig-callout: var(--fig-callout-important);
+}
+
+[data-slot='callout'][data-kind='warning'] {
+  --fig-callout: var(--fig-callout-warning);
+}
+
+[data-slot='callout'][data-kind='caution'] {
+  --fig-callout: var(--fig-callout-caution);
+}
+
+[data-slot='callout-title'] {
+  display: flex;
+  align-items: center;
+  gap: var(--fig-space);
+  margin: 0;
+  font-weight: 600;
+}
+
+summary[data-slot='callout-title'] {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary[data-slot='callout-title']::-webkit-details-marker {
+  display: none;
+}
+
+/* A folded callout's chevron, turned over while it is open. */
+summary[data-slot='callout-title']::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-start: auto;
+  border-right: 1.5px solid var(--fig-muted);
+  border-bottom: 1.5px solid var(--fig-muted);
+  transform: rotate(45deg);
+}
+
+[data-slot='callout'][open] > summary[data-slot='callout-title']::after {
+  transform: rotate(-135deg);
+}
+
+[data-slot='callout-icon'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--fig-callout);
+}
+
+[data-slot='callout-content'] {
+  margin-block-start: var(--fig-space);
+}
+
+[data-slot='callout-content'] > :first-child {
+  margin-block-start: 0;
+}
+
+[data-slot='callout-content'] > :last-child {
+  margin-block-end: 0;
+}
+
+/* Figure: an image and its caption, the caption under it in the muted text. */
+[data-slot='figure'] {
+  display: grid;
+  justify-items: center;
+  gap: var(--fig-space);
+  margin: 1.5em 0;
+}
+
+[data-slot='figure-caption'] {
+  color: var(--fig-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* Share button: its icon and what it does, a control's box. */
+[data-slot='share-button'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fig-space);
+  padding: calc(var(--fig-space) * 0.75) calc(var(--fig-space) * 1.5);
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+[data-slot='share-button'][data-state='copied'] {
+  border-color: var(--fig-accent);
+  color: var(--fig-accent);
+}
+
+[data-slot='share-button-icon'] {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Announced, never shown: the button's state says it to sighted readers. */
+[data-slot='share-button-status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='share-button']:hover {
+    background: var(--fig-surface);
+  }
+}
+
+@media print {
+  /* The page's margins are the root's background: white, even when a theme library sets the dark color scheme
+     inline on <html> (hence `!important`, the only way past an inline style). */
+  :root:is([data-theme], :not([data-theme])) {
+    color-scheme: light !important;
+    background: #ffffff;
+    --fig-fg: #1a1a1a;
+    --fig-bg: #ffffff;
+    --fig-surface: #f5f5f5;
+    --fig-muted: #595959;
+    --fig-border: #d4d4d4;
+    --fig-accent: #1d4ed8;
+    --fig-accent-fg: #ffffff;
+    --fig-mark-bg: #fde68a;
+    --fig-mark-fg: #1a1a1a;
+    --fig-callout-note: #0969da;
+    --fig-callout-tip: #1a7f37;
+    --fig-callout-important: #8250df;
+    --fig-callout-warning: #9a6700;
+    --fig-callout-caution: #cf222e;
+    --fig-shadow: none;
+  }
+
+  :root:is([data-theme], :not([data-theme])) [data-slot='code-block-pre'].shiki {
+    color: var(--shiki-light);
+    background-color: var(--shiki-light-bg);
+  }
+
+  :root:is([data-theme], :not([data-theme])) [data-slot='code-block-pre'].shiki span {
+    color: var(--shiki-light);
+  }
+
+  [data-slot='navbar'],
+  [data-slot='toc'],
+  [data-slot='search-dialog-trigger'],
+  [data-slot='search-box'],
+  [data-slot='locale-switcher'],
+  [data-slot='appearance-trigger'],
+  [data-slot='code-block-copy'],
+  [data-slot='pagination'],
+  [data-slot='pager'],
+  [data-slot='series'],
+  [data-slot='share-button'],
+  [data-slot='facet-options-trigger'],
+  [data-slot='facets-reset'],
+  [data-slot='listing-options-trigger'],
+  [data-slot='page-select-trigger'],
+  [data-slot='sort-select-trigger'] {
+    display: none;
+  }
+
+  /* A long line wraps instead of being cut at the page's edge; a block is never split across two pages. */
+  [data-slot='code-block-pre'] {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot='code-block'],
+  [data-slot='callout'],
+  [data-slot='figure'],
+  [data-slot='entry-card'],
+  [data-slot='image-zoom-trigger'],
+  [data-slot='image-zoom-image'] {
+    break-inside: avoid;
+  }
+}

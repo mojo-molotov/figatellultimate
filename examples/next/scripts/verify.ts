@@ -1493,10 +1493,10 @@ for (const item of mountedUrls) {
 
 // The appearance: every non-default layout and palette is statically emitted under `/themes/<name>.css`, each gated
 // by its own attribute.
-for (const [name, gate] of [
-  ['scandola', "[data-site-theme='scandola']"],
-  ['palette-calanque', "[data-site-palette='calanque']"],
-  ['palette-scandola', "[data-site-palette='scandola']"],
+for (const [name, attr, value] of [
+  ['scandola', 'data-site-theme', 'scandola'],
+  ['palette-calanque', 'data-site-palette', 'calanque'],
+  ['palette-scandola', 'data-site-palette', 'scandola'],
 ] as const) {
   const file = join(import.meta.dirname, '..', `.next/server/app/themes/${name}.css.body`);
   let css = '';
@@ -1507,7 +1507,10 @@ for (const [name, gate] of [
     // Missing prerendered route body, caught by the check below.
   }
 
-  check(css.includes(gate), `/themes/${name}.css: static stylesheet missing or ungated`);
+  check(
+    new RegExp(`\\[${attr}=['"]?${value}['"]?\\]`).test(css),
+    `/themes/${name}.css: static stylesheet missing or ungated`,
+  );
 }
 
 check(
@@ -1521,24 +1524,41 @@ check(
 {
   const css = (path: string): string =>
     readFileSync(join(import.meta.dirname, '..', 'node_modules', '@figatellultimate', path), 'utf8');
-  const token = (source: string, selector: string, name: string): string | undefined => {
-    const start = source.indexOf(`${selector} {`);
-    const block = start === -1 ? '' : source.slice(start, source.indexOf('}', start));
+  const normalizeHex = (raw: string | undefined): string | undefined => {
+    if (raw === undefined) return undefined;
 
-    return new RegExp(`${name}: (#[0-9a-f]{6});`).exec(block)?.[1];
+    if (raw.length === 4) {
+      const [, r = '', g = '', b = ''] = raw;
+
+      return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+    }
+
+    return raw.toLowerCase();
+  };
+  const token = (source: string, selector: RegExp, name: string): string | undefined => {
+    const match = selector.exec(source);
+
+    if (match === null) return undefined;
+
+    const open = source.indexOf('{', match.index);
+    const block = open === -1 ? '' : source.slice(open, source.indexOf('}', open));
+
+    return normalizeHex(new RegExp(`${name}:\\s*(#[0-9a-f]{3,6})(?:;|\\}|\\s)`, 'i').exec(block)?.[1]);
   };
 
   for (const [palette, swatch] of Object.entries(SWATCHES)) {
     const source = palette === 'maquis' ? css('ui/dist/styles.css') : css(`themes/dist/palette-${palette}.css`);
     const gate =
-      palette === 'maquis' ? ':root' : `:root:where(:not([data-site-palette]), [data-site-palette='${palette}'])`;
-    const light = token(source, gate, '--fig-bg');
+      palette === 'maquis'
+        ? ':root'
+        : `:root:where\\(:not\\(\\[data-site-palette\\]\\),\\s*\\[data-site-palette=['"]?${palette}['"]?\\]\\)`;
+    const light = token(source, new RegExp(`${gate}\\s*\\{`), '--fig-bg');
     const actual = {
       light,
-      dark: token(source, `${gate}[data-theme='dark']`, '--fig-bg'),
-      accent: token(source, gate, '--fig-accent'),
-      nightAccent: token(source, `${gate}[data-theme='dark']`, '--fig-accent'),
-      bar: token(source, `${gate} [data-slot='navbar']`, 'background') ?? light,
+      dark: token(source, new RegExp(`${gate}\\[data-theme=['"]?dark['"]?\\]\\s*\\{`), '--fig-bg'),
+      accent: token(source, new RegExp(`${gate}\\s*\\{`), '--fig-accent'),
+      nightAccent: token(source, new RegExp(`${gate}\\[data-theme=['"]?dark['"]?\\]\\s*\\{`), '--fig-accent'),
+      bar: token(source, new RegExp(`${gate}\\s+\\[data-slot=['"]?navbar['"]?\\]\\s*\\{`), 'background') ?? light,
     };
 
     check(

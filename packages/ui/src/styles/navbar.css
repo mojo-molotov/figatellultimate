@@ -1,0 +1,273 @@
+/* Breadcrumb */
+[data-slot='breadcrumb'] {
+  font-family: var(--fig-font);
+  font-size: 0.9rem;
+}
+
+[data-slot='breadcrumb-list'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fig-muted);
+}
+
+[data-slot='breadcrumb-item'] + [data-slot='breadcrumb-item']::before {
+  /* Silent for assistive technologies: the list already says where each step is. */
+  content: '/' / '';
+  margin-inline-end: 0.4rem;
+  color: var(--fig-border);
+}
+
+[data-slot='breadcrumb-link'] {
+  color: var(--fig-accent);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='breadcrumb-link']:hover {
+    text-decoration: underline;
+  }
+}
+
+[data-slot='breadcrumb-link'][aria-current='page'] {
+  color: var(--fig-fg);
+}
+
+/* Navbar */
+/* Whole, on one line: its links never wrap to a second one, the bar turning compact instead (below). */
+[data-slot='navbar'] {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--fig-space);
+  padding: var(--fig-space) calc(var(--fig-space) * 2);
+  border-bottom: 1px solid var(--fig-border);
+  background: var(--fig-bg);
+}
+
+[data-slot='navbar-menu'] {
+  flex: 1;
+}
+
+/* A section's content opens under its own item (Radix renders it inside the item, without a viewport). */
+[data-slot='navbar-item'] {
+  position: relative;
+  /* Links and buttons share one vertical center, whatever their baselines. */
+  display: flex;
+  align-items: center;
+}
+
+[data-slot='navbar-list'] {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: calc(var(--fig-space) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The current page's link, and the section holding it: its menu's trigger, or its link when it has no menu. */
+[data-slot='navbar-link'][aria-current='page'],
+[data-slot='navbar-item'][data-active] > [data-slot='navbar-trigger'],
+[data-slot='navbar-item'][data-active] > [data-slot='navbar-link'] {
+  color: var(--fig-accent);
+  font-weight: 600;
+}
+
+[data-slot='navbar-trigger']::after,
+[data-slot='locale-switcher-icon']::after,
+[data-slot='page-select-icon']::after,
+[data-slot='sort-select-icon']::after,
+[data-slot='search-box-sort-icon']::after {
+  content: '';
+  display: inline-block;
+  /* Room between the label and its chevron. */
+  margin-inline-start: 0.3rem;
+  width: 0.4em;
+  height: 0.4em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+}
+
+/* An open menu turns its chevron over (Radix sets data-state="open" on the trigger). */
+[data-slot='navbar-trigger'][data-state='open']::after,
+[data-slot='locale-switcher'][data-state='open'] [data-slot='locale-switcher-icon']::after,
+[data-slot='page-select-trigger'][data-state='open'] [data-slot='page-select-icon']::after,
+[data-slot='sort-select-trigger'][data-state='open'] [data-slot='sort-select-icon']::after,
+[data-slot='search-box-sort'][data-state='open'] [data-slot='search-box-sort-icon']::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='navbar-trigger']::after,
+  [data-slot='locale-switcher-icon']::after,
+  [data-slot='page-select-icon']::after,
+  [data-slot='sort-select-icon']::after,
+  [data-slot='search-box-sort-icon']::after {
+    transition: transform 160ms ease;
+  }
+}
+
+[data-slot='navbar-content'] {
+  position: absolute;
+  top: calc(100% + var(--fig-space) / 2);
+  inset-inline-start: 0;
+}
+
+[data-slot='navbar-section'] {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot='navbar-section'] [data-slot='navbar-link'] {
+  width: 100%;
+}
+
+[data-slot='navbar-toggle'] {
+  display: none;
+}
+
+/* The toggle's icon: two lines that meet in its middle and cross while the menu is open, the line the design
+   system's other icons draw (the close button's). The icon's own box draws nothing: it only centres them. */
+[data-slot='navbar-toggle-icon'] {
+  position: relative;
+  display: block;
+  width: 1.25rem;
+  height: 1.5px;
+  background: none;
+}
+
+[data-slot='navbar-toggle-icon']::before,
+[data-slot='navbar-toggle-icon']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+}
+
+[data-slot='navbar-toggle-icon']::before {
+  transform: translateY(-4px) rotate(0);
+}
+
+[data-slot='navbar-toggle-icon']::after {
+  transform: translateY(4px) rotate(0);
+}
+
+[data-slot='navbar-toggle'][aria-expanded='true'] [data-slot='navbar-toggle-icon']::before {
+  transform: translateY(0) rotate(45deg);
+}
+
+[data-slot='navbar-toggle'][aria-expanded='true'] [data-slot='navbar-toggle-icon']::after {
+  transform: translateY(0) rotate(-45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='navbar-toggle-icon']::before,
+  [data-slot='navbar-toggle-icon']::after {
+    transition: transform 150ms ease;
+  }
+}
+
+[data-slot='navbar-extras'] {
+  display: flex;
+  align-items: center;
+  gap: var(--fig-space);
+}
+
+/* The locale's code, shown where room is short (below): its name everywhere else. */
+[data-slot='locale-switcher-code'] {
+  display: none;
+}
+
+/*
+ * A phone: the bar on one line, its extras beside its toggle. The search as its magnifier alone, the locale as its
+ * code ("FR"): both keep their names as their accessible names, the visible text part of it.
+ */
+@media (max-width: 30rem) {
+  [data-slot='navbar-extras'] [data-slot='search-dialog-label'],
+  [data-slot='locale-switcher']:has([data-slot='locale-switcher-code']) [data-slot='locale-switcher-current'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-slot='locale-switcher-code'] {
+    display: inline;
+  }
+}
+
+/* Items reserved for the compact (hamburger) menu: hidden on a wide bar and while measuring. */
+[data-slot='navbar']:is(:not([data-compact]), [data-measuring]) [data-slot='navbar-menu-end'] {
+  display: none;
+}
+
+/* Whole, a label never wraps within itself: the bar overflows instead, and turns compact. */
+[data-slot='navbar']:is(:not([data-compact]), [data-measuring])
+  [data-slot='navbar-list']
+  > [data-slot='navbar-item']
+  > :is([data-slot='navbar-link'], [data-slot='navbar-trigger']) {
+  white-space: nowrap;
+}
+
+/* Compact, once its links and extras no longer fit on one line (measured by `Navbar` and `navbarScript`, never a
+   screen's width): the toggle, the links behind it; a line of its own for the open menu. Whole while it measures. */
+[data-slot='navbar'][data-compact]:not([data-measuring]) {
+  flex-wrap: wrap;
+}
+
+[data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-toggle'] {
+  display: inline-flex;
+}
+
+/* The toggle at the line's start, the extras (search, locale, theme) at its end, as the menu pushes them on a wide
+   screen: logical, so right to left too. */
+[data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-extras'] {
+  margin-inline-start: auto;
+}
+
+/* Closed, the whole menu out of the layout, not only its list: an empty menu would still take a line of its own,
+   and the bar's row gap under the toggle (the bar taller below its controls than above). */
+[data-slot='navbar'][data-compact]:not([data-measuring])[data-state='closed'] [data-slot='navbar-menu'] {
+  display: none;
+}
+
+[data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-menu'] {
+  flex-basis: 100%;
+  order: 3;
+}
+
+[data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-list'] {
+  flex-direction: column;
+}
+
+/* A section's menu opens below its trigger, in the flow, never beside it. */
+[data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-item'] {
+  flex-direction: column;
+}
+
+[data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-content'] {
+  position: static;
+  margin-block-start: calc(var(--fig-space) / 2);
+  box-shadow: none;
+}
+
+/* Locale switcher */
+[data-slot='locale-switcher'] {
+  border-color: var(--fig-border);
+}
+
+[data-slot='locale-switcher-item'][data-current] {
+  font-weight: 600;
+}

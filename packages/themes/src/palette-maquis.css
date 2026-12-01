@@ -16,36 +16,40 @@
  * theme only.
  */
 
-/*
+@layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
+
+@layer fig.palette {
+  /*
  * The effects (`@figatellultimate/effects`, hidden by `base.css`): shown in the dark theme only; the sparkles on listing pages
  * only (a folder page, an author's page, a section's list of pages), with room for margins.
  */
 
-@media screen and (min-width: 64rem) {
-  :root:where(:not([data-site-palette]), [data-site-palette='maquis'])[data-theme='dark']
-    body:has(main:is([data-listing], [data-folder]), [data-slot='folder-list'])
-    [data-slot='sparkles'] {
-    display: block;
+  @media screen and (min-width: 64rem) {
+    :root:where(:not([data-site-palette]), [data-site-palette='maquis'])[data-theme='dark']
+      body:has(main:is([data-listing], [data-folder]), [data-slot='folder-list'])
+      [data-slot='sparkles'] {
+      display: block;
+    }
   }
-}
 
-@media screen and (min-width: 64rem) and (prefers-color-scheme: dark) {
-  :root:where(:not([data-site-palette]), [data-site-palette='maquis']):not([data-theme='light'])
-    body:has(main:is([data-listing], [data-folder]), [data-slot='folder-list'])
-    [data-slot='sparkles'] {
-    display: block;
+  @media screen and (min-width: 64rem) and (prefers-color-scheme: dark) {
+    :root:where(:not([data-site-palette]), [data-site-palette='maquis']):not([data-theme='light'])
+      body:has(main:is([data-listing], [data-folder]), [data-slot='folder-list'])
+      [data-slot='sparkles'] {
+      display: block;
+    }
   }
-}
 
-@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :root:where(:not([data-site-palette]), [data-site-palette='maquis'])[data-theme='dark'] [data-slot='cursor-glow'] {
-    display: block;
+  @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :root:where(:not([data-site-palette]), [data-site-palette='maquis'])[data-theme='dark'] [data-slot='cursor-glow'] {
+      display: block;
+    }
   }
-}
 
-@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
-  :root:where(:not([data-site-palette]), [data-site-palette='maquis']):not([data-theme='light'])
-    [data-slot='cursor-glow'] {
-    display: block;
+  @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
+    :root:where(:not([data-site-palette]), [data-site-palette='maquis']):not([data-theme='light'])
+      [data-slot='cursor-glow'] {
+      display: block;
+    }
   }
 }

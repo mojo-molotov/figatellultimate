@@ -1,0 +1,112 @@
+/* The layout's own: its display typography, its rounding, its gutters. */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) {
+  --fig-heading-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --fig-radius: 0.875rem;
+  --scandola-gutter: clamp(1rem, 3.2vw, 4rem);
+  --scandola-card-bg: #ffffff;
+}
+
+/* Its dark surfaces, frosted over the page: the palette's surface and page, the palette's sheen on an orbiting edge. */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) {
+    --scandola-card-bg: color-mix(in srgb, var(--fig-surface) 70%, transparent);
+    --scandola-glass-bg: color-mix(in srgb, var(--fig-surface) 70%, transparent);
+    --scandola-glass-row: color-mix(in srgb, var(--fig-bg) 72%, transparent);
+    --scandola-border-sheen: var(--scandola-sheen, color-mix(in srgb, var(--fig-accent) 12%, #ffffff));
+  }
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] {
+  --scandola-card-bg: color-mix(in srgb, var(--fig-surface) 70%, transparent);
+  --scandola-glass-bg: color-mix(in srgb, var(--fig-surface) 70%, transparent);
+  --scandola-glass-row: color-mix(in srgb, var(--fig-bg) 72%, transparent);
+  --scandola-border-sheen: var(--scandola-sheen, color-mix(in srgb, var(--fig-accent) 12%, #ffffff));
+}
+
+/* Subtle obsidian top tone in dark mode only; light mode stays clean flat mineral alabaster. */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) body {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--fig-surface) 75%, transparent) 0%,
+      transparent 18rem
+    );
+  }
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] body {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fig-surface) 75%, transparent) 0%,
+    transparent 18rem
+  );
+}
+
+/*
+ * Full-bleed architectural masthead: terracotta top hairline, fluid horizontal gutters matching the panoramic canvas,
+ * crisp underlined active route indicator. Preserves single-line compact navbar measurement.
+ */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='navbar'] {
+  padding: calc(var(--fig-space) * 1.25) var(--scandola-gutter);
+  border-bottom-color: var(--fig-border);
+  background: var(--fig-bg);
+  box-shadow: inset 0 3px 0 var(--fig-accent);
+}
+
+/*
+ * Keep horizontal margins strictly symmetric as the viewport narrows: replace fixed inline padding on the full bar
+ * with twin collapsible flex spacers (`::before` / `::after`) that match `--scandola-gutter` when wide and shrink
+ * together down to `--fig-space + 1px` before `Navbar` flips to compact mode (so the right edge is never crushed).
+ */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar']:is(:not([data-compact]), [data-measuring]) {
+  padding-inline: 0;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar']:is(:not([data-compact]), [data-measuring])::before,
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar']:is(:not([data-compact]), [data-measuring])::after {
+  content: '';
+  flex: 0 1 calc(var(--scandola-gutter) - var(--fig-space));
+  min-width: 1px;
+  height: 1px;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar']:is(:not([data-compact]), [data-measuring])
+  [data-slot='navbar-extras'] {
+  flex-shrink: 0;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar-list']
+  > [data-slot='navbar-item']
+  > [data-slot='navbar-link'][aria-current='page'],
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='navbar-list']
+  > [data-slot='navbar-item'][data-active]
+  > :is([data-slot='navbar-trigger'], [data-slot='navbar-link']) {
+  border-radius: calc(var(--fig-radius) / 2) calc(var(--fig-radius) / 2) 0 0;
+  box-shadow: inset 0 -2px 0 var(--fig-accent);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) header > [data-slot='breadcrumb'],
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) header > [data-slot='search-box'] {
+  max-width: none;
+  padding-inline: var(--scandola-gutter);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='breadcrumb'] {
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+}
+
+/*
+ * Mobile-first fluid full-width canvas: every hub, folder, listing, docs section and home page expands smoothly across
+ * the full available viewport width with fluid gutters instead of staying trapped in a narrow 48rem column.
+ */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) main {
+  max-width: none;
+  padding: clamp(1.25rem, 3vw, 2.75rem) var(--scandola-gutter);
+}

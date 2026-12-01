@@ -17,13 +17,9 @@ import { APPEARANCE } from '../../lib/site-themes';
 import { routing } from '../../i18n/routing';
 import { SiteFooter } from '../../components/site-footer';
 
-// The minimal design system, the effects' mechanics, the themes' shared layout, then the default theme only; non-default
-// themes (`/themes/<name>.css`) load lazily on hover/click or before first paint when remembered (`lib/site-themes.ts`).
-import '@figatellultimate/ui/styles.css';
-import '@figatellultimate/effects/styles.css';
-import '@figatellultimate/themes/base.css';
-import '@figatellultimate/themes/maquis.css';
-import '@figatellultimate/themes/palette-maquis.css';
+// The minimal design system, the effects' mechanics, the themes' shared layout, the default theme and the Tailwind v4
+// token bridge; non-default themes (`/themes/<name>.css`) load lazily on hover/click or before first paint (`lib/site-themes.ts`).
+import '../globals.css';
 
 // One root layout per declared locale, prerendered. Unknown params are let through, as Next applies a layout's
 // `dynamicParams` to its children too: the catch-all route's unknown URLs reach their locale's 404

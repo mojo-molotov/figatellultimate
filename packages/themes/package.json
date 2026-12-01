@@ -37,6 +37,10 @@
       "@figatellultimate/source": "./src/palette-scandola.css",
       "default": "./dist/palette-scandola.css"
     },
+    "./tailwind.css": {
+      "@figatellultimate/source": "./src/tailwind.css",
+      "default": "./dist/tailwind.css"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -63,6 +67,9 @@
       "./palette-scandola.css": {
         "default": "./dist/palette-scandola.css"
       },
+      "./tailwind.css": {
+        "default": "./dist/tailwind.css"
+      },
       "./package.json": "./package.json"
     }
   },
@@ -70,7 +77,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown && node -e \"const fs=require('node:fs');fs.mkdirSync('dist',{recursive:true});for(const f of ['base','maquis','scandola','palette-maquis','palette-calanque','palette-scandola'])fs.copyFileSync('src/'+f+'.css','dist/'+f+'.css')\"",
+    "build": "tsdown && node ../../tooling/css-bundle.ts src/base.css:dist/base.css src/maquis.css:dist/maquis.css src/scandola.css:dist/scandola.css src/palette-maquis.css:dist/palette-maquis.css src/palette-calanque.css:dist/palette-calanque.css src/palette-scandola.css:dist/palette-scandola.css copy:src/tailwind.css:dist/tailwind.css",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config ../../vitest.config.ts --project themes",
     "lint:package": "publint --strict"

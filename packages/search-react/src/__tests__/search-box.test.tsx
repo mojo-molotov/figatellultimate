@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createSearch, type Search } from '@figatellultimate/search';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -542,9 +542,106 @@ describe('SearchBox', () => {
     expect(screen.queryByRole('button', { name: '«voir plus»' })).toBeNull();
   });
 
-  it('"see more" tapped on a touch screen loads the next batch without returning focus to the field', async () => {
+  it('auto-loads further batches on scroll on mobile viewports without showing a "see more" button or refocusing the field', async () => {
+    let observedCallback: IntersectionObserverCallback | undefined;
+    let observedTarget: Element | null = null;
+    let disconnected = false;
+
+    class StubObserver implements IntersectionObserver {
+      readonly root = null;
+      readonly rootMargin = '';
+      readonly scrollMargin = '';
+      readonly thresholds: readonly number[] = [];
+
+      constructor(cb: IntersectionObserverCallback) {
+        observedCallback = cb;
+      }
+
+      observe(target: Element): void {
+        observedTarget = target;
+      }
+
+      unobserve(): void {
+        // Unused in this test.
+      }
+
+      disconnect(): void {
+        disconnected = true;
+      }
+
+      takeRecords(): IntersectionObserverEntry[] {
+        return [];
+      }
+    }
+
+    vi.stubGlobal('IntersectionObserver', StubObserver);
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('max-width: 36rem'),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })),
+    );
+
+    try {
+      const { user, field } = renderBox();
+
+      await user.type(field(), 'chevaux');
+      await waitFor(() => {
+        expect(options()).toHaveLength(5);
+      });
+      // Mobile renders an invisible sentinel instead of the "see more" button.
+      expect(screen.queryByRole('button', { name: '«voir plus»' })).toBeNull();
+      const sentinel = document.querySelector('[data-slot="search-box-more-sentinel"]');
+
+      expect(sentinel).not.toBeNull();
+      expect(observedTarget).toBe(sentinel);
+
+      // Simulate scrolling down while the field is blurred (e.g. keyboard dismissed on phone).
+      act(() => {
+        field().blur();
+      });
+      const focus = vi.spyOn(field(), 'focus');
+
+      if (observedCallback === undefined || sentinel === null) throw new Error('observer not attached');
+
+      const trigger = observedCallback;
+
+      act(() => {
+        trigger(
+          [
+            {
+              isIntersecting: true,
+              target: sentinel,
+              boundingClientRect: sentinel.getBoundingClientRect(),
+              intersectionRatio: 1,
+              intersectionRect: sentinel.getBoundingClientRect(),
+              rootBounds: null,
+              time: 0,
+            },
+          ],
+          new StubObserver(() => undefined),
+        );
+      });
+      await waitFor(() => {
+        expect(options()).toHaveLength(7);
+      });
+      expect(focus).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(field());
+      expect(active()).toBeNull();
+      // Once every result is loaded, the sentinel unmounts and disconnects its observer.
+      expect(document.querySelector('[data-slot="search-box-more-sentinel"]')).toBeNull();
+      expect(disconnected).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('"see more" tapped on a touch screen without IntersectionObserver loads the next batch without returning focus to the field', async () => {
     const { user, field } = renderBox();
 
+    vi.stubGlobal('IntersectionObserver', undefined);
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({ matches: query === '(hover: none), (pointer: coarse)' })),
@@ -570,9 +667,10 @@ describe('SearchBox', () => {
     }
   });
 
-  it('"see more" activated by keyboard still returns focus to the field even on a touch device', async () => {
+  it('"see more" activated by keyboard still returns focus to the field when the button fallback is rendered', async () => {
     const { user, field } = renderBox();
 
+    vi.stubGlobal('IntersectionObserver', undefined);
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({ matches: query === '(hover: none), (pointer: coarse)' })),

@@ -1,0 +1,94 @@
+/*
+ * Print: the article alone, one column, black on white (the design system's print tokens): no footer, no listing
+ * controls (a theme prints its own looks plain); the address of each external link after its text, since paper cannot follow it; headings kept
+ * with what follows them, and no paragraph leaving a single line behind.
+ */
+/* Top and bottom margins on every page; the sides are the body's padding (below), kept even when the print dialog
+   asks for no margins: a code block's frame never reaches the paper's edge. The margins carry the page's title (top
+   right), its address (bottom left) and its number (bottom right), from the custom properties the app sets on the
+   root (`--fig-print-title`, `--fig-print-url`): they replace the browser's own header and footer. */
+@page {
+  margin: 2cm 0;
+
+  @top-right {
+    content: var(--fig-print-title, '');
+    margin-inline-end: 1.8cm;
+    color: #595959;
+    font: 9pt var(--fig-font);
+  }
+
+  @bottom-left {
+    content: var(--fig-print-url, '');
+    margin-inline-start: 1.8cm;
+    color: #595959;
+    font: 9pt var(--fig-font);
+  }
+
+  @bottom-right {
+    content: counter(page) ' / ' counter(pages);
+    margin-inline-end: 1.8cm;
+    color: #595959;
+    font: 9pt var(--fig-font);
+  }
+}
+
+@media print {
+  /* Paper shows the final colors at once: a transition running when printing starts would print in between. */
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+  }
+
+  body {
+    display: block;
+    min-height: 0;
+    padding-inline: 1.8cm;
+    font-size: 11pt;
+  }
+
+  main,
+  [data-layout='article'] > main {
+    max-width: none;
+    padding: 0;
+  }
+
+  [data-layout='article'] {
+    display: block;
+    min-height: 0;
+  }
+
+  [data-slot='reveal']:has([data-slot='site-footer']),
+  [data-slot='listing-toolbar'],
+  [data-slot='listing-controls'],
+  [data-slot='listing-total'],
+  [data-slot='related-posts'] {
+    display: none;
+  }
+
+  [data-slot='mdx'] a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    color: var(--fig-muted);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot^='mdx-h'] {
+    break-after: avoid;
+  }
+
+  [data-slot='mdx-p'],
+  [data-slot='mdx-li'] {
+    orphans: 3;
+    widows: 3;
+  }
+
+  [data-slot='mdx-table'] {
+    overflow: visible;
+  }
+
+  [data-slot='mdx-table'],
+  [data-slot='mdx-blockquote'] {
+    break-inside: avoid;
+  }
+}

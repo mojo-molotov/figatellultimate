@@ -1,0 +1,44 @@
+/*
+ * @figatellultimate/themes/tailwind.css: Tailwind CSS v4 bridge for apps built on figatellultimate.
+ *
+ * Declares the cascade layer order so Tailwind utilities always win over figatellultimate's layered stylesheets
+ * (`fig.ui`, `fig.effects`, `fig.base`, `fig.layout`, `fig.palette`) without `!important`, maps every `--fig-*` design
+ * token into Tailwind's `@theme inline` namespace (`bg-surface`, `text-fg`, `text-muted`, `border-border`,
+ * `bg-accent`, `text-accent-fg`, `font-heading`, `rounded-fig`, `shadow-fig`, …), and wires `dark:` to match both
+ * forced `<html data-theme="dark">` and system `prefers-color-scheme: dark`.
+ */
+
+@layer theme, base, fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette, components, utilities;
+
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme='light']), :not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --color-fg: var(--fig-fg);
+  --color-bg: var(--fig-bg);
+  --color-surface: var(--fig-surface);
+  --color-muted: var(--fig-muted);
+  --color-border: var(--fig-border);
+  --color-accent: var(--fig-accent);
+  --color-accent-fg: var(--fig-accent-fg);
+  --color-mark-bg: var(--fig-mark-bg);
+  --color-mark-fg: var(--fig-mark-fg);
+  --color-callout-note: var(--fig-callout-note);
+  --color-callout-tip: var(--fig-callout-tip);
+  --color-callout-important: var(--fig-callout-important);
+  --color-callout-warning: var(--fig-callout-warning);
+  --color-callout-caution: var(--fig-callout-caution);
+  --font-sans: var(--fig-font);
+  --font-heading: var(--fig-heading-font, var(--fig-font));
+  --radius-fig: var(--fig-radius);
+  --shadow-fig: var(--fig-shadow);
+}

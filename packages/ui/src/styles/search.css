@@ -1,0 +1,490 @@
+/* Search box */
+[data-slot='search-box'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fig-space);
+  min-width: 0;
+  /* A result's long word (`@figatellultimate/content-collections`) breaks rather than widening the box. */
+  overflow-wrap: anywhere;
+}
+
+/* The field's row: the input and the sort select as one box, the select a compact control at its end. */
+[data-slot='search-box-field'] {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: calc(var(--fig-space) / 2);
+  padding-inline-end: calc(var(--fig-space) / 2);
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-bg);
+  /* Room above the border for its focus outline when scrolled back into view on a page. */
+  scroll-margin-block-start: var(--fig-space);
+}
+
+/* Focus stays visible (WCAG 2.4.7): the box's outline while its input has it; the select keeps its own. */
+[data-slot='search-box-field']:has([data-slot='search-box-input']:focus-visible) {
+  outline: 2px solid var(--fig-accent);
+  outline-offset: 2px;
+}
+
+/* The input and, with a spoken placeholder, the placeholder drawn over it: one cell, the field's room. */
+[data-slot='search-box-input-frame'] {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+[data-slot='search-box-input'] {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0 calc(var(--fig-space) * 1.5);
+  border: 0;
+  border-radius: var(--fig-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+[data-slot='search-box-input']:focus-visible {
+  outline: none;
+}
+
+/* The placeholder drawn where the browser draws its own (`labels.spoken.placeholder`): never heard, never clicked. */
+[data-slot='search-box-placeholder'] {
+  grid-area: 1 / 1;
+  align-self: center;
+  padding-inline: calc(var(--fig-space) * 1.5);
+  overflow: hidden;
+  color: var(--fig-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+[data-slot='search-box-sort'] {
+  flex: none;
+  min-height: 1.75rem;
+  padding-inline: var(--fig-space);
+  color: var(--fig-muted);
+  font-size: 0.875em;
+}
+
+[data-slot='search-box-sort-item'] {
+  justify-content: space-between;
+}
+
+/*
+ * A narrow phone: the field's room for the reader's words, the sort as an icon of its own (arrows up and down) rather
+ * than its name, which the trigger keeps as its accessible name (`aria-label`); its menu still names every sort.
+ */
+@media (max-width: 24rem) {
+  [data-slot='search-box-sort'] {
+    padding-inline: calc(var(--fig-space) * 0.75);
+  }
+
+  [data-slot='search-box-sort-value'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-slot='search-box-sort-icon']::after {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    border: 0;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5 7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transform: none;
+  }
+
+  [data-slot='search-box-input'] {
+    padding-inline: var(--fig-space);
+  }
+
+  /* The arrows stay as they are while its menu is open: only a chevron turns over. */
+  [data-slot='search-box-sort'][data-state='open'] [data-slot='search-box-sort-icon']::after {
+    transform: none;
+  }
+}
+
+/*
+ * While the box searches: a spinner at the end of the field, and the results it keeps dimmed, both after a
+ * short delay so that a fast answer never flashes. Still, without spinning, with reduced motion.
+ */
+[data-slot='search-box-spinner'] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--fig-border);
+  border-top-color: var(--fig-accent);
+  border-radius: 50%;
+  opacity: 0;
+  visibility: hidden;
+}
+
+[data-slot='search-box'][data-status='searching'] [data-slot='search-box-spinner'] {
+  visibility: visible;
+  animation:
+    fig-search-spin 700ms linear infinite,
+    fig-search-appear 1ms linear 150ms forwards;
+}
+
+[data-slot='search-box'][data-status='searching'] [data-slot='search-box-results'] {
+  animation: fig-search-dim 1ms linear 150ms forwards;
+}
+
+@keyframes fig-search-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes fig-search-appear {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fig-search-dim {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='search-box'][data-status='searching'] [data-slot='search-box-spinner'] {
+    animation: fig-search-appear 1ms linear 150ms forwards;
+  }
+}
+
+/* Above the search dialog (z-index 60 and 61) that holds it. */
+[data-slot='search-box-sort-content'] {
+  z-index: 70;
+}
+
+[data-slot='search-box-collections'] {
+  display: flex;
+  gap: calc(var(--fig-space) / 2);
+}
+
+[data-slot='search-box-collection'] {
+  border-color: var(--fig-border);
+}
+
+[data-slot='search-box-collection'][data-state='on'] {
+  background: var(--fig-accent);
+  border-color: var(--fig-accent);
+  color: var(--fig-accent-fg);
+}
+
+[data-slot='search-box-status'] {
+  color: var(--fig-muted);
+  font-size: 0.9em;
+}
+
+[data-slot='search-box-results'] {
+  display: grid;
+  gap: 2px;
+}
+
+[data-slot='search-box-result'] {
+  display: grid;
+  gap: 2px;
+}
+
+[data-slot='search-box-result-title'] {
+  font-weight: 600;
+}
+
+/* Where a result sits: its collection, or the trail the app gives (its breadcrumb). */
+[data-slot='search-box-result-collection'],
+[data-slot='search-box-result-trail'],
+[data-slot='search-box-result-date'] {
+  color: var(--fig-muted);
+  font-size: 0.85em;
+}
+
+/* Where a result sits, then its date, on one line, wrapping on a narrow screen. */
+[data-slot='search-box-result-line'] {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.4em;
+}
+
+[data-slot='search-box-result-line'] > [data-slot='search-box-result-date']::before {
+  content: '·' / '';
+  margin-inline-end: 0.4em;
+}
+
+[data-slot='search-box-result-excerpt'] mark {
+  background: var(--fig-mark-bg);
+  color: var(--fig-mark-fg);
+  border-radius: 2px;
+}
+
+/* The page being read: still a result, dimmed, its highlight too while it is the active one. */
+[data-slot='search-box-result'][data-current] {
+  opacity: 0.55;
+}
+
+[data-slot='search-box-result'][data-selected='true'] [data-slot='search-box-result-collection'],
+[data-slot='search-box-result'][data-selected='true'] [data-slot='search-box-result-trail'],
+[data-slot='search-box-result'][data-selected='true'] [data-slot='search-box-result-date'] {
+  color: inherit;
+}
+
+[data-slot='search-box-more'] {
+  justify-self: center;
+  border-color: var(--fig-border);
+}
+
+[data-slot='search-box-more-sentinel'] {
+  height: 1px;
+  pointer-events: none;
+}
+
+/* Search dialog */
+[data-slot='search-dialog-trigger'] {
+  border-color: var(--fig-border);
+  color: var(--fig-muted);
+}
+
+[data-slot='search-dialog-icon'] {
+  position: relative;
+  flex: none;
+  /* Room for the handle drawn outside the circle. */
+  margin-inline-end: 0.3rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+[data-slot='search-dialog-icon']::after {
+  content: '';
+  position: absolute;
+  right: -0.3rem;
+  bottom: -0.3rem;
+  width: 0.35rem;
+  height: 1.5px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+/* The shortcut after the label (`labels.shortcut`), as a key: never on a touch screen, where no keyboard is at hand. */
+[data-slot='search-dialog-shortcut'] {
+  display: inline-block;
+  margin-inline-start: calc(var(--fig-space) / 2);
+  padding: 0 0.4em;
+  border: 1px solid var(--fig-border);
+  border-radius: calc(var(--fig-radius) / 2);
+  font: inherit;
+  font-size: 0.75em;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  [data-slot='search-dialog-shortcut'] {
+    display: none;
+  }
+}
+
+/* A compact navbar has no room for it: its search button alone, beside the other controls. Measured with it, so that
+   the navbar turns compact once the full search button no longer fits. */
+[data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='search-dialog-shortcut'] {
+  display: none;
+}
+
+/* The reader's keys alone, from the shortcut's `data-platform` (the page's script, then the component); without a
+   mark, those of most readers. */
+[data-slot='search-dialog-shortcut']:not([data-platform='mac']) [data-platform='mac'],
+[data-slot='search-dialog-shortcut'][data-platform='mac'] [data-platform='other'] {
+  display: none;
+}
+
+/* The veil under a dialog, the search's and the appearance's: the page dimmed and blurred behind it. */
+:is([data-slot='search-dialog-overlay'], [data-slot='appearance-overlay']) {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  z-index: 60;
+}
+
+:is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
+  position: fixed;
+  /* The visible screen's height (`dvh`), not the tallest one (`vh`): a phone's address bar, shown at the bottom, would
+     otherwise cover the dialog's end, its last results out of reach. `vh` first, for a browser without `dvh`. */
+  top: 10vh;
+  top: 10dvh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  /* One shrinking column across the dialog's whole width: a result's long word breaks inside it, and the field and
+     every result share the same padding on both sides. */
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  width: min(40rem, calc(100vw - 2.5rem));
+  box-sizing: border-box;
+  /* Room for the field even before the lazy box renders. */
+  min-height: calc(2.5rem + 4px + var(--fig-space) * 4);
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  font-family: var(--fig-font);
+  box-shadow: var(--fig-shadow);
+  z-index: 61;
+}
+
+/* On a desktop, the inner body scrolls so the floating close button stays anchored on the outer corner, unclipped. */
+:is([data-slot='search-dialog-body'], [data-slot='appearance-body']) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 80vh;
+  max-height: 80dvh;
+  overflow-y: auto;
+  padding: calc(var(--fig-space) * 2);
+  border-radius: inherit;
+  /* Match the padding when scrolling the field or a result back into view, so the top outline and edges stay clear. */
+  scroll-padding-block: calc(var(--fig-space) * 2);
+}
+
+/* Floating close button on the outer top-end corner, styled with the theme's tokens and staying put while scrolling. */
+:is([data-slot='search-dialog-close'], [data-slot='appearance-close']) {
+  position: absolute;
+  inset-block-start: -1.125rem;
+  inset-inline-end: -1.125rem;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-bg);
+  color: var(--fig-muted);
+  box-shadow: var(--fig-shadow);
+  cursor: pointer;
+}
+
+:is([data-slot='search-dialog-close-icon'], [data-slot='appearance-close-icon']) {
+  position: absolute;
+  inset: 0.45rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+:is([data-slot='search-dialog-close'], [data-slot='appearance-close']):focus-visible {
+  background: var(--fig-surface);
+  color: var(--fig-fg);
+  transform: scale(1.1) rotate(3deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):hover {
+    background: var(--fig-surface);
+    color: var(--fig-fg);
+    transform: scale(1.1) rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Above the generic `[data-slot]` color transitions below, which would otherwise replace it. */
+  :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog'])
+    > :is([data-slot='search-dialog-close'], [data-slot='appearance-close']) {
+    transition:
+      background-color 120ms ease,
+      color 120ms ease,
+      border-color 120ms ease,
+      transform 200ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):hover,
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):focus-visible {
+    transform: none;
+  }
+}
+
+/* On a narrow screen, keep the close button inside the dialog at the field's end so nothing overhangs the viewport. */
+@media (max-width: 36rem) {
+  :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
+    max-height: 80vh;
+    max-height: 80dvh;
+    overflow-y: auto;
+    padding: calc(var(--fig-space) * 2);
+    scroll-padding-block: calc(var(--fig-space) * 2);
+  }
+
+  :is([data-slot='search-dialog-body'], [data-slot='appearance-body']) {
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    scroll-padding-block: 0;
+  }
+
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']) {
+    inset-block-start: calc(var(--fig-space) * 2);
+    inset-inline-end: calc(var(--fig-space) * 2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: auto;
+    min-height: calc(2.5rem + 2px);
+    border: 1px solid transparent;
+    border-radius: var(--fig-radius);
+    background: transparent;
+    color: inherit;
+    box-shadow: none;
+    box-sizing: border-box;
+  }
+
+  :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):focus-visible {
+    background: transparent;
+    color: inherit;
+    transform: none;
+  }
+
+  :is([data-slot='search-dialog-close-icon'], [data-slot='appearance-close-icon']),
+  :is([data-slot='search-dialog-close-icon'], [data-slot='appearance-close-icon'])::after {
+    position: static;
+    inset: auto;
+    display: block;
+    width: 0.9rem;
+    height: 1.5px;
+    background: currentColor;
+    mask: none;
+    transform: rotate(45deg);
+  }
+
+  :is([data-slot='search-dialog-close-icon'], [data-slot='appearance-close-icon'])::after {
+    content: '';
+    transform: rotate(90deg);
+  }
+
+  [data-slot='search-dialog-content'] [data-slot='search-box-field'] {
+    margin-inline-end: calc(2.5rem + var(--fig-space));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot] {
+    transition:
+      background-color 120ms ease,
+      color 120ms ease,
+      border-color 120ms ease;
+  }
+}

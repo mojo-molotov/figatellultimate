@@ -1,0 +1,233 @@
+/* Listing options: a gear and the count of selected terms, opening a column of the facets and the sort. */
+[data-slot='listing-options-trigger'] {
+  border-color: var(--fig-border);
+}
+
+[data-slot='listing-options-trigger']:has([data-slot='listing-options-count']) {
+  border-color: var(--fig-accent);
+  color: var(--fig-accent);
+}
+
+[data-slot='listing-options-icon'] {
+  display: inline-flex;
+}
+
+[data-slot='listing-options-icon'] > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+[data-slot='listing-options-count'] {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+[data-slot='listing-options-content'] {
+  display: grid;
+  gap: calc(var(--fig-space) / 2);
+}
+
+/* Each widget the panel's width, its name at the start and its arrow at the end. */
+[data-slot='listing-options-content'] > :is(button, [role='combobox']) {
+  justify-content: space-between;
+  width: 100%;
+}
+
+/* Facet options */
+[data-slot='facet-options-trigger'],
+[data-slot='page-select-trigger'],
+[data-slot='sort-select-trigger'] {
+  border-color: var(--fig-border);
+}
+
+[data-slot='facet-options-trigger']:not([data-count='0']) {
+  border-color: var(--fig-accent);
+  color: var(--fig-accent);
+}
+
+[data-slot='facet-options-input'] {
+  /* Its padding and border inside its width: the menu's width, never wider. */
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.25rem;
+  margin-bottom: calc(var(--fig-space) / 2);
+  padding: 0 var(--fig-space);
+  border: 1px solid var(--fig-border);
+  border-radius: calc(var(--fig-radius) - 2px);
+  background: var(--fig-bg);
+  color: inherit;
+  font: inherit;
+}
+
+[data-slot='facet-options-list'] {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+[data-slot='facet-options-indicator'] {
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  flex: none;
+}
+
+/* A check mark drawn with the current color: readable on the item's own background, highlighted or not. */
+[data-slot='facet-options-indicator'] {
+  display: grid;
+  place-items: center;
+}
+
+[data-slot='facet-options-indicator'][data-state='checked']::after {
+  content: '';
+  width: 0.3rem;
+  height: 0.55rem;
+  margin-block-start: -0.12rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+[data-slot='facet-options-term'] {
+  flex: 1;
+}
+
+[data-slot='facet-options-count'] {
+  color: var(--fig-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+:is([data-highlighted], [data-selected='true']) > [data-slot='facet-options-count'] {
+  color: inherit;
+}
+
+[data-slot='facet-options-empty'] {
+  padding: var(--fig-space);
+  color: var(--fig-muted);
+}
+
+/* Page select: a compact pagination, its options scrolling past a few pages. */
+[data-slot='page-select-trigger'] {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot='page-select-content'] {
+  /* As wide as its trigger, under it: never past the column's end, where the trigger sits. */
+  width: var(--radix-select-trigger-width);
+  min-width: 0;
+  box-sizing: border-box;
+  max-height: min(16rem, var(--radix-select-content-available-height));
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sort and page selects */
+[data-slot='page-select-item'],
+[data-slot='sort-select-item'] {
+  justify-content: space-between;
+}
+
+[data-slot='page-select-indicator']::after,
+[data-slot='sort-select-indicator']::after {
+  content: '';
+  width: 0.35em;
+  height: 0.7em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  display: block;
+}
+
+/* Pagination */
+[data-slot='pagination-content'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--fig-space) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Every page number is a visible box, the current one filled: the space beside "previous" and "next" then reads
+   the same on both sides, from a box's edge to the text, whichever page is current. */
+[data-slot='pagination-link'] {
+  justify-content: center;
+  min-width: 2.25rem;
+  border-color: var(--fig-border);
+}
+
+/* Two layouts at once (`responsivePaginationItems`): the wide one with the current page's siblings, and on a narrow
+   screen one without, so that a phone's pagination fits one line; each item marked for one only is hidden in the
+   other. `--fig-pagination-layout` tells an ellipsis which pages its menu lists. */
+[data-slot='pagination-item'][data-layout='narrow'] {
+  display: none;
+}
+
+@media (max-width: 36rem) {
+  [data-slot='pagination-content'] {
+    --fig-pagination-layout: narrow;
+  }
+
+  [data-slot='pagination-item'][data-layout='wide'] {
+    display: none;
+  }
+
+  [data-slot='pagination-item'][data-layout='narrow'] {
+    display: list-item;
+  }
+}
+
+[data-slot='pagination-link'][data-current] {
+  border-color: var(--fig-accent);
+  background: var(--fig-accent);
+  color: var(--fig-accent-fg);
+}
+
+/* The current page changes at once, without the generic `[data-slot]` color transitions below (scoped to the
+   pagination, so that it outranks them): a fill fading out of one box and into the next reads as a flicker. Digits
+   keep one width, so no box resizes as the numbers change. */
+[data-slot='pagination'] [data-slot='pagination-link'] {
+  font-variant-numeric: tabular-nums;
+  transition: none;
+}
+
+/* Previous and next: their label on a wide screen; on a narrow one, their icon alone (when the app gives one) in a
+   wide bordered button, the label kept for assistive technologies. An arrow points the reading's way. */
+[data-slot='pagination-step-icon'] {
+  display: none;
+}
+
+[data-slot='pagination-step-icon'] > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+:dir(rtl) [data-slot='pagination-step-icon'] > svg,
+[dir='rtl'] [data-slot='pagination-step-icon'] > svg {
+  transform: scaleX(-1);
+}
+
+@media (max-width: 36rem) {
+  :is([data-slot='pagination-previous'], [data-slot='pagination-next']):has([data-slot='pagination-step-icon']) {
+    justify-content: center;
+    min-width: 3.25rem;
+    border-color: var(--fig-border);
+  }
+
+  [data-slot='pagination-step-icon'] {
+    display: inline-flex;
+  }
+
+  [data-slot='pagination-step-icon'] + [data-slot='pagination-step-label'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+:is([data-slot='pagination-previous'], [data-slot='pagination-next'])[data-disabled] {
+  color: var(--fig-muted);
+  cursor: default;
+}

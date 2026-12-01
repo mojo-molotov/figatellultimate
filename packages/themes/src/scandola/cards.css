@@ -1,0 +1,398 @@
+/*
+ * Lone folder preview (e.g. `/blog/page/2`): keep the heading (title top-start, page select top-end), the single card
+ * and the pagination aligned inside one shared centered container that scales fluidly with the viewport, never falling
+ * back to a left-aligned column on intermediate widths.
+ */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child) {
+  --scandola-solo-width: min(100%, 34rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child)
+  > [data-slot='folder-heading'] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  width: var(--scandola-solo-width);
+  margin-inline: auto;
+  margin-block-end: clamp(1rem, 2vw, 1.75rem);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child)
+  > [data-slot='folder-heading']
+  > h1 {
+  grid-column: auto;
+  text-align: start;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child)
+  > [data-slot='folder-heading']
+  > [data-slot='page-select-trigger'] {
+  grid-column: auto;
+  justify-self: auto;
+  margin-inline-start: auto;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-list']:has(> li:only-child) {
+  grid-template-columns: 1fr;
+  width: var(--scandola-solo-width, min(100%, 34rem));
+  margin-inline: auto;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='folder-list']:has(> li:only-child)
+  > li:only-child {
+  width: 100%;
+  margin-inline: auto;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child)
+  > [data-slot='pagination'] {
+  width: var(--scandola-solo-width);
+  margin-inline: auto;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child)
+  > [data-slot='pagination']
+  [data-slot='pagination-content'] {
+  justify-content: center;
+}
+
+@media screen and (min-width: 48rem) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child) {
+    --scandola-solo-width: min(100%, clamp(42rem, 72vw, 62rem));
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-slot='folder-list']:has(> li:only-child)
+    [data-slot='entry-card']:has([data-slot='entry-card-media']) {
+    grid-template-columns: 1.15fr 1fr;
+    grid-template-rows: 1fr;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-slot='folder-list']:has(> li:only-child)
+    [data-slot='entry-card-media'] {
+    aspect-ratio: auto;
+    min-height: clamp(16rem, 26vw, 22rem);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-slot='folder-list']:has(> li:only-child)
+    [data-slot='entry-card-body'] {
+    align-content: center;
+  }
+}
+
+/* Subfolder headings inside `/docs` span the full grid width as crisp editorial section dividers. */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-list'] > li:has(> h2) {
+  grid-column: 1 / -1;
+  margin-block-start: clamp(1rem, 2vw, 1.75rem);
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--fig-border);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-list'] > li:has(> h2) > h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  letter-spacing: -0.015em;
+}
+
+/* Every card cell stretches to equal row height so sibling cards align cleanly along their top and bottom edges. */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is([data-slot='listing-cards'], [data-slot='folder-list'])
+  > li:has([data-slot='entry-card']) {
+  display: flex;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is([data-slot='listing-cards'], [data-slot='folder-list'])
+  > li
+  > [data-slot='collector'] {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--fig-radius);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is([data-slot='listing-cards'], [data-slot='folder-list'])
+  [data-slot='entry-card'] {
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/*
+ * Category pages (`/blog/maquis`, `/blog/academy`): each subcategory sits in a spacious full-width editorial band
+ * whose 2 preview cards fill the available width side by side (`auto-fit`), breaking free from compact single-column
+ * thumbnails.
+ */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-section'] {
+  margin-block-end: clamp(1.75rem, 3vw, 2.75rem);
+  padding-block-end: clamp(1.75rem, 3vw, 2.75rem);
+  border-block-end: 1px solid var(--fig-border);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-section']:last-of-type {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-section'] > h2,
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='folder-section']
+  > [data-slot='folder-heading'] {
+  margin-block: 0 clamp(1rem, 1.8vw, 1.5rem);
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='category']
+  [data-slot='listing-cards'] {
+  grid-template-columns: 1fr;
+  gap: clamp(1rem, 2vw, 1.75rem);
+  margin-block-end: clamp(1rem, 1.8vw, 1.5rem);
+}
+
+/* On wider screens, category preview cards form a balanced 2-column horizontal split pair. */
+@media screen and (min-width: 52rem) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    main[data-folder='category']
+    [data-slot='listing-cards'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    main[data-folder='category']
+    [data-slot='entry-card']:has([data-slot='entry-card-media']) {
+    grid-template-columns: minmax(11rem, 14rem) 1fr;
+    grid-template-rows: 1fr;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    main[data-folder='category']
+    [data-slot='entry-card-media'] {
+    aspect-ratio: auto;
+    min-height: 11rem;
+  }
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-more'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 1.05rem;
+  border: 1px solid var(--fig-border);
+  border-radius: 999px;
+  background: var(--fig-surface);
+  color: var(--fig-fg);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-more']::after {
+  content: '\2192';
+  color: var(--fig-accent);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']):dir(rtl) [data-slot='folder-more']::after,
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[dir='rtl'] [data-slot='folder-more']::after {
+  content: '\2190';
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-more']:focus-visible {
+  border-color: var(--fig-accent);
+  color: var(--fig-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-more']:hover {
+    border-color: var(--fig-accent);
+    color: var(--fig-accent);
+  }
+}
+
+/*
+ * Vertical full-bleed editorial cards: edge-to-edge 16:10 photography at the top, tracked uppercase dateline above the
+ * serif display title, structured footer row for tags and authors, crisp architectural borders.
+ */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card'],
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='category']
+  [data-slot='entry-card'] {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--scandola-card-bg);
+  box-shadow: var(--fig-shadow);
+}
+
+/* Text-only cards (no cover image) carry a terracotta top architectural accent bar. */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='entry-card']:not(:has([data-slot='entry-card-media'])) {
+  grid-template-rows: 1fr;
+  box-shadow:
+    inset 0 3px 0 var(--fig-accent),
+    var(--fig-shadow);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-media'],
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='category']
+  [data-slot='entry-card-media'] {
+  justify-self: stretch;
+  min-height: 0;
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-body'] {
+  padding: clamp(1rem, 1.8vw, 1.4rem);
+  gap: 0.6rem;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main:is([data-folder='category'], [data-listing])
+  [data-slot='entry-card-body'] {
+  gap: 0.6rem var(--fig-space);
+}
+
+/* Editorial eyebrow dateline placed above the serif title (the date and the reading time are non-interactive,
+   keeping keyboard focus order). */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-meta'] {
+  order: -1;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is([data-slot='entry-card-date'], [data-slot='entry-card-reading']) {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-title'],
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='category']
+  [data-slot='entry-card-title'] {
+  --entry-card-title-lines: 2;
+  font-family: var(--fig-heading-font);
+  font-size: clamp(1.12rem, 1.35vw, 1.28rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-description'],
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  main[data-folder='category']
+  [data-slot='entry-card-description'] {
+  --entry-card-description-lines: 2;
+  color: var(--fig-muted);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+/* Sharp architectural tag chips (distinct from Calanque's round pills), with high-contrast dark surfaces. */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is(
+    [data-slot='entry-card-tag'],
+    [data-slot='entry-card-tags-more-trigger'],
+    [data-slot='entry-card-tags-more'] > span,
+    [data-slot='entry-card-series-badge']
+  ) {
+  border-radius: 4px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-series-badge'] {
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='entry-card']
+    :is(
+      [data-slot='entry-card-tag'],
+      [data-slot='entry-card-tags-more-trigger'],
+      [data-slot='entry-card-tags-more'] > span,
+      [data-slot='entry-card-author']
+    ) {
+    background: var(--fig-bg);
+    box-shadow: inset 0 0 0 1px var(--fig-border);
+  }
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+  [data-slot='entry-card']
+  :is(
+    [data-slot='entry-card-tag'],
+    [data-slot='entry-card-tags-more-trigger'],
+    [data-slot='entry-card-tags-more'] > span,
+    [data-slot='entry-card-author']
+  ) {
+  background: var(--fig-bg);
+  box-shadow: inset 0 0 0 1px var(--fig-border);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='entry-card']
+    a[data-slot='entry-card-author']:hover {
+    background: var(--fig-border);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+    [data-slot='entry-card']
+    a[data-slot='entry-card-author']:hover {
+    background: var(--fig-border);
+  }
+}
+
+/* Crisp border and shadow transitions on cards without vertical shifting on hover. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card'] {
+    transition:
+      border-color 160ms ease,
+      box-shadow 200ms ease;
+  }
+}
+
+/*
+ * Author profile header: keeps the frameless side-by-side layout from `base.css` (matching Maquis and Calanque on both
+ * mobile and desktop) with Scandola's accent-ringed portrait and editorial display scale.
+ */
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='author-header'] img {
+  box-shadow: 0 0 0 3px var(--fig-accent);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='author-header'] h1 {
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+  line-height: 1.1;
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='author-bio'] {
+  max-width: 82rem;
+  font-size: clamp(1rem, 0.94rem + 0.3vw, 1.15rem);
+  line-height: 1.8;
+}

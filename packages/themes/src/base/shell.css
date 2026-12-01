@@ -1,0 +1,300 @@
+body {
+  margin: 0;
+  font-family: var(--fig-font);
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  line-height: 1.5;
+  /* A column at least a screen tall: the page's content takes the room, the footer stays at the bottom. */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+body > main,
+body > [data-layout] {
+  flex: 1 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/*
+ * The site's footer: one line of links, then its signature; opaque, revealed from under the page by `Reveal`.
+ * The line between the page and the footer is the page's edge: on the reveal's slot, which scrolls with the page,
+ * never on the footer sliding under it.
+ */
+[data-slot='reveal']:has([data-slot='site-footer']) {
+  border-block-start: 1px solid var(--fig-border);
+}
+
+/*
+ * Revealed on a desktop only: on a touch screen (no mouse nor trackpad), the footer scrolls in as any content, the
+ * curtain effect being a desktop's. Later than the effects' stylesheet, as specific: this rule wins.
+ */
+@media (hover: none), (pointer: coarse) {
+  [data-slot='reveal']:has([data-slot='site-footer']) > [data-slot='reveal-content'] {
+    animation: none;
+  }
+}
+
+[data-slot='site-footer'] {
+  padding: calc(var(--fig-space) * 3) calc(var(--fig-space) * 2);
+  background: var(--fig-surface);
+  color: var(--fig-muted);
+  font-size: 0.875rem;
+}
+
+/* The footer's links, on one line, centered above the signature. */
+[data-slot='site-footer-links'] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--fig-space) * 3);
+  margin: 0 0 calc(var(--fig-space) * 1.5);
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot='site-footer'] a {
+  color: var(--fig-fg);
+  text-decoration: none;
+}
+
+[data-slot='site-footer'] a:focus-visible {
+  color: var(--fig-accent);
+  text-decoration: underline;
+  /* The design system's focus (`[data-slot]:focus-visible`, the breadcrumb's): the footer's links are the app's own,
+     without a slot of their own, and would otherwise get the browser's ring. */
+  outline: 2px solid var(--fig-accent);
+  outline-offset: 2px;
+}
+
+/* Hovered with a mouse or a trackpad only: a tap would leave the link underlined. */
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='site-footer'] a:hover {
+    color: var(--fig-accent);
+    text-decoration: underline;
+  }
+}
+
+/*
+ * A change of the site's theme (`siteThemeTransition` of effects sets `<html data-site-theme-switch>` while its view transition
+ * plays): the page loses its focus as a lens does (a soft blur, a slight zoom in, a glow), changes theme while out of
+ * focus, then comes back into focus; nothing else moves. On a desktop
+ * only (a mouse or a trackpad), never with reduced motion. Longhands
+ * only: CSS minifiers rewrite an animation shorthand without a name into a zero duration.
+ */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* The page holds still while it plays: no scrolling (wheel, keys, the scrollbar), its gutter kept, so that the
+     two captured pages and the page after them keep one width. */
+  :root[data-site-theme-switch] {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  :root[data-site-theme-switch]::view-transition-old(root),
+  :root[data-site-theme-switch]::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation-duration: 1800ms;
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: both;
+  }
+
+  :root[data-site-theme-switch]::view-transition-old(root) {
+    animation-name: fig-blur-away;
+  }
+
+  :root[data-site-theme-switch]::view-transition-new(root) {
+    animation-name: fig-blur-back;
+  }
+}
+
+/*
+ * A change of palette (`sitePaletteTransition` of effects sets `<html data-site-palette-switch>` while its view
+ * transition plays): the old colors fade softly into the new ones, the shapes holding still; on a desktop only, never
+ * with reduced motion. Longhands only, as the blur.
+ */
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root[data-site-palette-switch] {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  :root[data-site-palette-switch]::view-transition-old(root),
+  :root[data-site-palette-switch]::view-transition-new(root) {
+    animation-duration: 600ms;
+    animation-timing-function: ease;
+  }
+}
+
+/* The old page loses its focus as a lens does: a soft blur, a slight zoom in, a glow; it gives way at the deepest. */
+@keyframes fig-blur-away {
+  0% {
+    opacity: 1;
+    filter: blur(0) brightness(1) saturate(1);
+    transform: scale(1);
+  }
+
+  45% {
+    opacity: 1;
+    filter: blur(10px) brightness(1.15) saturate(1.3);
+    transform: scale(1.03);
+  }
+
+  60%,
+  100% {
+    opacity: 0;
+    filter: blur(10px) brightness(1.15) saturate(1.3);
+    transform: scale(1.03);
+  }
+}
+
+/* The new page shows out of focus, glowing, then comes into focus as it settles to its size. */
+@keyframes fig-blur-back {
+  0%,
+  40% {
+    opacity: 0;
+    filter: blur(10px) brightness(1.15) saturate(1.3);
+    transform: scale(1.03);
+  }
+
+  55% {
+    opacity: 1;
+    filter: blur(10px) brightness(1.15) saturate(1.3);
+    transform: scale(1.03);
+  }
+
+  100% {
+    opacity: 1;
+    filter: blur(0) brightness(1) saturate(1);
+    transform: scale(1);
+  }
+}
+
+/* Colorless tide keyframes for themes that swap the default sunset/sunrise for a rising/receding sea tide. */
+@keyframes fig-tide-rise {
+  from {
+    --fig-horizon: 0%;
+    --fig-horizon-x: 110%;
+    --fig-horizon-y: 120%;
+    --fig-horizon-band: 10%;
+  }
+
+  to {
+    --fig-horizon: 155%;
+    --fig-horizon-x: 220%;
+    --fig-horizon-y: 105%;
+    --fig-horizon-band: 24%;
+  }
+}
+
+@keyframes fig-tide-ebb {
+  from {
+    --fig-horizon: 155%;
+    --fig-horizon-x: 220%;
+    --fig-horizon-y: 105%;
+    --fig-horizon-band: 24%;
+  }
+
+  to {
+    --fig-horizon: 0%;
+    --fig-horizon-x: 110%;
+    --fig-horizon-y: 120%;
+    --fig-horizon-band: 10%;
+  }
+}
+
+@keyframes fig-tide-fade {
+  0% {
+    opacity: 0;
+  }
+
+  12%,
+  68% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fig-tide-submerge {
+  to {
+    filter: brightness(0.82) saturate(1.22) contrast(1.04);
+  }
+}
+
+@keyframes fig-tide-surface {
+  to {
+    filter: brightness(1.14) saturate(1.15);
+  }
+}
+
+/* Colorless diagonal-cleave keyframes for themes that swap the default sunset/sunrise for a sharp oblique sweep. */
+@keyframes fig-cleave-sweep {
+  from {
+    --fig-horizon: 0%;
+  }
+
+  to {
+    --fig-horizon: 120%;
+  }
+}
+
+@keyframes fig-cleave-fade {
+  0% {
+    opacity: 0;
+  }
+
+  8%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fig-cleave-shadow {
+  to {
+    filter: brightness(0.88) contrast(1.04);
+  }
+}
+
+@keyframes fig-cleave-gleam {
+  to {
+    filter: brightness(1.08) contrast(1.03);
+  }
+}
+
+/* Colorless border-orbit keyframes for themes that animate a moving light at constant speed along a border. */
+@keyframes fig-border-orbit {
+  from {
+    offset-distance: 0%;
+  }
+
+  to {
+    offset-distance: 100%;
+  }
+}
+
+[data-slot='site-footer-signature'] {
+  margin: 0;
+  text-align: center;
+}
+
+[data-slot='site-footer-repo'] {
+  display: flex;
+  justify-content: center;
+  margin-block-start: calc(var(--fig-space) * 1.5);
+}
+
+/* The repository's icon link: a target at least 24px wide and tall (WCAG 2.5.8), its icon centered in it. */
+[data-slot='site-footer-repo'] > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+}

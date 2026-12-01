@@ -1,0 +1,207 @@
+:root {
+  --fig-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fig-fg: #1a1a1a;
+  --fig-bg: #ffffff;
+  --fig-surface: #f5f5f5;
+  --fig-muted: #595959;
+  --fig-border: #d4d4d4;
+  --fig-accent: #1d4ed8;
+  --fig-accent-fg: #ffffff;
+  --fig-mark-bg: #fde68a;
+  --fig-mark-fg: #1a1a1a;
+  --fig-callout-note: #0969da;
+  --fig-callout-tip: #1a7f37;
+  --fig-callout-important: #8250df;
+  --fig-callout-warning: #9a6700;
+  --fig-callout-caution: #cf222e;
+  --fig-radius: 6px;
+  --fig-space: 0.5rem;
+  --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+  --fig-narrow: 48rem;
+}
+
+/* Dark: the system's preference unless the page forces light (data-theme), or forced dark. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --fig-fg: #ededed;
+    --fig-bg: #121212;
+    --fig-surface: #1c1c1c;
+    --fig-muted: #a3a3a3;
+    --fig-border: #333333;
+    --fig-accent: #7aa2ff;
+    --fig-accent-fg: #0b1020;
+    --fig-mark-bg: #854d0e;
+    --fig-mark-fg: #fef3c7;
+    --fig-callout-note: #4493f8;
+    --fig-callout-tip: #3fb950;
+    --fig-callout-important: #ab7df8;
+    --fig-callout-warning: #d29922;
+    --fig-callout-caution: #f85149;
+    --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+  }
+}
+
+:root[data-theme='dark'] {
+  --fig-fg: #ededed;
+  --fig-bg: #121212;
+  --fig-surface: #1c1c1c;
+  --fig-muted: #a3a3a3;
+  --fig-border: #333333;
+  --fig-accent: #7aa2ff;
+  --fig-accent-fg: #0b1020;
+  --fig-mark-bg: #854d0e;
+  --fig-mark-fg: #fef3c7;
+  --fig-callout-note: #4493f8;
+  --fig-callout-tip: #3fb950;
+  --fig-callout-important: #ab7df8;
+  --fig-callout-warning: #d29922;
+  --fig-callout-caution: #f85149;
+  --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+}
+
+/* Shared: every figatellultimate control. */
+[data-slot='navbar'],
+[data-slot='locale-switcher-content'],
+[data-slot='facet-options-content'],
+[data-slot='page-select-content'],
+[data-slot='sort-select-content'],
+[data-slot='search-box-sort-content'],
+[data-slot='pagination'],
+[data-slot='pagination-ellipsis-content'],
+[data-slot='search-box'] {
+  font-family: var(--fig-font);
+  color: var(--fig-fg);
+}
+
+/* Every control's box: a link or a button, the same. */
+:is(
+  [data-slot='navbar-toggle'],
+  [data-slot='navbar-trigger'],
+  [data-slot='navbar-link'],
+  [data-slot='locale-switcher'],
+  [data-slot='facet-options-trigger'],
+  [data-slot='page-select-trigger'],
+  [data-slot='sort-select-trigger'],
+  [data-slot='search-box-sort'],
+  [data-slot='facets-reset'],
+  [data-slot='listing-options-trigger'],
+  [data-slot='pagination-link'],
+  [data-slot='pagination-previous'],
+  [data-slot='pagination-next'],
+  [data-slot='pagination-ellipsis'],
+  [data-slot='search-box-collection'],
+  [data-slot='search-box-more'],
+  [data-slot='appearance-trigger'],
+  [data-slot='appearance-option'],
+  [data-slot='search-dialog-trigger']
+) {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--fig-space) / 2);
+  min-height: 2.25rem;
+  padding: 0 calc(var(--fig-space) * 1.5);
+  border: 1px solid transparent;
+  border-radius: var(--fig-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  /* Controls carry the system's font and line height wherever they sit in the page: links would otherwise inherit
+     the page's line height while buttons keep the browser's, and their heights would differ. */
+  font-family: var(--fig-font);
+  line-height: 1.25;
+  /* Buttons are border-box by default, links are not: the same box for both. */
+  box-sizing: border-box;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* The controls' hover, with a mouse or a trackpad only: a touch screen's tap would leave it stuck on the control. */
+@media (hover: hover) and (pointer: fine) {
+  :is(
+    [data-slot='navbar-toggle'],
+    [data-slot='navbar-trigger'],
+    [data-slot='navbar-link'],
+    [data-slot='locale-switcher'],
+    [data-slot='facet-options-trigger'],
+    [data-slot='page-select-trigger'],
+    [data-slot='sort-select-trigger'],
+    [data-slot='search-box-sort'],
+    [data-slot='facets-reset'],
+    [data-slot='listing-options-trigger'],
+    [data-slot='pagination-link'],
+    [data-slot='pagination-previous'],
+    [data-slot='pagination-next'],
+    [data-slot='pagination-ellipsis'],
+    [data-slot='search-box-collection'],
+    [data-slot='search-box-more'],
+    [data-slot='appearance-trigger'],
+    [data-slot='appearance-option'],
+    [data-slot='search-dialog-trigger']
+  ):hover {
+    background: var(--fig-surface);
+  }
+}
+
+/* Focus is always visible (WCAG 2.4.7): an outline, or a popup item's highlight (below). */
+[data-slot]:focus-visible {
+  outline: 2px solid var(--fig-accent);
+  outline-offset: 2px;
+}
+
+/* Popups: menus, popovers, the select. */
+:is(
+  [data-slot='navbar-content'],
+  [data-slot='listing-options-content'],
+  [data-slot='locale-switcher-content'],
+  [data-slot='facet-options-content'],
+  [data-slot='listing-options-content'],
+  [data-slot='page-select-content'],
+  [data-slot='sort-select-content'],
+  [data-slot='search-box-sort-content'],
+  [data-slot='pagination-ellipsis-content']
+) {
+  min-width: 12rem;
+  padding: calc(var(--fig-space) / 2);
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  box-shadow: var(--fig-shadow);
+  z-index: 50;
+}
+
+/* Items of popups: highlighted by Radix (data-highlighted) or cmdk (data-selected="true"). */
+:is(
+  [data-slot='locale-switcher-item'],
+  [data-slot='facet-options-item'],
+  [data-slot='facet-options-clear'],
+  [data-slot='page-select-item'],
+  [data-slot='sort-select-item'],
+  [data-slot='search-box-sort-item'],
+  [data-slot='pagination-ellipsis-item'],
+  [data-slot='search-box-result']
+) {
+  display: flex;
+  align-items: center;
+  gap: var(--fig-space);
+  padding: calc(var(--fig-space) / 1.5) var(--fig-space);
+  border-radius: calc(var(--fig-radius) - 2px);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+:is(
+  [data-slot='locale-switcher-item'],
+  [data-slot='facet-options-item'],
+  [data-slot='facet-options-clear'],
+  [data-slot='page-select-item'],
+  [data-slot='sort-select-item'],
+  [data-slot='search-box-sort-item'],
+  [data-slot='pagination-ellipsis-item'],
+  [data-slot='search-box-result']
+):is([data-highlighted], [data-selected='true']) {
+  background: var(--fig-accent);
+  color: var(--fig-accent-fg);
+}
