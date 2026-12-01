@@ -799,23 +799,21 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   border-block-start: 1px solid var(--fig-border);
 }
 
-/* The line's start, as the signature its end: the share button on the authors' line, then the tags on the date's. */
-[data-slot='post-footer-start'] {
-  display: grid;
-  justify-items: start;
-  gap: calc(var(--fig-space) / 2);
+/* The share button, the footer's last row at its start, the size of an author's pill: its height, its text and its
+   rounded ends, a border telling it a button. */
+[data-slot='post-footer'] > [data-slot='post-share'] {
+  flex: 1 1 100%;
+  margin-block-start: calc(var(--fig-space) * 2);
 }
 
-/* The share button the size of an author's pill beside it: its height, its text and its rounded ends, a border
-   telling it a button. */
-[data-slot='post-footer-start'] > [data-slot='share-button'] {
+[data-slot='post-share'] > [data-slot='share-button'] {
   gap: 0.4rem;
   padding: 0.2rem 0.75rem;
   border-radius: 999px;
   font-size: 0.9rem;
 }
 
-[data-slot='post-footer-start'] > [data-slot='share-button'] > [data-slot='share-button-icon'] {
+[data-slot='post-share'] > [data-slot='share-button'] > [data-slot='share-button-icon'] {
   width: 1rem;
   height: 1rem;
 }
@@ -866,8 +864,8 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   text-transform: uppercase;
 }
 
-/* One low line a post: its title, then its date and reading time at the line's end, a hairline between the lines; on
-   a phone, the date under its title. */
+/* One low line a post: its title, then its date and reading time at the line's end, a hairline between the lines;
+   every line laid out alike (a title too long wraps in its own column), and on a phone every date under its title. */
 [data-slot='related-list'] {
   display: grid;
   margin: calc(var(--fig-space) * 1.5) 0 0;
@@ -876,13 +874,18 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
 }
 
 [data-slot='related-item'] {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
   gap: calc(var(--fig-space) / 4) calc(var(--fig-space) * 2);
   padding-block: var(--fig-space);
   border-block-end: 1px solid var(--fig-border);
+}
+
+@media (max-width: 36rem) {
+  [data-slot='related-item'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 [data-slot='related-link'] {

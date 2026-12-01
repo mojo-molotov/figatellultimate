@@ -1667,7 +1667,7 @@ check(
   '/blog/empire/decrees: its cards carry no reading time',
 );
 
-// The share button on a blog post only, in its footer, over its tags: never on a documentation page, the home, a
+// The share button on a blog post only, its footer's last row, under its related posts: never on a documentation page, the home, a
 // section's page nor the archive.
 let shared = 0;
 
@@ -1678,9 +1678,11 @@ for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
 
   check(
     post
-      ? /<div data-slot="post-footer-start">\s*<button[^>]*data-slot="share-button"/.test(footer)
+      ? /<section data-slot="related-posts".*?<\/section>\s*<div data-slot="post-share">\s*<button[^>]*data-slot="share-button"/s.test(
+          footer,
+        )
       : !html.includes('data-slot="share-button"'),
-    `${item.url}: ${post ? 'a post without its share button over its tags' : 'a share button off a blog post'}`,
+    `${item.url}: ${post ? 'a post without its share button under its related posts' : 'a share button off a blog post'}`,
   );
 
   if (post) shared += 1;
