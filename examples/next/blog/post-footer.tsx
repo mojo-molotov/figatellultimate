@@ -5,8 +5,8 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import type { BlogPost } from '#figatellultimate/blog';
-import { taxonomies } from '#figatellultimate/taxonomies';
-import { authorsTermUrl } from '#figatellultimate/terms';
+
+import { authorPillOf, authorsOf } from '../lib/authors';
 
 /**
  * The end of a post: its tags, and its signature at the end of the line (its authors, then its date), as on its card: the same pills, each author linking their page
@@ -14,7 +14,8 @@ import { authorsTermUrl } from '#figatellultimate/terms';
  */
 export async function PostFooter({ post }: { readonly post: BlogPost }): Promise<ReactNode> {
   const t = await getTranslations({ locale: post.locale });
-  const { tags, authors } = post.terms;
+  const { tags } = post.terms;
+  const authors = await authorsOf(post.terms.authors, post.locale);
   // As on its card: a long date for the locale, in UTC so that it never shifts by a day.
   const date = formatDate(post.data.date, post.locale);
 
@@ -33,17 +34,9 @@ export async function PostFooter({ post }: { readonly post: BlogPost }): Promise
       <div data-slot="post-signature">
         {authors.length === 0 ? null : (
           <ul data-slot="entry-card-authors" aria-label={t('ui.card.authors')}>
-            {authors.map((key) => (
-              <li key={key}>
-                <EntryCardAuthor
-                  author={{
-                    key,
-                    name: t(`taxonomies.authors.${key}.name`),
-                    bio: t(`taxonomies.authors.${key}.bio`),
-                    avatar: taxonomies.authors.data[key].avatar,
-                    href: authorsTermUrl(key, post.locale),
-                  }}
-                />
+            {authors.map((author) => (
+              <li key={author.key}>
+                <EntryCardAuthor author={authorPillOf(author)} />
               </li>
             ))}
           </ul>

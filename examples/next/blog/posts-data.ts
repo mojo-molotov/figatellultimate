@@ -15,8 +15,9 @@ import {
 } from '#figatellultimate/blog';
 import type { Locale } from '#figatellultimate/locales';
 import { taxonomies } from '#figatellultimate/taxonomies';
-import { authorsTermUrl, findSeriesTermByUrl, seriesTermUrl, type SeriesTermPage } from '#figatellultimate/terms';
+import { findSeriesTermByUrl, seriesTermUrl, type SeriesTermPage } from '#figatellultimate/terms';
 
+import { authorPillOf, authorsOf } from '../lib/authors';
 import type { CardData, SectionData } from './cards';
 import type { PostItem } from './facets';
 
@@ -32,6 +33,8 @@ export async function cardDataOf(
 ): Promise<Record<string, CardData>> {
   const t = await getTranslations({ locale });
   const labels = { tags: t('ui.card.tags'), authors: t('ui.card.authors'), more: t('ui.card.more') };
+  // Every author once, named in the locale: each card picks its own.
+  const people = new Map((await authorsOf(taxonomies.authors.terms, locale)).map((author) => [author.key, author]));
 
   return Object.fromEntries(
     posts.map((post): [string, CardData] => {
@@ -49,14 +52,11 @@ export async function cardDataOf(
           reading: t('ui.article.reading', { minutes: post.reading.minutes }),
           locale,
           tags: tags.map((key) => ({ key, label: t(`taxonomies.tags.${key}.label`) })),
-          authors: authors.map((key) => ({
-            key,
-            name: t(`taxonomies.authors.${key}.name`),
-            avatar: taxonomies.authors.data[key].avatar,
-            ...(key === currentAuthor
-              ? {}
-              : { bio: t(`taxonomies.authors.${key}.bio`), href: authorsTermUrl(key, locale) }),
-          })),
+          authors: authors.flatMap((key) => {
+            const author = people.get(key);
+
+            return author === undefined ? [] : [authorPillOf(author, currentAuthor)];
+          }),
           labels,
           ...seriesBadge(post),
         },
