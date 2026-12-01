@@ -225,14 +225,15 @@ const ui = {
   meta: { writtenBy: 'Écrit par' },
   navbar: { nav: 'Navigation principale', menu: 'Menu' },
   locales: { language: 'Langue :' },
-  theme: {
-    toggle: {
-      light: 'Thème clair, passer au thème sombre',
-      dark: 'Thème sombre, passer au thème clair',
-      unknown: 'Changer de thème',
-    },
-    pick: { on: 'Thème {name}, thème actuel', choose: 'Passer au thème {name}', unknown: 'Thème {name}' },
-    site: 'Thème du site',
+  appearance: {
+    trigger: 'Apparence',
+    layouts: 'Mise en page',
+    brightness: 'Luminosité',
+    system: 'Système',
+    light: 'Clair',
+    dark: 'Sombre',
+    colors: 'Couleurs',
+    close: 'Fermer',
     maquis: 'Maquis',
     calanque: 'Calanque',
     scandola: 'Scandola',

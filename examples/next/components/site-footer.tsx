@@ -13,7 +13,6 @@ import { findPageByUrl } from '#figatellultimate/pages';
 import { urlOf } from '#figatellultimate/urls';
 
 import { REPOSITORY_URL, site } from '../site';
-import { SiteThemePicker } from './site-theme-picker';
 
 /**
  * The footer: a link to each section of the content's navigation that has a page, then to each page at its root,
@@ -21,12 +20,6 @@ import { SiteThemePicker } from './site-theme-picker';
  */
 export async function SiteFooter({ locale }: { readonly locale: Locale }): Promise<ReactNode> {
   const t = await getTranslations({ locale });
-  // A theme option as spoken, as the light and dark toggle says its own: what it is, or what a press does.
-  const spokenOf = (name: string) => ({
-    on: t('ui.theme.pick.on', { name }),
-    choose: t('ui.theme.pick.choose', { name }),
-    unknown: t('ui.theme.pick.unknown', { name }),
-  });
   const items = navigationOf(locale);
   const archive = await findPageByUrl(urlOf(locale, ['archive']));
   // The sections with a page (the documentation, the blog), then the pages at the root (home).
@@ -51,15 +44,6 @@ export async function SiteFooter({ locale }: { readonly locale: Locale }): Promi
             ))}
           </ul>
         </nav>
-        <SiteThemePicker
-          label={t('ui.theme.site')}
-          names={{ maquis: t('ui.theme.maquis'), calanque: t('ui.theme.calanque'), scandola: t('ui.theme.scandola') }}
-          spoken={{
-            maquis: spokenOf(t('ui.theme.maquis')),
-            calanque: spokenOf(t('ui.theme.calanque')),
-            scandola: spokenOf(t('ui.theme.scandola')),
-          }}
-        />
         <p data-slot="site-footer-signature">
           {site.name} · {t('ui.footer.made')} <Hearts label={t('ui.footer.love')} />
         </p>

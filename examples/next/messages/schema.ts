@@ -19,11 +19,16 @@ export const schema = {
     meta: { writtenBy: _ },
     navbar: { nav: _, menu: _ },
     locales: { language: _ },
-    // The site theme picker's options as spoken: as the light and dark toggle says its own (`toggle`).
-    theme: {
-      toggle: { light: _, dark: _, unknown: _ },
-      pick: { on: _, choose: _, unknown: _ },
-      site: _,
+    // The appearance picker: its button's name, its dialogs' texts, and the layouts' and palettes' names.
+    appearance: {
+      trigger: _,
+      layouts: _,
+      brightness: _,
+      system: _,
+      light: _,
+      dark: _,
+      colors: _,
+      close: _,
       maquis: _,
       calanque: _,
       scandola: _,

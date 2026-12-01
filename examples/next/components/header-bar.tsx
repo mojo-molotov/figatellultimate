@@ -8,7 +8,15 @@ import { createSearch, SEARCH_SORTS, type SearchSort } from '@figatellultimate/s
 import { SearchDialog } from '@figatellultimate/search-react';
 import { usePagedLocaleLinks } from '@figatellultimate/next16/facets';
 import { parseTrail, type ListingLocales, type LocaleLink } from '@figatellultimate/site';
-import { LocaleSwitcher, Navbar, ThemeToggle, type NavigationNode, type ThemeToggleLabels } from '@figatellultimate/ui';
+import { sitePaletteTransition, siteThemeTransition } from '@figatellultimate/effects';
+import {
+  AppearancePicker,
+  LocaleSwitcher,
+  Navbar,
+  type AppearanceLabels,
+  type AppearancePickerProps,
+  type NavigationNode,
+} from '@figatellultimate/ui';
 import Image from 'next/image';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
@@ -19,6 +27,8 @@ import { localeInfo, locales, type Locale } from '#figatellultimate/locales';
 import { formatPrecompiled } from '@figatellultimate/use-intl/format';
 import type { Precompiled } from '@figatellultimate/use-intl/precompile';
 
+import { APPEARANCE, SWATCHES, type SitePalette, type SiteTheme } from '../lib/site-themes';
+import { LAYOUT_PREVIEWS } from './appearance-previews';
 import { REPOSITORY_URL } from '../site';
 
 /** Every text of the client header, formatted on the server; the two that take a count, precompiled. */
@@ -48,8 +58,11 @@ export interface HeaderLabels {
     readonly found: Precompiled<'ui.search.found'>;
   };
   readonly language: string;
-  /** The theme toggle's name for each theme on, and while it is not known yet. */
-  readonly theme: ThemeToggleLabels;
+  /** The appearance picker's texts, and each layout's and palette's name. */
+  readonly appearance: {
+    readonly labels: AppearanceLabels;
+    readonly names: AppearancePickerProps<SiteTheme, SitePalette>['names'];
+  };
 }
 
 /** A locale's own name, for any code the switcher receives. */
@@ -100,9 +113,9 @@ export function HeaderBar(props: {
   const links = usePagedLocaleLinks(props.links, { locale, listing, segment });
   const { search: text } = labels;
   const router = useRouter();
-  // next-themes owns the page's theme: the toggle shows it once mounted (the server cannot know it, and
-  // hydration keeps the server's attributes), and asks it for the other one.
-  const { resolvedTheme, setTheme } = useTheme();
+  // next-themes owns the page's brightness: the picker shows it once mounted (the server cannot know it, and
+  // hydration keeps the server's attributes), and asks it for another one.
+  const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   // Cover thumbnails in search results are exclusive to Scandola when there is plenty of horizontal room (`>= 64rem`),
   // so other themes and narrow viewports never render or fetch extra images.
@@ -198,10 +211,17 @@ export function HeaderBar(props: {
         }}
       />
       <LocaleSwitcher links={links} locale={locale} names={nameOf} labels={{ language: labels.language }} dir={dir} />
-      <ThemeToggle
-        labels={labels.theme}
-        theme={mounted && (resolvedTheme === 'dark' || resolvedTheme === 'light') ? resolvedTheme : undefined}
-        onThemeChange={setTheme}
+      {/* A layout as a blur, a palette as a soft fade; the brightness, next-themes', as a sunset. */}
+      <AppearancePicker
+        {...APPEARANCE}
+        names={labels.appearance.names}
+        labels={labels.appearance.labels}
+        previews={LAYOUT_PREVIEWS}
+        swatches={SWATCHES}
+        transition={siteThemeTransition}
+        paletteTransition={sitePaletteTransition}
+        brightness={mounted && (theme === 'system' || theme === 'light' || theme === 'dark') ? theme : undefined}
+        onBrightnessChange={setTheme}
       />
     </Navbar>
   );

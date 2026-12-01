@@ -3,7 +3,7 @@ import { Effects } from '@figatellultimate/effects';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { hasLocale } from 'next-intl';
-import { siteThemeScript, tocScript } from '@figatellultimate/ui/scripts';
+import { siteAppearanceScript, tocScript } from '@figatellultimate/ui/scripts';
 import { ThemeProvider } from 'next-themes';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -13,7 +13,7 @@ import { urlOf } from '#figatellultimate/urls';
 
 import { AppProviders } from '../../components/providers';
 import { SectionPaginationPreload } from '../../components/section-pagination-preload';
-import { SITE_THEMES } from '../../lib/site-themes';
+import { APPEARANCE } from '../../lib/site-themes';
 import { routing } from '../../i18n/routing';
 import { SiteFooter } from '../../components/site-footer';
 
@@ -23,6 +23,7 @@ import '@figatellultimate/ui/styles.css';
 import '@figatellultimate/effects/styles.css';
 import '@figatellultimate/themes/base.css';
 import '@figatellultimate/themes/maquis.css';
+import '@figatellultimate/themes/palette-maquis.css';
 
 // One root layout per declared locale, prerendered. Unknown params are let through, as Next applies a layout's
 // `dynamicParams` to its children too: the catch-all route's unknown URLs reach their locale's 404
@@ -43,16 +44,16 @@ export default async function LocaleLayout(props: LayoutProps<'/[locale]'>): Pro
   if (!hasLocale(routing.locales, locale)) notFound();
 
   return (
-    // next-themes sets <html data-theme>, `tocScript` <html data-toc>, `siteThemeScript` <html data-site-theme>,
-    // before the first paint, hence the warning suppressed. `data-site-theme` is omitted here so switching locales
-    // (re-rendering this `[locale]` layout) never overwrites the visitor's chosen theme with the default; `maquis.css`
-    // already matches `:not([data-site-theme])` when no choice is stored or JavaScript is off.
+    // next-themes sets <html data-theme>, `tocScript` <html data-toc>, `siteAppearanceScript` <html data-site-theme>
+    // and `data-site-palette`, before the first paint, hence the warning suppressed. Both are omitted here so switching
+    // locales (re-rendering this `[locale]` layout) never overwrites the visitor's choice with the default; the default
+    // stylesheets already match `:not([data-site-theme])` and `:not([data-site-palette])` when none is stored.
     <html lang={locale} dir={localeInfo[locale].dir} suppressHydrationWarning>
       <head>
         {/* A table of contents the visitor closed is closed from the first paint: it never slides shut on load. */}
         <script dangerouslySetInnerHTML={{ __html: tocScript() }} />
-        {/* The visitor's theme from the first paint: injects its lazy stylesheet when non-default. */}
-        <script dangerouslySetInnerHTML={{ __html: siteThemeScript(SITE_THEMES, undefined, '/themes/') }} />
+        {/* The visitor's layout and palette from the first paint: injects their lazy stylesheets when non-default. */}
+        <script dangerouslySetInnerHTML={{ __html: siteAppearanceScript(APPEARANCE) }} />
         {/* The blog's feed in this locale, for feed readers to find from any page. */}
         <link rel="alternate" type="application/rss+xml" href={urlOf(locale, ['feed.xml'])} />
         {/* The agentic resources the site offers (its agent skill), as ARD has agents look for them. */}

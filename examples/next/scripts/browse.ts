@@ -87,6 +87,47 @@ try {
     return page;
   };
 
+  /** The site's former themes, each now a layout and a palette: what a visitor picks to see one again. */
+  const LOOKS = {
+    maquis: { layout: 'maquis', palette: 'maquis' },
+    calanque: { layout: 'maquis', palette: 'calanque' },
+    scandola: { layout: 'scandola', palette: 'scandola' },
+  } as const;
+  /**
+   * Picks a look as a visitor does: the header's appearance button, a layout and a palette in its dialog, closed
+   * again, the look applied and its blur over.
+   */
+  const pick = async (page: Page, look: keyof typeof LOOKS): Promise<void> => {
+    const { layout, palette } = LOOKS[look];
+    const settled = (): Promise<unknown> =>
+      page.waitForFunction(
+        () =>
+          !document.documentElement.hasAttribute('data-site-theme-switch') &&
+          !document.documentElement.hasAttribute('data-site-palette-switch'),
+      );
+
+    await page.locator('header [data-slot="appearance-trigger"]').click();
+    await page
+      .locator(`[data-slot="appearance-group"][data-group="layout"] [data-slot="appearance-option"][value="${layout}"]`)
+      .click();
+    await settled();
+    await page
+      .locator(
+        `[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="${palette}"]`,
+      )
+      .click();
+    await page.waitForFunction(
+      ([theme, colors]) =>
+        document.documentElement.dataset['siteTheme'] === theme &&
+        document.documentElement.dataset['sitePalette'] === colors &&
+        !document.documentElement.hasAttribute('data-site-theme-switch') &&
+        !document.documentElement.hasAttribute('data-site-palette-switch'),
+      [layout, palette],
+    );
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('[data-slot="appearance-dialog"]') === null);
+  };
+
   // Previous and next keep the button under the mouse: the browser's scroll anchoring once picked an element of the
   // new page (or the revealed footer) and scrolled to keep it in place; and from the shorter last page, the taller
   // page before it once pushed the pagination down the screen, the click landing elsewhere.
@@ -560,60 +601,193 @@ try {
     await zoomPage.close();
   }
 
-  // The site's theme picker shows its chosen option from the first paint, before any script: without JavaScript, the
-  // default theme's option already has the accent, so that it never fades in once the page is hydrated.
+  // The appearance picker: framed as the search dialog in every layout (its veil, its place, its width, its close
+  // button), changes with the page inside the same transition, stays open on a click while that transition plays
+  // (the transition's layer takes the pointer), and closes on Escape.
   {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const still = await context.newPage();
+    const picker = await open('/docs');
+    const frame = (dialog: string, veil: string, close: string) =>
+      picker.evaluate(
+        ([box, under, button]) => {
+          const content = document.querySelector(box);
+          const overlay = document.querySelector(under);
+          const cross = document.querySelector(button);
 
-    await still.goto(`${base}${LISTING}`, { waitUntil: 'load' });
-    const [chosen, other, accent] = await still.evaluate(() => {
-      const color = (selector: string): string =>
-        getComputedStyle(document.querySelector(selector) ?? document.body).color;
-      const probe = document.createElement('span');
+          if (content === null || overlay === null || cross === null) return 'missing';
 
-      probe.style.color = 'var(--fig-accent)';
-      document.body.append(probe);
+          const own = getComputedStyle(content);
+          const rect = content.getBoundingClientRect();
+          const x = cross.getBoundingClientRect();
 
-      return [
-        color('[data-slot="site-theme-option"][value="maquis"]'),
-        color('[data-slot="site-theme-option"][value="calanque"]'),
-        getComputedStyle(probe).color,
-      ];
-    });
+          return JSON.stringify({
+            width: Math.round(rect.width),
+            radius: own.borderRadius,
+            shadow: own.boxShadow,
+            veil: [getComputedStyle(overlay).backgroundColor, getComputedStyle(overlay).backdropFilter],
+            close: [Math.round(x.right - rect.right), Math.round(x.top - rect.top), Math.round(x.width)],
+            animated: content.getAnimations().length,
+          });
+        },
+        [dialog, veil, close] as const,
+      );
 
-    check(chosen === accent && other !== accent, `${LISTING}: the chosen theme is not shown before hydration`);
-    await context.close();
+    for (const look of ['maquis', 'scandola'] as const) {
+      if (look !== 'maquis') await pick(picker, look);
+
+      await picker.getByRole('button', { name: 'Rechercher' }).click();
+      const search = await frame(
+        '[data-slot="search-dialog-content"]',
+        '[data-slot="search-dialog-overlay"]',
+        '[data-slot="search-dialog-close"]',
+      );
+
+      await picker.keyboard.press('Escape');
+      await picker.locator('header [data-slot="appearance-trigger"]').click();
+      const appearance = await frame(
+        '[data-slot="appearance-dialog"]',
+        '[data-slot="appearance-overlay"]',
+        '[data-slot="appearance-close"]',
+      );
+
+      check(
+        search !== 'missing' && appearance === search,
+        `${look}: the appearance dialog framed unlike the search dialog (${appearance} vs ${search})`,
+      );
+      check(search.includes('blur('), `${look}: no blur behind the dialogs (${search})`);
+      // Centered on the screen, both ways (the search dialog stays near the top, growing with its results).
+      const offset = await picker.evaluate(() => {
+        const box = document.querySelector('[data-slot="appearance-dialog"]')?.getBoundingClientRect();
+
+        return box === undefined
+          ? 'missing'
+          : [
+              Math.round(box.left + box.width / 2 - innerWidth / 2),
+              Math.round(box.top + box.height / 2 - innerHeight / 2),
+            ];
+      });
+
+      check(
+        Array.isArray(offset) && offset.every((delta) => Math.abs(delta) <= 1),
+        `${look}: the appearance dialog not centered (${JSON.stringify(offset)})`,
+      );
+      await picker.keyboard.press('Escape');
+      await picker.waitForFunction(() => document.querySelector('[data-slot="appearance-dialog"]') === null);
+    }
+
+    await pick(picker, 'maquis');
+    await picker.locator('header [data-slot="appearance-trigger"]').click();
+
+    for (const [group, value, way] of [
+      ['layout', 'scandola', 'data-site-theme-switch'],
+      // A palette alone: its soft fade, never the layout's blur.
+      ['palette', 'calanque', 'data-site-palette-switch'],
+      ['brightness', 'dark', 'data-theme-switch'],
+    ] as const) {
+      await picker
+        .locator(
+          `[data-slot="appearance-group"][data-group="${group}"] [data-slot="appearance-option"][value="${value}"]`,
+        )
+        .click();
+      await picker.waitForFunction((name) => document.documentElement.hasAttribute(name), way);
+      // Inside the page's transition, never captured on its own.
+      const captured = await picker.evaluate(
+        () =>
+          getComputedStyle(document.querySelector('[data-slot="appearance-dialog"]') ?? document.body)
+            .viewTransitionName,
+      );
+
+      check(captured === 'none', `the appearance dialog left out of the page's transition (${captured})`);
+
+      // A burst of clicks on the dialog while it plays: never closing it, never selecting the page's text.
+      for (let click = 0; click < 6; click += 1) await picker.locator('[data-slot="appearance-title"]').click();
+
+      check(
+        (await picker.evaluate(() => String(getSelection()))) === '',
+        `the page's text selected by clicks while it changed (${way})`,
+      );
+      check(
+        (await picker.evaluate(() => getComputedStyle(document.documentElement).userSelect)) === 'none',
+        `the page selectable while the appearance dialog is open (${way})`,
+      );
+      await picker.waitForFunction((name) => !document.documentElement.hasAttribute(name), way);
+      check(
+        (await picker.locator('[data-slot="appearance-dialog"]').count()) === 1,
+        `the appearance dialog closed by a click on it while the page changed (${way})`,
+      );
+    }
+
+    await picker.keyboard.press('Escape');
+    await picker.waitForFunction(() => document.querySelector('[data-slot="appearance-dialog"]') === null);
+    await picker.close();
   }
 
-  // Switching locale preserves the visitor's chosen site theme (Calanque stays active when moving from `/docs` to
-  // `/en/docs`, never reset to Maquis by the `[locale]` layout re-rendering `<html>`).
+  // The appearance dialog readable with every layout and palette, light and dark: axe on the open dialog (WCAG AA,
+  // its contrast included), its options' names, figures and pressed ring as a reader meets them.
+  {
+    const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+    const failed: string[] = [];
+
+    for (const layout of ['maquis', 'scandola'] as const)
+      for (const palette of ['maquis', 'calanque', 'scandola'] as const)
+        for (const scheme of ['light', 'dark'] as const) {
+          const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+
+          await page.addInitScript(
+            ([theme, colors]) => {
+              localStorage.setItem('figatellultimate-site-theme', theme);
+              localStorage.setItem('figatellultimate-site-palette', colors);
+            },
+            [layout, palette] as const,
+          );
+          await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+          await page.locator('header [data-slot="appearance-trigger"]').click();
+          await page.locator('[data-slot="appearance-dialog"]').waitFor();
+          await page.addScriptTag({ path: axePath });
+          const violations = await page.evaluate(async () => {
+            const results = await window.axe.run(
+              { include: [['[data-slot="appearance-dialog"]']] },
+              { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+            );
+
+            return results.violations.map(
+              (rule) =>
+                `${rule.id} (${rule.nodes
+                  .map((node) => node.target.join(' '))
+                  .slice(0, 2)
+                  .join(' | ')})`,
+            );
+          });
+
+          if (violations.length > 0) failed.push(`${layout} + ${palette} ${scheme}: ${violations.join('; ')}`);
+
+          await page.close();
+        }
+
+    check(failed.length === 0, `the appearance dialog fails axe: ${failed.join(' / ')}`);
+  }
+
+  // Switching locale preserves the visitor's appearance (the Calanque palette stays when moving from `/docs` to
+  // `/en/docs`, never reset to the default by the `[locale]` layout re-rendering `<html>`).
   {
     const switched = await open('/docs');
 
-    await switched.locator('[data-slot="site-theme-option"][value="calanque"]').click();
-    await switched.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'calanque');
+    await pick(switched, 'calanque');
     await switched.locator('[data-slot="locale-switcher"]').first().click();
     await switched.locator('a[hreflang="en"]').first().click();
     await switched.waitForURL('**/en/docs');
     await switched.waitForTimeout(300);
-    const themeAfter = await switched.evaluate(() => ({
-      siteTheme: document.documentElement.dataset['siteTheme'],
-      current: document
-        .querySelector('[data-slot="site-theme-option"][value="calanque"]')
-        ?.hasAttribute('data-current'),
-    }));
+    const after = await switched.evaluate(() => ({ ...document.documentElement.dataset }));
 
     check(
-      themeAfter.siteTheme === 'calanque' && themeAfter.current === true,
-      `/docs → /en/docs: site theme was not preserved across locale switch (${JSON.stringify(themeAfter)})`,
+      after['siteTheme'] === 'maquis' && after['sitePalette'] === 'calanque',
+      `/docs → /en/docs: the appearance was not preserved across locale switch (${JSON.stringify(after)})`,
     );
     await switched.close();
   }
 
-  // Hovering another site theme on a fresh visit (when `<html data-site-theme>` starts unset) must never hijack the
-  // page before clicking, and reloading with a non-default theme remembered must block first paint until its lazy
-  // stylesheet loads (zero flash of the default theme).
+  // Hovering another layout on a fresh visit (when `<html data-site-theme>` starts unset) loads it ahead but never
+  // takes the page over before a click, and reloading with a non-default appearance remembered blocks the first paint
+  // until its lazy stylesheets load (no flash of the default one).
   {
     const stable = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -621,9 +795,12 @@ try {
     const accentBeforeHover = await stable.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
     );
+    const scandola = stable.locator(
+      '[data-slot="appearance-group"][data-group="layout"] [data-slot="appearance-option"][value="scandola"]',
+    );
 
-    await stable.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await stable.locator('[data-slot="site-theme-option"][value="scandola"]').hover();
+    await stable.locator('header [data-slot="appearance-trigger"]').click();
+    await scandola.hover();
     await stable.waitForTimeout(300);
     const afterHover = await stable.evaluate(() => ({
       siteTheme: document.documentElement.dataset['siteTheme'] ?? null,
@@ -632,10 +809,10 @@ try {
 
     check(
       afterHover.siteTheme === 'maquis' && afterHover.accent === accentBeforeHover,
-      `/docs: hovering scandola hijacked the active theme before clicking (${JSON.stringify({ accentBeforeHover, afterHover })})`,
+      `/docs: hovering scandola hijacked the active appearance before clicking (${JSON.stringify({ accentBeforeHover, afterHover })})`,
     );
 
-    await stable.locator('[data-slot="site-theme-option"][value="scandola"]').click();
+    await scandola.click();
     await stable.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
     await stable.route('**/themes/*.css', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 150));
@@ -903,11 +1080,7 @@ try {
       });
 
     await floating.goto(`${base}/blog/academy/typescript/diploma-of-banned-any`, { waitUntil: 'networkidle' });
-    // The theme picker is in the footer, revealed at the page's end on a desktop.
-    await floating.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
-    });
-    await floating.locator('[data-slot="site-theme-option"][value="scandola"]').click();
+    await pick(floating, 'scandola');
     await floating.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
     await floating.evaluate(() => {
       window.scrollTo(0, 1200);
@@ -939,10 +1112,7 @@ try {
     const drawer = await browser.newPage({ viewport: { width: 1100, height: 800 } });
 
     await drawer.goto(`${base}/blog/maquis/corsicamon/corsicadex-entry-castagnu`, { waitUntil: 'networkidle' });
-    await drawer.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
-    });
-    await drawer.locator('[data-slot="site-theme-option"][value="scandola"]').click();
+    await pick(drawer, 'scandola');
     // The theme applied, its switching transition over.
     await drawer.waitForFunction(
       () =>
@@ -1005,10 +1175,7 @@ try {
     const narrow = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
     await narrow.goto(`${base}/blog/academy/linting/rule-written-then-checked`, { waitUntil: 'networkidle' });
-    await narrow.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
-    });
-    await narrow.locator('[data-slot="site-theme-option"][value="scandola"]').click();
+    await pick(narrow, 'scandola');
     await narrow.waitForFunction(
       () =>
         document.documentElement.dataset['siteTheme'] === 'scandola' &&
@@ -1034,7 +1201,7 @@ try {
       );
       const out = await narrow.evaluate(() => {
         const navbar = document.querySelector('header > [data-slot="navbar"]');
-        const toggle = navbar?.querySelector('[data-slot="theme-toggle"]');
+        const toggle = navbar?.querySelector('[data-slot="appearance-trigger"]');
 
         if (navbar === null || navbar === undefined || toggle === null || toggle === undefined) return 'no navbar';
 
@@ -1066,110 +1233,11 @@ try {
       }
     }
 
-    check(escaped.length === 0, `scandola navbar, detached: its theme toggle out of it at ${escaped.join(', ')}`);
+    check(escaped.length === 0, `scandola navbar, detached: its appearance button out of it at ${escaped.join(', ')}`);
     // Precondition: some widths are too narrow to detach it.
     check(cramped > 0, 'scandola navbar: never too narrow to detach between 900px and 640px');
     check(pinned.length === 0, `scandola navbar, too narrow to detach, still pinned at ${pinned.join(', ')}`);
     await narrow.close();
-  }
-
-  // Calanque's theme toggle, pressed under the pointer: its look holds while the page switches, never darkening at the
-  // click nor flashing back once the switch ends (its hover blend kept, frame by frame).
-  {
-    const toggle = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-
-    await toggle.goto(`${base}/docs`, { waitUntil: 'networkidle' });
-    await toggle.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
-    });
-    await toggle.locator('[data-slot="site-theme-option"][value="calanque"]').click();
-    await toggle.waitForFunction(
-      () =>
-        document.documentElement.dataset['siteTheme'] === 'calanque' &&
-        !document.documentElement.hasAttribute('data-site-theme-switch'),
-    );
-    await toggle.evaluate(() => {
-      window.scrollTo(0, 0);
-    });
-    const button = toggle.locator('header [data-slot="theme-toggle"]');
-
-    await button.hover();
-    // Hovered, its hover blend faded in.
-    await toggle.waitForFunction(
-      () => document.querySelector('header [data-slot="theme-toggle"]')?.getAnimations().length === 0,
-    );
-    await toggle.evaluate(() => {
-      const element = document.querySelector('header [data-slot="theme-toggle"]');
-      const seen: string[] = [];
-      const started = performance.now();
-      const frame = (): void => {
-        if (element !== null) seen.push(getComputedStyle(element).backgroundColor);
-
-        if (performance.now() - started < 2200) requestAnimationFrame(frame);
-      };
-
-      Reflect.set(window, '__toggleLooks', seen);
-      requestAnimationFrame(frame);
-    });
-    await button.click();
-    await toggle.waitForTimeout(2400);
-    const looks = await toggle.evaluate((): unknown => Reflect.get(window, '__toggleLooks'));
-    const distinct = Array.isArray(looks) ? [...new Set(looks)] : [];
-
-    check(
-      distinct.length === 1,
-      `calanque theme toggle, pressed: its background changed while switching (${distinct.join(' → ')})`,
-    );
-    await toggle.close();
-  }
-
-  // The footer's site theme picker, in every theme: its options all on its label's line, or all below it, never some
-  // beside it and the rest wrapped.
-  {
-    const footer = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const split: string[] = [];
-
-    await footer.goto(`${base}/docs`, { waitUntil: 'networkidle' });
-
-    for (const site of ['maquis', 'calanque', 'scandola'] as const) {
-      await footer.setViewportSize({ width: 1280, height: 800 });
-      await footer.evaluate(() => {
-        window.scrollTo(0, document.documentElement.scrollHeight);
-      });
-
-      if (site !== 'maquis') {
-        await footer.locator(`[data-slot="site-theme-option"][value="${site}"]`).click();
-        await footer.waitForFunction(
-          (name) =>
-            document.documentElement.dataset['siteTheme'] === name &&
-            !document.documentElement.hasAttribute('data-site-theme-switch'),
-          site,
-        );
-      }
-
-      for (let width = 1280; width >= 320; width -= 20) {
-        await footer.setViewportSize({ width, height: 800 });
-        const lines = await footer.evaluate(() => {
-          const label = document.querySelector('[data-slot="site-theme-label"]')?.getBoundingClientRect();
-          const options = [...document.querySelectorAll('[data-slot="site-theme-option"]')].map((option) =>
-            option.getBoundingClientRect(),
-          );
-
-          // On its label's line: an option overlapping it vertically.
-          return label === undefined
-            ? []
-            : options.map((option) => option.top < label.bottom && option.bottom > label.top);
-        });
-
-        if (lines.some(Boolean) && !lines.every(Boolean)) split.push(`${site} ${String(width)}px`);
-      }
-    }
-
-    check(
-      split.length === 0,
-      `footer theme picker: some options beside its label, the rest wrapped, at ${split.join(', ')}`,
-    );
-    await footer.close();
   }
 
   // A footer link's keyboard focus, in every theme: the design system's outline, the breadcrumb's, never the
@@ -1185,15 +1253,7 @@ try {
         window.scrollTo(0, document.documentElement.scrollHeight);
       });
 
-      if (site !== 'maquis') {
-        await focus.locator(`[data-slot="site-theme-option"][value="${site}"]`).click();
-        await focus.waitForFunction(
-          (name) =>
-            document.documentElement.dataset['siteTheme'] === name &&
-            !document.documentElement.hasAttribute('data-site-theme-switch'),
-          site,
-        );
-      }
+      if (site !== 'maquis') await pick(focus, site);
 
       // A key pressed: a focus given afterwards is a keyboard's (`:focus-visible`).
       await focus.keyboard.press('Shift');
@@ -1484,26 +1544,14 @@ try {
         returned.visible,
       `/docs: arrowing back up past the first search result did not reveal the focused field, or close button moved on scroll (${JSON.stringify({ layout, scrolledAway, returned })})`,
     );
-    // Switching to Calanque loads `/themes/calanque.css` and rounds the desktop floating close button into a circle.
+    // The Calanque palette, picked: `/themes/palette-calanque.css` loaded.
     await dialog.locator('[data-slot="search-dialog-close"]').click();
-    await dialog.locator('[data-slot="site-theme-option"][value="calanque"]').click();
-    await dialog.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'calanque');
-    await dialog.getByRole('button', { name: 'Rechercher' }).click();
-    await dialog.locator('[data-slot="search-dialog-close"]').waitFor();
-    const calanqueRadius = await dialog.evaluate(() => {
-      const close = document.querySelector('[data-slot="search-dialog-close"]');
-
-      return close === null ? '' : getComputedStyle(close).borderRadius;
-    });
-
-    check(
-      calanqueRadius === '999px',
-      `/docs on calanque: desktop search close button is not round (${calanqueRadius})`,
-    );
-    // In Calanque dark mode, tags and author pills inside an elevated card stand out from the card's own background.
+    await pick(dialog, 'calanque');
+    // With the Calanque palette, dark: tags and author pills inside a card stand out from the card's own background.
     await dialog.goto(`${base}/blog/maquis/corsicamon`, { waitUntil: 'networkidle' });
     const darkCardPills = await dialog.evaluate(() => {
-      document.documentElement.dataset['siteTheme'] = 'calanque';
+      document.documentElement.dataset['siteTheme'] = 'maquis';
+      document.documentElement.dataset['sitePalette'] = 'calanque';
       document.documentElement.dataset['theme'] = 'dark';
       const card = document.querySelector('[data-slot="entry-card"]');
       const tag = card?.querySelector('[data-slot="entry-card-tag"]');
@@ -1525,9 +1573,7 @@ try {
     );
     // Switching to Scandola loads `/themes/scandola.css`, expands listings into a multi-column adaptive grid of
     // uniform cards, and keeps dark card pills contrasted against the card surface.
-    await dialog.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await dialog.locator('[data-slot="site-theme-option"][value="scandola"]').click();
-    await dialog.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
+    await pick(dialog, 'scandola');
     const scandolaLayout = await dialog.evaluate(() => {
       document.documentElement.dataset['theme'] = 'dark';
       const main = document.querySelector('main');
@@ -1665,7 +1711,9 @@ try {
   {
     const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
     const article = '/blog/academy/linting/rule-written-then-checked';
-    const audits: readonly (readonly [string, 'maquis' | 'calanque' | 'scandola', 'light' | 'dark'])[] = [
+
+    type Look = readonly ['maquis' | 'scandola', 'maquis' | 'calanque' | 'scandola'];
+    const audits: readonly (readonly [string, Look, 'light' | 'dark'])[] = [
       ...[
         '/',
         '/blog',
@@ -1678,25 +1726,30 @@ try {
         AUTHOR_LISTING,
         '/series/type-discipline',
         '/no-such-page',
-      ].map((url) => [url, 'maquis', 'light'] as const),
-      ...(['maquis', 'calanque', 'scandola'] as const).flatMap((site) =>
-        (['light', 'dark'] as const).flatMap((scheme) => [
-          [article, site, scheme] as const,
-          ['/docs/content', site, scheme] as const,
-        ]),
+      ].map((url) => [url, ['maquis', 'maquis'], 'light'] as const),
+      // Every layout with every palette, light and dark: any combination a visitor can pick.
+      ...(['maquis', 'scandola'] as const).flatMap((layout) =>
+        (['maquis', 'calanque', 'scandola'] as const).flatMap((palette) =>
+          (['light', 'dark'] as const).flatMap((scheme) => [
+            [article, [layout, palette], scheme] as const,
+            ['/docs/content', [layout, palette], scheme] as const,
+          ]),
+        ),
       ),
     ];
 
-    for (const [url, site, scheme] of audits) {
+    for (const [url, look, scheme] of audits) {
+      const site = look.join(' + ');
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
         colorScheme: scheme,
         reducedMotion: 'reduce',
       });
 
-      await page.addInitScript((name) => {
-        localStorage.setItem('figatellultimate-site-theme', name);
-      }, site);
+      await page.addInitScript(([layout, palette]) => {
+        localStorage.setItem('figatellultimate-site-theme', layout);
+        localStorage.setItem('figatellultimate-site-palette', palette);
+      }, look);
       await page.goto(`${base}${url}`, { waitUntil: 'load' });
       await page.addScriptTag({ path: axePath });
       const { passed, violations } = await page.evaluate(async () => {
@@ -1734,44 +1787,38 @@ try {
     await code.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
     for (const site of ['maquis', 'calanque', 'scandola'] as const) {
-      if (site !== 'maquis') {
-        await code.locator(`[data-slot="site-theme-option"][value="${site}"]`).click();
-        await code.waitForFunction((name) => document.documentElement.dataset['siteTheme'] === name, site);
-      }
+      if (site !== 'maquis') await pick(code, site);
 
       for (const theme of ['light', 'dark'] as const) {
-        const { checked, failing, unmeasured } = await code.evaluate(
-          async ([siteTheme, colorTheme]) => {
-            document.documentElement.dataset['siteTheme'] = siteTheme;
-            document.documentElement.dataset['theme'] = colorTheme;
-            const results = await window.axe.run(
-              { include: [['[data-slot="code-block-pre"]']] },
-              { runOnly: ['color-contrast'] },
-            );
+        const { checked, failing, unmeasured } = await code.evaluate(async (colorTheme) => {
+          // The look picked above: only the brightness set here.
+          document.documentElement.dataset['theme'] = colorTheme;
+          const results = await window.axe.run(
+            { include: [['[data-slot="code-block-pre"]']] },
+            { runOnly: ['color-contrast'] },
+          );
 
-            return {
-              checked: results.passes.reduce((count, rule) => count + rule.nodes.length, 0),
-              failing: results.violations.flatMap((rule) =>
-                rule.nodes.map((node) => `${node.html.slice(0, 60)} (${node.any[0]?.message ?? ''})`),
-              ),
-              // Why axe could not measure a token, by its message key (`bgGradient`: a gradient seen through it).
-              unmeasured: [
-                ...new Set(
-                  results.incomplete.flatMap((rule) =>
-                    rule.nodes.map((node) => {
-                      const data: unknown = node.any[0]?.data;
+          return {
+            checked: results.passes.reduce((count, rule) => count + rule.nodes.length, 0),
+            failing: results.violations.flatMap((rule) =>
+              rule.nodes.map((node) => `${node.html.slice(0, 60)} (${node.any[0]?.message ?? ''})`),
+            ),
+            // Why axe could not measure a token, by its message key (`bgGradient`: a gradient seen through it).
+            unmeasured: [
+              ...new Set(
+                results.incomplete.flatMap((rule) =>
+                  rule.nodes.map((node) => {
+                    const data: unknown = node.any[0]?.data;
 
-                      return typeof data === 'object' && data !== null && 'messageKey' in data
-                        ? String(data.messageKey)
-                        : 'unknown';
-                    }),
-                  ),
+                    return typeof data === 'object' && data !== null && 'messageKey' in data
+                      ? String(data.messageKey)
+                      : 'unknown';
+                  }),
                 ),
-              ],
-            };
-          },
-          [site, theme] as const,
-        );
+              ),
+            ],
+          };
+        }, theme);
 
         // Scandola's dark code blocks are frosted glass over the page's gradient, its cursor glow showing through: a
         // background axe cannot measure, kept for its look. Their contrast goes unchecked there; anything else axe
@@ -2399,6 +2446,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, its links focused as the breadcrumb's, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts in every theme; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ the appearance's dialog passing axe with every layout and palette, light and dark, framed as the search's in every layout and centered, a blur behind it, a layout blurring and a palette fading, the dialog changing with the page inside its transition, never closed nor selecting the page by a burst of clicks while it plays, open until Escape; previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the footer's links focused as the breadcrumb's, in every look; the code at AA contrast in every look, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts with every layout and palette; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { themeStylesheetRoute } from '@figatellultimate/next16/themes';
 
-import { SITE_THEMES } from '../../../lib/site-themes';
+import { LAZY_STYLESHEETS } from '../../../lib/site-themes';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
@@ -16,6 +16,6 @@ export const dynamicParams = false;
 const resolveFromApp = createRequire(join(process.cwd(), 'package.json')).resolve;
 
 export const { GET, generateStaticParams } = themeStylesheetRoute({
-  themes: SITE_THEMES.slice(1),
+  themes: LAZY_STYLESHEETS,
   read: (theme) => readFileSync(resolveFromApp(`@figatellultimate/themes/${theme}.css`), 'utf8'),
 });

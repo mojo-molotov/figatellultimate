@@ -19,6 +19,7 @@ import { mountedUrls, segmentsOf } from '#figatellultimate/urls';
 
 import en from '../messages/en.ts';
 import fr from '../messages/fr.ts';
+import { SWATCHES } from '../lib/site-themes.ts';
 import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 
@@ -1013,28 +1014,20 @@ for (const url of ['/docs/cli', '/en/blog/empire/chronicles', '/'])
     `${url}: the messages are serialized in the page`,
   );
 
-// Maquis loaded by default via `:not([data-site-theme])` until the visitor's choice (`lib/site-themes.ts`); `<html>`
-// must not hardcode `data-site-theme`, otherwise switching locales re-renders `[locale]/layout.tsx` and resets the
-// visitor's chosen theme. Non-default themes are served statically on demand (`/themes/calanque.css`).
+// The default layout and palette load by default via `:not([data-site-theme])` and `:not([data-site-palette])` until
+// the visitor's choice (`lib/site-themes.ts`); `<html>` must hardcode neither, otherwise switching locales re-renders
+// `[locale]/layout.tsx` and resets the visitor's appearance. The appearance button sits in the header, the footer no
+// longer offers a picker.
 for (const url of ['/', '/en/docs/cli']) {
   const html = htmlOf(url) ?? '';
 
   check(
-    !/<html[^>]*data-site-theme=/.test(html),
-    `${url}: <html> must not hardcode data-site-theme (would reset theme on locale switch)`,
+    !/<html[^>]*data-site-(theme|palette)=/.test(html),
+    `${url}: <html> must not hardcode data-site-theme nor data-site-palette (would reset them on locale switch)`,
   );
-  check(html.includes('data-slot="site-theme"'), `${url}: no theme picker in the footer`);
-  check(html.includes('/themes/'), `${url}: siteThemeScript missing lazy theme stylesheet prefix`);
-}
-
-{
-  const calanqueRoute = join(app, 'themes', 'calanque.css.body');
-  const calanqueCss = existsSync(calanqueRoute) ? readFileSync(calanqueRoute, 'utf8') : '';
-
-  check(
-    calanqueCss.includes("[data-site-theme='calanque']"),
-    '/themes/calanque.css: missing lazy calanque theme stylesheet',
-  );
+  check(html.includes('data-slot="appearance-trigger"'), `${url}: no appearance button in the header`);
+  check(!html.includes('data-slot="site-theme"'), `${url}: the footer still has the former theme picker`);
+  check(html.includes('/themes/'), `${url}: siteAppearanceScript missing the lazy stylesheets' prefix`);
 }
 
 const noindex = mountedUrls.filter((item) => !item.indexed).map((item) => item.url);
@@ -1498,30 +1491,59 @@ for (const item of mountedUrls) {
   );
 }
 
-// Site themes: every non-default theme stylesheet is statically emitted under `/themes/<name>.css` and offered by the
-// footer theme picker on prerendered pages.
+// The appearance: every non-default layout and palette is statically emitted under `/themes/<name>.css`, each gated
+// by its own attribute.
+for (const [name, gate] of [
+  ['scandola', "[data-site-theme='scandola']"],
+  ['palette-calanque', "[data-site-palette='calanque']"],
+  ['palette-scandola', "[data-site-palette='scandola']"],
+] as const) {
+  const file = join(import.meta.dirname, '..', `.next/server/app/themes/${name}.css.body`);
+  let css = '';
+
+  try {
+    css = readFileSync(file, 'utf8');
+  } catch {
+    // Missing prerendered route body, caught by the check below.
+  }
+
+  check(css.includes(gate), `/themes/${name}.css: static stylesheet missing or ungated`);
+}
+
+check(
+  !existsSync(join(import.meta.dirname, '..', '.next/server/app/themes/calanque.css.body')),
+  '/themes/calanque.css: the former theme still served',
+);
+
+// The picker's swatches are each palette's own colors: its page by day and by night, each one's accent, its navbar by
+// day (its own bar's color, the page's otherwise), as its stylesheet sets them (the maquis palette's, the design
+// system's tokens).
 {
-  const home = htmlOf('/') ?? '';
+  const css = (path: string): string =>
+    readFileSync(join(import.meta.dirname, '..', 'node_modules', '@figatellultimate', path), 'utf8');
+  const token = (source: string, selector: string, name: string): string | undefined => {
+    const start = source.indexOf(`${selector} {`);
+    const block = start === -1 ? '' : source.slice(start, source.indexOf('}', start));
 
-  for (const theme of ['maquis', 'calanque', 'scandola'] as const)
+    return new RegExp(`${name}: (#[0-9a-f]{6});`).exec(block)?.[1];
+  };
+
+  for (const [palette, swatch] of Object.entries(SWATCHES)) {
+    const source = palette === 'maquis' ? css('ui/dist/styles.css') : css(`themes/dist/palette-${palette}.css`);
+    const gate =
+      palette === 'maquis' ? ':root' : `:root:where(:not([data-site-palette]), [data-site-palette='${palette}'])`;
+    const light = token(source, gate, '--fig-bg');
+    const actual = {
+      light,
+      dark: token(source, `${gate}[data-theme='dark']`, '--fig-bg'),
+      accent: token(source, gate, '--fig-accent'),
+      nightAccent: token(source, `${gate}[data-theme='dark']`, '--fig-accent'),
+      bar: token(source, `${gate} [data-slot='navbar']`, 'background') ?? light,
+    };
+
     check(
-      home.includes(`data-slot="site-theme-option"`) && home.includes(`value="${theme}"`),
-      `/: footer theme picker missing option "${theme}"`,
-    );
-
-  for (const lazy of ['calanque', 'scandola'] as const) {
-    const file = join(import.meta.dirname, '..', `.next/server/app/themes/${lazy}.css.body`);
-    let css = '';
-
-    try {
-      css = readFileSync(file, 'utf8');
-    } catch {
-      // Missing prerendered route body, caught by the check below.
-    }
-
-    check(
-      css.includes(`[data-site-theme='${lazy}']`),
-      `/themes/${lazy}.css: static theme stylesheet missing or ungated`,
+      JSON.stringify(actual) === JSON.stringify(swatch),
+      `the ${palette} palette's swatch is not its colors (${JSON.stringify({ swatch, actual })})`,
     );
   }
 }

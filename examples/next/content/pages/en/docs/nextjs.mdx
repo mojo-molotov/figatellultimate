@@ -159,7 +159,7 @@ To optimize desktop LCP without weighing down mobile first paint or opting into 
 
 ## Lazy themes
 
-To keep non-default theme stylesheets out of the initial CSS bundle, `themeStylesheetRoute` from `@figatellultimate/next16/themes` serves each theme stylesheet as an immutable static route (`/themes/<name>.css`), paired with `stylesheetBase` on `siteThemeScript` and `SiteThemePicker`.
+To keep the non-default layouts and palettes out of the initial CSS bundle, `themeStylesheetRoute` from `@figatellultimate/next16/themes` serves each of their stylesheets as an immutable static route (`/themes/<name>.css`), paired with `stylesheetBase` of `siteAppearanceScript` and `AppearancePicker`.
 
 ## Messages
 

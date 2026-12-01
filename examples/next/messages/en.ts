@@ -236,14 +236,15 @@ const ui = {
   meta: { writtenBy: 'Written by' },
   navbar: { nav: 'Main navigation', menu: 'Menu' },
   locales: { language: 'Language:' },
-  theme: {
-    toggle: {
-      light: 'Light theme, switch to the dark theme',
-      dark: 'Dark theme, switch to the light theme',
-      unknown: 'Switch the theme',
-    },
-    pick: { on: '{name} theme, current theme', choose: 'Switch to the {name} theme', unknown: '{name} theme' },
-    site: 'Site theme',
+  appearance: {
+    trigger: 'Appearance',
+    layouts: 'Layout',
+    brightness: 'Brightness',
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark',
+    colors: 'Colors',
+    close: 'Close',
     maquis: 'Maquis',
     calanque: 'Calanque',
     scandola: 'Scandola',

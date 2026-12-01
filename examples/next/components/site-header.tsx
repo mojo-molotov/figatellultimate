@@ -56,10 +56,25 @@ async function headerLabels(locale: Locale): Promise<HeaderLabels> {
       found: await compiled(locale, 'ui.search.found'),
     },
     language: ui('locales.language'),
-    theme: {
-      light: ui('theme.toggle.light'),
-      dark: ui('theme.toggle.dark'),
-      unknown: ui('theme.toggle.unknown'),
+    appearance: {
+      labels: {
+        trigger: ui('appearance.trigger'),
+        layouts: ui('appearance.layouts'),
+        brightness: ui('appearance.brightness'),
+        system: ui('appearance.system'),
+        light: ui('appearance.light'),
+        dark: ui('appearance.dark'),
+        colors: ui('appearance.colors'),
+        close: ui('appearance.close'),
+      },
+      names: {
+        layouts: { maquis: ui('appearance.maquis'), scandola: ui('appearance.scandola') },
+        palettes: {
+          maquis: ui('appearance.maquis'),
+          calanque: ui('appearance.calanque'),
+          scandola: ui('appearance.scandola'),
+        },
+      },
     },
   };
 }
