@@ -611,8 +611,8 @@ try {
     await stable.close();
   }
 
-  // A post's series box unfolds and folds its parts, in every site theme: its height grows and shrinks over frames,
-  // never at once (the native disclosure, animated by the stylesheet).
+  // A post's series box and its related posts (folded by default) unfold and fold, in every site theme: their height
+  // grows and shrinks over frames, never at once (native disclosures, animated by the stylesheets).
   for (const site of ['maquis', 'calanque', 'scandola'] as const) {
     const unfolding = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -621,9 +621,38 @@ try {
     }, site);
     await unfolding.goto(`${base}/blog/academy/typescript/diploma-of-banned-any`, { waitUntil: 'networkidle' });
 
-    for (const move of ['open', 'close'] as const) {
-      const steps = await unfolding.evaluate(async () => {
-        const details = document.querySelector('[data-slot="series-details"]');
+    // Its series box breathes as much above, under its date and reading time, as below, above its title.
+    const { above, below } = await unfolding.evaluate(() => {
+      const top = (selector: string): DOMRect | undefined => document.querySelector(selector)?.getBoundingClientRect();
+      const meta = top('[data-slot="post-meta"]');
+      const series = top('[data-slot="series"]');
+      const title = top('[data-slot="mdx-h1"]');
+
+      return {
+        above: Math.round((series?.top ?? 0) - (meta?.bottom ?? 0)),
+        below: Math.round((title?.top ?? 0) - (series?.bottom ?? 0)),
+      };
+    });
+
+    check(
+      above > 0 && above === below,
+      `${site}: the series box ${String(above)}px under the date, ${String(below)}px over the title`,
+    );
+
+    // Its related posts start folded: an offer at the article's end, never in the reader's way.
+    check(
+      (await unfolding.locator('details[data-slot="related-posts"]').getAttribute('open')) === null,
+      `${site}: the related posts open by default`,
+    );
+
+    for (const [slot, move] of [
+      ['series-details', 'open'],
+      ['series-details', 'close'],
+      ['related-posts', 'open'],
+      ['related-posts', 'close'],
+    ] as const) {
+      const steps = await unfolding.evaluate(async (name) => {
+        const details = document.querySelector(`details[data-slot="${name}"]`);
         const summary = details?.querySelector('summary');
 
         if (!(details instanceof HTMLElement) || !(summary instanceof HTMLElement)) return 0;
@@ -640,9 +669,9 @@ try {
         }
 
         return new Set(seen).size;
-      });
+      }, slot);
 
-      check(steps >= 4, `${site}: the series box ${move}s at once instead of unfolding (${String(steps)} heights)`);
+      check(steps >= 4, `${site}: ${slot} ${move}s at once instead of unfolding (${String(steps)} heights)`);
     }
 
     await unfolding.close();
@@ -2269,6 +2298,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box unfolding and folding, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, its links focused as the breadcrumb's, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts in every theme; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it and its folded related posts unfolding and folding, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, its links focused as the breadcrumb's, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts in every theme; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }

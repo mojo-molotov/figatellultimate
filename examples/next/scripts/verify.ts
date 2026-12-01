@@ -1625,7 +1625,7 @@ for (const one of frenchPosts) {
 
   const meta = /<p data-slot="post-meta"[^>]*>(.*?)<\/p>/s.exec(html)?.[1] ?? '';
   const updated = one.updated !== undefined && one.updated !== one.date;
-  const related = hrefsOf(/<section data-slot="related-posts".*?<\/section>/s.exec(html)?.[0] ?? '', 'entry-card-link');
+  const related = hrefsOf(/<details data-slot="related-posts".*?<\/details>/s.exec(html)?.[0] ?? '', 'entry-card-link');
 
   check(/data-slot="post-meta-reading">\d+ min de lecture</.test(meta), `${one.url}: no reading time above its title`);
   check(
@@ -1636,8 +1636,9 @@ for (const one of frenchPosts) {
   check(related.length <= 3, `${one.url}: ${String(related.length)} related posts, 3 at most`);
   // A listing's cards, so that each theme lays them out as its listings (Scandola's adaptive grid).
   check(
-    related.length === 0 || /<section data-slot="related-posts"[^>]*>.*?<ul data-slot="listing-cards">/s.test(html),
-    `${one.url}: its related posts are not a listing's cards`,
+    related.length === 0 ||
+      /<details data-slot="related-posts"(?![^>]*\bopen)[^>]*>.*?<ul data-slot="listing-cards">/s.test(html),
+    `${one.url}: its related posts are not a listing's cards, folded by default`,
   );
 
   for (const link of related) {
