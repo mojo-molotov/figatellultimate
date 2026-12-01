@@ -639,6 +639,28 @@ try {
       `scandola toc at the page's top: ${JSON.stringify(top)}`,
     );
 
+    // The article stays under the attached bar: its breadcrumb never under it, at every width the table docks at.
+    for (const width of [1280, 1440, 1710]) {
+      await docked.setViewportSize({ width, height: 900 });
+      const { bar, crumb } = await docked.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        return {
+          bar: Math.round(
+            document.querySelector('header > [data-slot="navbar"]')?.getBoundingClientRect().bottom ?? -1,
+          ),
+          crumb: Math.round(document.querySelector('main [data-slot="breadcrumb"]')?.getBoundingClientRect().top ?? -1),
+        };
+      });
+
+      check(
+        crumb >= bar,
+        `scandola at ${String(width)}px, the page's top: the breadcrumb (${String(crumb)}) under the bar (${String(bar)})`,
+      );
+    }
+
+    await docked.setViewportSize({ width: 1440, height: 900 });
+
     for (const y of [30, 120]) {
       await docked.evaluate((offset) => {
         window.scrollTo(0, offset);

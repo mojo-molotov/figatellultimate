@@ -364,8 +364,11 @@ main :is(h2, h3)[id] {
     min-height: 100vh;
   }
 
+  /* Its row named, never left to the grid's auto-placement: a theme may dock the table of contents from the page's
+     top, across this row, and the header then moved to a row of its own, below the article. */
   [data-layout='article'] > header {
     grid-column: 1 / -1;
+    grid-row: 1;
   }
 
   [data-layout='article'] > [data-slot='toc'] {
