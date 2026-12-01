@@ -63,6 +63,8 @@ export interface SiteEntryWithData extends SiteEntry {
 /** The frontmatter fields a collection declares for its metadata, as generated in `metadataFields`. */
 export interface MetadataFields {
   readonly title?: string;
+  /** A title for the metadata alone (the tab's, Open Graph's), as written, never followed by the site's name. */
+  readonly metaTitle?: string;
   readonly description?: string;
   readonly image?: string;
   readonly publishedTime?: string;

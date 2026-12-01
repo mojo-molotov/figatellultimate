@@ -43,6 +43,11 @@ export type SchemaType = (typeof SCHEMA_TYPES)[number];
  */
 export interface MetadataFields {
   readonly title?: string;
+  /**
+   * A title for the metadata alone (the tab's, Open Graph's), as written, never followed by the site's name: a page's
+   * `title` stays its label (the navigation's, the breadcrumb's).
+   */
+  readonly metaTitle?: string;
   readonly description?: string;
   readonly image?: string;
   readonly publishedTime?: string;
@@ -64,6 +69,7 @@ export interface MetadataFields {
 
 const METADATA_FIELDS: readonly string[] = [
   'title',
+  'metaTitle',
   'description',
   'image',
   'publishedTime',

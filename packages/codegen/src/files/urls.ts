@@ -171,6 +171,12 @@ export function urlsFile(
       docs: ['The frontmatter fields a collection declares for its site metadata.'],
       properties: [
         property('title', 'string', true),
+        {
+          ...property('metaTitle', 'string', true),
+          docs: [
+            "A title for the metadata alone (the tab's, Open Graph's), as written: the page's `title` stays its label.",
+          ],
+        },
         property('description', 'string', true),
         property('image', 'string', true),
         property('publishedTime', 'string', true),

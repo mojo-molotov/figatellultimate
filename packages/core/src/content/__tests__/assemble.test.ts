@@ -143,12 +143,18 @@ describe('assemble', () => {
       blog: defineCollection({
         ...blogWithContent,
         testOnly: [],
-        metadata: { title: 'title', description: 'metadescription', tags: 'tags', publishedTime: 'date' },
+        metadata: {
+          title: 'title',
+          metaTitle: 'metaTitle',
+          description: 'metadescription',
+          tags: 'tags',
+          publishedTime: 'date',
+        },
       }),
     };
     const documents = [
       post('cat/sub/ok.mdx', { title: 'Ok', metadescription: 'Fine', date: '2026-11-12' }),
-      post('cat/sub/bad.mdx', { title: 3, metadescription: ['no'], draft: 'yes' }),
+      post('cat/sub/bad.mdx', { title: 3, metaTitle: false, metadescription: ['no'], draft: 'yes' }),
     ];
     const result = run(['cat/sub/ok.mdx', 'cat/sub/bad.mdx'], documents, { collections: withMetadata });
 
@@ -156,6 +162,7 @@ describe('assemble', () => {
     expect(result.diagnostics.map((d) => [d.sourcePath, d.code, d.data])).toEqual([
       ['cat/sub/bad.mdx', 'invalid-draft-flag', { field: 'draft' }],
       // Sorted deterministically.
+      ['cat/sub/bad.mdx', 'invalid-metadata-field', { field: 'metaTitle', expected: 'text' }],
       ['cat/sub/bad.mdx', 'invalid-metadata-field', { field: 'metadescription', expected: 'text' }],
       ['cat/sub/bad.mdx', 'invalid-metadata-field', { field: 'title', expected: 'text' }],
     ]);

@@ -143,6 +143,39 @@ describe('metadataOf: the title carries the site’s name', () => {
     expect(metadataOf(home, fields, site).title).toBe('RTM');
   });
 
+  it.each([
+    ['the default locale', '/', 'fr'],
+    ['another locale', '/en', 'en'],
+  ])('gives the home page of %s the site’s name in Open Graph too, never its own label', (_, url, locale) => {
+    const home = { url, locale, alternates: { [locale]: url }, data: { title: 'Home' } };
+
+    // Precondition: the home's own title is a label (the navbar's), not the site's name.
+    expect(home.data.title).not.toBe(site.name);
+    expect(metadataOf(home, fields, site).openGraph.title).toBe('RTM');
+  });
+
+  it('takes a declared meta title as written, on any page: the tab’s and Open Graph’s, never templated', () => {
+    const withMeta = { ...fields, metaTitle: 'metaTitle' };
+    const home = {
+      url: '/',
+      locale: 'fr',
+      alternates: { fr: '/' },
+      data: { title: 'Accueil', metaTitle: 'RTM, le bot qui parle' },
+    };
+    const page = { ...english, data: { ...english.data, metaTitle: 'Bots that speak, a guide' } };
+
+    expect([metadataOf(home, withMeta, site).title, metadataOf(home, withMeta, site).openGraph.title]).toEqual([
+      'RTM, le bot qui parle',
+      'RTM, le bot qui parle',
+    ]);
+    expect([metadataOf(page, withMeta, site).title, metadataOf(page, withMeta, site).openGraph.title]).toEqual([
+      'Bots that speak, a guide',
+      'Bots that speak, a guide',
+    ]);
+    // Without one, the page keeps its title and the site's template.
+    expect(metadataOf(english, withMeta, site).title).toBe('The bot speaks · RTM');
+  });
+
   it('applies the site’s own template, `%s` standing for the page’s title', () => {
     const titled = metadataOf(english, fields, { ...site, titleTemplate: '%s | RTM, the bot' });
 

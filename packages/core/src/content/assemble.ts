@@ -114,10 +114,11 @@ function metadataProblem(kind: MetadataExpectation, value: unknown): MetadataExp
 
 /** Checks the declared metadata fields of one entry: texts, a list of texts for `tags`, robots and canonical. */
 function checkMetadata(entry: EntryDescriptor, collection: Collection, data: SourceDocument['data']) {
-  const { title, description, image, publishedTime, modifiedTime, tags, robots, canonical, order } =
+  const { title, metaTitle, description, image, publishedTime, modifiedTime, tags, robots, canonical, order } =
     collection.metadata;
   const checks: readonly (readonly [string | undefined, MetadataExpectation])[] = [
     [title, 'text'],
+    [metaTitle, 'text'],
     [description, 'text'],
     [image, 'text'],
     [publishedTime, 'text'],

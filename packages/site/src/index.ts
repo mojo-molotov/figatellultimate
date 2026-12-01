@@ -29,13 +29,17 @@
  *     - The title carries the site's name (`Blog · Site`, `Site.titleTemplate`), so that a tab, a bookmark or a
  *       search result says where it comes from; the home page of each locale is the name alone, which its own title
  *       would only repeat, and so is an untitled page. Open Graph keeps the page's own title: the name is its
- *       `site_name`. Rejected: leaving it to each framework's template (Next's `title.template`), which every app
- *       would rewrite and which misses the other frameworks.
+ *       `site_name`; a home page's own title is a label (the navbar's « Home »), so its preview takes the site's name
+ *       too. A declared `metaTitle` replaces both, as written, never followed by the name: the page's `title` stays
+ *       its label in the navigation and the breadcrumb, the metadata say what the author chose. Rejected: leaving it
+ *       to each framework's template (Next's `title.template`), which every app would rewrite and which misses the
+ *       other frameworks.
  *
  * Invariants:
  *     - Frozen results, nothing mutated, the same input gives equal output (`site.test.ts`).
  *     - `x-default` and alternates as above (`site.test.ts`).
- *     - The title, and the description's plain spaces, as above (`site.test.ts`).
+ *     - The title, the home page's preview, the meta title, and the description's plain spaces, as above
+ *       (`site.test.ts`).
  *     - Each URL gives one params object (`site.test.ts`).
  *     - The locale switcher never links a URL that is not mounted (`locale-links.test.ts`).
  *     - Breadcrumbs and sections as documented on each function (`breadcrumb.test.ts`, `section.test.ts`).
@@ -145,6 +149,9 @@ export function metadataOf(
   const absolute = absoluteOn(site);
   const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
   const title = text(read(fields.title));
+  // A title for the metadata alone, as written: the page's own `title` stays its label (navigation, breadcrumb).
+  const metaTitle = text(read(fields.metaTitle));
+  const home = entry.url === '/' || entry.url === `/${entry.locale}`;
   // The meta description, read by search engines and link previews: the editorial typography stays on the page.
   const typeset = text(read(fields.description));
   const description = typeset === undefined ? undefined : plainSpaces(typeset);
@@ -172,7 +179,11 @@ export function metadataOf(
     alternateLocales: Object.freeze(Object.keys(alternates).filter((locale) => locale !== entry.locale)),
   };
 
-  if (title !== undefined) openGraph.title = title;
+  // Open Graph: the meta title, else on a home page the site's name (its own title is the navbar's label), else the
+  // page's title, the site's name being site_name.
+  const ogTitle = metaTitle ?? (home ? (site.name ?? title) : title);
+
+  if (ogTitle !== undefined) openGraph.title = ogTitle;
 
   if (description !== undefined) openGraph.description = description;
 
@@ -194,7 +205,7 @@ export function metadataOf(
     openGraph: Object.freeze(openGraph),
   };
 
-  const titled = titleOf(title, entry, site);
+  const titled = metaTitle ?? titleOf(title, entry, site);
 
   if (titled !== undefined) metadata.title = titled;
 

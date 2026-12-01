@@ -151,6 +151,7 @@ describe('defineCollection: metadata fields', () => {
 
   it('keeps the SEO fields and the schema.org type', () => {
     const metadata = {
+      metaTitle: 'metaTitle',
       modifiedTime: 'updated',
       robots: 'robots',
       canonical: 'canonical',
