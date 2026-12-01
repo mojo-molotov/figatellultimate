@@ -23,7 +23,6 @@ import { metadataFields, urlOf, type UrlEntry } from '#figatellultimate/urls';
 
 import { site } from '../site';
 import { isExposed } from '../lib/llms';
-import { EntryEnd } from './entry-end';
 import { Body } from './mdx';
 import { PrintMargins } from './print-margins';
 import { PageCrumbs, SiteHeader } from './site-header';
@@ -167,9 +166,6 @@ export async function EntryPage(props: {
         {props.meta}
         {props.intro}
         {body}
-        {/* An article's share button (a post, a documentation page): the plain layout's pages (the home, a section's
-            page, the archive) have none. */}
-        <EntryEnd url={entry.url} title={entry.data.title} locale={entry.locale} />
         {props.footer}
       </main>
     </div>

@@ -799,6 +799,13 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   border-block-start: 1px solid var(--fig-border);
 }
 
+/* The line's start, as the signature its end: the share button on the authors' line, then the tags on the date's. */
+[data-slot='post-footer-start'] {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--fig-space) / 2);
+}
+
 [data-slot='post-signature'] {
   display: grid;
   justify-items: end;
@@ -828,79 +835,59 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   margin-inline-end: var(--fig-space);
 }
 
-/* The end of an entry: its share button. */
-[data-slot='entry-end'] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--fig-space) calc(var(--fig-space) * 2);
+/* A post's related posts, the footer's last row, under its tags and signature: a quiet label (an h2, drawn small),
+   then a compact list. */
+[data-slot='post-footer'] > [data-slot='related-posts'] {
+  flex: 1 1 100%;
+  /* Set apart from the signature above it: a row of its own, not the signature's last line. */
   margin-block-start: calc(var(--fig-space) * 4);
 }
 
-/* A post's related posts, after its footer, folded: its heading the summary, a chevron at its end turning over while
-   open; then a listing's cards (`listing-cards`), laid out as each theme's listings. */
-[data-slot='related-posts'] {
-  margin-block-start: calc(var(--fig-space) * 5);
-}
-
-[data-slot='related-posts-summary'] {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--fig-space) * 1.5);
-  list-style: none;
-  cursor: pointer;
-}
-
-[data-slot='related-posts-summary']::-webkit-details-marker {
-  display: none;
-}
-
-[data-slot='related-posts-summary'] > [data-slot='page-h2'] {
-  flex: 1;
+[data-slot='related-posts-title'] {
   margin: 0;
+  color: var(--fig-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-[data-slot='related-posts-summary']::after {
-  content: '';
-  flex: none;
-  width: 0.6rem;
-  height: 0.6rem;
-  margin-inline-end: calc(var(--fig-space) / 2);
-  border-right: 2px solid var(--fig-muted);
-  border-bottom: 2px solid var(--fig-muted);
-  transform: rotate(45deg);
+/* One low line a post: its title, then its date and reading time at the line's end, a hairline between the lines; on
+   a phone, the date under its title. */
+[data-slot='related-list'] {
+  display: grid;
+  margin: calc(var(--fig-space) * 1.5) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-[data-slot='related-posts'][open] > [data-slot='related-posts-summary']::after {
-  transform: rotate(-135deg);
+[data-slot='related-item'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--fig-space) / 4) calc(var(--fig-space) * 2);
+  padding-block: var(--fig-space);
+  border-block-end: 1px solid var(--fig-border);
 }
 
-[data-slot='related-posts'] > [data-slot='listing-cards'] {
-  margin-block-start: calc(var(--fig-space) * 2);
+[data-slot='related-link'] {
+  min-width: 0;
+  color: var(--fig-accent);
 }
 
-/* Unfolded and folded at the chevron's pace, as a post's series box; at once with reduced motion, or in a browser
-   without `::details-content`. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-slot='related-posts-summary']::after {
-    transition: transform 180ms ease;
-  }
+[data-slot='related-meta'] {
+  display: flex;
+  gap: var(--fig-space);
+  color: var(--fig-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 
-  [data-slot='related-posts'] {
-    interpolate-size: allow-keywords;
-  }
-
-  [data-slot='related-posts']::details-content {
-    height: 0;
-    overflow: clip;
-    transition:
-      height 220ms ease,
-      content-visibility 220ms allow-discrete;
-  }
-
-  [data-slot='related-posts'][open]::details-content {
-    height: auto;
-  }
+[data-slot='related-meta'] > * + *::before {
+  content: '·' / '';
+  margin-inline-end: var(--fig-space);
 }
 
 /* The blog's archive: a year's heading, then its posts, each its date in a column of its own and its title. */
@@ -1231,7 +1218,6 @@ main :is(h1, h2, h3, h4, h5, h6) {
   [data-slot='listing-toolbar'],
   [data-slot='listing-controls'],
   [data-slot='listing-total'],
-  [data-slot='entry-end'],
   [data-slot='related-posts'] {
     display: none;
   }

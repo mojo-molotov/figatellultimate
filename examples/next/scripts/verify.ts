@@ -1625,7 +1625,7 @@ for (const one of frenchPosts) {
 
   const meta = /<p data-slot="post-meta"[^>]*>(.*?)<\/p>/s.exec(html)?.[1] ?? '';
   const updated = one.updated !== undefined && one.updated !== one.date;
-  const related = hrefsOf(/<details data-slot="related-posts".*?<\/details>/s.exec(html)?.[0] ?? '', 'entry-card-link');
+  const related = hrefsOf(/<section data-slot="related-posts".*?<\/section>/s.exec(html)?.[0] ?? '', 'related-link');
 
   check(/data-slot="post-meta-reading">\d+ min de lecture</.test(meta), `${one.url}: no reading time above its title`);
   check(
@@ -1634,11 +1634,13 @@ for (const one of frenchPosts) {
   );
   check(html.includes('"wordCount":') && html.includes('"timeRequired":"PT'), `${one.url}: no length in its data`);
   check(related.length <= 3, `${one.url}: ${String(related.length)} related posts, 3 at most`);
-  // A listing's cards, so that each theme lays them out as its listings (Scandola's adaptive grid).
+  // A compact list, the post footer's last row: one low line a post, never a gallery to cross.
   check(
     related.length === 0 ||
-      /<details data-slot="related-posts"(?![^>]*\bopen)[^>]*>.*?<ul data-slot="listing-cards">/s.test(html),
-    `${one.url}: its related posts are not a listing's cards, folded by default`,
+      /<footer data-slot="post-footer">(?:(?!<\/footer>).)*<section data-slot="related-posts"[^>]*>.*?<ul data-slot="related-list">/s.test(
+        html,
+      ),
+    `${one.url}: its related posts are not a compact list ending its footer`,
   );
 
   for (const link of related) {
@@ -1665,26 +1667,26 @@ check(
   '/blog/empire/decrees: its cards carry no reading time',
 );
 
-// The share button on an article only (a post, a documentation page with its contents): never on the home, a
-// section's page (`/docs`) nor the archive, which take the plain layout.
+// The share button on a blog post only, in its footer, over its tags: never on a documentation page, the home, a
+// section's page nor the archive.
 let shared = 0;
 
 for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
   const html = htmlOf(item.url) ?? '';
-  const article = html.includes('data-layout="article"');
+  const post = item.collection === 'blog';
+  const footer = /<footer data-slot="post-footer">.*?<\/footer>/s.exec(html)?.[0] ?? '';
 
   check(
-    html.includes('data-slot="share-button"') === article,
-    `${item.url}: ${article ? 'an article without its share button' : 'a share button off an article'}`,
+    post
+      ? /<div data-slot="post-footer-start">\s*<button[^>]*data-slot="share-button"/.test(footer)
+      : !html.includes('data-slot="share-button"'),
+    `${item.url}: ${post ? 'a post without its share button over its tags' : 'a share button off a blog post'}`,
   );
 
-  if (article) shared += 1;
+  if (post) shared += 1;
 }
 
-check(shared > 0, 'share: no article to check');
-
-for (const url of ['/', '/en', '/docs', '/archive', '/en/archive'])
-  check(!(htmlOf(url) ?? '').includes('data-slot="share-button"'), `${url}: a share button off an article`);
+check(shared > 0, 'share: no post to check');
 
 // The archive out of the navbar, linked by the footer, in each locale.
 for (const prefix of ['', '/en']) {
@@ -1749,6 +1751,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, the share button on articles only, the archive out of the navbar and in the footer, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
+    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, the share button on blog posts only, in their footer, the archive out of the navbar and in the footer, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
   );
 }

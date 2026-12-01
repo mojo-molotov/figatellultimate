@@ -12,7 +12,6 @@ import { routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 import { BlogFolderPage, folderTitle } from '../../../../blog/folder-page';
 import { PostFooter } from '../../../../blog/post-footer';
 import { PostMeta } from '../../../../blog/post-meta';
-import { RelatedPosts } from '../../../../blog/related-posts';
 import { EntryPage, entryMetadata } from '../../../../components/entry-page';
 import { PrintMargins } from '../../../../components/print-margins';
 import { authorsOf } from '../../../../lib/authors';
@@ -122,7 +121,6 @@ export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>
             />
           )}
           <PostFooter post={entry} />
-          <RelatedPosts post={entry} />
         </>
       }
     />

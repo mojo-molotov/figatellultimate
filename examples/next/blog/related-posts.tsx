@@ -1,24 +1,23 @@
 /**
  * A post's related posts, at its end: the posts sharing the most of its tags, then of its authors (`related` in the
- * blog's declaration, computed at build time), laid out as a listing's cards. Out of the indexed body.
+ * blog's declaration, computed at build time), as a compact list. Out of the indexed body.
  *
- * Folded by default, a native disclosure (`<details>`): an offer at the article's end, never in the reader's way; its
- * heading stays an h2 inside the summary, so that the page's outline and its cards' h3 are unchanged, and its cards'
- * lazy images load only once it is opened.
+ * The end of the post's footer (`PostFooter`), after its tags and its signature, never a section of its own after
+ * it: the post's own next step, under a quiet label (an h2, for those who browse a page by its headings). A compact
+ * list rather than cards: one low line a post, its title, then its date and reading time.
  */
+import { formatDate } from '@figatellultimate/site';
 import { getTranslations } from 'next-intl/server';
+import NextLink from 'next/link';
 import type { ReactNode } from 'react';
 
 import { findBlogPostByUrl, type BlogPost } from '#figatellultimate/blog';
 
-import { PostCard } from './cards';
-import { cardDataOf } from './posts-data';
-
 /**
- * A post's related posts, as cards under a heading of their own, folded.
+ * A post's related posts, a line each under a quiet label.
  *
  * @param props - The post.
- * @returns The disclosure, closed, or nothing when no post is related to it.
+ * @returns The list, or nothing when no post is related to it.
  */
 export async function RelatedPosts({ post }: { readonly post: BlogPost }): Promise<ReactNode> {
   const posts = (await Promise.all(post.related.map((url) => findBlogPostByUrl(url)))).filter(
@@ -28,26 +27,24 @@ export async function RelatedPosts({ post }: { readonly post: BlogPost }): Promi
   if (posts.length === 0) return null;
 
   const t = await getTranslations({ locale: post.locale });
-  const cards = await cardDataOf(posts, post.locale);
 
   return (
     // Its heading without an id: the article's own headings are the only ones its contents list.
-    <details data-slot="related-posts" data-pagefind-ignore="all">
-      <summary data-slot="related-posts-summary">
-        <h2 data-slot="page-h2">{t('ui.related.title')}</h2>
-      </summary>
-      {/* A listing's cards: each theme lays them out as its listings, its adaptive grid included. */}
-      <ul data-slot="listing-cards">
-        {posts.map((related) => {
-          const card = cards[related.url];
-
-          return card === undefined ? null : (
-            <li key={related.url}>
-              <PostCard card={card} headingLevel={3} />
-            </li>
-          );
-        })}
+    <section data-slot="related-posts">
+      <h2 data-slot="related-posts-title">{t('ui.related.title')}</h2>
+      <ul data-slot="related-list">
+        {posts.map((related) => (
+          <li key={related.url} data-slot="related-item">
+            <NextLink data-slot="related-link" href={related.url}>
+              {related.data.title}
+            </NextLink>
+            <span data-slot="related-meta">
+              <time dateTime={related.data.date}>{formatDate(related.data.date, post.locale)}</time>
+              <span>{t('ui.article.reading', { minutes: related.reading.minutes })}</span>
+            </span>
+          </li>
+        ))}
       </ul>
-    </details>
+    </section>
   );
 }
