@@ -97,6 +97,8 @@ La collection nomme ses champs de frontmatter : métadonnées, sitemap, flux et
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
 
+`title` est aussi le libellé d’une page dans la navigation et le fil d’Ariane. `metaTitle` donne un titre aux seules métadonnées (celui de l’onglet et des aperçus de lien), tel qu’écrit, sans le nom du site après lui. Sans lui, une page d’accueil prend le nom du site : son propre titre est le libellé « Accueil » de la navigation.
+
 ### Les pages de dossier
 
 `folderPages` donne une page aux dossiers de certains niveaux, montée comme une entrée : un blog liste ses catégories, une catégorie ses sous-catégories avec leurs derniers billets, sans route écrite à la main.

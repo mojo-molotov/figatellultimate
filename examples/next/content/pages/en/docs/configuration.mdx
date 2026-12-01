@@ -95,6 +95,8 @@ The collection names its frontmatter fields: metadata, sitemap, feeds and sorts 
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
 
+`title` is also a page’s label in the navigation and the breadcrumb. `metaTitle` titles the metadata alone (the tab’s and the link previews’), as written, without the site’s name after it. Without one, a home page takes the site’s name: its own title is the navigation’s “Home” label.
+
 ### Folder pages
 
 `folderPages` gives the folders of some levels a page, mounted like an entry: a blog lists its categories, a category its subcategories with their latest posts, with no hand-written route.

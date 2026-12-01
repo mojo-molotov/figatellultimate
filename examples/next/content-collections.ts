@@ -25,6 +25,7 @@ const common = {
   draft: v.optional(v.boolean(), false),
   // SEO: checked by figatellultimate as metadata fields.
   updated: v.optional(v.string()),
+  metaTitle: v.optional(v.string()),
   robots: v.optional(v.string()),
   canonical: v.optional(v.string()),
   // A page's place among its siblings (the documentation's reading order).

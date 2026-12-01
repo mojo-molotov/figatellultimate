@@ -1748,6 +1748,22 @@ for (const [prefix, language] of [
   );
 }
 
+// A home page's tab and preview titled by its meta title as written in its frontmatter, else by the site's name,
+// never by its own title (the navigation's « Accueil »), in each locale.
+for (const [url, file] of [
+  ['/', join(import.meta.dirname, '..', 'content', 'pages', 'index.mdx')],
+  ['/en', join(import.meta.dirname, '..', 'content', 'pages', 'en', 'index.mdx')],
+] as const) {
+  const html = htmlOf(url) ?? '';
+  const written = /^metaTitle: '([^'\n]+)'$/m.exec(readFileSync(file, 'utf8'))?.[1];
+  const expected = xmlEscaped(written ?? site.name ?? '');
+
+  check(
+    html.includes(`<meta property="og:title" content="${expected}"/>`) && html.includes(`<title>${expected}</title>`),
+    `${url}: its tab or its preview not titled "${expected}"`,
+  );
+}
+
 if (problems.length > 0) {
   console.error(`✖ ${String(problems.length)} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   process.exitCode = 1;

@@ -18,6 +18,8 @@ import {
 // The SEO fields: a modification date, robots directives and a canonical override, per entry.
 const metadata = {
   title: 'title',
+  // A title for the metadata alone (the tab's, the link previews'): a page's `title` stays its navigation label.
+  metaTitle: 'metaTitle',
   description: 'metadescription',
   image: 'featuredPictureUrl',
   modifiedTime: 'updated',
