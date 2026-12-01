@@ -1187,7 +1187,7 @@ for (const url of ['/docs/installation', '/en/docs/cli', '/docs/nextjs']) {
 // Printed, each page carries its title in its margins (the maquis theme's `@top-right`).
 check(
   (htmlOf('/blog/empire/decrees/imperial-decree-on-banning-of-cors-errors') ?? '').includes(
-    `--fig-print-title:"Décret impérial sur l'interdiction des erreurs CORS"`,
+    `--fig-print-title:"Décret impérial sur l’interdiction des erreurs CORS"`,
   ),
   'a printed page without its title',
 );

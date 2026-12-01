@@ -8,11 +8,13 @@
  * The rule (CLAUDE.md, "Language"):
  *     - a no-break space (U+00A0) before ":";
  *     - a narrow no-break space (U+202F) before ";", "!" and "?", and inside « »;
- *     - never an ordinary space there, nor none at all before ";", "!" and "?".
+ *     - never an ordinary space there, nor none at all before ";", "!" and "?";
+ *     - a typographic apostrophe (’, U+2019) between two letters, never a straight one (').
  *
  * Key design decisions:
  *     - The prose only: code blocks, inline code, URLs and link targets follow their own syntax (`?page=2`, `a: b`).
  *     - A colon without any space is not reported: times, ratios and keys (`10:30`, `1:2`) are not prose.
+ *     - The apostrophe between two letters only: a quote opening or closing a string (`'archive'`) is code's.
  *     - The messages' strings are read with the compiler, so that the code's own `;` is never mistaken for prose.
  *
  * Limitations: English text is not checked (it takes no space there); a French text outside the content and the
@@ -36,6 +38,7 @@ const WRONG = [
   { pattern: /[ \t\u00a0][;!?]/g, fix: 'a narrow no-break space (U+202F) before ";", "!" and "?"' },
   { pattern: /[\p{L}\p{N})\]»][;!?](?=\s|$)/gu, fix: 'a narrow no-break space (U+202F) before ";", "!" and "?"' },
   { pattern: /«(?!\u202f)|(?<!\u202f)»/g, fix: 'a narrow no-break space (U+202F) inside « »' },
+  { pattern: /(?<=\p{L})'(?=\p{L})/gu, fix: 'a typographic apostrophe (’) instead of a straight one' },
 ] as const;
 
 /**
@@ -89,6 +92,7 @@ describe('the French typography check', () => {
     ['Vraiment?', 1],
     ['« Statique. »', 2],
     ['Un point ; un autre !', 2],
+    ["L'histoire d'un loader", 2],
   ])('reports %j (%i)', (text, count) => {
     expect(findingsOf(text)).toHaveLength(count);
   });
@@ -101,6 +105,7 @@ describe('the French typography check', () => {
     'Le code `a : b ?` et [un lien](https://example.com/?page=2) restent tels quels.',
     'À 10:30, au ratio 1:2.',
     '```ts\nconst a = b ? c : d;\n```',
+    "L’histoire d’un loader, et `l'exemple` en code.",
   ])('accepts %j', (text) => {
     expect(findingsOf(text)).toEqual([]);
   });
