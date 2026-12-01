@@ -10,7 +10,7 @@
     "generate": "figatellultimate build",
     "dev": "turbo run build --filter=figatellultimate-example-next^... && figatellultimate build && next dev",
     "example:build": "turbo run build --filter=figatellultimate-example-next^... && figatellultimate build && next build && node scripts/search.ts",
-    "example:typecheck": "turbo run build --filter=figatellultimate-example-next^... && figatellultimate build && tsc --noEmit",
+    "example:typecheck": "turbo run build --filter=figatellultimate-example-next^... && figatellultimate build && next typegen && tsc --noEmit",
     "example:verify": "node scripts/verify.ts",
     "example:browse": "node scripts/browse.ts",
     "example:load": "node scripts/load-test.ts",
