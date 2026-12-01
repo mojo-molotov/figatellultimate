@@ -142,6 +142,13 @@ describe('defineConfig: navigation', () => {
     expect(config.navigation).toEqual([{ collection: 'pages', depth: 1, menus: false }]);
   });
 
+  it('keeps the entries it leaves out, by key or key prefix, frozen', () => {
+    const config = withNavigation([{ collection: 'pages', depth: 1, exclude: ['archive', 'legal/*'] }]);
+
+    expect(config.navigation).toEqual([{ collection: 'pages', depth: 1, exclude: ['archive', 'legal/*'] }]);
+    expect(Object.isFrozen(config.navigation?.[0]?.exclude)).toBe(true);
+  });
+
   it('accepts depth 0 without any title: only the entries at the root', () => {
     const plain = { pages: defineCollection({ ...pages, metadata }), blog };
 
@@ -167,6 +174,8 @@ describe('defineConfig: navigation', () => {
     ['an empty label', [{ collection: 'blog', depth: 0, label: '' }], /label/],
     ['not a list', { pages: 1 }, /list/],
     ['menus that is not a boolean', [{ collection: 'pages', depth: 1, menus: 'no' }], /menus/],
+    ['exclusions that are not a list', [{ collection: 'pages', depth: 1, exclude: 'archive' }], /exclude/],
+    ['an invalid exclusion', [{ collection: 'pages', depth: 1, exclude: ['/archive'] }], /exclude/],
   ])('throws on %s', (_, navigation, message) => {
     expect(() => withNavigation(navigation)).toThrow(message);
   });

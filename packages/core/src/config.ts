@@ -68,6 +68,11 @@ export interface NavigationItem {
   readonly label?: string;
   /** `false`: its sections are plain links to their page, not menus; a section without a page keeps its menu. */
   readonly menus?: boolean;
+  /**
+   * Entries left out of the navigation (a page the footer links, never the navbar), by key or key prefix (`'legal/*'`,
+   * its descendants), as `reserved` takes them: still mounted, in the sitemap and the search.
+   */
+  readonly exclude?: readonly string[];
 }
 
 /**
@@ -266,7 +271,7 @@ function validateNavigation(
   for (const item of navigation) {
     if (!isRecord(item)) fail('`navigation` must be a list of { collection, depth }');
 
-    const { collection: key, depth, label, menus } = item;
+    const { collection: key, depth, label, menus, exclude } = item;
     const collection = typeof key === 'string' ? collections[key] : undefined;
 
     if (typeof key !== 'string' || !isRecord(collection) || !Array.isArray(collection['grammar']))
@@ -283,6 +288,13 @@ function validateNavigation(
       fail(`navigation: ${key}: label must be a message key`);
 
     if (menus !== undefined && typeof menus !== 'boolean') fail(`navigation: ${key}: menus must be a boolean`);
+
+    if (
+      exclude !== undefined &&
+      (!Array.isArray(exclude) ||
+        !exclude.every((pattern) => typeof pattern === 'string' && /^[^/*][^*]*?(?:\/\*)?$/.test(pattern)))
+    )
+      fail(`navigation: ${key}: exclude must list entry keys or key prefixes (e.g. ['archive', 'legal/*'])`);
 
     const metadata = collection['metadata'];
 
@@ -350,7 +362,14 @@ export function parseConfig(value: unknown): FigatellultimateConfig {
     ...(config.navigation === undefined
       ? {}
       : {
-          navigation: Object.freeze(config.navigation.map((item) => Object.freeze({ ...item }))),
+          navigation: Object.freeze(
+            config.navigation.map((item) =>
+              Object.freeze({
+                ...item,
+                ...(item.exclude === undefined ? {} : { exclude: Object.freeze([...item.exclude]) }),
+              }),
+            ),
+          ),
         }),
   });
 }

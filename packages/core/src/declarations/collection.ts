@@ -272,6 +272,10 @@ function fail(entry: string, problem: string): never {
  * @param key - An entry key.
  * @param pattern - A reservation: `lp/sign-up`, or `lp/*` for the prefix's descendants only.
  * @returns Whether the key is reserved by it.
+ *
+ * @example
+ * matchesReservation('lp/sign-up', 'lp/*'); // true
+ * matchesReservation('lp', 'lp/*'); // false: the prefix's descendants only
  */
 export function matchesReservation(key: string, pattern: string): boolean {
   return pattern.endsWith('/*') ? key.startsWith(`${pattern.slice(0, -2)}/`) : key === pattern;

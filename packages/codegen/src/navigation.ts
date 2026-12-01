@@ -1,9 +1,16 @@
 /**
  * The navigation trees, pure: per locale, the declared collections' entries at the levels their depth reaches,
  * grouped in sections labelled by content message keys.
+ *
+ * Key design decision: an entry the item excludes (`exclude`, by key or key prefix, as `reserved`) is left out of the
+ * tree only: still mounted, in the sitemap and the search, linked by the app where it wants (a footer).
+ *
+ * Invariants (`navigation.test.ts`): root entries, then sections to the depth; menus as declared; the locale's own
+ * entries only, never a reserved or an excluded one.
  */
 import {
   createUrlBuilder,
+  matchesReservation,
   type Collection,
   type Entry,
   type FolderPage,
@@ -115,7 +122,13 @@ export function navigationTrees(input: NavigationInput): Readonly<Record<string,
       for (const entry of input.entries) {
         const { descriptor } = entry;
 
-        if (descriptor.collection !== item.collection || descriptor.locale !== locale || descriptor.reserved) continue;
+        if (
+          descriptor.collection !== item.collection ||
+          descriptor.locale !== locale ||
+          descriptor.reserved ||
+          (item.exclude ?? []).some((pattern) => matchesReservation(descriptor.key, pattern))
+        )
+          continue;
 
         const folders = foldersOf(collection, entry);
         const reach = Math.min(folders.length, item.depth);

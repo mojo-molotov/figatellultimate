@@ -137,6 +137,15 @@ describe('navigationTrees', () => {
     expect(blog.every((node) => !('menu' in node))).toBe(true);
   });
 
+  it('leaves out the entries it excludes, by key or key prefix, every other one kept', () => {
+    expect(picture(tree([{ collection: 'pages', depth: 1, exclude: ['about', 'docs/*'] }], 'fr'))).toEqual([
+      'FR index → /',
+      'FR zoo → /zoo',
+      // The folder's own page is not under `docs/*`: it stays, its entries gone.
+      { '[content.pages.docs.$.title → /docs]': [] },
+    ]);
+  });
+
   it('only shows what exists in the locale (no fallback), and never a reserved entry', () => {
     expect(picture(tree([{ collection: 'pages', depth: 1 }], 'en'))).toEqual([
       'EN index → /en',

@@ -31,6 +31,7 @@ export { relatedOf, type RelatedInput as RelatedOfInput } from './content/relate
 export {
   defineCollection,
   exposedToLlms,
+  matchesReservation,
   InvalidCollectionError,
   type Collection,
   type CollectionInput,
