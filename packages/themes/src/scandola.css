@@ -1290,6 +1290,36 @@
 }
 
 @media screen and (hover: hover) and (pointer: fine) and (min-width: 80rem) {
+  /* The docked table of contents from the page's very top, beside a fixed bar: under the attached bar (its height,
+     the header's reserve) while it spans the screen, then flush with the screen's top once the bar floats aside. Left
+     in the header's row, it showed an empty band above it after the bar detached, until it stuck. */
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(> header > [data-slot='navbar']:not([data-compact]):not([data-cramped]))
+    > [data-slot='toc'] {
+    grid-row: 1 / -1;
+    top: 0;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(
+      > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-scrolled])
+    )
+    > [data-slot='toc'] {
+    top: 3.75rem;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (min-width: 80rem) and (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(
+      > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-settling])
+    )
+    > [data-slot='toc'] {
+    transition: top 240ms ease;
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) and (min-width: 80rem) {
   /* Wide desktop (>= 80rem): TOC is docked in column 2; stay centered inside column 1 and bounce when TOC toggles. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'])
