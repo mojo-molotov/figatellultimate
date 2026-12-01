@@ -3,7 +3,7 @@
 // Run after `pnpm example:build`: `pnpm example:verify` (plain Node).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { createSearch, type SearchResult, type SearchSort } from '@figatellultimate/search';
@@ -17,6 +17,8 @@ import { taxonomies } from '#figatellultimate/taxonomies';
 import { findAuthorsTermByUrl } from '#figatellultimate/terms';
 import { mountedUrls, segmentsOf } from '#figatellultimate/urls';
 
+import en from '../messages/en.ts';
+import fr from '../messages/fr.ts';
 import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 
@@ -38,6 +40,14 @@ const htmlOf = (url: string): string | undefined => {
   return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 };
 const absolute = (url: string): string => `${ORIGIN}${url}`;
+/** A text as XML writes it, its five special characters escaped. */
+const xmlEscaped = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 
 /** Every link of a slot in some HTML, by its href, whatever the order of its attributes (`next/link` puts `href` last). */
 const hrefsOf = (html: string, slot: string): string[] =>
@@ -408,6 +418,12 @@ const blogHome = allPagesOf('/blog');
 // Images: every one served, and none twice within a category, its posts' covers and bodies alike (a post and its
 // translation share theirs); the categories' own images all differ.
 const blogDir = join(import.meta.dirname, '..', 'content', 'blog');
+/** A post's path under the blog, from its file, with forward slashes whatever the system (`/academy/linting/x`). */
+const postPathOf = (file: string): string =>
+  `/${relative(blogDir, file)
+    .split(sep)
+    .join('/')
+    .replace(/\.mdx$/, '')}`;
 const imagesOf = (file: string): string[] =>
   [...readFileSync(file, 'utf8').matchAll(/^featuredPictureUrl: '?([^'\n]+)'?$|\]\((\/covers\/[^)]+)\)/gm)].map(
     (match) => match[1] ?? match[2] ?? '',
@@ -997,6 +1013,37 @@ for (const locale of locales) {
     `feed ${locale}: not newest first`,
   );
   check(feed.includes(`<language>${locale}</language>`), `feed ${locale}: no language`);
+
+  // Each item filed as the site files it: its tags, then its category and subcategory, then its series, every title
+  // read from the app's messages.
+  const messages = locale === 'fr' ? fr : en;
+  const blogTitles: Readonly<Record<string, unknown>> = messages.content.blog;
+  const titleAt = (path: readonly string[]): string | undefined => {
+    const folder: unknown = path.reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), blogTitles);
+    const own = isRecord(folder) ? folder['$'] : undefined;
+    const title = isRecord(own) ? own['title'] : undefined;
+
+    return typeof title === 'string' ? title : undefined;
+  };
+  const items = [...feed.matchAll(/<item><title>[^<]*<\/title><link>([^<]*)<\/link>.*?<\/item>/gs)];
+
+  for (const [whole, link = ''] of items) {
+    const url = link.slice(ORIGIN.length);
+    const post = posts.find((item) => item.url === url);
+    const { category = '', subcategory = '' } = post?.segments ?? {};
+    const expected = [
+      titleAt([category]),
+      titleAt([category, subcategory]),
+      ...(post?.terms.series ?? []).map((key) => messages.taxonomies.series[key].title),
+    ];
+    const filed = [...whole.matchAll(/<category>([^<]*)<\/category>/g)].map((match) => match[1] ?? '');
+
+    check(
+      expected.every((title) => title !== undefined) &&
+        filed.slice(-expected.length).join('|') === expected.map((title) => xmlEscaped(title ?? '')).join('|'),
+      `feed ${locale}: ${url} filed under ${filed.join(', ')}, not its category, subcategory and series`,
+    );
+  }
 }
 
 // What the site exposes to LLMs (llms.txt): exactly the documentation pages the configuration exposes, its own page
@@ -1438,7 +1485,7 @@ for (const file of frenchFiles(blogDir)) {
 
   if (series === undefined) continue;
 
-  const slug = file.slice(blogDir.length).replace(/\.mdx$/, '');
+  const slug = postPathOf(file);
 
   seriesParts.set(series, [
     ...(seriesParts.get(series) ?? []),
@@ -1563,7 +1610,7 @@ const frontmatterOf = (file: string) => {
   };
 };
 const frenchPosts = frenchFiles(blogDir).map((file) => ({
-  url: `/blog${file.slice(blogDir.length).replace(/\.mdx$/, '')}`,
+  url: `/blog${postPathOf(file)}`,
   ...frontmatterOf(file),
 }));
 const frenchPost = new Map(frenchPosts.map((one) => [one.url, one]));
