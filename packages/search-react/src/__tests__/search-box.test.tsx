@@ -241,7 +241,7 @@ describe('SearchBox', () => {
     expect(screen.queryByRole('combobox', { name: '«trier»' })).toBeNull();
   });
 
-  it('sorts in the field: relevance first, then the chosen sort, searched again from the first result', async () => {
+  it('sorts in the field: relevance first, then the chosen sort, priming the first result once focus returns to the field', async () => {
     const { user, field } = renderBox({ sort: true });
     const select = screen.getByRole('combobox', { name: '«trier»' });
 
@@ -256,14 +256,21 @@ describe('SearchBox', () => {
     await user.click(select);
     await user.click(screen.getByRole('option', { name: '«tri title-desc»' }));
     await waitFor(() => {
-      expect(active()).toBe('/doc/6');
+      expect(options()[0]?.getAttribute('data-value')).toBe('/doc/6');
     });
+    // Focus is on the sort trigger, not the search input: no result appears selected until focus returns to the field.
+    expect(document.activeElement).toBe(select);
+    expect(active()).toBeNull();
+    expect(field().hasAttribute('aria-activedescendant')).toBe(false);
     expect(sorts.at(-1)).toEqual({ title: 'desc' });
     expect(select.textContent).toBe('«tri title-desc»');
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(field());
+    expect(active()).toBe('/doc/6');
     expect(await violations()).toEqual([]);
   });
 
-  it('chooses a sort with Enter from the keyboard, as with Space: never opening the active result behind it', async () => {
+  it('clears the active result when tabbing from the field to the sort select, chooses a sort with Enter, and restores selection on Shift+Tab', async () => {
     const { user, field, opened } = renderBox({ sort: true });
     const select = screen.getByRole('combobox', { name: '«trier»' });
 
@@ -271,16 +278,59 @@ describe('SearchBox', () => {
     await waitFor(() => {
       expect(options()).toHaveLength(5);
     });
-    // Precondition: a result is active, which Enter in the field would open.
+    // Precondition: a result is active while focus is in the field.
     expect(active()).toBe('/doc/0');
-    select.focus();
+    expect(field().hasAttribute('aria-activedescendant')).toBe(true);
+    // Tab to the sort select: only the select looks focused, no result appears active behind it.
+    await user.tab();
+    expect(document.activeElement).toBe(select);
+    expect(active()).toBeNull();
+    expect(field().hasAttribute('aria-activedescendant')).toBe(false);
     await user.keyboard('{Enter}');
     await screen.findByRole('option', { name: '«tri title-desc»' });
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
     await waitFor(() => {
-      expect(sorts.at(-1)).toEqual({ title: 'desc' });
+      expect(options()[0]?.getAttribute('data-value')).toBe('/doc/6');
     });
+    expect(sorts.at(-1)).toEqual({ title: 'desc' });
     expect(opened).toEqual([]);
+    expect(document.activeElement).toBe(select);
+    expect(active()).toBeNull();
+    // Shift+Tab back into the field restores the active highlight on the first result of the new order.
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(field());
+    expect(active()).toBe('/doc/6');
+    expect(field().getAttribute('aria-activedescendant')).toBe(options()[0]?.id);
+  });
+
+  it('allows transient mouse hover over results while focus is outside the field without setting aria-activedescendant', async () => {
+    const { user, field, highlighted } = renderBox({ sort: true });
+    const select = screen.getByRole('combobox', { name: '«trier»' });
+
+    await user.type(field(), 'chevaux');
+    await waitFor(() => {
+      expect(options()).toHaveLength(5);
+    });
+    await user.tab();
+    expect(document.activeElement).toBe(select);
+    expect(active()).toBeNull();
+
+    const third = options()[2];
+
+    if (third === undefined) throw new Error('no third result');
+
+    await user.hover(third);
+    expect(active()).toBe('/doc/2');
+    expect(highlighted.at(-1)).toBe('/doc/2');
+    expect(field().hasAttribute('aria-activedescendant')).toBe(false);
+    await user.unhover(third);
+    expect(active()).toBeNull();
+
+    // Pressing a key while focus is on the sort select also clears any transient pointer hover.
+    await user.hover(third);
+    expect(active()).toBe('/doc/2');
+    await user.keyboard('{Escape}');
+    expect(active()).toBeNull();
   });
 
   it('shows a sort short when closed, read by its spoken name, and its list by the spoken names', async () => {
@@ -513,7 +563,8 @@ describe('SearchBox', () => {
       });
       expect(focus).not.toHaveBeenCalled();
       expect(document.activeElement).not.toBe(field());
-      expect(active()).toBe('/doc/5');
+      // Without focus in the field, no result appears active until the user returns to the field.
+      expect(active()).toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -994,17 +1045,19 @@ describe('SearchBox', () => {
         .find((option) => option.getAttribute('aria-selected') === 'true')
         ?.getAttribute('data-value') ?? null;
 
-    // Tab into the collection toolbar: ↑/↓ must not leak to cmdk and move results in 1D.
+    // Tab into the collection toolbar: no result appears selected, and ↑/↓ must not leak to cmdk.
     await user.tab();
     expect(document.activeElement).toBe(
       within(screen.getByRole('toolbar', { name: '«collections»' })).getAllByRole('button')[0],
     );
+    expect(active()).toBeNull();
     await user.keyboard('{ArrowDown}{ArrowDown}');
-    expect(active()).toBe('/blog/post-0');
+    expect(active()).toBeNull();
 
     // Shift+Tab back into the field (simulating browser select-all on Tab focus): ←/→ must still navigate cards.
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(input);
+    expect(active()).toBe('/blog/post-0');
     input.setSelectionRange(0, input.value.length);
     await user.keyboard('{ArrowRight}');
     expect(active()).toBe('/blog/post-1');

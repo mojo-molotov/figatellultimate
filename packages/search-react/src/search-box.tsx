@@ -7,12 +7,16 @@
  * Key design decisions:
  *     - Focus stays in the field; arrows move through results (the ARIA combobox pattern, by cmdk): a result is a
  *       listbox option, not a link, so a modifier opens it in a new tab instead.
- *     - The arrows go on past the results' ends: ↓ on the last one reaches "see more" (the only time focus leaves the
- *       field, clearing the active result so Enter activates the button instead of opening a result), ↑ from it comes
- *       back to the last one; ↑ on the first one leaves the results for the field alone, none active, and scrolls it
- *       back into view; ↓ comes back to the first. Without "see more", ↓ stays on the last.
+ *     - A result is visually and programmatically active (`aria-selected`, `aria-activedescendant`) only while focus is
+ *       in the field; tabbing to the sort select, collection toggles, "see more", or elsewhere clears the active visual
+ *       state (aside from transient mouse hover) so only the actually focused control looks focused. Returning focus to
+ *       the field restores the active result.
+ *     - The arrows go on past the results' ends: ↓ on the last one reaches "see more", ↑ from it comes back to the last
+ *       one in the field; ↑ on the first one leaves the results for the field alone, none active, and scrolls it back
+ *       into view; ↓ comes back to the first. Without "see more", ↓ stays on the last.
  *     - Results are already filtered by the index: cmdk only handles the keyboard and the active result.
- *     - A new sort searches at once, its first result active; a typed term waits the client's quiet time.
+ *     - A new sort searches at once, priming its first result as active once focus returns to the field; a typed term
+ *       waits the client's quiet time.
  *     - No style, no text of its own: every label required, dates formatted for the given locale.
  *     - A placeholder that reads badly aloud has a spoken text (`labels.spoken.placeholder`), as the sorts' names do:
  *       the placeholder is then drawn over the field, `aria-hidden`, never the input's `placeholder` (which a screen
@@ -111,8 +115,12 @@ interface SearchBoxContext {
   readonly autoFocus: boolean;
   /** Makes the first result of the next batch active ("see more"). */
   readonly activateFrom: (index: number) => void;
-  /** Leaves no result active (e.g. when focus moves to "see more"). */
-  readonly clearActive: () => void;
+  /** Tracks whether DOM focus is currently in the search input. */
+  readonly onInputFocusChange: (focused: boolean) => void;
+  /** Updates active/hovered result on non-touch pointer movement. */
+  readonly hoverResult: (url: string) => void;
+  /** Clears transient pointer hover when the pointer leaves a result. */
+  readonly unhoverResult: (url: string) => void;
   /** Registers a result option's element so `aria-activedescendant` stays in sync with controlled `value`. */
   readonly registerItem: (url: string, element: HTMLDivElement | null) => void;
   readonly dir: 'ltr' | 'rtl' | undefined;
@@ -200,6 +208,10 @@ export interface SearchBoxProps<C extends string> extends Omit<
 
 type Active = { readonly kind: 'value'; readonly value: string } | { readonly kind: 'index'; readonly index: number };
 
+// Non-empty sentinel passed to cmdk when nothing should appear selected: cmdk treats `""` as unset and auto-selects
+// (and scrolls to) the first item whenever results mount or change.
+const NO_SELECTION = '\uE000';
+
 /**
  * A search box over the headless client.
  *
@@ -247,15 +259,11 @@ export function SearchBox<C extends string>({
   current,
   children,
   onKeyDown,
+  onKeyDownCapture,
   ...props
 }: SearchBoxProps<C>): ReactNode {
   const [own, setOwn] = useState('');
   const term = controlled ?? own;
-  const setTerm = (next: string): void => {
-    if (controlled === undefined) setOwn(next);
-
-    onTermChange?.(next);
-  };
   const [only, setOnly] = useState<readonly C[]>([]);
   const [sort, setSortState] = useState<SearchSort>(sortBy?.sorts[0] ?? 'relevance');
   const binding = useSearch(search, term, { collections: only, sort });
@@ -263,10 +271,33 @@ export function SearchBox<C extends string>({
   const input = useRef<HTMLInputElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const items = useRef(new Map<string, HTMLDivElement>());
-  const [active, setActive] = useState<Active>({ kind: 'value', value: '' });
-  const value = active.kind === 'value' ? active.value : (binding.results[active.index]?.url ?? '');
-  // The active result, once each time it changes: the latest callback, never a reason to call again.
-  const highlighted = binding.results.some((result) => result.url === value) ? value : '';
+  const [active, setActive] = useState<Active>({ kind: 'index', index: 0 });
+  const [inputFocused, setInputFocused] = useState(autoFocus);
+  const [hovered, setHovered] = useState('');
+
+  useEffect(() => {
+    setInputFocused(input.current !== null && document.activeElement === input.current);
+  }, []);
+
+  const setTerm = (next: string): void => {
+    if (controlled === undefined) setOwn(next);
+
+    setActive({ kind: 'index', index: 0 });
+    setHovered('');
+    onTermChange?.(next);
+  };
+  const value =
+    active.kind === 'index'
+      ? (binding.results[active.index]?.url ?? '')
+      : active.value === ''
+        ? ''
+        : binding.results.some((result) => result.url === active.value)
+          ? active.value
+          : (binding.results[0]?.url ?? '');
+  const shown = inputFocused ? value : hovered;
+  // The active or hovered result, once each time it changes: the latest callback, never a reason to call again.
+  const highlighted = shown !== '' && binding.results.some((result) => result.url === shown) ? shown : '';
+  const activeDescendant = inputFocused ? highlighted : '';
   const announce = useEffectEvent((url: string) => {
     onHighlight?.(url);
   });
@@ -276,17 +307,17 @@ export function SearchBox<C extends string>({
   }, [highlighted]);
 
   // cmdk only updates `selectedItemId` from its own `setState`, leaving `aria-activedescendant` stale when controlled
-  // `value` changes externally (cleared on ↓ to "see more" or ↑ past the first result, or restored on ↑ from "see more").
+  // `value` changes externally (cleared on focus leaving the field or ↑ past the first result, or restored on focus).
   useLayoutEffect(() => {
     const element = input.current;
 
     if (element === null) return;
 
-    const id = highlighted === '' ? '' : (items.current.get(highlighted)?.id ?? '');
+    const id = activeDescendant === '' ? '' : (items.current.get(activeDescendant)?.id ?? '');
 
     if (id === '') element.removeAttribute('aria-activedescendant');
     else element.setAttribute('aria-activedescendant', id);
-  }, [highlighted, binding.results]);
+  }, [activeDescendant, binding.results]);
 
   /** Number of cards sharing the first row (`1` in a vertical list, `2+` in a multi-column grid). */
   const gridColumns = (): number => {
@@ -353,10 +384,19 @@ export function SearchBox<C extends string>({
     if (cols <= 1) {
       if (!vertical) return;
 
+      if (event.key === 'ArrowDown' && value === '') {
+        event.preventDefault();
+        setActive({ kind: 'index', index: 0 });
+        items.current.get(results[0]?.url ?? '')?.scrollIntoView({ block: 'nearest' });
+
+        return;
+      }
+
       if (event.key === 'ArrowDown' && more.current !== null && value === results.at(-1)?.url) {
         event.preventDefault();
-        setActive({ kind: 'value', value: '' });
         more.current.focus();
+
+        return;
       }
 
       if (event.key === 'ArrowUp' && (value === results[0]?.url || value === '')) {
@@ -402,10 +442,7 @@ export function SearchBox<C extends string>({
         return;
       }
 
-      if (more.current !== null) {
-        setActive({ kind: 'value', value: '' });
-        more.current.focus();
-      }
+      if (more.current !== null) more.current.focus();
 
       return;
     }
@@ -488,15 +525,18 @@ export function SearchBox<C extends string>({
     sortBy,
     dateOf: (date) => (locale === undefined ? undefined : formatDate(date, locale)),
     sort,
-    // A new order: its first result becomes the active one.
+    // A new order: its first result becomes active once focus is in the field.
     setSort: (next) => {
       setSortState(next);
       setActive({ kind: 'index', index: 0 });
+      setHovered('');
     },
     only,
     // The toggles' values, read back from the filter's own collections.
     setOnly: (next) => {
       setOnly((filter?.collections ?? []).filter((name) => next.includes(name)));
+      setActive({ kind: 'index', index: 0 });
+      setHovered('');
     },
     term,
     setTerm,
@@ -512,7 +552,7 @@ export function SearchBox<C extends string>({
         globalThis.open(url, '_blank', 'noopener');
       }),
     activeHref: (() => {
-      const match = binding.results.find((result) => result.url === value);
+      const match = inputFocused ? binding.results.find((result) => result.url === value) : undefined;
 
       return match === undefined ? '' : hrefOf(match);
     })(),
@@ -523,8 +563,16 @@ export function SearchBox<C extends string>({
     activateFrom: (index) => {
       setActive({ kind: 'index', index });
     },
-    clearActive: () => {
-      setActive({ kind: 'value', value: '' });
+    onInputFocusChange: (focused) => {
+      setInputFocused(focused);
+      setHovered('');
+    },
+    hoverResult: (url) => {
+      if (inputFocused) setActive({ kind: 'value', value: url });
+      else setHovered(url);
+    },
+    unhoverResult: (url) => {
+      setHovered((currentHover) => (currentHover === url ? '' : currentHover));
     },
     registerItem: (url, element) => {
       if (element === null) items.current.delete(url);
@@ -537,10 +585,16 @@ export function SearchBox<C extends string>({
       <Command
         // Results come filtered from the index: cmdk only handles the keyboard and the active result.
         shouldFilter={false}
+        // Pointer hover is managed by SearchBoxResult so cmdk never mutates selection while focus is outside the field.
+        disablePointerSelection
         label={labels.input}
-        value={value}
+        value={highlighted === '' ? NO_SELECTION : highlighted}
         onValueChange={(next) => {
-          setActive({ kind: 'value', value: next });
+          if (inputFocused && next !== NO_SELECTION) setActive({ kind: 'value', value: next });
+        }}
+        onKeyDownCapture={(event) => {
+          onKeyDownCapture?.(event);
+          setHovered('');
         }}
         // Before cmdk's own keys (it skips prevented events): 2D grid arrows and stepping past the results' ends.
         onKeyDown={(event) => {
@@ -721,8 +775,14 @@ export function SearchBoxSort(props: ComponentProps<typeof Select.Trigger>): Rea
  * @returns The combobox in its frame, named and placeheld by the labels; with a spoken placeholder, the shown one
  *   drawn over it and never heard, the field described by the spoken one.
  */
-export function SearchBoxInput({ onKeyDown, ...props }: ComponentProps<typeof Command.Input>): ReactNode {
-  const { labels, term, setTerm, input, autoFocus, activeHref, openInNewTab } = use('SearchBoxInput');
+export function SearchBoxInput({
+  onKeyDown,
+  onFocus,
+  onBlur,
+  ...props
+}: ComponentProps<typeof Command.Input>): ReactNode {
+  const { labels, term, setTerm, input, autoFocus, activeHref, openInNewTab, onInputFocusChange } =
+    use('SearchBoxInput');
   const description = useId();
   const spoken = labels.spoken?.placeholder;
 
@@ -736,6 +796,14 @@ export function SearchBoxInput({ onKeyDown, ...props }: ComponentProps<typeof Co
         {...(spoken === undefined ? { placeholder: labels.placeholder } : { 'aria-describedby': description })}
         value={term}
         onValueChange={setTerm}
+        onFocus={(event) => {
+          onFocus?.(event);
+          onInputFocusChange(true);
+        }}
+        onBlur={(event) => {
+          onBlur?.(event);
+          onInputFocusChange(false);
+        }}
         onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
           onKeyDown?.(event);
 
@@ -896,9 +964,27 @@ function collapseCaretToEnd(element: HTMLInputElement | null): void {
  * @returns An option: Enter or a click opens it, a modified or middle click opens it in a new tab; the page being
  *   read is marked `aria-current="page"`.
  */
-export function SearchBoxResult({ result, children, ref, ...props }: SearchBoxResultProps): ReactNode {
-  const { navigate, openInNewTab, collectionLabel, trailOf, mediaOf, current, dateOf, dir, registerItem } =
-    use('SearchBoxResult');
+export function SearchBoxResult({
+  result,
+  children,
+  ref,
+  onPointerMoveCapture,
+  onPointerLeave,
+  ...props
+}: SearchBoxResultProps): ReactNode {
+  const {
+    navigate,
+    openInNewTab,
+    collectionLabel,
+    trailOf,
+    mediaOf,
+    current,
+    dateOf,
+    dir,
+    hoverResult,
+    unhoverResult,
+    registerItem,
+  } = use('SearchBoxResult');
   const excerptId = useId();
   const trail = trailOf(result.url);
   const cover = mediaOf(result.url);
@@ -915,6 +1001,15 @@ export function SearchBoxResult({ result, children, ref, ...props }: SearchBoxRe
       value={result.url}
       onSelect={() => {
         navigate(href);
+      }}
+      onPointerMoveCapture={(event) => {
+        onPointerMoveCapture?.(event);
+
+        if (event.pointerType !== 'touch') hoverResult(result.url);
+      }}
+      onPointerLeave={(event) => {
+        onPointerLeave?.(event);
+        unhoverResult(result.url);
       }}
       onClickCapture={(event) => {
         if (!hasModifier(event)) return;
@@ -1004,12 +1099,11 @@ export function SearchBoxResult({ result, children, ref, ...props }: SearchBoxRe
 export function SearchBoxMore({
   children,
   onClick,
-  onFocus,
   onKeyDown,
   onPointerDown,
   ...props
 }: ComponentProps<'button'>): ReactNode {
-  const { binding, labels, input, more: button, activateFrom, clearActive } = use('SearchBoxMore');
+  const { binding, labels, input, more: button, activateFrom } = use('SearchBoxMore');
   const lastPointer = useRef('');
 
   if (binding.more === undefined) return null;
@@ -1024,10 +1118,6 @@ export function SearchBoxMore({
       onPointerDown={(event) => {
         onPointerDown?.(event);
         lastPointer.current = event.pointerType;
-      }}
-      onFocus={(event) => {
-        onFocus?.(event);
-        clearActive();
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
