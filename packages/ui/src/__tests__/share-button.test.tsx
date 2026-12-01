@@ -100,8 +100,8 @@ describe('ShareButton', () => {
   });
 
   it('renders no text of its own: only its labels', () => {
-    render(<ShareButton url={URL} title="«Lancement»" labels={LABELS} />);
+    const { container } = render(<ShareButton url={URL} title="«Lancement»" labels={LABELS} />);
 
-    expect(document.body.textContent).toBe('«Copier le lien»');
+    expect(container.textContent).toBe('«Copier le lien»');
   });
 });
