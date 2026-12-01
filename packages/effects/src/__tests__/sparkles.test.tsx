@@ -28,26 +28,35 @@ describe('Sparkles', () => {
 });
 
 describe('Sparkles, on resize', () => {
-  // The browser's edges: a 2D context that draws nothing, the canvas's box, and a ResizeObserver fired by hand.
+  // The browser's edges: a 2D context that records arcs drawn, the canvas's box, and a ResizeObserver fired by hand.
+  let drawn: { readonly x: number; readonly y: number; readonly radius: number }[] = [];
   const context = {
     setTransform: (): void => undefined,
-    clearRect: (): void => undefined,
+    clearRect: (): void => {
+      drawn = [];
+    },
     beginPath: (): void => undefined,
-    arc: (): void => undefined,
+    arc: (x: number, y: number, radius: number): void => {
+      drawn.push({ x, y, radius });
+    },
     fill: (): void => undefined,
     fillStyle: '',
     globalAlpha: 1,
   };
-  let box = 1000;
+  let boxWidth = 1000;
+  let boxHeight = 800;
   let resized: (() => void)[] = [];
   let disconnected = false;
 
   beforeEach(() => {
-    box = 1000;
+    drawn = [];
+    boxWidth = 1000;
+    boxHeight = 800;
     resized = [];
     disconnected = false;
     Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: () => context });
-    Object.defineProperty(HTMLCanvasElement.prototype, 'clientWidth', { configurable: true, get: () => box });
+    Object.defineProperty(HTMLCanvasElement.prototype, 'clientWidth', { configurable: true, get: () => boxWidth });
+    Object.defineProperty(HTMLCanvasElement.prototype, 'clientHeight', { configurable: true, get: () => boxHeight });
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -71,25 +80,58 @@ describe('Sparkles, on resize', () => {
     cleanup();
     Reflect.deleteProperty(HTMLCanvasElement.prototype, 'getContext');
     Reflect.deleteProperty(HTMLCanvasElement.prototype, 'clientWidth');
+    Reflect.deleteProperty(HTMLCanvasElement.prototype, 'clientHeight');
     vi.unstubAllGlobals();
   });
 
-  const resize = (width: number): void => {
-    box = width;
+  const resize = (width: number, height = boxHeight): void => {
+    boxWidth = width;
+    boxHeight = height;
     act(() => {
       for (const callback of resized) callback();
     });
   };
 
-  it('sizes the canvas immediately on every resize', () => {
+  it('sizes the canvas immediately and redraws synchronously on every resize', () => {
     const { container } = render(<Sparkles />);
     const canvas = container.querySelector('canvas');
 
     expect(canvas?.width).toBe(1000);
+    expect(drawn.length).toBeGreaterThan(0);
     resize(1200);
     expect(canvas?.width).toBe(1200);
+    expect(drawn.length).toBeGreaterThan(0);
     resize(1600);
     expect(canvas?.width).toBe(1600);
+    expect(drawn.length).toBeGreaterThan(0);
+  });
+
+  it('preserves existing particles across resizes instead of regenerating them on every pixel', () => {
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+
+    render(<Sparkles />);
+    const before = [...drawn];
+
+    expect(before.length).toBeGreaterThan(0);
+    cancel.mockClear();
+
+    resize(1200);
+    const after = [...drawn];
+
+    // Widening by 200px keeps every start-margin particle at its exact (x, y) and shifts every end-margin particle by +200px.
+    for (const particle of before) {
+      const preserved = after.some(
+        (candidate) =>
+          candidate.y === particle.y &&
+          candidate.radius === particle.radius &&
+          (candidate.x === particle.x || candidate.x === particle.x + 200),
+      );
+
+      expect(preserved).toBe(true);
+    }
+
+    // Active animation keeps running without cancelling/restarting rAF on every resize callback.
+    expect(cancel).not.toHaveBeenCalled();
   });
 
   it('disconnects its ResizeObserver on unmount', () => {

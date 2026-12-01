@@ -60,42 +60,118 @@ export function Sparkles(): ReactNode {
     let height = 0;
     let margin = 0;
 
-    /** The canvas sized to its box; the same particles while its size stays, new ones for a new size. */
+    const spawn = (side: 'start' | 'end', fadeIn: boolean, now: number): Particle => {
+      const offset = between(0, margin);
+      const twinkle = between(0.6, 2.2);
+
+      return {
+        x: side === 'start' ? offset : width - offset,
+        y: between(0, height),
+        radius: between(0.4, 1.4),
+        opacity: between(0.3, 1),
+        twinkle,
+        // Particles added while resizing start at the trough of their twinkle (`sin = -1`) so they fade in smoothly.
+        phase: fadeIn ? -Math.PI / 2 - now * twinkle : between(0, Math.PI * 2),
+        vx: between(-3, 3),
+        vy: between(-12, -3),
+        side,
+      };
+    };
+
+    /**
+     * Sizes the canvas buffer to its CSS box and reconciles particles without regenerating them from scratch:
+     * existing particles stay anchored to their viewport edge while out-of-bounds or excess particles are pruned
+     * and any newly needed ones fade in smoothly.
+     */
     const populate = (): void => {
       const ratio = window.devicePixelRatio || 1;
-      const sameSize = width === element.clientWidth && height === element.clientHeight && particles.length > 0;
+      const nextWidth = element.clientWidth;
+      const nextHeight = element.clientHeight;
+      const pixelWidth = Math.round(nextWidth * ratio);
+      const pixelHeight = Math.round(nextHeight * ratio);
 
-      width = element.clientWidth;
-      height = element.clientHeight;
-      element.width = Math.round(width * ratio);
-      element.height = Math.round(height * ratio);
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      // Only reassign the canvas backing store when its pixel size actually changes (assigning clears the bitmap).
+      if (element.width !== pixelWidth || element.height !== pixelHeight) {
+        element.width = pixelWidth;
+        element.height = pixelHeight;
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const column =
         Number.parseFloat(getComputedStyle(element).getPropertyValue('--fig-sparkles-column')) || COLUMN_REM;
+      const nextMargin = Math.max(0, (nextWidth - column * rem) / 2);
 
-      margin = Math.max(0, (width - column * rem) / 2);
+      if (width === nextWidth && height === nextHeight && margin === nextMargin && particles.length > 0) return;
 
-      if (sameSize) return;
+      const dx = nextWidth - width;
 
-      const count = Math.min(MAX_PARTICLES, Math.round(2 * margin * height * DENSITY));
+      width = nextWidth;
+      height = nextHeight;
+      margin = nextMargin;
 
-      particles = Array.from({ length: count }, (_, index) => {
-        const side = index % 2 === 0 ? 'start' : 'end';
-        const x = between(0, margin);
+      const target = Math.min(MAX_PARTICLES, Math.round(2 * margin * height * DENSITY));
 
-        return {
-          x: side === 'start' ? x : width - x,
-          y: between(0, height),
-          radius: between(0.4, 1.4),
-          opacity: between(0.3, 1),
-          twinkle: between(0.6, 2.2),
-          phase: between(0, Math.PI * 2),
-          vx: between(-3, 3),
-          vy: between(-12, -3),
-          side,
-        };
-      });
+      if (target === 0) {
+        particles = [];
+
+        return;
+      }
+
+      const now = Date.now() / 1000;
+      const hadParticles = particles.length > 0;
+
+      if (hadParticles) {
+        // Keep right-margin particles anchored to the right edge and drop any that fall outside the resized margins.
+        particles = particles.filter((particle) => {
+          if (particle.side === 'end') particle.x += dx;
+
+          const inMargin =
+            particle.side === 'start'
+              ? particle.x >= 0 && particle.x <= margin
+              : particle.x >= width - margin && particle.x <= width;
+
+          return inMargin && particle.y >= -2 && particle.y <= height + 2;
+        });
+
+        // Trim excess particles by removing the dimmest first so bright stars never blink out abruptly.
+        while (particles.length > target) {
+          let dimmest = 0;
+          let minGlow = Infinity;
+
+          for (let i = 0; i < particles.length; i += 1) {
+            const candidate = particles[i];
+
+            if (candidate === undefined) continue;
+
+            const glow = 0.5 + 0.5 * Math.sin(now * candidate.twinkle + candidate.phase);
+
+            if (glow < minGlow) {
+              minGlow = glow;
+              dimmest = i;
+            }
+          }
+
+          particles.splice(dimmest, 1);
+        }
+      }
+
+      let startCount = 0;
+      let endCount = 0;
+
+      for (const particle of particles) {
+        if (particle.side === 'start') startCount += 1;
+        else endCount += 1;
+      }
+
+      while (particles.length < target) {
+        const side = startCount <= endCount ? 'start' : 'end';
+
+        if (side === 'start') startCount += 1;
+        else endCount += 1;
+
+        particles.push(spawn(side, hadParticles, now));
+      }
     };
 
     const move = (seconds: number): void => {
@@ -148,24 +224,39 @@ export function Sparkles(): ReactNode {
 
     /** Runs, draws still, or stops, as the theme, the screen, the motion preference and the page's visibility say. */
     const update = (): void => {
-      stop();
       const shown = getComputedStyle(element).display !== 'none' && document.visibilityState === 'visible';
 
-      if (!shown) return;
+      if (!shown) {
+        stop();
+
+        return;
+      }
 
       populate();
 
-      if (reduced.matches) draw(false);
-      else frame = requestAnimationFrame(step);
+      if (reduced.matches) {
+        stop();
+        draw(false);
+
+        return;
+      }
+
+      // Redraw synchronously right after sizing so the browser never paints a blank cleared frame during resize.
+      draw(true);
+
+      if (frame === 0) frame = requestAnimationFrame(step);
     };
 
     const resize = new ResizeObserver(update);
 
     resize.observe(element);
-    // The theme toggle sets `<html data-theme>`: the effect follows it.
+    // The theme and appearance pickers set attributes on `<html>`: the effect follows them.
     const theme = new MutationObserver(update);
 
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    theme.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-site-palette', 'data-site-theme'],
+    });
     reduced.addEventListener('change', update);
     dark.addEventListener('change', update);
     document.addEventListener('visibilitychange', update);
