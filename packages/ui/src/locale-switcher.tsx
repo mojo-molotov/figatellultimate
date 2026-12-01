@@ -3,8 +3,12 @@
 /**
  * The locale switcher: never a 404, since its links come from `localeLinksOf`.
  *
+ * Key design decision: where the bar is short of room (a phone), its trigger shows the current locale's code
+ * (`codes`, "FR") rather than its name, the stylesheet choosing by the screen's width; the name then visually hidden,
+ * both stay in the accessible name, so that the visible text is part of it (WCAG 2.5.3) and the name still read.
+ *
  * Invariants (`locale-switcher.test.tsx`): real links in their own language, the current one marked, axe, the
- * keyboard, right-to-left.
+ * keyboard, right-to-left; with codes, the current one's in the trigger, its name kept.
  */
 import { Direction, DropdownMenu, VisuallyHidden } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
@@ -31,6 +35,8 @@ export interface LocaleSwitcherProps extends Omit<ComponentProps<typeof Dropdown
   readonly links: readonly LocaleLink[];
   /** A locale's name, e.g. `(locale) => localeInfo[locale].label`. */
   readonly names: (locale: string) => string;
+  /** A locale's short code, shown in the trigger where room is short (e.g. `(locale) => locale.toUpperCase()`). */
+  readonly codes?: ((locale: string) => string) | undefined;
   /** The page's locale (for the trigger), when no link is current (an app route). */
   readonly locale?: string | undefined;
   readonly labels: LocaleSwitcherLabels;
@@ -53,6 +59,7 @@ export interface LocaleSwitcherProps extends Omit<ComponentProps<typeof Dropdown
 export function LocaleSwitcher({
   links,
   names,
+  codes,
   locale,
   labels,
   dir,
@@ -68,6 +75,11 @@ export function LocaleSwitcher({
         <span data-slot="locale-switcher-current" lang={current}>
           {names(current)}
         </span>
+        {codes === undefined ? null : (
+          <span data-slot="locale-switcher-code" lang={current}>
+            {codes(current)}
+          </span>
+        )}
         <span data-slot="locale-switcher-icon" aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

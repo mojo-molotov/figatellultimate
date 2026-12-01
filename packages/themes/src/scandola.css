@@ -820,6 +820,24 @@
 }
 
 /*
+ * The drawer's handle at the screen's end edge (2rem wide), while the table of contents is a drawer (below 80rem): room
+ * kept for it beside the breadcrumb and the article, the full-width canvas's gutter being narrower than it; the start
+ * keeps its gutter.
+ */
+@media (width < 80rem) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(> [data-slot='toc'])
+    > header
+    > [data-slot='breadcrumb'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:has(> [data-slot='toc'])
+    > main {
+    padding-inline-start: var(--scandola-gutter);
+    padding-inline-end: max(var(--scandola-gutter), calc(2rem + var(--fig-space)));
+  }
+}
+
+/*
  * Right-docked table of contents (`inline-end`, mirroring cleanly in RTL): on narrow screens the fixed drawer slides
  * out to the right edge with its toggle handle on its inner edge; on wide screens (`>= 80rem`) it docks in the second
  * grid column beside the full-width reading stage, and collapsing it lets the article claim the entire viewport width.

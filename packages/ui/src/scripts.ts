@@ -47,7 +47,7 @@ export function tocScript(storageKey: string = TOC_STORAGE_KEY): string {
 /**
  * The inline script that makes a navbar compact before the first paint when its links do not fit on one line, so that
  * the page never shows it on two lines, nor switches its layout once hydrated. `Navbar` measures the same way after,
- * as its room changes.
+ * as its room changes. It publishes the bar's height on the page too (`--fig-navbar-height`), for what sits under it.
  *
  * Put it right after the navbar (a `<script>` in the header): it measures the navbars already in the page, their
  * stylesheet loaded (a parser's script waits for it).
@@ -55,7 +55,7 @@ export function tocScript(storageKey: string = TOC_STORAGE_KEY): string {
  * @example
  * <header><HeaderBar … /><script dangerouslySetInnerHTML={{ __html: navbarScript }} /></header>
  */
-export const navbarScript: string = `try{document.querySelectorAll('[data-slot="navbar"]').forEach(function(n){n.setAttribute('data-measuring','');var o=n.scrollWidth>n.clientWidth+1;n.removeAttribute('data-measuring');if(o)n.setAttribute('data-compact','');else n.removeAttribute('data-compact')})}catch(e){}`;
+export const navbarScript: string = `try{document.querySelectorAll('[data-slot="navbar"]').forEach(function(n){n.setAttribute('data-measuring','');var o=n.scrollWidth>n.clientWidth+1;n.removeAttribute('data-measuring');if(o)n.setAttribute('data-compact','');else n.removeAttribute('data-compact');document.documentElement.style.setProperty('--fig-navbar-height',n.offsetHeight+'px')})}catch(e){}`;
 
 /** Where `AppearancePicker` remembers the visitor's layout by default. */
 export const SITE_THEME_STORAGE_KEY = 'figatellultimate-site-theme';

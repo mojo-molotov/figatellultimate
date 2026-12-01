@@ -43,6 +43,23 @@ describe('LocaleSwitcher', () => {
     expect(trigger().textContent).toContain('«Français»');
   });
 
+  it('with codes, shows the current one where room is short, its name and code both in the accessible name', () => {
+    render(
+      <LocaleSwitcher
+        links={LINKS}
+        names={(locale) => NAMES[locale] ?? locale}
+        codes={(locale) => locale.toUpperCase()}
+        labels={LABELS}
+      />,
+    );
+    const trigger = screen.getByRole('button');
+    const code = trigger.querySelector('[data-slot="locale-switcher-code"]');
+
+    // The stylesheet shows one, the name or the code, by the room the bar has: the code is the visible text there.
+    expect([code?.textContent, code?.getAttribute('lang')]).toEqual(['FR', 'fr']);
+    expect(trigger.textContent).toContain(NAMES['fr'] ?? '');
+  });
+
   it('passes axe, closed and open', async () => {
     const { user, trigger } = renderSwitcher();
 

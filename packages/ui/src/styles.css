@@ -739,14 +739,31 @@
   text-decoration: underline;
 }
 
-/* The date and the reading time on one line, a dot between them (decorative: no text read for it). */
+/*
+ * The date and the reading time on one line, a dot between them (decorative: no text read for it). Wrapped on a
+ * narrow card, never a dot at a line's start: each part carries its dot in the gap before it, pulled back into that
+ * gap; at a line's start, the gap is outside the line, clipped with the dot.
+ */
 [data-slot='entry-card-meta'] {
+  --entry-card-meta-gap: 1.25em;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--fig-space);
+  column-gap: var(--entry-card-meta-gap);
   margin: 0;
+  overflow: hidden;
   color: var(--fig-muted);
   font-size: 0.85rem;
+}
+
+[data-slot='entry-card-meta'] > * {
+  margin-inline-start: calc(-1 * var(--entry-card-meta-gap));
+}
+
+[data-slot='entry-card-meta'] > ::before {
+  content: '·' / '';
+  display: inline-block;
+  width: var(--entry-card-meta-gap);
+  text-align: center;
 }
 
 [data-slot='entry-card-date'] {
@@ -754,20 +771,18 @@
   font-size: 0.85rem;
 }
 
-[data-slot='entry-card-date'] + [data-slot='entry-card-reading']::before {
-  content: '·' / '';
-  margin-inline-end: var(--fig-space);
-}
-
 [data-slot='entry-card-series'] {
   display: flex;
   flex-wrap: wrap;
 }
 
+/* Every small target at least 24px tall (WCAG 2.5.8), its text centered in it: a badge, a pill, a link of its own. */
 [data-slot='entry-card-series-badge'] {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
+  min-height: 1.5rem;
+  box-sizing: border-box;
   padding: 0.12rem 0.55rem;
   border: 1px solid color-mix(in srgb, var(--fig-accent) 32%, var(--fig-border));
   border-radius: 999px;
@@ -858,6 +873,14 @@
 
 [data-slot='entry-card-tags-more-trigger'] {
   cursor: pointer;
+}
+
+/* The tags as tall as their "+ N" button beside them, a target at least 24px tall: one even row. */
+:is([data-slot='entry-card-tag'], [data-slot='entry-card-tags-more-trigger']) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  box-sizing: border-box;
 }
 
 /* The hidden tags, in a popover above the page, as pills. */
@@ -1159,6 +1182,31 @@ a[data-slot='entry-card-author'] {
   display: flex;
   align-items: center;
   gap: var(--fig-space);
+}
+
+/* The locale's code, shown where room is short (below): its name everywhere else. */
+[data-slot='locale-switcher-code'] {
+  display: none;
+}
+
+/*
+ * A phone: the bar on one line, its extras beside its toggle. The search as its magnifier alone, the locale as its
+ * code ("FR"): both keep their names as their accessible names, the visible text part of it.
+ */
+@media (max-width: 30rem) {
+  [data-slot='navbar-extras'] [data-slot='search-dialog-label'],
+  [data-slot='locale-switcher']:has([data-slot='locale-switcher-code']) [data-slot='locale-switcher-current'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-slot='locale-switcher-code'] {
+    display: inline;
+  }
 }
 
 /* Items reserved for the compact (hamburger) menu: hidden on a wide bar and while measuring. */
@@ -1534,6 +1582,45 @@ a[data-slot='entry-card-author'] {
 
 [data-slot='search-box-sort-item'] {
   justify-content: space-between;
+}
+
+/*
+ * A narrow phone: the field's room for the reader's words, the sort as an icon of its own (arrows up and down) rather
+ * than its name, which the trigger keeps as its accessible name (`aria-label`); its menu still names every sort.
+ */
+@media (max-width: 24rem) {
+  [data-slot='search-box-sort'] {
+    padding-inline: calc(var(--fig-space) * 0.75);
+  }
+
+  [data-slot='search-box-sort-value'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-slot='search-box-sort-icon']::after {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    border: 0;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5 7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transform: none;
+  }
+
+  [data-slot='search-box-input'] {
+    padding-inline: var(--fig-space);
+  }
+
+  /* The arrows stay as they are while its menu is open: only a chevron turns over. */
+  [data-slot='search-box-sort'][data-state='open'] [data-slot='search-box-sort-icon']::after {
+    transform: none;
+  }
 }
 
 /*
@@ -2547,7 +2634,9 @@ a[data-slot='entry-card-author'] {
 }
 
 [data-slot='series-overview'] {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
   margin-block-start: calc(var(--fig-space) * 1.25);
   color: var(--fig-accent);
   font-size: 0.88rem;

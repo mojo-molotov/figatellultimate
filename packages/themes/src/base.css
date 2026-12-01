@@ -304,8 +304,13 @@ body > [data-layout] {
   margin-block-start: calc(var(--fig-space) * 1.5);
 }
 
+/* The repository's icon link: a target at least 24px wide and tall (WCAG 2.5.8), its icon centered in it. */
 [data-slot='site-footer-repo'] > a {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
 }
 
 main {
@@ -337,9 +342,22 @@ main :is(h2, h3)[id] {
   margin-block-start: calc(var(--fig-space) * 3);
 }
 
-/* Narrow screens: the drawer's handle sits right under the navbar, and stays there while scrolling. */
+/* Narrow screens: the drawer's handle sits right under the navbar (its height as measured, `--fig-navbar-height`: a
+   compact bar's extras may wrap to a second row), and stays there while scrolling. */
 [data-layout='article'] > [data-slot='toc'] {
-  --toc-handle-top: 4rem;
+  --toc-handle-top: calc(var(--fig-navbar-height, 3.25rem) + 0.75rem);
+}
+
+/*
+ * The drawer's handle, a tab at the screen's start edge (2rem wide): room kept for it beside the breadcrumb and the
+ * article where the centered column comes closer to that edge than its width (below 52rem), never over their first
+ * letters, at rest or as the page scrolls under it.
+ */
+@media (max-width: 52rem) {
+  [data-layout='article']:has(> [data-slot='toc']) > header > [data-slot='breadcrumb'],
+  [data-layout='article']:has(> [data-slot='toc']) > main {
+    padding-inline-start: calc(2rem + var(--fig-space));
+  }
 }
 
 @media (min-width: 80rem) {
@@ -717,7 +735,11 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   color: inherit;
 }
 
+/* A section's "see more": a link of its own, at least 24px tall (WCAG 2.5.8). */
 [data-slot='folder-more'] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
   font-weight: 600;
   text-decoration: none;
 }

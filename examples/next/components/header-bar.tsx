@@ -210,7 +210,15 @@ export function HeaderBar(props: {
           router.prefetch(target);
         }}
       />
-      <LocaleSwitcher links={links} locale={locale} names={nameOf} labels={{ language: labels.language }} dir={dir} />
+      {/* Its code ("FR") where room is short, a phone's bar kept on one line. */}
+      <LocaleSwitcher
+        links={links}
+        locale={locale}
+        names={nameOf}
+        codes={(code) => code.toUpperCase()}
+        labels={{ language: labels.language }}
+        dir={dir}
+      />
       {/* A layout as a blur, a palette as a soft fade; the brightness, next-themes', as a sunset. */}
       <AppearancePicker
         {...APPEARANCE}

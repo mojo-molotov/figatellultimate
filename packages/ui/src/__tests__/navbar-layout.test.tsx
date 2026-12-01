@@ -112,6 +112,41 @@ describe('Navbar layout with styles.css', () => {
   });
 
   it.skipIf(!inBrowser)(
+    'publishes its height on the page (`--fig-navbar-height`), from its script and as it changes, for what sits under it',
+    async () => {
+      // A bar with its extras (a search, a locale): narrow enough, they wrap under its toggle.
+      const { container } = render(
+        <div style={{ width: '1000px' }}>
+          <Navbar items={pages(14)} t={(key) => key} labels={{ nav: 'Navigation', menu: 'Menu' }} current="/">
+            <button type="button">Rechercher dans tout le site</button>
+            <button type="button">Français</button>
+          </Navbar>
+        </div>,
+      );
+      const navbar = container.querySelector('[data-slot="navbar"]');
+
+      if (!(navbar instanceof HTMLElement)) throw new Error('no navbar');
+
+      const published = (): string => document.documentElement.style.getPropertyValue('--fig-navbar-height');
+
+      document.documentElement.style.removeProperty('--fig-navbar-height');
+      // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- the inline script's own text, run as the page would.
+      new Function(navbarScript)();
+      expect(published()).toBe(`${String(navbar.offsetHeight)}px`);
+      // Narrower, its extras wrap under its toggle: taller, published again.
+      const before = navbar.offsetHeight;
+      const room = navbar.parentElement;
+
+      if (room !== null) room.style.width = '240px';
+
+      await waitFor(() => {
+        expect(published()).toBe(`${String(navbar.offsetHeight)}px`);
+      });
+      expect(navbar.offsetHeight).not.toBe(before);
+    },
+  );
+
+  it.skipIf(!inBrowser)(
     "a section shown as a link (`menu: false`) is highlighted on its pages' descendants too",
     () => {
       const docs: NavigationNode = {

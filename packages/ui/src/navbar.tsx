@@ -15,6 +15,9 @@
  *       the same way before the first paint: no layout switch once hydrated. Rejected: a breakpoint, blind to how
  *       many links there are; a scrolling row, hiding links off the screen.
  *     - `data-compact` is set on the element, not rendered: the script may have set it before React hydrates.
+ *     - Its height published on the page (`--fig-navbar-height`, by the script, then at each measurement): a compact
+ *       bar's extras wrap under its toggle where they do not fit beside it, the bar then taller, so that what sits
+ *       under it (a table of contents' handle) reads where it ends rather than guessing.
  *     - A bar whose content would not fit its detached look (a theme's narrower `data-scrolled` bar) is marked
  *       `data-cramped`, and the theme leaves it in the page: detaching is a look, never at the cost of its links. Its
  *       detached look is tried at each measurement, on detaching, and once a transition of the bar ends.
@@ -26,7 +29,8 @@
  * Invariants (`navbar.test.tsx`, `navbar-layout.test.tsx` in real browsers): real links, the current page marked, the
  * menus by click and keyboard, the compact bar's disclosure, axe; one line while its links fit, compact once they do
  * not, whatever the screen, again as its room changes; compact before hydration by its script; settling around a
- * measurement; cramped where its detached look is too narrow for it (`navbar-layout.test.tsx`).
+ * measurement; cramped where its detached look is too narrow for it; its height published, by its script and as it
+ * changes (`navbar-layout.test.tsx`).
  */
 import type { NavigationNode, NavigationSection } from '@figatellultimate/site';
 import { Direction, NavigationMenu } from 'radix-ui';
@@ -43,6 +47,14 @@ import {
 } from 'react';
 
 import { Link } from './link.js';
+
+/** The page's custom property holding the navbar's height, as measured: what sits under the bar reads it. */
+export const NAVBAR_HEIGHT_PROPERTY = '--fig-navbar-height';
+
+/** Publishes the bar's height on the page (`--fig-navbar-height`), as `navbarScript` does before hydration. */
+function publishHeight(element: HTMLElement): void {
+  document.documentElement.style.setProperty(NAVBAR_HEIGHT_PROPERTY, `${String(element.offsetHeight)}px`);
+}
 
 /**
  * Whether a bar's content overflows its detached look (`data-scrolled`, as a theme draws it), tried at once and put
@@ -205,6 +217,9 @@ export function Navbar<K extends string>({
       element.toggleAttribute('data-compact', overflows);
       // Its detached look tried too: where its content would not fit it, themes leave it in the page (`data-cramped`).
       element.toggleAttribute('data-cramped', !overflows && crampedWhenDetached(element));
+      // Its height, for what sits under it (a table of contents' handle): a compact bar's extras may wrap under its
+      // toggle, the bar then taller, whatever the screen.
+      publishHeight(element);
       // The bar's own look computed again, its transitions still off: lifting `data-settling` then changes nothing.
       element.getBoundingClientRect();
       delete element.dataset['settling'];
