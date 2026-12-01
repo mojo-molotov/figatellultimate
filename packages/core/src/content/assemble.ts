@@ -92,15 +92,14 @@ const ROBOTS_DIRECTIVE =
 const isRobotsDirectives = (value: string): boolean =>
   value.split(',').every((directive) => ROBOTS_DIRECTIVE.test(directive.trim()));
 
-// An http(s) URL: a host (no user info, no space), an optional port, then a path, a query or a fragment.
-const ABSOLUTE_URL = /^https?:\/\/[^\s/?#:@]+(?::(\d{1,5}))?(?:[/?#]\S*)?$/i;
+/**
+ * The platform's URL parser, which every runtime core targets has (Node, browsers, workers): declared here alone,
+ * core's types holding no runtime's library.
+ */
+declare const URL: { canParse(url: string): boolean };
 
-/** An http(s) URL with its host, whose port, if any, is one a URL can have: `https://a:99999` is none. */
-function isAbsoluteUrl(value: string): boolean {
-  const match = ABSOLUTE_URL.exec(value);
-
-  return match !== null && (match[1] === undefined || Number(match[1]) <= 65_535);
-}
+/** An http(s) URL as written (`https://…`, no space) and as the platform parses it: `https://a:99999` is none. */
+const isAbsoluteUrl = (value: string): boolean => /^https?:\/\/\S+$/i.test(value) && URL.canParse(value);
 
 type MetadataExpectation = 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number' | 'date';
 
