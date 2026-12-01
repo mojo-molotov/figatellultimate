@@ -492,6 +492,59 @@ describe('SearchBox', () => {
     expect(screen.queryByRole('button', { name: '«voir plus»' })).toBeNull();
   });
 
+  it('"see more" tapped on a touch screen loads the next batch without returning focus to the field', async () => {
+    const { user, field } = renderBox();
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: query === '(hover: none), (pointer: coarse)' })),
+    );
+
+    try {
+      await user.type(field(), 'chevaux');
+      await waitFor(() => {
+        expect(options()).toHaveLength(5);
+      });
+      const focus = vi.spyOn(field(), 'focus');
+
+      await user.click(screen.getByRole('button', { name: '«voir plus»' }));
+      await waitFor(() => {
+        expect(options()).toHaveLength(7);
+      });
+      expect(focus).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(field());
+      expect(active()).toBe('/doc/5');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('"see more" activated by keyboard still returns focus to the field even on a touch device', async () => {
+    const { user, field } = renderBox();
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: query === '(hover: none), (pointer: coarse)' })),
+    );
+
+    try {
+      await user.type(field(), 'chevaux');
+      await waitFor(() => {
+        expect(options()).toHaveLength(5);
+      });
+      await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: '«voir plus»' }));
+      await user.keyboard('{Enter}');
+      await waitFor(() => {
+        expect(options()).toHaveLength(7);
+      });
+      expect(document.activeElement).toBe(field());
+      expect(active()).toBe('/doc/5');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('says the search is unavailable when the bundle is missing', async () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],

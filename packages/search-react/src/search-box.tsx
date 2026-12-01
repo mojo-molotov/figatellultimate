@@ -1006,9 +1006,11 @@ export function SearchBoxMore({
   onClick,
   onFocus,
   onKeyDown,
+  onPointerDown,
   ...props
 }: ComponentProps<'button'>): ReactNode {
   const { binding, labels, input, more: button, activateFrom, clearActive } = use('SearchBoxMore');
+  const lastPointer = useRef('');
 
   if (binding.more === undefined) return null;
 
@@ -1019,6 +1021,10 @@ export function SearchBoxMore({
       ref={button}
       type="button"
       data-slot="search-box-more"
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        lastPointer.current = event.pointerType;
+      }}
       onFocus={(event) => {
         onFocus?.(event);
         clearActive();
@@ -1032,13 +1038,29 @@ export function SearchBoxMore({
       onClick={(event) => {
         onClick?.(event);
 
+        const pointer = lastPointer.current;
+
+        lastPointer.current = '';
+
         if (event.defaultPrevented) return;
 
         activateFrom(binding.results.length);
         more();
-        // Focus returns to the field without scrolling the dialog back to the top before the next batch lands.
-        input.current?.focus({ preventScroll: true });
-        collapseCaretToEnd(input.current);
+
+        // A touch tap never returns focus to the field (which would reopen the virtual keyboard and scroll back to
+        // the top on mobile); keyboard activation (`event.detail === 0`) and desktop clicks keep focus there.
+        const touch =
+          event.detail !== 0 &&
+          (pointer === 'touch' ||
+            (typeof window !== 'undefined' &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(hover: none), (pointer: coarse)').matches));
+
+        if (!touch) {
+          // Focus returns to the field without scrolling the dialog back to the top before the next batch lands.
+          input.current?.focus({ preventScroll: true });
+          collapseCaretToEnd(input.current);
+        }
       }}
       {...props}
     >
