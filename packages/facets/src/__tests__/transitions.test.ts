@@ -1,7 +1,7 @@
 // The `keepReadingPosition` transition table, row by row, on the pure engine.
 import { describe, expect, it } from 'vitest';
 
-import { backToFirstPage, defineFacetedCollection, type SelectionState } from '../index.js';
+import { backToFirstPage, defineFacetedCollection, keepReadingPosition, type SelectionState } from '../index.js';
 import { engine, POSTS, type Post } from './scenario.js';
 
 const url = (i: number): string => `/blog/news/sub/post-${String(i).padStart(2, '0')}`;
@@ -40,12 +40,44 @@ describe('transitions (keepReadingPosition)', () => {
     expect(state.remembered).toBe(3);
   });
 
-  it('add a value whose list loses the first visible element: page 1', () => {
-    // date-desc page 1 starts with post 11 (guide); with tags=bot it is gone.
-    const { state } = engine().transition(at(''), { type: 'toggle', facet: 'tags', value: 'bot' });
+  it('add a value whose list loses the first visible element: the page of the next one it still lists', () => {
+    // date-asc page 3 starts with post 10 (gustave); with authors=arnaud (01, 03, … 11) it is gone, and post 11, next
+    // and listed, is on page 2: never page 1, where the reader was not.
+    const before = at('?sort=date-asc&page=3');
 
-    expect(state.page).toBe(1);
+    expect(engine().view(before).keys[0]).toBe(url(10));
+    const { state } = engine().transition(before, { type: 'toggle', facet: 'authors', value: 'arnaud' });
+
+    expect(state.page).toBe(2);
+    expect(engine().view(state).keys).toContain(url(11));
   });
+
+  it.each([
+    // Reading from post 20 on: filtered out, the next card listed is post 21, on the new list's page 3.
+    ['the next card still listed', 20, Array.from({ length: 30 }, (_, i) => i).filter((i) => i !== 20), 21, 3],
+    // Reading the last posts, every one from it on filtered out: the last card listed before it, its page.
+    ['the card before it, when none after remains', 25, Array.from({ length: 22 }, (_, i) => i), 21, 3],
+  ] as const)(
+    'follows the reading position when the first card is filtered out: %s',
+    (_, first, kept, followed, page) => {
+      const previousOrder = Array.from({ length: 30 }, (_, i) => `post-${String(i)}`);
+      const nextOrder = kept.map((i) => `post-${String(i)}`);
+      const { page: chosen } = keepReadingPosition({
+        before: { facets: { tags: ['bot'] }, sort: 'date-desc', page: 3 },
+        after: { facets: { tags: ['bot', 'guide'] }, sort: 'date-desc', page: 3 },
+        action: { type: 'toggle', facet: 'tags', value: 'guide' },
+        previousKeys: previousOrder.slice(first, first + 5),
+        previousOrder,
+        nextOrder,
+        perPage: 10,
+      });
+
+      // Precondition: the first card read is gone from the new list.
+      expect(nextOrder).not.toContain(`post-${String(first)}`);
+      expect(chosen).toBe(page);
+      expect(Math.floor(nextOrder.indexOf(`post-${String(followed)}`) / 10) + 1).toBe(page);
+    },
+  );
 
   it('remove a value while others remain: keep the page if the old and new slices share an element', () => {
     // release+bot page 2 vs release alone page 2: they share elements, so the page is kept.

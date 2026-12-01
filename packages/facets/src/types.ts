@@ -62,6 +62,8 @@ export interface ReconcileInput {
   readonly action: Action;
   /** The keys that were visible before the action. */
   readonly previousKeys: readonly string[];
+  /** Every key before the action, filtered and sorted: where the reader was, among them. */
+  readonly previousOrder: readonly string[];
   /** Every key after the action, filtered and sorted. */
   readonly nextOrder: readonly string[];
   readonly perPage: number;

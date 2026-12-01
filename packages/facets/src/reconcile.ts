@@ -9,8 +9,9 @@
  *                                           strategy; the remembered page kept while no selection
  *     sort                any               page 1, nothing remembered
  *     clear (all facets)  none              page 1, nothing remembered
- *     add a value         some              follows the first visible element; remembers the page
- *                                           before the first selection
+ *     add a value         some              follows the first visible element (filtered out: the next one
+ *                                           listed, else the last before it); remembers the page before
+ *                                           the first selection
  *     remove / clear one  some              keeps the page if the slices overlap, else follows
  *     remove / clear one  none              the remembered page, else keeps or follows
  *
@@ -29,12 +30,25 @@ const pagesOf = (count: number, perPage: number): number => Math.max(1, Math.cei
 const sliceOf = (order: readonly string[], page: number, perPage: number): readonly string[] =>
   order.slice((page - 1) * perPage, page * perPage);
 
-/** The page holding the first previously visible element in the new order, page 1 otherwise. */
-function follow({ previousKeys, nextOrder, perPage }: ReconcileInput): number {
+/**
+ * The page holding the reader's place in the new order: the first previously visible element; filtered out, the next
+ * one the new order still lists; none after it, the last one before it; page 1 with nothing to follow.
+ */
+function follow({ previousKeys, previousOrder, nextOrder, perPage }: ReconcileInput): number {
   const first = previousKeys[0];
-  const index = first === undefined ? -1 : nextOrder.indexOf(first);
+  const start = first === undefined ? -1 : previousOrder.indexOf(first);
 
-  return index === -1 ? 1 : pageOf(index, perPage);
+  if (start === -1) return 1;
+
+  const positions = new Map(nextOrder.map((key, index) => [key, index]));
+  const after = previousOrder.slice(start).find((key) => positions.has(key));
+  const before = previousOrder
+    .slice(0, start)
+    .reverse()
+    .find((key) => positions.has(key));
+  const index = positions.get(after ?? before ?? '');
+
+  return index === undefined ? 1 : pageOf(index, perPage);
 }
 
 /** Keep the page when the old and new slices share an element, follow the first element otherwise. */
@@ -51,7 +65,9 @@ function keepOrFollow(input: ReconcileInput): number {
  *
  * - A sort change or resetting every facet at once (`{ type: 'clear' }`) returns directly to page 1, forgetting any
  *   remembered page.
- * - An added facet value follows the first element that was visible: the page now holding it, page 1 when it is gone.
+ * - An added facet value follows the first element that was visible: the page now holding it; when it is filtered
+ *   out, the page of the next element still listed (the last one before it when none after remains), never page 1
+ *   for a reader who was further.
  * - A removed value (or clearing a single facet) keeps the page when the old and new slices share an element, follows
  *   the first one otherwise, and restores the page remembered before the first selection when no filter remains.
  * - Paginating during a selection forgets that page.

@@ -338,6 +338,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
         after,
         action,
         previousKeys: sliceOf(before, Math.min(Math.max(1, state.page), pagesOf(before.length))),
+        previousOrder: before,
         nextOrder,
         perPage,
       });
