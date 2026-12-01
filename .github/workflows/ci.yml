@@ -41,6 +41,9 @@ jobs:
       - run: pnpm knip
       - run: pnpm typecheck
       - run: pnpm build
+      # The example app's types on each pull request, against the packages just built and its generated code: its full
+      # `next build` stays weekly (example.yml).
+      - run: pnpm --filter figatellultimate-example-next example:typecheck
       - name: No generated artifact is committed
         run: git diff --exit-code
       - run: pnpm lint:packages

@@ -205,6 +205,23 @@ describe('usePagedCollection', () => {
     });
     expect(load).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps a filter through a failed index, and applies it once a retry loads the index', async () => {
+    const { result, navigated, fail, arrive } = setup('', { paged: PAGED });
+
+    act(() => {
+      result.current.binding.dispatch({ type: 'toggle', facet: 'tags', value: 'harp' });
+    });
+    await fail();
+    expect([result.current.error, navigated]).toEqual([expect.any(Error), []]);
+    act(() => {
+      result.current.prefetch();
+    });
+    expect(result.current.error).toBeUndefined();
+    await arrive();
+
+    expect(navigated).toEqual([{ search: '?tags=harp', mode: 'replace' }]);
+  });
 });
 
 describe('createIndexLoader', () => {

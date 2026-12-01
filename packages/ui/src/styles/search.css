@@ -136,6 +136,8 @@
     fig-search-appear 1ms linear 150ms forwards;
 }
 
+/* Stale results while searching, after a short delay: drained of their colors, never faded, so that their text keeps
+   its contrast (grayscale keeps each color's luminance, which contrast is measured on). */
 [data-slot='search-box'][data-status='searching'] [data-slot='search-box-results'] {
   animation: fig-search-dim 1ms linear 150ms forwards;
 }
@@ -154,7 +156,7 @@
 
 @keyframes fig-search-dim {
   to {
-    opacity: 0.55;
+    filter: grayscale(1);
   }
 }
 
@@ -184,9 +186,16 @@
   color: var(--fig-accent-fg);
 }
 
-[data-slot='search-box-status'] {
+[data-slot='search-box-status'],
+[data-slot='search-dialog-unavailable'] {
   color: var(--fig-muted);
   font-size: 0.9em;
+}
+
+/* A box that could not load: told where its field would be. */
+[data-slot='search-dialog-unavailable'] {
+  margin: 0;
+  padding: var(--fig-space);
 }
 
 [data-slot='search-box-results'] {
@@ -244,9 +253,11 @@
   border-radius: 2px;
 }
 
-/* The page being read: still a result, dimmed, its highlight too while it is the active one. */
+/* The page being read: still a result, set apart in gray and muted text, its highlight too, never faded: a link
+   keeps its text's contrast (WCAG 1.4.3). */
 [data-slot='search-box-result'][data-current] {
-  opacity: 0.55;
+  color: var(--fig-muted);
+  filter: grayscale(1);
 }
 
 [data-slot='search-box-result'][data-selected='true'] [data-slot='search-box-result-collection'],

@@ -2,7 +2,9 @@
 import { Effects } from '@figatellultimate/effects';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { SkipLink } from '@figatellultimate/ui';
 import { hasLocale } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { siteAppearanceScript, THEME_STORAGE_KEY, tocScript } from '@figatellultimate/ui/scripts';
 import { ThemeProvider } from 'next-themes';
 import { notFound } from 'next/navigation';
@@ -39,6 +41,8 @@ export default async function LocaleLayout(props: LayoutProps<'/[locale]'>): Pro
 
   if (!hasLocale(routing.locales, locale)) notFound();
 
+  const t = await getTranslations({ locale });
+
   return (
     // next-themes sets <html data-theme>, `tocScript` <html data-toc>, `siteAppearanceScript` <html data-site-theme>
     // and `data-site-palette`, before the first paint, hence the warning suppressed. Both are omitted here so switching
@@ -56,6 +60,8 @@ export default async function LocaleLayout(props: LayoutProps<'/[locale]'>): Pro
         <link rel="ard" href="/.well-known/ard.json" />
       </head>
       <body>
+        {/* The first stop of the keyboard: past the header, to every page's `<main id="content">`. */}
+        <SkipLink label={t('ui.skip')} />
         {/* The stylesheet's dark tokens follow `data-theme`; without a choice, the system's preference. */}
         <ThemeProvider attribute="data-theme" storageKey={THEME_STORAGE_KEY} enableSystem disableTransitionOnChange>
           {/* Client-side navigations and next/image through a single UiProvider: the layout stays mounted. */}

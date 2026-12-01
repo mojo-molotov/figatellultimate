@@ -10,13 +10,18 @@
     "generate": "figatellultimate build",
     "dev": "turbo run build --filter=figatellultimate-example-next^... && figatellultimate build && next dev",
     "example:build": "turbo run build --filter=figatellultimate-example-next^... && figatellultimate build && next build && node scripts/search.ts",
+    "example:typecheck": "turbo run build --filter=figatellultimate-example-next^... && figatellultimate build && tsc --noEmit",
     "example:verify": "node scripts/verify.ts",
     "example:browse": "node scripts/browse.ts",
     "example:load": "node scripts/load-test.ts",
     "example:registry": "node scripts/registry.ts"
   },
   "dependencies": {
+    "@content-collections/core": "0.15.3",
     "@content-collections/mdx": "0.2.2",
+    "@figatellultimate/cli": "workspace:*",
+    "@figatellultimate/content-collections": "workspace:*",
+    "@figatellultimate/core": "workspace:*",
     "@figatellultimate/effects": "workspace:*",
     "@figatellultimate/facets": "workspace:*",
     "@figatellultimate/facets-react": "workspace:*",
@@ -30,6 +35,7 @@
     "@figatellultimate/use-intl": "workspace:*",
     "@heroicons/react": "2.2.0",
     "@shikijs/rehype": "4.6.0",
+    "@tailwindcss/postcss": "4.3.5",
     "@vercel/analytics": "2.0.1",
     "@vercel/speed-insights": "2.1.0",
     "icu-minify": "4.15.0",
@@ -39,21 +45,16 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rehype-autolink-headings": "7.1.0",
-    "remark-gfm": "4.0.1"
+    "remark-gfm": "4.0.1",
+    "tailwindcss": "4.3.5",
+    "valibot": "1.5.0"
   },
   "devDependencies": {
-    "@content-collections/core": "0.15.3",
-    "@figatellultimate/cli": "workspace:*",
-    "@figatellultimate/content-collections": "workspace:*",
-    "@figatellultimate/core": "workspace:*",
-    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "axe-core": "4.14.1",
-    "tailwindcss": "^4.3.5",
     "turbo": "2.11.10",
-    "typescript": "6.0.3",
-    "valibot": "1.5.0"
+    "typescript": "6.0.3"
   }
 }

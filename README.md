@@ -32,7 +32,7 @@ Typed, filesystem-driven MDX content management, with an i18n layer whose schema
 | [`@figatellultimate/search-react`](packages/search-react) | React binding of the search client: a hook, a search box and a search dialog. | in progress |
 | [`@figatellultimate/ui`](packages/ui) | A minimal design system: navbar from the content, locale switcher, theme toggle, entry card, one stylesheet of tokens. | in progress |
 | [`@figatellultimate/effects`](packages/effects) | Decorative effects (cursor glow, sparkles, cards lit under the mouse), loaded on desktops only, every look a token. | in progress |
-| [`@figatellultimate/themes`](packages/themes) | Themes: one stylesheet each over the design system and the effects. First theme: maquis. | in progress |
+| [`@figatellultimate/themes`](packages/themes) | Themes over the design system and the effects, a layout and a palette each a stylesheet, any with any. Layouts: maquis, scandola. Palettes: maquis, calanque, scandola. | in progress |
 | [`@figatellultimate/cli`](packages/cli) | The `figatellultimate` command: build, check, watch, search. | in progress |
 
 ## Requirements

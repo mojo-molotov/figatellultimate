@@ -881,3 +881,25 @@ describe('exported metadata (index.ts)', () => {
     expect(SCANDOLA_SEARCH_COVER_SIZES).toContain('(min-width: 78rem)');
   });
 });
+
+describe('scandola: the floating navbar', () => {
+  it('draws its surface from its tokens alone, which the light and both dark themes redefine', () => {
+    const rules = rulesOf(sourceOf('scandola'));
+    const surfaces = rules.filter(
+      ({ selector, body }) =>
+        /\[data-slot='navbar'\][^,]*\[data-scrolled\]$/.test(selector) && /(^|; )(background|box-shadow):/.test(body),
+    );
+    const tokens = rules.filter(({ body }) => body.includes('--scandola-float-bg:'));
+
+    // Precondition: the floating bar has a surface.
+    expect(surfaces.length).toBeGreaterThan(0);
+
+    for (const { selector, body } of surfaces) {
+      expect(body, selector).toContain('background: var(--scandola-float-bg)');
+      expect(body, selector).toContain('box-shadow: var(--scandola-float-shadow)');
+    }
+
+    // The light theme's, the system's dark and the forced dark.
+    expect(tokens.length).toBe(3);
+  });
+});

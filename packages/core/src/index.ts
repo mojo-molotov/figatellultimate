@@ -173,6 +173,7 @@ export {
   type WarningOf,
 } from './shared/result.js';
 export { suggest } from './shared/suggest.js';
+export { parseContentDate } from './shared/dates.js';
 export { compareDiagnostics } from './shared/diagnostics.js';
 export {
   defineTaxonomy,

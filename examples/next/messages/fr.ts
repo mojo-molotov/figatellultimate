@@ -217,6 +217,8 @@ const ui = {
   folder: {
     more: '{count, plural, one {Voir le billet} many {Voir les # billets} other {Voir les # billets}}',
   },
+  batches: { unavailable: 'Les pages suivantes n’ont pas pu se charger.', retry: 'Réessayer' },
+  skip: 'Aller au contenu',
   breadcrumb: { nav: 'Fil d’Ariane' },
   toc: { title: 'Sur cette page', toggle: 'Sommaire' },
   code: { copy: 'Copier le code', copied: 'Code copié', tabs: 'Gestionnaire de paquets' },
@@ -240,7 +242,7 @@ const ui = {
     calanque: 'Calanque',
     scandola: 'Scandola',
   },
-  footer: { nav: 'Plan du site', made: 'Made with', love: 'amour' },
+  footer: { nav: 'Plan du site', made: 'Fait avec', love: 'amour' },
   pager: { nav: 'Pages précédente et suivante', previous: 'Précédent', next: 'Suivant' },
   series: {
     nav: 'Série : {title}',
@@ -297,6 +299,7 @@ const ui = {
       clear: 'Réinitialiser les auteurs',
     },
     unit: '{count, plural, one {article} many {articles} other {articles}}',
+    unavailable: 'Les filtres n’ont pas pu se charger.',
   },
   listing: { total: '{count, plural, =0 {Aucun article} one {# article} many {# articles} other {# articles}}' },
   reset: 'Réinitialiser les filtres',

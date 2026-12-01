@@ -63,6 +63,7 @@ const FACET: FacetOptionsLabels = {
   empty: '«aucun»',
   term: (term) => `«terme ${term}»`,
   clear: '«effacer»',
+  unavailable: '«indisponible»',
 };
 /** The browser family runs these tests in real browsers, where `react-dom/server` does not run. */
 const inBrowser = !navigator.userAgent.includes('HappyDOM');

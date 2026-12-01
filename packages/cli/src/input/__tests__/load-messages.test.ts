@@ -51,4 +51,15 @@ describe('loadMessageModules', () => {
   it('treats a missing folder as holding no module (the analysis reports each locale)', async () => {
     expect(await loadMessageModules(join(folder.basePath, 'nope'))).toEqual({ modules: {}, diagnostics: [] });
   });
+
+  it('reports a folder that cannot be listed (a file in its place), never as a missing one', async () => {
+    await folder.create('a-file', '');
+    const { modules, diagnostics } = await loadMessageModules(join(folder.basePath, 'a-file'));
+
+    expect([modules, diagnostics.map((d) => [d.code, d.file, d.data])]).toEqual([
+      {},
+      [['unreadable-messages-folder', '.', { reason: 'ENOTDIR' }]],
+    ]);
+    await folder.remove('a-file');
+  });
 });

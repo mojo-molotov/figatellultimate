@@ -12,10 +12,13 @@
  *     - Counts formatted for the locale.
  *     - The default list (cmdk and the parts, `facet-options-parts.tsx`) is a chunk of its own, loaded when the
  *       popover opens and fetched ahead as soon as the pointer or the focus reaches the trigger (a dynamic
- *       `import()`, no framework); composed parts are the app's own imports.
+ *       `import()`, no framework); composed parts are the app's own imports. A list whose chunk fails to load (a
+ *       deploy that replaced it, a network gone) says so in the popover (`labels.unavailable`), and is fetched again
+ *       on the next opening.
  *
  * Invariants (`components.test.tsx`, in happy-dom and in real browsers): axe, keyboard (Enter opens and focuses the
  * filter, arrows move, Enter toggles, Escape closes back to the trigger), no text of its own, slots and props.
+ * `facet-options-unavailable.test.tsx`: a chunk that fails says so in the popover, never a rejection left unhandled.
  */
 import { Direction, Popover } from 'radix-ui';
 import { useEffect, useId, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
@@ -44,28 +47,56 @@ async function loadParts(): Promise<PartsModule> {
 }
 
 const preload = (): void => {
-  void loadParts();
+  // A failure is told when the popover opens, which fetches it again.
+  loadParts().catch(() => undefined);
 };
 
-/** The default content: the parts' module, fetched when the popover opens unless the trigger already did. */
+/**
+ * The default content: the parts' module, fetched when the popover opens unless the trigger already did; when it
+ * fails, the popover says so, and the next opening fetches it again.
+ */
 function DefaultContent({ open }: { readonly open: boolean }): ReactNode {
+  const context = use('FacetOptions');
   const [parts, setParts] = useState<PartsModule | undefined>(loaded);
+  // The opening whose fetch failed: a later one tries again.
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!open || parts !== undefined) return;
 
     let live = true;
 
-    void loadParts().then((module) => {
-      if (live) setParts(module);
-    });
+    loadParts().then(
+      (module) => {
+        if (live) setParts(module);
+      },
+      () => {
+        if (live) setFailed(true);
+      },
+    );
 
     return () => {
       live = false;
+      setFailed(false);
     };
   }, [open, parts]);
 
-  return parts === undefined ? null : <parts.FacetOptionsContent />;
+  if (parts !== undefined) return <parts.FacetOptionsContent />;
+
+  return failed ? (
+    <Popover.Portal>
+      <Popover.Content
+        align="start"
+        aria-labelledby={context.triggerId}
+        data-slot="facet-options-content"
+        data-facet={context.facet}
+      >
+        <p data-slot="facet-options-unavailable" role="alert">
+          {context.labels.unavailable}
+        </p>
+      </Popover.Content>
+    </Popover.Portal>
+  ) : null;
 }
 
 /** The facet options' props: a Radix Popover root's, plus the binding, the facet, the labels and the locale. */

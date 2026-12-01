@@ -22,7 +22,7 @@ import type { Collection } from './declarations/collection.js';
 import type { Locales } from './declarations/locales.js';
 import type { ContentSource } from './content/ports.js';
 import type { Taxonomy } from './declarations/taxonomy.js';
-import type { UrlOptions } from './paths/url.js';
+import { InvalidUrlOptionsError, resolveUrlOptions, type UrlOptions } from './paths/url.js';
 
 /** Thrown by `defineConfig` on an invalid configuration (invalid configuration is the only case where core throws). */
 export class InvalidConfigError extends Error {
@@ -145,6 +145,7 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
     locales,
     collections,
     taxonomies,
+    urls,
     source,
     output,
     publicDirectory,
@@ -197,6 +198,30 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
       const content = taxonomy['content'];
 
       if (typeof content === 'string') contentProblem(name, content, collections[content]);
+    }
+  }
+
+  // A reference names a declared taxonomy: an undeclared one is the config's mistake, told here, never a crash later.
+  for (const [name, collection] of Object.entries(collections)) {
+    const references = isRecord(collection) ? collection['references'] : undefined;
+
+    for (const [field, taxonomy] of Object.entries(isRecord(references) ? references : {})) {
+      if (typeof taxonomy !== 'string' || !isRecord(taxonomies) || !(taxonomy in taxonomies))
+        fail(
+          `collection "${name}": field "${field}" references the taxonomy "${String(taxonomy)}", which \`taxonomies\` ` +
+            'does not declare',
+        );
+    }
+  }
+
+  if (urls !== undefined) {
+    // The URL builder's own checks, read as the config's: an option it rejects is the config's to fix.
+    try {
+      resolveUrlOptions(urls);
+    } catch (error) {
+      if (!(error instanceof InvalidUrlOptionsError)) throw error;
+
+      fail(`\`urls\`: ${error.message.replace(/\.$/, '')}`);
     }
   }
 

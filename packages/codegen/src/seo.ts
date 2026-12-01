@@ -1,12 +1,12 @@
 /**
  * Each mounted page's date and indexing: an entry's modification date, else its publication date, and whether its
- * robots allow indexing; a folder or term page dated by its newest indexed entry. `noindex` pages stay mounted but
- * leave the sitemap, the feeds and the search.
+ * robots allow indexing; a folder or term page dated by its newest indexed entry, newest as a moment
+ * (`parseContentDate`), never as a text, which would put `2026-01-15 01:00+09:00` after `2026-01-15`. `noindex` pages
+ * stay mounted but leave the sitemap, the feeds and the search.
  */
-import type { Entry, FigatellultimateConfig, FolderPage } from '@figatellultimate/core';
+import { parseContentDate, type Entry, type FigatellultimateConfig, type FolderPage } from '@figatellultimate/core';
 
 import type { TermData } from './files/terms.js';
-import { compareText } from './model.js';
 
 /** A mounted page's date and indexing. */
 export interface PageSeo {
@@ -23,9 +23,13 @@ const forbidsIndexing = (robots: unknown): boolean =>
   typeof robots === 'string' &&
   robots.split(',').some((directive) => ['noindex', 'none'].includes(directive.trim().toLowerCase()));
 
+/** A date's moment, for comparing: dates written with different zones or precisions compare as what they are. */
+const momentOf = (date: string): number => parseContentDate(date)?.getTime() ?? Number.NEGATIVE_INFINITY;
+
 const newest = (dates: readonly (string | undefined)[]): string | undefined =>
   dates.reduce<string | undefined>(
-    (latest, date) => (date === undefined || (latest !== undefined && compareText(latest, date) >= 0) ? latest : date),
+    (latest, date) =>
+      date === undefined || (latest !== undefined && momentOf(latest) >= momentOf(date)) ? latest : date,
     undefined,
   );
 

@@ -31,7 +31,9 @@
     "test": "vitest run --config ../../vitest.config.ts --project site",
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@figatellultimate/core": "workspace:*"
+  },
   "figatellultimate": {
     "role": "runtime"
   },

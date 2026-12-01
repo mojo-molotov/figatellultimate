@@ -10,6 +10,10 @@ export const schema = {
   nav: { blog: _ },
   ui: {
     folder: { more: _ },
+    // A section's further pages, when their batch cannot load: what is told, and the button that loads it again.
+    batches: { unavailable: _, retry: _ },
+    // The skip link, the keyboard's first stop: past the header, to the page's content.
+    skip: _,
     breadcrumb: { nav: _ },
     // The table of contents' title, and its button's own name (an icon).
     toc: { title: _, toggle: _ },
@@ -75,6 +79,8 @@ export const schema = {
       authors: { trigger: _, filter: _, list: _, empty: _, clear: _ },
       // What a term's count counts, heard after it ("Harpe, 17 articles"), not seen.
       unit: _,
+      // Shown in a facet's popover when its list cannot load.
+      unavailable: _,
     },
     reset: _,
     options: { trigger: _, content: _ },

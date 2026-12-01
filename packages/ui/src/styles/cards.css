@@ -152,11 +152,11 @@
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  min-height: 1.5rem;
+  min-height: var(--fig-pill-height);
   box-sizing: border-box;
   padding: 0.12rem 0.55rem;
   border: 1px solid color-mix(in srgb, var(--fig-accent) 32%, var(--fig-border));
-  border-radius: 999px;
+  border-radius: var(--fig-pill-radius);
   background: color-mix(in srgb, var(--fig-accent) 10%, var(--fig-surface));
   color: var(--fig-accent);
   font-size: 0.76rem;
@@ -232,13 +232,13 @@
 [data-slot='entry-card-tags-more-trigger'],
 [data-slot='entry-card-tags-more'] > span {
   display: inline-block;
-  padding: 0.1rem 0.5rem;
+  padding: var(--fig-pill-padding);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--fig-pill-radius);
   background: var(--fig-surface);
   color: var(--fig-muted);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fig-pill-font-size);
   font-variant-numeric: tabular-nums;
 }
 
@@ -250,7 +250,7 @@
 :is([data-slot='entry-card-tag'], [data-slot='entry-card-tags-more-trigger']) {
   display: inline-flex;
   align-items: center;
-  min-height: 1.5rem;
+  min-height: var(--fig-pill-height);
   box-sizing: border-box;
 }
 
@@ -278,11 +278,11 @@
 
 [data-slot='entry-card-tag'] {
   flex: none;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
+  padding: var(--fig-pill-padding);
+  border-radius: var(--fig-pill-radius);
   background: var(--fig-surface);
   color: var(--fig-muted);
-  font-size: 0.8rem;
+  font-size: var(--fig-pill-font-size);
 }
 
 /* Each author's item as tall as their pill: an inline pill in a plain item would sit on a text line, the line's
@@ -304,7 +304,7 @@
   gap: 0.5rem;
   padding-block: 0.2rem;
   padding-inline: 0.2rem 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--fig-pill-radius);
   background: var(--fig-surface);
   color: inherit;
   font-size: 0.9rem;

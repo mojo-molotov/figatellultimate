@@ -340,14 +340,12 @@
     top: 0.75rem;
     inset-inline-start: var(--scandola-float-margin);
     inset-inline-end: var(--scandola-float-margin);
-    border-color: var(--fig-border);
+    border-color: var(--scandola-float-border);
     border-radius: calc(var(--fig-radius) + 0.25rem);
-    background: color-mix(in srgb, #ffffff 84%, transparent);
-    box-shadow:
-      0 12px 32px rgb(20 19 18 / 0.11),
-      0 2px 8px rgb(20 19 18 / 0.06);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    background: var(--scandola-float-bg);
+    box-shadow: var(--scandola-float-shadow);
+    -webkit-backdrop-filter: blur(var(--scandola-float-blur));
+    backdrop-filter: blur(var(--scandola-float-blur));
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
@@ -443,36 +441,6 @@
     > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-cramped])[data-scrolled] {
     --scandola-toc-reserve: calc(var(--scandola-toc-col, 16rem) + 2.5rem);
     z-index: 50;
-  }
-}
-
-@media screen and (hover: hover) and (pointer: fine) and (prefers-color-scheme: dark) {
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
-    header
-    > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-cramped])[data-scrolled] {
-    border-color: color-mix(in srgb, var(--fig-accent) 26%, var(--fig-border));
-    background: color-mix(in srgb, var(--scandola-bar, var(--fig-surface)) 78%, transparent);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.08),
-      0 16px 40px rgb(0 0 0 / 0.52),
-      0 4px 12px rgb(0 0 0 / 0.32);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-  }
-}
-
-@media screen and (hover: hover) and (pointer: fine) {
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
-    header
-    > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-cramped])[data-scrolled] {
-    border-color: color-mix(in srgb, var(--fig-accent) 26%, var(--fig-border));
-    background: color-mix(in srgb, var(--scandola-bar, var(--fig-surface)) 78%, transparent);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.08),
-      0 16px 40px rgb(0 0 0 / 0.52),
-      0 4px 12px rgb(0 0 0 / 0.32);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
   }
 }
 

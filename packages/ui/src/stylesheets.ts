@@ -8,24 +8,26 @@
  *     - Before a stylesheet is appended, the attribute picking among several (`<html data-site-theme>` or
  *       `data-site-palette`) is pinned to the one shown: a stylesheet's standalone gate (`:not([data-site-…])`)
  *       would otherwise take the page over as it loads, on a mere hover.
- *     - A failed load resolves all the same, forgotten, to be loaded again: the page switches, unstyled rather than
- *       stuck.
+ *     - A failed load resolves `false`, its `<link>` removed and forgotten: the next choice of it requests it again
+ *       (a failed `<link>` left in `<head>` would be found again and awaited forever). The caller keeps the page as it
+ *       is rather than switching to an unstyled look.
  *
  * Invariants (`appearance-picker.test.tsx`): a stylesheet loaded on hover, awaited before the switch, never twice;
- * the page's attribute pinned before it loads; a failed load switching all the same.
+ * the page's attribute pinned before it loads; a failed load requested again on the next choice.
  */
 
-const pending = new Map<string, { readonly link: HTMLLinkElement; readonly promise: Promise<void> }>();
+const pending = new Map<string, { readonly link: HTMLLinkElement; readonly promise: Promise<boolean> }>();
 
-/** Waits for a `<link>` to load, or to fail. */
-function loaded(link: HTMLLinkElement, href: string): Promise<void> {
+/** Waits for a `<link>` to load (`true`) or to fail (`false`, the link removed and forgotten). */
+function loaded(link: HTMLLinkElement, href: string): Promise<boolean> {
   return new Promise((resolve) => {
     link.addEventListener('load', () => {
-      resolve();
+      resolve(true);
     });
     link.addEventListener('error', () => {
       pending.delete(href);
-      resolve();
+      link.remove();
+      resolve(false);
     });
   });
 }
@@ -37,13 +39,13 @@ function loaded(link: HTMLLinkElement, href: string): Promise<void> {
  * @param sheet - Its name on the `<link>` (`data-site-theme-sheet`), shared with the inline script.
  * @param pin - The attribute picking among several (`siteTheme`, `sitePalette`) and the value it shows: set first when
  *   absent.
- * @returns Resolves once it has loaded, or failed.
+ * @returns Resolves `true` once it has loaded, `false` when it failed (requested again on the next call).
  */
 export function ensureStylesheet(
   href: string,
   sheet: string,
   pin: { readonly attribute: 'siteTheme' | 'sitePalette'; readonly value: string },
-): Promise<void> {
+): Promise<boolean> {
   const root = document.documentElement;
 
   if (root.dataset[pin.attribute] === undefined) root.dataset[pin.attribute] = pin.value;
@@ -57,7 +59,7 @@ export function ensureStylesheet(
   );
 
   if (current !== undefined) {
-    if (current.sheet !== null) return Promise.resolve();
+    if (current.sheet !== null) return Promise.resolve(true);
 
     const wait = loaded(current, href);
 

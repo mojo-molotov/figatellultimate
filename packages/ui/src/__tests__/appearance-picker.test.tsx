@@ -327,17 +327,50 @@ describe('AppearancePicker', () => {
     expect(network.requested()).toHaveLength(2);
   });
 
-  it('switches all the same when a stylesheet fails to load, never stuck', async () => {
-    // The browser reports the failed request in the console: expected here.
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it.skipIf(inBrowser)(
+    'keeps the page as it is when a stylesheet fails, remembers nothing, and loads it again on the next try',
+    async () => {
+      // The browser reports the failed request in the console: expected here.
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { user, trigger } = renderPicker({ stylesheetBase: '/themes/' });
+
+      await user.click(trigger);
+      await user.click(option(LABELS.colors, NAMES.palettes.calanque));
+      await network.answer('/themes/palette-calanque.css', false);
+      await waitFor(() => {
+        expect(document.head.querySelector('link[href="/themes/palette-calanque.css"]')).toBeNull();
+      });
+      expect([root.dataset['sitePalette'], localStorage.getItem(SITE_PALETTE_STORAGE_KEY)]).toEqual(['maquis', null]);
+
+      await user.click(option(LABELS.colors, NAMES.palettes.calanque));
+      await network.answer('/themes/palette-calanque.css');
+      await waitFor(() => {
+        expect(root.dataset['sitePalette']).toBe('calanque');
+      });
+      expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBe('calanque');
+      expect(network.requested()).toEqual(['/themes/palette-calanque.css', '/themes/palette-calanque.css']);
+    },
+  );
+
+  it.skipIf(inBrowser)('keeps the latest of two quick choices, whichever stylesheet arrives last', async () => {
     const { user, trigger } = renderPicker({ stylesheetBase: '/themes/' });
 
     await user.click(trigger);
     await user.click(option(LABELS.colors, NAMES.palettes.calanque));
-    await network.answer('/themes/palette-calanque.css', false);
+    await user.click(option(LABELS.colors, NAMES.palettes.scandola));
+    await network.answer('/themes/palette-scandola.css');
     await waitFor(() => {
-      expect(root.dataset['sitePalette']).toBe('calanque');
+      expect(root.dataset['sitePalette']).toBe('scandola');
     });
+    await network.answer('/themes/palette-calanque.css');
+    await waitFor(() => {
+      expect(document.head.querySelector('link[href="/themes/palette-calanque.css"]')).not.toBeNull();
+    });
+
+    expect([root.dataset['sitePalette'], localStorage.getItem(SITE_PALETTE_STORAGE_KEY)]).toEqual([
+      'scandola',
+      'scandola',
+    ]);
   });
 
   it('restores the remembered appearance on remount, when the page reset <html> (a root layout re-rendered)', async () => {

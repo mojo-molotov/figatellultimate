@@ -6,7 +6,7 @@ import { readdir } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { UnreadableMessageModuleDiagnostic } from '@figatellultimate/messages';
+import type { UnreadableMessageModuleDiagnostic, UnreadableMessagesFolderDiagnostic } from '@figatellultimate/messages';
 
 /**
  * Every message module found, by file name, and the diagnostics of those that could not load.
@@ -15,7 +15,7 @@ import type { UnreadableMessageModuleDiagnostic } from '@figatellultimate/messag
 export interface LoadedMessages {
   /** The default export of each `*.ts` module of the folder, by file name. */
   readonly modules: Readonly<Record<string, unknown>>;
-  readonly diagnostics: readonly UnreadableMessageModuleDiagnostic[];
+  readonly diagnostics: readonly (UnreadableMessageModuleDiagnostic | UnreadableMessagesFolderDiagnostic)[];
 }
 
 /** Distinguishes two loads in the same millisecond. */
@@ -65,8 +65,28 @@ export async function loadMessageModules(directory: string, schema?: string): Pr
       )
       .map((entry) => entry.name)
       .sort();
-  } catch {
-    return { modules: {}, diagnostics: [] };
+  } catch (error) {
+    const reason =
+      typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : 'unknown';
+
+    // No folder, no module: the analysis reports each locale missing. Any other failure is the folder's to fix.
+    if (reason === 'ENOENT') return { modules: {}, diagnostics: [] };
+
+    return {
+      modules: {},
+      diagnostics: [
+        {
+          code: 'unreadable-messages-folder',
+          severity: 'error',
+          file: '.',
+          key: null,
+          data: { reason },
+          suggestions: [],
+        },
+      ],
+    };
   }
 
   const modules: Record<string, unknown> = {};

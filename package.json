@@ -21,7 +21,7 @@
     "build": "turbo run build",
     "lint:packages": "turbo run lint:package",
     "knip": "knip",
-    "check": "pnpm format:check && pnpm lint && pnpm depcruise && pnpm knip && pnpm typecheck && pnpm test && pnpm build && pnpm test:cli && pnpm lint:packages",
+    "check": "pnpm format:check && pnpm lint && pnpm depcruise && pnpm knip && pnpm typecheck && pnpm test && pnpm build && pnpm --filter figatellultimate-example-next example:typecheck && pnpm test:cli && pnpm lint:packages",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:tooling": "vitest run --project tooling"
   },
@@ -55,7 +55,7 @@
     "tsdown": "0.23.7",
     "turbo": "2.11.10",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.73.0",
+    "typescript-eslint": "8.74.0",
     "vitest": "5.1.0"
   }
 }

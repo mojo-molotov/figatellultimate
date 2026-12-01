@@ -2,6 +2,7 @@
  * What the site's helpers share: absolute URLs on the site's origin, translations as absolute URLs, frontmatter text
  * reading, robots directives and dates. Internal to the package.
  */
+import { parseContentDate } from '@figatellultimate/core';
 import type { Site, SiteEntry } from './types.js';
 
 /**
@@ -89,27 +90,20 @@ export const forbidsIndexing = (robots: string | undefined): boolean =>
   robots.split(',').some((directive) => ['noindex', 'none'].includes(directive.trim().toLowerCase()));
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-const DATE_TIME = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$/i;
 
 /**
- * A frontmatter date as a `Date`. The app's schema owns its dates' representation; they are only read here.
+ * A frontmatter date as a `Date`, read as the build checked it (`parseContentDate` of `@figatellultimate/core`). The
+ * app's schema owns its dates' representation; they are only read here.
  *
  * @param value - `2026-11-04`, or a date and time (`2019-08-14 21:00`, ISO with or without a time zone).
  * @returns The date, a date and time without a time zone read as UTC so that the output never depends on the
- *   machine; `undefined` when it is not a date.
+ *   machine; `undefined` when it is not a real date (`2026-02-31` included).
  *
  * @example
  * parseDate('2019-08-14 21:00')?.toISOString(); // '2019-08-14T21:00:00.000Z'
  */
 export function parseDate(value: string): Date | undefined {
-  const match = DATE_ONLY.test(value) ? [value, value, '00:00', 'Z'] : DATE_TIME.exec(value);
-
-  if (match === null) return undefined;
-
-  const [, day, time, zone] = match;
-  const date = new Date(`${day ?? ''}T${time ?? ''}${zone ?? 'Z'}`);
-
-  return Number.isNaN(date.getTime()) ? undefined : date;
+  return parseContentDate(value);
 }
 
 /**

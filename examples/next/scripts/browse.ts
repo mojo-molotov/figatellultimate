@@ -78,6 +78,25 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 
+  // The security headers on every response: a page, a 404 and a static file.
+  for (const url of ['/', '/no-such-page', '/covers/placeholder-258.jpeg']) {
+    const { headers } = await fetch(`${base}${url}`);
+
+    for (const [name, expected] of [
+      ['x-content-type-options', 'nosniff'],
+      ['x-frame-options', 'DENY'],
+      ['referrer-policy', 'strict-origin-when-cross-origin'],
+    ] as const)
+      check(headers.get(name) === expected, `${url}: ${name} is ${String(headers.get(name))}, not ${expected}`);
+
+    check(
+      headers.get('content-security-policy')?.includes("frame-ancestors 'none'") === true,
+      `${url}: no content security policy forbidding the page in a frame`,
+    );
+    check(headers.get('permissions-policy') !== null, `${url}: no permissions policy`);
+    check(headers.get('strict-transport-security') !== null, `${url}: no strict transport security`);
+  }
+
   const browser = await chromium.launch();
   const open = async (url: string): Promise<Page> => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });

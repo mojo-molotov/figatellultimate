@@ -17,10 +17,12 @@
  *       memory on phones.
  *     - Imports only `useResponsiveBatches` (no Radix UI), so desktop pagination controls (`BatchPagination`) can be
  *       lazy-loaded in a separate chunk by the caller.
+ *     - A batch that fails to load is told (`labels.unavailable`, an alert) with a button that fetches it again
+ *       (`labels.retry`): never a blank list, nor a spinner turning forever. No text of its own.
  *
  * Invariants (`responsive-batch-list.test.tsx`): renders initial items immediately on every viewport; appends batches
  * on scroll on phones without mounting pagination; mounts pagination and swaps pages on desktop without mounting the
- * scroll sentinel.
+ * scroll sentinel; a failed batch told on either, its button loading it.
  */
 import type { ReactNode } from 'react';
 
@@ -40,8 +42,18 @@ export interface ResponsiveBatchControls {
   readonly onPrefetchPage: (nextPage: number) => void;
 }
 
+/** The texts of `ResponsiveBatchList`: only for a batch that fails to load. */
+export interface ResponsiveBatchListLabels {
+  /** Told when a batch cannot load, e.g. "These pages could not load." */
+  readonly unavailable: string;
+  /** The button that fetches it again, e.g. "Retry". */
+  readonly retry: string;
+}
+
 /** Props of `ResponsiveBatchList`. */
 export interface ResponsiveBatchListProps<TItem> {
+  /** Texts shown when a batch fails to load. */
+  readonly labels: ResponsiveBatchListLabels;
   /** Server-rendered initial page items, always painted synchronously on first paint. */
   readonly initial: readonly ResponsiveBatchItem[];
   /** Static JSON batch URLs beyond page 1 (`batchUrls[0]` corresponds to page 2). */
@@ -72,13 +84,16 @@ export interface ResponsiveBatchListProps<TItem> {
 /**
  * Renders a static batch list that reveals batches on scroll on phones and paginates them on desktops.
  *
- * @param props - Initial server items, batch URLs, batch loader, item renderer and optional desktop pagination slot.
- * @returns The wrapper holding the `<ul>`, the scroll status sentinel/spinner when needed, and desktop pagination.
+ * @param props - Initial server items, batch URLs, batch loader, item renderer, the texts told when a batch fails, and
+ *   optional desktop pagination slot.
+ * @returns The wrapper holding the `<ul>`, the scroll status sentinel/spinner when needed, a failed batch's alert and
+ *   its retry button, and desktop pagination.
  *
  * @example
- * <ResponsiveBatchList initial={initial} batchUrls={batchUrls} load={loadBatch} renderItem={renderCard} renderPagination={renderPagination} />
+ * <ResponsiveBatchList initial={initial} batchUrls={batchUrls} load={loadBatch} renderItem={renderCard} labels={{ unavailable, retry }} />
  */
 export function ResponsiveBatchList<TItem>({
+  labels,
   initial,
   batchUrls,
   initialPage = 1,
@@ -101,6 +116,7 @@ export function ResponsiveBatchList<TItem>({
     sentinelRef,
     selectPage,
     prefetchPage,
+    retry,
   } = useResponsiveBatches({ batchUrls, load, initialPage, firstBatchUrl, phoneMedia, rootMargin });
 
   const renderBatch = (items: readonly TItem[]): ReactNode =>
@@ -121,7 +137,15 @@ export function ResponsiveBatchList<TItem>({
       </ul>
       {hasMoreScroll || status === 'loading' ? (
         <div ref={sentinelRef} data-slot="section-list-status" data-status={status} aria-hidden>
-          <span data-slot="section-list-spinner" />
+          {status === 'error' ? null : <span data-slot="section-list-spinner" />}
+        </div>
+      ) : null}
+      {status === 'error' ? (
+        <div data-slot="section-list-failure" role="alert">
+          <p data-slot="section-list-failure-message">{labels.unavailable}</p>
+          <button type="button" data-slot="section-list-retry" onClick={retry}>
+            {labels.retry}
+          </button>
         </div>
       ) : null}
       {scrollMode ? null : renderPagination?.({ onPageChange: selectPage, onPrefetchPage: prefetchPage })}

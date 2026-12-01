@@ -116,11 +116,13 @@ async function analyzeMessagesOf(
     config.messages.schema,
   );
   const analysis = analyzeMessages({ locales: config.locales, tree, modules: loaded.modules });
-  // An unreadable module is reported by the loader; the analysis then sees it as missing: keep only the loader's.
+  // An unreadable module (or the whole folder) is reported by the loader; the analysis then sees it as missing: keep
+  // only the loader's.
   const unreadable = new Set(loaded.diagnostics.map((d) => d.file));
+  const folder = unreadable.has('.');
   const diagnostics = [
     ...loaded.diagnostics,
-    ...analysis.diagnostics.filter((d) => !(d.code === 'missing-message-module' && unreadable.has(d.file))),
+    ...analysis.diagnostics.filter((d) => !(d.code === 'missing-message-module' && (folder || unreadable.has(d.file)))),
     ...checkNavigationLabels(analysis.model, config.navigation ?? [], config.locales.default),
   ].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 

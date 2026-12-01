@@ -6,7 +6,9 @@
  * Key design decision: the box (cmdk, the sort select, the engine) is a chunk of its own, loaded when the dialog
  * opens and fetched ahead as soon as the pointer or the focus reaches the button (a dynamic `import()`, no framework):
  * a page ships only the button and the dialog until the reader searches. The loaded module is kept in state rather
- * than behind `React.lazy`, which would erase the box's collection type.
+ * than behind `React.lazy`, which would erase the box's collection type. A box whose chunk fails to load (a deploy
+ * that replaced it, a network gone) is told in the dialog (`boxLabels.status.unavailable`, the box's own word for a
+ * search it cannot run), and fetched again on the next opening.
  *
  * Key design decisions:
  *     - The shortcut shown after the trigger's label (`labels.shortcut`): the reader's keys, ⌘ K
@@ -17,7 +19,8 @@
  *
  * Invariants (`search-dialog.test.tsx`): axe on the dialog; Enter opens it with focus in the field; Escape back to
  * the trigger; ⌘K or Ctrl+K; opening a result closes it; the shortcut after the label, the reader's keys from the
- * first paint, out of the name, none with the hotkey off.
+ * first paint, out of the name, none with the hotkey off. `search-dialog-unavailable.test.tsx`: a box that fails to
+ * load told in the dialog, never a rejection left unhandled.
  */
 import { Dialog, VisuallyHidden } from 'radix-ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -39,7 +42,8 @@ async function loadBox(): Promise<BoxModule> {
 }
 
 const preload = (): void => {
-  void loadBox();
+  // A failure is told when the dialog opens, which fetches it again.
+  loadBox().catch(() => undefined);
 };
 
 /** The dialog's own texts; the box inside keeps its `boxLabels`. */
@@ -86,6 +90,8 @@ export function SearchDialog<C extends string>({
 }: SearchDialogProps<C>): ReactNode {
   const [open, setOpen] = useState(false);
   const [box, setBox] = useState<BoxModule | undefined>(loaded);
+  // The opening whose fetch failed: a later one tries again.
+  const [failed, setFailed] = useState(false);
   const shortcut = useRef<HTMLElement>(null);
   const shows = hotkey && labels.shortcut !== undefined;
 
@@ -103,12 +109,18 @@ export function SearchDialog<C extends string>({
 
     let live = true;
 
-    void loadBox().then((module) => {
-      if (live) setBox(module);
-    });
+    loadBox().then(
+      (module) => {
+        if (live) setBox(module);
+      },
+      () => {
+        if (live) setFailed(true);
+      },
+    );
 
     return () => {
       live = false;
+      setFailed(false);
     };
   }, [open, box]);
 
@@ -163,6 +175,11 @@ export function SearchDialog<C extends string>({
             <Dialog.Title>{labels.title}</Dialog.Title>
           </VisuallyHidden.Root>
           <div data-slot="search-dialog-body">
+            {failed ? (
+              <p data-slot="search-dialog-unavailable" role="alert">
+                {boxLabels.status.unavailable}
+              </p>
+            ) : null}
             {box === undefined ? null : (
               <box.SearchBox
                 {...props}

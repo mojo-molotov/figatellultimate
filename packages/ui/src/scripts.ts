@@ -92,7 +92,8 @@ export interface SiteAppearance<L extends string, P extends string> {
  * The inline script that applies the remembered appearance before the first paint, so that the page never flashes the
  * default one: the layout and the palette on `<html>`, and their lazy stylesheets loaded render-blocking. A palette
  * not chosen is the layout's own; a value the site does not offer is ignored, one it moved is turned into what
- * replaced it.
+ * replaced it. A stylesheet that fails to load is removed and its axis falls back to the site's first, loaded upfront:
+ * the page stays styled, and the picker requests it again on the next choice.
  *
  * @param appearance - The site's layouts, palettes, each layout's own palette, the lazy stylesheets' prefix, what moved.
  * @returns The script's text, for a `<script>` in the `<head>`.
@@ -107,7 +108,7 @@ export function siteAppearanceScript<L extends string, P extends string>(appeara
   const sheet =
     stylesheetBase === undefined
       ? 'function a(){}'
-      : `function a(n){var k=document.createElement('link');k.rel='stylesheet';k.href=${literal(stylesheetBase)}+n+'.css';k.dataset.siteThemeSheet=n;k.setAttribute('blocking','render');document.head.appendChild(k)}`;
+      : `function a(n,x,d){var k=document.createElement('link');k.rel='stylesheet';k.href=${literal(stylesheetBase)}+n+'.css';k.dataset.siteThemeSheet=n;k.setAttribute('blocking','render');k.onerror=function(){k.remove();document.documentElement.dataset[x]=d};document.head.appendChild(k)}`;
 
   return (
     `try{${sheet}var s=localStorage,l=s.getItem(${layoutKey}),p=s.getItem(${paletteKey}),m=${literal(moved)}[l];` +
@@ -115,7 +116,8 @@ export function siteAppearanceScript<L extends string, P extends string>(appeara
     `if(${literal(layouts)}.indexOf(l)<0)l=null;if(${literal(palettes)}.indexOf(p)<0)p=null;` +
     `var L=l||${literal(layouts[0])},P=p||${literal(ownPalette)}[L],r=document.documentElement;` +
     `if(L!==${literal(layouts[0])}||P!==${literal(palettes[0])}){r.dataset.siteTheme=L;r.dataset.sitePalette=P;` +
-    `if(L!==${literal(layouts[0])})a(L);if(P!==${literal(palettes[0])})a('palette-'+P)}}catch(e){}`
+    `if(L!==${literal(layouts[0])})a(L,'siteTheme',${literal(layouts[0])});` +
+    `if(P!==${literal(palettes[0])})a('palette-'+P,'sitePalette',${literal(palettes[0])})}}catch(e){}`
   );
 }
 

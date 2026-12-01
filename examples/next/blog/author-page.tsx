@@ -49,7 +49,7 @@ export async function AuthorPage({ page }: { readonly page: AuthorsTermPage }): 
         title={name}
         listing={listingLocalesOf(findAuthorsTermByUrl(page.first) ?? page, findAuthorsTermByUrl)}
       />
-      <main data-listing="author">
+      <main id="content" data-listing="author">
         <header data-slot="author-header">
           <NextImage src={taxonomies.authors.data[term].avatar} alt="" width={96} height={96} priority />
           <div>

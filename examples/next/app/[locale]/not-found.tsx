@@ -44,7 +44,7 @@ export default async function NotFound(): Promise<ReactNode> {
       <title>{formatTitle(title, site)}</title>
       {/* Nothing of the navigation is current; the locale switcher offers the other locales' home pages. */}
       <SiteHeader locale={locale} url="" translates={home} breadcrumb={false} />
-      <main data-page="not-found">
+      <main id="content" data-page="not-found">
         <h1>{title}</h1>
         <p>{t('ui.notFound.text')}</p>
         <p>

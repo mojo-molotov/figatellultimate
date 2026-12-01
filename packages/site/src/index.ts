@@ -96,7 +96,7 @@ export {
   type LlmsSection,
   type MarkdownRouteOptions,
 } from './llms.js';
-export { absoluteUrl, cssString } from './shared.js';
+export { absoluteUrl, cssString, parseDate } from './shared.js';
 export type {
   EntryMetadata,
   LocaleLink,

@@ -28,7 +28,10 @@
  *       blur, the shapes moving), a palette alone through its `paletteTransition` (e.g. `sitePaletteTransition`, a
  *       soft fade, the shapes holding still): a look is decorative, out of the design system.
  *     - Lazy stylesheets (`stylesheetBase`, as `siteAppearanceScript`): loaded on hover or focus, awaited before the
- *       switch, the page's attributes pinned first (`stylesheets.ts`).
+ *       switch, the page's attributes pinned first (`stylesheets.ts`). A choice is applied and remembered only once
+ *       its stylesheets have loaded: one that fails changes nothing and is not remembered, the page staying styled and
+ *       the choice open to another try, rather than an unstyled page remembered for the next visit. The latest choice
+ *       wins: an earlier one whose stylesheet arrives later is dropped.
  *     - An icon button: its name is its label, never a brand ("Appearance"); the options' names are the app's.
  *     - Each option shows what it gives: a layout its preview (the app's drawing of its shapes), a brightness its icon,
  *       a palette its swatch (its page by day and by night, its accent). The design system knows no palette's
@@ -43,8 +46,9 @@
  * left open; a palette applied, remembered, kept across layouts; a palette alone through its own transition, a layout
  * through its own; Escape closing the dialog, the focus back on the button, a click while the page changes never, nor
  * one landing on the page's root; the brightness on its own and controlled; the sunset's way on the root while it
- * plays, none with reduced motion; lazy stylesheets loaded on hover, never twice, awaited, a failure switching all the
- * same; the remembered appearance restored on remount; no storage needed.
+ * plays, none with reduced motion; lazy stylesheets loaded on hover, never twice, awaited; a failure changing nothing,
+ * remembering nothing, and loaded again on the next try; the latest of two quick choices kept; the remembered
+ * appearance restored on remount; no storage needed.
  */
 import { ComputerDesktopIcon, MoonIcon, SunIcon, SwatchIcon } from '@heroicons/react/24/outline';
 import { Dialog } from 'radix-ui';
@@ -54,6 +58,19 @@ import { forget, matches, store, stored } from './browser.js';
 import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, THEME_STORAGE_KEY, type SiteAppearance } from './scripts.js';
 import { ensureStylesheet } from './stylesheets.js';
 import { currentTheme, DARK_MEDIA, switchTo, type Theme } from './theme-switch.js';
+
+/**
+ * The latest appearance chosen, by number, for the page (it has one appearance, whichever picker set it): an earlier
+ * choice whose stylesheet arrives later is dropped.
+ */
+let latestChoice = 0;
+
+/** Numbers a new choice: the latest from now on. */
+function newChoice(): number {
+  latestChoice += 1;
+
+  return latestChoice;
+}
 
 /** A brightness to choose: the system's, or one of the two. */
 export type Brightness = 'system' | Theme;
@@ -208,7 +225,7 @@ export function AppearancePicker<L extends string, P extends string>({
   };
 
   /** Loads what an appearance needs, the page's attributes pinned to what it shows. */
-  const load = (next: { readonly layout: L; readonly palette: P }): Promise<void>[] => {
+  const load = (next: { readonly layout: L; readonly palette: P }): Promise<boolean>[] => {
     if (stylesheetBase === undefined || layout === undefined || palette === undefined) return [];
 
     return [
@@ -232,12 +249,15 @@ export function AppearancePicker<L extends string, P extends string>({
   };
 
   /**
-   * Applies an appearance once what it needs has loaded (or failed): through the app's transition for a new layout,
-   * its palette's for a new palette alone.
+   * Applies and remembers an appearance once what it needs has loaded: through the app's transition for a new
+   * layout, its palette's for a new palette alone. Nothing changes when a stylesheet fails, or when a later choice
+   * came meanwhile.
    */
-  const apply = (next: { readonly layout: L; readonly palette: P }): void => {
+  const apply = (next: { readonly layout: L; readonly palette: P }, remember: () => void): void => {
     const play = next.layout === layout ? paletteTransition : transition;
+    const ticket = newChoice();
     const show = (): void => {
+      remember();
       play(() => {
         document.documentElement.dataset['siteTheme'] = next.layout;
         document.documentElement.dataset['sitePalette'] = next.palette;
@@ -245,8 +265,15 @@ export function AppearancePicker<L extends string, P extends string>({
     };
     const tasks = load(next);
 
-    if (tasks.length === 0) show();
-    else void Promise.allSettled(tasks).then(show);
+    if (tasks.length === 0) {
+      show();
+
+      return;
+    }
+
+    void Promise.all(tasks).then((loaded) => {
+      if (ticket === latestChoice && loaded.every(Boolean)) show();
+    });
   };
 
   // A remembered appearance the page lost (a root layout re-rendered `<html>` on a change of locale): shown again.
@@ -261,7 +288,9 @@ export function AppearancePicker<L extends string, P extends string>({
 
     if (siteTheme === next.layout && sitePalette === next.palette) return;
 
-    void Promise.allSettled(load(next)).then(() => {
+    void Promise.all(load(next)).then((loaded) => {
+      if (!loaded.every(Boolean)) return;
+
       document.documentElement.dataset['siteTheme'] = next.layout;
       document.documentElement.dataset['sitePalette'] = next.palette;
     });
@@ -270,15 +299,17 @@ export function AppearancePicker<L extends string, P extends string>({
   }, []);
 
   const chooseLayout = (next: L): void => {
-    store(layoutKey, next);
-    apply({ layout: next, palette: chosenPalette() ?? ownPalette[next] });
+    apply({ layout: next, palette: chosenPalette() ?? ownPalette[next] }, () => {
+      store(layoutKey, next);
+    });
   };
 
   const choosePalette = (next: P): void => {
     if (layout === undefined) return;
 
-    store(paletteKey, next);
-    apply({ layout, palette: next });
+    apply({ layout, palette: next }, () => {
+      store(paletteKey, next);
+    });
   };
 
   const chooseBrightness = (next: Brightness): void => {

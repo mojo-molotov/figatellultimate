@@ -1,3 +1,23 @@
+/* Skip link: out of sight, never out of the tab order, until the keyboard reaches it; then above the header. */
+[data-slot='skip-link'] {
+  position: absolute;
+  inset-inline-start: var(--fig-space);
+  top: var(--fig-space);
+  z-index: 80;
+  padding: calc(var(--fig-space) / 2) var(--fig-space);
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  font-family: var(--fig-font);
+  text-decoration: none;
+  transform: translateY(calc(-100% - var(--fig-space) * 2));
+}
+
+[data-slot='skip-link']:focus {
+  transform: none;
+}
+
 /* Breadcrumb */
 [data-slot='breadcrumb'] {
   font-family: var(--fig-font);

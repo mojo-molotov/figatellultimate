@@ -22,7 +22,8 @@
  *     - While the index loads for a selection: no card and a single page, never the unselected list's pages, whose
  *       links would leave the selection.
  *     - An action chosen before the index waits for it, then applies: a click is never lost.
- *     - A failed load is a value (`error`): the page's slice stays, and the next `prefetch` loads again.
+ *     - A failed load is a value (`error`): the page's slice stays, and the next `prefetch` loads again (the app's
+ *       retry); an action waiting for the index waits on, applied once a retry loads it, never lost to the failure.
  *     - Batches, rather than the whole index on idle: the pages around the reader, ten a small
  *       file, whatever the list's length (the index is ~42 bytes gzip a post: a megabyte at 27,000 posts). A page its
  *       batch holds is shown here at once; any other through the server, as without batches; a failed batch leaves its
@@ -36,12 +37,13 @@
  *       query in its URL read as its default view.
  *
  * Invariants (`use-paged-collection.test.tsx`): every item at hand, never loaded; the slice and the server's pages
- * without loading; another default page by the URL alone; the index for a selection in the URL, a term the slice
- * lacks included; an action kept until the index, then applied; a single prefetch; a failed load as a value, loaded
- * again; the loader fetching each URL once, an error status or a bad body rejected and fetched again; the current
- * page's batch on idle, the next near its edge; a page a batch holds shown without the server, any other through it;
- * no page a batch holds loaded ahead; a restored address's batch at once, or the server without batches; every page
- * shown here once the index is at hand; without an index, its pages from its batches, a query read as the default view.
+ * without loading; another default page by the URL alone; the index for a selection in the URL, a term the slice lacks
+ * included; an action kept until the index, then applied; a single prefetch; a failed load as a value, loaded again,
+ * the waiting action applied then; the loader fetching each URL once, an error status or a bad body rejected and
+ * fetched again; the current page's batch on idle, the next near its edge; a page a batch holds shown without the
+ * server, any other through it; no page a batch holds loaded ahead; a restored address's batch at once, or the server
+ * without batches; every page shown here once the index is at hand; without an index, its pages from its batches, a
+ * query read as the default view.
  */
 import {
   isDefaultView,

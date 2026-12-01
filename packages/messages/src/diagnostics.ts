@@ -32,6 +32,16 @@ export type UnreadableMessageModuleDiagnostic = MessageDiagnosticOf<
   'error',
   { readonly message: string }
 >;
+/**
+ * Produced by the loader (the CLI): the messages folder exists but cannot be listed (a permission, a file in its
+ * place); its `file` is `.`, the folder itself. A folder that does not exist is no error: each locale is then missing.
+ */
+export type UnreadableMessagesFolderDiagnostic = MessageDiagnosticOf<
+  'unreadable-messages-folder',
+  'error',
+  /** The system's error code, e.g. `EACCES`. */
+  { readonly reason: string }
+>;
 /** A module, or a key in it, holding neither a text nor a group of messages. */
 export type InvalidMessageModuleDiagnostic = MessageDiagnosticOf<
   'invalid-message-module',
@@ -97,6 +107,7 @@ export type MessageDiagnostic =
   | MissingMessageModuleDiagnostic
   | UnknownMessageModuleDiagnostic
   | UnreadableMessageModuleDiagnostic
+  | UnreadableMessagesFolderDiagnostic
   | InvalidMessageModuleDiagnostic
   | MissingMessageDiagnostic
   | UnknownMessageDiagnostic

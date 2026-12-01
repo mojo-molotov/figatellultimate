@@ -6,7 +6,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { CARD_CHUNK, indexStrategyOf, ranksOf, termsOf } from '@figatellultimate/facets';
-import { listingLocalesOf, type ListingLocales } from '@figatellultimate/site';
+import { listingLocalesOf, parseDate, type ListingLocales } from '@figatellultimate/site';
 import {
   findBlogFolderByUrl,
   findBlogPostByUrl,
@@ -153,7 +153,9 @@ export const postsOf = async (items: readonly { readonly url: string }[]): Promi
  * @returns Each post's item, in the posts' order.
  */
 export function itemsOf(posts: readonly BlogPost[], locale: Locale): PostItem[] {
-  const byDate = ranksOf(posts, (a, b) => (a.data.date < b.data.date ? -1 : a.data.date > b.data.date ? 1 : 0));
+  // By the moment each date is, never its text: `2019-08-14 21:00` and `2019-08-14T23:00+02:00` are the same.
+  const time = (post: BlogPost): number => parseDate(post.data.date)?.getTime() ?? 0;
+  const byDate = ranksOf(posts, (a, b) => time(a) - time(b));
   const byTitle = ranksOf(posts, (a, b) => a.data.title.localeCompare(b.data.title, locale));
 
   return posts.map((post, index) => ({

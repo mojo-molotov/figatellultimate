@@ -24,8 +24,9 @@
  *       `<nav>`, and one name for both, which says the same word twice.
  *
  * Invariants (`table-of-contents.test.tsx`, `table-of-contents-layout.test.tsx` in Chromium, Firefox and WebKit):
- * reading, the bottom of the page, a hash on load, a click locking the followed heading, the range line, the panel's
- * own scroll, axe and the keyboard; its button named by its own label when given one.
+ * reading, the bottom of the page, a hash on load (a malformed one ignored), Escape from the drawer back to its
+ * handle, a click locking the followed heading, the range line, the panel's own scroll, axe and the keyboard; its
+ * button named by its own label when given one.
  */
 import {
   activeHeading,
@@ -157,6 +158,15 @@ function measure(
 }
 
 const noSubscription = (): (() => void) => () => undefined;
+
+/** A URL fragment as an id; a malformed one (`#%E0`, which `decodeURIComponent` rejects) is `''`, no heading's. */
+function decodedFragment(fragment: string): string {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return '';
+  }
+}
 
 /** A click that leaves the browser's own behavior alone: a modifier (a new tab, a new window) or another button. */
 const modified = (event: {
@@ -345,6 +355,7 @@ export function TableOfContents({
   const [scrolled, setScrolled] = useState(false);
   const nav = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   // Each link by its heading's index, set by its own ref: measured for the line and kept visible, never queried.
   const links = useRef(new Map<number, HTMLAnchorElement>());
@@ -356,7 +367,7 @@ export function TableOfContents({
     if (ids.length === 0) return;
 
     const fromHash = (): void => {
-      const index = ids.indexOf(decodeURIComponent(window.location.hash.slice(1)));
+      const index = ids.indexOf(decodedFragment(window.location.hash.slice(1)));
 
       target.current = index === -1 ? undefined : index;
     };
@@ -465,13 +476,18 @@ export function TableOfContents({
 
       if (!href.startsWith('#')) return;
 
-      const index = ids.indexOf(decodeURIComponent(href.slice(1)));
+      const index = ids.indexOf(decodedFragment(href.slice(1)));
 
       if (index !== -1 && followHeading(ids, index, follower)) event.preventDefault();
     };
-    // A drawer over the content (narrow screens) closes on Escape, as a menu does.
+    // A drawer over the content (narrow screens) closes on Escape, as a menu does; a focus inside it, which the
+    // closed drawer would hide, goes back to its handle.
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !matches(TOC_WIDE_MEDIA)) setChosen({ wide: false, open: false });
+      if (event.key !== 'Escape' || matches(TOC_WIDE_MEDIA)) return;
+
+      if (panel.current?.contains(document.activeElement) === true) toggle.current?.focus();
+
+      setChosen({ wide: false, open: false });
     };
     const media = window.matchMedia(TOC_WIDE_MEDIA);
     const parent = nav.current?.parentElement;
@@ -601,6 +617,7 @@ export function TableOfContents({
     >
       {/* The handle, first in reading order, drawn at the panel's inner edge: on screen when the panel is out. */}
       <button
+        ref={toggle}
         type="button"
         data-slot="toc-toggle"
         aria-expanded={open}

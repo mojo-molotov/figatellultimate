@@ -162,5 +162,6 @@ export function combine<const R extends readonly AnyResult[]>(
   };
   const [first, ...rest] = built.errors;
 
-  return first === undefined ? ok(built.values, built.warnings) : failure([first, ...rest], built.warnings);
+  // Told by the count, never by `first === undefined`: `err(undefined)` is a failure too.
+  return built.errors.length === 0 ? ok(built.values, built.warnings) : failure([first, ...rest], built.warnings);
 }

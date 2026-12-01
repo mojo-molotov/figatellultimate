@@ -157,6 +157,18 @@ describe('TableOfContents', () => {
     );
   });
 
+  it('a drawer over the content (narrow screen): Escape from inside it closes it, the focus back on its handle', async () => {
+    wideScreen(false);
+    const { user, nav } = renderToc();
+    const toggle = within(nav).getByRole('button', { name: '«Sur cette page»' });
+
+    await user.click(toggle);
+    within(nav).getByRole('link', { name: '«Configurer»' }).focus();
+    await user.keyboard('{Escape}');
+
+    expect([toggle.getAttribute('aria-expanded'), document.activeElement]).toEqual(['false', toggle]);
+  });
+
   it('a drawer over the content (narrow screen): Escape closes it, and so does following a heading', async () => {
     wideScreen(false);
     const { user, nav } = renderToc();
@@ -230,6 +242,15 @@ describe('TableOfContents', () => {
     await user.keyboard('{Enter}');
     expect(location.hash).toBe('#installer');
     expect(document.activeElement?.id).toBe('installer');
+  });
+
+  it.each(['#%E0', '#configurer%'])('mounts on a malformed fragment (%s), its links still followed', async (hash) => {
+    history.replaceState(null, '', hash);
+    const { user, nav } = renderToc();
+
+    await user.click(within(nav).getByRole('link', { name: '«Configurer»' }));
+
+    expect(location.hash).toBe('#configurer');
   });
 
   it('a short entry keeps its table of contents; none without kept headings', () => {

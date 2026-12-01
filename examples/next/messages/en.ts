@@ -228,6 +228,8 @@ const taxonomies = {
 
 const ui = {
   folder: { more: '{count, plural, one {See the post} other {See the # posts}}' },
+  batches: { unavailable: 'The next pages could not load.', retry: 'Retry' },
+  skip: 'Skip to content',
   breadcrumb: { nav: 'Breadcrumb' },
   toc: { title: 'On this page', toggle: 'Contents' },
   code: { copy: 'Copy the code', copied: 'Code copied', tabs: 'Package manager' },
@@ -308,6 +310,7 @@ const ui = {
       clear: 'Clear authors',
     },
     unit: '{count, plural, one {post} other {posts}}',
+    unavailable: 'The filters could not load.',
   },
   listing: { total: '{count, plural, =0 {No posts} one {# post} other {# posts}}' },
   reset: 'Reset filters',

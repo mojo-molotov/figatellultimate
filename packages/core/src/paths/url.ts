@@ -37,24 +37,22 @@ export interface UrlBuilder {
 }
 
 /**
- * Builds the project's URL strategy.
+ * The URL options with their defaults, checked: read as `unknown`, since they may come from an untyped config file.
  *
- * @param locales - The locale declaration.
- * @param options - `defaultLocale`: `implicit` (default: the default locale unprefixed) or `explicit` (every locale
- *   prefixed); `trailingSlash` (default `false`); `page`, the segment of a further page (default `page`).
- * @returns The builder: `url({ locale, route })`.
- * @throws {InvalidUrlOptionsError} On invalid options.
+ * @param options - The options as written (`defaultLocale`, `trailingSlash`, `page`), anything.
+ * @returns The options, every one resolved, frozen.
+ * @throws {InvalidUrlOptionsError} When they are not an object, or on an option of the wrong value or type.
  *
  * @example
- * const urls = createUrlBuilder(locales);
- * urls.url({ locale: 'en', route: '/docs' }); // '/en/docs'
- * urls.url({ locale: 'fr', route: '/docs' }); // '/docs'
+ * resolveUrlOptions({ trailingSlash: true }); // { defaultLocale: 'implicit', trailingSlash: true, page: 'page' }
  */
-export function createUrlBuilder(locales: Locales, options: UrlOptions = {}): UrlBuilder {
-  // Validated as `unknown`: options may come from untyped config files.
-  const defaultLocale: unknown = options.defaultLocale ?? 'implicit';
-  const trailingSlash: unknown = options.trailingSlash ?? false;
-  const page: unknown = options.page ?? 'page';
+export function resolveUrlOptions(options: unknown = {}): Readonly<Required<UrlOptions>> {
+  if (typeof options !== 'object' || options === null || Array.isArray(options))
+    throw new InvalidUrlOptionsError(`the URL options must be an object, received ${JSON.stringify(options)}.`);
+
+  const defaultLocale: unknown = Reflect.get(options, 'defaultLocale') ?? 'implicit';
+  const trailingSlash: unknown = Reflect.get(options, 'trailingSlash') ?? false;
+  const page: unknown = Reflect.get(options, 'page') ?? 'page';
 
   if (defaultLocale !== 'implicit' && defaultLocale !== 'explicit') {
     throw new InvalidUrlOptionsError(
@@ -72,7 +70,26 @@ export function createUrlBuilder(locales: Locales, options: UrlOptions = {}): Ur
     );
   }
 
-  const resolved = Object.freeze({ defaultLocale, trailingSlash, page });
+  return Object.freeze({ defaultLocale, trailingSlash, page });
+}
+
+/**
+ * Builds the project's URL strategy.
+ *
+ * @param locales - The locale declaration.
+ * @param options - `defaultLocale`: `implicit` (default: the default locale unprefixed) or `explicit` (every locale
+ *   prefixed); `trailingSlash` (default `false`); `page`, the segment of a further page (default `page`).
+ * @returns The builder: `url({ locale, route })`.
+ * @throws {InvalidUrlOptionsError} On invalid options.
+ *
+ * @example
+ * const urls = createUrlBuilder(locales);
+ * urls.url({ locale: 'en', route: '/docs' }); // '/en/docs'
+ * urls.url({ locale: 'fr', route: '/docs' }); // '/docs'
+ */
+export function createUrlBuilder(locales: Locales, options: UrlOptions = {}): UrlBuilder {
+  const resolved = resolveUrlOptions(options);
+  const { defaultLocale, trailingSlash } = resolved;
 
   return Object.freeze({
     locales,

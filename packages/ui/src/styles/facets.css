@@ -101,7 +101,8 @@
   color: inherit;
 }
 
-[data-slot='facet-options-empty'] {
+[data-slot='facet-options-empty'],
+[data-slot='facet-options-unavailable'] {
   padding: var(--fig-space);
   color: var(--fig-muted);
 }

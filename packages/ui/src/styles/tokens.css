@@ -18,6 +18,12 @@
   --fig-space: 0.5rem;
   --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
   --fig-narrow: 48rem;
+  /* The pills (a card's tags, its "+ N", its authors, a series' badge): one shape, one height, one size of text, so
+     that a theme reshapes them all at once. */
+  --fig-pill-radius: 999px;
+  --fig-pill-height: 1.5rem;
+  --fig-pill-padding: 0.1rem 0.5rem;
+  --fig-pill-font-size: 0.8rem;
 }
 
 /* Dark: the system's preference unless the page forces light (data-theme), or forced dark. */
@@ -91,6 +97,7 @@
   [data-slot='pagination-ellipsis'],
   [data-slot='search-box-collection'],
   [data-slot='search-box-more'],
+  [data-slot='section-list-retry'],
   [data-slot='appearance-trigger'],
   [data-slot='appearance-option'],
   [data-slot='search-dialog-trigger']
@@ -134,6 +141,7 @@
     [data-slot='pagination-ellipsis'],
     [data-slot='search-box-collection'],
     [data-slot='search-box-more'],
+    [data-slot='section-list-retry'],
     [data-slot='appearance-trigger'],
     [data-slot='appearance-option'],
     [data-slot='search-dialog-trigger']

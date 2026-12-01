@@ -146,7 +146,7 @@ export async function EntryPage(props: {
           title={entry.data.title}
           listing={props.listing}
         />
-        <main data-collection={found.collection}>
+        <main id="content" data-collection={found.collection}>
           {props.meta}
           {props.intro}
           {body}
@@ -161,7 +161,7 @@ export async function EntryPage(props: {
       {data}
       <SiteHeader locale={entry.locale} url={entry.url} breadcrumb={false} />
       <Toc headings={entry.data.headings} labels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }} />
-      <main data-collection={found.collection}>
+      <main id="content" data-collection={found.collection}>
         <PageCrumbs locale={entry.locale} url={entry.url} title={entry.data.title} />
         {props.meta}
         {props.intro}

@@ -272,6 +272,11 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
         message: `this module cannot be loaded: ${d.data.message}`,
         hint: 'message modules run in Node, like the config: erasable TypeScript only (no enum, no namespace)',
       };
+    case 'unreadable-messages-folder':
+      return {
+        message: `the messages folder cannot be listed (${d.data.reason})`,
+        hint: 'check its permissions, or `messages.directory` in the config: it must name a folder',
+      };
     case 'invalid-message-module':
       return d.key === null
         ? { message: `the default export must be an object of messages (found ${d.data.found})` }
@@ -328,6 +333,7 @@ const METADATA_EXPECTATIONS = {
   text: 'a text',
   'list of texts': 'a list of texts',
   number: 'a number, e.g. 2',
+  date: 'a real date, e.g. "2026-11-04" or "2026-11-04 21:00"',
   'robots directives': 'robots directives, e.g. "noindex" or "noindex, nofollow"',
   'absolute URL': 'an absolute URL, e.g. "https://example.com/page"',
 } as const;

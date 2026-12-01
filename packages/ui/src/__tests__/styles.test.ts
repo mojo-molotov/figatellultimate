@@ -173,6 +173,21 @@ describe('styles.css', () => {
     );
   });
 
+  it('shapes every pill by the pill tokens, so that a theme reshapes them all at once', () => {
+    expect(propertiesOf("[data-slot='entry-card-tag']")).toMatchObject({
+      padding: 'var(--fig-pill-padding)',
+      'border-radius': 'var(--fig-pill-radius)',
+      'font-size': 'var(--fig-pill-font-size)',
+    });
+    expect(propertiesOf("[data-slot='entry-card-series-badge']")).toMatchObject({
+      'min-height': 'var(--fig-pill-height)',
+      'border-radius': 'var(--fig-pill-radius)',
+    });
+    expect(propertiesOf("[data-slot='entry-card-author']")).toMatchObject({
+      'border-radius': 'var(--fig-pill-radius)',
+    });
+  });
+
   it("breaks a result's line between its trail and its date, never leaving the dot at a line's start", () => {
     // The line clips; the date, never broken, carries its dot in the gap before it, gap and pull in one unit.
     expect(propertiesOf("[data-slot='search-box-result-line']")).toMatchObject({

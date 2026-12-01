@@ -41,6 +41,15 @@ describe('styles.css', () => {
       ).toBe(true);
   });
 
+  it('times every transition by a token, so that a theme retimes a motion without restating its rule', () => {
+    const transitions = rules.filter(({ body }) => /transition:/.test(body) && !/transition: none/.test(body));
+
+    // Precondition: the effects move.
+    expect(transitions.length).toBeGreaterThan(2);
+
+    for (const { selector, body } of transitions) expect(body, selector).not.toMatch(/\d+m?s\b/);
+  });
+
   it.each(LAYERS)('never lets %s catch a pointer', (slot) => {
     const own = rules.filter(
       ({ selector, body }) => selector.includes(`[data-slot='${slot}']`) && body.includes('position'),

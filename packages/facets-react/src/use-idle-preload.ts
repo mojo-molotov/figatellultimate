@@ -35,7 +35,8 @@ export function useIdlePreload(load: () => Promise<unknown>, options: IdlePreloa
     if (skipMedia !== null && typeof window.matchMedia === 'function' && window.matchMedia(skipMedia).matches) return;
 
     const run = (): void => {
-      void load();
+      // Ahead of need: a failure is the loader's to tell when the code is actually needed.
+      load().catch(() => undefined);
     };
 
     if (typeof requestIdleCallback === 'function') {

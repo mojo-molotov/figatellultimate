@@ -30,6 +30,10 @@
     --fig-sparkles-color: var(--fig-fg);
     --fig-sparkles-column: 48rem;
     --fig-hearts-fade: 700ms;
+    /* The motions' durations, each a token: a theme slows or quickens one without restating its rule. */
+    --fig-collector-fade: 200ms;
+    --fig-glow-fade: 1000ms;
+    --fig-glow-trail: 120ms;
     /* Above panels docked over the page (the table of contents, 40), below popups (50) and dialogs (60). */
     --fig-reveal-layer: 45;
     --fig-backdrop-opacity: 0.05;
@@ -91,7 +95,7 @@
     border-radius: inherit;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 200ms ease;
+    transition: opacity var(--fig-collector-fade) ease;
   }
 
   /* The tint: a faint diagonal of the color over the card. */
@@ -226,15 +230,15 @@
       pointer-events: none;
       translate: calc(var(--glow-x, -100vw) - var(--fig-glow-size) / 2)
         calc(var(--glow-y, -100vh) - var(--fig-glow-size) / 2);
-      transition: opacity 1000ms ease-in-out;
+      transition: opacity var(--fig-glow-fade) ease-in-out;
     }
 
-    /* Once shown, it trails the mouse a little (120ms of smoothing). */
+    /* Once shown, it trails the mouse a little (`--fig-glow-trail` of smoothing). */
     [data-slot='cursor-glow'][data-visible] {
       opacity: var(--fig-glow-opacity);
       transition:
-        opacity 1000ms ease-in-out,
-        translate 120ms ease-out;
+        opacity var(--fig-glow-fade) ease-in-out,
+        translate var(--fig-glow-trail) ease-out;
     }
   }
 

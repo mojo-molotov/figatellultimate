@@ -52,6 +52,77 @@ function stubMatchMedia(matches: boolean): void {
   );
 }
 
+const LABELS = { unavailable: '«indisponible»', retry: '«réessayer»' };
+
+/** A batch loader over a connection that is down until `restore()`, as a dropped network would be. */
+function outage() {
+  let down = true;
+  const load = vi.fn((url: string): Promise<readonly TestItem[]> =>
+    down ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(BATCHES[url] ?? []),
+  );
+
+  return {
+    load,
+    restore: () => {
+      down = false;
+    },
+  };
+}
+
+/** The phone's `IntersectionObserver`: `intersect()` reports the sentinel seen, `built()` how many were made. */
+function stubObserver() {
+  let callback: IntersectionObserverCallback | undefined;
+  let count = 0;
+
+  class StubObserver implements IntersectionObserver {
+    readonly root = null;
+    readonly rootMargin = '200px';
+    readonly scrollMargin = '0px';
+    readonly thresholds = [0];
+
+    constructor(readonly cb: IntersectionObserverCallback) {
+      callback = cb;
+      count += 1;
+    }
+
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {
+      // Let go: a later intersection reaches it no more.
+      if (callback === this.cb) callback = undefined;
+    }
+    takeRecords(): IntersectionObserverEntry[] {
+      return [];
+    }
+  }
+
+  vi.stubGlobal('IntersectionObserver', StubObserver);
+  // The observer an intersection reports, built before the component's own: building one replaces `callback`.
+  const observer = new StubObserver(() => undefined);
+
+  return {
+    built: () => count,
+    intersect: (): void => {
+      act(() => {
+        callback?.(
+          [
+            {
+              isIntersecting: true,
+              intersectionRatio: 1,
+              target: document.createElement('div'),
+              boundingClientRect: new DOMRect(),
+              intersectionRect: new DOMRect(),
+              rootBounds: null,
+              time: 0,
+            },
+          ],
+          observer,
+        );
+      });
+    },
+  };
+}
+
 function Demo({ load }: { readonly load: (url: string) => Promise<readonly TestItem[]> }) {
   const [search, setSearch] = useState('');
   const url: UrlAdapter = {
@@ -63,6 +134,7 @@ function Demo({ load }: { readonly load: (url: string) => Promise<readonly TestI
 
   return (
     <ResponsiveBatchList
+      labels={LABELS}
       initial={INITIAL}
       batchUrls={['/batches/1', '/batches/2']}
       load={load}
@@ -111,32 +183,8 @@ describe('ResponsiveBatchList and BatchPagination', () => {
 
   it('unmounts pagination on phones and reveals batches sequentially on scroll', async () => {
     stubMatchMedia(true);
-    let callback: IntersectionObserverCallback | undefined;
-    // How many observers were built: the hook builds one for each next batch, after the batch shows.
-    let built = 0;
-
-    class StubObserver implements IntersectionObserver {
-      readonly root = null;
-      readonly rootMargin = '200px';
-      readonly scrollMargin = '0px';
-      readonly thresholds = [0];
-
-      constructor(cb: IntersectionObserverCallback) {
-        callback = cb;
-        built += 1;
-      }
-
-      observe(): void {}
-      unobserve(): void {}
-      disconnect(): void {}
-      takeRecords(): IntersectionObserverEntry[] {
-        return [];
-      }
-    }
-
-    vi.stubGlobal('IntersectionObserver', StubObserver);
-    // The observer an intersection reports, built before the component's own: building one replaces `callback`.
-    const observer = new StubObserver(() => undefined);
+    // The hook builds one observer for each next batch, after the batch shows.
+    const { built, intersect } = stubObserver();
     const load = vi.fn((url: string) => Promise.resolve(BATCHES[url] ?? []));
     const { container } = render(<Demo load={load} />);
 
@@ -146,39 +194,68 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     expect(load).not.toHaveBeenCalled();
     expect(container.querySelector('[data-slot="section-list-status"]')).not.toBeNull();
 
-    const intersect = (): void => {
-      act(() => {
-        callback?.(
-          [
-            {
-              isIntersecting: true,
-              intersectionRatio: 1,
-              target: document.createElement('div'),
-              boundingClientRect: new DOMRect(),
-              intersectionRect: new DOMRect(),
-              rootBounds: null,
-              time: 0,
-            },
-          ],
-          observer,
-        );
-      });
-    };
-
-    const before = built;
+    const before = built();
 
     intersect();
     await waitFor(() => {
       expect(screen.getByText('Item 3')).toBeDefined();
       expect(screen.getByText('Item 1')).toBeDefined();
       // The next batch's observer built: an intersection before it would reach the previous one's.
-      expect(built).toBeGreaterThan(before);
+      expect(built()).toBeGreaterThan(before);
     });
 
     intersect();
     await waitFor(() => {
       expect(screen.getByText('Item 5')).toBeDefined();
       expect(container.querySelector('[data-slot="section-list-status"]')).toBeNull();
+    });
+  });
+
+  it('tells a desktop page whose batch fails, and shows it once the retry loads it', async () => {
+    stubMatchMedia(false);
+    const { load, restore } = outage();
+
+    render(<Demo load={load} />);
+    await userEvent.click(screen.getByRole('link', { name: 'Next' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('«indisponible»');
+    restore();
+    await userEvent.click(screen.getByRole('button', { name: '«réessayer»' }));
+    await waitFor(() => {
+      expect(screen.getByText('Item 3')).toBeDefined();
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('tells a phone batch that fails, never asking again on its own, and scrolls on once the retry loads it', async () => {
+    stubMatchMedia(true);
+    const { built, intersect } = stubObserver();
+    const { load, restore } = outage();
+
+    render(<Demo load={load} />);
+    await waitFor(() => {
+      expect(screen.queryByRole('navigation', { name: 'Pagination' })).toBeNull();
+    });
+    intersect();
+
+    expect((await screen.findByRole('alert')).textContent).toContain('«indisponible»');
+    // Seen again while it failed: the observer let go, nothing asked again on its own.
+    intersect();
+    expect(load).toHaveBeenCalledTimes(1);
+
+    restore();
+    const before = built();
+
+    await userEvent.click(screen.getByRole('button', { name: '«réessayer»' }));
+    await waitFor(() => {
+      expect(screen.getByText('Item 3')).toBeDefined();
+      // The next batch's observer built: an intersection before it would reach none.
+      expect(built()).toBeGreaterThan(before);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    intersect();
+    await waitFor(() => {
+      expect(screen.getByText('Item 5')).toBeDefined();
     });
   });
 
@@ -208,6 +285,7 @@ describe('ResponsiveBatchList and BatchPagination', () => {
 
       return (
         <ResponsiveBatchList
+          labels={LABELS}
           initial={[
             { key: '3', node: <span>Item 3</span> },
             { key: '4', node: <span>Item 4</span> },

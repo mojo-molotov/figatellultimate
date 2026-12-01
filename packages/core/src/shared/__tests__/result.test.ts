@@ -70,6 +70,14 @@ describe('Result', () => {
     expect(result).toEqual({ ok: false, errors: ['boom'], warnings: ['kept'] });
   });
 
+  it.each([0, 1, 2])('combine fails on an error that is itself undefined, at position %i', (position) => {
+    const results: Result<number, undefined>[] = [ok(1), ok(2)];
+
+    results.splice(position, 0, err(undefined));
+
+    expect(combine(results)).toEqual({ ok: false, errors: [undefined], warnings: [] });
+  });
+
   it('combine of nothing succeeds with an empty tuple', () => {
     expect(combine([])).toEqual(ok([]));
   });

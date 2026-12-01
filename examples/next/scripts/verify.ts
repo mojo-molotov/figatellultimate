@@ -93,6 +93,17 @@ for (const item of mountedUrls) {
     `${item.url}: wrong or missing canonical`,
   );
 
+  // The keyboard's first stop, past the header (WCAG 2.4.1): the skip link first in <body> (after Next's own hidden
+  // element, which holds nothing to reach), to the one `#content`.
+  check(
+    /<body[^>]*>(?:<div hidden="">(?:<!--[^>]*-->)*<\/div>)?<a data-slot="skip-link" href="#content">/.test(html),
+    `${item.url}: the skip link is not the body's first element`,
+  );
+  check(
+    [...html.matchAll(/<main id="content"/g)].length === 1,
+    `${item.url}: the skip link's target is not its one <main id="content">`,
+  );
+
   for (const [locale, url] of Object.entries(item.alternates)) {
     check(
       html.includes(`hrefLang="${locale}" href="${absolute(url ?? '')}"`),

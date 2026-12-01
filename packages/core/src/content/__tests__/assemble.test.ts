@@ -168,7 +168,7 @@ describe('assemble', () => {
     ]);
   });
 
-  it('checks the SEO fields: a text date, robots directives, an absolute canonical', () => {
+  it('checks the SEO fields: a real date, robots directives, an absolute canonical', () => {
     const withSeo = {
       blog: defineCollection({
         ...blogWithContent,
@@ -183,14 +183,20 @@ describe('assemble', () => {
         canonical: 'https://example.com/elsewhere',
       }),
       post('cat/sub/bad.mdx', { updated: 20261112, robots: 'hide', canonical: '/elsewhere' }),
+      // A day past its month's end, which `Date` would roll over to March; a port no URL can have.
+      post('cat/sub/rolled.mdx', { updated: '2026-02-31', canonical: 'https://example.com:99999/page' }),
     ];
-    const result = run(['cat/sub/ok.mdx', 'cat/sub/bad.mdx'], documents, { collections: withSeo });
+    const result = run(['cat/sub/ok.mdx', 'cat/sub/bad.mdx', 'cat/sub/rolled.mdx'], documents, {
+      collections: withSeo,
+    });
 
     expect(result.entries.map((e) => e.descriptor.slug)).toEqual(['ok']);
-    expect(result.diagnostics.map((d) => d.data)).toEqual([
-      { field: 'canonical', expected: 'absolute URL' },
-      { field: 'robots', expected: 'robots directives' },
-      { field: 'updated', expected: 'text' },
+    expect(result.diagnostics.map((d) => [d.sourcePath, d.data])).toEqual([
+      ['cat/sub/bad.mdx', { field: 'canonical', expected: 'absolute URL' }],
+      ['cat/sub/bad.mdx', { field: 'robots', expected: 'robots directives' }],
+      ['cat/sub/bad.mdx', { field: 'updated', expected: 'date' }],
+      ['cat/sub/rolled.mdx', { field: 'canonical', expected: 'absolute URL' }],
+      ['cat/sub/rolled.mdx', { field: 'updated', expected: 'date' }],
     ]);
   });
 

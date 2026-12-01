@@ -52,11 +52,15 @@ const config = defineConfig({
   splitRoutes: false,
 });
 
-/** a: published then updated; b: newer, but `noindex`; c: in another category, published only. */
+/**
+ * a: published then updated; b: newer, but `noindex`; c: in another category, published only; d: beside c, written
+ * after it as text but earlier as a moment (01:00 in Tokyo is the day before in UTC).
+ */
 const DOCUMENTS = [
   { sourcePath: 'news/a.mdx', data: { date: '2026-01-01', updated: '2026-02-01' } },
   { sourcePath: 'news/b.mdx', data: { date: '2026-03-01', robots: 'noindex, nofollow' } },
   { sourcePath: 'guides/c.mdx', data: { date: '2026-01-15' } },
+  { sourcePath: 'guides/d.mdx', data: { date: '2026-01-15 01:00+09:00' } },
 ] as const;
 
 const Item = v.looseObject({
@@ -107,7 +111,7 @@ describe('generated lastmod and noindex', () => {
     expect(item('/blog/news/b')).toMatchObject({ modified: '2026-03-01', indexed: false, searchable: false });
   });
 
-  it('dates a folder or a term page by its newest indexed entry', () => {
+  it('dates a folder or a term page by its newest indexed entry, newest as a moment, never as a text', () => {
     // b is newer, but noindex: it does not date the pages listing it.
     expect(item('/blog/news')).toMatchObject({ modified: '2026-02-01', indexed: true });
     expect(item('/blog/guides')).toMatchObject({ modified: '2026-01-15' });

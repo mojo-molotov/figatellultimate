@@ -26,6 +26,8 @@ export interface FacetOptionsLabels {
   readonly unit?: ((count: number) => string) | undefined;
   /** The "clear the selection" option. */
   readonly clear: string;
+  /** Shown in the popover when its list cannot load (its chunk failed): e.g. "Filters are unavailable, try again". */
+  readonly unavailable: string;
 }
 
 /** What the root provides to its parts. */

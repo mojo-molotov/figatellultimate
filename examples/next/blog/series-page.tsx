@@ -47,7 +47,7 @@ export async function SeriesPage({ page }: { readonly page: SeriesTermPage }): P
         title={title}
         listing={listingLocalesOf(findSeriesTermByUrl(page.first) ?? page, findSeriesTermByUrl)}
       />
-      <main data-listing="series">
+      <main id="content" data-listing="series">
         <header data-slot="series-header">
           <h1>{title}</h1>
           <p>{description}</p>

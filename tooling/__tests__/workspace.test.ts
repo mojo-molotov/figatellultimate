@@ -1,6 +1,7 @@
 /**
  * Workspace invariants, per package: the shared tsconfig, ESM only, MIT, only `dist` shipped, the `__tests__`
- * convention, and package resolution through sources.
+ * convention, and package resolution through sources. The example app, a Next app with its own tsconfig, keeps the
+ * shared one's strictness, but `exactOptionalPropertyTypes`, which Next's `Link` and `Image` types do not follow.
  *
  * Package resolution: inside the workspace, packages resolve each other through their sources: each package exports
  * a `@figatellultimate/source` condition pointing to its `src/` entry, used by TypeScript (`customConditions`), vitest,
@@ -14,6 +15,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { discoverPackages } from '../boundaries/roles.ts';
@@ -61,6 +63,27 @@ describe('workspace invariants', () => {
     // Precondition: the scan finds test files at all, so an empty scan cannot pass.
     expect(tests.length).toBeGreaterThan(0);
     expect(tests.filter((path) => !path.includes('/__tests__/'))).toEqual([]);
+  });
+
+  it("keeps the shared tsconfig's strictness in the example app, but exact optional property types", () => {
+    const read = (path: string): Readonly<Record<string, unknown>> =>
+      objectAt(ts.parseConfigFileTextToJson(path, readFileSync(join(ROOT, path), 'utf8')).config, 'compilerOptions');
+    const base = read('tsconfig.base.json');
+    const example = read('examples/next/tsconfig.json');
+    const strictness = [
+      'strict',
+      'noImplicitOverride',
+      'noUncheckedIndexedAccess',
+      'noPropertyAccessFromIndexSignature',
+      'verbatimModuleSyntax',
+      'isolatedModules',
+    ];
+
+    // Precondition: the base holds each of them.
+    expect(strictness.map((option) => base[option])).toEqual(strictness.map(() => true));
+    expect(Object.fromEntries(strictness.map((option) => [option, example[option]]))).toEqual(
+      Object.fromEntries(strictness.map((option) => [option, true])),
+    );
   });
 
   it('has at least one package (guards against an empty, vacuously passing loop)', () => {

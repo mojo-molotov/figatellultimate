@@ -323,6 +323,24 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   }
 }
 
+/* A batch that could not load: told below the list, with the button that loads it again. */
+[data-slot='section-list-failure'] {
+  display: grid;
+  justify-items: center;
+  gap: var(--fig-space);
+  padding-block: calc(var(--fig-space) * 2);
+  color: var(--fig-muted);
+}
+
+[data-slot='section-list-failure-message'] {
+  margin: 0;
+}
+
+[data-slot='section-list-retry'] {
+  border-color: var(--fig-border);
+  color: var(--fig-fg);
+}
+
 [data-slot='folder-section'] {
   margin-bottom: calc(var(--fig-space) * 4);
 }

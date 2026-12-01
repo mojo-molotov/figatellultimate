@@ -5,16 +5,27 @@
  * room for margins. Neither is rendered on the server nor fetched on a phone; a theme's stylesheet still decides
  * where they show (e.g. the dark theme only).
  *
+ * Key design decision: a chunk that fails to load (a deploy that replaced it, a network gone) renders nothing, as
+ * the effect would on a phone: a decoration never takes the page down with it, which a rejected `React.lazy` would
+ * through the nearest error boundary (the whole page, in an app without one).
+ *
  * Invariants (`effects.test.tsx`): nothing rendered without a mouse; the glow with one; the sparkles only when the
- * screen is wide too; each follows the media query's changes.
+ * screen is wide too; each follows the media query's changes. `effects-unavailable.test.tsx`: a chunk that fails
+ * renders nothing, the other effect and the page kept.
  */
 import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react';
 
 import { DESKTOP_MEDIA } from './media.js';
 
-// Chunks of their own (`React.lazy`): their code is fetched only on a device that shows them.
-const CursorGlow = lazy(() => import('./cursor-glow.js').then((module) => ({ default: module.CursorGlow })));
-const Sparkles = lazy(() => import('./sparkles.js').then((module) => ({ default: module.Sparkles })));
+/** What a decoration whose chunk failed renders: nothing. */
+const Nothing = (): null => null;
+
+/** A chunk of its own (`React.lazy`), fetched only on a device that shows it; nothing when it fails to load. */
+const decoration = <P extends object>(load: () => Promise<(props: P) => ReactNode>) =>
+  lazy(async (): Promise<{ default: (props: P) => ReactNode }> => ({ default: await load().catch(() => Nothing) }));
+
+const CursorGlow = decoration(async () => (await import('./cursor-glow.js')).CursorGlow);
+const Sparkles = decoration(async () => (await import('./sparkles.js')).Sparkles);
 
 /** A mouse and room for margins beside the 48rem column: the sparkles' place. */
 const WIDE = `${DESKTOP_MEDIA} and (min-width: 64rem)`;

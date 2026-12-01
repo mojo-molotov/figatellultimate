@@ -108,7 +108,7 @@ function PostsView({
         : { load: (from: number) => loadListingBatch(`${paged.index}/${batchPath(from).join('/')}`) },
     [paged],
   );
-  const { binding, index, prefetch, batches } = usePagedCollection({
+  const { binding, index, prefetch, batches, error } = usePagedCollection({
     engine,
     items,
     paged,
@@ -117,6 +117,8 @@ function PostsView({
     batches: batchesOf,
   });
   const selecting = !isDefaultView(url.search);
+  // The index failed: told, with a button that loads it again (the action waiting for it then applied); never busy.
+  const failed = paged !== undefined && index === undefined && error !== undefined;
   // A split index (a large listing): its cards in chunks by default position, those of the view at once, those of
   // its next page on idle.
   const size = index?.chunk;
@@ -168,6 +170,7 @@ function PostsView({
     empty: text.empty,
     term: (key: string) => text.terms[key] ?? key,
     clear: text.clear,
+    unavailable: text.unavailable,
     unit: (count: number) => formatPrecompiled(text.unit, locale, { count }),
   });
 
@@ -188,7 +191,11 @@ function PostsView({
           as the reader heads for a filter or a sort. */}
       <div data-slot="listing-controls" onPointerEnter={prefetch} onFocus={prefetch}>
         {/* How many posts the filters give, announced when they change: not to be mistaken for the selected tags' count. */}
-        <p data-slot="listing-total" role="status" aria-busy={paged !== undefined && index === undefined && selecting}>
+        <p
+          data-slot="listing-total"
+          role="status"
+          aria-busy={paged !== undefined && index === undefined && selecting && !failed}
+        >
           {formatPrecompiled(labels.total, locale, { count: binding.view.total })}
         </p>
         <SortSelect
@@ -226,6 +233,14 @@ function PostsView({
           <FacetsReset binding={binding} labels={{ reset: labels.reset }} />
         </ListingOptions>
       </div>
+      {failed ? (
+        <div data-slot="section-list-failure" role="alert">
+          <p data-slot="section-list-failure-message">{labels.failure.unavailable}</p>
+          <button type="button" data-slot="section-list-retry" onClick={prefetch}>
+            {labels.failure.retry}
+          </button>
+        </div>
+      ) : null}
       <ol data-slot="listing-cards">
         {binding.view.keys.map((key, rank) => (
           <li key={key}>{cardOf(key, rank)}</li>

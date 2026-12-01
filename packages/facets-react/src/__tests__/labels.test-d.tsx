@@ -39,6 +39,7 @@ describe('labels are required and typed', () => {
       list: '',
       empty: '',
       term: (term) => term,
+      unavailable: '',
     };
 
     // @ts-expect-error -- `clear` is missing.

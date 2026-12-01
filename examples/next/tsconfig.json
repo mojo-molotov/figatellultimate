@@ -5,6 +5,12 @@
     "allowJs": false,
     "skipLibCheck": true,
     "strict": true,
+    "noImplicitOverride": true,
+    "noUncheckedIndexedAccess": true,
+    // `exactOptionalPropertyTypes` stays off here alone: Next's `Link` and `Image` declare their optional props without
+    // `| undefined`, so the design system's link and image slots, which may pass one, cannot take them under it.
+    "noPropertyAccessFromIndexSignature": true,
+    "verbatimModuleSyntax": true,
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",

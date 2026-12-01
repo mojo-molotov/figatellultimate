@@ -5,7 +5,7 @@ import type { ContentSource } from '../content/ports.js';
 import { defineCollection } from '../declarations/collection.js';
 import { locale, segment, slug } from '../declarations/grammar.js';
 import { defineTaxonomy } from '../declarations/taxonomy.js';
-import { blog, locales, pages, tags } from './scenarios/collections.js';
+import { blog, blogWithContent, locales, pages, tags } from './scenarios/collections.js';
 
 const source: ContentSource = {
   directories: () => Promise.resolve({ pages: 'content/pages', blog: 'content/blog' }),
@@ -82,9 +82,30 @@ describe('defineConfig', () => {
     ['an extension in capitals', { ...valid, extensions: ['.MD'] }],
     ['the same extension twice', { ...valid, extensions: ['.md', '.md'] }],
     ['routes chosen by a string', { ...valid, splitRoutes: 'true' }],
+    ['URL options that are not an object', { ...valid, urls: 'explicit' }],
+    ['an unknown default locale strategy', { ...valid, urls: { defaultLocale: 'sometimes' } }],
+    ['a trailing slash given as a string', { ...valid, urls: { trailingSlash: 'yes' } }],
+    ['a page segment that is not a name', { ...valid, urls: { page: 'Page 2' } }],
+    ['a reference to an undeclared taxonomy', { ...valid, collections: { pages, blog: blogWithContent } }],
+    [
+      'a reference without any taxonomy declared',
+      { ...valid, taxonomies: undefined, collections: { blog: blogWithContent } },
+    ],
   ])('throws InvalidConfigError on %s', (_, input) => {
     // Runtime validation of what the types already reject: configs are loaded from user files.
     expect(() => parseConfig(input)).toThrow(InvalidConfigError);
+  });
+});
+
+describe('defineConfig: references and URLs', () => {
+  it('names the collection, its field and the undeclared taxonomy a reference points to', () => {
+    expect(() => parseConfig({ ...valid, collections: { pages, blog: blogWithContent } })).toThrow(
+      'collection "blog": field "authors" references the taxonomy "authors", which `taxonomies` does not declare',
+    );
+  });
+
+  it('names the URL option to fix, as the URL builder reads it', () => {
+    expect(() => parseConfig({ ...valid, urls: { page: 'Page 2' } })).toThrow(/`urls`: page must be a name/);
   });
 });
 

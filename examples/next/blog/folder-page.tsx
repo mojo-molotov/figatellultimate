@@ -74,7 +74,7 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
     return (
       <>
         {header}
-        <main data-listing={Object.values(folder.segments).join('/')}>
+        <main id="content" data-listing={Object.values(folder.segments).join('/')}>
           <Listing
             heading={<h1>{title}</h1>}
             labels={labels}
@@ -105,7 +105,7 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
   return (
     <>
       {header}
-      <main data-folder={folder.level ?? 'root'} data-scroll-batches={scrollBatches ? '' : undefined}>
+      <main id="content" data-folder={folder.level ?? 'root'} data-scroll-batches={scrollBatches ? '' : undefined}>
         <FolderSections
           level={folder.level}
           title={title}
@@ -122,6 +122,7 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
           }}
           locale={locale}
           labels={labels.pagination}
+          failureLabels={labels.failure}
           cardLabels={{ tags: t('ui.card.tags'), authors: t('ui.card.authors'), more: t('ui.card.more') }}
         />
       </main>

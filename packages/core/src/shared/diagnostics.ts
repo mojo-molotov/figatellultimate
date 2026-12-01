@@ -228,7 +228,7 @@ type InvalidMetadataFieldDiagnostic = DiagnosticOf<
   /** A frontmatter field declared as metadata, and what it must hold. */
   {
     readonly field: string;
-    readonly expected: 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number';
+    readonly expected: 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number' | 'date';
   }
 >;
 /** A collection's directory that cannot be listed (missing, unreadable). */

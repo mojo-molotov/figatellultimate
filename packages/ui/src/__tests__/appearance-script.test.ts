@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // The appearance's inline script, run as the browser runs it in <head>, before the first paint.
+import { waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, siteAppearanceScript } from '../scripts.js';
@@ -25,6 +26,8 @@ const sheets = (): (string | null)[][] =>
   ]);
 
 const network = heldStylesheets();
+/** happy-dom holds the stylesheets' requests (`heldStylesheets`); a real browser does not. */
+const inBrowser = !navigator.userAgent.includes('HappyDOM');
 
 beforeEach(() => {
   network.hold();
@@ -80,6 +83,25 @@ describe('siteAppearanceScript', () => {
       'calanque',
     ]);
   });
+
+  it.skipIf(inBrowser)(
+    'falls back to the first layout and palette when their stylesheets fail, the failed links removed',
+    async () => {
+      // The browser reports the failed requests in the console: expected here.
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      localStorage.setItem(SITE_THEME_STORAGE_KEY, 'scandola');
+      localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'calanque');
+      run(siteAppearanceScript(APPEARANCE));
+      // The precondition: the remembered appearance shown while its stylesheets load.
+      expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'calanque']);
+      await network.answer('/themes/scandola.css', false);
+      await network.answer('/themes/palette-calanque.css', false);
+
+      await waitFor(() => {
+        expect([root.dataset['siteTheme'], root.dataset['sitePalette'], sheets()]).toEqual(['maquis', 'maquis', []]);
+      });
+    },
+  );
 
   it('never throws without storage', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {

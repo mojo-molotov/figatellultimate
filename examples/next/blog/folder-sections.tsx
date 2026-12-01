@@ -57,6 +57,8 @@ interface FolderSectionsProps {
   readonly paged: FolderPaged;
   readonly locale: Locale;
   readonly labels: ListingLabels['pagination'];
+  /** Told when a batch cannot load, with the button that loads it again. */
+  readonly failureLabels: ListingLabels['failure'];
   /** The cards' texts. */
   readonly cardLabels: EntryCardLabels;
 }
@@ -89,6 +91,7 @@ function SectionsView({
   paged,
   locale,
   labels,
+  failureLabels,
   cardLabels,
   url,
 }: FolderSectionsProps & { readonly url: UrlAdapter }): ReactNode {
@@ -172,6 +175,16 @@ function SectionsView({
         <span data-slot="section-list-spinner" />
       </div>
     ) : null;
+  // A batch that failed, on a phone: told, with the button that loads it again.
+  const failure =
+    scrollMode && responsive.status === 'error' ? (
+      <div data-slot="section-list-failure" role="alert">
+        <p data-slot="section-list-failure-message">{failureLabels.unavailable}</p>
+        <button type="button" data-slot="section-list-retry" onClick={responsive.retry}>
+          {failureLabels.retry}
+        </button>
+      </div>
+    ) : null;
   // As a listing's: the compact pagination on the heading's line on desktops (and on phones landed on `/page/2+`),
   // omitted in phone scroll mode.
   const withPageSelect = (heading: ReactNode): ReactNode => (
@@ -220,6 +233,7 @@ function SectionsView({
           ))}
         </ul>
         {sentinel}
+        {failure}
         {pagination}
       </>
     );
@@ -268,6 +282,7 @@ function SectionsView({
         );
       })}
       {sentinel}
+      {failure}
     </>
   );
 }

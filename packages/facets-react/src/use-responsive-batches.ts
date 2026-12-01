@@ -13,10 +13,14 @@
  *     - Shared batch cache across both modes: a batch loaded while paging on desktop is reused if the viewport shrinks,
  *       and vice versa; relies on the caller's `load` (typically `createIndexLoader`) to deduplicate requests and retry
  *       failed fetches.
+ *     - A batch that fails is a status (`'error'`), never a silent blank: the page shown or the batches appended stay,
+ *       and `retry` fetches the failed one again. Never retried on its own, which would loop while the network is
+ *       gone; on a phone the observer is rebuilt with the next batch, so scrolling on resumes once it has loaded.
  *
  * Invariants (`use-responsive-batches.test.tsx`): observer inactive on desktop; `selectPage(2)` loads batch 0 and
  * exposes it as `activeDesktopBatch`; `prefetchPage(2)` caches batch 0 without changing `page`; on phone viewports
- * intersecting the sentinel appends batches sequentially until `hasMoreScroll` turns `false`.
+ * intersecting the sentinel appends batches sequentially until `hasMoreScroll` turns `false`; a failed batch, on a
+ * desktop or a phone, is `'error'` until `retry` loads it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
@@ -53,14 +57,16 @@ export interface ResponsiveBatches<T> {
   readonly activeDesktopBatch: T | undefined;
   /** Whether phone scroll-loading still has unloaded batches to observe. */
   readonly hasMoreScroll: boolean;
-  /** Current network status (`'idle'` or `'loading'`). */
-  readonly status: 'idle' | 'loading';
+  /** Current network status: `'error'` when the last batch asked for failed, until `retry` loads it. */
+  readonly status: 'idle' | 'loading' | 'error';
   /** Ref to attach to the scroll sentinel element rendered while `hasMoreScroll || status === 'loading'`. */
   readonly sentinelRef: RefObject<HTMLDivElement | null>;
   /** Switches pagination to `nextPage` (fetching its batch when `nextPage !== initialPage` and not yet cached). */
   readonly selectPage: (nextPage: number) => void;
   /** Prefetches a page's batch (`nextPage !== initialPage`) without changing `page`. */
   readonly prefetchPage: (nextPage: number) => void;
+  /** Fetches the batch that failed again (`status === 'error'`); does nothing otherwise. */
+  readonly retry: () => void;
 }
 
 /**
@@ -86,7 +92,9 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const [batches, setBatches] = useState<Readonly<Record<number, T>>>({});
   const [page, setPage] = useState(initialPage);
   const [phone, setPhone] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'loading'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  // The page whose batch failed, fetched again by `retry`.
+  const [failed, setFailed] = useState<number | undefined>(undefined);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const urlForPage = useCallback(
@@ -94,19 +102,28 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     [batchUrls, firstBatchUrl],
   );
 
+  /** Fetches a page's batch, the status following: `'loading'`, then `'idle'`, or `'error'` when it fails. */
   const fetchPage = useCallback(
-    (targetPage: number): Promise<T | undefined> => {
+    (targetPage: number, live: () => boolean = () => true): void => {
       const url = urlForPage(targetPage);
 
-      if (url === undefined) return Promise.resolve(undefined);
+      if (url === undefined) return;
 
-      return load(url)
-        .then((items) => {
+      setStatus('loading');
+      setFailed(undefined);
+      load(url).then(
+        (items) => {
           setBatches((previous) => (previous[targetPage] === items ? previous : { ...previous, [targetPage]: items }));
 
-          return items;
-        })
-        .catch(() => undefined);
+          if (live()) setStatus('idle');
+        },
+        () => {
+          if (!live()) return;
+
+          setFailed(targetPage);
+          setStatus('error');
+        },
+      );
     },
     [urlForPage, load],
   );
@@ -135,10 +152,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
       if (batches[nextPage] !== undefined) return;
 
-      setStatus('loading');
-      void fetchPage(nextPage).finally(() => {
-        setStatus('idle');
-      });
+      fetchPage(nextPage);
     },
     [batches, fetchPage, initialPage],
   );
@@ -157,6 +171,10 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     [initialPage, urlForPage, load, phoneMedia],
   );
 
+  const retry = useCallback((): void => {
+    if (failed !== undefined) fetchPage(failed);
+  }, [failed, fetchPage]);
+
   const scrollMode = phone && initialPage === 1 && batchUrls.length > 0;
   const nextScrollIndex = batchUrls.findIndex((_, index) => batches[index + 2] === undefined);
   const hasMoreScroll = scrollMode && nextScrollIndex !== -1;
@@ -173,10 +191,9 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
 
-        setStatus('loading');
-        void fetchPage(nextScrollIndex + 2).finally(() => {
-          if (active) setStatus('idle');
-        });
+        // Once per batch: a failure waits for `retry`, never asks again on its own.
+        observer.disconnect();
+        fetchPage(nextScrollIndex + 2, () => active);
       },
       { rootMargin },
     );
@@ -211,5 +228,6 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     sentinelRef,
     selectPage,
     prefetchPage,
+    retry,
   };
 }

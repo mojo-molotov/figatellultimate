@@ -43,5 +43,6 @@ export * from './pager.js';
 export * from './print-margins.js';
 export * from './series.js';
 export * from './share-button.js';
+export * from './skip-link.js';
 export * from './structured-data-script.js';
 export * from './table-of-contents.js';

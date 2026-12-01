@@ -6,10 +6,12 @@
  *       references (checked here, with suggestions) are valid, and the injected environment keeps it.
  *     - Structural diagnostics never depend on the frontmatter's validity.
  *     - Metadata fields are type-checked at build time (`invalid-metadata-field`): texts, a list of texts, robots
- *       directives, an absolute canonical.
+ *       directives, an absolute canonical, real dates (`parseContentDate`: `2026-02-31` is none), so that every page's
+ *       dates read and sort as the moments they are.
  *
  * Invariants (`assemble.test.ts`): deterministic; a structural error still reported with an invalid frontmatter.
  */
+import { parseContentDate } from '../shared/dates.js';
 import type { Analysis, SourceInput } from '../paths/analyze.js';
 import { matchesReservation, type Collection } from '../declarations/collection.js';
 import {
@@ -90,9 +92,17 @@ const ROBOTS_DIRECTIVE =
 const isRobotsDirectives = (value: string): boolean =>
   value.split(',').every((directive) => ROBOTS_DIRECTIVE.test(directive.trim()));
 
-const isAbsoluteUrl = (value: string): boolean => /^https?:\/\/[^\s/?#]+[^\s]*$/i.test(value);
+// An http(s) URL: a host (no user info, no space), an optional port, then a path, a query or a fragment.
+const ABSOLUTE_URL = /^https?:\/\/[^\s/?#:@]+(?::(\d{1,5}))?(?:[/?#]\S*)?$/i;
 
-type MetadataExpectation = 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number';
+/** An http(s) URL with its host, whose port, if any, is one a URL can have: `https://a:99999` is none. */
+function isAbsoluteUrl(value: string): boolean {
+  const match = ABSOLUTE_URL.exec(value);
+
+  return match !== null && (match[1] === undefined || Number(match[1]) <= 65_535);
+}
+
+type MetadataExpectation = 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number' | 'date';
 
 /** What a declared metadata field's value must be, or `undefined` when it is fine (absent values are fine). */
 function metadataProblem(kind: MetadataExpectation, value: unknown): MetadataExpectation | undefined {
@@ -109,6 +119,8 @@ function metadataProblem(kind: MetadataExpectation, value: unknown): MetadataExp
 
   if (kind === 'absolute URL') return isAbsoluteUrl(value) ? undefined : kind;
 
+  if (kind === 'date') return parseContentDate(value) === undefined ? kind : undefined;
+
   return undefined;
 }
 
@@ -121,8 +133,8 @@ function checkMetadata(entry: EntryDescriptor, collection: Collection, data: Sou
     [metaTitle, 'text'],
     [description, 'text'],
     [image, 'text'],
-    [publishedTime, 'text'],
-    [modifiedTime, 'text'],
+    [publishedTime, 'date'],
+    [modifiedTime, 'date'],
     [tags, 'list of texts'],
     [robots, 'robots directives'],
     [canonical, 'absolute URL'],
