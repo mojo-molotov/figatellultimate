@@ -10,10 +10,12 @@
  *     - Waiting for the page to change (Testing Library's `waitFor` and `findBy…`) is generous too: thirty seconds,
  *       set for every test by `async-timeout.setup.ts`, instead of its default second, which a loaded runner missed
  *       while a dialog closed or a transition ended. A fixed pause before a single reading is a wait as well: it
- *       becomes a `waitFor`; a pause that checks nothing moved stays.
+ *       becomes a `waitFor`; a pause that checks nothing moved stays. Vitest's own waits (`vi.waitFor`,
+ *       `vi.waitUntil`) are outside that setup and give up after a second: they take Testing Library's `waitFor`
+ *       instead, or a `timeout` of `ASYNC_TIMEOUT` at least (a process's exit, which no page shows).
  *
  * Invariants (`__tests__/timeouts.test.ts`): every vitest configuration uses these, the DOM ones the setup; no test
- * file gives a test or a hook its own timeout, nor waits less than `ASYNC_TIMEOUT`.
+ * file gives a test or a hook its own timeout, nor waits less than `ASYNC_TIMEOUT`, `vi.waitFor` included.
  */
 
 /** Five minutes for each test and each hook: stops a hang, never a slow runner. */

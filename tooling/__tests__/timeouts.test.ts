@@ -57,13 +57,36 @@ const hasTimeoutOption = (node: ts.Expression | undefined): boolean =>
     (property) => property.name !== undefined && ts.isIdentifier(property.name) && property.name.text === 'timeout',
   );
 
-/** A `timeout` option below the generous wait, e.g. a `waitFor`'s `{ timeout: 3000 }`. */
+/**
+ * Vitest's own waits (`vi.waitFor`, `vi.waitUntil`) without a timeout as generous: Testing Library's setup never
+ * reaches them, and they give up after one second unless told (one once failed on a loaded Windows runner).
+ */
+function isShortVitestWait(node: ts.Node): boolean {
+  if (
+    !ts.isCallExpression(node) ||
+    !ts.isPropertyAccessExpression(node.expression) ||
+    !ts.isIdentifier(node.expression.expression) ||
+    node.expression.expression.text !== 'vi' ||
+    !['waitFor', 'waitUntil'].includes(node.expression.name.text)
+  )
+    return false;
+
+  const options = node.arguments[1];
+
+  if (options !== undefined && ts.isNumericLiteral(options))
+    return Number(options.text.replaceAll('_', '')) < ASYNC_TIMEOUT;
+
+  return !hasTimeoutOption(options);
+}
+
+/** A wait below the generous one: a `timeout` option under it (`{ timeout: 3000 }`), or vitest's wait without one. */
 const isShortWait = (node: ts.Node): boolean =>
-  ts.isPropertyAssignment(node) &&
-  ts.isIdentifier(node.name) &&
-  node.name.text === 'timeout' &&
-  ts.isNumericLiteral(node.initializer) &&
-  Number(node.initializer.text.replaceAll('_', '')) < ASYNC_TIMEOUT;
+  isShortVitestWait(node) ||
+  (ts.isPropertyAssignment(node) &&
+    ts.isIdentifier(node.name) &&
+    node.name.text === 'timeout' &&
+    ts.isNumericLiteral(node.initializer) &&
+    Number(node.initializer.text.replaceAll('_', '')) < ASYNC_TIMEOUT);
 
 /**
  * Whether a call gives its test or hook a timeout of its own: a third argument to a test (a number, a constant), a
@@ -150,6 +173,10 @@ describe('test timeouts', () => {
     ['findByText(screen, "a", {}, { timeout: 2000 });', true],
     ['waitFor(() => {}, { timeout: 30_000 });', false],
     ['waitFor(() => {});', false],
+    ['vi.waitFor(() => {});', true],
+    ['vi.waitFor(() => {}, { interval: 50 });', true],
+    ['vi.waitUntil(() => true, 2000);', true],
+    ['vi.waitFor(() => {}, { timeout: 30_000 });', false],
   ])('tells a short wait in %s', (code, expected) => {
     const source = ts.createSourceFile('a.ts', code, ts.ScriptTarget.Latest, true);
     let short = false;

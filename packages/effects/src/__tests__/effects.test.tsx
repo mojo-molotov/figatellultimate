@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Effects } from '../effects.js';
@@ -61,14 +61,14 @@ describe('Effects', () => {
     const queries = device({ pointer: true, wide: false });
 
     render(<Effects />);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(slot('cursor-glow')).not.toBeNull();
     });
     expect(slot('sparkles')).toBeNull();
     act(() => {
       queries[WIDE]?.switch(true);
     });
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(slot('sparkles')).not.toBeNull();
     });
   });
@@ -77,7 +77,7 @@ describe('Effects', () => {
     const queries = device({ pointer: true, wide: false });
 
     render(<Effects />);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(slot('cursor-glow')).not.toBeNull();
     });
     act(() => {
