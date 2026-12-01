@@ -115,7 +115,8 @@
  * gap; at a line's start, the gap is outside the line, clipped with the dot.
  */
 [data-slot='entry-card-meta'] {
-  --entry-card-meta-gap: 1.25em;
+  /* In `rem`: the gap, each part's pull and its dot sized alike, whatever their font sizes. */
+  --entry-card-meta-gap: 1rem;
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--entry-card-meta-gap);

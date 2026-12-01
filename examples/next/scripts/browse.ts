@@ -899,6 +899,52 @@ try {
     check(problems.length === 0, `at 320px: ${problems.join('; ')}`);
   }
 
+  // A search result's line, too long for one line, breaks between its trail and its date, the date never leaving its
+  // dot at its line's start, with every look (a cover's result indented as the others).
+  {
+    const dots: string[] = [];
+
+    for (const look of ['maquis', 'calanque', 'scandola'] as const)
+      for (const width of [390, 1280]) {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+
+        await page.addInitScript(
+          ([layout, palette]) => {
+            localStorage.setItem('figatellultimate-site-theme', layout);
+            localStorage.setItem('figatellultimate-site-palette', palette);
+          },
+          [LOOKS[look].layout, LOOKS[look].palette] as const,
+        );
+        await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+        await page.locator('header [data-slot="search-dialog-trigger"]').click();
+        await page.locator('[data-slot="search-box-input"]').fill('décret');
+        await page.locator('[data-slot="search-box-result-date"]').first().waitFor();
+        const shown = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-slot="search-box-result-line"]')].flatMap((line) => {
+            const date = line.querySelector('[data-slot="search-box-result-date"]');
+            const trail = line.firstElementChild?.nextElementSibling ?? line.firstElementChild;
+
+            if (date === null || trail === null) return [];
+
+            const box = date.getBoundingClientRect();
+            const edge = line.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(line).paddingLeft);
+            const dot = Number.parseFloat(getComputedStyle(date, '::before').width);
+
+            // Wrapped (below its trail), its dot still inside the line: seen at the line's start.
+            return box.top > trail.getBoundingClientRect().top + 2 && box.left + dot > edge + 0.5
+              ? [date.textContent]
+              : [];
+          }),
+        );
+
+        for (const date of shown) dots.push(`${look} ${String(width)}px: ${date ?? ''}`);
+
+        await page.close();
+      }
+
+    check(dots.length === 0, `a search result's date wrapped with its dot at the line's start: ${dots.join('; ')}`);
+  }
+
   // Switching locale preserves the visitor's appearance (the Calanque palette stays when moving from `/docs` to
   // `/en/docs`, never reset to the default by the `[locale]` layout re-rendering `<html>`).
   {
@@ -2579,6 +2625,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ every kind of page at 320px with every look, never sideways, the navbar on one line, every target 24px at least, the handle under it; the appearance's dialog passing axe with every layout and palette, light and dark, framed as the search's in every layout and centered, a blur behind it, a layout blurring and a palette fading, the dialog changing with the page inside its transition, never closed nor selecting the page by a burst of clicks while it plays, open until Escape; previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the footer's links focused as the breadcrumb's, in every look; the code at AA contrast in every look, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts with every layout and palette; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ a search result's date wrapping without its dot; every kind of page at 320px with every look, never sideways, the navbar on one line, every target 24px at least, the handle under it; the appearance's dialog passing axe with every layout and palette, light and dark, framed as the search's in every layout and centered, a blur behind it, a layout blurring and a palette fading, the dialog changing with the page inside its transition, never closed nor selecting the page by a burst of clicks while it plays, open until Escape; previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the footer's links focused as the breadcrumb's, in every look; the code at AA contrast in every look, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts with every layout and palette; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }

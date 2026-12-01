@@ -463,7 +463,8 @@
     [data-slot='search-box-result']:has([data-slot='search-box-result-media'])
     [data-slot='search-box-result-line'] {
     margin-block-start: 0.8rem;
-    padding-inline: 1rem;
+    /* A margin, not a padding: the line clips a wrapped date's dot at its own edge (base), never inside a padding. */
+    margin-inline: 1rem;
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])

@@ -71,8 +71,9 @@ describe('useIdlePreload', () => {
       'matchMedia',
       vi.fn(() => ({ matches: false })),
     );
-    vi.stubGlobal('requestIdleCallback', undefined);
+    // The fake timers first: in a real browser they install a fake `requestIdleCallback` too, which the stub then removes.
     vi.useFakeTimers();
+    vi.stubGlobal('requestIdleCallback', undefined);
 
     function Probe() {
       useIdlePreload(load, { fallbackDelay: 500 });

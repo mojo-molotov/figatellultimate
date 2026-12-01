@@ -211,16 +211,31 @@
   font-size: 0.85em;
 }
 
-/* Where a result sits, then its date, on one line, wrapping on a narrow screen. */
+/*
+ * Where a result sits, then its date, on one line, a dot between them (decorative: no text read for it). Too long for
+ * one line, it breaks between the two, never inside the date, and never leaves the dot at a line's start: the date
+ * carries its dot in the gap before it, pulled back into that gap; at a line's start, the gap is outside the line,
+ * clipped with the dot.
+ */
 [data-slot='search-box-result-line'] {
+  /* In `rem`: the gap, the date's pull and its dot sized alike, whatever the line's and the date's font sizes. */
+  --search-box-result-gap: 1rem;
   display: flex;
   flex-wrap: wrap;
-  column-gap: 0.4em;
+  column-gap: var(--search-box-result-gap);
+  overflow: hidden;
+}
+
+[data-slot='search-box-result-line'] > [data-slot='search-box-result-date'] {
+  margin-inline-start: calc(-1 * var(--search-box-result-gap));
+  white-space: nowrap;
 }
 
 [data-slot='search-box-result-line'] > [data-slot='search-box-result-date']::before {
   content: '·' / '';
-  margin-inline-end: 0.4em;
+  display: inline-block;
+  width: var(--search-box-result-gap);
+  text-align: center;
 }
 
 [data-slot='search-box-result-excerpt'] mark {

@@ -173,6 +173,19 @@ describe('styles.css', () => {
     );
   });
 
+  it("breaks a result's line between its trail and its date, never leaving the dot at a line's start", () => {
+    // The line clips; the date, never broken, carries its dot in the gap before it, gap and pull in one unit.
+    expect(propertiesOf("[data-slot='search-box-result-line']")).toMatchObject({
+      'column-gap': 'var(--search-box-result-gap)',
+      overflow: 'hidden',
+      '--search-box-result-gap': '1rem',
+    });
+    expect(propertiesOf("[data-slot='search-box-result-line'] > [data-slot='search-box-result-date']")).toMatchObject({
+      'margin-inline-start': 'calc(-1 * var(--search-box-result-gap))',
+      'white-space': 'nowrap',
+    });
+  });
+
   it("centers the appearance's dialog, never selects the page behind it, and keeps its hovers seen", () => {
     expect(propertiesOf("[data-slot='appearance-dialog'][role='dialog']")).toMatchObject({
       top: '50%',
