@@ -31,6 +31,26 @@
   --fig-mark-bg: #f8d8cc;
   --fig-mark-fg: #141312;
   --fig-shadow: 0 8px 24px rgb(20 19 18 / 0.08);
+  scrollbar-color: var(--fig-accent) var(--fig-bg);
+}
+
+/* Fallback for WebKit builds without `scrollbar-color` (modern Chromium/Firefox prefer inherited `scrollbar-color`). */
+:root:where(:not([data-site-palette]), [data-site-palette='scandola'])::-webkit-scrollbar,
+:root:where(:not([data-site-palette]), [data-site-palette='scandola']) *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='scandola'])::-webkit-scrollbar-track,
+:root:where(:not([data-site-palette]), [data-site-palette='scandola']) *::-webkit-scrollbar-track {
+  background: var(--fig-bg);
+}
+
+:root:where(:not([data-site-palette]), [data-site-palette='scandola'])::-webkit-scrollbar-thumb,
+:root:where(:not([data-site-palette]), [data-site-palette='scandola']) *::-webkit-scrollbar-thumb {
+  border: 2px solid var(--fig-bg);
+  border-radius: 999px;
+  background: var(--fig-accent);
 }
 
 /* Dark: volcanic obsidian night, warm charcoal stone and ember-apricot accents (system preference or forced). */

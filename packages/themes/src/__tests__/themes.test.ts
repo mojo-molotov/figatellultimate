@@ -109,10 +109,10 @@ describe.each([
 
 /** A palette's looks, written once and replayed on every palette: its colors, its effects, its transition. */
 describe.each([
-  { palette: 'maquis', effects: true },
-  { palette: 'calanque', effects: false },
-  { palette: 'scandola', effects: true },
-])('the $palette palette', ({ palette, effects }) => {
+  { palette: 'maquis', effects: true, coloredScrollbar: false },
+  { palette: 'calanque', effects: false, coloredScrollbar: true },
+  { palette: 'scandola', effects: true, coloredScrollbar: true },
+])('the $palette palette', ({ palette, effects, coloredScrollbar }) => {
   const source = sourceOf(`palette-${palette}`);
 
   it(effects ? 'shows the effects on a screen, in the dark theme only' : 'shows no effect', () => {
@@ -129,6 +129,18 @@ describe.each([
   it("sets colors only: never the shapes, which are the layout's", () => {
     expect(source).not.toMatch(/--fig-(heading-font|radius|space)\b\s*:|font-family:|grid-template/);
   });
+
+  it(
+    coloredScrollbar
+      ? 'colors scrollbars from its accent and page tokens, whatever layout is picked'
+      : 'leaves scrollbars at the browser neutral default',
+    () => {
+      if (coloredScrollbar) {
+        expect(source).toContain('scrollbar-color: var(--fig-accent) var(--fig-bg);');
+        expect(source).toContain('::-webkit-scrollbar-thumb');
+      } else expect(source).not.toMatch(/scrollbar-color|::-webkit-scrollbar/);
+    },
+  );
 });
 
 /** A layout's looks, written once and replayed on every layout. */
@@ -201,10 +213,8 @@ describe('base.css', () => {
     // No gate (`[data-site-theme='…']`): the change of theme's own mark (`data-site-theme-switch`) is shared.
     expect(source).not.toMatch(/\[data-site-theme=/);
     expect(source.slice(0, source.indexOf('@page'))).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(/i);
-    // Scrollbars always follow the active palette's tokens, whatever layout is picked.
-    expect(rules.find((rule) => rule.selector === ':root')?.body).toContain(
-      'scrollbar-color: var(--fig-accent) var(--fig-bg)',
-    );
+    // Scrollbar coloring belongs to individual palettes so Maquis keeps the browser's neutral default.
+    expect(source).not.toMatch(/scrollbar-color|::-webkit-scrollbar/);
   });
 
   it('blurs the page from one theme to the next, on a desktop only, never with reduced motion, in longhands', () => {
@@ -730,6 +740,19 @@ describe('scandola.css, the layout', () => {
       'inset-inline-end: calc(var(--scandola-toc-reserve) + var(--scandola-stage-pad));',
     );
     expect(transitions).toMatch(/(^|; )transition:/);
+  });
+
+  it('aligns footer links to the start, signature in the center, and repository icon to the end on wide screens', () => {
+    const wideRules = mediaOf(source)
+      .filter(({ condition }) => condition === '(min-width: 64rem)')
+      .flatMap(({ body }) => rulesOf(body));
+    const footer = wideRules.find((rule) => rule.selector === `${gate} [data-slot='site-footer']`)?.body ?? '';
+    const links = wideRules.find((rule) => rule.selector === `${gate} [data-slot='site-footer-links']`)?.body ?? '';
+    const repo = wideRules.find((rule) => rule.selector === `${gate} [data-slot='site-footer-repo']`)?.body ?? '';
+
+    expect(footer).toContain('grid-template-columns: 1fr auto 1fr;');
+    expect(links).toContain('justify-content: flex-start;');
+    expect(repo).toContain('justify-content: flex-end;');
   });
 });
 

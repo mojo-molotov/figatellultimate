@@ -2023,8 +2023,8 @@
 }
 
 /*
- * Panoramic horizontal footer on wide screens (`>= 64rem`): links at the start, theme picker centered, signature and
- * repository icon at the end, inside the full fluid width; stacked cleanly on phones and portrait tablets.
+ * Panoramic horizontal footer on wide screens (`>= 64rem`): links at the start, signature centered, repository icon
+ * aligned to the end so both edges share the same gutter; stacked cleanly on phones and portrait tablets.
  */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='site-footer'] {
   padding: clamp(1.5rem, 3vw, 2.25rem) var(--scandola-gutter);
@@ -2033,7 +2033,7 @@
 @media (min-width: 64rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='site-footer'] {
     display: grid;
-    grid-template-columns: 1fr auto 1fr auto;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 1rem 1.5rem;
   }
@@ -2043,11 +2043,8 @@
     margin: 0;
   }
 
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='site-footer-signature'] {
-    text-align: end;
-  }
-
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='site-footer-repo'] {
+    justify-content: flex-end;
     margin-block-start: 0;
   }
 }
