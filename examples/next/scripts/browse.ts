@@ -1385,6 +1385,71 @@ try {
     await dialog.close();
   }
 
+  // Whole pages pass axe (WCAG 2.1 A and AA, and its best practices), as a reader meets them: every kind of page in
+  // the default theme, and an article and the documentation's callouts in every site theme, light and dark. Each
+  // component passes on its own; this catches what breaks once they are put together (landmarks, headings, a theme's
+  // real contrast).
+  {
+    const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+    const article = '/blog/academy/linting/rule-written-then-checked';
+    const audits: readonly (readonly [string, 'maquis' | 'calanque' | 'scandola', 'light' | 'dark'])[] = [
+      ...[
+        '/',
+        '/blog',
+        LISTING,
+        article,
+        '/docs',
+        '/docs/content',
+        '/archive',
+        '/en/archive',
+        AUTHOR_LISTING,
+        '/series/type-discipline',
+        '/no-such-page',
+      ].map((url) => [url, 'maquis', 'light'] as const),
+      ...(['maquis', 'calanque', 'scandola'] as const).flatMap((site) =>
+        (['light', 'dark'] as const).flatMap((scheme) => [
+          [article, site, scheme] as const,
+          ['/docs/content', site, scheme] as const,
+        ]),
+      ),
+    ];
+
+    for (const [url, site, scheme] of audits) {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+        colorScheme: scheme,
+        reducedMotion: 'reduce',
+      });
+
+      await page.addInitScript((name) => {
+        localStorage.setItem('figatellultimate-site-theme', name);
+      }, site);
+      await page.goto(`${base}${url}`, { waitUntil: 'load' });
+      await page.addScriptTag({ path: axePath });
+      const { passed, violations } = await page.evaluate(async () => {
+        const results = await window.axe.run(document, {
+          runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
+        });
+
+        return {
+          passed: results.passes.length,
+          violations: results.violations.map(
+            (rule) =>
+              `${rule.id} (${rule.nodes
+                .map((node) => node.target.join(' '))
+                .slice(0, 2)
+                .join(' | ')})`,
+          ),
+        };
+      });
+
+      // Precondition: axe ran its rules on the page.
+      check(passed > 0, `${url}, ${site} ${scheme}: axe checked nothing`);
+      check(violations.length === 0, `${url}, ${site} ${scheme}: ${violations.join('; ')}`);
+      await page.close();
+    }
+  }
+
   // The code readable in every site theme, light and dark: axe's color contrast (WCAG AA) on every token of the code
   // blocks. A highlighter's palette drawn for white once fell below it on a theme's tinted surface.
   {
@@ -2061,6 +2126,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, its links focused as the breadcrumb's, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, its links focused as the breadcrumb's, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts in every theme; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }
