@@ -62,6 +62,17 @@ export {
 export { isDefaultView, pagedHref, pagedSearch, type PagedNames } from './paged.js';
 export { PAGES_PER_BATCH, batchItems, batchPath, batchStart, batchesOf, pageItems } from './batches.js';
 export { readPage } from './codec.js';
+export {
+  CARD_CHUNK,
+  SPLIT_INDEX_AT,
+  chunkOf,
+  chunkPath,
+  chunksOf,
+  indexStrategyOf,
+  ranksOf,
+  termsOf,
+  type IndexStrategy,
+} from './index-strategy.js';
 export { backToFirstPage, keepReadingPosition } from './reconcile.js';
 export type {
   Action,
