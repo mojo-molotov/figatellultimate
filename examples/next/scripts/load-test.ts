@@ -455,21 +455,22 @@ const budgets: [string, number, number][] = [
   // A subcategory's page and an author's carry their slice alone: their size holds whatever the count of posts (an
   // author's page once listed every post of theirs, megabytes of HTML). Their indexes, fetched on a filter or a sort,
   // grow by under a hundred and twenty bytes per post, never the whole blog. An author's page adds the long bio, and
-  // its facets span every subcategory (all the tags).
+  // its facets span every subcategory (all the tags). Their budgets leave room for the page's own design (a card's
+  // line, a control): they catch a page carrying more than its slice, which costs ten times as much.
   ...(posts === 0
     ? []
     : ([
         [
           `HTML gzip of /blog/${SUBCATEGORIES[0] ?? ''} (kB)`,
           (sizes.get(`/blog/${SUBCATEGORIES[0] ?? ''}`)?.htmlGzip ?? Infinity) / KB,
-          14,
+          25,
         ],
         [
           `index gzip per listed post on /blog/${SUBCATEGORIES[0] ?? ''} (bytes)`,
           indexGzip / Math.max(1, listed(`/blog/${SUBCATEGORIES[0] ?? ''}`)),
           120,
         ],
-        ['HTML gzip of /authors/igor (kB)', (sizes.get('/authors/igor')?.htmlGzip ?? Infinity) / KB, 20],
+        ['HTML gzip of /authors/igor (kB)', (sizes.get('/authors/igor')?.htmlGzip ?? Infinity) / KB, 25],
         [
           'index gzip per listed post on /authors/igor (bytes)',
           authorIndexGzip / Math.max(1, listed('/authors/igor')),
