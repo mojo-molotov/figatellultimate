@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { Heading } from '@figatellultimate/toc';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
 import { createElement } from 'react';
@@ -110,7 +110,16 @@ describe('TableOfContents', () => {
   it('passes axe, the panel closed and open', async () => {
     wideScreen(false);
     const { user, nav } = renderToc();
-    const run = async () => (await axe.run(nav, { rules: { region: { enabled: false } } })).violations.map((v) => v.id);
+    // Within `act`: the list measures what is on screen on the next frame, while axe runs.
+    const run = async (): Promise<string[]> => {
+      let ids: string[] = [];
+
+      await act(async () => {
+        ids = (await axe.run(nav, { rules: { region: { enabled: false } } })).violations.map((v) => v.id);
+      });
+
+      return ids;
+    };
 
     expect(await run()).toEqual([]);
     await user.click(within(nav).getByRole('button', { name: '«Sur cette page»' }));

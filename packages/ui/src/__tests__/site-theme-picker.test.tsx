@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { IBrowserSettings, IFetchInterceptor } from 'happy-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SiteThemePicker } from '../index.js';
 import { SITE_THEME_STORAGE_KEY, siteThemeScript } from '../scripts.js';
@@ -17,7 +18,78 @@ const SPOKEN = {
 const inBrowser = !navigator.userAgent.includes('HappyDOM');
 const root = document.documentElement;
 
+/** happy-dom's API on its window, where it runs: its settings, changed at run time. */
+function isHappyDom(api: unknown): api is { readonly settings: IBrowserSettings } {
+  return typeof api === 'object' && api !== null && 'settings' in api;
+}
+
+/**
+ * The network, at the browser's edge: every stylesheet request held until the test answers it, as a slow server
+ * would, so that "still loading" is the test's to end. happy-dom loads no stylesheet by default and reports each one
+ * as a failure; a real browser is left to its own network.
+ */
+const sheets = (() => {
+  const answers = new Map<string, (ok: boolean) => void>();
+  const early = new Map<string, boolean>();
+  const api: unknown = Reflect.get(window, 'happyDOM');
+  const settings = isHappyDom(api) ? api.settings : undefined;
+  const loading = settings?.enableCSSFileLoading;
+  const interceptor = settings?.fetch.interceptor;
+
+  // happy-dom's own `Response`, from the window it hands the interceptor.
+  type Page = Parameters<NonNullable<IFetchInterceptor['beforeAsyncRequest']>>[0]['window'];
+  const respond = (page: Page, ok: boolean) =>
+    ok ? new page.Response('', { headers: { 'content-type': 'text/css' } }) : new page.Response('', { status: 503 });
+
+  return {
+    hold: () => {
+      if (settings === undefined) return;
+
+      settings.enableCSSFileLoading = true;
+      settings.fetch.interceptor = {
+        beforeAsyncRequest: async ({ request, window: page }) => {
+          const path = new URL(request.url).pathname;
+          const known = early.get(path);
+
+          if (known !== undefined) return respond(page, known);
+
+          return new Promise((resolve) => {
+            answers.set(path, (ok) => {
+              resolve(respond(page, ok));
+            });
+          });
+        },
+      };
+    },
+    /** Answers a stylesheet's request, now or as soon as it is made: loaded, or failed. */
+    answer: async (path: string, ok = true) => {
+      await act(async () => {
+        const answer = answers.get(path);
+
+        if (answer === undefined) early.set(path, ok);
+        else answer(ok);
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    },
+    release: () => {
+      answers.clear();
+      early.clear();
+
+      if (settings === undefined) return;
+
+      settings.enableCSSFileLoading = loading ?? false;
+      settings.fetch.interceptor = interceptor ?? null;
+    },
+  };
+})();
+
+beforeEach(() => {
+  sheets.hold();
+});
+
 afterEach(() => {
+  sheets.release();
   cleanup();
   delete root.dataset['siteTheme'];
   localStorage.clear();
@@ -43,13 +115,14 @@ describe('siteThemeScript', () => {
     expect(root.dataset['siteTheme']).toBe('calanque');
   });
 
-  it('marks a remembered non-default lazy theme stylesheet as render-blocking to prevent a reload flash', () => {
+  it('marks a remembered non-default lazy theme stylesheet as render-blocking to prevent a reload flash', async () => {
     localStorage.setItem(SITE_THEME_STORAGE_KEY, 'calanque');
     run(siteThemeScript(THEMES, undefined, '/themes/'));
     const link = document.head.querySelector('link[data-site-theme-sheet="calanque"]');
 
     expect(link?.getAttribute('href')).toBe('/themes/calanque.css');
     expect(link?.getAttribute('blocking')).toBe('render');
+    await sheets.answer('/themes/calanque.css');
   });
 
   it('never throws without storage', () => {
@@ -144,8 +217,8 @@ describe('SiteThemePicker', () => {
     expect(screen.getByRole('button', { name: '«passer au thème Maquis»' })).toBe(shown);
   });
 
-  // happy-dom loads no stylesheet, so the test holds it loading and fires its `load` itself; a real browser requests
-  // it at once, the test server answering before the click, so that "still loading" cannot be held there.
+  // The stylesheet's request held (`sheets`), then answered; a real browser requests it at once, the test server
+  // answering before the click, so that "still loading" cannot be held there.
   it.skipIf(inBrowser)(
     'preloads a non-default theme stylesheet on hover and awaits its load before the transition',
     async () => {
@@ -174,13 +247,26 @@ describe('SiteThemePicker', () => {
       await userEvent.click(button);
       // Still loading: the transition waits for the stylesheet's `load` event.
       expect(transition).not.toHaveBeenCalled();
-      link?.dispatchEvent(new Event('load'));
+      await sheets.answer('/themes/calanque.css');
       await waitFor(() => {
         expect(transition).toHaveBeenCalledTimes(1);
       });
       expect(root.dataset['siteTheme']).toBe('calanque');
     },
   );
+
+  it.skipIf(inBrowser)('applies the theme all the same when its stylesheet fails to load, never stuck', async () => {
+    // The browser reports the failed request in the console: expected here.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    render(<SiteThemePicker themes={THEMES} names={NAMES} label="«Thème»" stylesheetBase="/themes/" />);
+    await userEvent.click(screen.getByRole('button', { name: '«Calanque»' }));
+    expect(root.dataset['siteTheme']).not.toBe('calanque');
+    await sheets.answer('/themes/calanque.css', false);
+    await waitFor(() => {
+      expect(root.dataset['siteTheme']).toBe('calanque');
+    });
+  });
 
   it('never injects a lazy stylesheet for the default theme', async () => {
     root.dataset['siteTheme'] = 'calanque';
@@ -197,6 +283,7 @@ describe('SiteThemePicker', () => {
     localStorage.setItem(SITE_THEME_STORAGE_KEY, 'calanque');
     root.dataset['siteTheme'] = 'maquis';
     render(<SiteThemePicker themes={THEMES} names={NAMES} label="«Thème»" stylesheetBase="/themes/" />);
+    await sheets.answer('/themes/calanque.css');
 
     await waitFor(() => {
       expect(root.dataset['siteTheme']).toBe('calanque');

@@ -326,6 +326,8 @@ describe('usePagedCollection: batches', () => {
     follow();
     expect(result.current.binding.view.keys).toEqual(keysOf(3, 3));
     expect(result.current.index).toBeUndefined();
+    // Page 3 nears batch 1's end: batch 6 arrives before the test ends, never after it.
+    await settle();
   });
 
   it('loads the current page’s batch on idle, and nothing more away from its edges', async () => {
@@ -347,6 +349,8 @@ describe('usePagedCollection: batches', () => {
     follow();
     expect(result.current.binding.state.page).toBe(3);
     expect(result.current.binding.view.keys).toEqual(keysOf(3, 3));
+    // Page 3 nears batch 1's end: batch 6 arrives before the test ends, never after it.
+    await settle();
   });
 
   it('reaches a page no loaded batch holds through the server, as without batches', async () => {

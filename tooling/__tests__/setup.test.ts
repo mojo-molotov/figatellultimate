@@ -31,6 +31,12 @@ describe('the tests’ shared setup', () => {
     }
   });
 
+  it('fails a test that writes an error or a warning to the console, in every configuration of components', () => {
+    for (const config of ['vitest.config.ts', 'vitest.browser.config.ts']) {
+      expect(readFileSync(join(ROOT, config), 'utf8'), config).toContain("'console.setup.ts'");
+    }
+  });
+
   it("silences allure-vitest's false alarm in the browsers, and only there", () => {
     expect(readFileSync(join(ROOT, 'vitest.browser.config.ts'), 'utf8')).toContain("'allure-browser.setup.ts'");
     expect(readFileSync(join(ROOT, 'vitest.config.ts'), 'utf8')).not.toContain('allure-browser.setup.ts');

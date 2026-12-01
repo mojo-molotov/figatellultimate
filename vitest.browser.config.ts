@@ -25,6 +25,7 @@ const config: ViteUserConfig = defineConfig({
         setupFiles: [
           join(import.meta.dirname, 'tooling', 'async-timeout.setup.ts'),
           join(import.meta.dirname, 'tooling', 'react-act.setup.ts'),
+          join(import.meta.dirname, 'tooling', 'console.setup.ts'),
           join(import.meta.dirname, 'tooling', 'allure-browser.setup.ts'),
         ],
         name: `${name} (browser)`,

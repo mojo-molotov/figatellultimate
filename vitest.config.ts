@@ -36,6 +36,7 @@ const config: ViteUserConfig = defineConfig({
       join(ROOT, 'tooling', 'fast-check.setup.ts'),
       join(ROOT, 'tooling', 'async-timeout.setup.ts'),
       join(ROOT, 'tooling', 'react-act.setup.ts'),
+      join(ROOT, 'tooling', 'console.setup.ts'),
     ],
     include: ['**/*.test.{ts,tsx}'],
     // `*.lab.test.ts`: the watch lab, run by `pnpm test:lab` only; `*.cli.test.ts`: the built CLI, `pnpm test:cli`.

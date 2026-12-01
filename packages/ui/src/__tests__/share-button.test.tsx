@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -47,7 +47,10 @@ describe('ShareButton', () => {
     const results = await axe.run(document.body, { rules: { region: { enabled: false } } });
 
     expect(results.violations).toEqual([]);
-    vi.advanceTimersByTime(2000);
+    // The button's return to idle is a React update: within `act`.
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
     await waitFor(() => {
       expect(button.getAttribute('data-state')).toBe('idle');
     });
