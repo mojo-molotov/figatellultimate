@@ -20,7 +20,8 @@ export async function Archive(): Promise<ReactNode> {
   );
 
   return (
-    <div data-slot="archive">
+    // Out of the search: the archive lists every title, and would come up for any of them beside the post itself.
+    <div data-slot="archive" data-pagefind-ignore="all">
       {archiveOf(posts, (post) => post.data.date).map(({ year, entries }) => (
         <section key={year} data-slot="archive-year" aria-labelledby={`archive-${String(year)}`}>
           <h2 data-slot="page-h2" id={`archive-${String(year)}`}>

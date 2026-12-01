@@ -776,6 +776,17 @@ for (const [locale, term, expected, collections] of expectations) {
   );
 }
 
+// The archive's list out of the index: a word of one post's title alone (`transhumance`) finds that post, never the
+// archive that lists every title; a single result, so that the archive could not hide beyond the first batch.
+for (const [locale, archive] of [
+  ['fr', '/archive'],
+  ['en', '/en/archive'],
+] as const) {
+  const urls = await found(locale, 'transhumance');
+
+  check(urls.length === 1 && !urls.includes(archive), `search: "transhumance" in ${locale} found [${urls.join(', ')}]`);
+}
+
 // The collection filter: the blog's Igoristan in the blog only, none of it among the pages.
 {
   const inBlog = await found('fr', 'igoristan', ['blog']);
