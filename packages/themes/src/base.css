@@ -12,6 +12,30 @@
  * Invariants (`themes.test.ts`): no theme gate, no color of its own; the effects hidden; the MDX slots styled; the
  * article printed alone, with its title and address in the margins.
  */
+/* Scrollbars follow the active palette's accent and page background, whatever layout is chosen. */
+:root {
+  scrollbar-color: var(--fig-accent) var(--fig-bg);
+}
+
+/* Fallback for WebKit builds without `scrollbar-color` (modern Chromium/Firefox prefer inherited `scrollbar-color`). */
+:root::-webkit-scrollbar,
+:root *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+:root::-webkit-scrollbar-track,
+:root *::-webkit-scrollbar-track {
+  background: var(--fig-bg);
+}
+
+:root::-webkit-scrollbar-thumb,
+:root *::-webkit-scrollbar-thumb {
+  border: 2px solid var(--fig-bg);
+  border-radius: 999px;
+  background: var(--fig-accent);
+}
+
 body {
   margin: 0;
   font-family: var(--fig-font);

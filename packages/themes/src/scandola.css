@@ -22,32 +22,12 @@
  * every palette; ink on white on paper.
  */
 
-/* The layout's own: its display typography, its rounding, its gutters, its scrollbars on the palette's colors. */
+/* The layout's own: its display typography, its rounding, its gutters. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) {
   --fig-heading-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   --fig-radius: 0.875rem;
   --scandola-gutter: clamp(1rem, 3.2vw, 4rem);
   --scandola-card-bg: #ffffff;
-  scrollbar-color: var(--fig-accent) var(--fig-bg);
-}
-
-/* Fallback for WebKit builds without `scrollbar-color` (modern Chromium/Firefox prefer inherited `scrollbar-color`). */
-:root:where(:not([data-site-theme]), [data-site-theme='scandola'])::-webkit-scrollbar,
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-:root:where(:not([data-site-theme]), [data-site-theme='scandola'])::-webkit-scrollbar-track,
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) *::-webkit-scrollbar-track {
-  background: var(--fig-bg);
-}
-
-:root:where(:not([data-site-theme]), [data-site-theme='scandola'])::-webkit-scrollbar-thumb,
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) *::-webkit-scrollbar-thumb {
-  border: 2px solid var(--fig-bg);
-  border-radius: 999px;
-  background: var(--fig-accent);
 }
 
 /* Its dark surfaces, frosted over the page: the palette's surface and page, the palette's sheen on an orbiting edge. */

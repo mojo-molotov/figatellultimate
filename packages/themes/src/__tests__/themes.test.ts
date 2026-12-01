@@ -179,6 +179,7 @@ describe.each(['maquis', 'scandola'])('the %s layout', (theme) => {
     );
     expect(effectsOf(source)).toEqual([]);
     expect(source).not.toContain('[data-theme-switch');
+    expect(source).not.toMatch(/scrollbar-color|::-webkit-scrollbar/);
 
     // Black and white, or a near-black shadow: every other color is a token, or a palette's variable.
     for (const [color] of source.matchAll(/#[0-9a-f]{3,8}\b|rgb\([^)]*\)/gi)) {
@@ -200,6 +201,10 @@ describe('base.css', () => {
     // No gate (`[data-site-theme='…']`): the change of theme's own mark (`data-site-theme-switch`) is shared.
     expect(source).not.toMatch(/\[data-site-theme=/);
     expect(source.slice(0, source.indexOf('@page'))).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(/i);
+    // Scrollbars always follow the active palette's tokens, whatever layout is picked.
+    expect(rules.find((rule) => rule.selector === ':root')?.body).toContain(
+      'scrollbar-color: var(--fig-accent) var(--fig-bg)',
+    );
   });
 
   it('blurs the page from one theme to the next, on a desktop only, never with reduced motion, in longhands', () => {
