@@ -4,12 +4,12 @@
  * author's page carries only its slice; the browser fetches this on the first filter or sort, as a subcategory's
  * (`../../listing/[[...folder]]/route.ts`). The route itself is `listingIndexRoute` of `@figatellultimate/next16`.
  */
-import { batchItems, batchPath } from '@figatellultimate/facets';
+import { batchItems, batchPath, chunkPath } from '@figatellultimate/facets';
 import { listingIndexRoute } from '@figatellultimate/next16/listing-index';
 
 import { authorsListingIndexes } from '#figatellultimate/terms';
 
-import { cardDataOf, itemsOf, postsOf } from '../../../../blog/posts-data';
+import { cardDataOf, chunkCountOf, listingChunkOf, listingIndexOf, postsOf } from '../../../../blog/posts-data';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
@@ -19,10 +19,13 @@ export const { GET, generateStaticParams } = listingIndexRoute({
   listings: authorsListingIndexes,
   // A catch-all, so that its batches live under it: `/author-listing/igor`, `/author-listing/igor/pages/11`.
   params: (page) => ({ locale: page.locale, term: [page.term] }),
-  build: async (page) => {
-    const posts = await postsOf(page.entries.map((entry) => entry.item));
-
-    return { items: itemsOf(posts), cards: await cardDataOf(posts, page.locale, page.term) };
+  // Whole or split by the author's volume (`listingIndexOf`), its cards in chunks when split.
+  build: async (page) => listingIndexOf(await postsOf(page.entries.map((entry) => entry.item)), page.locale, page.term),
+  chunks: {
+    count: (page) => chunkCountOf(page.entries.length),
+    params: (page, chunk) => ({ locale: page.locale, term: [page.term, ...chunkPath(chunk)] }),
+    build: async (page, chunk) =>
+      listingChunkOf(await postsOf(page.entries.map((entry) => entry.item)), page.locale, chunk, page.term),
   },
   pages: {
     count: (page) => page.pages,

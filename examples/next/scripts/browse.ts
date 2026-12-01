@@ -152,6 +152,59 @@ try {
   );
   await filtered.close();
 
+  // A large listing's index is split: a filter and a sort show their cards from the chunks they need, in the order of
+  // the build's ranks, and the next page's cards are there on a click; never the whole listing's cards at once.
+  {
+    const registry = '/blog/empire/registry';
+    const total = blogIndex.filter((item) => item.locale === 'fr' && item.url.startsWith(`${registry}/`)).length;
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const chunks: string[] = [];
+
+    page.on('request', (request) => {
+      if (request.url().includes('/cards/')) chunks.push(request.url());
+    });
+    await page.goto(`${base}${registry}?tags=lute&sort=title-asc`, { waitUntil: 'networkidle' });
+
+    const titles = async (): Promise<string[]> =>
+      page.locator('[data-slot="listing-cards"] [data-slot="entry-card-title"]').allInnerTexts();
+    const shown = await titles();
+
+    // Precondition: the registry is split (`verify.ts` checks its files), and the filter leaves more than a page.
+    check(total > 200, `${registry}: ${String(total)} posts, too few to split its index`);
+    check(
+      shown.length > 0 && shown.length === (await page.locator('[data-slot="listing-cards"] > li').count()),
+      `${registry}?tags=lute&sort=title-asc: a card missing from its chunks (${String(shown.length)} shown)`,
+    );
+    check(
+      shown.every((title, index) => index === 0 || (shown[index - 1] ?? '').localeCompare(title, 'fr') <= 0),
+      `${registry}?tags=lute&sort=title-asc: not in title order (${JSON.stringify(shown)})`,
+    );
+    check(
+      chunks.length > 0 && chunks.length < Math.ceil(total / 24),
+      `${registry}: ${String(chunks.length)} chunks loaded for one view, not some of them`,
+    );
+    await page.locator('[data-slot="pagination-next"]').first().click();
+    await page.waitForURL(/page=2|\/page\/2/);
+    // The address moves before the view: wait for page 2's first card, then for every card of it.
+    await page.waitForFunction(
+      (first) => {
+        const items = [...document.querySelectorAll('[data-slot="listing-cards"] > li')];
+
+        return (
+          items[0]?.querySelector('[data-slot="entry-card-title"]')?.textContent !== first &&
+          items.every((item) => item.querySelector('[data-slot="entry-card-title"]') !== null)
+        );
+      },
+      shown[0],
+      { timeout: 30_000 },
+    );
+    check(
+      (await titles()).every((title) => !shown.includes(title)),
+      `${registry}?tags=lute&sort=title-asc: page 2 shows page 1's cards`,
+    );
+    await page.close();
+  }
+
   // The next three pages loaded ahead once a listing shows, before any click: their payloads, through Next's router.
   {
     const ahead = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -2346,6 +2399,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, its links focused as the breadcrumb's, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts in every theme; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the chosen theme shown before hydration; Calanque's theme toggle holding its look while it switches; the footer's theme options all beside their label or all below it, its links focused as the breadcrumb's, in every theme; the code at AA contrast in every theme, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts in every theme; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }

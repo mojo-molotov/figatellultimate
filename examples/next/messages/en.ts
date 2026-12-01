@@ -76,6 +76,13 @@ const content = {
             'The Emperor’s decrees, circulars and ordinances, from mandatory figatellu to the two o’clock nap.',
         },
       },
+      registry: {
+        $: {
+          title: 'The great registry',
+          description:
+            'Everything the Empire has counted, from the donkeys of Corte to the naps of Calvi, entry by entry.',
+        },
+      },
       chronicles: {
         $: {
           title: 'Chronicles',

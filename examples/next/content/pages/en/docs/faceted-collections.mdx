@@ -58,7 +58,7 @@ A facet in `any` mode keeps an item carrying one of the checked values; in `all`
 
 ### Where the page lands
 
-Changing a filter keeps the reader’s place by default (`keepReadingPosition`): the page holding the first post they were looking at, and removing the last filter goes back to the page they were on before the first one. Changing the sort, or clearing every filter at once, starts again from page 1. `backToFirstPage` always goes back to page 1.
+Changing a filter keeps the reader’s place by default (`keepReadingPosition`): the page holding the first post they were looking at and removing the last filter goes back to the page they were on before the first one. Changing the sort, or clearing every filter at once, starts again from page 1. `backToFirstPage` always goes back to page 1.
 
 ## In React
 
@@ -122,7 +122,20 @@ export const { GET, generateStaticParams } = listingIndexRoute({
 });
 ```
 
-The example has two: `listing/[[...folder]]` for a subcategory’s posts, `author-listing/[...term]` for an author’s, across every subcategory. An index costs about fifty bytes gzip per post (the load test measures it).
+The example has two: `listing/[[...folder]]` for a subcategory’s posts, `author-listing/[...term]` for an author’s, across every subcategory.
+
+The index adapts to the listing’s volume, chosen at build time, where every listing’s size is known: up to `SPLIT_INDEX_AT` posts (200) it is whole, every item and its card in one file; beyond it, it is split (`indexStrategyOf` of `@figatellultimate/facets`). A split index holds numbers only: each post’s terms as their numbers in a dictionary sent once (`termsOf`), each sort as a rank computed at build time (`ranksOf`), so that the browser sorts in the build’s order exactly, and no title nor date travels. Its cards live beside it, in chunks of `CARD_CHUNK` (24) by default position, at `<index>/cards/<n>` (`chunkPath`), produced by the same route (its `chunks` option); `useIndexChunks` of `@figatellultimate/facets-react` loads the view’s at once (`chunksOf`), and the next page’s on idle. A whole index costs about eighty bytes gzip per post, a split one about a dozen, plus a chunk of a kilobyte and a half per view (the load test measures it). The example’s great registry, `/blog/empire/registry` and its 480 posts, is split.
+
+```ts
+// Beside a split index, its cards in chunks: /listing/empire/registry/cards/3
+chunks: {
+  count: (folder) => (indexStrategyOf(folder.entries.length) === 'split' ? Math.ceil(folder.entries.length / CARD_CHUNK) : 0),
+  params: (folder, chunk) => ({ locale: folder.locale, folder: [...Object.values(folder.segments), ...chunkPath(chunk)] }),
+  build: (folder, chunk) => chunkOf(folder, chunk),
+},
+// In the listing: the view's chunks at once, the next page's on idle.
+const { chunks } = useIndexChunks({ load: loadChunk, needed: chunksOf(positions(view.keys)), ahead: chunksOf(positions(next)) });
+```
 
 Next to its index, a listing has page batches: its default view’s pages in runs of ten (`batchesOf`), each a small static file at `<index>/pages/<first page>`, built by the same route (its `pages` option). `usePagedCollection` loads the current page’s batch once the page is idle, then the next or previous one near its edges; a page its batch holds is shown at once, only the address moving, and any other goes through the server. The cost per visit stays a batch’s, about two kilobytes gzip, whatever the list’s length: the load test measures a click on next at under 50 ms with the server 300 ms away, against 360 ms through the server.
 

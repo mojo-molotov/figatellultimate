@@ -37,7 +37,7 @@ export async function AuthorPage({ page }: { readonly page: AuthorsTermPage }): 
   // The page's posts only: the others are their own pages, or the index for a filter.
   const slice = pageItems(page.entries, page.page, page.perPage);
   const posts = await postsOf(slice.map((entry) => entry.item));
-  const items = itemsOf(posts);
+  const items = itemsOf(posts, locale);
   const cards = await cardsOf(posts, locale, 'author', term);
   const bio = await page.content?.load();
 

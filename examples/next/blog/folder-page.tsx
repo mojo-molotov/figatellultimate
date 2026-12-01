@@ -78,7 +78,7 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
           <Listing
             heading={<h1>{title}</h1>}
             labels={labels}
-            items={itemsOf(posts)}
+            items={itemsOf(posts, locale)}
             locale={locale}
             cards={await cardsOf(posts, locale, 'subcategory')}
             priorityCards="subcategory"

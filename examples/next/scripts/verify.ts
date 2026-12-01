@@ -200,6 +200,57 @@ const indexed =
   typeof index === 'object' && index !== null && 'items' in index && Array.isArray(index.items) ? index.items : [];
 
 check(indexed.length === decrees.length, "/listing/empire/decrees: the listing's index does not hold every post");
+check(
+  typeof index === 'object' && index !== null && 'strategy' in index && index.strategy === 'whole',
+  '/listing/empire/decrees: a small listing whose index is not whole',
+);
+
+// A large listing's index is split by volume: numbers only, its cards in chunks beside it, every post in one of them.
+{
+  const registry = blogIndex.filter(
+    (item) => item.locale === 'fr' && !item.reserved && item.url.startsWith('/blog/empire/registry/'),
+  );
+  const read = (...path: string[]): unknown => {
+    try {
+      return JSON.parse(readFileSync(join(app, 'fr', 'listing', 'empire', ...path), 'utf8'));
+    } catch {
+      return undefined;
+    }
+  };
+  const split = read('registry.body');
+  const field = (value: unknown, name: string): unknown =>
+    typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
+  const base = String(field(split, 'base'));
+  const rows = field(split, 'items');
+  const urls = Array.isArray(rows)
+    ? rows.map((row: unknown) => `${base}${String(Array.isArray(row) ? row[0] : '')}`)
+    : [];
+  const size = Number(field(split, 'chunk'));
+  const chunks = Math.ceil(urls.length / size);
+  const chunked = Array.from({ length: chunks }, (_, chunk) =>
+    Object.keys(field(read('registry', 'cards', `${String(chunk)}.body`), 'cards') ?? {}),
+  ).flat();
+
+  // Precondition: the registry is large enough to be split.
+  check(registry.length > 200, '/blog/empire/registry: too few posts to split its index');
+  check(field(split, 'strategy') === 'split', '/listing/empire/registry: a large listing whose index is not split');
+  check(
+    urls.length === registry.length && new Set(urls).size === urls.length,
+    '/listing/empire/registry: the split index does not hold every post once',
+  );
+  check(
+    chunked.length === urls.length && chunked.every((url, position) => urls[position] === url),
+    '/listing/empire/registry: its chunks do not hold every card once, by default position',
+  );
+  check(
+    read('registry', 'cards', `${String(chunks)}.body`) === undefined,
+    '/listing/empire/registry: a chunk past the last',
+  );
+  check(
+    !JSON.stringify(split).includes('"title"'),
+    '/listing/empire/registry: the split index carries titles, its cards’ weight',
+  );
+}
 
 // Its batches: one per ten pages, each a run of the default view's keys and cards, the first starting with page 1's.
 {
@@ -440,7 +491,10 @@ const frenchFiles = (dir: string): string[] =>
   );
 
 for (const category of readdirSync(blogDir)) {
-  const images = frenchFiles(join(blogDir, category)).flatMap(imagesOf);
+  // The great registry excepted: generated for its volume (`registry.ts`), its posts outnumber the covers.
+  const images = frenchFiles(join(blogDir, category))
+    .filter((file) => !file.includes(join('empire', 'registry')))
+    .flatMap(imagesOf);
 
   // Precondition: the category's posts have images.
   check(images.length > 0, `${category}: no image`);

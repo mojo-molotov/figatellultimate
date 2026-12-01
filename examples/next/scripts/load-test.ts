@@ -429,7 +429,8 @@ const KB = 1024;
 // A subcategory's first batch: its first ten pages' keys and cards.
 const batchFile = join(app, 'fr', 'listing', `${SUBCATEGORIES[0] ?? ''}`, 'pages', '1.body');
 const batchGzip = existsSync(batchFile) ? gzipSync(readFileSync(batchFile)).length : Infinity;
-// A subcategory's index: every post's item and card, the JSON its listing fetches on a filter or a sort.
+// A subcategory's index, the JSON its listing fetches on a filter or a sort: every post's item and card, or, split by
+// volume, every item as numbers (its cards in chunks beside it, fetched per view).
 const indexFile = join(app, 'fr', 'listing', `${SUBCATEGORIES[0] ?? ''}.body`);
 const indexGzip = existsSync(indexFile) ? gzipSync(readFileSync(indexFile)).length : Infinity;
 // An author's index, the same for their posts.

@@ -72,6 +72,12 @@ const content = {
             'Les décrets, circulaires et ordonnances de l’Empereur, du figatellu obligatoire à la sieste de deux heures.',
         },
       },
+      registry: {
+        $: {
+          title: 'Le grand registre',
+          description: 'Tout ce que l’Empire a compté, des ânes de Corte aux siestes de Calvi, entrée par entrée.',
+        },
+      },
       chronicles: {
         $: {
           title: 'Chroniques',

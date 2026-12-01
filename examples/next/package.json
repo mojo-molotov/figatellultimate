@@ -12,7 +12,8 @@
     "example:build": "turbo run build --filter=figatellultimate-example-next^... && figatellultimate build && next build && node scripts/search.ts",
     "example:verify": "node scripts/verify.ts",
     "example:browse": "node scripts/browse.ts",
-    "example:load": "node scripts/load-test.ts"
+    "example:load": "node scripts/load-test.ts",
+    "example:registry": "node scripts/registry.ts"
   },
   "dependencies": {
     "@content-collections/mdx": "0.2.2",

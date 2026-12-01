@@ -60,7 +60,7 @@ Une facette en mode `any` garde un élément qui porte l’une des valeurs coch�
 
 ### Où atterrit la page
 
-Changer un filtre garde la place du lecteur par défaut (`keepReadingPosition`) : la page qui contient le premier billet qu’il regardait, et retirer le dernier filtre ramène à la page où il était avant le premier. Changer le tri, ou effacer tous les filtres d’un coup, repart de la page 1. `backToFirstPage` revient toujours à la page 1.
+Changer un filtre garde la place du lecteur par défaut (`keepReadingPosition`) : la page qui contient le premier billet qu’il regardait et retirer le dernier filtre ramène à la page où il était avant le premier. Changer le tri, ou effacer tous les filtres d’un coup, repart de la page 1. `backToFirstPage` revient toujours à la page 1.
 
 ## En React
 
@@ -124,7 +124,20 @@ export const { GET, generateStaticParams } = listingIndexRoute({
 });
 ```
 
-L’exemple en a deux : `listing/[[...folder]]` pour les articles d’une sous-catégorie, `author-listing/[...term]` pour ceux d’un auteur, toutes sous-catégories confondues. Un index coûte une cinquantaine d’octets gzip par article (le test de charge le mesure).
+L’exemple en a deux : `listing/[[...folder]]` pour les articles d’une sous-catégorie, `author-listing/[...term]` pour ceux d’un auteur, toutes sous-catégories confondues.
+
+L’index s’adapte au volume de la liste, choisi au build, où la taille de chaque liste est connue : jusqu’à `SPLIT_INDEX_AT` articles (200), il est entier, chaque élément et sa carte dans un seul fichier ; au-delà, il est scindé (`indexStrategyOf` de `@figatellultimate/facets`). Un index scindé ne porte que des nombres : les termes de chaque article par leur numéro dans un dictionnaire envoyé une fois (`termsOf`), chaque tri par un rang calculé au build (`ranksOf`), si bien que le navigateur trie exactement dans l’ordre du build, sans qu’aucun titre ni aucune date ne voyage. Ses cartes vivent à côté, par morceaux de `CARD_CHUNK` (24) dans l’ordre par défaut, à `<index>/cards/<n>` (`chunkPath`), produits par la même route (son option `chunks`) ; `useIndexChunks` de `@figatellultimate/facets-react` charge aussitôt ceux de la vue (`chunksOf`), et ceux de la page suivante au repos. Un index entier coûte environ quatre-vingts octets gzip par article, un index scindé une douzaine, plus un morceau d’un kilo-octet et demi par vue (le test de charge le mesure). Le grand registre de l’exemple, `/blog/empire/registry` et ses 480 articles, est scindé.
+
+```ts
+// Beside a split index, its cards in chunks: /listing/empire/registry/cards/3
+chunks: {
+  count: (folder) => (indexStrategyOf(folder.entries.length) === 'split' ? Math.ceil(folder.entries.length / CARD_CHUNK) : 0),
+  params: (folder, chunk) => ({ locale: folder.locale, folder: [...Object.values(folder.segments), ...chunkPath(chunk)] }),
+  build: (folder, chunk) => chunkOf(folder, chunk),
+},
+// In the listing: the view's chunks at once, the next page's on idle.
+const { chunks } = useIndexChunks({ load: loadChunk, needed: chunksOf(positions(view.keys)), ahead: chunksOf(positions(next)) });
+```
 
 À côté de son index, une liste a des lots de pages : les pages de sa vue par défaut, dix par dix (`batchesOf`), chacun un petit fichier statique à `<index>/pages/<première page>`, produit par la même route (son option `pages`). `usePagedCollection` charge le lot de la page courante dès que la page est au repos, puis le suivant ou le précédent près de ses bords ; une page que son lot contient s’affiche aussitôt, seule l’adresse bougeant, et toute autre passe par le serveur. Le coût par visite reste celui d’un lot, environ deux kilo-octets gzip, quelle que soit la longueur de la liste : le test de charge mesure un clic sur suivant sous les 50 ms avec un serveur à 300 ms, contre 360 ms par le serveur.
 

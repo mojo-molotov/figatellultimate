@@ -9,9 +9,12 @@
  *       pagination reaching the other prerendered pages; a filter or a sort fetches the listing's index
  *       (`listing-index.ts`, prefetched as the pointer or the focus reaches the toolbar), and the browser renders the
  *       cards of that view from it. `usePagedCollection` of `@figatellultimate/facets-react` does the orchestration.
+ *     - A large listing's index is split by volume, at build time: it holds numbers only, and the view loads the
+ *       chunks of its cards (`useIndexChunks`), the next page's on idle, so that a filter costs a small file whatever
+ *       the listing's length.
  */
 import type { UrlAdapter } from '@figatellultimate/facets';
-import { isDefaultView, batchPath } from '@figatellultimate/facets';
+import { isDefaultView, batchPath, chunkOf, chunkPath, chunksOf } from '@figatellultimate/facets';
 import {
   FacetOptions,
   FacetsReset,
@@ -19,6 +22,7 @@ import {
   PageSelect,
   Pagination,
   SortSelect,
+  useIndexChunks,
   usePagedCollection,
 } from '@figatellultimate/facets-react';
 import { NextUrlBoundary } from '@figatellultimate/next16/facets';
@@ -29,9 +33,9 @@ import { useCallback, useMemo, type ReactNode } from 'react';
 import { localeInfo, type Locale } from '#figatellultimate/locales';
 
 import { cardPriority, type CardsPage } from '../lib/priority';
-import { PostCard } from './cards';
+import { PostCard, type CardData } from './cards';
 import { postsEngine, type PostItem } from './facets';
-import { loadListingIndex, loadListingBatch } from './listing-index';
+import { loadListingIndex, loadListingBatch, loadListingChunk } from './listing-index';
 import type { FacetLabels, ListingLabels } from './listing-labels';
 import { PAGINATION_ICONS } from './pagination-icons';
 
@@ -93,10 +97,7 @@ function PostsView({
   url,
 }: PostsProps & { readonly url: UrlAdapter }): ReactNode {
   // The page's slice, then every post once a filter or a sort needs them (`usePagedCollection`).
-  const engine = useCallback(
-    (all: readonly PostItem[]) => postsEngine(all, locale, paged?.perPage),
-    [locale, paged?.perPage],
-  );
+  const engine = useCallback((all: readonly PostItem[]) => postsEngine(all, paged?.perPage), [paged?.perPage]);
   const load = useCallback(() => loadListingIndex(paged?.index ?? ''), [paged?.index]);
   // The pages around the reader, ten a small file, loaded on idle: a page they hold is shown at once.
   const batchesOf = useMemo(
@@ -115,10 +116,41 @@ function PostsView({
     batches: batchesOf,
   });
   const selecting = !isDefaultView(url.search);
+  // A split index (a large listing): its cards in chunks by default position, those of the view at once, those of
+  // its next page on idle.
+  const size = index?.chunk;
+  const positions = useMemo(() => new Map(index?.items.map((item, position) => [item.url, position])), [index]);
+  const chunksFor = (keys: readonly string[]): number[] =>
+    size === undefined
+      ? []
+      : chunksOf(
+          keys.flatMap((key) => positions.get(key) ?? []),
+          size,
+        );
+  const next = useMemo(
+    () =>
+      index === undefined || size === undefined
+        ? []
+        : engine(index.items).view({ ...binding.state, page: binding.state.page + 1 }).keys,
+    [index, size, engine, binding.state],
+  );
+  const loadChunk = useMemo(
+    () =>
+      paged === undefined || size === undefined
+        ? undefined
+        : (chunk: number) => loadListingChunk(`${paged.index}/${chunkPath(chunk).join('/')}`),
+    [paged, size],
+  );
+  const { chunks } = useIndexChunks({ load: loadChunk, needed: chunksFor(binding.view.keys), ahead: chunksFor(next) });
+  const chunked = (key: string): CardData | undefined => {
+    const position = positions.get(key);
+
+    return size === undefined || position === undefined ? undefined : chunks.get(chunkOf(position, size))?.cards[key];
+  };
   // A card by its rank in the view: built here when the view is not the prerendered one, the first ones at once.
   const cardOf = (key: string, rank: number): ReactNode => {
     const prerendered = cards[key];
-    const data = index?.cards[key] ?? batches.find((batch) => key in batch.cards)?.cards[key];
+    const data = index?.cards[key] ?? chunked(key) ?? batches.find((batch) => key in batch.cards)?.cards[key];
 
     return (
       prerendered ??

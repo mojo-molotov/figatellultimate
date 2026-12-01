@@ -5,6 +5,7 @@
  */
 import { getTranslations } from 'next-intl/server';
 
+import { CARD_CHUNK, indexStrategyOf, ranksOf, termsOf } from '@figatellultimate/facets';
 import { listingLocalesOf, type ListingLocales } from '@figatellultimate/site';
 import {
   findBlogFolderByUrl,
@@ -143,15 +144,100 @@ export async function sectionDataOf(
 export const postsOf = async (items: readonly { readonly url: string }[]): Promise<BlogPost[]> =>
   (await Promise.all(items.map((item) => findBlogPostByUrl(item.url)))).filter((post) => post !== undefined);
 
-/** What the listing's engine knows of each post. */
-export const itemsOf = (posts: readonly BlogPost[]): PostItem[] =>
-  posts.map((post) => ({
+/**
+ * What the listing's engine knows of each post: its ranks by date and by title among these posts (`ranksOf`), the
+ * titles compared in the locale.
+ *
+ * @param posts - A listing's posts, or a page's: ranks only order the posts given together.
+ * @param locale - Their locale, whose collation orders the titles.
+ * @returns Each post's item, in the posts' order.
+ */
+export function itemsOf(posts: readonly BlogPost[], locale: Locale): PostItem[] {
+  const byDate = ranksOf(posts, (a, b) => (a.data.date < b.data.date ? -1 : a.data.date > b.data.date ? 1 : 0));
+  const byTitle = ranksOf(posts, (a, b) => a.data.title.localeCompare(b.data.title, locale));
+
+  return posts.map((post, index) => ({
     url: post.url,
-    title: post.data.title,
-    date: post.data.date,
     tags: post.terms.tags,
     authors: post.terms.authors,
+    byDate: byDate[index] ?? 0,
+    byTitle: byTitle[index] ?? 0,
   }));
+}
+
+/** The longest folder every URL lies in, with its trailing slash: what a split index's slugs are relative to. */
+function baseOf(urls: readonly string[]): string {
+  const [first = '', ...others] = urls;
+  let base = first.slice(0, first.lastIndexOf('/') + 1);
+
+  while (!others.every((url) => url.startsWith(base))) base = base.slice(0, base.lastIndexOf('/', base.length - 2) + 1);
+
+  return base;
+}
+
+/**
+ * A listing's index, by its volume (`indexStrategyOf`): whole, every item and card in one file; or split, every item
+ * as numbers (its slug from a base, its terms' numbers in a dictionary, its ranks), the cards in chunks beside it
+ * (`listingChunkOf`). Read back by `listing-index.ts`.
+ *
+ * @param posts - The listing's posts, in its default order.
+ * @param locale - Their locale.
+ * @param currentAuthor - On an author's listing, that author (a plain name on the cards).
+ * @returns The index's JSON.
+ */
+export async function listingIndexOf(posts: readonly BlogPost[], locale: Locale, currentAuthor?: string) {
+  const items = itemsOf(posts, locale);
+
+  if (indexStrategyOf(posts.length) === 'whole')
+    return { strategy: 'whole', items, cards: await cardDataOf(posts, locale, currentAuthor) } as const;
+
+  const base = baseOf(items.map((item) => item.url));
+  const tags = termsOf(items.map((item) => item.tags));
+  const authors = termsOf(items.map((item) => item.authors));
+
+  return {
+    strategy: 'split',
+    base,
+    chunk: CARD_CHUNK,
+    terms: { tags: tags.terms, authors: authors.terms },
+    items: items.map((item, index) => [
+      item.url.slice(base.length),
+      tags.ids[index] ?? [],
+      authors.ids[index] ?? [],
+      item.byDate,
+      item.byTitle,
+    ]),
+  } as const;
+}
+
+/**
+ * A split listing's count of card chunks: none for a whole one, which holds its cards.
+ *
+ * @param count - The listing's count of posts.
+ * @returns Its count of chunks.
+ */
+export const chunkCountOf = (count: number): number =>
+  indexStrategyOf(count) === 'split' ? Math.ceil(count / CARD_CHUNK) : 0;
+
+/**
+ * A chunk of a split listing's cards, by default position (`chunkOf`), keyed by URL.
+ *
+ * @param posts - The listing's posts, in its default order.
+ * @param locale - Their locale.
+ * @param chunk - The chunk's number.
+ * @param currentAuthor - On an author's listing, that author.
+ * @returns The chunk's JSON.
+ */
+export async function listingChunkOf(
+  posts: readonly BlogPost[],
+  locale: Locale,
+  chunk: number,
+  currentAuthor?: string,
+): Promise<{ readonly cards: Record<string, CardData> }> {
+  return {
+    cards: await cardDataOf(posts.slice(chunk * CARD_CHUNK, (chunk + 1) * CARD_CHUNK), locale, currentAuthor),
+  };
+}
 
 /**
  * A paginated listing's index URL, from the generated data (`folderPages.index`, `pages.index` in the config).
