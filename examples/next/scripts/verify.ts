@@ -1762,6 +1762,16 @@ for (const [url, file] of [
     html.includes(`<meta property="og:title" content="${expected}"/>`) && html.includes(`<title>${expected}</title>`),
     `${url}: its tab or its preview not titled "${expected}"`,
   );
+
+  // Its preview's own image, in large: a file of the site, never a page without a picture to share.
+  const image = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? '';
+
+  check(
+    image.startsWith(`${ORIGIN}/`) &&
+      existsSync(join(import.meta.dirname, '..', 'public', image.slice(ORIGIN.length))) &&
+      html.includes('<meta name="twitter:card" content="summary_large_image"/>'),
+    `${url}: its preview has no image of its own, in large (${image})`,
+  );
 }
 
 if (problems.length > 0) {
