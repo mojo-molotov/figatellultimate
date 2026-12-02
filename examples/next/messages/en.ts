@@ -158,6 +158,9 @@ const content = {
       shepherds: {
         $: { title: 'Shepherds', description: 'Shepherds who count in binary and the transhumance of servers.' },
       },
+      scrub: {
+        $: { title: 'The scrub', description: 'Posts without an author or a tag, grown on their own in the maquis.' },
+      },
       vigils: {
         $: {
           title: 'Evening gatherings',

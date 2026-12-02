@@ -1115,6 +1115,34 @@ try {
     await page.close();
   }
 
+  // A section's desktop pagination (`/docs`), a chunk of its own: fetched on a desktop, never on a phone, which
+  // scrolls through the batches instead and hides the pagination its HTML holds.
+  for (const [device, viewport, expected] of [
+    ['phone', { width: 390, height: 844 }, false],
+    ['desktop', { width: 1280, height: 800 }, true],
+  ] as const) {
+    const page = await browser.newPage({ viewport, isMobile: device === 'phone', hasTouch: device === 'phone' });
+    const fetched: Promise<boolean>[] = [];
+
+    page.on('response', (response) => {
+      if (response.url().endsWith('.js'))
+        fetched.push(
+          response.text().then(
+            (code) => code.includes('page-select-trigger'),
+            () => false,
+          ),
+        );
+    });
+    await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+    const pagination = (await Promise.all(fetched)).some(Boolean);
+
+    check(
+      pagination === expected,
+      `/docs on a ${device}: the desktop pagination's chunk ${pagination ? 'fetched' : 'never fetched'}`,
+    );
+    await page.close();
+  }
+
   // A listing's gear, wrapped by its whirl: drawn at its size, never collapsed to nothing.
   {
     const page = await open(LISTING);
@@ -2647,8 +2675,14 @@ try {
     // mobile scroll-loading behavior: initial page 1 prerendered without pagination controls, remaining pages revealed
     // incrementally on scroll.
     for (const [url, selector, maxInitial, expectedTotal] of [
-      ['/blog', '[data-slot="folder-list"] [data-slot="entry-card"]', 4, 5],
-      ['/blog/maquis', '[data-slot="folder-section"]', 4, 7],
+      // Every subfolder's own card or section, as the build lists them: never a count written by hand.
+      [
+        '/blog',
+        '[data-slot="folder-list"] [data-slot="entry-card"]',
+        4,
+        findBlogFolderByUrl('/blog')?.subfolders.length ?? 0,
+      ],
+      ['/blog/maquis', '[data-slot="folder-section"]', 4, findBlogFolderByUrl('/blog/maquis')?.subfolders.length ?? 0],
     ] as const) {
       await phone.goto(`${base}${url}`, { waitUntil: 'networkidle' });
       const startCount = await phone.locator(selector).count();

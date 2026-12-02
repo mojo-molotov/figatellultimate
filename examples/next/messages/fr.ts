@@ -153,6 +153,12 @@ const content = {
       shepherds: {
         $: { title: 'Bergers', description: 'Les bergers qui comptent en binaire et la transhumance des serveurs.' },
       },
+      scrub: {
+        $: {
+          title: 'Les broussailles',
+          description: 'Des billets sans auteur ni étiquette, poussés tout seuls dans le maquis.',
+        },
+      },
       vigils: { $: { title: 'Veillées', description: 'Les contes du soir, du chargement éternel au cache invalidé.' } },
       tramontane: {
         $: { title: 'La tramontane', description: 'Le vent qui emporte les tests, le cache et la météo des builds.' },

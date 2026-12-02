@@ -130,7 +130,12 @@ for (const item of mountedUrls) {
   if (item.kind === 'entry' && item.collection === 'blog') {
     check(html.includes('<meta property="og:type" content="article"'), `${item.url}: not an article`);
     check(html.includes('<meta property="article:published_time"'), `${item.url}: missing published time`);
-    check(html.includes('<meta property="article:tag"'), `${item.url}: missing tags`);
+    // Its tags as metadata, when it has any: a post without one carries none.
+    check(
+      html.includes('<meta property="article:tag"') ===
+        (blogIndex.find((post) => post.url === item.url)?.terms.tags.length ?? 0) > 0,
+      `${item.url}: its tags' metadata not as its tags`,
+    );
   }
 }
 
@@ -1706,9 +1711,12 @@ for (const item of mountedUrls.filter((page) => page.kind === 'entry' && page.co
     field('type') === 'link' && field('version') === '1.0',
     `${item.url}: its oEmbed response missing or not a link (${served})`,
   );
+  // Its authors named, the first one's page linked; a post without an author, neither.
   check(
-    typeof authorName === 'string' && names.length > 0 && names.every((name) => authorName.includes(name)),
-    `${item.url}: its oEmbed author "${String(authorName)}" does not name ${names.join(', ')}`,
+    names.length === 0
+      ? authorName === undefined
+      : typeof authorName === 'string' && names.every((name) => authorName.includes(name)),
+    `${item.url}: its oEmbed author "${String(authorName)}" does not name ${names.join(', ') || 'nobody'}`,
   );
   check(field('author_url') === firstAuthor, `${item.url}: its oEmbed author link is not its first author's page`);
 }
@@ -1807,7 +1815,8 @@ for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
 
   check(
     post
-      ? /<section data-slot="related-posts".*?<\/section>\s*<div data-slot="post-share">\s*<button[^>]*data-slot="share-button"/s.test(
+      ? // Its share button last, under its related posts when it has any.
+        /(?:<section data-slot="related-posts".*?<\/section>\s*)?<div data-slot="post-share">\s*<button[^>]*data-slot="share-button"/s.test(
           footer,
         )
       : !html.includes('data-slot="share-button"'),
