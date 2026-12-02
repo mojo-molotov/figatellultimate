@@ -1,0 +1,1 @@
+{"id":"94986531e39630e27f147be60ebbdc53.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/core/src/shared/__tests__/dates.test.ts#parseContentDate reads \"2026-01-01T24:30\" as no date","name":"reads \"2026-01-01T24:30\" as no date","status":"passed","testResultsByEnv":{"linux-node-26":"4cb7be58b8888b3d68a8289d9f86b81c"}}
