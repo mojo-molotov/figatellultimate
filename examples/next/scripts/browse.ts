@@ -794,6 +794,60 @@ try {
     check(failed.length === 0, `the appearance dialog fails axe: ${failed.join(' / ')}`);
   }
 
+  // The content security policy blocks nothing the site uses: no violation on every kind of page, in every look, the
+  // search run too (its WebAssembly), its appearance's lazy stylesheets loaded. A violation that breaks nothing seen
+  // would otherwise go unnoticed.
+  {
+    const violations: string[] = [];
+
+    for (const look of ['maquis', 'calanque', 'scandola'] as const) {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+
+      await page.addInitScript(
+        ([layout, palette]) => {
+          localStorage.setItem('figatellultimate-site-theme', layout);
+          localStorage.setItem('figatellultimate-site-palette', palette);
+          document.addEventListener('securitypolicyviolation', (event) => {
+            const seen: unknown = Reflect.get(window, '__violations');
+            const list: string[] = Array.isArray(seen) ? seen : [];
+
+            list.push(`${event.effectiveDirective} ${event.blockedURI}`);
+            Reflect.set(window, '__violations', list);
+          });
+        },
+        [LOOKS[look].layout, LOOKS[look].palette] as const,
+      );
+
+      for (const url of [
+        '/',
+        '/docs/tailwind',
+        LISTING,
+        '/blog/academy/typescript/diploma-of-banned-any',
+        '/no-such-page',
+      ]) {
+        await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+
+        if (url === '/') {
+          await page.locator('header [data-slot="search-dialog-trigger"]').click();
+          await page.locator('[data-slot="search-box-input"]').fill('registre');
+          await page.locator('[data-slot="search-box-result"]').first().waitFor();
+        }
+
+        const found = await page.evaluate(() => {
+          const seen: unknown = Reflect.get(window, '__violations');
+
+          return Array.isArray(seen) ? seen.map(String) : [];
+        });
+
+        for (const violation of found) violations.push(`${look} ${url}: ${violation}`);
+      }
+
+      await page.close();
+    }
+
+    check(violations.length === 0, `the content security policy blocked ${violations.join('; ')}`);
+  }
+
   // Every kind of page on a phone, upright at 320px and lying in landscape (a small one and a large one), with every
   // look: never scrolling sideways, nothing out of the screen,
   // the navbar on one line (its search a magnifier, its locale a code), every target a finger aims at at least 24px
