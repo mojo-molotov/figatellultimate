@@ -310,7 +310,7 @@ function addList(file: ModuleBuilder, model: CollectionModel): void {
     returnType: `readonly ${type}IndexItem[]`,
     statements: [
       `const record = filter as ${RECORD};`,
-      `return ${name}Index.filter((item) => PARAMETERS.every((parameter) => record[parameter] === undefined || item.query[parameter] === record[parameter]));`,
+      `return ${name}Index.filter((item) => PARAMETERS.every((parameter) => !Object.hasOwn(record, parameter) || record[parameter] === undefined || item.query[parameter] === record[parameter]));`,
     ],
   });
 }

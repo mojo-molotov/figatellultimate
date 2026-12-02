@@ -62,7 +62,7 @@ function depthOf(collection: Collection): number {
   let last = -1;
 
   named.forEach((part, index) => {
-    if (messages[part.name] !== undefined) last = index;
+    if (Object.hasOwn(messages, part.name) && messages[part.name] !== undefined) last = index;
   });
 
   return last === -1 ? 0 : last + 1;
@@ -95,7 +95,7 @@ export function contentMessageTree(input: {
     const depth = depthOf(collection);
     const messages: Readonly<Record<string, readonly string[] | undefined>> = collection.messages;
     // The collection's own page's fields (`messages.$root`), under `content.<collection>.$`.
-    const own = Object.freeze([...(messages['$root'] ?? [])]);
+    const own = Object.freeze([...(Object.hasOwn(messages, '$root') ? (messages['$root'] ?? []) : [])]);
 
     if (depth === 0 && own.length === 0) continue;
 
@@ -117,7 +117,9 @@ export function contentMessageTree(input: {
         let child = node.children.get(value);
 
         if (child === undefined) {
-          child = { fields: Object.freeze([...(messages[segment] ?? [])]), children: new Map() };
+          const declared = Object.hasOwn(messages, segment) ? (messages[segment] ?? []) : [];
+
+          child = { fields: Object.freeze([...declared]), children: new Map() };
           node.children.set(value, child);
         }
 

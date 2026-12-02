@@ -181,11 +181,13 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     const nativeRoot = options.projectRoot.replace(/[\\/]+$/, '');
     const posixRoot = toPosix(nativeRoot);
     const sanitizeMessage = (message: string): string =>
-      message
-        .replaceAll(`${nativeRoot}${sep}`, '')
-        .replaceAll(`${posixRoot}/`, '')
-        .replaceAll(nativeRoot, '.')
-        .replaceAll(posixRoot, '.');
+      nativeRoot === ''
+        ? message
+        : message
+            .replaceAll(`${nativeRoot}${sep}`, '')
+            .replaceAll(`${posixRoot}/`, '')
+            .replaceAll(nativeRoot, '.')
+            .replaceAll(posixRoot, '.');
 
     for (const event of ['collector:parse-error', 'collector:read-error'] as const) {
       created.on(event, ({ filePath, error }) => {

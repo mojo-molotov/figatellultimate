@@ -14,7 +14,149 @@
  * Invariants (`batch-status.test.tsx`): the sentinel holding the ref, its status, its spinner but on a failure; the
  * failure an alert with its message, its button retrying.
  */
-import type { ReactNode, Ref } from 'react';
+import { useEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react';
+
+/** First keyboard-focusable element inside a newly appended list item, walking children directly. */
+function firstFocusable(root: Element): HTMLElement | undefined {
+  for (const child of root.children) {
+    if (child.getAttribute('aria-hidden') === 'true' || child.hasAttribute('inert')) continue;
+
+    const rawTabIndex = child.getAttribute('tabindex');
+    const negativeTabIndex = rawTabIndex !== null && Number(rawTabIndex) < 0;
+
+    if (
+      !negativeTabIndex &&
+      ((child instanceof HTMLAnchorElement && child.hasAttribute('href')) ||
+        (child instanceof HTMLButtonElement && !child.disabled) ||
+        (child instanceof HTMLElement && child.tabIndex >= 0))
+    )
+      return child;
+
+    const nested = firstFocusable(child);
+
+    if (nested !== undefined) return nested;
+  }
+
+  return undefined;
+}
+
+/** Options of `useScrollBatchFocus`. */
+export interface ScrollBatchFocusOptions {
+  /** Total number of items currently rendered in scroll mode. */
+  readonly itemCount: number;
+  /** Whether more scroll batches remain to be loaded. */
+  readonly hasMoreScroll: boolean;
+  /** Current network status (`useResponsiveBatches`). */
+  readonly status: 'idle' | 'loading' | 'error';
+  /** Advances to the next scroll batch (`loadMore` of `useResponsiveBatches`). */
+  readonly loadMore: () => void;
+  /** Retries a failed batch (`retry` of `useResponsiveBatches`). */
+  readonly retry: () => void;
+  /** Returns the rendered container element of the item at `index`, if mounted. */
+  readonly itemAt: (index: number) => Element | undefined;
+}
+
+/** Props and refs returned by `useScrollBatchFocus` to wire `BatchStatus` and `BatchFailure`. */
+export interface ScrollBatchFocus {
+  readonly moreRef: RefObject<HTMLButtonElement | null>;
+  readonly retryRef: RefObject<HTMLButtonElement | null>;
+  readonly onLoadMore: () => void;
+  readonly onRetry: () => void;
+  readonly onMoreFocus: () => void;
+  readonly onMoreBlur: (relatedTarget: EventTarget | null) => void;
+}
+
+/**
+ * Manages keyboard focus across scroll-loaded batches: moves focus to the first newly appended item after activating
+ * the load-more button (or when the final batch unmounts a focused button), ignores blank-area blurs, and transfers
+ * focus to the retry button when a batch fails (WCAG 2.4.3 / 4.1.2).
+ *
+ * @param options - Rendered item count, scroll-batch status, load/retry callbacks, and item lookup.
+ * @returns Refs and event handlers for `BatchStatus` and `BatchFailure`.
+ *
+ * @example
+ * const focus = useScrollBatchFocus({ itemCount, hasMoreScroll, status, loadMore, retry, itemAt });
+ */
+export function useScrollBatchFocus({
+  itemCount,
+  hasMoreScroll,
+  status,
+  loadMore,
+  retry,
+  itemAt,
+}: ScrollBatchFocusOptions): ScrollBatchFocus {
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const previousCount = useRef(itemCount);
+  const pendingFocusFrom = useRef<number | null>(null);
+  const moreFocused = useRef(false);
+  const itemAtRef = useRef(itemAt);
+
+  useEffect(() => {
+    itemAtRef.current = itemAt;
+  });
+
+  const onLoadMore = (): void => {
+    pendingFocusFrom.current = itemCount;
+    loadMore();
+  };
+  const onRetry = (): void => {
+    pendingFocusFrom.current = itemCount;
+    retry();
+  };
+  const onMoreFocus = (): void => {
+    moreFocused.current = true;
+  };
+  const onMoreBlur = (relatedTarget: EventTarget | null): void => {
+    if (relatedTarget !== null) {
+      moreFocused.current = false;
+
+      return;
+    }
+
+    // Distinguish a blank-area/window blur (button stays mounted) from a React unmount (ref turns null).
+    queueMicrotask(() => {
+      if (moreRef.current !== null && document.activeElement !== moreRef.current) moreFocused.current = false;
+    });
+  };
+
+  useEffect(() => {
+    if (status === 'error') {
+      if (pendingFocusFrom.current !== null || moreFocused.current) {
+        retryRef.current?.focus();
+        pendingFocusFrom.current = null;
+        moreFocused.current = false;
+      }
+
+      return;
+    }
+
+    const startIndex =
+      pendingFocusFrom.current ?? (!hasMoreScroll && moreFocused.current ? previousCount.current : null);
+
+    if (startIndex !== null && itemCount > startIndex) {
+      for (let index = startIndex; index < itemCount; index += 1) {
+        const item = itemAtRef.current(index);
+
+        if (item === undefined) continue;
+
+        const target = firstFocusable(item);
+
+        if (target !== undefined) {
+          target.focus();
+          break;
+        }
+      }
+
+      pendingFocusFrom.current = null;
+      moreFocused.current = false;
+    }
+
+    previousCount.current = itemCount;
+  }, [itemCount, hasMoreScroll, status]);
+
+  return { moreRef, retryRef, onLoadMore, onRetry, onMoreFocus, onMoreBlur };
+}
 
 /** The texts told when a batch cannot load, plus an optional keyboard-only label for loading the next scroll batch. */
 export interface BatchFailureLabels {
@@ -97,14 +239,16 @@ export function BatchStatus({
 export function BatchFailure({
   labels,
   onRetry,
+  retryRef,
 }: {
   readonly labels: BatchFailureLabels;
   readonly onRetry: () => void;
+  readonly retryRef?: Ref<HTMLButtonElement> | undefined;
 }): ReactNode {
   return (
     <div data-slot="section-list-failure" role="alert">
       <p data-slot="section-list-failure-message">{labels.unavailable}</p>
-      <button type="button" data-slot="section-list-retry" onClick={onRetry}>
+      <button ref={retryRef} type="button" data-slot="section-list-retry" onClick={onRetry}>
         {labels.retry}
       </button>
     </div>

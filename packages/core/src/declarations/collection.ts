@@ -590,12 +590,12 @@ function frozenMessages<N extends string>(names: readonly N[], messages: Collect
   const out: { [K in N]?: readonly string[] } = {};
 
   for (const name of names) {
-    const fields = messages[name];
+    const fields = Object.hasOwn(messages, name) ? messages[name] : undefined;
 
     if (fields !== undefined) out[name] = Object.freeze([...fields]);
   }
 
-  const own = messages.$root;
+  const own = Object.hasOwn(messages, '$root') ? messages.$root : undefined;
 
   return Object.freeze(own === undefined ? out : { ...out, $root: Object.freeze([...own]) });
 }
@@ -737,7 +737,7 @@ function validateFolderIndex(
   if (typeof index !== 'string' || !isValidName(index))
     fail(entry, 'folderPages.index must be a lowercase URL segment, e.g. "listing"');
 
-  if (listing === undefined || !levels.includes(listing) || sizes[listing] === undefined)
+  if (listing === undefined || !levels.includes(listing) || !Object.hasOwn(sizes, listing))
     fail(
       entry,
       `folderPages.index needs the level listing entries${listing === undefined ? '' : ` ("${listing}")`} among the levels, with a page size in perPage: only a paginated listing has an index`,
@@ -765,8 +765,9 @@ function validateFolderMetadata(
 
   for (const level of levels) {
     const read: Readonly<Record<string, readonly string[] | undefined>> = messages;
+    const declared = Object.hasOwn(read, level) ? (read[level] ?? []) : [];
 
-    if (!(read[level] ?? []).includes(description))
+    if (!declared.includes(description))
       fail(
         entry,
         level === '$root'

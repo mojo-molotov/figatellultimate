@@ -324,4 +324,48 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     expect(load).toHaveBeenCalledWith('/batches/0');
     expect(calls).toEqual([{ search: '', local: true }]);
   });
+
+  it('skips aria-hidden tabindex=-1 media links when moving focus to newly loaded items and moves focus to retry on failure', async () => {
+    stubMatchMedia(true);
+    stubObserver();
+    let shouldFail = true;
+    const load = vi.fn((): Promise<readonly TestItem[]> =>
+      shouldFail ? Promise.reject(new Error('offline')) : Promise.resolve([{ id: '3', label: 'Card 3' }]),
+    );
+
+    render(
+      <ResponsiveBatchList
+        labels={{ ...LABELS, more: 'Load more' }}
+        initial={[{ key: '1', node: <a href="/1">Card 1</a> }]}
+        batchUrls={['/batches/1']}
+        load={load}
+        renderItem={(item) => ({
+          key: item.id,
+          node: (
+            <article>
+              <a href={`/${item.id}`} tabIndex={-1} aria-hidden="true" data-slot="entry-card-media">
+                Image
+              </a>
+              <a href={`/${item.id}`} data-slot="entry-card-link">
+                {item.label}
+              </a>
+            </article>
+          ),
+        })}
+      />,
+    );
+
+    const more = screen.getByRole('button', { name: 'Load more' });
+
+    await userEvent.click(more);
+    const retry = await screen.findByRole('button', { name: LABELS.retry });
+
+    expect(document.activeElement).toBe(retry);
+
+    shouldFail = false;
+    await userEvent.click(retry);
+    const cardLink = await screen.findByRole('link', { name: 'Card 3' });
+
+    expect(document.activeElement).toBe(cardLink);
+  });
 });

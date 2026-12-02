@@ -366,6 +366,9 @@
     border-color: var(--fig-accent);
     background: var(--fig-accent);
     color: var(--fig-accent-fg);
+    box-shadow:
+      0 0 0 2px var(--fig-bg),
+      0 6px 18px rgb(28 25 23 / 0.14);
   }
 }
 

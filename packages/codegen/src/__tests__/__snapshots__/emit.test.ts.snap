@@ -177,7 +177,7 @@ export async function findBlogPostByUrl(url) {
 /** Light index items of a locale, optionally filtered by leading segments. */
 export function listBlog(filter) {
     const record = filter;
-    return blogIndex.filter((item) => PARAMETERS.every((parameter) => record[parameter] === undefined || item.query[parameter] === record[parameter]));
+    return blogIndex.filter((item) => PARAMETERS.every((parameter) => !Object.hasOwn(record, parameter) || record[parameter] === undefined || item.query[parameter] === record[parameter]));
 }
 /** Facet indexes: for each taxonomy reference, term → URLs of the entries carrying it. */
 export const blogFacets = { "tags": { "cello": ["/blog/patch-notes/bot/post-02", "/blog/patch-notes/dashboard/post-01", "/en/blog/patch-notes/dashboard/post-01"] } };

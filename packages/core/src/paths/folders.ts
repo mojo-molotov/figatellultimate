@@ -172,7 +172,9 @@ function slicesOf(
   urls: UrlBuilder,
 ): FolderPage[] {
   const collection = input.collections[folder.collection];
-  const size = collection?.folderPages?.perPage[folder.level ?? 'root'];
+  const perPage = collection?.folderPages?.perPage;
+  const levelKey = folder.level ?? 'root';
+  const size = perPage !== undefined && Object.hasOwn(perPage, levelKey) ? perPage[levelKey] : undefined;
 
   if (collection === undefined || size === undefined) return [folder];
 

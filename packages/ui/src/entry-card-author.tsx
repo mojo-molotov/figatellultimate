@@ -54,7 +54,15 @@ function AuthorBioPopover({ author, avatar }: { readonly author: EntryAuthor; re
     }, delay);
   };
   const enter = (event: PointerEvent): void => {
-    if (event.pointerType === 'mouse') schedule(true, OPEN_DELAY);
+    if (event.pointerType !== 'mouse') return;
+
+    if (open) {
+      clearTimeout(timer.current);
+
+      return;
+    }
+
+    schedule(true, OPEN_DELAY);
   };
   const leave = (event: PointerEvent): void => {
     if (event.pointerType === 'mouse' && via.current === 'hover') schedule(false, CLOSE_DELAY);
@@ -117,6 +125,10 @@ function AuthorBioPopover({ author, avatar }: { readonly author: EntryAuthor; re
           sideOffset={6}
           onPointerEnter={enter}
           onPointerLeave={leave}
+          onFocus={() => {
+            clearTimeout(timer.current);
+            via.current = 'press';
+          }}
           onBlur={(event) => {
             if (contains(event.relatedTarget)) return;
 

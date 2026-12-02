@@ -97,10 +97,14 @@ export function pageSeo(
     const values: string[] = [];
 
     for (const part of collection?.grammar ?? []) {
-      if (part.kind !== 'segment' || !Object.hasOwn(folder.segments, part.name)) continue;
+      if (part.kind !== 'segment') continue;
+
+      if (!Object.hasOwn(folder.segments, part.name)) break;
 
       values.push(folder.segments[part.name] ?? '');
     }
+
+    if (values.length !== Object.keys(folder.segments).length) continue;
 
     const modified = folderModified.get(folderKey(folder.collection, folder.locale, values));
 

@@ -21,12 +21,13 @@ import {
   Pagination,
   usePagedCollection,
   useResponsiveBatches,
+  useScrollBatchFocus,
 } from '@figatellultimate/facets-react';
 import { NextUrlBoundary } from '@figatellultimate/next16/facets';
 import { Collector } from '@figatellultimate/effects';
 import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
 import NextLink from 'next/link';
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, type ReactNode } from 'react';
 
 import { localeInfo, type Locale } from '#figatellultimate/locales';
 
@@ -167,6 +168,20 @@ function SectionsView({
 
       return section === undefined ? [] : [{ key, section }];
     });
+  const itemNodes = useRef<(HTMLElement | null)[]>([]);
+  const bindItem =
+    (index: number) =>
+    (node: HTMLElement | null): void => {
+      itemNodes.current[index] = node;
+    };
+  const focus = useScrollBatchFocus({
+    itemCount: shown.length,
+    hasMoreScroll: responsive.hasMoreScroll,
+    status: responsive.status,
+    loadMore: responsive.loadMore,
+    retry: responsive.retry,
+    itemAt: (index) => itemNodes.current[index] ?? undefined,
+  });
   const pagination = scrollMode ? null : (
     <Pagination
       binding={binding}
@@ -181,14 +196,17 @@ function SectionsView({
       <BatchStatus
         ref={responsive.sentinelRef}
         status={responsive.status}
-        onMore={responsive.hasMoreScroll ? responsive.loadMore : undefined}
+        onMore={responsive.hasMoreScroll || responsive.status === 'loading' ? focus.onLoadMore : undefined}
         moreLabel={failureLabels.more}
+        moreRef={focus.moreRef}
+        onMoreFocus={focus.onMoreFocus}
+        onMoreBlur={focus.onMoreBlur}
       />
     ) : null;
   // A batch that failed, on a phone: told, with the button that loads it again.
   const failure =
     scrollMode && responsive.status === 'error' ? (
-      <BatchFailure labels={failureLabels} onRetry={responsive.retry} />
+      <BatchFailure labels={failureLabels} onRetry={focus.onRetry} retryRef={focus.retryRef} />
     ) : null;
   // As a listing's: the compact pagination on the heading's line on desktops (and on phones landed on `/page/2+`),
   // omitted in phone scroll mode.
@@ -221,7 +239,7 @@ function SectionsView({
         {/* Each category as a post's preview: its image, its title, its description. */}
         <ul data-slot="folder-list">
           {shown.map(({ key, section }, index) => (
-            <li key={key}>
+            <li key={key} ref={bindItem(index)}>
               <Collector>
                 <EntryCard
                   // The first categories' images: the page's largest paint, loaded at once.
@@ -256,7 +274,7 @@ function SectionsView({
         );
 
         return (
-          <section key={key} data-slot="folder-section">
+          <section key={key} ref={bindItem(index)} data-slot="folder-section">
             {/* The compact pagination on the first section's heading: the page's own title stands alone above them. */}
             {index === 0 ? withPageSelect(heading) : heading}
             <ol data-slot="listing-cards">

@@ -100,8 +100,12 @@ export function folderData(
   // Each declared field of a level, as the folder's message keys.
   const fields: Readonly<Record<string, readonly string[] | undefined>> = collection.messages;
   // The collection's own page reads `messages.$root`, its keys under the collection's `$`.
-  const messagesOf = (level: string | null, values: readonly string[]): Record<string, string> =>
-    Object.fromEntries((fields[level ?? '$root'] ?? []).map((field) => [field, keyOf(name, values, field)]));
+  const messagesOf = (level: string | null, values: readonly string[]): Record<string, string> => {
+    const key = level ?? '$root';
+    const declaredFields = Object.hasOwn(fields, key) ? (fields[key] ?? []) : [];
+
+    return Object.fromEntries(declaredFields.map((field) => [field, keyOf(name, values, field)]));
+  };
   const all = folders.filter((folder) => folder.collection === name);
   // A folder's data once, at its first page; its further pages are slices of it.
   const mine = all.filter((folder) => folder.page === 1);
@@ -186,8 +190,16 @@ export function folderData(
   }
 
   return mine.map((folder): FolderData => {
-    const values = named.flatMap((segment) => (segment in folder.segments ? [folder.segments[segment] ?? ''] : []));
-    const inside = byPrefix.get([folder.locale, ...values].join('\u0000')) ?? [];
+    const values: string[] = [];
+
+    for (const segment of named) {
+      if (!Object.hasOwn(folder.segments, segment)) break;
+
+      values.push(folder.segments[segment] ?? '');
+    }
+
+    const contiguous = values.length === Object.keys(folder.segments).length;
+    const inside = contiguous ? (byPrefix.get([folder.locale, ...values].join('\u0000')) ?? []) : [];
     const next = named[values.length];
     const groups = new Map<string, Entry[]>();
 
@@ -223,7 +235,8 @@ export function folderData(
       ];
     });
     const alternates = { ...(mineAlternates.get(folder.route) ?? {}) };
-    const perPage = declared.perPage[folder.level ?? 'root'];
+    const levelKey = folder.level ?? 'root';
+    const perPage = Object.hasOwn(declared.perPage, levelKey) ? declared.perPage[levelKey] : undefined;
     const slices = (slicesByFirst.get(folder.url) ?? []).map((slice) => ({
       url: slice.url,
       page: slice.page,

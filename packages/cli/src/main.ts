@@ -487,9 +487,8 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
           messagesWatcher = watchMessages(loaded, () => {
             if (!isStopped()) runner.trigger();
           });
-          await watchSource();
 
-          if (isStopped()) return;
+          if (!(await watchSource()) || isStopped()) return;
 
           ui.info('Configuration reloaded.');
         } catch (error) {
