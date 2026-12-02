@@ -60,11 +60,16 @@ export interface IndexedSite {
 
 const BODY = /<([a-zA-Z][\w-]*)\b[^>]*\sdata-pagefind-body(?=[\s=>]|\/>)[^>]*>/;
 
-/** Every code block's opening tag. */
-const CODE = /<pre(?=[\s>])/gi;
+/** Every raw `<script>`/`<style>` block (skipped verbatim) or `<pre>` opening tag. */
+const CODE = /<(script|style)\b[\s\S]*?<\/\1>|<pre(?:\s[^>]*?)?>/gi;
 
 /** The page's HTML, its code blocks out of the index (`data-pagefind-ignore`). */
-const withoutCode = (html: string): string => html.replace(CODE, '<pre data-pagefind-ignore');
+const withoutCode = (html: string): string =>
+  html.replace(CODE, (match, rawTag?: string) => {
+    if (rawTag !== undefined || /\sdata-pagefind-ignore(?=[\s=>]|\/>)/i.test(match)) return match;
+
+    return `<pre data-pagefind-ignore${match.slice('<pre'.length)}`;
+  });
 
 /**
  * The text Pagefind would index in a built page.
@@ -78,8 +83,8 @@ const withoutCode = (html: string): string => html.replace(CODE, '<pre data-page
  * indexableText('<main data-pagefind-body><h1>Hi</h1><script>x</script></main>'); // 'Hi'
  */
 export function indexableText(html: string): string | undefined {
-  // Strip comments and raw-text blocks first so tags inside them never confuse the `data-pagefind-body` nesting scan.
-  const stripped = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|pre)\b[\s\S]*?<\/\1>/gi, ' ');
+  // Strip raw-text blocks before comments so `<!--` / `-->` inside `<script>` or `<pre>` never swallow the body.
+  const stripped = html.replace(/<(script|style|pre)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
   const open = BODY.exec(stripped);
 
   if (open === null) return undefined;

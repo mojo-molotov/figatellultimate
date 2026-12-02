@@ -55,7 +55,7 @@ export function structuredDataOf(
   const image = read(fields.image);
   const published = read(fields.publishedTime);
   const modified = read(fields.modifiedTime) ?? published;
-  const url = read(fields.canonical) ?? absolute(entry.url);
+  const url = absolute(read(fields.canonical) ?? entry.url);
   const authors = extra.authors ?? [];
   const { series } = extra;
 

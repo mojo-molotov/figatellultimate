@@ -103,6 +103,9 @@ export interface SiteAppearance<L extends string, P extends string> {
  */
 export function siteAppearanceScript<L extends string, P extends string>(appearance: SiteAppearance<L, P>): string {
   const { layouts, palettes, ownPalette, stylesheetBase, moved = {}, storageKeys = {} } = appearance;
+
+  if (layouts.length === 0 || palettes.length === 0) return '';
+
   const layoutKey = literal(storageKeys.layout ?? SITE_THEME_STORAGE_KEY);
   const paletteKey = literal(storageKeys.palette ?? SITE_PALETTE_STORAGE_KEY);
   const sheet =

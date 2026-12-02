@@ -21,7 +21,7 @@
  * remembered; the first tab without one; the keyboard and axe; the tabs' names out of a search index.
  */
 import { Tabs } from 'radix-ui';
-import { Children, isValidElement, useSyncExternalStore, type ReactNode } from 'react';
+import { Children, isValidElement, useCallback, useSyncExternalStore, type ReactNode } from 'react';
 
 import { store, stored } from './browser.js';
 
@@ -33,23 +33,33 @@ const listeners = new Set<() => void>();
 const remembered = new Map<string, string>();
 
 function read(key: string): string | undefined {
-  return stored(key) ?? remembered.get(key);
+  return remembered.get(key) ?? stored(key);
 }
 
 function choose(key: string, label: string): void {
-  if (!store(key, label)) remembered.set(key, label);
+  if (store(key, label)) remembered.delete(key);
+  else remembered.set(key, label);
 
   for (const listener of listeners) listener();
 }
 
-function subscribe(onChange: () => void): () => void {
+function subscribe(key: string, onChange: () => void): () => void {
   listeners.add(onChange);
   // Another tab or window chose: follow it.
-  window.addEventListener('storage', onChange);
+  const onStorage = (event: StorageEvent): void => {
+    if (event.key !== null && event.key !== key) return;
+
+    if (event.key === null) remembered.clear();
+    else remembered.delete(key);
+
+    onChange();
+  };
+
+  window.addEventListener('storage', onStorage);
 
   return () => {
     listeners.delete(onChange);
-    window.removeEventListener('storage', onChange);
+    window.removeEventListener('storage', onStorage);
   };
 }
 
@@ -103,8 +113,9 @@ export function CodeTabs({
   readonly children: ReactNode;
 }): ReactNode {
   const panels = panelsOf(children);
+  const subscribeKey = useCallback((onChange: () => void) => subscribe(storageKey, onChange), [storageKey]);
   const chosen = useSyncExternalStore(
-    subscribe,
+    subscribeKey,
     () => read(storageKey),
     () => undefined,
   );

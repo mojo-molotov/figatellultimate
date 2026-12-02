@@ -168,7 +168,7 @@ export function createMarkdownProxy(
   return (request) => {
     const { pathname } = request.nextUrl;
 
-    if (isExcluded(pathname)) return fallback(request);
+    if (pathname.includes('//') || isExcluded(pathname)) return fallback(request);
 
     const page = pageUrlOfMarkdown(pathname);
 

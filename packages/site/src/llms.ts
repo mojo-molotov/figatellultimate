@@ -270,8 +270,10 @@ export function pageUrlOfMarkdown(url: string): string | undefined {
   if (page === '' || page.endsWith('/')) return undefined;
 
   const resolved = page.endsWith('/index') ? page.slice(0, -'index'.length) : page;
+  const pathOnly = resolved.replace(/^[a-zA-Z][a-zA-Z\d+.-]*:\/\/[^/?#]*/, '');
 
-  if (resolved.split('/').some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment))) return undefined;
+  if (pathOnly.includes('//') || resolved.split('/').some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment)))
+    return undefined;
 
   return resolved;
 }
