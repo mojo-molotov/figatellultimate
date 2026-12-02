@@ -102,7 +102,10 @@
   inset-inline-end: 100%;
   border-inline-start: 1px solid var(--fig-border);
   border-inline-end: 0;
-  border-radius: var(--fig-radius) 0 0 var(--fig-radius);
+  border-start-start-radius: var(--fig-radius);
+  border-end-start-radius: var(--fig-radius);
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
 /* Past 200px of scrolling, the collapsed drawer's handle (the one that brings it back) fades out of the reader's
@@ -257,6 +260,10 @@
 
   [data-slot='toc']:not([data-open]) [data-slot='toc-toggle']::after {
     transform: translateX(15%) rotate(45deg);
+  }
+
+  [data-slot='toc'][data-side='end']:not([data-open]) [data-slot='toc-toggle']::after {
+    transform: translateX(-15%) rotate(-135deg);
   }
 
   /* Closed by the visitor (`tocScript`, before the first paint): closed from the prerendered page, never sliding shut. */

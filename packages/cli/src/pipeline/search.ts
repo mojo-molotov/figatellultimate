@@ -10,7 +10,12 @@
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
-import { createUrlBuilder, type FigatellultimateConfig } from '@figatellultimate/core';
+import {
+  createUrlBuilder,
+  forbidsIndexing,
+  parseContentDate,
+  type FigatellultimateConfig,
+} from '@figatellultimate/core';
 import { indexSite, type IndexedSite, type SearchPage } from '@figatellultimate/pagefind';
 
 import { runOnce, type RunResult } from './run.js';
@@ -100,7 +105,10 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
   for (const { descriptor, data } of run.assembly.entries) {
     if (descriptor.reserved) continue;
 
-    if (config.collections[descriptor.collection]?.searchable === false) {
+    const collection = config.collections[descriptor.collection];
+    const fields = collection?.metadata ?? {};
+
+    if (collection?.searchable === false || (fields.robots !== undefined && forbidsIndexing(data[fields.robots]))) {
       skipped += 1;
       continue;
     }
@@ -130,8 +138,7 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
       continue;
     }
 
-    // The sort keys: the title and publication date its collection declares.
-    const fields = config.collections[descriptor.collection]?.metadata ?? {};
+    // The sort keys: the title and publication date its collection declares (normalized to UTC ISO for consistent sort).
     const text = (field: string | undefined): string | undefined => {
       const value = field === undefined ? undefined : data[field];
 
@@ -139,13 +146,18 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
     };
     const title = text(fields.title);
     const date = text(fields.publishedTime);
+    const dateOrder = date === undefined ? undefined : (parseContentDate(date)?.toISOString() ?? date);
 
     pages.push({
       url,
       locale: descriptor.locale,
       collection: descriptor.collection,
       html,
-      sort: { ...(title === undefined ? {} : { title }), ...(date === undefined ? {} : { date }) },
+      sort: {
+        ...(title === undefined ? {} : { title }),
+        ...(date === undefined ? {} : { date }),
+        ...(dateOrder === undefined ? {} : { dateOrder }),
+      },
     });
   }
 

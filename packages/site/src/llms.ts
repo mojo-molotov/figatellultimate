@@ -174,7 +174,7 @@ export async function exposedPagesOf(options: ExposedPagesOptions): Promise<read
         url: page.entry.url,
         title: typeof title === 'string' ? title : page.entry.url,
         ...(typeof description === 'string' ? { description } : {}),
-        order: typeof order === 'number' ? order : Number.POSITIVE_INFINITY,
+        order: typeof order === 'number' && Number.isFinite(order) ? order : Number.POSITIVE_INFINITY,
         markdown: toMarkdown(page.entry.body),
       },
     ];
@@ -266,6 +266,8 @@ export function pageUrlOfMarkdown(url: string): string | undefined {
   if (!url.endsWith('.md')) return undefined;
 
   const page = url.slice(0, -'.md'.length);
+
+  if (page === '' || page === '/') return undefined;
 
   return page.endsWith('/index') ? page.slice(0, -'index'.length) : page;
 }

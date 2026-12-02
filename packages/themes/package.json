@@ -80,7 +80,7 @@
     "build": "tsdown && node ../../tooling/css-bundle.ts src/base.css:dist/base.css src/maquis.css:dist/maquis.css src/scandola.css:dist/scandola.css src/palette-maquis.css:dist/palette-maquis.css src/palette-calanque.css:dist/palette-calanque.css src/palette-scandola.css:dist/palette-scandola.css copy:src/tailwind.css:dist/tailwind.css",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config ../../vitest.config.ts --project themes",
-    "lint:package": "publint --strict"
+    "lint:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints ./base.css ./maquis.css ./scandola.css ./palette-maquis.css ./palette-calanque.css ./palette-scandola.css ./tailwind.css"
   },
   "figatellultimate": {
     "role": "adapter"

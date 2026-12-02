@@ -56,7 +56,7 @@ import {
 } from '@figatellultimate/core';
 
 import { exclusive, WRITTEN, type Session } from './config.js';
-import { frontmatterDiagnostics, hasStandardSchema } from './schema-issues.js';
+import { diagnosticsFromIssues, hasStandardSchema } from './schema-issues.js';
 import { planSync, stateAfterBuild, type CollectionFile, type SyncState } from './sync-plan.js';
 import { watchFiles } from './watcher.js';
 
@@ -144,7 +144,8 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     for (const [collection, directory] of Object.entries(directories ?? {})) {
       const inside = relative(join(options.projectRoot, directory), absolute);
 
-      if (!inside.startsWith('..') && !isAbsolute(inside)) return { collection, sourcePath: toPosix(inside) };
+      if (inside !== '..' && !inside.startsWith(`..${sep}`) && !isAbsolute(inside))
+        return { collection, sourcePath: toPosix(inside) };
     }
 
     return undefined;
@@ -166,7 +167,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       [...session.directories].map(([name, directory]) => {
         const projectRelative = relative(options.projectRoot, join(configDirectory, directory));
 
-        if (projectRelative.startsWith('..') || isAbsolute(projectRelative)) {
+        if (projectRelative === '..' || projectRelative.startsWith(`..${sep}`) || isAbsolute(projectRelative)) {
           throw new InvalidContentSourceError(`Collection "${name}" lives outside the project root.`);
         }
 
@@ -267,16 +268,12 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
         if (listed !== undefined) state = stateAfterBuild(state, listed, held);
 
-        return { documents: delivered, diagnostics: collected.diagnostics };
+        return { documents: held, diagnostics: collected.diagnostics };
       });
 
       for (const diagnostic of diagnostics) yield { kind: 'diagnostic', diagnostic } as const;
 
-      for (const [collection, docs] of documents) {
-        for (const doc of docs) {
-          yield { kind: 'document', document: toDocument(collection, doc) } as const;
-        }
-      }
+      for (const document of documents) yield { kind: 'document', document } as const;
     },
 
     async watch(onChange) {
@@ -325,7 +322,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
         return ok(validated);
       }
 
-      const [first, ...more] = await frontmatterDiagnostics(collection, sourcePath, wrapped.schema, raw);
+      const [first, ...more] = diagnosticsFromIssues(collection, sourcePath, raw, result.issues ?? []);
 
       return first === undefined
         ? err({

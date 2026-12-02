@@ -9,7 +9,8 @@ on:
     inputs:
       posts:
         description: Generated posts per locale
-        default: '2500'
+        type: number
+        default: 2500
 
 permissions:
   contents: read
@@ -34,7 +35,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The example consumes the packages as a user would: built.
       - run: pnpm build
-      - run: pnpm --filter figatellultimate-example-next example:load --posts ${{ inputs.posts || '2500' }}
+      - env:
+          POSTS: ${{ inputs.posts || '2500' }}
+        run: |
+          if [[ ! "$POSTS" =~ ^[0-9]+$ ]]; then
+            echo "::error::posts must be a positive integer: $POSTS"
+            exit 1
+          fi
+          pnpm --filter figatellultimate-example-next example:load --posts "$POSTS"
       - if: always()
         run: cat .tmp/load-*/load-report.md >> "$GITHUB_STEP_SUMMARY"
       - if: always()

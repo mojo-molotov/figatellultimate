@@ -24,16 +24,17 @@ Typed, filesystem-driven MDX content management, with an i18n layer whose schema
 | [`@figatellultimate/use-intl`](packages/use-intl) | use-intl adapter: a translator typed by the generated messages. | in progress |
 | [`@figatellultimate/toc`](packages/toc) | Table of contents model: the tree of headings and the heading being read, pure. | in progress |
 | [`@figatellultimate/site`](packages/site) | Metadata, sitemap and static params, pure and framework-free. | in progress |
-| [`@figatellultimate/next16`](packages/next16) | Next.js 16 adapter: metadata, sitemap, the facets URL adapter. | in progress |
+| [`@figatellultimate/next16`](packages/next16) | Next.js 16 adapter: metadata, sitemap, route handlers, image preloading, and the facets URL adapter. | in progress |
+| [`@figatellultimate/dismiss`](packages/dismiss) | Shared tap-to-close popup dismissal primitive for touch and pointer UIs. | in progress |
 | [`@figatellultimate/facets`](packages/facets) | Faceted collections: a pure engine with its whole state in the URL. | in progress |
 | [`@figatellultimate/facets-react`](packages/facets-react) | React binding of faceted collections. | in progress |
 | [`@figatellultimate/pagefind`](packages/pagefind) | Indexes built pages with Pagefind, one bundle per locale. | in progress |
 | [`@figatellultimate/search`](packages/search) | Headless local search client over the Pagefind bundles. | in progress |
 | [`@figatellultimate/search-react`](packages/search-react) | React binding of the search client: a hook, a search box and a search dialog. | in progress |
-| [`@figatellultimate/ui`](packages/ui) | A minimal design system: navbar from the content, locale switcher, theme toggle, entry card, one stylesheet of tokens. | in progress |
+| [`@figatellultimate/ui`](packages/ui) | A minimal design system: navbar from the content, locale switcher, `AppearancePicker`, entry card, one stylesheet of tokens. | in progress |
 | [`@figatellultimate/effects`](packages/effects) | Decorative effects (cursor glow, sparkles, cards lit under the mouse), loaded on desktops only, every look a token. | in progress |
 | [`@figatellultimate/themes`](packages/themes) | Themes over the design system and the effects, a layout and a palette each a stylesheet, any with any. Layouts: maquis, scandola. Palettes: maquis, calanque, scandola. | in progress |
-| [`@figatellultimate/cli`](packages/cli) | The `figatellultimate` command: build, check, watch, search. | in progress |
+| [`@figatellultimate/cli`](packages/cli) | The `figatellultimate` command: build, check, watch, search, migrate. | in progress |
 
 ## Requirements
 

@@ -34,8 +34,11 @@ export function useOverflowFocus(ref: RefObject<HTMLElement | null>): 0 | undefi
 
     if (element === null) return undefined;
 
+    let active = true;
     // A pixel aside: fractional sizes round either way.
     const measure = (): void => {
+      if (!active) return;
+
       setOverflows(element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1);
     };
 
@@ -44,7 +47,10 @@ export function useOverflowFocus(ref: RefObject<HTMLElement | null>): 0 | undefi
 
     observer?.observe(element);
 
+    if ('fonts' in document) void document.fonts.ready.then(measure);
+
     return () => {
+      active = false;
       observer?.disconnect();
     };
   }, [ref]);

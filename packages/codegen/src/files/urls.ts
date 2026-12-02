@@ -277,7 +277,11 @@ export function urlsFile(
                 `...${name}Index.filter((item) => !item.reserved).map((item): UrlItem => { const seo = entrySeo.get(item.url) ?? { indexed: true }; return { kind: 'entry', collection: ${literal(name)}, url: item.url, locale: item.locale, alternates: item.alternates, searchable: ${String(config.collections[name]?.searchable ?? true)} && seo.indexed, llms: llms.get(${literal(name)})?.get(item.locale)?.has(item.key) === true && seo.indexed, key: item.key, routeBase: ${literal(baseOf(name))}, ...seo, ...(homes.get(${literal(name)})?.get(item.locale)?.has(item.key) === true ? { home: true as const } : {}) }; })`,
             )
             .concat(
-              folders.length === 0 ? [] : [`...(${literal(folderItems(folders, seo, baseOf))} as readonly UrlItem[])`],
+              folders.length === 0
+                ? []
+                : [
+                    `...(${literal(folderItems(folders, seo, baseOf, config.urls?.page ?? 'page'))} as readonly UrlItem[])`,
+                  ],
             )
             .concat(
               terms.length === 0 ? [] : [`...(${literal(termItems(terms, seo, termBaseOf))} as readonly UrlItem[])`],
@@ -453,6 +457,7 @@ function folderItems(
   folders: readonly FolderPage[],
   seo: ReadonlyMap<string, PageSeo>,
   baseOf: (collection: string) => string,
+  pageSegment: string,
 ): unknown[] {
   return folders.map((folder) => ({
     kind: 'folder',
@@ -467,9 +472,10 @@ function folderItems(
     searchable: false,
     llms: false,
     // The folder's values, and its page after the first: the switcher finds the same page in another locale.
-    key: [...Object.values(folder.segments), ...(folder.page > 1 ? ['page', String(folder.page)] : [])].join('/'),
+    key: [...Object.values(folder.segments), ...(folder.page > 1 ? [pageSegment, String(folder.page)] : [])].join('/'),
     routeBase: baseOf(folder.collection),
     ...(seo.get(folder.url) ?? { indexed: true }),
+    ...(folder.route === '/' && folder.page === 1 ? { home: true as const } : {}),
   }));
 }
 

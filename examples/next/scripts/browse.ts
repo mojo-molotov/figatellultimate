@@ -67,16 +67,25 @@ const server = spawn(join(import.meta.dirname, '..', 'node_modules/.bin/next'), 
 });
 
 try {
+  let ready = false;
+
   for (let i = 0; i < 60; i++) {
+    if (server.exitCode !== null) throw new Error(`next start exited early with code ${String(server.exitCode)}`);
+
     const up = await fetch(`${base}/`).then(
       (response) => response.ok,
       () => false,
     );
 
-    if (up) break;
+    if (up) {
+      ready = true;
+      break;
+    }
 
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
+
+  if (!ready) throw new Error(`next start did not respond on ${base} within 30s`);
 
   // The security headers on every response: a page, a 404 and a static file.
   for (const url of ['/', '/no-such-page', '/covers/placeholder-258.jpeg']) {

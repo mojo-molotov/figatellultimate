@@ -49,6 +49,7 @@ export function useSearch<C extends string>(
   const [answer, setAnswer] = useState<Answer<C> | undefined>(undefined);
   // The latest query: an answer to any older one is ignored (the client may also answer it with null).
   const latest = useRef(0);
+  const loadingMore = useRef(false);
   const trimmed = term.trim();
   // A stable identity for the list: a new but equal array does not search again (state adjusted while rendering).
   const requested = options.collections ?? [];
@@ -64,17 +65,27 @@ export function useSearch<C extends string>(
   const previous = useRef<string | undefined>(undefined);
 
   useEffect(() => {
+    let active = true;
     const current = ++latest.current;
+
+    loadingMore.current = false;
     const immediate = previous.current === trimmed;
 
     previous.current = trimmed;
 
-    if (trimmed === '') return;
+    if (trimmed === '') return undefined;
 
-    void search.preload(trimmed, { collections: list });
-    void search.query(trimmed, { collections: list, sort, ...(immediate ? { immediate } : {}) }).then((page) => {
-      if (page !== null && current === latest.current) setAnswer({ search, key, page });
-    });
+    void search.preload(trimmed, { collections: list }).catch(() => undefined);
+    void search.query(trimmed, { collections: list, sort, ...(immediate ? { immediate } : {}) }).then(
+      (page) => {
+        if (active && page !== null && current === latest.current) setAnswer({ search, key, page });
+      },
+      () => undefined,
+    );
+
+    return () => {
+      active = false;
+    };
   }, [search, trimmed, list, sort, key]);
 
   // Derived, never stored: idle without a term, searching until the current query is answered.
@@ -84,13 +95,21 @@ export function useSearch<C extends string>(
 
   const loadMore = answered ? answer.page.more : undefined;
   const more = useCallback(() => {
-    if (loadMore === undefined) return;
+    if (loadMore === undefined || loadingMore.current) return;
 
+    loadingMore.current = true;
     const current = latest.current;
 
-    void loadMore().then((next) => {
-      if (current === latest.current) setAnswer({ search, key, page: next });
-    });
+    void loadMore()
+      .then(
+        (next) => {
+          if (current === latest.current) setAnswer({ search, key, page: next });
+        },
+        () => undefined,
+      )
+      .finally(() => {
+        if (current === latest.current) loadingMore.current = false;
+      });
   }, [loadMore, search, key]);
 
   return {

@@ -93,8 +93,9 @@ export function toNextSitemap(entries: readonly SitemapEntry[]): MetadataRoute.S
   }));
 }
 
-/** The site's origin without a trailing slash, then an absolute path. */
-const absolute = (site: Site, path: string): string => `${site.origin.replace(/\/+$/, '')}${path}`;
+/** The site's origin without a trailing slash, then an absolute path (or an already-absolute http(s) URL). */
+const absolute = (site: Site, path: string): string =>
+  /^https?:\/\//i.test(path) ? path : `${site.origin.replace(/\/+$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
 
 /**
  * Next 16's `robots.txt` (`app/robots.ts`).

@@ -154,14 +154,19 @@ function updateElement(
 
   if (url === undefined) return;
 
-  const existing = parseRel(node.properties?.['rel']);
-  const nextRel = mergeRel(existing, rel, isFollowed(url, follow));
   const properties: Record<string, unknown> = { ...node.properties };
+
+  if (target !== undefined && properties['target'] === undefined) properties['target'] = target;
+
+  const effectiveRel =
+    typeof properties['target'] === 'string' && properties['target'].toLowerCase() === '_blank'
+      ? [...rel, 'noopener']
+      : rel;
+  const existing = parseRel(node.properties?.['rel']);
+  const nextRel = mergeRel(existing, effectiveRel, isFollowed(url, follow));
 
   if (nextRel.length > 0) properties['rel'] = nextRel.join(' ');
   else delete properties['rel'];
-
-  if (target !== undefined && properties['target'] === undefined) properties['target'] = target;
 
   node.properties = properties;
 }
@@ -188,10 +193,18 @@ function updateJsxLink(
   const relIndex = attributes.findIndex((attr) => attr.type === 'mdxJsxAttribute' && attr.name === 'rel');
   const relAttr = relIndex === -1 ? undefined : attributes[relIndex];
   const nextAttributes = [...attributes];
+  const targetAttr = nextAttributes.find((attr) => attr.type === 'mdxJsxAttribute' && attr.name === 'target');
+
+  if (target !== undefined && targetAttr === undefined)
+    nextAttributes.push({ type: 'mdxJsxAttribute', name: 'target', value: target });
+
+  const effectiveTarget = targetAttr === undefined ? target : targetAttr.value;
+  const effectiveRel =
+    typeof effectiveTarget === 'string' && effectiveTarget.toLowerCase() === '_blank' ? [...rel, 'noopener'] : rel;
 
   // Dynamic JSX `rel={expr}`: leave it alone rather than replacing an expression with a string.
   if (relAttr === undefined || typeof relAttr.value === 'string') {
-    const nextRel = mergeRel(parseRel(relAttr?.value), rel, isFollowed(url, follow));
+    const nextRel = mergeRel(parseRel(relAttr?.value), effectiveRel, isFollowed(url, follow));
 
     if (nextRel.length > 0) {
       const updated: ExternalLinkAttribute = { type: 'mdxJsxAttribute', name: 'rel', value: nextRel.join(' ') };
@@ -202,9 +215,6 @@ function updateJsxLink(
       nextAttributes.splice(relIndex, 1);
     }
   }
-
-  if (target !== undefined && !nextAttributes.some((attr) => attr.type === 'mdxJsxAttribute' && attr.name === 'target'))
-    nextAttributes.push({ type: 'mdxJsxAttribute', name: 'target', value: target });
 
   node.attributes = nextAttributes;
 }

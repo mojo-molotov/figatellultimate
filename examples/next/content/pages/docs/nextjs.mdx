@@ -35,6 +35,7 @@ La configuration dit comment l’application route ses pages, `splitRoutes`, un 
 
 ```tsx
 // app/[locale]/[[...url]]/page.tsx
+import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 export const dynamicParams = false;
@@ -44,7 +45,10 @@ export function generateStaticParams() {
 }
 
 export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
-  const { locale, url } = await props.params;
+  const { locale, url = [] } = await props.params;
+
+  if (!isLocale(locale)) notFound();
+
   const found = await findByUrl(urlOf(locale, url));
 
   if (found === undefined) notFound();
@@ -62,6 +66,7 @@ Un seul fichier, et n’importe quelle disposition du contenu : une page peut s
 
 ```tsx
 // app/[locale]/blog/[[...url]]/page.tsx
+import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, routeParamsOf, urlOf } from '#figatellultimate/urls';
 
 export function generateStaticParams() {
@@ -70,10 +75,15 @@ export function generateStaticParams() {
 
 export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>) {
   const { locale, url = [] } = await props.params;
+
+  if (!isLocale(locale)) notFound();
+
   const found = await findByUrl(urlOf(locale, ['blog', ...url]));
   // un billet ou une page de dossier du blog
 }
 ```
+
+`@figatellultimate/next16/routes` regroupe les fabriques réutilisables pour l’App Router : `createPageResolver` (pour résoudre une route sous une base), `localeTextRoute` (`llms.txt`, `llms-full.txt`, `feed.xml`), `llmsMarkdownRoute` et `createMarkdownProxy`.
 
 Chaque page ne charge que le code client de son propre type : sur ce site, une page de documentation pèse 13 ko gzip de moins qu’avec une seule route. Les coûts : un fichier par base, et une contrainte sur le contenu. Next répond à un chemin par sa route la plus précise, alors une page sous le préfixe d’une autre route, comme une page `content/pages/blog/about.mdx` à `/blog/about`, recevrait la réponse de la route du blog, qui ne la connaît pas : une 404. `figatellultimate build` signale chacune de ces pages (`route-shadowed`), avec ses deux issues : la déplacer, ou donner une autre base à sa collection.
 

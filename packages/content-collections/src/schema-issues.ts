@@ -37,27 +37,20 @@ function fieldOf(issue: StandardIssue): string {
 }
 
 /**
- * One diagnostic per schema issue of a document's frontmatter.
+ * Maps already-produced Standard Schema issues to structured figatellultimate diagnostics.
  *
  * @param collection - The document's collection.
  * @param sourcePath - Its collection-relative path.
- * @param schema - The collection's schema.
  * @param raw - The raw frontmatter.
- * @returns `missing-frontmatter-field` for a field absent from the raw frontmatter (established by figatellultimate,
- *   whatever the schema library), `invalid-frontmatter-field` with the library's message for a field present but
- *   invalid, `invalid-frontmatter` for an issue without a path.
- *
- * @example
- * await frontmatterDiagnostics('blog', 'news/launch.mdx', schema, { title: 3 });
+ * @param issues - Standard Schema validation issues.
+ * @returns Structured `missing-frontmatter-field`, `invalid-frontmatter-field`, or `invalid-frontmatter` diagnostics.
  */
-export async function frontmatterDiagnostics(
+export function diagnosticsFromIssues(
   collection: string,
   sourcePath: string,
-  schema: StandardSchemaLike,
   raw: Readonly<Record<string, unknown>>,
-): Promise<FileErrorDiagnostic[]> {
-  const { issues = [] } = await schema['~standard'].validate(raw);
-
+  issues: readonly StandardIssue[],
+): FileErrorDiagnostic[] {
   return issues.map((issue): FileErrorDiagnostic => {
     const field = fieldOf(issue);
     const base = { severity: 'error', collection, sourcePath, suggestions: [] } as const;
@@ -66,7 +59,7 @@ export async function frontmatterDiagnostics(
 
     const topLevel = field.split('.')[0] ?? field;
 
-    return topLevel in raw
+    return Object.hasOwn(raw, topLevel)
       ? { ...base, code: 'invalid-frontmatter-field', data: { field, message: issue.message } }
       : { ...base, code: 'missing-frontmatter-field', data: { field } };
   });

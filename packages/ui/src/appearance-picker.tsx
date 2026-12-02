@@ -54,7 +54,7 @@
  */
 import { ComputerDesktopIcon, MoonIcon, SunIcon, SwatchIcon } from '@heroicons/react/24/outline';
 import { Dialog } from 'radix-ui';
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 
 import { forget, matches, store, stored } from './browser.js';
 import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, THEME_STORAGE_KEY, type SiteAppearance } from './scripts.js';
@@ -141,6 +141,8 @@ export interface AppearancePickerProps<L extends string, P extends string> exten
   readonly brightness?: Brightness | undefined;
   /** Asks the theme library for a brightness; given with `brightness`. */
   readonly onBrightnessChange?: ((brightness: Brightness) => void) | undefined;
+  /** Reading direction of the dialog (`'ltr'` or `'rtl'`). */
+  readonly dir?: 'ltr' | 'rtl' | undefined;
 }
 
 /** Follows `<html>`'s appearance attributes: the picker, the script or another tab may change them. */
@@ -178,6 +180,27 @@ const ownBrightness = (): Brightness => {
   return remembered === 'light' || remembered === 'dark' ? remembered : 'system';
 };
 
+/** Shared subscribers so multiple `<AppearancePicker>` instances and browser tabs stay in sync on brightness. */
+const brightnessListeners = new Set<() => void>();
+
+const notifyBrightness = (): void => {
+  for (const listener of brightnessListeners) listener();
+};
+
+const subscribeBrightness = (onChange: () => void): (() => void) => {
+  brightnessListeners.add(onChange);
+  const onStorage = (event: StorageEvent): void => {
+    if (event.key === null || event.key === THEME_STORAGE_KEY) onChange();
+  };
+
+  window.addEventListener('storage', onStorage);
+
+  return () => {
+    brightnessListeners.delete(onChange);
+    window.removeEventListener('storage', onStorage);
+  };
+};
+
 /**
  * The site's appearance picker.
  *
@@ -206,11 +229,12 @@ export function AppearancePicker<L extends string, P extends string>({
   paletteTransition = transition,
   brightness: given,
   onBrightnessChange,
+  dir,
 }: AppearancePickerProps<L, P>): ReactNode {
   const layoutKey = storageKeys.layout ?? SITE_THEME_STORAGE_KEY;
   const paletteKey = storageKeys.palette ?? SITE_PALETTE_STORAGE_KEY;
-  // Read where the browser is (the server has no storage): the brightness options only show once a dialog opens.
-  const [own, setOwn] = useState<Brightness>(ownBrightness);
+  // Shared external store: multiple pickers (desktop + mobile) and tabs stay in sync without local state drift.
+  const own = useSyncExternalStore(subscribeBrightness, ownBrightness, (): Brightness => 'system');
   const trigger = useRef<HTMLButtonElement>(null);
   // The page's appearance, read once mounted (the server cannot know the visitor's), followed as it changes.
   const attributes = useSyncExternalStore(subscribe, snapshot, () => undefined);
@@ -284,19 +308,26 @@ export function AppearancePicker<L extends string, P extends string>({
     const remembered = layouts.find((candidate) => candidate === stored(layoutKey)) ?? layouts[0];
     const chosen = palettes.find((candidate) => candidate === stored(paletteKey));
 
-    if (remembered === undefined || (remembered === layouts[0] && chosen === undefined)) return;
+    if (remembered === undefined || (remembered === layouts[0] && chosen === undefined)) return undefined;
 
     const next = { layout: remembered, palette: chosen ?? ownPalette[remembered] };
     const { siteTheme, sitePalette } = document.documentElement.dataset;
 
-    if (siteTheme === next.layout && sitePalette === next.palette) return;
+    if (siteTheme === next.layout && sitePalette === next.palette) return undefined;
+
+    const ticket = newChoice();
+    let cancelled = false;
 
     void Promise.all(load(next)).then((loaded) => {
-      if (!loaded.every(Boolean)) return;
+      if (cancelled || ticket !== latestChoice || !loaded.every(Boolean)) return;
 
       document.documentElement.dataset['siteTheme'] = next.layout;
       document.documentElement.dataset['sitePalette'] = next.palette;
     });
+
+    return () => {
+      cancelled = true;
+    };
     // Once mounted: the remembered appearance, never each render's.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once, on mount, as the inline script does on load.
   }, []);
@@ -333,7 +364,7 @@ export function AppearancePicker<L extends string, P extends string>({
         store(THEME_STORAGE_KEY, next);
       }
 
-      setOwn(next);
+      notifyBrightness();
     };
 
     if (after === before) set();
@@ -396,6 +427,7 @@ export function AppearancePicker<L extends string, P extends string>({
         <Dialog.Overlay data-slot="appearance-overlay" />
         <Dialog.Content
           data-slot="appearance-dialog"
+          dir={dir}
           aria-describedby={undefined}
           // Back on its button without scrolling the page to it: closed at the end of a page, the reader stays there
           // (the button sits in the header, far above).

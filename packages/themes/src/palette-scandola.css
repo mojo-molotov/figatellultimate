@@ -219,6 +219,8 @@
       --fig-border: #c9c8c5;
       --fig-accent: #b33814;
       --fig-accent-fg: #ffffff;
+      --fig-mark-bg: #fde68a;
+      --fig-mark-fg: #141312;
       --fig-shadow: none;
     }
   }

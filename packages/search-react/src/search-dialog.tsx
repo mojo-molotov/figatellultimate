@@ -131,7 +131,13 @@ export function SearchDialog<C extends string>({
     if (!hotkey) return;
 
     const onKey = (event: KeyboardEvent): void => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !event.defaultPrevented) {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === 'k' &&
+        !event.defaultPrevented
+      ) {
         event.preventDefault();
         setOpen(true);
       }

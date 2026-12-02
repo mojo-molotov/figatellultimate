@@ -147,7 +147,13 @@ function propsOf(node: MdNode): LlmsProps {
           ? value
           : literal(expressionOf(value.data?.estree));
 
-    if (read !== UNKNOWN) props[attribute.name] = read;
+    if (read !== UNKNOWN)
+      Object.defineProperty(props, attribute.name, {
+        value: read,
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
   }
 
   return props;
@@ -196,7 +202,10 @@ function forLlms(source: string, components: Readonly<Record<string, LlmsCompone
     parent.children = parent.children.flatMap((node): MdNode[] => {
       if (LEFT_OUT.has(node.type) || (isJsx(node) && node.name === EXCLUDE)) return [];
 
-      const component = isJsx(node) && typeof node.name === 'string' ? components[node.name] : undefined;
+      const component =
+        isJsx(node) && typeof node.name === 'string' && Object.hasOwn(components, node.name)
+          ? components[node.name]
+          : undefined;
 
       if (component !== undefined) {
         const first = node.children?.[0]?.position?.start.offset;

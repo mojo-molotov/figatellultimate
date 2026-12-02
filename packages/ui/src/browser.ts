@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * The browser helpers the components share, internal to the package: the media queries they follow, and
  * `localStorage` where it is allowed.

@@ -19,6 +19,7 @@ const CONTENT: Readonly<Record<string, string>> = {
   'content/pages/docs/guide.mdx': '---\ntitle: Guide\n---\nGuide.\n',
   'content/pages/en/docs/guide.mdx': '---\ntitle: Guide\n---\nGuide.\n',
   'content/pages/lp/sign-up.mdx': '---\ntitle: Inscription\n---\nInscription.\n',
+  'content/pages/secret.mdx': '---\ntitle: Secret\nrobots: noindex\n---\nSecret.\n',
   'content/offers/spring.mdx': '---\ntitle: Printemps\n---\nPrintemps.\n',
 };
 
@@ -27,7 +28,7 @@ import { defineCollection, defineConfig } from '@content-collections/core';
 import * as v from 'valibot';
 import { withFigatellultimate } from ${JSON.stringify(WITH_FIGATELLULTIMATE)};
 
-const schema = v.object({ title: v.string(), content: v.string() });
+const schema = v.object({ title: v.string(), robots: v.optional(v.string()), content: v.string() });
 const pages = withFigatellultimate(defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema }));
 const offers = withFigatellultimate(defineCollection({ name: 'offers', directory: 'content/offers', include: '**/*.mdx', schema }));
 export default defineConfig({ content: [pages, offers] });
@@ -43,7 +44,11 @@ export default defineConfig({
   splitRoutes: false,
   collections: {
     pages: defineCollection({
-      entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()], reserved: ['lp/sign-up'],
+      entry: 'page',
+      base: '',
+      grammar: [locale({ optional: true }), rest('path'), slug()],
+      reserved: ['lp/sign-up'],
+      metadata: { robots: 'robots' },
     }),
     offers: defineCollection({ entry: 'offer', base: 'offers', grammar: [locale({ optional: true }), slug()], searchable: false }),
   },
@@ -62,6 +67,7 @@ const BUILT: Readonly<Record<string, string>> = {
   '/en': page('en', '<h1>Home</h1><p>The horses are running across the meadow.</p>'),
   '/docs/guide': page('fr', '<h1>Guide</h1><p>Installer la bibliothèque.</p>'),
   '/en/docs/guide': page('en', '<h1>Guide</h1><p>Installing the library.</p>'),
+  '/secret': page('fr', '<h1>Secret</h1><p>Page privée non indexée.</p>'),
 };
 
 const project = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
@@ -119,9 +125,9 @@ describe('figatellultimate search, end to end', () => {
 
     expect(output).toContain('en: 2 pages');
     expect(output).toContain('fr: 2 pages');
-    expect(output).toContain('1 not searchable');
+    expect(output).toContain('2 not searchable');
     expect(code).toBe(EXIT.ok);
-    // fr: the home and the guide; the reserved sign-up page, the offer and the error page are not indexed.
+    // fr: the home and the guide; the reserved sign-up page, the noindex secret page, the offer and the error page are not indexed.
     // One language per bundle: `languages` holds that locale only.
     expect(await entryOf('fr')).toMatchObject({ languages: { fr: { page_count: 2 } } });
     expect(await entryOf('fr')).not.toHaveProperty(['languages', 'en']);

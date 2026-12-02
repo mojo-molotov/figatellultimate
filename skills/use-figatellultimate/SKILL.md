@@ -185,6 +185,7 @@ Each language file must satisfy the schema exactly: a missing or extra key does 
 // app/[locale]/[[...url]]/page.tsx
 import { notFound } from 'next/navigation';
 
+import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 export const dynamicParams = false;
@@ -194,7 +195,10 @@ export function generateStaticParams() {
 }
 
 export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
-  const { locale, url } = await props.params;
+  const { locale, url = [] } = await props.params;
+
+  if (!isLocale(locale)) notFound();
+
   const found = await findByUrl(urlOf(locale, url));
 
   if (found === undefined) notFound();
@@ -242,7 +246,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 - Sitemap and robots: `toNextSitemap(sitemapOf(mountedUrls, site))`, `toNextRobots(site)`; `noindex` pages are left out.
 - Structured data and feeds: `structuredDataOf`, `breadcrumbListOf`, `jsonLd`, `rssOf`; `oEmbedOf` for an entry's oEmbed response (Discord shows its authors from it, never from Open Graph), served by a route and announced by `<link rel="alternate" type="application/json+oembed">`.
 - llms.txt: `llmsTxtOf`, `llmsFullOf`, `isLlmsExposed`, `exposedPagesOf` and `markdownUrlOf` (`@figatellultimate/site`) collect exposed pages and write the files, `llmsMarkdownOf(entry.body, { components })` (`@figatellultimate/content-collections/llms`) each page's Markdown, served at the page's URL plus `.md`.
-- Redirects: `toNextRedirects` of the `redirects.json` that `migrate` writes.
+- Redirects and route factories: `toNextRedirects` of the `redirects.json` that `migrate` writes; `@figatellultimate/next16/routes` provides `localeTextRoute`, `llmsMarkdownRoute`, `createMarkdownProxy`, and `createPageResolver` (`pageAt`) to avoid boilerplate in Next.js App Router handlers.
 - Links, images and themes: wrap the layout in `UiProvider` (`link={NextLink}`, `image={NextImage}`) of `@figatellultimate/ui`; `rehypeImageSizes` of `@figatellultimate/content-collections/images` measures content images at build time; `cardImagePriority` of `@figatellultimate/next16/images` preloads desktop above-the-fold cards without affecting mobile; `themeStylesheetRoute` of `@figatellultimate/next16/themes` serves the lazy non-default layouts and palettes matched by `siteAppearanceScript` and `AppearancePicker` (`stylesheetBase`).
 
 ## Search, faceted listings, interface

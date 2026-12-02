@@ -115,7 +115,7 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
   files.push(
     ...urlsFile(project, config, models, folders, terms, pageSeo(config, assembly.entries, folders, termPages, url)),
   );
-  files.push(...navigationFile(project, config, assembly.entries, folders));
+  files.push(...navigationFile(project, config, assembly.entries, folders, messageKeys));
   files.push(...taxonomiesFile(project, config));
 
   if (config.messages !== undefined && input.messages !== undefined) {

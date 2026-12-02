@@ -71,7 +71,7 @@ function chainOf(
   const { collection, sourcePath, key } = version.descriptor;
   const located = { severity: 'error', collection, sourcePath, suggestions: [] } as const;
 
-  for (let current = version; INHERIT_FIELD in current.frontmatter;) {
+  for (let current = version; Object.hasOwn(current.frontmatter, INHERIT_FIELD);) {
     const own = current === version;
     const marker = current.frontmatter[INHERIT_FIELD];
     const locale = typeof marker === 'string' ? marker : String(marker);
@@ -142,7 +142,7 @@ export function completeFrontmatter(
   const frontmatter: Record<string, unknown> = merged(chain.value);
   const unresolvedShared: string[] = [];
   const isDefault = version.descriptor.locale === locales.default;
-  const missing = isDefault ? [] : collection.shared.filter((field) => !(field in frontmatter));
+  const missing = isDefault ? [] : collection.shared.filter((field) => !Object.hasOwn(frontmatter, field));
 
   if (missing.length > 0) {
     const source = versionOf(locales.default);
@@ -151,13 +151,14 @@ export function completeFrontmatter(
     const sourceFields = source === undefined ? {} : merged(shared?.ok === true ? shared.value : [source]);
 
     for (const field of missing) {
-      if (field in sourceFields) frontmatter[field] = sourceFields[field];
+      if (Object.hasOwn(sourceFields, field)) frontmatter[field] = sourceFields[field];
       else if (source === undefined) unresolvedShared.push(field);
     }
   }
 
   const written = version.frontmatter;
-  const changed = INHERIT_FIELD in written || Object.keys(frontmatter).some((field) => !(field in written));
+  const changed =
+    Object.hasOwn(written, INHERIT_FIELD) || Object.keys(frontmatter).some((field) => !Object.hasOwn(written, field));
 
   return ok({ frontmatter: Object.freeze(frontmatter), changed, unresolvedShared: Object.freeze(unresolvedShared) });
 }

@@ -7,7 +7,7 @@ const config: Linter.Config[] = createEslintConfig(import.meta.dirname, [
   'playground.*',
   // Disposable test trees, normally removed by the tests that create them.
   '**/.tmp/**',
-  // The example app is checked by its own `next build` and verification, in a scheduled workflow.
+  // The example app is linted with its own config (`examples/next/eslint.config.ts`).
   'examples/**',
 ]);
 

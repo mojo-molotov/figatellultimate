@@ -160,6 +160,14 @@
     0 0 0 3px var(--fig-bg);
 }
 
+/* Mirror the light/dark halves in RTL so the start accent stays on the light half and the end accent on the dark half. */
+:dir(rtl) [data-slot='appearance-swatch'],
+[dir='rtl'] [data-slot='appearance-swatch'] {
+  background:
+    linear-gradient(var(--appearance-swatch-bar) 0 0) top / 100% 26% no-repeat,
+    linear-gradient(270deg, var(--appearance-swatch-light) 0 50%, var(--appearance-swatch-dark) 50%);
+}
+
 /* A touch screen has no hover: no ring there, which would only look odd around a preview or a swatch. */
 @media (hover: none), (pointer: coarse) {
   [data-slot='appearance-preview'] {

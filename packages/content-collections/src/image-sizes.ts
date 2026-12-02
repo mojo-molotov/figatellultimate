@@ -16,12 +16,18 @@
  * Invariants (`image-sizes.test.ts`): a local image gets its file's size, its URL decoded; an author's size, a
  * remote, inline or missing image and a path out of the public folder are left as they are.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
 import { imageSize } from 'image-size';
 
 import type { HastNode } from './headings.js';
+
+type Dimensions = { readonly width: number; readonly height: number };
+const sizeCache = new Map<
+  string,
+  { readonly mtimeMs: number; readonly bytes: number; readonly size: Dimensions | undefined }
+>();
 
 /** The file a local image's URL names, inside the public folder; `undefined` for any other image. */
 function fileOf(src: string, publicDirectory: string): string | undefined {
@@ -43,13 +49,23 @@ function fileOf(src: string, publicDirectory: string): string | undefined {
   return inside === '' || inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside) ? undefined : file;
 }
 
-/** An image's width and height, read from its file's header; `undefined` when it is missing or no image. */
-function sizeOf(file: string): { readonly width: number; readonly height: number } | undefined {
+/** An image's width and height, read from its file's header (cached by mtime + size); `undefined` when missing or no image. */
+function sizeOf(file: string): Dimensions | undefined {
   try {
-    const { width, height } = imageSize(readFileSync(file));
+    const stat = statSync(file);
+    const cached = sizeCache.get(file);
 
-    return width > 0 && height > 0 ? { width, height } : undefined;
+    if (cached !== undefined && cached.mtimeMs === stat.mtimeMs && cached.bytes === stat.size) return cached.size;
+
+    const { width, height } = imageSize(readFileSync(file));
+    const size = width > 0 && height > 0 ? { width, height } : undefined;
+
+    sizeCache.set(file, { mtimeMs: stat.mtimeMs, bytes: stat.size, size });
+
+    return size;
   } catch {
+    sizeCache.delete(file);
+
     return undefined;
   }
 }

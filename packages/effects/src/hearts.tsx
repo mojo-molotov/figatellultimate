@@ -17,6 +17,8 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { REDUCED_MOTION_MEDIA } from './media.js';
+
 /** The hearts it cycles through by default. */
 export const HEARTS: readonly string[] = ['❤️', '🧡', '💛', '💚', '💙', '💜', '💕', '💓', '💗', '💖'];
 
@@ -66,7 +68,10 @@ export function Hearts({ label, values = HEARTS, every = 10_000, random = Math.r
   const [state, setState] = useState<Slots>({ slots: [first, first], shown: 0 });
 
   useEffect(() => {
+    const reduced = typeof window.matchMedia === 'function' ? window.matchMedia(REDUCED_MOTION_MEDIA) : undefined;
     const timer = setInterval(() => {
+      if (document.visibilityState === 'hidden' || reduced?.matches === true) return;
+
       setState(({ slots, shown }) => {
         const hidden = shown === 0 ? 1 : 0;
         const next = nextHeart(values, slots[shown], random());

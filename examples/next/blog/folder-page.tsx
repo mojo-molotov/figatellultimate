@@ -101,6 +101,23 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
 
   // The page's subfolders, in the folders' order: each page is a fixed slice of it; the others from their batches.
   const subfolders = pageItems(folder.subfolders, folder.page, folder.perPage);
+  const sectionData = await sectionDataOf(subfolders, locale, folder.level === null);
+
+  // Preload desktop-only above-the-fold card images on the server so client bundles stay free of `getImageProps`.
+  if (folder.level === null) {
+    subfolders.forEach((sub, index) => {
+      cardPriority('blog', index, sectionData[subfolderKey(sub)]?.image);
+    });
+  } else {
+    let rank = 0;
+
+    for (const sub of subfolders) {
+      for (const card of sectionData[subfolderKey(sub)]?.posts ?? []) {
+        cardPriority('category', rank, card.image);
+        rank += 1;
+      }
+    }
+  }
 
   const scrollBatches = folder.page === 1 && folder.pages > 1 && folder.batches !== undefined;
 
@@ -112,7 +129,7 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
           level={folder.level}
           title={title}
           keys={subfolders.map(subfolderKey)}
-          sections={await sectionDataOf(subfolders, locale, folder.level === null)}
+          sections={sectionData}
           paged={{
             page: folder.page,
             pages: folder.pages,

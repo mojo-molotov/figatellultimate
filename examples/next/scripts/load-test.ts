@@ -15,7 +15,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
@@ -45,7 +45,7 @@ const SKIP = new Set([
 
 rmSync(target, { recursive: true, force: true });
 mkdirSync(target, { recursive: true });
-cpSync(example, target, { recursive: true, filter: (source) => !SKIP.has(source.split('/').at(-1) ?? '') });
+cpSync(example, target, { recursive: true, filter: (source) => !SKIP.has(basename(source)) });
 symlinkSync(join(example, 'node_modules'), join(target, 'node_modules'), 'dir');
 
 // --- The content: real posts' bodies, new titles, dates, tags and authors (deterministic) ------------------------
@@ -148,6 +148,7 @@ function run(label: string, command: string, args: readonly string[]): void {
     cwd: target,
     encoding: 'utf8',
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+    shell: process.platform === 'win32',
   });
 
   timings[label] = (performance.now() - start) / 1000;
@@ -232,19 +233,32 @@ for (const url of PAGES) {
 const stepTotals = new Map<string, number>();
 // Each listing's pagination with its batches, the server far away: the median and worst click (ms).
 const paging = new Map<string, { readonly median: number; readonly worst: number }>();
-const server = spawn(bin('next'), ['start', '-p', String(port)], { cwd: target, stdio: 'ignore' });
+const server = spawn(bin('next'), ['start', '-p', String(port)], {
+  cwd: target,
+  stdio: 'ignore',
+  shell: process.platform === 'win32',
+});
 
 try {
+  let ready = false;
+
   for (let i = 0; i < 60; i++) {
+    if (server.exitCode !== null) throw new Error(`next start exited early with code ${String(server.exitCode)}`);
+
     const up = await fetch(`http://localhost:${String(port)}/`).then(
       (r) => r.ok,
       () => false,
     );
 
-    if (up) break;
+    if (up) {
+      ready = true;
+      break;
+    }
 
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
+
+  if (!ready) throw new Error(`next start did not respond on port ${String(port)} within 30s`);
 
   const browser = await chromium.launch();
   const page: Page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();

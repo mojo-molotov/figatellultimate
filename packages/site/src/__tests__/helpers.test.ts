@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   absoluteUrl,
+  cssString,
   formatTitle,
   pagedAlternatesOf,
   parsePagedSegments,
@@ -30,12 +31,18 @@ describe('formatTitle and absoluteUrl', () => {
     expect(formatTitle('Alone', { origin: 'https://example.dev', defaultLocale: 'en' })).toBe('Alone');
   });
 
-  it('builds absolute URLs without doubling slashes and leaves absolute URLs unchanged', () => {
+  it('builds absolute URLs without doubling slashes and leaves http(s) URLs unchanged while neutralizing non-http schemes', () => {
     const site = { origin: 'https://example.dev///', defaultLocale: 'en' };
 
     expect(absoluteUrl(site, '/docs/cli')).toBe('https://example.dev/docs/cli');
     expect(absoluteUrl(site, 'docs/cli')).toBe('https://example.dev/docs/cli');
     expect(absoluteUrl(site, 'https://other.dev/a')).toBe('https://other.dev/a');
+    expect(absoluteUrl(site, 'javascript:alert(1)')).toBe('https://example.dev/javascript:alert(1)');
+    expect(absoluteUrl(site, '//evil.dev/x')).toBe('https://example.dev/evil.dev/x');
+  });
+
+  it('escapes quotes, backslashes, angle brackets, line breaks, form feeds and NUL bytes in cssString', () => {
+    expect(cssString('A\fB\nC\u0000"\\</style>')).toBe('"A B C \\"\\\\\\3C /style>"');
   });
 });
 

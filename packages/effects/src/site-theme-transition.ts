@@ -34,12 +34,14 @@ function marked(mark: 'data-site-theme-switch' | 'data-site-palette-switch'): (a
     const transition = document.startViewTransition(apply);
 
     latest = transition;
-    void transition.finished.finally(() => {
-      if (latest !== transition) return;
+    void transition.finished
+      .catch(() => undefined)
+      .finally(() => {
+        if (latest !== transition) return;
 
-      latest = undefined;
-      root.removeAttribute(mark);
-    });
+        latest = undefined;
+        root.removeAttribute(mark);
+      });
   };
 }
 

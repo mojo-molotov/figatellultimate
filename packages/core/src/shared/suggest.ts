@@ -62,7 +62,9 @@ export function suggest(input: string, candidates: readonly string[]): readonly 
         : damerauLevenshtein(input, candidate),
     isPrefixMatch: input.length > 0 && candidate.startsWith(input),
   }));
-  const best = Math.min(...scored.map((s) => s.distance));
+  let best = Number.POSITIVE_INFINITY;
+
+  for (const item of scored) if (item.distance < best) best = item.distance;
 
   return scored
     .filter((s) => s.isPrefixMatch || (s.distance <= DISTANCE_THRESHOLD && s.distance === best))

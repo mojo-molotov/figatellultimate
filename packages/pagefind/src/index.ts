@@ -78,7 +78,9 @@ const withoutCode = (html: string): string => html.replace(CODE, '<pre data-page
  * indexableText('<main data-pagefind-body><h1>Hi</h1><script>x</script></main>'); // 'Hi'
  */
 export function indexableText(html: string): string | undefined {
-  const open = BODY.exec(html);
+  // Strip comments and raw-text blocks first so tags inside them never confuse the `data-pagefind-body` nesting scan.
+  const stripped = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|pre)\b[\s\S]*?<\/\1>/gi, ' ');
+  const open = BODY.exec(stripped);
 
   if (open === null) return undefined;
 
@@ -87,9 +89,9 @@ export function indexableText(html: string): string | undefined {
 
   tag.lastIndex = open.index + open[0].length;
   let depth = 1;
-  let end = html.length;
+  let end = stripped.length;
 
-  for (let match = tag.exec(html); match !== null; match = tag.exec(html)) {
+  for (let match = tag.exec(stripped); match !== null; match = tag.exec(stripped)) {
     depth += match[1] === '/' ? -1 : 1;
 
     if (depth === 0) {
@@ -98,9 +100,8 @@ export function indexableText(html: string): string | undefined {
     }
   }
 
-  return html
+  return stripped
     .slice(open.index + open[0].length, end)
-    .replace(/<(script|style|pre)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -144,7 +145,12 @@ export async function indexSite(input: {
   const locales: Record<string, { pages: number; words: number }> = {};
   const byLocale = new Map<string, SearchPage[]>();
 
-  for (const page of input.pages) byLocale.set(page.locale, [...(byLocale.get(page.locale) ?? []), page]);
+  for (const page of input.pages) {
+    const bucket = byLocale.get(page.locale);
+
+    if (bucket === undefined) byLocale.set(page.locale, [page]);
+    else bucket.push(page);
+  }
 
   try {
     for (const [locale, pages] of [...byLocale].sort(([a], [b]) => (a < b ? -1 : 1))) {

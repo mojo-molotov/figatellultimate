@@ -145,7 +145,15 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
     {
       // React's rules of hooks and compiler-backed checks, wherever React code lives.
       name: 'figatellultimate/react-hooks',
-      files: ['**/*.tsx', 'packages/*-react/**/*.ts', 'packages/next16/**/*.ts', 'packages/use-intl/**/*.ts'],
+      files: [
+        '**/*.tsx',
+        'packages/*-react/**/*.ts',
+        'packages/ui/**/*.ts',
+        'packages/dismiss/**/*.ts',
+        'packages/effects/**/*.ts',
+        'packages/next16/**/*.ts',
+        'packages/use-intl/**/*.ts',
+      ],
       extends: [reactHooks.configs.flat['recommended-latest']],
     },
     {

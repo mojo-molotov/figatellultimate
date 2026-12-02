@@ -85,11 +85,12 @@ export interface ListingIndexRoute<P extends Params> {
   readonly GET: (request: Request, context: { readonly params: Promise<Params> }) => Promise<Response>;
 }
 
-/** Whether two values of params are the same: strings equal, arrays element by element. */
-const same = (a: string | readonly string[] | undefined, b: string | readonly string[] | undefined): boolean =>
-  typeof a === 'string' || typeof b === 'string' || a === undefined || b === undefined
-    ? a === b
-    : a.length === b.length && a.every((value, index) => value === b[index]);
+/** Canonical lookup key for a route's params so `GET` resolves in O(1) instead of scanning every static param. */
+function paramsKey(value: Params): string {
+  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+  return JSON.stringify(entries);
+}
 
 /**
  * The route of the listings' indexes: one static JSON per listing.
@@ -128,18 +129,28 @@ export function listingIndexRoute<L, P extends Params>(options: ListingIndexRout
           })),
         )),
   ];
-  const matches = (own: P, asked: Params): boolean =>
-    [...new Set([...Object.keys(own), ...Object.keys(asked)])].every((name) => same(own[name], asked[name]));
+  let index: Map<string, () => unknown> | undefined;
+  const byParams = (): ReadonlyMap<string, () => unknown> => {
+    index ??= new Map(files().map((file) => [paramsKey(file.params), file.content]));
+
+    return index;
+  };
 
   return {
-    generateStaticParams: () => files().map((file) => file.params),
+    generateStaticParams: () => {
+      const built = files();
+
+      index = new Map(built.map((file) => [paramsKey(file.params), file.content]));
+
+      return built.map((file) => file.params);
+    },
     GET: async (_, context) => {
       const asked = await context.params;
-      const file = files().find((candidate) => matches(candidate.params, asked));
+      const content = byParams().get(paramsKey(asked));
 
-      if (file === undefined) return new Response(null, { status: 404 });
+      if (content === undefined) return new Response(null, { status: 404 });
 
-      return Response.json(await file.content());
+      return Response.json(await content());
     },
   };
 }

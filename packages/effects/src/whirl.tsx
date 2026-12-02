@@ -20,6 +20,8 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { REDUCED_MOTION_MEDIA } from './media.js';
+
 /**
  * An icon that whirls once as the control holding it is hovered with a mouse, to the end of its turn.
  *
@@ -34,21 +36,33 @@ export function Whirl({ children }: { readonly children: ReactNode }): ReactNode
   const [whirling, setWhirling] = useState(false);
 
   useEffect(() => {
-    let host = box.current?.parentElement ?? null;
+    const element = box.current;
+    let host = element?.parentElement ?? null;
 
     while (host !== null && !(host instanceof HTMLButtonElement || host instanceof HTMLAnchorElement))
       host = host.parentElement;
 
-    if (host === null) return;
+    if (element === null || host === null) return undefined;
 
+    const reduced = window.matchMedia(REDUCED_MOTION_MEDIA);
     const start = (event: Event): void => {
-      if (event instanceof PointerEvent && event.pointerType === 'mouse') setWhirling(true);
+      if (event instanceof PointerEvent && event.pointerType === 'mouse' && !reduced.matches) setWhirling(true);
+    };
+    const cancel = (): void => {
+      setWhirling(false);
+    };
+    const onReduced = (): void => {
+      if (reduced.matches) setWhirling(false);
     };
 
     host.addEventListener('pointerenter', start);
+    element.addEventListener('animationcancel', cancel);
+    reduced.addEventListener('change', onReduced);
 
     return () => {
       host.removeEventListener('pointerenter', start);
+      element.removeEventListener('animationcancel', cancel);
+      reduced.removeEventListener('change', onReduced);
     };
   }, []);
 

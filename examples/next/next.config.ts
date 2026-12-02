@@ -1,11 +1,10 @@
 /**
  * Next's configuration: static generation, the security headers of every response, and next-intl's plugin.
  *
- * Key design decision: the security headers that no page's working depends on (no sniffing, no framing, the
- * referrer's origin only, no device API, HTTPS only), written for every response, the static files included. No
- * `script-src`: the pages' inline scripts run before the first paint (the appearance, the table of contents, the
- * navbar), and a policy of their hashes would have to follow every change of them; the policy keeps the directives
- * that touch no script. Checked on a page, a 404 and a static file by `scripts/browse.ts`.
+ * Key design decision: the security headers (no sniffing, no framing, the referrer's origin only, no device API,
+ * HTTPS only, and a Content-Security-Policy locked to same-origin plus Vercel Analytics/Speed Insights and inline
+ * pre-paint scripts/styles), written for every response, the static files included. Checked on a page, a 404 and a
+ * static file by `scripts/browse.ts`.
  */
 import { withPrecompiledMessages } from '@figatellultimate/next16/config';
 import type { NextConfig } from 'next';
@@ -18,7 +17,18 @@ const SECURITY_HEADERS = [
   { key: 'X-Frame-Options', value: 'DENY' },
   {
     key: 'Content-Security-Policy',
-    value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+    value: [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://va.vercel-scripts.com",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self'",
+      "connect-src 'self' https://vitals.vercel-insights.com",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "form-action 'self'",
+    ].join('; '),
   },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },

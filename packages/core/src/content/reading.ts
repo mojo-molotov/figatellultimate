@@ -46,6 +46,19 @@ const NOT_PROSE: readonly (readonly [RegExp, string])[] = [
   [/\b[a-z][a-z\d+.-]*:\/\/\S+/gi, ''],
 ];
 
+const segmenters = new Map<string, Intl.Segmenter>();
+
+function segmenterFor(locale: string): Intl.Segmenter {
+  let segmenter = segmenters.get(locale);
+
+  if (segmenter === undefined) {
+    segmenter = new Intl.Segmenter(locale, { granularity: 'word' });
+    segmenters.set(locale, segmenter);
+  }
+
+  return segmenter;
+}
+
 /**
  * An entry's reading, from its MDX source.
  *
@@ -60,8 +73,7 @@ export function readingOf(body: string, locale: string): Reading {
   const text = NOT_PROSE.reduce((rest, [pattern, by]) => rest.replace(pattern, by), body);
   let words = 0;
 
-  for (const segment of new Intl.Segmenter(locale, { granularity: 'word' }).segment(text))
-    if (segment.isWordLike === true) words += 1;
+  for (const segment of segmenterFor(locale).segment(text)) if (segment.isWordLike === true) words += 1;
 
   return { words, minutes: Math.max(1, Math.ceil(words / WORDS_PER_MINUTE)) };
 }

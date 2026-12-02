@@ -5,7 +5,7 @@
  *
  * Invariants (`collector.test.tsx`): the mouse's place in the card set once per frame, a mouse only.
  */
-import { useRef, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 
 /**
  * A preview (a post, a category, a documentation page) standing out while hovered, fully while its link is: its rim
@@ -21,10 +21,20 @@ import { useRef, type PointerEvent, type ReactNode } from 'react';
 export function Collector({ children }: { readonly children: ReactNode }): ReactNode {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
+  const coords = useRef({ x: 0, y: 0 });
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    },
+    [],
+  );
+
   const follow = (event: PointerEvent<HTMLDivElement>): void => {
     if (event.pointerType !== 'mouse') return;
 
-    const { clientX, clientY } = event;
+    coords.current = { x: event.clientX, y: event.clientY };
 
     if (frame.current !== 0) return;
 
@@ -36,8 +46,8 @@ export function Collector({ children }: { readonly children: ReactNode }): React
 
       const bounds = element.getBoundingClientRect();
 
-      element.style.setProperty('--collector-x', `${String(clientX - bounds.left)}px`);
-      element.style.setProperty('--collector-y', `${String(clientY - bounds.top)}px`);
+      element.style.setProperty('--collector-x', `${String(coords.current.x - bounds.left)}px`);
+      element.style.setProperty('--collector-y', `${String(coords.current.y - bounds.top)}px`);
     });
   };
 

@@ -259,12 +259,19 @@ function withoutTitle(excerpt: string, title: string): string {
   }
 
   // The title must end there: a whole word, followed by its separator or nothing.
-  for (let unit = next(); unit !== undefined && /[\s.:;,!?…·|–—-]/.test(unit.text); unit = next()) i += unit.length;
+  let separated = false;
+  let nextUnit = next();
+
+  while (nextUnit !== undefined && /[\s.:;,!?…·|–—-]/.test(nextUnit.text)) {
+    separated = true;
+    i += nextUnit.length;
+    nextUnit = next();
+  }
+
+  if (!separated && nextUnit !== undefined && /[\p{L}\p{N}]$/u.test(wanted) && /[\p{L}\p{N}]/u.test(nextUnit.text))
+    return excerpt;
 
   const rest = excerpt.slice(i);
-
-  if (i < excerpt.length && /[\p{L}\p{N}]/u.test(excerpt[i - 1] ?? '') && rest !== '' && !rest.startsWith('<'))
-    return excerpt;
 
   if (rest === '' || rest === '</mark>') return '';
 

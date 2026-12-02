@@ -30,7 +30,7 @@ import { useCallback, useMemo, type ReactNode } from 'react';
 
 import { localeInfo, type Locale } from '#figatellultimate/locales';
 
-import { cardPriority, CATEGORY_CARD_IMAGE_SIZES } from '../lib/priority';
+import { CATEGORY_CARD_IMAGE_SIZES, isEagerCard } from '../lib/priority-counts';
 import { PostCard, type SectionData } from './cards';
 import { loadFolderBatch } from './listing-index';
 import type { ListingLabels } from './listing-labels';
@@ -220,7 +220,7 @@ function SectionsView({
               <Collector>
                 <EntryCard
                   // The first categories' images: the page's largest paint, loaded at once.
-                  priority={cardPriority('blog', index, section.image)}
+                  priority={isEagerCard('blog', index)}
                   href={section.href ?? paged.first}
                   title={section.title}
                   {...(section.description === undefined ? {} : { description: section.description })}
@@ -261,7 +261,7 @@ function SectionsView({
                   <PostCard
                     card={card}
                     headingLevel={3}
-                    priority={cardPriority('category', before + at, card.image)}
+                    priority={isEagerCard('category', before + at)}
                     imageSizes={CATEGORY_CARD_IMAGE_SIZES}
                   />
                 </li>

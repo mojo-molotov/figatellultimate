@@ -127,8 +127,14 @@ export function createNodeFileWriter(outputDirectory: string): FileWriter {
           await mkdir(dirname(target), { recursive: true });
           const temporary = `${target}.${randomUUID()}.tmp`;
 
-          await writeFile(temporary, file.contents, 'utf8');
-          await rename(temporary, target);
+          try {
+            await writeFile(temporary, file.contents, 'utf8');
+            await rename(temporary, target);
+          } catch (writeError) {
+            await rm(temporary, { force: true }).catch(() => undefined);
+            throw writeError;
+          }
+
           stats.written += 1;
         }
 

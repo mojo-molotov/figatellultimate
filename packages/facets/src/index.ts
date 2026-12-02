@@ -140,6 +140,10 @@ function paramsOf(input: FacetedCollection<unknown>['params'], facets: readonly 
  */
 export function defineFacetedCollection<I>(definition: FacetedCollection<I>): Engine<I> {
   const { items, key, perPage } = definition;
+
+  if (!Number.isInteger(perPage) || perPage < 1)
+    throw new FacetedCollectionError(`perPage must be a positive integer, received ${String(perPage)}.`);
+
   const facetNames = Object.keys(definition.facets);
   const sortNames = Object.keys(definition.sorts);
   const defaultSort = sortNames[0] ?? '';
@@ -216,6 +220,16 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
         : [],
     );
 
+  /** Count of items passing the selection, unsorted: avoids sorting on `read` and `page` transitions. */
+  const count = (state: SelectionState): number => {
+    let total = 0;
+
+    for (const pair of pairs)
+      if (facetNames.every((facet) => passes(pair.key, facet, state.facets[facet] ?? []))) total += 1;
+
+    return total;
+  };
+
   /** Every key passing the selection, sorted by the state's comparator. */
   const order = (state: SelectionState): string[] => {
     const filtered = pairs.filter((pair) =>
@@ -286,7 +300,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
     read(search) {
       const facets = readFacets(search, allowed);
       const sort = readSort(search, sortNames, params.sort);
-      const pages = pagesOf(order({ facets, sort, page: 1 }).length);
+      const pages = pagesOf(count({ facets, sort, page: 1 }));
 
       return Object.freeze({
         facets: Object.freeze(facets),
@@ -321,7 +335,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
         const paged: SelectionState = Object.freeze({
           facets: state.facets,
           sort: state.sort,
-          page: Math.min(Math.max(1, Math.trunc(action.page)), pagesOf(order(state).length)),
+          page: Math.min(Math.max(1, Math.trunc(action.page)), pagesOf(count(state))),
           ...(selected || state.remembered === undefined ? {} : { remembered: state.remembered }),
         });
 

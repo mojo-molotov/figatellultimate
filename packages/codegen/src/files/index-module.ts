@@ -251,8 +251,14 @@ function addFacets(file: ModuleBuilder, model: CollectionModel, urls: UrlBuilder
       const byTerm = new Map<string, string[]>();
 
       for (const entry of model.entries) {
-        for (const term of entry.terms[field] ?? [])
-          byTerm.set(term, [...(byTerm.get(term) ?? []), urls.url(entry.descriptor)]);
+        const entryUrl = urls.url(entry.descriptor);
+
+        for (const term of entry.terms[field] ?? []) {
+          const bucket = byTerm.get(term);
+
+          if (bucket === undefined) byTerm.set(term, [entryUrl]);
+          else bucket.push(entryUrl);
+        }
       }
 
       return [

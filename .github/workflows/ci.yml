@@ -52,10 +52,15 @@ jobs:
       # notes over commitlint's line length.
       - name: Changesets
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-        run: pnpm changeset status --since=origin/${{ github.base_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm changeset status --since="origin/$BASE_REF"
       - name: Conventional commits
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-        run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
   test:
     name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
@@ -109,7 +114,7 @@ jobs:
   report:
     name: Publish the report
     needs: test
-    if: always() && github.event_name != 'pull_request' && github.repository_visibility != 'private'
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -26,7 +26,7 @@ import type { EntryDescriptor } from './descriptor.js';
 import { parseEntryPath } from './parse.js';
 import { DEFAULT_EXTENSIONS, extensionOf } from './parse/context.js';
 import { suggest } from '../shared/suggest.js';
-import { folderPagesOf } from './folders.js';
+import { folderPagesOf, type FolderPage } from './folders.js';
 import { createUrlBuilder, type UrlBuilder } from './url.js';
 
 /** A listed content file: its collection and its path in it. */
@@ -356,6 +356,7 @@ export function analyze(input: AnalyzeInput): Analysis {
     else diagnostics.push(...result.errors);
   }
 
+  const allFolders = folderPagesOf({ locales, collections, urls, entries: parsed });
   const globalErrors = [
     ...caseCollisions(sources),
     ...keyCollisions(parsed),
@@ -364,8 +365,8 @@ export function analyze(input: AnalyzeInput): Analysis {
       parsed.filter((entry) => collections[entry.collection]?.mounted !== false),
       urls,
     ),
-    ...folderPageCollisions(parsed, locales, collections, urls),
-    ...listingIndexCollisions(parsed, locales, collections, urls),
+    ...folderPageCollisions(parsed, allFolders, urls),
+    ...listingIndexCollisions(parsed, allFolders),
   ];
   const failed = new Set(globalErrors.map((d) => idOf({ collection: d.collection, sourcePath: d.sourcePath })));
   const entries = parsed.filter((entry) => !failed.has(idOf(entry)));
@@ -403,11 +404,9 @@ export function hasErrors(analysis: Analysis): boolean {
  */
 function listingIndexCollisions(
   entries: readonly EntryDescriptor[],
-  locales: Locales,
-  collections: Readonly<Record<string, Collection>>,
-  urls: UrlBuilder,
+  allFolders: readonly FolderPage[],
 ): ListingIndexCollisionDiagnostic[] {
-  const folders = folderPagesOf({ locales, collections, urls, entries }).filter((folder) => folder.page === 1);
+  const folders = allFolders.filter((folder) => folder.page === 1);
   const batches = new Map(
     folders.flatMap((folder) =>
       folder.batches === undefined
@@ -445,21 +444,37 @@ function listingIndexCollisions(
   });
 }
 
-/** Entries whose URL is a folder page's: two pages at one URL, never resolved implicitly. */
+/** Entries whose URL is a folder page's, or folders of two collections claiming one URL: never resolved implicitly. */
 function folderPageCollisions(
   entries: readonly EntryDescriptor[],
-  locales: Locales,
-  collections: Readonly<Record<string, Collection>>,
+  allFolders: readonly FolderPage[],
   urls: UrlBuilder,
 ): FolderPageCollisionDiagnostic[] {
-  const folders = new Map(folderPagesOf({ locales, collections, urls, entries }).map((f) => [f.url, f]));
+  const byUrl = new Map<string, FolderPage[]>();
 
-  return entries.flatMap((entry): FolderPageCollisionDiagnostic[] => {
-    const folder = folders.get(urls.url(entry));
+  for (const folder of allFolders) {
+    const bucket = byUrl.get(folder.url);
 
-    return folder === undefined || entry.reserved
-      ? []
-      : [
+    if (bucket === undefined) byUrl.set(folder.url, [folder]);
+    else bucket.push(folder);
+  }
+
+  const collisions: FolderPageCollisionDiagnostic[] = [];
+
+  for (const bucket of byUrl.values()) {
+    if (bucket.length < 2) continue;
+
+    for (const folder of bucket) {
+      for (const entry of entries) {
+        if (
+          entry.reserved ||
+          entry.collection !== folder.collection ||
+          entry.locale !== folder.locale ||
+          !Object.entries(folder.segments).every(([segment, value]) => entry.segments[segment] === value)
+        )
+          continue;
+
+        collisions.push(
           diagnostic({
             code: 'folder-page-collision',
             severity: 'error',
@@ -468,6 +483,29 @@ function folderPageCollisions(
             data: { url: folder.url, level: folder.level },
             suggestions: [],
           }),
-        ];
-  });
+        );
+      }
+    }
+  }
+
+  for (const entry of entries) {
+    if (entry.reserved) continue;
+
+    const folder = byUrl.get(urls.url(entry))?.[0];
+
+    if (folder !== undefined) {
+      collisions.push(
+        diagnostic({
+          code: 'folder-page-collision',
+          severity: 'error',
+          collection: entry.collection,
+          sourcePath: entry.sourcePath,
+          data: { url: folder.url, level: folder.level },
+          suggestions: [],
+        }),
+      );
+    }
+  }
+
+  return collisions;
 }

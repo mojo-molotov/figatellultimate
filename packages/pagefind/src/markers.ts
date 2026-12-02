@@ -12,8 +12,14 @@ export interface SearchPage {
   readonly collection: string;
   /** The full built HTML, `<html>` included. */
   readonly html: string;
-  /** What the search sorts it by: its title and publication date, from its collection's metadata fields. */
-  readonly sort?: { readonly title?: string | undefined; readonly date?: string | undefined } | undefined;
+  /** What the search sorts it by: its title, its displayed publication date, and optionally a normalized sort key for that date. */
+  readonly sort?:
+    | {
+        readonly title?: string | undefined;
+        readonly date?: string | undefined;
+        readonly dateOrder?: string | undefined;
+      }
+    | undefined;
 }
 
 /**
@@ -43,12 +49,13 @@ const attribute = (value: string): string =>
  * withMarkers({ url: '/a', locale: 'fr', collection: 'blog', html, sort: { title: 'Écrire', date: '2026-01-01' } });
  */
 export function withMarkers(page: SearchPage): string {
+  const date = page.sort?.date;
+  const dateOrder = page.sort?.dateOrder ?? date;
   const keys: [string, string][] = [
     [SORT_KEYS.title, titleKey(page.sort?.title ?? page.url)],
-    [SORT_KEYS.newest, page.sort?.date ?? UNDATED.newest],
-    [SORT_KEYS.oldest, page.sort?.date ?? UNDATED.oldest],
+    [SORT_KEYS.newest, dateOrder ?? UNDATED.newest],
+    [SORT_KEYS.oldest, dateOrder ?? UNDATED.oldest],
   ];
-  const date = page.sort?.date;
   const marker = [
     `<span hidden data-pagefind-ignore data-pagefind-filter="collection:${attribute(page.collection)}"></span>`,
     // Its date, shown by the search's results.
@@ -60,7 +67,9 @@ export function withMarkers(page: SearchPage): string {
     ),
   ].join('');
 
-  return page.html.includes('</body>')
-    ? page.html.replace('</body>', () => `${marker}</body>`)
-    : `${page.html}${marker}`;
+  const closeIndex = page.html.toLowerCase().lastIndexOf('</body>');
+
+  return closeIndex === -1
+    ? `${page.html}${marker}`
+    : `${page.html.slice(0, closeIndex)}${marker}${page.html.slice(closeIndex)}`;
 }

@@ -174,6 +174,7 @@ export {
 } from './shared/result.js';
 export { suggest } from './shared/suggest.js';
 export { parseContentDate } from './shared/dates.js';
+export { forbidsIndexing } from './shared/robots.js';
 export { compareDiagnostics } from './shared/diagnostics.js';
 export {
   defineTaxonomy,

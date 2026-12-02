@@ -41,16 +41,18 @@ export interface IndexChunks<C> {
   readonly chunks: ReadonlyMap<number, C>;
   /** The last failed load's error, until a load succeeds. */
   readonly error: unknown;
+  /** Re-requests the chunks currently needed after a load failure. */
+  readonly retry: () => void;
 }
 
 /**
  * Loads the chunks of a split index a view needs, and those it will need next on idle.
  *
  * @param options - The loader, the chunks needed now and those ahead.
- * @returns The chunks at hand, by number, and the last failure.
+ * @returns The chunks at hand, by number, the last failure, and a `retry` trigger.
  *
  * @example
- * const { chunks } = useIndexChunks({ load: loadChunk, needed: chunksOf(view.keys.map(positionOf)) });
+ * const { chunks, error, retry } = useIndexChunks({ load: loadChunk, needed: chunksOf(view.keys.map(positionOf)) });
  */
 export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C> {
   const { load, needed, ahead = [] } = options;
@@ -58,6 +60,16 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
   const [error, setError] = useState<unknown>(undefined);
   // The chunks asked: at hand or on their way; a failed one leaves it, to be asked again.
   const asked = useRef(new Set<number>());
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const ask = useCallback(
     (wanted: readonly number[]): void => {
       if (load === undefined) return;
@@ -68,12 +80,15 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
         asked.current.add(chunk);
         load(chunk).then(
           (loaded) => {
+            if (!mounted.current) return;
+
             setChunks((known) => new Map([...known, [chunk, loaded]]));
             setError(undefined);
           },
           (failure: unknown) => {
             asked.current.delete(chunk);
-            setError(failure);
+
+            if (mounted.current) setError(failure);
           },
         );
       }
@@ -96,5 +111,10 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
     });
   }, [ask, aheadKey]);
 
-  return { chunks, error };
+  const retry = useCallback((): void => {
+    setError(undefined);
+    ask(neededKey === '' ? [] : neededKey.split(',').map(Number));
+  }, [ask, neededKey]);
+
+  return { chunks, error, retry };
 }

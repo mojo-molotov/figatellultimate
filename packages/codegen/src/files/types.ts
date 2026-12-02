@@ -2,7 +2,7 @@
  * `<collection>/types`: the data type (from the content source), the lookup table, the validated query, the index
  * item and entry types.
  */
-import { posix } from 'node:path';
+import { join } from 'node:path';
 
 import type { FigatellultimateConfig } from '@figatellultimate/core';
 import { Writers, type Project } from 'ts-morph';
@@ -27,7 +27,7 @@ export function typesFile(
   outputDirectory: string,
 ): GeneratedFile[] {
   const { name, type, parameters, levels } = model;
-  const typeSource = config.source.typeSource?.(name, posix.join(outputDirectory, name));
+  const typeSource = config.source.typeSource?.(name, join(outputDirectory, name));
   const data = `${type}Data`;
   // Each reference field's terms: checked against its taxonomy at build time, so typed by its terms.
   const terms = Writers.objectType({

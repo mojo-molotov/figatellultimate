@@ -142,6 +142,8 @@ export interface MarkdownProxyOptions {
   readonly defaultLocale: string;
   /** Route base segment under `/<locale>/`; default `'llms'`. */
   readonly base?: string | undefined;
+  /** Pathnames (or predicate) left to `fallback` even when ending in `.md`, e.g. static public Markdown files. */
+  readonly exclude?: readonly string[] | ((pathname: string) => boolean) | undefined;
   /** Fallback handler for non-Markdown requests (e.g. `next-intl` middleware). */
   readonly fallback: (request: NextRequest) => Response | Promise<Response>;
 }
@@ -150,7 +152,7 @@ export interface MarkdownProxyOptions {
  * Creates a Next.js proxy handler that rewrites `<page>.md` (and `index.md`) requests to their internal locale-prefixed
  * Markdown route (`/<locale>/<base>/...`) while delegating all other requests to `fallback`.
  *
- * @param options - Declared locales, default locale, optional route base, and fallback handler.
+ * @param options - Declared locales, default locale, optional route base, optional exclusions, and fallback handler.
  * @returns A Next.js `proxy(request)` function.
  *
  * @example
@@ -159,10 +161,16 @@ export interface MarkdownProxyOptions {
 export function createMarkdownProxy(
   options: MarkdownProxyOptions,
 ): (request: NextRequest) => Response | Promise<Response> {
-  const { locales, defaultLocale, base, fallback } = options;
+  const { locales, defaultLocale, base, exclude, fallback } = options;
+  const isExcluded = (pathname: string): boolean =>
+    exclude === undefined ? false : typeof exclude === 'function' ? exclude(pathname) : exclude.includes(pathname);
 
   return (request) => {
-    const page = pageUrlOfMarkdown(request.nextUrl.pathname);
+    const { pathname } = request.nextUrl;
+
+    if (isExcluded(pathname)) return fallback(request);
+
+    const page = pageUrlOfMarkdown(pathname);
 
     if (page === undefined) return fallback(request);
 

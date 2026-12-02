@@ -186,9 +186,14 @@ export function Navbar<K extends string>({
   className,
   ...props
 }: NavbarProps<K>): ReactNode {
-  const [open, setOpen] = useState(false);
+  const [openedOn, setOpenedOn] = useState<string | null | undefined>(null);
+  const open = openedOn !== null && openedOn === current;
+  const setOpen = (next: boolean): void => {
+    setOpenedOn(next ? current : null);
+  };
   const listId = useId();
   const bar = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   // Compact once its content no longer fits on one line: measured whole (`data-measuring`), synchronously, nothing
   // painted between; again as its room changes, its fonts load or its links change.
@@ -198,8 +203,11 @@ export function Navbar<K extends string>({
     if (element === null) return undefined;
 
     const container = element.parentElement ?? element;
+    let active = true;
     let lastWidth = -1;
     const measure = (force = false): void => {
+      if (!active) return;
+
       // Only re-measure when the bar's available room changes (or on font load): opening or closing the compact menu
       // changes its height only, and floating/detaching the bar narrows the bar itself without changing its container.
       const width = container.clientWidth;
@@ -223,6 +231,8 @@ export function Navbar<K extends string>({
       // The bar's own look computed again, its transitions still off: lifting `data-settling` then changes nothing.
       element.getBoundingClientRect();
       delete element.dataset['settling'];
+
+      if (!overflows) setOpenedOn((prev) => (prev === null ? prev : null));
     };
     // Once the bar's own transitions are over (a detached bar narrowed beside an opened table of contents), its
     // detached look tried again: never while one still runs, which settling would cut short. Only the bar's own:
@@ -250,10 +260,37 @@ export function Navbar<K extends string>({
       });
 
     return () => {
+      active = false;
       observer?.disconnect();
       element.removeEventListener('transitionend', settled);
     };
   }, [items]);
+
+  // Close the compact disclosure menu on Escape (returning focus to the toggle) or outside pointer press.
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+
+      if (bar.current?.contains(document.activeElement) === true) toggleRef.current?.focus();
+
+      setOpenedOn(null);
+    };
+    const onPointerDown = (event: PointerEvent): void => {
+      const target = event.target;
+
+      if (target instanceof Node && bar.current !== null && !bar.current.contains(target)) setOpenedOn(null);
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [open]);
 
   // Mark the bar once the page has scrolled past a small threshold (with hysteresis so tiny scroll jitters near the
   // top never oscillate): themes may detach the navbar into a floating bar when `data-scrolled` is present.
@@ -307,7 +344,7 @@ export function Navbar<K extends string>({
         className={className}
         suppressHydrationWarning
       >
-        <NavbarToggle />
+        <NavbarToggle ref={toggleRef} />
         <NavigationMenu.Root
           aria-label={labels.nav}
           data-slot="navbar-menu"

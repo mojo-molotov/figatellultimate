@@ -380,8 +380,10 @@ export function reportLines(
 
   for (const item of keyed) {
     const key = `${item.d.code}\u0000${item.explanation.message}\u0000${item.explanation.hint ?? ''}`;
+    const bucket = groups.get(key);
 
-    groups.set(key, [...(groups.get(key) ?? []), item]);
+    if (bucket === undefined) groups.set(key, [item]);
+    else bucket.push(item);
   }
 
   const summarized = new Set([...groups.values()].filter((g) => g.length >= GROUPING_THRESHOLD).flat());

@@ -133,6 +133,7 @@
 /* Pager: the previous page at the start, the next at the end, each a box with its word and its title. */
 [data-slot='pager'] {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: calc(var(--fig-space) * 2);
   margin-block-start: calc(var(--fig-space) * 4);
@@ -344,6 +345,7 @@
 
 [data-slot='code-tabs-list'] {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(var(--fig-space) * 0.5);
   border-block-end: 1px solid var(--fig-border);
 }
@@ -403,7 +405,7 @@
 [data-slot='image-zoom-overlay'] {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 60;
   background: rgb(0 0 0 / 0.5);
   backdrop-filter: blur(10px);
 }
@@ -420,7 +422,7 @@
   position: fixed;
   top: 50%;
   left: 50%;
-  z-index: 50;
+  z-index: 61;
   translate: -50% -50%;
   outline: none;
 }
@@ -798,6 +800,7 @@ summary[data-slot='callout-title']::after {
     color: var(--shiki-light);
   }
 
+  [data-slot='skip-link'],
   [data-slot='navbar'],
   [data-slot='toc'],
   [data-slot='search-dialog-trigger'],
@@ -805,6 +808,7 @@ summary[data-slot='callout-title']::after {
   [data-slot='locale-switcher'],
   [data-slot='appearance-trigger'],
   [data-slot='code-block-copy'],
+  [data-slot='code-tabs-list'],
   [data-slot='pagination'],
   [data-slot='pager'],
   [data-slot='series'],

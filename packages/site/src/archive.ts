@@ -45,8 +45,12 @@ export function archiveOf<T>(entries: readonly T[], dateOf: (entry: T) => unknow
   const years = new Map<number, { entry: T; time: number }[]>();
 
   // A stable sort: equal dates keep their given order.
-  for (const { entry, time, year } of dated.sort((a, b) => b.time - a.time))
-    years.set(year, [...(years.get(year) ?? []), { entry, time }]);
+  for (const { entry, time, year } of dated.sort((a, b) => b.time - a.time)) {
+    const bucket = years.get(year);
+
+    if (bucket === undefined) years.set(year, [{ entry, time }]);
+    else bucket.push({ entry, time });
+  }
 
   return Object.freeze(
     [...years].map(([year, held]) => Object.freeze({ year, entries: Object.freeze(held.map(({ entry }) => entry)) })),

@@ -17,13 +17,17 @@ describe('cssString', () => {
       fc.property(fc.string({ unit: 'binary' }), (value) => {
         const css = cssString(value);
 
-        expect(read(css)).toBe(value.replaceAll(/[\n\r]+/g, ' '));
+        // eslint-disable-next-line no-control-regex -- NUL bytes are intentionally tested here.
+        expect(read(css)).toBe(value.replaceAll(/[\n\r\f\u0000]+/g, ' '));
         expect(css).not.toContain('<');
-        expect(css).not.toMatch(/[\n\r]/);
+        // eslint-disable-next-line no-control-regex -- NUL bytes are intentionally tested here.
+        expect(css).not.toMatch(/[\n\r\f\u0000]/);
         // One string: no quote inside left unescaped.
         expect(css.slice(1, -1)).not.toMatch(/(^|[^\\])(\\\\)*"/);
       }),
-      { examples: [['Café « crème »'], ['</style><script>'], ['a"b\\c'], ['ligne\r\nsuivante']] },
+      {
+        examples: [['Café « crème »'], ['</style><script>'], ['a"b\\c'], ['ligne\r\nsuivante'], ['a\fb'], ['a\u0000b']],
+      },
     );
   });
 });

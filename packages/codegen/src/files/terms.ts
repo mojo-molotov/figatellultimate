@@ -206,11 +206,18 @@ export function termsFile(
 
     return content === null || content === undefined ? undefined : models.find((model) => model.name === content);
   };
-  const contents = taxonomies.flatMap(({ name }) => {
+  const seenContents = new Map<string, CollectionModel>();
+
+  for (const { name } of taxonomies) {
     const model = contentOf(name);
 
-    return model === undefined || referencing.includes(model) ? [] : [model];
-  });
+    if (model !== undefined) seenContents.set(model.name, model);
+  }
+
+  const contents = [...seenContents.values()];
+  const imported = new Map<string, CollectionModel>();
+
+  for (const model of [...contents, ...referencing]) imported.set(model.name, model);
 
   return render(project, 'terms/index.ts', 'module', (file) => {
     file.addImportDeclaration({ isTypeOnly: true, moduleSpecifier: '../locales/index.js', namedImports: ['Locale'] });
@@ -243,11 +250,14 @@ export function termsFile(
         ],
       });
 
-    for (const { name, type } of contents) {
+    for (const { name, type } of imported.values()) {
       file.addImportDeclaration({
         moduleSpecifier: `../${name}/index.js`,
         namedImports: [`${name}Index`, { name: `${type}IndexItem`, isTypeOnly: true }],
       });
+    }
+
+    for (const { name, type } of contents) {
       file.addVariableStatement({
         declarationKind: VariableDeclarationKind.Const,
         declarations: [
@@ -261,10 +271,6 @@ export function termsFile(
     }
 
     for (const { name, type } of referencing) {
-      file.addImportDeclaration({
-        moduleSpecifier: `../${name}/index.js`,
-        namedImports: [`${name}Index`, { name: `${type}IndexItem`, isTypeOnly: true }],
-      });
       file.addVariableStatement({
         declarationKind: VariableDeclarationKind.Const,
         declarations: [

@@ -98,8 +98,8 @@ interface PaginationContext {
   readonly icons: PaginationIcons | undefined;
   readonly siblings: number;
   readonly boundaries: number;
-  /** Set by a navigation from the pagination itself: focus then moves to the new current page. */
-  readonly navigated: RefObject<boolean>;
+  /** Consumes the navigation flag set by a click inside the pagination: returns `true` once, then clears it. */
+  readonly consumeNavigated: () => boolean;
   /** The current page's link, set by its own ref: focused after such a navigation. */
   readonly currentLink: RefObject<HTMLAnchorElement | null>;
   readonly go: (page: number) => (event: MouseEvent<HTMLAnchorElement>) => void;
@@ -178,7 +178,11 @@ export function Pagination({
 
     pending = undefined;
 
-    if (taken.href !== href) return;
+    if (taken.href !== href) {
+      navigated.current = false;
+
+      return;
+    }
 
     const moved = (nav.current?.getBoundingClientRect().top ?? taken.top) - taken.top;
 
@@ -219,8 +223,16 @@ export function Pagination({
   // A single page has nothing to navigate: no landmark, no "previous", "next" or lone "1".
   if (binding.view.pages <= 1) return null;
 
+  const consumeNavigated = (): boolean => {
+    if (!navigated.current) return false;
+
+    navigated.current = false;
+
+    return true;
+  };
+
   const root = (
-    <Context value={{ binding, labels, icons, siblings, boundaries, navigated, currentLink, go, format }}>
+    <Context value={{ binding, labels, icons, siblings, boundaries, consumeNavigated, currentLink, go, format }}>
       <nav
         ref={(element) => {
           nav.current = element;
@@ -491,7 +503,7 @@ export function PaginationEllipsis({
   children,
   ...props
 }: PaginationEllipsisProps): ReactNode {
-  const { labels, navigated } = use('PaginationEllipsis');
+  const { labels, consumeNavigated } = use('PaginationEllipsis');
   const trigger = useRef<HTMLButtonElement>(null);
   // The layout the stylesheet shows, read as the menu opens (after hydration: nothing shifts): on a narrow screen,
   // the menu also lists the siblings hidden beside it there.
@@ -513,7 +525,7 @@ export function PaginationEllipsis({
           data-slot="pagination-ellipsis-content"
           onCloseAutoFocus={(event) => {
             // The pagination moves focus to the new current page instead.
-            if (navigated.current) event.preventDefault();
+            if (consumeNavigated()) event.preventDefault();
           }}
         >
           <EllipsisItems pages={listed} />

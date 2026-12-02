@@ -13,7 +13,7 @@
  * screen is wide too; each follows the media query's changes. `effects-unavailable.test.tsx`: a chunk that fails
  * renders nothing, the other effect and the page kept.
  */
-import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useSyncExternalStore, type ReactNode } from 'react';
 
 import { DESKTOP_MEDIA } from './media.js';
 
@@ -32,8 +32,8 @@ const WIDE = `${DESKTOP_MEDIA} and (min-width: 64rem)`;
 
 /** Whether a media query holds, following its changes (a window resized, a mouse plugged in); `false` on the server. */
 function useMedia(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
       const media = window.matchMedia(query);
 
       media.addEventListener('change', onChange);
@@ -42,9 +42,11 @@ function useMedia(query: string): boolean {
         media.removeEventListener('change', onChange);
       };
     },
-    () => window.matchMedia(query).matches,
-    () => false,
+    [query],
   );
+  const getSnapshot = useCallback(() => window.matchMedia(query).matches, [query]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }
 
 /**

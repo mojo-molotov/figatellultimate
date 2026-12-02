@@ -119,7 +119,7 @@ export async function EntryPage(props: {
       <PrintMargins title={entry.data.title} url={currentUrl} />
       <StructuredDataScript
         data={[
-          structuredDataOf(entry, metadataFields[found.collection], site, {
+          structuredDataOf({ ...entry, url: currentUrl }, metadataFields[found.collection], site, {
             authors: props.authors ?? [],
             series: props.series,
           }),

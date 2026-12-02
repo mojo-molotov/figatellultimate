@@ -181,20 +181,28 @@ export async function applyMoves(
     const reason = error instanceof Error ? error.message.replaceAll(root, '.') : String(error);
     let restored = true;
 
-    try {
-      for (const index of placed.reverse()) {
-        const move = moves[index];
+    for (const index of placed.reverse()) {
+      const move = moves[index];
 
-        if (move !== undefined) await fs.rename(abs(move.to), temporary(index, move));
+      if (move === undefined) continue;
+
+      try {
+        await fs.rename(abs(move.to), temporary(index, move));
+      } catch {
+        restored = false;
       }
+    }
 
-      for (const index of parked.reverse()) {
-        const move = moves[index];
+    for (const index of parked.reverse()) {
+      const move = moves[index];
 
-        if (move !== undefined) await fs.rename(temporary(index, move), abs(move.from));
+      if (move === undefined) continue;
+
+      try {
+        await fs.rename(temporary(index, move), abs(move.from));
+      } catch {
+        restored = false;
       }
-    } catch {
-      restored = false;
     }
 
     return { ok: false, failure: { kind: 'failed', reason, restored } };
@@ -306,14 +314,41 @@ export async function runMigrate(input: MigrateInput): Promise<MigrateResult> {
 
   if (!applied.ok) return { ...planned, applied };
 
-  if (edit.kind === 'edited') await fs.writeFile(loaded.path, edit.text);
-
   let redirectsFile: string | undefined;
+  let configWritten = false;
 
-  // The composed table; an existing file is kept in step even when it ends up empty.
-  if (plan.value.table.length > 0 || previous !== undefined) {
-    redirectsFile = REDIRECTS_FILE;
-    await fs.writeFile(join(directory, REDIRECTS_FILE), `${JSON.stringify(plan.value.table, null, 2)}\n`);
+  try {
+    if (edit.kind === 'edited') {
+      await fs.writeFile(loaded.path, edit.text);
+      configWritten = true;
+    }
+
+    // The composed table; an existing file is kept in step even when it ends up empty.
+    if (plan.value.table.length > 0 || previous !== undefined) {
+      redirectsFile = REDIRECTS_FILE;
+      await fs.writeFile(join(directory, REDIRECTS_FILE), `${JSON.stringify(plan.value.table, null, 2)}\n`);
+    }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message.replaceAll(directory, '.') : String(error);
+    let restored = true;
+
+    if (configWritten) {
+      try {
+        await fs.writeFile(loaded.path, configText);
+      } catch {
+        restored = false;
+      }
+    }
+
+    const rollback = await applyMoves(
+      directory,
+      moves.map((m) => ({ from: m.to, to: m.from })),
+      fs,
+    );
+
+    if (!rollback.ok) restored = false;
+
+    return { ...planned, applied: { ok: false, failure: { kind: 'failed', reason, restored } } };
   }
 
   // Files that are not entries, left in folders the moves emptied of every entry (images next to an entry…).

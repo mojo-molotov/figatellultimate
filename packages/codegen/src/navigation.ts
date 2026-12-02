@@ -101,7 +101,7 @@ export function navigationTrees(input: NavigationInput): Readonly<Record<string,
       const orderOf = (entry: Entry | undefined): number => {
         const value = entry === undefined || orderField === undefined ? undefined : entry.data[orderField];
 
-        return typeof value === 'number' ? value : Number.POSITIVE_INFINITY;
+        return typeof value === 'number' && Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
       };
       const byOrder = (a: Entry | undefined, b: Entry | undefined): number => {
         const left = orderOf(a);

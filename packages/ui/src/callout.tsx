@@ -59,11 +59,12 @@ export interface CalloutProps extends Omit<HTMLAttributes<HTMLElement>, 'title'>
  * <Callout kind="warning" fold="closed" labels={{ warning: 'Attention' }}>Sauvegardez d’abord.</Callout>
  */
 export function Callout({ kind, title, fold, labels, children, ...props }: CalloutProps): ReactNode {
-  const Icon = ICONS[kind];
+  const Icon = Object.hasOwn(ICONS, kind) ? ICONS[kind] : undefined;
+  const label = Object.hasOwn(labels, kind) ? labels[kind] : undefined;
   const heading = (
     <>
       {Icon === undefined ? null : <Icon data-slot="callout-icon" aria-hidden="true" />}
-      <span>{title ?? labels[kind] ?? kind}</span>
+      <span>{title ?? label ?? kind}</span>
     </>
   );
   const content = <div data-slot="callout-content">{children}</div>;

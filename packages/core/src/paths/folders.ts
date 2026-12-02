@@ -89,10 +89,11 @@ export function folderPagesOf(input: FolderPagesInput): readonly FolderPage[] {
     const add = (level: string | null, segments: Readonly<Record<string, string>>, values: readonly string[]): void => {
       const route = `/${[...base, ...values].join('/')}`;
       const url = urls.url({ locale: entry.locale, route });
+      const key = `${entry.collection}\u0000${url}`;
 
-      if (!pages.has(url))
+      if (!pages.has(key))
         pages.set(
-          url,
+          key,
           Object.freeze({
             collection: entry.collection,
             locale: entry.locale,

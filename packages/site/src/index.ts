@@ -422,6 +422,12 @@ export function localeLinksOf(
       if (ancestor !== undefined) return link(ancestor, 'ancestor');
     }
 
+    if (current.key !== '') {
+      const root = byPlace.get(placeOf(current.collection, '', locale));
+
+      if (root !== undefined && root !== homeOf(locale)) return link(root, 'ancestor');
+    }
+
     return link(homeOf(locale), 'home');
   });
 
@@ -949,6 +955,8 @@ export type Crumb<K extends string = string> = (
   /** A link when the step has a page; a section without one is plain text. */
   readonly url?: string | undefined;
   readonly current: boolean;
+  /** `true` for the site home step prepended by `breadcrumbOf`. */
+  readonly home?: true | undefined;
 };
 
 const crumbOf = <K extends string>(node: NavigationNode<K>, current: boolean): Crumb<K> =>
@@ -994,7 +1002,7 @@ export function breadcrumbOf<K extends string>(
   title?: string,
 ): readonly Crumb<K>[] {
   const home = items.find((node) => node.kind === 'entry' && node.key === '');
-  const crumbs: Crumb<K>[] = home === undefined ? [] : [crumbOf(home, home.url === url)];
+  const crumbs: Crumb<K>[] = home === undefined ? [] : [{ ...crumbOf(home, home.url === url), home: true }];
 
   if (home?.url === url) return crumbs;
 
@@ -1044,8 +1052,8 @@ export function formatTrail<K extends string>(
   translate: (key: K) => string,
   dir: 'ltr' | 'rtl' = 'ltr',
 ): string | undefined {
-  const steps = crumbs
-    .slice(1)
+  const withoutHome = crumbs[0]?.home === true ? crumbs.slice(1) : crumbs;
+  const steps = withoutHome
     .filter((crumb) => !crumb.current)
     .map((crumb) => (crumb.message ? translate(crumb.label) : crumb.label));
 

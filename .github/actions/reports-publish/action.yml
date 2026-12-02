@@ -41,9 +41,16 @@ runs:
   steps:
     - name: Check out the reports branch
       shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
       run: |
         rm -rf .allure-reports
-        remote="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+        remote="https://github.com/$REPO.git"
+        auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+        export GIT_CONFIG_COUNT=1
+        export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+        export GIT_CONFIG_VALUE_0="$auth"
         if ! git clone -q --depth=1 --branch allure-reports "$remote" .allure-reports 2>/dev/null; then
           mkdir .allure-reports
           git -C .allure-reports init -q
@@ -57,54 +64,73 @@ runs:
     - name: Render the Allure report with its own history
       if: inputs.markdown == ''
       shell: bash
+      env:
+        FAMILY: ${{ inputs.family }}
+        RESULTS_DIR: ${{ inputs.results-dir }}
+        EXTRA_DIR: ${{ inputs.extra-dir }}
+        EXTRA_NAME: ${{ inputs.extra-name }}
+        TITLE: ${{ inputs.title }}
+        FREQUENCY: ${{ inputs.frequency }}
       run: |
-        family="${{ inputs.family }}"
-        history=".allure-reports/_history/$family.jsonl.gz"
-        rm -rf history.jsonl allure-report ".allure-reports/$family"
+        history=".allure-reports/_history/$FAMILY.jsonl.gz"
+        rm -rf history.jsonl allure-report ".allure-reports/$FAMILY"
         if [ -f "$history" ]; then gunzip -c "$history" > history.jsonl; fi
-        pnpm exec allure generate "${{ inputs.results-dir }}" --output allure-report
-        mv allure-report ".allure-reports/$family"
+        pnpm exec allure generate "$RESULTS_DIR" --output allure-report
+        mv allure-report ".allure-reports/$FAMILY"
         coverage=()
-        if [ -n "${{ inputs.extra-dir }}" ] && [ -d "${{ inputs.extra-dir }}" ]; then
-          cp -R "${{ inputs.extra-dir }}" ".allure-reports/$family/${{ inputs.extra-name }}"
+        if [ -n "$EXTRA_DIR" ] && [ -d "$EXTRA_DIR" ]; then
+          cp -R "$EXTRA_DIR" ".allure-reports/$FAMILY/$EXTRA_NAME"
           # The coverage's share of lines, shown by the index and linked to its report.
-          if [ -f "${{ inputs.extra-dir }}/coverage-summary.json" ]; then
-            coverage=(--coverage "${{ inputs.extra-dir }}/coverage-summary.json")
+          if [ -f "$EXTRA_DIR/coverage-summary.json" ]; then
+            coverage=(--coverage "$EXTRA_DIR/coverage-summary.json")
           fi
         fi
-        node tooling/reports-index.ts meta --site .allure-reports --family "$family" --title "${{ inputs.title }}" \
-          --frequency "${{ inputs.frequency }}" --report ".allure-reports/$family" "${coverage[@]}"
+        node tooling/reports-index.ts meta --site .allure-reports --family "$FAMILY" --title "$TITLE" \
+          --frequency "$FREQUENCY" --report ".allure-reports/$FAMILY" "${coverage[@]}"
         if [ -f history.jsonl ]; then gzip -9 -c history.jsonl > "$history"; fi
 
     - name: Render the Markdown report as a page
       if: inputs.markdown != ''
       shell: bash
+      env:
+        FAMILY: ${{ inputs.family }}
+        MARKDOWN: ${{ inputs.markdown }}
+        TITLE: ${{ inputs.title }}
+        FREQUENCY: ${{ inputs.frequency }}
       run: |
-        family="${{ inputs.family }}"
         # Its folder kept: the page keeps the last five runs under runs/<run number>/, the newest at its root.
-        node tooling/reports-index.ts page --markdown "${{ inputs.markdown }}" --title "${{ inputs.title }}" \
-          --dir ".allure-reports/$family" --keep 5
-        node tooling/reports-index.ts meta --site .allure-reports --family "$family" --title "${{ inputs.title }}" \
-          --frequency "${{ inputs.frequency }}" --markdown "${{ inputs.markdown }}"
+        node tooling/reports-index.ts page --markdown "$MARKDOWN" --title "$TITLE" \
+          --dir ".allure-reports/$FAMILY" --keep 5
+        node tooling/reports-index.ts meta --site .allure-reports --family "$FAMILY" --title "$TITLE" \
+          --frequency "$FREQUENCY" --markdown "$MARKDOWN"
 
     - name: Set the report aside
       shell: bash
+      env:
+        FAMILY: ${{ inputs.family }}
       run: |
         # The publication's own files: its folder and its history's (`_history/<family>.*`), laid over the branch as
         # it stands when pushed.
-        family="${{ inputs.family }}"
         rm -rf .publication
         mkdir -p .publication/_history
-        cp -R ".allure-reports/$family" ".publication/$family"
-        for own in .allure-reports/_history/"$family".*; do
+        cp -R ".allure-reports/$FAMILY" ".publication/$FAMILY"
+        for own in .allure-reports/_history/"$FAMILY".*; do
           if [ -e "$own" ]; then cp "$own" .publication/_history/; fi
         done
 
     - name: Publish the reports branch
       shell: bash
+      env:
+        FAMILY: ${{ inputs.family }}
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN_NUMBER: ${{ github.run_number }}
       run: |
-        family="${{ inputs.family }}"
-        remote="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+        remote="https://github.com/$REPO.git"
+        auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+        export GIT_CONFIG_COUNT=1
+        export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+        export GIT_CONFIG_VALUE_0="$auth"
         # One attempt: the branch as it stands, the report laid over it, the index of every report written again, then
         # one commit replacing the branch (kept commits would hold every version of every history), pushed only if the
         # branch is still the one read (`--force-with-lease`): another family may have pushed meanwhile.
@@ -116,7 +142,7 @@ runs:
             mkdir .allure-reports
             base=''
           fi
-          rm -rf .allure-reports/.git ".allure-reports/$family"
+          rm -rf .allure-reports/.git ".allure-reports/$FAMILY"
           mkdir -p .allure-reports/_history
           # Uncompressed histories are an older format, dropped: each family's history restarts compressed.
           rm -f .allure-reports/_history/*.jsonl
@@ -136,7 +162,7 @@ runs:
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add -A
-            git commit -q -m "chore: reports, $family last (run #${{ github.run_number }})"
+            git commit -q -m "chore: reports, $FAMILY last (run #$RUN_NUMBER)"
             git push -q --force-with-lease="allure-reports:$base" "$remote" allure-reports
           )
         }

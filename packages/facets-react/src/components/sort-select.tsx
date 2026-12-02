@@ -17,6 +17,7 @@
  * focus back to the trigger; Escape closes without changing the sort; the current sort's name in the first render;
  * the trigger showing a sort's display name and reading its spoken one, its list showing the spoken name.
  */
+import { useTapToClose } from '@figatellultimate/dismiss/react';
 import { Select, VisuallyHidden } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -54,6 +55,9 @@ function SortText({ labels, sort }: { readonly labels: SortSelectLabels; readonl
 interface SortSelectContext {
   readonly binding: FacetedCollectionBinding;
   readonly labels: SortSelectLabels;
+  readonly triggerRef: ReturnType<typeof useTapToClose>['trigger'];
+  readonly closesOnTrigger: ReturnType<typeof useTapToClose>['closesOnTrigger'];
+  readonly swallowsReopen: ReturnType<typeof useTapToClose>['swallowsReopen'];
 }
 
 const { context: Context, use } = createPartContext<SortSelectContext>('SortSelect');
@@ -86,8 +90,10 @@ export interface SortSelectProps extends Omit<
  * </SortSelect>
  */
 export function SortSelect({ binding, labels, children, ...props }: SortSelectProps): ReactNode {
+  const { trigger: triggerRef, closesOnTrigger, swallowsReopen } = useTapToClose();
+
   return (
-    <Context value={{ binding, labels }}>
+    <Context value={{ binding, labels, triggerRef, closesOnTrigger, swallowsReopen }}>
       <Select.Root
         value={binding.state.sort}
         onValueChange={(sort) => {
@@ -112,11 +118,33 @@ export function SortSelect({ binding, labels, children, ...props }: SortSelectPr
  * @param props - The Radix trigger's props; `children` replace the value and icon.
  * @returns The combobox, named by the labels' `trigger`.
  */
-export function SortSelectTrigger({ children, ...props }: ComponentProps<typeof Select.Trigger>): ReactNode {
-  const { binding, labels } = use('SortSelectTrigger');
+export function SortSelectTrigger({
+  children,
+  onClick,
+  ref,
+  ...props
+}: ComponentProps<typeof Select.Trigger>): ReactNode {
+  const { binding, labels, triggerRef, swallowsReopen } = use('SortSelectTrigger');
 
   return (
-    <Select.Trigger data-slot="sort-select-trigger" aria-label={labels.trigger} {...props}>
+    <Select.Trigger
+      ref={(element) => {
+        triggerRef.current = element;
+
+        if (typeof ref === 'function') return ref(element);
+
+        if (ref !== undefined && ref !== null) ref.current = element;
+
+        return undefined;
+      }}
+      data-slot="sort-select-trigger"
+      aria-label={labels.trigger}
+      onClick={(event) => {
+        swallowsReopen(event);
+        onClick?.(event);
+      }}
+      {...props}
+    >
       {children ?? (
         <>
           {/* Its text given, not left to Radix, which fills it a render later: the trigger has its width from the
@@ -151,12 +179,27 @@ export function SortSelectIcon({ children, ...props }: ComponentProps<typeof Sel
  * @param props - The Radix content's props; `children` replace the default item per sort.
  * @returns The listbox, in a portal.
  */
-export function SortSelectContent({ children, ...props }: ComponentProps<typeof Select.Content>): ReactNode {
-  const { binding } = use('SortSelectContent');
+export function SortSelectContent({
+  children,
+  position = 'popper',
+  sideOffset = 4,
+  onPointerDownOutside,
+  ...props
+}: ComponentProps<typeof Select.Content>): ReactNode {
+  const { binding, closesOnTrigger } = use('SortSelectContent');
 
   return (
     <Select.Portal>
-      <Select.Content data-slot="sort-select-content" {...props}>
+      <Select.Content
+        data-slot="sort-select-content"
+        position={position}
+        sideOffset={sideOffset}
+        onPointerDownOutside={(event) => {
+          closesOnTrigger(event);
+          onPointerDownOutside?.(event);
+        }}
+        {...props}
+      >
         <Select.Viewport data-slot="sort-select-viewport">
           {children ?? binding.sorts.map((sort) => <SortSelectItem key={sort} value={sort} />)}
         </Select.Viewport>

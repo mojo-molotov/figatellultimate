@@ -38,6 +38,22 @@ const textOf = (node: HastNode): string =>
 export function rehypeHeadings(options: { readonly into: Heading[] }): (tree: HastNode) => void {
   return (tree) => {
     const slugger = new GithubSlugger();
+    // Reserve explicit author-supplied ids up front so generated slugs never collide with them.
+    const used = new Set<string>();
+    const collectExplicit = (node: HastNode): void => {
+      if (node.type === 'element' && HEADING.test(node.tagName ?? '')) {
+        const own = node.properties?.['id'];
+
+        if (typeof own === 'string' && own !== '') used.add(own);
+
+        return;
+      }
+
+      for (const child of node.children ?? []) collectExplicit(child);
+    };
+
+    collectExplicit(tree);
+
     const visit = (node: HastNode): void => {
       const depth = node.type === 'element' ? HEADING.exec(node.tagName ?? '')?.[1] : undefined;
 
@@ -46,7 +62,17 @@ export function rehypeHeadings(options: { readonly into: Heading[] }): (tree: Ha
 
         if (text !== '') {
           const own = node.properties?.['id'];
-          const id = typeof own === 'string' && own !== '' ? own : slugger.slug(text);
+          let id: string;
+
+          if (typeof own === 'string' && own !== '') {
+            id = own;
+          } else {
+            id = slugger.slug(text);
+
+            while (used.has(id)) id = slugger.slug(text);
+
+            used.add(id);
+          }
 
           node.properties = { ...node.properties, id };
           options.into.push({ id, text, depth: Number(depth) });

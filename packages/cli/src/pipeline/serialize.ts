@@ -52,6 +52,9 @@ export function createSerializedRunner(run: (signal: AbortSignal) => Promise<voi
     trigger() {
       if (current === null) {
         current = loop();
+        // Prevent Node from raising an unhandledRejection when `trigger()` runs without an immediate `idle()` await;
+        // `idle()` still awaits `current` directly and observes any error.
+        current.catch(() => undefined);
 
         return;
       }

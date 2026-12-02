@@ -20,6 +20,11 @@
 /** Pages a batch holds, by default: ten pages of a listing in one small request. */
 export const PAGES_PER_BATCH = 10;
 
+function assertBatchSize(size: number): void {
+  if (!Number.isInteger(size) || size < 1)
+    throw new RangeError(`batch size must be a positive integer, received ${String(size)}.`);
+}
+
 /**
  * The first page of the batch holding a page.
  *
@@ -31,6 +36,8 @@ export const PAGES_PER_BATCH = 10;
  * batchStart(14, 10); // 11
  */
 export function batchStart(page: number, size: number = PAGES_PER_BATCH): number {
+  assertBatchSize(size);
+
   return Math.floor((Math.max(1, Math.trunc(page)) - 1) / size) * size + 1;
 }
 
@@ -48,6 +55,7 @@ export function batchesOf(
   pages: number,
   size: number = PAGES_PER_BATCH,
 ): readonly { readonly from: number; readonly to: number }[] {
+  assertBatchSize(size);
   const count = Math.max(1, Math.trunc(pages));
 
   return Array.from({ length: Math.ceil(count / size) }, (_, index) => {

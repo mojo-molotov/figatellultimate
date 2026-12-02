@@ -152,8 +152,10 @@ export function folderData(
     if (next !== undefined) {
       for (const entry of inside) {
         const value = entry.descriptor.segments[next] ?? '';
+        const bucket = groups.get(value);
 
-        groups.set(value, [...(groups.get(value) ?? []), entry]);
+        if (bucket === undefined) groups.set(value, [entry]);
+        else bucket.push(entry);
       }
     }
 

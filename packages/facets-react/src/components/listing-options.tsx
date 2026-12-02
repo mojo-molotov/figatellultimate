@@ -34,7 +34,15 @@
  * its own.
  */
 import { Direction, Popover } from 'radix-ui';
-import { Children, isValidElement, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Children,
+  isValidElement,
+  useMemo,
+  useRef,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 
 import type { FacetedCollectionBinding } from '../use-faceted-collection.js';
 import { numberFormat } from './context.js';
@@ -85,6 +93,7 @@ export function ListingOptions({
 }: ListingOptionsProps): ReactNode {
   const selected = Object.values(binding.state.facets).reduce((sum, values) => sum + values.length, 0);
   const content = useRef<HTMLDivElement>(null);
+  const format = useMemo(() => numberFormat(locale), [locale]);
 
   // Nothing to filter when every item already fits on a single page and no filter is active.
   if (binding.view.pages <= 1 && selected === 0) return null;
@@ -126,7 +135,7 @@ export function ListingOptions({
         )}
         {selected === 0 ? null : (
           <span data-slot="listing-options-count" aria-hidden>
-            {numberFormat(locale)(selected)}
+            {format(selected)}
           </span>
         )}
       </Popover.Trigger>
@@ -146,7 +155,8 @@ export function ListingOptions({
   );
 
   // A single facet: nothing to group, shown in place of the gear; its own list clears it, no reset needed.
-  if (facets.length === 1) return facets[0];
+  const single = facets.length === 1 ? facets[0] : undefined;
+  const output = single ?? panel;
 
-  return dir === undefined ? panel : <Direction.Provider dir={dir}>{panel}</Direction.Provider>;
+  return dir === undefined ? output : <Direction.Provider dir={dir}>{output}</Direction.Provider>;
 }

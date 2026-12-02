@@ -2,21 +2,25 @@
  * What the site's helpers share: absolute URLs on the site's origin, translations as absolute URLs, frontmatter text
  * reading, robots directives and dates. Internal to the package.
  */
-import { parseContentDate } from '@figatellultimate/core';
+import { forbidsIndexing, parseContentDate } from '@figatellultimate/core';
 import type { Site, SiteEntry } from './types.js';
 
 /**
- * An absolute URL on the site: the origin, then the path as the build produced it.
+ * An absolute URL on the site: the origin, then the path as the build produced it. Only `http://` and `https://` URLs
+ * pass through unchanged; non-HTTP schemes and protocol-relative paths stay bound to the site's origin.
  *
  * @param site - The site, with its origin.
- * @returns A function turning a built path into an absolute URL; an absolute URL is kept as is.
+ * @returns A function turning a built path into an absolute URL; an `http(s)://` URL is kept as is.
  */
 export const absoluteOn =
   (site: Site) =>
-  (path: string): string =>
-    /^[a-z][a-z0-9+.-]*:/i.test(path)
-      ? path
-      : `${site.origin.replace(/\/+$/, '')}${path.startsWith('/') ? '' : '/'}${path}`;
+  (path: string): string => {
+    const trimmed = path.trim();
+
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+
+    return `${site.origin.replace(/\/+$/, '')}/${trimmed.replace(/^\/+/, '')}`;
+  };
 
 /**
  * Resolves a built path against the site's origin, stripping trailing slashes on the origin and leaving already-absolute
@@ -79,15 +83,7 @@ export function absoluteAlternates(entry: SiteEntry, absolute: (path: string) =>
   );
 }
 
-/**
- * Whether robots directives forbid indexing (`noindex`, or `none`).
- *
- * @param robots - An entry's robots directives, if any.
- * @returns `true` with `noindex` or `none`, in any case and spacing.
- */
-export const forbidsIndexing = (robots: string | undefined): boolean =>
-  robots !== undefined &&
-  robots.split(',').some((directive) => ['noindex', 'none'].includes(directive.trim().toLowerCase()));
+export { forbidsIndexing };
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -131,6 +127,7 @@ export function w3cDate(value: string): string | undefined {
 export function cssString(value: string): string {
   return `"${value
     .replaceAll(/["\\]/g, (character) => `\\${character}`)
-    .replaceAll(/[\n\r]+/g, ' ')
+    // eslint-disable-next-line no-control-regex -- NUL bytes must be neutralized in CSS strings.
+    .replaceAll(/[\n\r\f\u0000]+/g, ' ')
     .replaceAll('<', '\\3C ')}"`;
 }

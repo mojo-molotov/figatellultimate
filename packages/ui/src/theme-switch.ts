@@ -97,13 +97,15 @@ export function switchTo(theme: Theme, apply: () => void): Promise<void> {
 
   latest = transition;
 
-  return transition.finished.finally(() => {
-    horizon.remove();
+  return transition.finished
+    .catch(() => undefined)
+    .finally(() => {
+      horizon.remove();
 
-    // A newer switch skipped this one: its way stays on the root for it.
-    if (latest !== transition) return;
+      // A newer switch skipped this one: its way stays on the root for it.
+      if (latest !== transition) return;
 
-    latest = undefined;
-    delete root.dataset['themeSwitch'];
-  });
+      latest = undefined;
+      delete root.dataset['themeSwitch'];
+    });
 }

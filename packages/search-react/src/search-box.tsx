@@ -986,6 +986,7 @@ export function SearchBoxResult({
     unhoverResult,
     registerItem,
   } = use('SearchBoxResult');
+  const resolvedDir = Direction.useDirection(dir);
   const excerptId = useId();
   const trail = trailOf(result.url);
   const cover = mediaOf(result.url);
@@ -1057,7 +1058,7 @@ export function SearchBoxResult({
                         {index === 0 ? null : (
                           <>
                             <span data-slot="search-box-result-separator" aria-hidden>
-                              {dir === 'rtl' ? ' ‹ ' : ' › '}
+                              {resolvedDir === 'rtl' ? ' ‹ ' : ' › '}
                             </span>
                             <Pause />
                           </>

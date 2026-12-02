@@ -34,7 +34,7 @@ import { useCallback, useMemo, type ReactNode } from 'react';
 
 import { localeInfo, type Locale } from '#figatellultimate/locales';
 
-import { cardPriority, type CardsPage } from '../lib/priority';
+import { isEagerCard, type CardsPage } from '../lib/priority-counts';
 import { PostCard, type CardData } from './cards';
 import { postsEngine, type Facet, type PostItem } from './facets';
 import { loadListingIndex, loadListingBatch, loadListingChunk } from './listing-index';
@@ -149,7 +149,11 @@ function PostsView({
         : (chunk: number) => loadListingChunk(`${paged.index}/${chunkPath(chunk).join('/')}`),
     [paged, size],
   );
-  const { chunks } = useIndexChunks({ load: loadChunk, needed: chunksFor(binding.view.keys), ahead: chunksFor(next) });
+  const {
+    chunks,
+    error: chunkError,
+    retry: retryChunks,
+  } = useIndexChunks({ load: loadChunk, needed: chunksFor(binding.view.keys), ahead: chunksFor(next) });
   const chunked = (key: string): CardData | undefined => {
     const position = positions.get(key);
 
@@ -161,8 +165,7 @@ function PostsView({
     const data = index?.cards[key] ?? chunked(key) ?? batches.find((batch) => key in batch.cards)?.cards[key];
 
     return (
-      prerendered ??
-      (data === undefined ? null : <PostCard card={data} priority={cardPriority(priorityCards, rank, data.image)} />)
+      prerendered ?? (data === undefined ? null : <PostCard card={data} priority={isEagerCard(priorityCards, rank)} />)
     );
   };
   // The locale's writing direction: arrow keys follow it in the components.
@@ -252,7 +255,11 @@ function PostsView({
           </ListingOptions>
         )}
       </div>
-      {failed ? <BatchFailure labels={labels.failure} onRetry={prefetch} /> : null}
+      {failed ? (
+        <BatchFailure labels={labels.failure} onRetry={prefetch} />
+      ) : chunkError !== undefined ? (
+        <BatchFailure labels={labels.failure} onRetry={retryChunks} />
+      ) : null}
       <ol data-slot="listing-cards">
         {binding.view.keys.map((key, rank) => (
           <li key={key}>{cardOf(key, rank)}</li>

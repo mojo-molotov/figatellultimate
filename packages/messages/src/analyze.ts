@@ -177,7 +177,10 @@ export function analyzeMessages(input: {
   const { locales, tree, modules } = input;
   const byFile = new Map<string, MessageDiagnostic[]>();
   const push = (diagnostic: MessageDiagnostic): void => {
-    byFile.set(diagnostic.file, [...(byFile.get(diagnostic.file) ?? []), diagnostic]);
+    const bucket = byFile.get(diagnostic.file);
+
+    if (bucket === undefined) byFile.set(diagnostic.file, [diagnostic]);
+    else bucket.push(diagnostic);
   };
   const files = Object.fromEntries(locales.list.map((code) => [code, `${code}.ts`]));
 
@@ -216,7 +219,16 @@ export function analyzeMessages(input: {
     }
 
     const raw = readModule(modules[file], [], (key, found) => {
-      if (key !== null) invalid.set(code, new Set([...(invalid.get(code) ?? []), key]));
+      if (key !== null) {
+        let bucket = invalid.get(code);
+
+        if (bucket === undefined) {
+          bucket = new Set();
+          invalid.set(code, bucket);
+        }
+
+        bucket.add(key);
+      }
 
       push({ code: 'invalid-message-module', severity: 'error', file, key, data: { found }, suggestions: [] });
     });
@@ -294,7 +306,7 @@ export function analyzeMessages(input: {
       const inContent = path.length > 0 && CONTENT_ROOTS.includes(path[0] ?? '');
 
       for (const [key, child] of Object.entries(shape.children)) {
-        const found = value[key];
+        const found = Object.hasOwn(value, key) ? value[key] : undefined;
         const childPath = [...path, key];
 
         if (invalid.get(code)?.has(join(childPath)) === true) continue;
@@ -337,7 +349,7 @@ export function analyzeMessages(input: {
       }
 
       for (const key of Object.keys(value)) {
-        if (key in shape.children) continue;
+        if (Object.hasOwn(shape.children, key)) continue;
 
         const topLevel = path.length === 0;
         const isContent = inContent || (topLevel && CONTENT_ROOTS.includes(key));

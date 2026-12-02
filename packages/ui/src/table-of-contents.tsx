@@ -437,9 +437,18 @@ export function TableOfContents({
     const syncPanel = (): void => {
       fitPanel(nav.current, panel.current, links.current.get(current.current));
     };
+    let panelFrame = 0;
+    const schedulePanel = (): void => {
+      if (panelFrame !== 0) return;
+
+      panelFrame = requestAnimationFrame(() => {
+        panelFrame = 0;
+        syncPanel();
+      });
+    };
     const onScroll = (): void => {
       track();
-      syncPanel();
+      schedulePanel();
 
       // Without `scrollend`, or while a click mutes the measures, a quiet time ends the scroll too.
       if (!native || mute.current) quiet.current();
@@ -480,14 +489,21 @@ export function TableOfContents({
 
       if (index !== -1 && followHeading(ids, index, follower)) event.preventDefault();
     };
-    // A drawer over the content (narrow screens) closes on Escape, as a menu does; a focus inside it, which the
-    // closed drawer would hide, goes back to its handle.
+    // A drawer over the content (narrow screens) closes on Escape or an outside pointer press, as a menu does.
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || matches(TOC_WIDE_MEDIA)) return;
 
       if (panel.current?.contains(document.activeElement) === true) toggle.current?.focus();
 
       setChosen({ wide: false, open: false });
+    };
+    const onPointerDown = (event: PointerEvent): void => {
+      if (matches(TOC_WIDE_MEDIA)) return;
+
+      const clicked = event.target;
+
+      if (clicked instanceof Node && nav.current !== null && !nav.current.contains(clicked))
+        setChosen((prev) => (prev?.open === true ? { wide: false, open: false } : prev));
     };
     const media = window.matchMedia(TOC_WIDE_MEDIA);
     const parent = nav.current?.parentElement;
@@ -501,6 +517,7 @@ export function TableOfContents({
     media.addEventListener('change', syncPanel);
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('scrollend', onEnd);
 
@@ -512,10 +529,12 @@ export function TableOfContents({
 
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(panelFrame);
       observed?.disconnect();
       media.removeEventListener('change', syncPanel);
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('scrollend', onEnd);
 
@@ -532,33 +551,45 @@ export function TableOfContents({
     const track = list.current;
     const box = panel.current;
 
-    if (track === null || box === null) return;
+    if (track === null || box === null) return undefined;
 
-    const lit = visible.flatMap((index) => links.current.get(index) ?? []);
-    const first = lit[0];
-    const last = lit.at(-1);
-    const origin = track.getBoundingClientRect();
+    const measureIndicator = (): void => {
+      const lit = visible.flatMap((index) => links.current.get(index) ?? []);
+      const first = lit[0];
+      const last = lit.at(-1);
+      const origin = track.getBoundingClientRect();
 
-    setIndicator(
-      first === undefined || last === undefined
-        ? undefined
-        : {
-            top: `${String(first.getBoundingClientRect().top - origin.top)}px`,
-            height: `${String(last.getBoundingClientRect().bottom - first.getBoundingClientRect().top)}px`,
-          },
-    );
+      setIndicator(
+        first === undefined || last === undefined
+          ? undefined
+          : {
+              top: `${String(first.getBoundingClientRect().top - origin.top)}px`,
+              height: `${String(last.getBoundingClientRect().bottom - first.getBoundingClientRect().top)}px`,
+            },
+      );
+    };
+
+    measureIndicator();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureIndicator);
+
+    observer?.observe(track);
+
     const outer = box.getBoundingClientRect();
     const current = links.current.get(active);
 
-    if (current === undefined || box.scrollHeight <= box.clientHeight) return;
+    if (current !== undefined && box.scrollHeight > box.clientHeight) {
+      const inner = current.getBoundingClientRect();
 
-    const inner = current.getBoundingClientRect();
+      if (inner.top < outer.top || inner.bottom > outer.bottom) {
+        const top = box.scrollTop + (inner.top - outer.top) - (box.clientHeight - inner.height) / 2;
 
-    if (inner.top >= outer.top && inner.bottom <= outer.bottom) return;
+        box.scrollTo({ top, behavior: matches(REDUCED_MOTION_MEDIA) ? 'auto' : 'smooth' });
+      }
+    }
 
-    const top = box.scrollTop + (inner.top - outer.top) - (box.clientHeight - inner.height) / 2;
-
-    box.scrollTo({ top, behavior: matches(REDUCED_MOTION_MEDIA) ? 'auto' : 'smooth' });
+    return () => {
+      observer?.disconnect();
+    };
   }, [active, visible, open]);
 
   if (ids.length === 0) return null;

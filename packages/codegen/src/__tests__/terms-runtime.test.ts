@@ -311,4 +311,77 @@ describe('generated term pages, run', () => {
     // arnaud wrote in French only: no English page.
     expect(termUrl('arnaud', 'en')).toBeUndefined();
   });
+
+  it('emits valid JS when a taxonomy content collection is shared or also references a taxonomy', async () => {
+    const sharedConfig = defineConfig({
+      locales: defineLocales({ list: ['fr'], default: 'fr' }),
+      collections: {
+        blog: defineCollection({
+          entry: 'blogPost',
+          base: 'blog',
+          grammar: [slug()],
+          metadata: { title: 'title' },
+          references: { authors: 'authors', topics: 'topics' },
+        }),
+        profiles: defineCollection({
+          entry: 'profile',
+          base: '',
+          grammar: [slug()],
+          mounted: false,
+          references: { topics: 'topics' },
+        }),
+      },
+      taxonomies: {
+        authors: defineTaxonomy(['gustave'], { pages: { base: 'authors' }, content: 'profiles' }),
+        topics: defineTaxonomy(['gustave'], { pages: { base: 'topics' }, content: 'profiles' }),
+      },
+      source: {
+        directories: () => Promise.resolve({ blog: 'content/blog', profiles: 'content/profiles' }),
+        async *documents() {
+          yield* [];
+          await Promise.resolve();
+        },
+      },
+      splitRoutes: false,
+    });
+    const docs = [
+      {
+        collection: 'blog',
+        sourcePath: 'post.mdx',
+        data: { title: 'Post', authors: ['gustave'], topics: ['gustave'] },
+        body: '',
+      },
+      { collection: 'profiles', sourcePath: 'gustave.mdx', data: { title: 'Gustave', topics: ['gustave'] }, body: '' },
+    ];
+    const sharedAssembly = assemble({
+      analysis: analyze({
+        locales: sharedConfig.locales,
+        collections: sharedConfig.collections,
+        sources: docs.map(({ collection, sourcePath }) => ({ collection, sourcePath })),
+      }),
+      documents: docs,
+      sourceDiagnostics: [],
+      collections: sharedConfig.collections,
+      taxonomies: sharedConfig.taxonomies ?? {},
+      environment: { drafts: 'include', testContent: 'include' },
+    });
+
+    expect(sharedAssembly.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+
+    const temp = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+
+    try {
+      for (const file of emit({ config: sharedConfig, assembly: sharedAssembly, outputDirectory: temp.basePath }))
+        await temp.create(file.path, file.contents);
+
+      const loaded = v.parse(UrlsModule, await import(pathToFileURL(join(temp.basePath, 'urls', 'index.js')).href));
+      const author = v.parse(Found, await loaded.findByUrl('/authors/gustave'));
+      const topic = v.parse(Found, await loaded.findByUrl('/topics/gustave'));
+
+      expect(author?.term?.content?.key).toBe('gustave');
+      expect(topic?.term?.content?.key).toBe('gustave');
+    } finally {
+      await temp.cleanup();
+    }
+  });
 });

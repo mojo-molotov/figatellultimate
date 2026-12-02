@@ -29,7 +29,7 @@
  * against a build from scratch after bursts of changes, on every OS (`watch.lab.test.ts`, run weekly).
  */
 import { watch as watchFile } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import type { Writable } from 'node:stream';
 
@@ -107,15 +107,25 @@ function reportConfigProblem(ui: Ui, problem: ConfigProblem): void {
 async function runAndReport(ui: Ui, loaded: LoadedConfig, command: Command, signal?: AbortSignal): Promise<boolean> {
   const write = command.name !== 'check';
   const phase = ui.phase('Analyzing content');
-  const result = await runOnce({
-    config: loaded.config,
-    directory: loaded.directory,
-    mode: command.mode,
-    write,
-    signal,
-    // The app's unused messages compile the app: build and check unless `--no-unused`, never each run of watch.
-    unused: command.name !== 'watch' && command.unused !== false,
-  });
+  let result: Awaited<ReturnType<typeof runOnce>>;
+
+  try {
+    result = await runOnce({
+      config: loaded.config,
+      directory: loaded.directory,
+      mode: command.mode,
+      write,
+      signal,
+      // The app's unused messages compile the app: build and check unless `--no-unused`, never each run of watch.
+      unused: command.name !== 'watch' && command.unused !== false,
+    });
+  } catch (error) {
+    if (signal?.aborted === true) phase.cancel();
+    else phase.failed('Failed');
+
+    throw error;
+  }
+
   const { assembly } = result;
   const counts = countDiagnostics(assembly.diagnostics, result.messageDiagnostics);
   const summary = `${String(assembly.entries.length)} entries · ${String(assembly.excluded.length)} excluded (${command.mode}) · ${ms(result.durations.content)}`;
@@ -414,6 +424,7 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
     let loaded = initial;
     let stopSource: (() => Promise<void>) | undefined;
     let reload = false;
+    let messagesWatcher: { close(): void } | undefined;
 
     const watchSource = async (): Promise<boolean> => {
       if (loaded.config.source.watch === undefined) {
@@ -436,18 +447,30 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
     const runner = createSerializedRunner(async (runSignal) => {
       if (reload) {
         reload = false;
-        const next = await loadConfig(command.config, cwd, true);
 
-        if (!next.ok) {
-          reportConfigProblem(ui, next.errors[0]);
+        try {
+          const next = await loadConfig(command.config, cwd, true);
+
+          if (!next.ok) {
+            reportConfigProblem(ui, next.errors[0]);
+
+            return;
+          }
+
+          await stopSource?.();
+          stopSource = undefined;
+          messagesWatcher?.close();
+          loaded = next.value;
+          messagesWatcher = watchMessages(loaded, () => {
+            runner.trigger();
+          });
+          await watchSource();
+          ui.info('Configuration reloaded.');
+        } catch (error) {
+          ui.error(`Configuration reload failed: ${error instanceof Error ? error.message : String(error)}`);
 
           return;
         }
-
-        await stopSource?.();
-        loaded = next.value;
-        await watchSource();
-        ui.info('Configuration reloaded.');
       }
 
       try {
@@ -465,23 +488,22 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
       ui.info(ui.style.dim('Watching for changes… (Ctrl+C to stop)'));
     });
 
-    const configWatcher = watchFile(loaded.path, () => {
+    if (!(await watchSource())) return EXIT.usage;
+
+    const configName = basename(loaded.path);
+    const configWatcher = watchFile(dirname(loaded.path), (_event, filename) => {
+      if (filename !== null && filename !== configName) return;
+
       reload = true;
       runner.trigger();
     });
-    const messagesWatcher = watchMessages(loaded, () => {
+
+    configWatcher.on('error', () => undefined);
+    messagesWatcher = watchMessages(loaded, () => {
       runner.trigger();
     });
 
     runner.trigger();
-
-    if (!(await watchSource())) {
-      configWatcher.close();
-      messagesWatcher?.close();
-      await runner.idle();
-
-      return EXIT.usage;
-    }
 
     await untilStopped(signal);
     configWatcher.close();

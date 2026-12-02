@@ -96,6 +96,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   // The page whose batch failed, fetched again by `retry`.
   const [failed, setFailed] = useState<number | undefined>(undefined);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const requestId = useRef(0);
 
   const urlForPage = useCallback(
     (targetPage: number): string | undefined => (targetPage === 1 ? firstBatchUrl : batchUrls[targetPage - 2]),
@@ -109,16 +110,18 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
       if (url === undefined) return;
 
+      const id = ++requestId.current;
+
       setStatus('loading');
       setFailed(undefined);
       load(url).then(
         (items) => {
           setBatches((previous) => (previous[targetPage] === items ? previous : { ...previous, [targetPage]: items }));
 
-          if (live()) setStatus('idle');
+          if (id === requestId.current && live()) setStatus('idle');
         },
         () => {
-          if (!live()) return;
+          if (id !== requestId.current || !live()) return;
 
           setFailed(targetPage);
           setStatus('error');
@@ -148,9 +151,13 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     (nextPage: number): void => {
       setPage(nextPage);
 
-      if (nextPage === initialPage) return;
+      if (nextPage === initialPage || batches[nextPage] !== undefined) {
+        requestId.current += 1;
+        setFailed(undefined);
+        setStatus('idle');
 
-      if (batches[nextPage] !== undefined) return;
+        return;
+      }
 
       fetchPage(nextPage);
     },

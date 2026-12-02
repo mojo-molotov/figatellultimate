@@ -10,6 +10,8 @@
  */
 import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 
+import { REDUCED_MOTION_MEDIA } from './media.js';
+
 /**
  * A glow following the mouse behind the content: put once in the layout; decorative.
  *
@@ -29,6 +31,7 @@ export function CursorGlow(props: ComponentProps<'div'>): ReactNode {
 
     if (element === null) return undefined;
 
+    const reduced = window.matchMedia(REDUCED_MOTION_MEDIA);
     // One frame to place it, one to reveal it: a move during the reveal is never lost.
     let frame = 0;
     let reveal = 0;
@@ -49,15 +52,6 @@ export function CursorGlow(props: ComponentProps<'div'>): ReactNode {
           if (inside) element.setAttribute('data-visible', '');
         });
     };
-    const onMove = (event: PointerEvent): void => {
-      if (event.pointerType !== 'mouse') return;
-
-      inside = true;
-      x = event.clientX;
-      y = event.clientY;
-
-      if (frame === 0) frame = requestAnimationFrame(place);
-    };
     // Gone at once, whatever is pending: a place or a reveal scheduled before the mouse left never brings it back.
     const onLeave = (): void => {
       inside = false;
@@ -67,15 +61,33 @@ export function CursorGlow(props: ComponentProps<'div'>): ReactNode {
       reveal = 0;
       element.removeAttribute('data-visible');
     };
+    const onMove = (event: PointerEvent): void => {
+      if (event.pointerType !== 'mouse' || reduced.matches || document.visibilityState !== 'visible') return;
+
+      inside = true;
+      x = event.clientX;
+      y = event.clientY;
+
+      if (frame === 0) frame = requestAnimationFrame(place);
+    };
+    const onStateChange = (): void => {
+      if (reduced.matches || document.visibilityState !== 'visible') onLeave();
+    };
 
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('blur', onLeave);
     document.documentElement.addEventListener('mouseleave', onLeave);
+    document.addEventListener('visibilitychange', onStateChange);
+    reduced.addEventListener('change', onStateChange);
 
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(reveal);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('blur', onLeave);
       document.documentElement.removeEventListener('mouseleave', onLeave);
+      document.removeEventListener('visibilitychange', onStateChange);
+      reduced.removeEventListener('change', onStateChange);
     };
   }, []);
 

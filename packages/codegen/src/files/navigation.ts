@@ -16,6 +16,7 @@ import { render, type GeneratedFile } from '../render.js';
  * @param config - The config, its `navigation` declaration included.
  * @param entries - The kept entries.
  * @param folders - The folder pages, linked from their sections.
+ * @param messageKeys - Whether `messages/index.ts` is emitted and provides `MessageKey`.
  * @returns The generated file(s), built in memory; nothing is written. None without a `navigation` declaration.
  */
 export function navigationFile(
@@ -23,6 +24,7 @@ export function navigationFile(
   config: FigatellultimateConfig,
   entries: readonly Entry[],
   folders: readonly FolderPage[] = [],
+  messageKeys: boolean = config.messages !== undefined,
 ): GeneratedFile[] {
   if (config.navigation === undefined) return [];
 
@@ -38,7 +40,7 @@ export function navigationFile(
   return render(project, 'navigation/index.ts', 'module', (file) => {
     file.addImportDeclaration({ isTypeOnly: true, moduleSpecifier: '../locales/index.js', namedImports: ['Locale'] });
 
-    if (config.messages === undefined) {
+    if (!messageKeys) {
       file.addTypeAlias({ name: 'MessageKey', type: 'string' });
     } else {
       file.addImportDeclaration({

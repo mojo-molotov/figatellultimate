@@ -165,4 +165,50 @@ describe('GitHub Actions', () => {
       );
     }
   });
+
+  it('never interpolates untrusted inputs, branch refs, or tokens directly inside run: shell scripts', () => {
+    const violations: string[] = [];
+
+    for (const file of files) {
+      const lines = readFileSync(file, 'utf8').split('\n');
+      let runIndent: number | undefined;
+
+      for (const [index, line] of lines.entries()) {
+        if (runIndent !== undefined) {
+          const trimmed = line.trim();
+          const indent = line.length - line.trimStart().length;
+
+          if (trimmed !== '' && indent <= runIndent) runIndent = undefined;
+        }
+
+        const runMatch = /^(\s*)(?:-\s+)?run:\s*(.*)$/.exec(line);
+
+        if (runMatch !== null) {
+          const inline = runMatch[2] ?? '';
+
+          if (/^[|>][+-]?$/.test(inline)) {
+            runIndent = (runMatch[1] ?? '').length;
+          } else if (/\$\{\{\s*(?:inputs\.|github\.(?:base_ref|head_ref|token|event\.))/.test(inline)) {
+            violations.push(`${relative(ROOT, file)}:${String(index + 1)}`);
+          }
+
+          continue;
+        }
+
+        if (runIndent !== undefined && /\$\{\{\s*(?:inputs\.|github\.(?:base_ref|head_ref|token|event\.))/.test(line)) {
+          violations.push(`${relative(ROOT, file)}:${String(index + 1)}`);
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it('only publishes the CI report on pushes to main, never on other branches', () => {
+    const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+
+    expect(ci).toMatch(
+      /report:[\s\S]*?if:\s*[^\n]*github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/,
+    );
+  });
 });

@@ -89,14 +89,15 @@ export function termPagesOf(input: TermPagesInput): readonly TermPage[] {
           declared.index === undefined
             ? {}
             : { index: urls.url({ locale: descriptor.locale, route: `/${declared.index}/${term}` }) };
-        const known = firsts.get(url) ?? {
+        const key = `${taxonomy}\u0000${url}`;
+        const known = firsts.get(key) ?? {
           page: { taxonomy, term, locale: descriptor.locale, route, url, page: 1, first: url, ...index },
           entries: new Set<string>(),
           ...(declared.perPage === undefined ? {} : { perPage: declared.perPage }),
         };
 
         known.entries.add(`${descriptor.collection}\u0000${descriptor.key}`);
-        firsts.set(url, known);
+        firsts.set(key, known);
       }
     }
   }
@@ -137,7 +138,8 @@ export function termPageCollisions(
   folders: readonly FolderPage[],
   urls: UrlBuilder,
 ): TermPageCollisionDiagnostic[] {
-  const byUrl = new Map(pages.map((page) => [page.url, page]));
+  const byUrl = new Map<string, TermPage>();
+  const collisions: TermPageCollisionDiagnostic[] = [];
   const collision = (page: TermPage, collection: string, sourcePath: string | null): TermPageCollisionDiagnostic =>
     diagnostic({
       code: 'term-page-collision',
@@ -148,7 +150,19 @@ export function termPageCollisions(
       suggestions: [],
     });
 
+  for (const page of pages) {
+    const existing = byUrl.get(page.url);
+
+    if (existing !== undefined) {
+      collisions.push(collision(existing, page.taxonomy, null));
+      continue;
+    }
+
+    byUrl.set(page.url, page);
+  }
+
   return [
+    ...collisions,
     ...entries.flatMap((entry) => {
       const page = byUrl.get(urls.url(entry.descriptor));
 

@@ -14,7 +14,7 @@ export interface Ui {
   readonly style: Styler;
   intro(title: string): void;
   /** A phase: a spinner in a terminal, a line in plain output. */
-  phase(message: string): { done(message: string): void; failed(message: string): void };
+  phase(message: string): { done(message: string): void; failed(message: string): void; cancel(): void };
   block(title: string, lines: readonly string[]): void;
   info(message: string): void;
   warn(message: string): void;
@@ -54,6 +54,9 @@ export function createFancyUi(output: Writable): Ui {
         },
         failed: (m) => {
           s.error(m);
+        },
+        cancel: () => {
+          s.stop();
         },
       };
     },
@@ -98,6 +101,7 @@ export function createPlainUi(output: Writable): Ui {
       failed: (m) => {
         write(`✖ ${m}`);
       },
+      cancel: () => undefined,
     }),
     block: (title, lines) => {
       write('');

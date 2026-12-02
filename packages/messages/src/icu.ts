@@ -33,9 +33,22 @@ function syntaxProblem(error: unknown): { problem: string; offset: number } {
   return { problem, offset: typeof offset === 'number' ? offset : 0 };
 }
 
+const pluralCategoriesCache = new Map<string, readonly string[]>();
+
 /** Plural categories of a locale, per plural type, as `Intl.PluralRules` gives them (other aside). */
 function categoriesOf(locale: string, type: Intl.PluralRulesOptions['type']): readonly string[] {
-  return new Intl.PluralRules(locale, { type }).resolvedOptions().pluralCategories.filter((c) => c !== 'other');
+  const key = `${locale}\u0000${type ?? 'cardinal'}`;
+  const cached = pluralCategoriesCache.get(key);
+
+  if (cached !== undefined) return cached;
+
+  const categories = new Intl.PluralRules(locale, { type })
+    .resolvedOptions()
+    .pluralCategories.filter((c) => c !== 'other');
+
+  pluralCategoriesCache.set(key, categories);
+
+  return categories;
 }
 
 /**

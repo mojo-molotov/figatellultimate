@@ -14,7 +14,7 @@
  */
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
-const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$/i;
+const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?$/i;
 
 /**
  * A frontmatter date as a `Date`.
@@ -31,7 +31,10 @@ export function parseContentDate(value: string): Date | undefined {
 
   if (match === null) return undefined;
 
-  const [, year = '', month = '', day = '', time = '00:00', zone = 'Z'] = match;
+  const [, year = '', month = '', day = '', hour = '00', minute = '00', second = '00', fraction, zone = 'Z'] = match;
+
+  if (Number(hour) > 23 || Number(minute) > 59 || Number(second) > 59) return undefined;
+
   // The day as written, on the calendar: a day past its month's end rolls over, and is caught here.
   const calendar = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
 
@@ -42,7 +45,8 @@ export function parseContentDate(value: string): Date | undefined {
   )
     return undefined;
 
-  const date = new Date(`${year}-${month}-${day}T${time}${zone}`);
+  const fractional = fraction === undefined ? '' : `.${fraction}`;
+  const date = new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}${fractional}${zone}`);
 
   return Number.isNaN(date.getTime()) ? undefined : date;
 }

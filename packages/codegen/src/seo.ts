@@ -4,7 +4,13 @@
  * (`parseContentDate`), never as a text, which would put `2026-01-15 01:00+09:00` after `2026-01-15`. `noindex` pages
  * stay mounted but leave the sitemap, the feeds and the search.
  */
-import { parseContentDate, type Entry, type FigatellultimateConfig, type FolderPage } from '@figatellultimate/core';
+import {
+  forbidsIndexing,
+  parseContentDate,
+  type Entry,
+  type FigatellultimateConfig,
+  type FolderPage,
+} from '@figatellultimate/core';
 
 import type { TermData } from './files/terms.js';
 
@@ -17,11 +23,6 @@ export interface PageSeo {
 }
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
-
-/** Whether robots directives forbid indexing (`noindex`, or `none`, which also means `nofollow`). */
-const forbidsIndexing = (robots: unknown): boolean =>
-  typeof robots === 'string' &&
-  robots.split(',').some((directive) => ['noindex', 'none'].includes(directive.trim().toLowerCase()));
 
 /** A date's moment, for comparing: dates written with different zones or precisions compare as what they are. */
 const momentOf = (date: string): number => parseContentDate(date)?.getTime() ?? Number.NEGATIVE_INFINITY;
@@ -69,14 +70,24 @@ export function pageSeo(
 
   for (const [key, seo] of byUrl) if (seo.modified !== undefined || !seo.indexed) pages.set(key, seo);
 
+  const folderModified = new Map<string, string | undefined>();
+
   for (const folder of folders) {
-    const inside = indexed.filter(
-      ({ entry }) =>
-        entry.descriptor.collection === folder.collection &&
-        entry.descriptor.locale === folder.locale &&
-        Object.entries(folder.segments).every(([name, value]) => entry.descriptor.segments[name] === value),
-    );
-    const modified = newest(inside.map((item) => item.modified));
+    let modified: string | undefined;
+
+    if (folderModified.has(folder.first)) {
+      modified = folderModified.get(folder.first);
+    } else {
+      const inside = indexed.filter(
+        ({ entry }) =>
+          entry.descriptor.collection === folder.collection &&
+          entry.descriptor.locale === folder.locale &&
+          Object.entries(folder.segments).every(([name, value]) => entry.descriptor.segments[name] === value),
+      );
+
+      modified = newest(inside.map((item) => item.modified));
+      folderModified.set(folder.first, modified);
+    }
 
     if (modified !== undefined) pages.set(folder.url, { modified, indexed: true });
   }

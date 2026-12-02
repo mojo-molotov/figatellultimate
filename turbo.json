@@ -5,7 +5,13 @@
     "vitest.config.ts",
     "vitest.cli.config.ts",
     "tooling/allure.ts",
-    "tooling/fast-check.setup.ts"
+    "tooling/allure-behaviors.ts",
+    "tooling/async-timeout.setup.ts",
+    "tooling/console.setup.ts",
+    "tooling/css-bundle.ts",
+    "tooling/fast-check.setup.ts",
+    "tooling/react-act.setup.ts",
+    "tooling/timeouts.ts"
   ],
   "tasks": {
     "transit": {
@@ -26,9 +32,16 @@
     },
     "//#test:tooling": {
       "inputs": [
+        ".github/**",
+        "package.json",
+        "skills/**",
         "tooling/**",
         "packages/*/package.json",
+        "packages/*/tsconfig.json",
         "packages/*/src/**",
+        "examples/next/tsconfig.json",
+        "examples/next/figatellultimate.config.ts",
+        "examples/next/**/*.{ts,tsx,mjs}",
         "examples/next/content/**",
         "examples/next/messages/**"
       ]

@@ -323,6 +323,7 @@
 
   /* Print: nothing decorative on paper; a revealed footer is printed in its place, if the app prints it at all. */
   @media print {
+    [data-slot='backdrop'],
     [data-slot='cursor-glow'],
     [data-slot='sparkles'] {
       display: none;

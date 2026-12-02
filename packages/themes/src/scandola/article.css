@@ -316,7 +316,7 @@
 @media screen and (hover: hover) and (pointer: fine) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     header:has(> [data-slot='navbar']:not([data-compact]):not([data-cramped])) {
-    padding-block-start: 3.75rem;
+    padding-block-start: var(--fig-navbar-height, 3.75rem);
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
@@ -396,7 +396,7 @@
       > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-scrolled])
     )
     > [data-slot='toc'] {
-    inset-block-start: 3.75rem;
+    inset-block-start: var(--fig-navbar-height, 3.75rem);
   }
 }
 
@@ -427,7 +427,7 @@
       > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-scrolled])
     )
     > [data-slot='toc'] {
-    top: 3.75rem;
+    top: var(--fig-navbar-height, 3.75rem);
   }
 }
 

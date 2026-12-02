@@ -413,6 +413,8 @@ export function defineCollection<const E extends string, const G extends readonl
 
   if (!IDENTIFIER.test(entry)) fail(entry, 'the entry name must be a camelCase identifier (e.g. "blogPost")');
 
+  if (entry === 'locale') fail(entry, 'the entry name "locale" is reserved by generated types');
+
   if (base !== '' && !isValidKeyPath(base)) fail(entry, `invalid base "${base}"`);
 
   const segmentNames = validateGrammar(entry, grammar);

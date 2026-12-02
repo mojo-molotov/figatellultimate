@@ -21,6 +21,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
+import { parseContentDate } from '../shared/dates.js';
 import { compareText } from '../shared/diagnostics.js';
 import type { Entry } from './assemble.js';
 
@@ -56,41 +57,103 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
   const ordered = Object.entries(collection.references)
     .filter(([, taxonomy]) => (taxonomies[taxonomy]?.ordered ?? null) !== null)
     .map(([field]) => field);
-  const dateOf = (entry: Entry): string => {
-    const field = collection.metadata.publishedTime;
-    const value = field === undefined ? undefined : entry.data[field];
+  const weightEntries = Object.entries(related.weights);
+  const dateField = collection.metadata.publishedTime;
+  const dateInfo = new Map<Entry, { readonly raw: string; readonly time: number }>();
 
-    return typeof value === 'string' ? value : '';
-  };
-  const shares = (a: Entry, b: Entry, field: string): number => {
-    const theirs = new Set(b.terms[field] ?? []);
+  for (const entry of entries) {
+    const value = dateField === undefined ? undefined : entry.data[dateField];
+    const raw = typeof value === 'string' ? value : '';
+    const parsed = raw === '' ? undefined : parseContentDate(raw);
 
-    return (a.terms[field] ?? []).filter((term) => theirs.has(term)).length;
+    dateInfo.set(entry, { raw, time: parsed === undefined ? Number.NEGATIVE_INFINITY : parsed.getTime() });
+  }
+
+  // Inverted index per locale: `(field, term) -> non-reserved entries` so scoring only visits entries sharing a term.
+  const byLocale = new Map<string, Map<string, Entry[]>>();
+
+  for (const entry of entries) {
+    if (entry.descriptor.reserved) continue;
+
+    let localeIndex = byLocale.get(entry.descriptor.locale);
+
+    if (localeIndex === undefined) {
+      localeIndex = new Map<string, Entry[]>();
+      byLocale.set(entry.descriptor.locale, localeIndex);
+    }
+
+    for (const [field] of weightEntries) {
+      const uniqueTerms = new Set(entry.terms[field] ?? []);
+
+      for (const term of uniqueTerms) {
+        const key = `${field}\u0000${term}`;
+        const bucket = localeIndex.get(key);
+
+        if (bucket === undefined) localeIndex.set(key, [entry]);
+        else bucket.push(entry);
+      }
+    }
+  }
+
+  const sharesOrdered = (a: Entry, b: Entry): boolean => {
+    for (const field of ordered) {
+      const aTerms = a.terms[field];
+      const bTerms = b.terms[field];
+
+      if (aTerms === undefined || aTerms.length === 0 || bTerms === undefined || bTerms.length === 0) continue;
+
+      for (const term of aTerms) if (bTerms.includes(term)) return true;
+    }
+
+    return false;
   };
 
   for (const entry of entries) {
-    const scored = entries
-      .filter(
-        (other) =>
-          other !== entry &&
-          other.descriptor.locale === entry.descriptor.locale &&
-          !other.descriptor.reserved &&
-          ordered.every((field) => shares(entry, other, field) === 0),
-      )
-      .map((other) => ({
-        other,
-        score: Object.entries(related.weights).reduce(
-          (sum, [field, weight]) => sum + weight * shares(entry, other, field),
-          0,
-        ),
-      }))
-      .filter(({ score }) => score > 0)
-      .sort(
-        (a, b) =>
-          b.score - a.score ||
-          compareText(dateOf(b.other), dateOf(a.other)) ||
-          compareText(a.other.descriptor.key, b.other.descriptor.key),
+    const localeIndex = byLocale.get(entry.descriptor.locale);
+
+    if (localeIndex === undefined) {
+      result.set(entry, []);
+      continue;
+    }
+
+    const scores = new Map<Entry, number>();
+
+    for (const [field, weight] of weightEntries) {
+      for (const term of entry.terms[field] ?? []) {
+        const bucket = localeIndex.get(`${field}\u0000${term}`);
+
+        if (bucket === undefined) continue;
+
+        for (const other of bucket) {
+          if (other === entry) continue;
+
+          scores.set(other, (scores.get(other) ?? 0) + weight);
+        }
+      }
+    }
+
+    const scored: { readonly other: Entry; readonly score: number }[] = [];
+
+    for (const [other, score] of scores) {
+      if (score > 0 && !sharesOrdered(entry, other)) scored.push({ other, score });
+    }
+
+    scored.sort((a, b) => {
+      const diff = b.score - a.score;
+
+      if (diff !== 0) return diff;
+
+      const aDate = dateInfo.get(a.other);
+      const bDate = dateInfo.get(b.other);
+      const aTime = aDate?.time ?? Number.NEGATIVE_INFINITY;
+      const bTime = bDate?.time ?? Number.NEGATIVE_INFINITY;
+
+      if (aTime !== bTime) return bTime - aTime;
+
+      return (
+        compareText(bDate?.raw ?? '', aDate?.raw ?? '') || compareText(a.other.descriptor.key, b.other.descriptor.key)
       );
+    });
 
     result.set(
       entry,

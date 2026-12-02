@@ -173,6 +173,7 @@
 
 [data-slot='search-box-collections'] {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(var(--fig-space) / 2);
 }
 
@@ -296,12 +297,17 @@
 [data-slot='search-dialog-icon']::after {
   content: '';
   position: absolute;
-  right: -0.3rem;
+  inset-inline-end: -0.3rem;
   bottom: -0.3rem;
   width: 0.35rem;
   height: 1.5px;
   background: currentColor;
   transform: rotate(45deg);
+}
+
+:dir(rtl) [data-slot='search-dialog-icon']::after,
+[dir='rtl'] [data-slot='search-dialog-icon']::after {
+  transform: rotate(-45deg);
 }
 
 /* The shortcut after the label (`labels.shortcut`), as a key: never on a touch screen, where no keyboard is at hand. */
@@ -484,6 +490,14 @@
     background: transparent;
     color: inherit;
     transform: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):hover {
+      background: var(--fig-surface);
+      color: inherit;
+      transform: none;
+    }
   }
 
   :is([data-slot='search-dialog-close-icon'], [data-slot='appearance-close-icon']),

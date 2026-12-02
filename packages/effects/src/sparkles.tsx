@@ -59,6 +59,24 @@ export function Sparkles(): ReactNode {
     let width = 0;
     let height = 0;
     let margin = 0;
+    let fillColor = '';
+
+    /** Resolves `--fig-sparkles-column` (rem, px, or vw) to CSS pixels, falling back to `COLUMN_REM`. */
+    const columnPixels = (rem: number, viewportWidth: number): number => {
+      const raw = getComputedStyle(element).getPropertyValue('--fig-sparkles-column').trim();
+
+      if (raw === '') return COLUMN_REM * rem;
+
+      const value = Number.parseFloat(raw);
+
+      if (!Number.isFinite(value) || value <= 0) return COLUMN_REM * rem;
+
+      if (raw.endsWith('px')) return value;
+
+      if (raw.endsWith('vw')) return (value / 100) * viewportWidth;
+
+      return value * rem;
+    };
 
     const spawn = (side: 'start' | 'end', fadeIn: boolean, now: number): Particle => {
       const offset = between(0, margin);
@@ -98,9 +116,7 @@ export function Sparkles(): ReactNode {
       }
 
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const column =
-        Number.parseFloat(getComputedStyle(element).getPropertyValue('--fig-sparkles-column')) || COLUMN_REM;
-      const nextMargin = Math.max(0, (nextWidth - column * rem) / 2);
+      const nextMargin = Math.max(0, (nextWidth - columnPixels(rem, nextWidth)) / 2);
 
       if (width === nextWidth && height === nextHeight && margin === nextMargin && particles.length > 0) return;
 
@@ -194,7 +210,7 @@ export function Sparkles(): ReactNode {
       const now = Date.now() / 1000;
 
       context.clearRect(0, 0, width, height);
-      context.fillStyle = getComputedStyle(element).color;
+      context.fillStyle = fillColor;
 
       for (const particle of particles) {
         const glow = moving ? 0.5 + 0.5 * Math.sin(now * particle.twinkle + particle.phase) : 1;
@@ -224,7 +240,8 @@ export function Sparkles(): ReactNode {
 
     /** Runs, draws still, or stops, as the theme, the screen, the motion preference and the page's visibility say. */
     const update = (): void => {
-      const shown = getComputedStyle(element).display !== 'none' && document.visibilityState === 'visible';
+      const computed = getComputedStyle(element);
+      const shown = computed.display !== 'none' && document.visibilityState === 'visible';
 
       if (!shown) {
         stop();
@@ -232,6 +249,7 @@ export function Sparkles(): ReactNode {
         return;
       }
 
+      fillColor = computed.color;
       populate();
 
       if (reduced.matches) {
@@ -257,6 +275,19 @@ export function Sparkles(): ReactNode {
       attributes: true,
       attributeFilter: ['data-theme', 'data-site-palette', 'data-site-theme'],
     });
+    // Re-size canvas backing store when the window moves between displays with different pixel densities.
+    let dprMedia: MediaQueryList | undefined;
+    const onDprChange = (): void => {
+      watchDpr();
+      update();
+    };
+    const watchDpr = (): void => {
+      dprMedia?.removeEventListener('change', onDprChange);
+      dprMedia = window.matchMedia(`(resolution: ${String(window.devicePixelRatio || 1)}dppx)`);
+      dprMedia.addEventListener('change', onDprChange);
+    };
+
+    watchDpr();
     reduced.addEventListener('change', update);
     dark.addEventListener('change', update);
     document.addEventListener('visibilitychange', update);
@@ -266,6 +297,7 @@ export function Sparkles(): ReactNode {
       stop();
       resize.disconnect();
       theme.disconnect();
+      dprMedia?.removeEventListener('change', onDprChange);
       reduced.removeEventListener('change', update);
       dark.removeEventListener('change', update);
       document.removeEventListener('visibilitychange', update);

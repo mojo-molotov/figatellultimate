@@ -111,7 +111,7 @@ export function siteAppearanceScript<L extends string, P extends string>(appeara
       : `function a(n,x,d){var k=document.createElement('link');k.rel='stylesheet';k.href=${literal(stylesheetBase)}+n+'.css';k.dataset.siteThemeSheet=n;k.setAttribute('blocking','render');k.onerror=function(){k.remove();document.documentElement.dataset[x]=d};document.head.appendChild(k)}`;
 
   return (
-    `try{${sheet}var s=localStorage,l=s.getItem(${layoutKey}),p=s.getItem(${paletteKey}),m=${literal(moved)}[l];` +
+    `try{${sheet}var s=localStorage,l=s.getItem(${layoutKey}),p=s.getItem(${paletteKey}),M=${literal(moved)},m=l&&Object.prototype.hasOwnProperty.call(M,l)?M[l]:null;` +
     `if(m&&${literal(layouts)}.indexOf(l)<0){l=m.layout;p=m.palette;s.setItem(${layoutKey},l);s.setItem(${paletteKey},p)}` +
     `if(${literal(layouts)}.indexOf(l)<0)l=null;if(${literal(palettes)}.indexOf(p)<0)p=null;` +
     `var L=l||${literal(layouts[0])},P=p||${literal(ownPalette)}[L],r=document.documentElement;` +

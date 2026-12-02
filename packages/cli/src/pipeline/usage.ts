@@ -30,7 +30,7 @@
  * nothing types it as a key (a plain `string` constant, later cast) is not seen, and is reported.
  */
 import { existsSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 
 import { Node, Project, ts } from 'ts-morph';
 
@@ -112,19 +112,25 @@ export function scanKeyUsage(input: {
     for (let i = 1; i < segments.length; i++) {
       const suffix = segments.slice(i).join('.');
 
-      bySuffix.set(suffix, [...(bySuffix.get(suffix) ?? []), key]);
+      const bucket = bySuffix.get(suffix);
+
+      if (bucket === undefined) bySuffix.set(suffix, [key]);
+      else bucket.push(key);
     }
   }
 
   const used = new Set<string>();
+  const isInside = (folder: string, target: string): boolean => {
+    const rel = relative(folder, target);
+
+    return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+  };
   const isApp = (path: string): boolean => {
+    if (!isInside(input.directory, path)) return false;
+
     const local = relative(input.directory, path);
 
-    return (
-      !local.startsWith('..') &&
-      !local.split(sep).includes('node_modules') &&
-      !input.skip.some((folder) => !relative(folder, path).startsWith('..'))
-    );
+    return !local.split(sep).includes('node_modules') && !input.skip.some((folder) => isInside(folder, path));
   };
 
   /** Records the keys a set of literals names, under each namespace where the accepted ones are keys. */
