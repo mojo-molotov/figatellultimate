@@ -352,8 +352,10 @@
      otherwise cover the dialog's end, its last results out of reach. `vh` first, for a browser without `dvh`. */
   top: 10vh;
   top: 10dvh;
-  left: 50%;
-  transform: translateX(-50%);
+  /* Centered by its margins, never by a transform: on a phone the dialog itself scrolls, and Safari on iOS leaves a
+     transformed fixed scroller's content unpainted in places (a result missing) until it is scrolled again. */
+  inset-inline: 0;
+  margin-inline: auto;
   display: grid;
   /* One shrinking column across the dialog's whole width: a result's long word breaks inside it, and the field and
      every result share the same padding on both sides. */

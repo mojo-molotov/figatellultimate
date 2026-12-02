@@ -202,10 +202,13 @@ describe('styles.css', () => {
   });
 
   it("centers the appearance's dialog, never selects the page behind it, and keeps its hovers seen", () => {
+    // Centered by its margins, never a transform: Safari on iOS leaves a transformed fixed scroller unpainted.
     expect(propertiesOf("[data-slot='appearance-dialog'][role='dialog']")).toMatchObject({
-      top: '50%',
-      transform: 'translate(-50%, -50%)',
+      'inset-block': '0',
+      height: 'fit-content',
+      'margin-block': 'auto',
     });
+    expect(CSS).not.toMatch(/translateX?\(-50%(, -50%)?\)/);
     expect(
       propertiesOf(
         ":root:has([data-slot='appearance-dialog']),\n:root:is([data-theme-switch], [data-site-theme-switch], [data-site-palette-switch])",

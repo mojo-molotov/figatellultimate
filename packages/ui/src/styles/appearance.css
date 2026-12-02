@@ -26,11 +26,12 @@
 }
 
 /* Its dialog: the search dialog's frame (below), centered on the screen rather than near its top: a short dialog of
-   choices, never growing with results. Above the frame's own place (the attribute for specificity, the frame's rule
+   choices, never growing with results; by its margins, as the frame, never a transform. Above the frame's own place (the attribute for specificity, the frame's rule
    coming later). */
 [data-slot='appearance-dialog'][role='dialog'] {
-  top: 50%;
-  transform: translate(-50%, -50%);
+  inset-block: 0;
+  height: fit-content;
+  margin-block: auto;
 }
 
 /*
