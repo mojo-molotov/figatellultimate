@@ -139,6 +139,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The sort select's list, positioned as a popper under its trigger: many sorts scrolling, never past the screen. */
+[data-slot='sort-select-content'] {
+  max-height: min(16rem, var(--radix-select-content-available-height));
+}
+
 [data-slot='page-select-content'] {
   /* As wide as its trigger, under it: never past the column's end, where the trigger sits. */
   width: var(--radix-select-trigger-width);

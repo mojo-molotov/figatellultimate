@@ -81,7 +81,11 @@ describe('EntryCard, styled', () => {
 
     for (const tag of [...shown, pill]) expect(tag.getBoundingClientRect().right).toBeLessThanOrEqual(room.right + 0.5);
 
-    expect(pill.textContent).toBe(`+${String(TAGS.length - shown.length)}`);
+    // Its count seen, then named with its label (WCAG 2.5.3: the name starts with what shows).
+    const count = `+${String(TAGS.length - shown.length)}`;
+
+    expect(pill.firstChild?.textContent).toBe(count);
+    expect(screen.getByRole('button', { name: `${count} «Autres tags»` })).toBe(pill);
     await userEvent.setup().click(pill);
     const popover = await screen.findByRole('dialog', { name: '«Autres tags»' });
 
