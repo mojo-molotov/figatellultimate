@@ -27,6 +27,7 @@
 import type { ReactNode } from 'react';
 
 import { useResponsiveBatches } from '../use-responsive-batches.js';
+import { BatchFailure, BatchStatus, type BatchFailureLabels } from './batch-status.js';
 
 /** One already-rendered item of the initial server batch or a rendered loaded item. */
 export interface ResponsiveBatchItem {
@@ -42,13 +43,8 @@ export interface ResponsiveBatchControls {
   readonly onPrefetchPage: (nextPage: number) => void;
 }
 
-/** The texts of `ResponsiveBatchList`: only for a batch that fails to load. */
-export interface ResponsiveBatchListLabels {
-  /** Told when a batch cannot load, e.g. "These pages could not load." */
-  readonly unavailable: string;
-  /** The button that fetches it again, e.g. "Retry". */
-  readonly retry: string;
-}
+/** The texts of `ResponsiveBatchList`: only for a batch that fails to load (`BatchFailure`'s). */
+export type ResponsiveBatchListLabels = BatchFailureLabels;
 
 /** Props of `ResponsiveBatchList`. */
 export interface ResponsiveBatchListProps<TItem> {
@@ -135,19 +131,8 @@ export function ResponsiveBatchList<TItem>({
           ? renderBatch(activeDesktopBatch)
           : null}
       </ul>
-      {hasMoreScroll || status === 'loading' ? (
-        <div ref={sentinelRef} data-slot="section-list-status" data-status={status} aria-hidden>
-          {status === 'error' ? null : <span data-slot="section-list-spinner" />}
-        </div>
-      ) : null}
-      {status === 'error' ? (
-        <div data-slot="section-list-failure" role="alert">
-          <p data-slot="section-list-failure-message">{labels.unavailable}</p>
-          <button type="button" data-slot="section-list-retry" onClick={retry}>
-            {labels.retry}
-          </button>
-        </div>
-      ) : null}
+      {hasMoreScroll || status === 'loading' ? <BatchStatus ref={sentinelRef} status={status} /> : null}
+      {status === 'error' ? <BatchFailure labels={labels} onRetry={retry} /> : null}
       {scrollMode ? null : renderPagination?.({ onPageChange: selectPage, onPrefetchPage: prefetchPage })}
     </div>
   );

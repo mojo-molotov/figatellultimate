@@ -1,0 +1,74 @@
+'use client';
+
+/**
+ * A batch list's status, below its items: the scroll sentinel with its spinner while batches remain or one loads
+ * (`BatchStatus`), and the alert of a batch that failed with the button that loads it again (`BatchFailure`). The
+ * parts `ResponsiveBatchList` is made of, for a list an app lays out itself (`useResponsiveBatches`, a listing's
+ * index): one markup, so that a list never drifts from another.
+ *
+ * Key design decisions:
+ *     - The sentinel hidden from assistive technologies, its spinner drawn by the stylesheet while loading only, never
+ *       once a batch failed: the alert says so then, never a spinner turning forever.
+ *     - No text of their own: the failure's message and button are the app's (`labels`).
+ *
+ * Invariants (`batch-status.test.tsx`): the sentinel holding the ref, its status, its spinner but on a failure; the
+ * failure an alert with its message, its button retrying.
+ */
+import type { ReactNode, Ref } from 'react';
+
+/** The texts told when a batch cannot load. */
+export interface BatchFailureLabels {
+  /** Told when a batch cannot load, e.g. "These pages could not load." */
+  readonly unavailable: string;
+  /** The button that fetches it again, e.g. "Retry". */
+  readonly retry: string;
+}
+
+/**
+ * The scroll sentinel below a batch list: observed to load the next batch, its spinner showing while one loads.
+ *
+ * @param props - The ref the list observes (`sentinelRef` of `useResponsiveBatches`) and the network status.
+ * @returns A `data-slot="section-list-status"` box, hidden from assistive technologies.
+ *
+ * @example
+ * {hasMoreScroll || status === 'loading' ? <BatchStatus ref={sentinelRef} status={status} /> : null}
+ */
+export function BatchStatus({
+  ref,
+  status,
+}: {
+  readonly ref?: Ref<HTMLDivElement> | undefined;
+  readonly status: 'idle' | 'loading' | 'error';
+}): ReactNode {
+  return (
+    <div ref={ref} data-slot="section-list-status" data-status={status} aria-hidden>
+      {status === 'error' ? null : <span data-slot="section-list-spinner" />}
+    </div>
+  );
+}
+
+/**
+ * The alert of a batch that failed to load, with the button that loads it again.
+ *
+ * @param props - Its texts and what the button does (`retry` of `useResponsiveBatches`, a listing's `prefetch`).
+ * @returns A `data-slot="section-list-failure"` alert.
+ *
+ * @example
+ * {status === 'error' ? <BatchFailure labels={labels} onRetry={retry} /> : null}
+ */
+export function BatchFailure({
+  labels,
+  onRetry,
+}: {
+  readonly labels: BatchFailureLabels;
+  readonly onRetry: () => void;
+}): ReactNode {
+  return (
+    <div data-slot="section-list-failure" role="alert">
+      <p data-slot="section-list-failure-message">{labels.unavailable}</p>
+      <button type="button" data-slot="section-list-retry" onClick={onRetry}>
+        {labels.retry}
+      </button>
+    </div>
+  );
+}

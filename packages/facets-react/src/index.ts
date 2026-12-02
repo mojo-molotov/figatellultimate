@@ -8,6 +8,7 @@
  */
 
 export * from './components/batch-pagination.js';
+export * from './components/batch-status.js';
 export * from './components/facet-options.js';
 export * from './components/facet-options-parts.js';
 export * from './components/facets-reset.js';

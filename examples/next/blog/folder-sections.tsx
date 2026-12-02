@@ -14,7 +14,14 @@
  *       `scripts/browse.ts`).
  */
 import { batchPath, batchStart, defineFacetedCollection, type Engine, type UrlAdapter } from '@figatellultimate/facets';
-import { PageSelect, Pagination, usePagedCollection, useResponsiveBatches } from '@figatellultimate/facets-react';
+import {
+  BatchFailure,
+  BatchStatus,
+  PageSelect,
+  Pagination,
+  usePagedCollection,
+  useResponsiveBatches,
+} from '@figatellultimate/facets-react';
 import { NextUrlBoundary } from '@figatellultimate/next16/facets';
 import { Collector } from '@figatellultimate/effects';
 import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
@@ -171,19 +178,12 @@ function SectionsView({
   );
   const sentinel =
     scrollMode && (responsive.hasMoreScroll || responsive.status === 'loading') ? (
-      <div ref={responsive.sentinelRef} data-slot="section-list-status" data-status={responsive.status} aria-hidden>
-        <span data-slot="section-list-spinner" />
-      </div>
+      <BatchStatus ref={responsive.sentinelRef} status={responsive.status} />
     ) : null;
   // A batch that failed, on a phone: told, with the button that loads it again.
   const failure =
     scrollMode && responsive.status === 'error' ? (
-      <div data-slot="section-list-failure" role="alert">
-        <p data-slot="section-list-failure-message">{failureLabels.unavailable}</p>
-        <button type="button" data-slot="section-list-retry" onClick={responsive.retry}>
-          {failureLabels.retry}
-        </button>
-      </div>
+      <BatchFailure labels={failureLabels} onRetry={responsive.retry} />
     ) : null;
   // As a listing's: the compact pagination on the heading's line on desktops (and on phones landed on `/page/2+`),
   // omitted in phone scroll mode.

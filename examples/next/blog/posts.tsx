@@ -16,6 +16,7 @@
 import type { UrlAdapter } from '@figatellultimate/facets';
 import { isDefaultView, batchPath, chunkOf, chunkPath, chunksOf } from '@figatellultimate/facets';
 import {
+  BatchFailure,
   FacetOptions,
   FacetsReset,
   ListingOptions,
@@ -251,14 +252,7 @@ function PostsView({
           </ListingOptions>
         )}
       </div>
-      {failed ? (
-        <div data-slot="section-list-failure" role="alert">
-          <p data-slot="section-list-failure-message">{labels.failure.unavailable}</p>
-          <button type="button" data-slot="section-list-retry" onClick={prefetch}>
-            {labels.failure.retry}
-          </button>
-        </div>
-      ) : null}
+      {failed ? <BatchFailure labels={labels.failure} onRetry={prefetch} /> : null}
       <ol data-slot="listing-cards">
         {binding.view.keys.map((key, rank) => (
           <li key={key}>{cardOf(key, rank)}</li>
