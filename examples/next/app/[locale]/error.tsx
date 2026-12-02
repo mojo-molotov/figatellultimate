@@ -8,7 +8,7 @@ import NextLink from 'next/link';
 import { useParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { defaultLocale, type Locale } from '#figatellultimate/locales';
+import { defaultLocale, isLocale, type Locale } from '#figatellultimate/locales';
 
 const COPY: Readonly<
   Record<Locale, { readonly title: string; readonly text: string; readonly retry: string; readonly home: string }>
@@ -41,7 +41,7 @@ export default function LocaleError({
 }): ReactNode {
   const params = useParams();
   const raw = typeof params['locale'] === 'string' ? params['locale'] : defaultLocale;
-  const locale: Locale = raw === 'en' ? 'en' : 'fr';
+  const locale: Locale = isLocale(raw) ? raw : defaultLocale;
   const copy = COPY[locale];
   // Built directly from `defaultLocale` rather than importing `#figatellultimate/urls`, which would pull the generated
   // content indexes into every route's client bundle.

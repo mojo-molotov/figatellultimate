@@ -185,7 +185,7 @@ Each language file must satisfy the schema exactly: a missing or extra key does 
 // app/[locale]/[[...url]]/page.tsx
 import { notFound } from 'next/navigation';
 
-import { locales } from '#figatellultimate/locales';
+import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 export const dynamicParams = false;
@@ -196,11 +196,10 @@ export function generateStaticParams() {
 
 export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
   const { locale, url = [] } = await props.params;
-  const matched = locales.find((item) => item === locale);
 
-  if (matched === undefined) notFound();
+  if (!isLocale(locale)) notFound();
 
-  const found = await findByUrl(urlOf(matched, url));
+  const found = await findByUrl(urlOf(locale, url));
 
   if (found === undefined) notFound();
   // found.kind: 'entry' (found.entry.data, found.entry.body), 'folder' or 'term'
@@ -218,6 +217,9 @@ A folder or term page has no frontmatter: its title and description are messages
 ```tsx
 export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>): Promise<Metadata> {
   const { locale, url } = await props.params;
+
+  if (!isLocale(locale)) return {};
+
   const found = await findByUrl(urlOf(locale, url));
 
   if (found === undefined) return {};

@@ -6,6 +6,10 @@ export const locales = ["fr", "en"];
 export const defaultLocale = "fr";
 /** Label and writing direction of every locale, as declared. */
 export const localeInfo = { "fr": { "label": "français", "dir": "ltr" }, "en": { "label": "English", "dir": "ltr" } };
+/** Whether a string is one of the declared locales. */
+export function isLocale(value) {
+    return locales.some((locale) => locale === value);
+}
 "
 `;
 
@@ -21,6 +25,8 @@ export interface LocaleInfo {
 }
 /** Label and writing direction of every locale, as declared. */
 export declare const localeInfo: Readonly<Record<Locale, LocaleInfo>>;
+/** Whether a string is one of the declared locales. */
+export declare function isLocale(value: string): value is Locale;
 "
 `;
 

@@ -44,5 +44,13 @@ export function localesFile(project: Project, config: FigatellultimateConfig): G
         { name: 'localeInfo', type: 'Readonly<Record<Locale, LocaleInfo>>', initializer: literal(config.locales.info) },
       ],
     });
+    file.addFunction({
+      name: 'isLocale',
+      isExported: true,
+      docs: ['Whether a string is one of the declared locales.'],
+      parameters: [{ name: 'value', type: 'string' }],
+      returnType: 'value is Locale',
+      statements: 'return locales.some((locale) => locale === value);',
+    });
   });
 }

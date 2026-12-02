@@ -37,7 +37,7 @@ La configuration dit comment l’application route ses pages, `splitRoutes`, un 
 // app/[locale]/[[...url]]/page.tsx
 import { notFound } from 'next/navigation';
 
-import { locales } from '#figatellultimate/locales';
+import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 export const dynamicParams = false;
@@ -48,11 +48,10 @@ export function generateStaticParams() {
 
 export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
   const { locale, url = [] } = await props.params;
-  const matched = locales.find((item) => item === locale);
 
-  if (matched === undefined) notFound();
+  if (!isLocale(locale)) notFound();
 
-  const found = await findByUrl(urlOf(matched, url));
+  const found = await findByUrl(urlOf(locale, url));
 
   if (found === undefined) notFound();
   // found.kind : 'entry', 'folder' ou 'term'
@@ -71,7 +70,7 @@ Un seul fichier, et n’importe quelle disposition du contenu : une page peut s
 // app/[locale]/blog/[[...url]]/page.tsx
 import { notFound } from 'next/navigation';
 
-import { locales } from '#figatellultimate/locales';
+import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, routeParamsOf, urlOf } from '#figatellultimate/urls';
 
 export function generateStaticParams() {
@@ -80,11 +79,10 @@ export function generateStaticParams() {
 
 export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>) {
   const { locale, url = [] } = await props.params;
-  const matched = locales.find((item) => item === locale);
 
-  if (matched === undefined) notFound();
+  if (!isLocale(locale)) notFound();
 
-  const found = await findByUrl(urlOf(matched, ['blog', ...url]));
+  const found = await findByUrl(urlOf(locale, ['blog', ...url]));
   // un billet ou une page de dossier du blog
 }
 ```
