@@ -34,7 +34,7 @@ import { localeInfo, type Locale } from '#figatellultimate/locales';
 
 import { cardPriority, type CardsPage } from '../lib/priority';
 import { PostCard, type CardData } from './cards';
-import { postsEngine, type PostItem } from './facets';
+import { postsEngine, type Facet, type PostItem } from './facets';
 import { loadListingIndex, loadListingBatch, loadListingChunk } from './listing-index';
 import type { FacetLabels, ListingLabels } from './listing-labels';
 import { PAGINATION_ICONS } from './pagination-icons';
@@ -64,8 +64,8 @@ interface PostsProps {
   readonly priorityCards: CardsPage;
   /** Every text, formatted on the server; those that take a count or a page, precompiled (`listing-labels.ts`). */
   readonly labels: ListingLabels;
-  /** The facets offered; default both (an author's page leaves out the authors). */
-  readonly facets?: readonly ('tags' | 'authors')[] | undefined;
+  /** The facets offered (`facetsOf`): those the listing's posts carry; none, no options; default both. */
+  readonly facets?: readonly Facet[] | undefined;
   /** Paginated in its path: the page holds its slice only. */
   readonly paged?: Paged | undefined;
   /** The page's heading, on the compact pagination's line when both fit (its own line otherwise). */
@@ -207,31 +207,40 @@ function PostsView({
           }}
           dir={dir}
         />
-        <ListingOptions
-          binding={binding}
-          labels={{
-            trigger: (count) => formatPrecompiled(labels.options.trigger, locale, { count }),
-            content: labels.options.content,
-          }}
-          locale={locale}
-          icon={<Cog6ToothIcon />}
-          dir={dir}
-        >
-          {facets.includes('tags') ? (
-            <FacetOptions binding={binding} facet="tags" labels={facet(labels.facets.tags)} locale={locale} dir={dir} />
-          ) : null}
-          {facets.includes('authors') ? (
-            <FacetOptions
-              binding={binding}
-              facet="authors"
-              labels={facet(labels.facets.authors)}
-              locale={locale}
-              dir={dir}
-            />
-          ) : null}
-          {/* Every facet cleared at once, the sort kept. */}
-          <FacetsReset binding={binding} labels={{ reset: labels.reset }} />
-        </ListingOptions>
+        {/* No facet the listing's posts carry: no options, the sort alone. */}
+        {facets.length === 0 ? null : (
+          <ListingOptions
+            binding={binding}
+            labels={{
+              trigger: (count) => formatPrecompiled(labels.options.trigger, locale, { count }),
+              content: labels.options.content,
+            }}
+            locale={locale}
+            icon={<Cog6ToothIcon />}
+            dir={dir}
+          >
+            {facets.includes('tags') ? (
+              <FacetOptions
+                binding={binding}
+                facet="tags"
+                labels={facet(labels.facets.tags)}
+                locale={locale}
+                dir={dir}
+              />
+            ) : null}
+            {facets.includes('authors') ? (
+              <FacetOptions
+                binding={binding}
+                facet="authors"
+                labels={facet(labels.facets.authors)}
+                locale={locale}
+                dir={dir}
+              />
+            ) : null}
+            {/* Every facet cleared at once, the sort kept. */}
+            <FacetsReset binding={binding} labels={{ reset: labels.reset }} />
+          </ListingOptions>
+        )}
       </div>
       {failed ? (
         <div data-slot="section-list-failure" role="alert">

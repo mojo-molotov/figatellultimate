@@ -22,6 +22,7 @@ import fr from '../messages/fr.ts';
 import { SWATCHES } from '../lib/site-themes.ts';
 import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
+import { facetsOf } from '../blog/facets.ts';
 
 const ORIGIN = site.origin;
 const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
@@ -450,6 +451,31 @@ for (const item of mountedUrls.filter(
 
 // A category's subcategories, a page at a time (`perPage.category`): a page of sections, the rest further on.
 const sectionsOf = (url: string): number => [...(htmlOf(url) ?? '').matchAll(/data-slot="folder-section"/g)].length;
+
+// A listing's options hold the facets its posts carry, and nothing without one: neither the gear nor a facet's list.
+for (const item of mountedUrls.filter((entry) => entry.kind === 'folder' || entry.kind === 'term')) {
+  const folder = findBlogFolderByUrl(item.url);
+  const author = findAuthorsTermByUrl(item.url);
+  const entries =
+    folder !== undefined && folder.subfolders.length === 0
+      ? folder.entries
+      : author?.entries.map((entry) => entry.item);
+  const pages = folder?.pages ?? author?.pages ?? 1;
+  const html = htmlOf(item.url);
+
+  if (entries === undefined || html === undefined || pages <= 1) continue;
+
+  const offered = facetsOf(entries, author === undefined ? undefined : ['tags']).length;
+  const shown = ['listing-options-trigger', 'facet-options-trigger'].some((slot) =>
+    html.includes(`data-slot="${slot}"`),
+  );
+
+  check(
+    shown === offered > 0,
+    `${item.url}: options shown ${String(shown)} for ${String(offered)} facet(s) its posts carry`,
+  );
+}
+
 const subcategories = findBlogFolderByUrl('/blog/empire')?.subfolders.length ?? 0;
 const sectionPages = Math.ceil(subcategories / perSection);
 

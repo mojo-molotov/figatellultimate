@@ -1,4 +1,9 @@
-/** The blog's faceted collection: its items, facets, sorts and page size, shared by the server and the client. */
+/**
+ * The blog's faceted collection: its items, facets, sorts and page size, shared by the server and the client; and the
+ * facets a listing offers (`facetsOf`): those its posts carry a term of, read on the server from the whole listing,
+ * since a paginated page holds its own posts only. A facet without a term is left out (its list would be empty);
+ * none left, no options at all, the sort alone beside the heading. Checked on every listing by `scripts/verify.ts`.
+ */
 import { defineFacetedCollection, type Engine } from '@figatellultimate/facets';
 
 /**
@@ -42,4 +47,21 @@ export function postsEngine(items: readonly PostItem[], perPage = PER_PAGE): Eng
     perPage,
     // Facet indexes built from the listing's own items: never the whole blog's, sent to every listing.
   });
+}
+
+/** A listing's facets. */
+export type Facet = 'tags' | 'authors';
+
+/**
+ * The facets a listing offers: of those it may, the ones at least one of its posts carries a term of.
+ *
+ * @param entries - Every post of the listing, each with its terms (not the page's only).
+ * @param offered - The facets the listing may offer, in their order; default both.
+ * @returns The offered facets its posts carry, in the same order; none when no post has a term.
+ */
+export function facetsOf(
+  entries: readonly { readonly terms: Readonly<Record<Facet, readonly string[]>> }[],
+  offered: readonly Facet[] = ['tags', 'authors'],
+): Facet[] {
+  return offered.filter((facet) => entries.some((entry) => entry.terms[facet].length > 0));
 }

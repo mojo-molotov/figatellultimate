@@ -13,6 +13,7 @@ import { pageSegment } from '#figatellultimate/urls';
 
 import { SiteHeader } from '../components/site-header';
 import { cardPriority, type CardsPage } from '../lib/priority';
+import { facetsOf } from './facets';
 import { PostCard } from './cards';
 import { FolderSections } from './folder-sections';
 import { Listing } from './listing';
@@ -82,6 +83,7 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
             locale={locale}
             cards={await cardsOf(posts, locale, 'subcategory')}
             priorityCards="subcategory"
+            facets={facetsOf(folder.entries)}
             paged={{
               page: folder.page,
               pages: folder.pages,

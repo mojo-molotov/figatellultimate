@@ -11,6 +11,7 @@ import { pageSegment } from '#figatellultimate/urls';
 
 import { Body } from '../components/mdx';
 import { SiteHeader } from '../components/site-header';
+import { facetsOf } from './facets';
 import { cardsOf } from './folder-page';
 import { indexOf, itemsOf, postsOf } from './posts-data';
 import { Listing } from './listing';
@@ -68,7 +69,10 @@ export async function AuthorPage({ page }: { readonly page: AuthorsTermPage }): 
           locale={locale}
           cards={cards}
           priorityCards="author"
-          facets={['tags']}
+          facets={facetsOf(
+            page.entries.map((entry) => entry.item),
+            ['tags'],
+          )}
           paged={{
             page: page.page,
             pages: page.pages,
