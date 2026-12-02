@@ -247,18 +247,24 @@
   }
 
   /*
- * Hearts: two hearts stacked in one grid cell, as wide as the wider one; the shown one fades in as the other fades
- * out. The label is for screen readers only. On the text's baseline, as an emoji typed in the sentence: an emoji font
- * taller than the text's (Safari's on iOS) would drop its heart below the line from the line's bottom.
+ * Hearts: two hearts stacked, the shown one fading in as the other fades out. The first one is a line of text set on
+ * the sentence's baseline, as an emoji typed in it (an inline block's baseline is its line's); the second lies over it. Rejected: both in one inline grid cell, which Safari on
+ * iOS aligns apart from the text, its emoji font taller than the text's (the heart below the line). The label is for
+ * screen readers only.
  */
   [data-slot='hearts'] {
-    display: inline-grid;
-    vertical-align: baseline;
+    display: inline-block;
+    position: relative;
   }
 
   [data-slot='heart'] {
-    grid-area: 1 / 1;
     transition: opacity var(--fig-hearts-fade) ease-in-out;
+  }
+
+  /* Over the first one's line, as tall: both glyphs on the same baseline. */
+  [data-slot='heart'] + [data-slot='heart'] {
+    position: absolute;
+    inset: 0;
   }
 
   [data-slot='heart'][data-state='hidden'] {

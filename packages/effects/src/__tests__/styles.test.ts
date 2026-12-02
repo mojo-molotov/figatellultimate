@@ -50,8 +50,14 @@ describe('styles.css', () => {
     for (const { selector, body } of transitions) expect(body, selector).not.toMatch(/\d+m?s\b/);
   });
 
-  it("sets the hearts on the text's baseline, as an emoji typed in the sentence", () => {
-    expect(rules.find((rule) => rule.selector === "[data-slot='hearts']")?.body).toContain('vertical-align: baseline;');
+  it("lays the first heart out as the sentence's own text, the second over it, never a grid", () => {
+    expect(rules.find((rule) => rule.selector === "[data-slot='hearts']")?.body).toBe(
+      'display: inline-block; position: relative;',
+    );
+    expect(rules.find((rule) => rule.selector === "[data-slot='heart'] + [data-slot='heart']")?.body).toContain(
+      'position: absolute;',
+    );
+    expect(CSS).not.toContain('inline-grid');
   });
 
   it("whirls a control's icon with motion allowed only, its turn, time and slowing tokens", () => {
