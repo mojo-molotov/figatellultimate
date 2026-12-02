@@ -173,6 +173,13 @@ describe('styles.css', () => {
     );
   });
 
+  it("sizes the listing options' icon at any depth, wrapped by an effect or not", () => {
+    expect(propertiesOf("[data-slot='listing-options-icon'] svg")).toMatchObject({
+      width: '1.25rem',
+      height: '1.25rem',
+    });
+  });
+
   it('shapes every pill by the pill tokens, so that a theme reshapes them all at once', () => {
     expect(propertiesOf("[data-slot='entry-card-tag']")).toMatchObject({
       padding: 'var(--fig-pill-padding)',

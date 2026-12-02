@@ -1115,6 +1115,19 @@ try {
     await page.close();
   }
 
+  // A listing's gear, wrapped by its whirl: drawn at its size, never collapsed to nothing.
+  {
+    const page = await open(LISTING);
+    const size = await page.evaluate(() => {
+      const box = document.querySelector('[data-slot="listing-options-icon"] svg')?.getBoundingClientRect();
+
+      return box === undefined ? 0 : Math.min(box.width, box.height);
+    });
+
+    check(size >= 16, `${LISTING}: the listing options' gear drawn ${String(size)}px wide`);
+    await page.close();
+  }
+
   // A long listing's ellipsis: its menu of hidden pages within the screen, scrolling, the arrows moving through its
   // pages, each one reached in sight; on a desktop and a phone.
   for (const width of [1280, 390]) {
