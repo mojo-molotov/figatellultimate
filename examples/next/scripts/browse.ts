@@ -785,7 +785,8 @@ try {
     check(failed.length === 0, `the appearance dialog fails axe: ${failed.join(' / ')}`);
   }
 
-  // Every kind of page at 320px, a narrow phone, with every look: never scrolling sideways, nothing out of the screen,
+  // Every kind of page on a phone, upright at 320px and lying in landscape (a small one and a large one), with every
+  // look: never scrolling sideways, nothing out of the screen,
   // the navbar on one line (its search a magnifier, its locale a code), every target a finger aims at at least 24px
   // wide and tall (WCAG 2.5.8; a link inside a sentence aside); and the table of contents' handle under the navbar.
   {
@@ -804,118 +805,126 @@ try {
       '/no-such-page',
     ];
 
-    for (const look of ['maquis', 'calanque', 'scandola'] as const) {
-      const context = await browser.newContext({
-        viewport: { width: 320, height: 700 },
-        hasTouch: true,
-        isMobile: true,
-      });
-      const page = await context.newPage();
+    for (const [width, height] of [
+      [320, 700],
+      [667, 375],
+      [852, 393],
+    ] as const)
+      for (const look of ['maquis', 'calanque', 'scandola'] as const) {
+        const context = await browser.newContext({
+          viewport: { width, height },
+          hasTouch: true,
+          isMobile: true,
+        });
+        const page = await context.newPage();
 
-      await page.addInitScript(
-        ([layout, palette]) => {
-          localStorage.setItem('figatellultimate-site-theme', layout);
-          localStorage.setItem('figatellultimate-site-palette', palette);
-        },
-        [LOOKS[look].layout, LOOKS[look].palette] as const,
-      );
+        await page.addInitScript(
+          ([layout, palette]) => {
+            localStorage.setItem('figatellultimate-site-theme', layout);
+            localStorage.setItem('figatellultimate-site-palette', palette);
+          },
+          [LOOKS[look].layout, LOOKS[look].palette] as const,
+        );
 
-      for (const url of urls) {
-        await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-        const found = await page.evaluate(() => {
-          const width = document.documentElement.clientWidth;
-          const issues: string[] = [];
-          // Inside a box scrolling or clipping sideways (a code block, a table): its own business.
-          const contained = (element: Element): boolean => {
-            for (
-              let parent = element.parentElement;
-              parent !== null && parent !== document.body;
-              parent = parent.parentElement
-            )
-              if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(parent).overflowX)) return true;
+        for (const url of urls) {
+          await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+          const found = await page.evaluate(() => {
+            const width = document.documentElement.clientWidth;
+            const issues: string[] = [];
+            // Inside a box scrolling or clipping sideways (a code block, a table): its own business.
+            const contained = (element: Element): boolean => {
+              for (
+                let parent = element.parentElement;
+                parent !== null && parent !== document.body;
+                parent = parent.parentElement
+              )
+                if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(parent).overflowX)) return true;
 
-            return false;
-          };
+              return false;
+            };
 
-          if (document.documentElement.scrollWidth > width + 1) issues.push('scrolls sideways');
+            if (document.documentElement.scrollWidth > width + 1) issues.push('scrolls sideways');
 
-          for (const element of document.querySelectorAll('body *')) {
-            const box = element.getBoundingClientRect();
-            const style = getComputedStyle(element);
-
-            if (box.width === 0 || style.visibility === 'hidden' || style.position === 'fixed') continue;
-
-            if (
-              (box.right > width + 1 || box.left < -1) &&
-              !contained(element) &&
-              element.closest('[aria-hidden="true"]') === null
-            )
-              issues.push(
-                `${element.closest('[data-slot]')?.getAttribute('data-slot') ?? element.tagName} out of the screen`,
-              );
-          }
-
-          for (const target of document.querySelectorAll('a[href], button, summary, input, select')) {
-            const box = target.getBoundingClientRect();
-
-            if (box.width === 0 || target.closest('[aria-hidden="true"], [inert]') !== null) continue;
-
-            if (
-              target.tagName === 'A' &&
-              getComputedStyle(target).display === 'inline' &&
-              target.closest('p, li, td, blockquote') !== null
-            )
-              continue;
-
-            if (box.width < 24 || box.height < 24)
-              issues.push(
-                `${target.getAttribute('data-slot') ?? target.closest('[data-slot]')?.getAttribute('data-slot') ?? target.tagName} ${String(Math.round(box.width))}×${String(Math.round(box.height))}`,
-              );
-          }
-
-          // The navbar on one line: its toggle and every extra on one axis, never a second row.
-          const row = ['navbar-toggle', 'search-dialog-trigger', 'locale-switcher', 'appearance-trigger'].map(
-            (slot) => {
-              const box = document.querySelector(`header [data-slot="${slot}"]`)?.getBoundingClientRect();
-
-              return box === undefined ? Number.NaN : box.top + box.height / 2;
-            },
-          );
-
-          if (row.some((center) => Number.isNaN(center) || Math.abs(center - (row[0] ?? 0)) > 2))
-            issues.push(`the navbar on more than one line (${row.map(Math.round).join(', ')})`);
-
-          const handle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
-          const navbar = document.querySelector('header > [data-slot="navbar"]')?.getBoundingClientRect();
-
-          if (handle !== undefined && navbar !== undefined && handle.top < navbar.bottom - 0.5)
-            issues.push('the handle over the navbar');
-
-          // Nor over the breadcrumb's or the article's text, at its side: their content kept clear of it.
-          if (handle !== undefined)
-            for (const selector of ['header > [data-slot="breadcrumb"]', '[data-layout="article"] > main']) {
-              const element = document.querySelector(selector);
-
-              if (element === null) continue;
-
+            for (const element of document.querySelectorAll('body *')) {
               const box = element.getBoundingClientRect();
               const style = getComputedStyle(element);
-              const start = box.left + Number.parseFloat(style.paddingLeft);
-              const end = box.right - Number.parseFloat(style.paddingRight);
 
-              if (handle.right > start + 0.5 && handle.left < end - 0.5) issues.push(`the handle over ${selector}`);
+              if (box.width === 0 || style.visibility === 'hidden' || style.position === 'fixed') continue;
+
+              if (
+                (box.right > width + 1 || box.left < -1) &&
+                !contained(element) &&
+                element.closest('[aria-hidden="true"]') === null
+              )
+                issues.push(
+                  `${element.closest('[data-slot]')?.getAttribute('data-slot') ?? element.tagName} out of the screen`,
+                );
             }
 
-          return [...new Set(issues)];
-        });
+            for (const target of document.querySelectorAll('a[href], button, summary, input, select')) {
+              const box = target.getBoundingClientRect();
 
-        for (const issue of found) problems.push(`${look} ${url}: ${issue}`);
+              if (box.width === 0 || target.closest('[aria-hidden="true"], [inert]') !== null) continue;
+
+              if (
+                target.tagName === 'A' &&
+                getComputedStyle(target).display === 'inline' &&
+                target.closest('p, li, td, blockquote') !== null
+              )
+                continue;
+
+              if (box.width < 24 || box.height < 24)
+                issues.push(
+                  `${target.getAttribute('data-slot') ?? target.closest('[data-slot]')?.getAttribute('data-slot') ?? target.tagName} ${String(Math.round(box.width))}×${String(Math.round(box.height))}`,
+                );
+            }
+
+            // The navbar on one line: its toggle and every extra on one axis, never a second row.
+            // A wide enough bar shows its links instead of its toggle: the controls it shows, on one row.
+            const row = ['navbar-toggle', 'search-dialog-trigger', 'locale-switcher', 'appearance-trigger'].flatMap(
+              (slot) => {
+                const box = document.querySelector(`header [data-slot="${slot}"]`)?.getBoundingClientRect();
+
+                return box === undefined || box.width === 0 ? [] : [box.top + box.height / 2];
+              },
+            );
+
+            if (row.length < 3) issues.push(`the navbar's controls missing (${String(row.length)})`);
+
+            if (row.some((center) => Number.isNaN(center) || Math.abs(center - (row[0] ?? 0)) > 2))
+              issues.push(`the navbar on more than one line (${row.map(Math.round).join(', ')})`);
+
+            const handle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
+            const navbar = document.querySelector('header > [data-slot="navbar"]')?.getBoundingClientRect();
+
+            if (handle !== undefined && navbar !== undefined && handle.top < navbar.bottom - 0.5)
+              issues.push('the handle over the navbar');
+
+            // Nor over the breadcrumb's or the article's text, at its side: their content kept clear of it.
+            if (handle !== undefined)
+              for (const selector of ['header > [data-slot="breadcrumb"]', '[data-layout="article"] > main']) {
+                const element = document.querySelector(selector);
+
+                if (element === null) continue;
+
+                const box = element.getBoundingClientRect();
+                const style = getComputedStyle(element);
+                const start = box.left + Number.parseFloat(style.paddingLeft);
+                const end = box.right - Number.parseFloat(style.paddingRight);
+
+                if (handle.right > start + 0.5 && handle.left < end - 0.5) issues.push(`the handle over ${selector}`);
+              }
+
+            return [...new Set(issues)];
+          });
+
+          for (const issue of found) problems.push(`${String(width)}×${String(height)} ${look} ${url}: ${issue}`);
+        }
+
+        await context.close();
       }
 
-      await context.close();
-    }
-
-    check(problems.length === 0, `at 320px: ${problems.join('; ')}`);
+    check(problems.length === 0, `on a phone: ${problems.join('; ')}`);
   }
 
   // A search result's line, too long for one line, breaks between its trail and its date, the date never leaving its
@@ -1141,6 +1150,56 @@ try {
       `/docs on a ${device}: the desktop pagination's chunk ${pagination ? 'fetched' : 'never fetched'}`,
     );
     await page.close();
+  }
+
+  // A phone in landscape, as short as a screen gets: the appearance's dialog and the search's within the screen, their
+  // last choice or result reached by scrolling inside them, never the page.
+  for (const [width, height] of [
+    [667, 375],
+    [852, 393],
+  ] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    const reachable = async (frame: string, item: string): Promise<string> =>
+      page.evaluate(
+        ([frameSlot, itemSlot]) => {
+          const dialog = document.querySelector(`[data-slot="${frameSlot}"]`);
+          const last = [...document.querySelectorAll(`[data-slot="${frameSlot}"] [data-slot="${itemSlot}"]`)].at(-1);
+
+          if (dialog === null || last === undefined) return `no ${itemSlot}`;
+
+          const box = dialog.getBoundingClientRect();
+
+          if (box.top < -1 || box.bottom > window.innerHeight + 1)
+            return `past the screen (${String(Math.round(box.bottom))})`;
+
+          last.scrollIntoView({ block: 'nearest' });
+          const reached = last.getBoundingClientRect();
+
+          return reached.top >= box.top - 1 && reached.bottom <= Math.min(box.bottom, window.innerHeight) + 1
+            ? ''
+            : `its last ${itemSlot} out of reach`;
+        },
+        [frame, item] as const,
+      );
+
+    await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+    await page.locator('header [data-slot="appearance-trigger"]').tap();
+    await page.getByRole('dialog').waitFor();
+    const appearance = await reachable('appearance-dialog', 'appearance-option');
+
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await page.locator('header [data-slot="search-dialog-trigger"]').tap();
+    await page.locator('[data-slot="search-box-input"]').fill('registre');
+    await page.locator('[data-slot="search-box-result"]').first().waitFor();
+    const search = await reachable('search-dialog-content', 'search-box-result');
+
+    check(
+      appearance === '' && search === '',
+      `${String(width)}×${String(height)}: the appearance's dialog ${appearance || 'fine'}, the search's ${search || 'fine'}`,
+    );
+    await context.close();
   }
 
   // A listing's gear, wrapped by its whirl: drawn at its size, never collapsed to nothing.
