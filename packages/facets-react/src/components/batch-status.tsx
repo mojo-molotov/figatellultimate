@@ -19,15 +19,19 @@ import { useEffect, useRef, type ReactNode, type Ref, type RefObject } from 'rea
 /** First keyboard-focusable element inside a newly appended list item, walking children directly. */
 function firstFocusable(root: Element): HTMLElement | undefined {
   for (const child of root.children) {
-    if (child.getAttribute('aria-hidden') === 'true' || child.hasAttribute('inert')) continue;
+    if (child.getAttribute('aria-hidden') === 'true' || child.hasAttribute('inert') || child.hasAttribute('hidden'))
+      continue;
 
     const rawTabIndex = child.getAttribute('tabindex');
     const negativeTabIndex = rawTabIndex !== null && Number(rawTabIndex) < 0;
+    const unfocusableControl =
+      child.matches(':disabled') || (child instanceof HTMLInputElement && child.type === 'hidden');
 
     if (
       !negativeTabIndex &&
+      !unfocusableControl &&
       ((child instanceof HTMLAnchorElement && child.hasAttribute('href')) ||
-        (child instanceof HTMLButtonElement && !child.disabled) ||
+        child instanceof HTMLButtonElement ||
         (child instanceof HTMLElement && child.tabIndex >= 0))
     )
       return child;
@@ -150,6 +154,12 @@ export function useScrollBatchFocus({
 
       pendingFocusFrom.current = null;
       moreFocused.current = false;
+    }
+
+    if (status === 'idle') {
+      pendingFocusFrom.current = null;
+
+      if (!hasMoreScroll) moreFocused.current = false;
     }
 
     previousCount.current = itemCount;

@@ -96,6 +96,12 @@ function AuthorBioPopover({ author, avatar }: { readonly author: EntryAuthor; re
               return;
             }
 
+            if (open) {
+              clearTimeout(timer.current);
+
+              return;
+            }
+
             clearTimeout(timer.current);
             via.current = 'hover';
             setOpen(true);

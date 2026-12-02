@@ -484,11 +484,12 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
           if (isStopped()) return;
 
           loaded = next.value;
+
+          if (!(await watchSource()) || isStopped()) return;
+
           messagesWatcher = watchMessages(loaded, () => {
             if (!isStopped()) runner.trigger();
           });
-
-          if (!(await watchSource()) || isStopped()) return;
 
           ui.info('Configuration reloaded.');
         } catch (error) {

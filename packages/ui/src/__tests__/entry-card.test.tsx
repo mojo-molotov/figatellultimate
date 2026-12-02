@@ -187,6 +187,11 @@ describe('EntryCard', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByText('«Écrit le bot.»')).toBeNull();
     expect(document.activeElement).toBe(gustave);
+    // Re-opening by click and clicking the trigger again closes it on the first click.
+    await user.click(gustave);
+    expect(await screen.findByText('«Écrit le bot.»')).toBeDefined();
+    await user.click(gustave);
+    expect(screen.queryByText('«Écrit le bot.»')).toBeNull();
   });
 
   it('an author with a page is a link to it, still previewing its bio on focus, and passes axe', async () => {

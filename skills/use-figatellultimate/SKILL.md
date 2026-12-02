@@ -155,7 +155,7 @@ To change the default language or the notation (implicit or explicit language fo
 | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `#figatellultimate/<collection>` | `getBlogPost(query)` (typed, known to exist), `findBlogPost(query)`, `findBlogPostByUrl(url)`, `blogIndex` (light items, each with its `reading` time and `related` URLs, data and body loaded on demand with `load()`), `listBlog(filter)`, `findBlogFolderByUrl(url)`. |
 | `#figatellultimate/urls`        | `findByUrl(url)` (`kind`: `'entry'`, `'folder'` or `'term'`), `mountedUrls` (every page once, with `alternates`, `searchable`, `indexed`, `llms`, `routeBase`), `routeParamsOf(base)` (a split route's static params), `urlOf(locale, segments)`, `segmentsOf(url, locale)`, `metadataFields`. |
-| `#figatellultimate/locales`     | `locales`, `defaultLocale`, `localeInfo`, the `Locale` type.                                             |
+| `#figatellultimate/locales`     | `locales`, `defaultLocale`, `localeInfo`, `isLocale`, the `Locale` type.                                 |
 | `#figatellultimate/navigation`  | `navigationOf(locale)`: the navbar's tree.                                                               |
 | `#figatellultimate/taxonomies`  | Each taxonomy's terms and data.                                                                          |
 | `#figatellultimate/terms`       | Term pages (`findAuthorsTermByUrl`, `authorsTermUrl`).                                                   |
