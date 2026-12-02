@@ -1540,7 +1540,8 @@ try {
   }
 
   // Scandola's table of contents as a drawer (below 80rem), opened with the navbar attached at the page's top or
-  // detached: its content is never under the navbar, its title the first thing seen in it.
+  // detached, on a phone and wider, light and dark (whose glass lifts the navbar): its content is never under the
+  // navbar, its title the first thing seen in it.
   {
     const drawer = await browser.newPage({ viewport: { width: 1100, height: 800 } });
 
@@ -1553,51 +1554,56 @@ try {
         !document.documentElement.hasAttribute('data-site-theme-switch'),
     );
 
-    for (const width of [900, 1100])
-      for (const [where, y] of [
-        ['at the top', 0],
-        ['scrolled', 1200],
-      ] as const) {
-        await drawer.setViewportSize({ width, height: 800 });
+    for (const scheme of ['light', 'dark'] as const)
+      for (const width of [390, 900, 1100])
+        for (const [where, y] of [
+          ['at the top', 0],
+          ['scrolled', 1200],
+        ] as const) {
+          await drawer.emulateMedia({ colorScheme: scheme });
+          await drawer.setViewportSize({ width, height: 800 });
 
-        // Closed first: an open drawer may hold the page still, and the navbar would stay as it was.
-        if ((await drawer.locator('[data-slot="toc"]').getAttribute('data-open')) === 'true')
+          // Closed first: an open drawer may hold the page still, and the navbar would stay as it was.
+          if ((await drawer.locator('[data-slot="toc"]').getAttribute('data-open')) === 'true')
+            await drawer.locator('[data-slot="toc-toggle"]').click();
+
+          await drawer.evaluate((top) => {
+            window.scrollTo(0, top);
+          }, y);
+          await drawer.waitForFunction(
+            (detached) =>
+              document.querySelector('header > [data-slot="navbar"]')?.hasAttribute('data-scrolled') === detached,
+            y > 0,
+          );
           await drawer.locator('[data-slot="toc-toggle"]').click();
 
-        await drawer.evaluate((top) => {
-          window.scrollTo(0, top);
-        }, y);
-        await drawer.waitForFunction(
-          (detached) =>
-            document.querySelector('header > [data-slot="navbar"]')?.hasAttribute('data-scrolled') === detached,
-          y > 0,
-        );
-        await drawer.locator('[data-slot="toc-toggle"]').click();
+          // Opened, the navbar and the drawer settled.
+          await drawer.waitForFunction(
+            () =>
+              document.querySelector('[data-slot="toc"]')?.getAttribute('data-open') === 'true' &&
+              ['header > [data-slot="navbar"]', '[data-slot="toc"]'].every(
+                (selector) => (document.querySelector(selector)?.getAnimations({ subtree: true }) ?? []).length === 0,
+              ),
+          );
+          const covered = await drawer.evaluate(() => {
+            const title = document.querySelector('[data-slot="toc-title"]');
+            const toc = document.querySelector('[data-slot="toc"]');
 
-        // Opened, the navbar and the drawer settled.
-        await drawer.waitForFunction(
-          () =>
-            document.querySelector('[data-slot="toc"]')?.getAttribute('data-open') === 'true' &&
-            ['header > [data-slot="navbar"]', '[data-slot="toc"]'].every(
-              (selector) => (document.querySelector(selector)?.getAnimations({ subtree: true }) ?? []).length === 0,
-            ),
-        );
-        const covered = await drawer.evaluate(() => {
-          const title = document.querySelector('[data-slot="toc-title"]');
-          const toc = document.querySelector('[data-slot="toc"]');
+            if (title === null || toc === null) return 'no title';
 
-          if (title === null || toc === null) return 'no title';
+            const box = title.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + 8, box.top + box.height / 2);
 
-          const box = title.getBoundingClientRect();
-          const hit = document.elementFromPoint(box.left + 8, box.top + box.height / 2);
+            return hit !== null && toc.contains(hit)
+              ? ''
+              : (hit?.closest('[data-slot]')?.getAttribute('data-slot') ?? 'nothing');
+          });
 
-          return hit !== null && toc.contains(hit)
-            ? ''
-            : (hit?.closest('[data-slot]')?.getAttribute('data-slot') ?? 'nothing');
-        });
-
-        check(covered === '', `scandola toc drawer at ${String(width)}px, ${where}: its title under ${covered}`);
-      }
+          check(
+            covered === '',
+            `scandola toc drawer at ${String(width)}px, ${scheme}, ${where}: its title under ${covered}`,
+          );
+        }
 
     await drawer.close();
   }

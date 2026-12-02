@@ -105,6 +105,17 @@
   text-transform: none;
 }
 
+/*
+ * Narrow screens: the open drawer above the navbar, whose dark glass lifts it (`z-index: 50`) over the page and, without
+ * this, over the drawer's first lines too. Open only: a closed drawer's handle stays under the bar, never over the menu
+ * a compact navbar opens beneath it.
+ */
+@media (max-width: 79.999rem) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='toc'][data-open='true'] {
+    z-index: 55;
+  }
+}
+
 @media (min-width: 80rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-layout='article'] {
     grid-template-columns: minmax(0, 1fr) var(--scandola-toc-col, 16rem);
