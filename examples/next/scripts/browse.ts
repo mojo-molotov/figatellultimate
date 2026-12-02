@@ -1094,6 +1094,9 @@ try {
         await page.waitForTimeout(100);
       }
 
+      // Where the change left the page (a layout of another height moves the end a little), then once closed.
+      const open = await page.evaluate(() => Math.round(window.scrollY));
+
       await page.keyboard.press('Escape');
       await page.getByRole('dialog').waitFor({ state: 'detached' });
       const after = await page.evaluate(() => Math.round(window.scrollY));
@@ -1101,8 +1104,9 @@ try {
       if (tops.some((top) => !(top >= 0 && top < 900)))
         lost.push(`${change}: the table of contents at ${tops.join(',')}`);
 
-      if (after !== bottom)
-        lost.push(`${change}: closing the dialog scrolled from ${String(bottom)} to ${String(after)}`);
+      // Never taken back up to the header's button: still at the page's end, where closing found it.
+      if (after !== open || open < bottom / 2)
+        lost.push(`${change}: closing the dialog scrolled from ${String(open)} to ${String(after)}`);
 
       await page.close();
     }
