@@ -72,10 +72,19 @@ const config = defineConfig({
   splitRoutes: false,
 });
 
-/** Each document's collection, date and authors: gustave writes in both locales, arnaud in French only. */
-const DOCUMENTS: readonly { collection: string; sourcePath: string; date?: string; authors: readonly string[] }[] = [
+/**
+ * Each document's collection, date, authors and tags: gustave writes in both locales, arnaud in French only; one post
+ * tagged, in French.
+ */
+const DOCUMENTS: readonly {
+  collection: string;
+  sourcePath: string;
+  date?: string;
+  authors: readonly string[];
+  tags?: readonly string[];
+}[] = [
   { collection: 'blog', sourcePath: 'news/a.mdx', date: '2026-01-01', authors: ['gustave'] },
-  { collection: 'blog', sourcePath: 'news/b.mdx', date: '2026-03-01', authors: ['gustave', 'arnaud'] },
+  { collection: 'blog', sourcePath: 'news/b.mdx', date: '2026-03-01', authors: ['gustave', 'arnaud'], tags: ['bot'] },
   { collection: 'blog', sourcePath: 'news/en/a.mdx', date: '2026-01-01', authors: ['gustave'] },
   { collection: 'pages', sourcePath: 'about.mdx', authors: ['arnaud'] },
   // gustave's long bio, in French only.
@@ -95,6 +104,7 @@ const Found = v.optional(
         term: v.string(),
         alternates: v.record(v.string(), v.string()),
         entries: v.array(v.looseObject({ collection: v.string(), item: Item })),
+        facets: v.array(v.string()),
         page: v.number(),
         pages: v.number(),
         first: v.string(),
@@ -137,10 +147,15 @@ beforeAll(async () => {
   const sources = DOCUMENTS.map(({ collection, sourcePath }) => ({ collection, sourcePath }));
   const assembly = assemble({
     analysis: analyze({ locales: config.locales, collections: config.collections, sources }),
-    documents: DOCUMENTS.map(({ collection, sourcePath, date, authors }) => ({
+    documents: DOCUMENTS.map(({ collection, sourcePath, date, authors, tags }) => ({
       collection,
       sourcePath,
-      data: { title: sourcePath, authors, ...(date === undefined ? {} : { date }) },
+      data: {
+        title: sourcePath,
+        authors,
+        ...(date === undefined ? {} : { date }),
+        ...(tags === undefined ? {} : { tags }),
+      },
       body: '',
     })),
     sourceDiagnostics: [],
@@ -233,6 +248,12 @@ describe('generated term pages, run', () => {
     expect(gustave?.term?.entries.map((entry) => entry.item.url)).toEqual(['/en/blog/news/a']);
     expect(await urls.findByUrl('/authors/nobody')).toBeUndefined();
     expect(await urls.findByUrl('/en/authors/arnaud')).toBeUndefined();
+  });
+
+  it("offers on a term's page the facets its entries carry, its own taxonomy's never, none without a term", async () => {
+    // arnaud's tagged post; gustave's English one, untagged.
+    expect((await urls.findByUrl('/authors/arnaud'))?.term?.facets).toEqual(['tags']);
+    expect((await urls.findByUrl('/en/authors/gustave'))?.term?.facets).toEqual([]);
   });
 
   it("finds a term's further page: the term with its page's number and URL, every entry listed (the app slices)", async () => {

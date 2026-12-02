@@ -64,7 +64,10 @@ interface PostsProps {
   readonly priorityCards: CardsPage;
   /** Every text, formatted on the server; those that take a count or a page, precompiled (`listing-labels.ts`). */
   readonly labels: ListingLabels;
-  /** The facets offered (`facetsOf`): those the listing's posts carry; none, no options; default both. */
+  /**
+   * The facets offered: those the listing's posts carry a term of, as the build read them over the whole listing
+   * (a folder's or a term's `facets`); none, no options at all, the sort alone. Default both.
+   */
   readonly facets?: readonly Facet[] | undefined;
   /** Paginated in its path: the page holds its slice only. */
   readonly paged?: Paged | undefined;

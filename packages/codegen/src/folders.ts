@@ -2,8 +2,17 @@
  * Folder pages' data, pure: each folder's subfolders (entry count, latest entries by date, image, message keys),
  * direct entries and translations, once per folder; its further pages (`…/page/N`, by its level's page size) listed
  * with their own URLs and translations, the app slicing the folder's items for each.
+ *
+ * Key design decisions:
+ *     - A listing's facets (`facets`): the reference fields at least one of its entries carries a term of, read over
+ *       the whole listing at build time, since a page holds its own slice only: an app offers no filter whose list
+ *       would be empty, and none at all when no entry has a term. A folder of folders lists no entry, so no facet.
+ *     - Newest first by the moment each date is (`parseContentDate`), never its text.
+ *
+ * Invariants (`folders.test.ts`): a listing's facets those its entries carry, in the references' order, none
+ * without a term.
  */
-import type { Collection, Entry, FolderPage } from '@figatellultimate/core';
+import { parseContentDate, type Collection, type Entry, type FolderPage } from '@figatellultimate/core';
 
 import { compareText } from './model.js';
 
@@ -39,6 +48,8 @@ export interface FolderData {
   readonly alternates: Readonly<Record<string, string>>;
   readonly subfolders: readonly SubfolderData[];
   readonly entries: readonly string[];
+  /** The reference fields its entries carry a term of, in the references' order: the facets its listing offers. */
+  readonly facets: readonly string[];
   /** How many pages the folder has (1 without a page size). */
   readonly pages: number;
   /** Its level's page size, when it has one. */
@@ -96,14 +107,18 @@ export function folderData(
   const mine = all.filter((folder) => folder.page === 1);
   const named = collection.grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : []));
   const dateField = collection.metadata.publishedTime;
-  const dateOf = (entry: Entry): string => {
+  const momentOf = (entry: Entry): number => {
     const value = dateField === undefined ? undefined : entry.data[dateField];
+    const date = typeof value === 'string' ? parseContentDate(value) : undefined;
 
-    return typeof value === 'string' ? value : '';
+    return date?.getTime() ?? Number.NEGATIVE_INFINITY;
   };
   // Newest first; without a date field (or equal dates), the content's order (by key).
   const newestFirst = (a: Entry, b: Entry): number =>
-    compareText(dateOf(b), dateOf(a)) || compareText(a.descriptor.key, b.descriptor.key);
+    momentOf(b) - momentOf(a) || compareText(a.descriptor.key, b.descriptor.key);
+  // The facets a listing offers: the reference fields its entries carry a term of.
+  const facetsOf = (listed: readonly Entry[]): string[] =>
+    Object.keys(collection.references).filter((field) => listed.some((entry) => (entry.terms[field] ?? []).length > 0));
   const byRoute = new Map(mine.map((folder) => [`${folder.locale}\u0000${folder.route}`, folder]));
   // A folder's image: declared for its path, else its newest entry's (the collection's image field).
   const imageField = collection.metadata.image;
@@ -192,6 +207,7 @@ export function folderData(
       alternates,
       subfolders,
       entries: next === undefined ? [...inside].sort(newestFirst).map(url) : [],
+      facets: next === undefined ? facetsOf(inside) : [],
       pages: folder.pages,
       ...(perPage === undefined ? {} : { perPage }),
       ...(folder.index === undefined ? {} : { index: folder.index }),

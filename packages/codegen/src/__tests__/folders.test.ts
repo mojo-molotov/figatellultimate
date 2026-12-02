@@ -4,6 +4,7 @@ import {
   createUrlBuilder,
   defineCollection,
   defineLocales,
+  defineTaxonomy,
   folderPagesOf,
   locale,
   segment,
@@ -135,5 +136,57 @@ describe('folderData: a folder named after an object property', () => {
     );
 
     expect(data.find((folder) => folder.url === '/blog/constructor')?.image).toBe('/post.jpeg');
+  });
+});
+
+describe("folderData: a listing's facets", () => {
+  const referencing = defineCollection({ ...blog, references: { tags: 'tags', authors: 'authors' } });
+  const taxonomies = { tags: defineTaxonomy(['bot']), authors: defineTaxonomy(['gustave']) };
+  /** One listing with a tagged post and none authored; another with no term at all. */
+  const POSTS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+    'news/bot/a.mdx': { tags: ['bot'] },
+    'news/bot/b.mdx': {},
+    'news/site/c.mdx': {},
+  };
+
+  function facets(): ReadonlyMap<string, readonly string[]> {
+    const sources = Object.keys(POSTS).map((sourcePath) => ({ collection: 'blog', sourcePath }));
+    const assembly = assemble({
+      analysis: analyze({ locales, collections: { blog: referencing }, sources }),
+      documents: sources.map((s) => ({
+        ...s,
+        data: { title: s.sourcePath, date: '2026-01-01', ...POSTS[s.sourcePath] },
+        body: '',
+      })),
+      sourceDiagnostics: [],
+      collections: { blog: referencing },
+      taxonomies,
+      environment: { drafts: 'include', testContent: 'include' },
+    });
+
+    // Precondition: the scenario is valid.
+    expect(assembly.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const folders = folderPagesOf({
+      locales,
+      collections: { blog: referencing },
+      urls,
+      entries: assembly.entries.map((e) => e.descriptor),
+    });
+
+    return new Map(
+      folderData('blog', referencing, assembly.entries, folders, (entry: Entry) => urls.url(entry.descriptor)).map(
+        (folder) => [folder.url, folder.facets],
+      ),
+    );
+  }
+
+  it('offers the facets its posts carry a term of, none without a term, none for a folder of folders', () => {
+    const found = facets();
+
+    expect([found.get('/blog/news/bot'), found.get('/blog/news/site'), found.get('/blog/news')]).toEqual([
+      ['tags'],
+      [],
+      [],
+    ]);
   });
 });

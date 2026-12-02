@@ -362,6 +362,8 @@ function addFolders(
     ...new Set(Object.values(collection.messages).flatMap((fields: readonly string[] | undefined) => fields ?? [])),
   ].sort();
   const messagesType = `Readonly<Partial<Record<${declaredFields.map(literal).join(' | ') || 'never'}, ${key}>>>`;
+  // A listing's facets: the collection's reference fields.
+  const facetsType = `readonly (${Object.keys(collection.references).map(literal).join(' | ') || 'never'})[]`;
 
   if (messageKeys)
     file.addImportDeclaration({
@@ -406,6 +408,12 @@ function addFolders(
       property('alternates', 'Readonly<Partial<Record<Locale, string>>>'),
       property('subfolders', `readonly ${folderType}Subfolder[]`),
       property('entries', `readonly ${item}[]`),
+      {
+        ...property('facets', facetsType),
+        docs: [
+          'The reference fields its entries carry a term of, read over the whole listing: the facets it offers, none without a term.',
+        ],
+      },
       property('page', 'number'),
       property('pages', 'number'),
       property('first', 'string'),
@@ -459,7 +467,7 @@ function addFolders(
   });
   file.addTypeAlias({
     name: 'FolderData',
-    type: `{ readonly url: string; readonly locale: Locale; readonly segments: Readonly<Record<string, string>>; readonly level: ${[...levels.map(literal), 'null'].join(' | ')}; readonly label: ${key} | null; readonly messages: ${messagesType}; readonly metadata: { readonly description?: ${key} }; readonly image?: string; readonly alternates: Readonly<Partial<Record<Locale, string>>>; readonly subfolders: readonly { readonly segments: Readonly<Record<string, string>>; readonly level: string; readonly label: ${key}; readonly messages: ${messagesType}; readonly url?: string; readonly image?: string; readonly total: number; readonly latest: readonly string[] }[]; readonly entries: readonly string[]; readonly pages: number; readonly perPage?: number; readonly index?: string; readonly batches?: string }`,
+    type: `{ readonly url: string; readonly locale: Locale; readonly segments: Readonly<Record<string, string>>; readonly level: ${[...levels.map(literal), 'null'].join(' | ')}; readonly label: ${key} | null; readonly messages: ${messagesType}; readonly metadata: { readonly description?: ${key} }; readonly image?: string; readonly alternates: Readonly<Partial<Record<Locale, string>>>; readonly subfolders: readonly { readonly segments: Readonly<Record<string, string>>; readonly level: string; readonly label: ${key}; readonly messages: ${messagesType}; readonly url?: string; readonly image?: string; readonly total: number; readonly latest: readonly string[] }[]; readonly entries: readonly string[]; readonly facets: ${facetsType}; readonly pages: number; readonly perPage?: number; readonly index?: string; readonly batches?: string }`,
   });
   file.addFunction({
     name: `find${folderType}FolderByUrl`,

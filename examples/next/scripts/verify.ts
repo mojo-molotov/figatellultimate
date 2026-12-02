@@ -22,7 +22,7 @@ import fr from '../messages/fr.ts';
 import { SWATCHES } from '../lib/site-themes.ts';
 import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
-import { facetsOf } from '../blog/facets.ts';
+import { listingFacets } from '../blog/facets.ts';
 
 const ORIGIN = site.origin;
 const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
@@ -456,16 +456,12 @@ const sectionsOf = (url: string): number => [...(htmlOf(url) ?? '').matchAll(/da
 for (const item of mountedUrls.filter((entry) => entry.kind === 'folder' || entry.kind === 'term')) {
   const folder = findBlogFolderByUrl(item.url);
   const author = findAuthorsTermByUrl(item.url);
-  const entries =
-    folder !== undefined && folder.subfolders.length === 0
-      ? folder.entries
-      : author?.entries.map((entry) => entry.item);
-  const pages = folder?.pages ?? author?.pages ?? 1;
+  const listing = folder !== undefined && folder.subfolders.length === 0 ? folder : author;
   const html = htmlOf(item.url);
 
-  if (entries === undefined || html === undefined || pages <= 1) continue;
+  if (listing === undefined || html === undefined || listing.pages <= 1) continue;
 
-  const offered = facetsOf(entries, author === undefined ? undefined : ['tags']).length;
+  const offered = listingFacets(listing.facets).length;
   const shown = ['listing-options-trigger', 'facet-options-trigger'].some((slot) =>
     html.includes(`data-slot="${slot}"`),
   );

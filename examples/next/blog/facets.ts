@@ -1,9 +1,4 @@
-/**
- * The blog's faceted collection: its items, facets, sorts and page size, shared by the server and the client; and the
- * facets a listing offers (`facetsOf`): those its posts carry a term of, read on the server from the whole listing,
- * since a paginated page holds its own posts only. A facet without a term is left out (its list would be empty);
- * none left, no options at all, the sort alone beside the heading. Checked on every listing by `scripts/verify.ts`.
- */
+/** The blog's faceted collection: its items, facets, sorts and page size, shared by the server and the client. */
 import { defineFacetedCollection, type Engine } from '@figatellultimate/facets';
 
 /**
@@ -49,19 +44,16 @@ export function postsEngine(items: readonly PostItem[], perPage = PER_PAGE): Eng
   });
 }
 
-/** A listing's facets. */
-export type Facet = 'tags' | 'authors';
+/** The facets the blog's listings filter on, in their order (a series is a box of its own, never a filter). */
+const FACETS = ['tags', 'authors'] as const;
+
+/** A listing's facet. */
+export type Facet = (typeof FACETS)[number];
 
 /**
- * The facets a listing offers: of those it may, the ones at least one of its posts carries a term of.
+ * The facets a listing offers: of those the blog filters on, the ones its posts carry a term of.
  *
- * @param entries - Every post of the listing, each with its terms (not the page's only).
- * @param offered - The facets the listing may offer, in their order; default both.
- * @returns The offered facets its posts carry, in the same order; none when no post has a term.
+ * @param carried - The listing's `facets`, as the build read them over its every post.
+ * @returns The blog's facets among them, in the blog's order; none when no post has a term.
  */
-export function facetsOf(
-  entries: readonly { readonly terms: Readonly<Record<Facet, readonly string[]>> }[],
-  offered: readonly Facet[] = ['tags', 'authors'],
-): Facet[] {
-  return offered.filter((facet) => entries.some((entry) => entry.terms[facet].length > 0));
-}
+export const listingFacets = (carried: readonly string[]): Facet[] => FACETS.filter((facet) => carried.includes(facet));

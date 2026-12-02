@@ -7,7 +7,7 @@
  * taxonomy's `perPage`) are listed with their own URLs and translations, and found as the term with their number,
  * every entry listed, the app slicing them: as a folder's. A page's translations are the same page elsewhere.
  */
-import type { Entry, FigatellultimateConfig, TermPage } from '@figatellultimate/core';
+import { parseContentDate, type Entry, type FigatellultimateConfig, type TermPage } from '@figatellultimate/core';
 import { VariableDeclarationKind, type Project } from 'ts-morph';
 
 import { compareText, literal, pascal, type CollectionModel } from '../model.js';
@@ -25,6 +25,11 @@ export interface TermData {
   readonly term: string;
   readonly alternates: Readonly<Record<string, string>>;
   readonly entries: readonly { readonly collection: string; readonly url: string }[];
+  /**
+   * The reference fields its entries carry a term of, its own taxonomy's left out (every entry has its term): the
+   * facets its listing offers, none without a term.
+   */
+  readonly facets: readonly string[];
   /** How many pages the term has (1 without a page size). */
   readonly pages: number;
   /** Its taxonomy's page size, when it has one. */
@@ -58,14 +63,16 @@ export function termData(
   pages: readonly TermPage[],
   url: (entry: Entry) => string,
 ): readonly TermData[] {
-  const dateOf = (entry: Entry): string => {
+  // A date's moment (`parseContentDate`), never its text: dates written with different zones compare as they are.
+  const momentOf = (entry: Entry): number => {
     const field = config.collections[entry.descriptor.collection]?.metadata.publishedTime;
     const value = field === undefined ? undefined : entry.data[field];
+    const date = typeof value === 'string' ? parseContentDate(value) : undefined;
 
-    return typeof value === 'string' ? value : '';
+    return date?.getTime() ?? Number.NEGATIVE_INFINITY;
   };
   const newestFirst = (a: Entry, b: Entry): number =>
-    compareText(dateOf(b), dateOf(a)) ||
+    momentOf(b) - momentOf(a) ||
     compareText(a.descriptor.collection, b.descriptor.collection) ||
     compareText(a.descriptor.key, b.descriptor.key);
   const byOrder = (orderField: string) => {
@@ -77,7 +84,7 @@ export function termData(
 
     return (a: Entry, b: Entry): number =>
       rankOf(a) - rankOf(b) ||
-      compareText(dateOf(a), dateOf(b)) ||
+      momentOf(a) - momentOf(b) ||
       compareText(a.descriptor.collection, b.descriptor.collection) ||
       compareText(a.descriptor.key, b.descriptor.key);
   };
@@ -85,6 +92,17 @@ export function termData(
     Object.entries(config.collections[entry.descriptor.collection]?.references ?? {}).some(
       ([field, name]) => name === taxonomy && (entry.terms[field] ?? []).includes(term),
     );
+
+  // A term's facets: the reference fields its entries carry a term of, those pointing to its own taxonomy left out.
+  const facetsOf = (listed: readonly Entry[], taxonomy: string): string[] => [
+    ...new Set(
+      listed.flatMap((entry) =>
+        Object.entries(config.collections[entry.descriptor.collection]?.references ?? {}).flatMap(([field, name]) =>
+          name !== taxonomy && (entry.terms[field] ?? []).length > 0 ? [field] : [],
+        ),
+      ),
+    ),
+  ];
 
   // A page's translations: the same page (route) of the same term elsewhere.
   const alternatesOf = (page: TermPage): Readonly<Record<string, string>> =>
@@ -100,6 +118,14 @@ export function termData(
     const perPage = config.taxonomies?.[page.taxonomy]?.pages?.perPage;
     const description = config.taxonomies?.[page.taxonomy]?.pages?.metadata?.description;
     const orderField = config.taxonomies?.[page.taxonomy]?.ordered ?? null;
+    const listed = entries
+      .filter(
+        (entry) =>
+          entry.descriptor.locale === page.locale &&
+          !entry.descriptor.reserved &&
+          references(entry, page.taxonomy, page.term),
+      )
+      .sort(orderField === null ? newestFirst : byOrder(orderField));
 
     return [
       {
@@ -118,15 +144,8 @@ export function termData(
         slices: pages
           .filter((slice) => slice.first === page.url && slice.page > 1)
           .map((slice) => ({ url: slice.url, page: slice.page, alternates: alternatesOf(slice) })),
-        entries: entries
-          .filter(
-            (entry) =>
-              entry.descriptor.locale === page.locale &&
-              !entry.descriptor.reserved &&
-              references(entry, page.taxonomy, page.term),
-          )
-          .sort(orderField === null ? newestFirst : byOrder(orderField))
-          .map((entry) => ({ collection: entry.descriptor.collection, url: url(entry) })),
+        entries: listed.map((entry) => ({ collection: entry.descriptor.collection, url: url(entry) })),
+        facets: facetsOf(listed, page.taxonomy),
       },
     ];
   });
@@ -263,6 +282,17 @@ export function termsFile(
       const content = contentOf(name);
       const terms = config.taxonomies?.[name]?.terms ?? [];
       const mine = referencing.filter((model) => collections.includes(model.name));
+      // Its listing's facets: the referencing collections' fields pointing to another taxonomy.
+      const facetFields = [
+        ...new Set(
+          mine.flatMap((model) =>
+            Object.entries(model.collection.references).flatMap(([field, taxonomy]) =>
+              taxonomy === name ? [] : [field],
+            ),
+          ),
+        ),
+      ];
+      const facetsType = `readonly (${facetFields.map(literal).join(' | ') || 'never'})[]`;
 
       file.addTypeAlias({ name: `${prefix}Term`, isExported: true, type: union(terms.map(literal)) });
       file.addTypeAlias({
@@ -287,6 +317,12 @@ export function termsFile(
           property('term', `${prefix}Term`),
           property('alternates', 'Readonly<Partial<Record<Locale, string>>>'),
           property('entries', `readonly ${prefix}TermEntry[]`),
+          {
+            ...property('facets', facetsType),
+            docs: [
+              `The reference fields its entries carry a term of, ${name}'s left out: the facets it offers, none without a term.`,
+            ],
+          },
           property('page', 'number'),
           property('pages', 'number'),
           property('first', 'string'),
@@ -311,7 +347,7 @@ export function termsFile(
               ]),
         ],
       });
-      const raw = `{ readonly url: string; readonly locale: Locale; readonly taxonomy: ${literal(name)}; readonly term: ${prefix}Term; readonly alternates: Readonly<Partial<Record<Locale, string>>>; readonly entries: readonly { readonly collection: ${mine.map((model) => literal(model.name)).join(' | ') || 'never'}; readonly url: string }[]; readonly pages: number; readonly perPage?: number; readonly index?: string; readonly metadata: { readonly description?: ${key} } }`;
+      const raw = `{ readonly url: string; readonly locale: Locale; readonly taxonomy: ${literal(name)}; readonly term: ${prefix}Term; readonly alternates: Readonly<Partial<Record<Locale, string>>>; readonly entries: readonly { readonly collection: ${mine.map((model) => literal(model.name)).join(' | ') || 'never'}; readonly url: string }[]; readonly facets: ${facetsType}; readonly pages: number; readonly perPage?: number; readonly index?: string; readonly metadata: { readonly description?: ${key} } }`;
       const mineData = data.filter((page) => page.taxonomy === name);
 
       file.addVariableStatement({
