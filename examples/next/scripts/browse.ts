@@ -1040,6 +1040,58 @@ try {
     check(unbound.length === 0, `/docs/tailwind: the utilities not bound to the tokens: ${unbound.join('; ')}`);
   }
 
+  // At the end of a page, the appearance changed from its dialog: the wide table of contents (sticky) stays on screen
+  // while each change plays, whichever it is, and closing the dialog leaves the reader where they were.
+  {
+    const lost: string[] = [];
+
+    for (const [change, option] of [
+      ['brightness', 'Sombre'],
+      ['layout', 'Plein'],
+      ['palette', 'Calanque'],
+    ] as const) {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+      await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
+      await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+      const bottom = await page.evaluate(() => Math.round(window.scrollY));
+
+      // Clicked as a reader does, the page left where it is (a locator's click scrolls to the header's button).
+      await page.evaluate(() => {
+        document.querySelector<HTMLElement>('header [data-slot="appearance-trigger"]')?.click();
+      });
+      await page.getByRole('dialog').waitFor();
+      await page.getByRole('dialog').getByRole('button', { name: option, exact: true }).click();
+      const tops: number[] = [];
+
+      // Sampled while the change plays (its view transition), then once it is over.
+      for (let sample = 0; sample < 20; sample++) {
+        tops.push(
+          await page.evaluate(() =>
+            Math.round(document.querySelector('[data-slot="toc"]')?.getBoundingClientRect().top ?? Number.NaN),
+          ),
+        );
+        await page.waitForTimeout(100);
+      }
+
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'detached' });
+      const after = await page.evaluate(() => Math.round(window.scrollY));
+
+      if (tops.some((top) => !(top >= 0 && top < 900)))
+        lost.push(`${change}: the table of contents at ${tops.join(',')}`);
+
+      if (after !== bottom)
+        lost.push(`${change}: closing the dialog scrolled from ${String(bottom)} to ${String(after)}`);
+
+      await page.close();
+    }
+
+    check(lost.length === 0, `/docs/tailwind, at its end: ${lost.join('; ')}`);
+  }
+
   // Switching locale preserves the visitor's appearance (the Calanque palette stays when moving from `/docs` to
   // `/en/docs`, never reset to the default by the `[locale]` layout re-rendering `<html>`).
   {

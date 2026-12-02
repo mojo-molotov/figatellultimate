@@ -37,6 +37,8 @@
  *       a palette its swatch (its page by day and by night, its accent). The design system knows no palette's
  *       colors: the app gives them (`swatches`), as its palettes set them; the option's name stays its accessible
  *       name, the figure hidden from assistive technologies.
+ *     - Closed, the focus back on its button without scrolling the page to it: a dialog opened at the end of a page
+ *       leaves the reader there, never at the header that holds the button.
  *     - The search dialog's frame (`styles.css`, a theme's), shared rather than copied: its veil, its place and width,
  *       its body, its close button, and no animation of its own, so that the two dialogs never drift apart.
  *     - Storage wrapped: without it, the choices last the visit.
@@ -52,7 +54,7 @@
  */
 import { ComputerDesktopIcon, MoonIcon, SunIcon, SwatchIcon } from '@heroicons/react/24/outline';
 import { Dialog } from 'radix-ui';
-import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 
 import { forget, matches, store, stored } from './browser.js';
 import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, THEME_STORAGE_KEY, type SiteAppearance } from './scripts.js';
@@ -209,6 +211,7 @@ export function AppearancePicker<L extends string, P extends string>({
   const paletteKey = storageKeys.palette ?? SITE_PALETTE_STORAGE_KEY;
   // Read where the browser is (the server has no storage): the brightness options only show once a dialog opens.
   const [own, setOwn] = useState<Brightness>(ownBrightness);
+  const trigger = useRef<HTMLButtonElement>(null);
   // The page's appearance, read once mounted (the server cannot know the visitor's), followed as it changes.
   const attributes = useSyncExternalStore(subscribe, snapshot, () => undefined);
   const [shownTheme, shownPalette] = attributes?.split(' ') ?? [];
@@ -386,7 +389,7 @@ export function AppearancePicker<L extends string, P extends string>({
 
   return (
     <Dialog.Root>
-      <Dialog.Trigger data-slot="appearance-trigger" aria-label={labels.trigger}>
+      <Dialog.Trigger ref={trigger} data-slot="appearance-trigger" aria-label={labels.trigger}>
         <SwatchIcon data-slot="appearance-trigger-icon" aria-hidden />
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -394,6 +397,12 @@ export function AppearancePicker<L extends string, P extends string>({
         <Dialog.Content
           data-slot="appearance-dialog"
           aria-describedby={undefined}
+          // Back on its button without scrolling the page to it: closed at the end of a page, the reader stays there
+          // (the button sits in the header, far above).
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus({ preventScroll: true });
+          }}
           onInteractOutside={(event) => {
             // While the page changes (a view transition plays), the browser hands every click to the transition's
             // layer, outside the dialog: a click on the dialog itself, never one to close it. That layer's clicks land

@@ -11,6 +11,8 @@
  * search it cannot run), and fetched again on the next opening.
  *
  * Key design decisions:
+ *     - Closed, the focus back on its button without scrolling the page to it: a search opened at the end of a page
+ *       leaves the reader there, never at the header that holds the button.
  *     - The shortcut shown after the trigger's label (`labels.shortcut`): the reader's keys, ⌘ K
  *       on an Apple device, Ctrl K elsewhere, both rendered and one shown by the stylesheet from the shortcut's
  *       `data-platform`. Marked before the first paint by the page's `searchShortcutScript`, and by a layout effect
@@ -93,6 +95,7 @@ export function SearchDialog<C extends string>({
   // The opening whose fetch failed: a later one tries again.
   const [failed, setFailed] = useState(false);
   const shortcut = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const shows = hotkey && labels.shortcut !== undefined;
 
   // The reader's keys, as `searchShortcutScript` marks them before the first paint: the same, whatever ran first.
@@ -149,6 +152,7 @@ export function SearchDialog<C extends string>({
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
+        ref={trigger}
         data-slot="search-dialog-trigger"
         onPointerEnter={preload}
         onFocus={preload}
@@ -170,7 +174,16 @@ export function SearchDialog<C extends string>({
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay data-slot="search-dialog-overlay" />
-        <Dialog.Content data-slot="search-dialog-content" aria-describedby={undefined}>
+        <Dialog.Content
+          data-slot="search-dialog-content"
+          aria-describedby={undefined}
+          // Back on its button without scrolling the page to it: closed at the end of a page, the reader stays there
+          // (the button sits in the header, far above).
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus({ preventScroll: true });
+          }}
+        >
           <VisuallyHidden.Root asChild>
             <Dialog.Title>{labels.title}</Dialog.Title>
           </VisuallyHidden.Root>

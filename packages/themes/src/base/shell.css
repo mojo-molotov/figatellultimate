@@ -85,10 +85,15 @@ body > [data-layout] {
  */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   /* The page holds still while it plays: no scrolling (wheel, keys, the scrollbar), its gutter kept, so that the
-     two captured pages and the page after them keep one width. */
+     two captured pages and the page after them keep one width. Held on the body, never on the root: a root that
+     clips takes the viewport's overflow from the body, and a body already locked by a dialog then becomes a scroll
+     container of its own, at its top, where the wide table of contents (sticky) would stick, out of sight. */
   :root[data-site-theme-switch] {
-    overflow: hidden;
     scrollbar-gutter: stable;
+  }
+
+  :root[data-site-theme-switch] body {
+    overflow: hidden;
   }
 
   :root[data-site-theme-switch]::view-transition-old(root),
@@ -114,9 +119,16 @@ body > [data-layout] {
  * with reduced motion. Longhands only, as the blur.
  */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* The page holds still while it plays: no scrolling (wheel, keys, the scrollbar), its gutter kept, so that the
+     two captured pages and the page after them keep one width. Held on the body, never on the root: a root that
+     clips takes the viewport's overflow from the body, and a body already locked by a dialog then becomes a scroll
+     container of its own, at its top, where the wide table of contents (sticky) would stick, out of sight. */
   :root[data-site-palette-switch] {
-    overflow: hidden;
     scrollbar-gutter: stable;
+  }
+
+  :root[data-site-palette-switch] body {
+    overflow: hidden;
   }
 
   :root[data-site-palette-switch]::view-transition-old(root),

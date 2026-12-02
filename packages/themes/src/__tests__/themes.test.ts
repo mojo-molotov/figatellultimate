@@ -248,8 +248,14 @@ describe('base.css', () => {
       /:root\[data-site-theme-switch\]::view-transition-new\(root\) \{[^}]*animation-name: fig-blur-back;/,
     );
     expect(motion).toMatch(/animation-duration: 1800ms;/);
-    // The page holds still while it plays: no scrolling, the scrollbar's gutter kept (one width).
-    expect(motion).toMatch(/:root\[data-site-theme-switch\] \{\s*overflow: hidden;\s*scrollbar-gutter: stable;/);
+
+    // The page holds still while it plays: no scrolling, held on the body (a clipping root would make a body a
+    // dialog locked its own scroll container, at its top), the scrollbar's gutter kept (one width).
+    for (const name of ['site-theme', 'site-palette']) {
+      expect(motion).toMatch(new RegExp(`:root\\[data-${name}-switch\\] \\{\\s*scrollbar-gutter: stable;\\s*\\}`));
+      expect(motion).toMatch(new RegExp(`:root\\[data-${name}-switch\\] body \\{\\s*overflow: hidden;\\s*\\}`));
+    }
+
     // A shorthand without a name: minifiers rewrite it to a zero duration, and the blur never plays.
     expect(motion.slice(0, motion.indexOf('@keyframes fig-blur-away'))).not.toMatch(/animation: /);
   });
