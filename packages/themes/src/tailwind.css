@@ -30,8 +30,10 @@
     @slot;
   }
 
+  /* The system's dark, unless the page is forced light: read on the root alone, since any other ancestor (the body)
+     never carries `data-theme` and would match `:not([data-theme='light'])` under a forced light page. */
   @media (prefers-color-scheme: dark) {
-    &:where(:not([data-theme='light']), :not([data-theme='light']) *) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
       @slot;
     }
   }

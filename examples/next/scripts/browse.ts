@@ -965,20 +965,29 @@ try {
   }
 
   // The Tailwind page's block, utilities alone, follows the palette and the brightness the reader picks: its colors are
-  // the tokens' (the bridge, `@figatellultimate/themes/tailwind.css`), its `dark:` badge the dark's.
+  // the tokens' (the bridge, `@figatellultimate/themes/tailwind.css`), its `dark:` badge the dark's: the system's, or
+  // the one the reader forced against it (a light page on a dark system shows its day badge).
   {
     const unbound: string[] = [];
 
     for (const look of ['maquis', 'calanque', 'scandola'] as const)
-      for (const scheme of ['light', 'dark'] as const) {
-        const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+      for (const [system, forced] of [
+        ['light', ''],
+        ['dark', ''],
+        ['dark', 'light'],
+        ['light', 'dark'],
+      ] as const) {
+        const scheme = forced === '' ? system : forced;
+        const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: system });
 
         await page.addInitScript(
-          ([layout, palette]) => {
+          ([layout, palette, brightness]) => {
             localStorage.setItem('figatellultimate-site-theme', layout);
             localStorage.setItem('figatellultimate-site-palette', palette);
+
+            if (brightness !== '') localStorage.setItem('figatellultimate-theme', brightness);
           },
-          [LOOKS[look].layout, LOOKS[look].palette] as const,
+          [LOOKS[look].layout, LOOKS[look].palette, forced] as const,
         );
         await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
         const seen = await page.evaluate(() => {
@@ -1011,17 +1020,18 @@ try {
               };
         });
 
-        if (seen === undefined) unbound.push(`${look} ${scheme}: no block`);
+        if (seen === undefined) unbound.push(`${look} ${system}/${forced || 'system'}: no block`);
         else {
           for (const [name, [actual, expected]] of Object.entries({
             surface: seen.surface,
             accent: seen.accent,
             page: seen.page,
           }))
-            if (actual !== expected) unbound.push(`${look} ${scheme} ${name}: ${String(actual)} ≠ ${String(expected)}`);
+            if (actual !== expected)
+              unbound.push(`${look} ${system}/${forced || 'system'} ${name}: ${String(actual)} ≠ ${String(expected)}`);
 
           if (seen.badge[0] !== (scheme === 'light') || seen.badge[1] !== (scheme === 'dark'))
-            unbound.push(`${look} ${scheme}: its dark: badge ${JSON.stringify(seen.badge)}`);
+            unbound.push(`${look} ${system}/${forced || 'system'}: its dark: badge ${JSON.stringify(seen.badge)}`);
         }
 
         await page.close();

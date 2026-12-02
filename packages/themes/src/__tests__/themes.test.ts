@@ -833,6 +833,17 @@ describe('base.css and the design system', () => {
     // `max-w-narrow`: the reading column's width.
     expect(bridge).toContain('--container-narrow: var(--fig-narrow);');
   });
+
+  it("reads the system's dark on the root alone: a page forced light on a dark system is never `dark:`", () => {
+    const bridge = readFileSync(join(import.meta.dirname, '..', 'tailwind.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
+
+    // Every `:not([data-theme='light'])` is the root's: the body, never carrying `data-theme`, would match it.
+    expect(bridge.match(/:not\(\[data-theme='light'\]\)/g)?.length).toBe(2);
+    expect(bridge.match(/:root:not\(\[data-theme='light'\]\)/g)?.length).toBe(2);
+  });
 });
 
 describe('exported metadata (index.ts)', () => {
