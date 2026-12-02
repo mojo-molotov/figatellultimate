@@ -18,11 +18,13 @@
  */
 import { animates } from './media.js';
 
-/** A change of the site's appearance, its page marked by `mark` (`<html data-…>`) while its view transition plays. */
-function marked(mark: 'data-site-theme-switch' | 'data-site-palette-switch'): (apply: () => void) => void {
-  // The page's latest transition of this kind: only it clears the mark it set on the root when it ends.
-  let latest: ViewTransition | undefined;
+const MARKS = ['data-site-theme-switch', 'data-site-palette-switch'] as const;
 
+/** The page's latest site-appearance transition: only it clears its mark on the root when it ends. */
+let latest: ViewTransition | undefined;
+
+/** A change of the site's appearance, its page marked by `mark` (`<html data-…>`) while its view transition plays. */
+function marked(mark: (typeof MARKS)[number]): (apply: () => void) => void {
   return (apply) => {
     if (!animates() || !('startViewTransition' in document)) {
       apply();
@@ -31,6 +33,8 @@ function marked(mark: 'data-site-theme-switch' | 'data-site-palette-switch'): (a
     }
 
     const root = document.documentElement;
+
+    for (const candidate of MARKS) if (candidate !== mark) root.removeAttribute(candidate);
 
     root.setAttribute(mark, '');
     const transition = document.startViewTransition(apply);
