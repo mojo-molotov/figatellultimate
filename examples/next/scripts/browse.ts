@@ -758,7 +758,12 @@ try {
     for (const layout of ['maquis', 'scandola'] as const)
       for (const palette of ['maquis', 'calanque', 'scandola'] as const)
         for (const scheme of ['light', 'dark'] as const) {
-          const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+          // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
+          const page = await browser.newPage({
+            viewport: { width: 1280, height: 900 },
+            colorScheme: scheme,
+            bypassCSP: true,
+          });
 
           await page.addInitScript(
             ([theme, colors]) => {
@@ -2316,10 +2321,12 @@ try {
 
     for (const [url, look, scheme] of audits) {
       const site = look.join(' + ');
+      // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
         colorScheme: scheme,
         reducedMotion: 'reduce',
+        bypassCSP: true,
       });
 
       await page.addInitScript(([layout, palette]) => {
@@ -2359,7 +2366,12 @@ try {
   // The code readable in every site theme, light and dark: axe's color contrast (WCAG AA) on every token of the code
   // blocks. A highlighter's palette drawn for white once fell below it on a theme's tinted surface.
   {
-    const code = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+    // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
+    const code = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: 'reduce',
+      bypassCSP: true,
+    });
 
     await code.goto(`${base}/docs/quick-start`, { waitUntil: 'load' });
     await code.addScriptTag({ path: createRequire(import.meta.url).resolve('axe-core/axe.min.js') });
