@@ -1092,6 +1092,72 @@ try {
     check(lost.length === 0, `/docs/tailwind, at its end: ${lost.join('; ')}`);
   }
 
+  // At the end of a page, the search opened then closed: the reader stays where they were, never taken back up to the
+  // header's button.
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+    await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    const bottom = await page.evaluate(() => Math.round(window.scrollY));
+
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('header [data-slot="search-dialog-trigger"]')?.click();
+    });
+    await page.getByRole('dialog').waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    const after = await page.evaluate(() => Math.round(window.scrollY));
+
+    check(after === bottom, `/docs/tailwind: closing the search scrolled from ${String(bottom)} to ${String(after)}`);
+    await page.close();
+  }
+
+  // A long listing's ellipsis: its menu of hidden pages within the screen, scrolling, the arrows moving through its
+  // pages, each one reached in sight; on a desktop and a phone.
+  for (const width of [1280, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+
+    await page.goto(`${base}/blog/empire/registry`, { waitUntil: 'networkidle' });
+    await page.locator('[data-slot="pagination-ellipsis"]:visible').first().click();
+    const menu = page.locator('[data-slot="pagination-ellipsis-content"]');
+
+    await menu.waitFor();
+    const reached: string[] = [];
+
+    for (let press = 0; press < 12; press += 1) {
+      const before = await page.evaluate(() => document.activeElement?.textContent ?? '');
+
+      await page.keyboard.press('ArrowDown');
+      // At a reader's pace: the focus moved before the next key.
+      await page.waitForFunction((previous) => (document.activeElement?.textContent ?? '') !== previous, before);
+      reached.push(
+        await page.evaluate(() => {
+          const focused = document.activeElement;
+          const frame = document.querySelector('[data-slot="pagination-ellipsis-content"]')?.getBoundingClientRect();
+          const box = focused?.getBoundingClientRect();
+          const seen = frame !== undefined && box !== undefined && box.top >= frame.top && box.bottom <= frame.bottom;
+
+          return `${focused?.textContent ?? ''}${seen ? '' : ' (out of sight)'}`;
+        }),
+      );
+    }
+
+    const fits = await menu.evaluate(
+      (element) =>
+        element.getBoundingClientRect().bottom <= window.innerHeight && element.scrollHeight > element.clientHeight,
+    );
+
+    check(fits, `/blog/empire/registry at ${String(width)}px: the ellipsis's menu past the screen, or not scrolling`);
+    check(
+      new Set(reached).size === reached.length && reached.every((page) => !page.includes('out of sight')),
+      `/blog/empire/registry at ${String(width)}px: the arrows through the ellipsis's menu reached ${reached.join(', ')}`,
+    );
+    await page.close();
+  }
+
   // Switching locale preserves the visitor's appearance (the Calanque palette stays when moving from `/docs` to
   // `/en/docs`, never reset to the default by the `[locale]` layout re-rendering `<html>`).
   {

@@ -107,6 +107,16 @@
   color: var(--fig-muted);
 }
 
+/* An ellipsis's menu: the pages it hides (dozens, hundreds on a long list) scrolling past a few, never past the
+   screen; its scroll its own, never the page's. */
+[data-slot='pagination-ellipsis-content'] {
+  box-sizing: border-box;
+  max-height: min(16rem, var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Page select: a compact pagination, its options scrolling past a few pages. */
 [data-slot='page-select-trigger'] {
   font-variant-numeric: tabular-nums;
