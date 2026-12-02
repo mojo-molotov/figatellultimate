@@ -696,6 +696,12 @@ importers:
         specifier: 1.8.1
         version: 1.8.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
+      '@figatellultimate/facets':
+        specifier: workspace:*
+        version: link:../facets
+      '@figatellultimate/facets-react':
+        specifier: workspace:*
+        version: link:../facets-react
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2

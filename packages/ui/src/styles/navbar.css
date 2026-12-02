@@ -138,6 +138,11 @@
   position: absolute;
   top: calc(100% + var(--fig-space) / 2);
   inset-inline-start: 0;
+  /* A section of many pages: never past the screen under the bar, its own scroll, never the page's. */
+  max-height: calc(100vh - var(--fig-navbar-height, 3.5rem) - var(--fig-space) * 3);
+  max-height: calc(100dvh - var(--fig-navbar-height, 3.5rem) - var(--fig-space) * 3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 [data-slot='navbar-section'] {
@@ -279,6 +284,9 @@
 
 [data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-content'] {
   position: static;
+  /* Inline in the compact menu: its pages reached as the menu itself is. */
+  max-height: none;
+  overflow-y: visible;
   margin-block-start: calc(var(--fig-space) / 2);
   box-shadow: none;
 }
@@ -286,6 +294,13 @@
 /* Locale switcher */
 [data-slot='locale-switcher'] {
   border-color: var(--fig-border);
+}
+
+/* Its menu: many locales scrolling past a few, never past the screen. */
+[data-slot='locale-switcher-content'] {
+  max-height: min(24rem, var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 [data-slot='locale-switcher-item'][data-current] {

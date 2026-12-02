@@ -258,6 +258,10 @@
 [data-slot='entry-card-tags-more-content'] {
   z-index: 50;
   max-width: 16rem;
+  /* Many hidden tags: never past the screen, their own scroll. */
+  max-height: min(16rem, var(--radix-popover-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--fig-space);
   border: 1px solid var(--fig-border);
   border-radius: var(--fig-radius);
