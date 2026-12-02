@@ -34,6 +34,10 @@
     --fig-collector-fade: 200ms;
     --fig-glow-fade: 1000ms;
     --fig-glow-trail: 120ms;
+    /* A hovered control's icon whirling once (`Whirl`): its turn, its time, its slowing down. */
+    --fig-whirl-turn: 540deg;
+    --fig-whirl-duration: 900ms;
+    --fig-whirl-easing: cubic-bezier(0.12, 0.9, 0.25, 1);
     /* Above panels docked over the page (the table of contents, 40), below popups (50) and dialogs (60). */
     --fig-reveal-layer: 45;
     --fig-backdrop-opacity: 0.05;
@@ -330,6 +334,25 @@
     [data-slot='reveal-content'] {
       animation: none;
       translate: none;
+    }
+  }
+
+  /* A hovered control's icon, whirling to the end of its turn (`Whirl`), with motion allowed only. */
+  [data-slot='whirl'] {
+    display: inline-flex;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot='whirl'][data-whirling] {
+      animation-name: fig-whirl;
+      animation-duration: var(--fig-whirl-duration);
+      animation-timing-function: var(--fig-whirl-easing);
+    }
+  }
+
+  @keyframes fig-whirl {
+    to {
+      rotate: var(--fig-whirl-turn);
     }
   }
 }

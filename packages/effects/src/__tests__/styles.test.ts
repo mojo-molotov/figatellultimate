@@ -20,7 +20,7 @@ const rules = [...CSS.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((match) => ({
 
 /** The effects laid over the page: never catching a pointer. */
 const LAYERS = ['collector', 'sparkles', 'cursor-glow', 'backdrop'];
-const SLOTS = [...LAYERS, 'hearts', 'heart', 'hearts-label', 'reveal', 'reveal-content', 'backdrop-image'];
+const SLOTS = [...LAYERS, 'hearts', 'heart', 'hearts-label', 'reveal', 'reveal-content', 'backdrop-image', 'whirl'];
 /** The tokens' rules: the page's root, and its dark theme (chosen, or the system's). */
 const ROOTS = [':root', ":root[data-theme='dark']", ":root:not([data-theme='light'])"];
 /** A keyframe's steps (`from`, `to`, `50%`) are not rules of the page. */
@@ -48,6 +48,15 @@ describe('styles.css', () => {
     expect(transitions.length).toBeGreaterThan(2);
 
     for (const { selector, body } of transitions) expect(body, selector).not.toMatch(/\d+m?s\b/);
+  });
+
+  it("whirls a control's icon with motion allowed only, its turn, time and slowing tokens", () => {
+    expect(SOURCE).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\[data-slot='whirl'\]\[data-whirling\] \{\s*animation-name: fig-whirl;\s*animation-duration: var\(--fig-whirl-duration\);\s*animation-timing-function: var\(--fig-whirl-easing\);/,
+    );
+    expect(SOURCE).toMatch(/@keyframes fig-whirl \{\s*to \{\s*rotate: var\(--fig-whirl-turn\);/);
+    // A six-toothed gear's symmetry: its turn a multiple of sixty degrees, never a jump at its end.
+    expect(SOURCE).toContain('--fig-whirl-turn: 540deg;');
   });
 
   it.each(LAYERS)('never lets %s catch a pointer', (slot) => {

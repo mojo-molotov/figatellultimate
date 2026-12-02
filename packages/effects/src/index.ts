@@ -34,3 +34,4 @@ export { HEARTS, Hearts, type HeartsProps } from './hearts.js';
 export { Reveal } from './reveal.js';
 export { sitePaletteTransition, siteThemeTransition } from './site-theme-transition.js';
 export { Sparkles } from './sparkles.js';
+export { Whirl } from './whirl.js';

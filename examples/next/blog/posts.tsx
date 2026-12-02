@@ -27,6 +27,7 @@ import {
 } from '@figatellultimate/facets-react';
 import { NextUrlBoundary } from '@figatellultimate/next16/facets';
 import { formatPrecompiled } from '@figatellultimate/use-intl/format';
+import { Whirl } from '@figatellultimate/effects';
 import { Cog6ToothIcon } from '@heroicons/react/24/outline';
 import { useCallback, useMemo, type ReactNode } from 'react';
 
@@ -219,7 +220,12 @@ function PostsView({
               content: labels.options.content,
             }}
             locale={locale}
-            icon={<Cog6ToothIcon />}
+            // The gear whirls once as the pointer reaches it, to the end of its turn (a desktop's mouse only).
+            icon={
+              <Whirl>
+                <Cog6ToothIcon />
+              </Whirl>
+            }
             dir={dir}
           >
             {facets.includes('tags') ? (
