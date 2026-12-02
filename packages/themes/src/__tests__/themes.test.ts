@@ -326,7 +326,7 @@ describe('base.css', () => {
   it("shows the 404's backdrop in the dark theme only, chosen or the system's: too faint to see on a light page", () => {
     const body = (selector: string) => rules.find((rule) => rule.selector === selector)?.body ?? '';
     const backdrop = "main[data-page='not-found'] [data-slot='backdrop']";
-    const system = mediaOf(source).find(({ condition }) => condition === '(prefers-color-scheme: dark)');
+    const system = mediaOf(source).find(({ condition }) => condition === 'screen and (prefers-color-scheme: dark)');
 
     expect(body(backdrop)).toBe('display: none;');
     expect(body(`:root[data-theme='dark'] ${backdrop}`)).toBe('display: block;');

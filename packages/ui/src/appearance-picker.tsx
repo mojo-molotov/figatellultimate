@@ -244,6 +244,14 @@ export function AppearancePicker<L extends string, P extends string>({
     palettes.find((candidate) => candidate === shownPalette) ?? (layout === undefined ? undefined : ownPalette[layout]);
   const brightness = onBrightnessChange === undefined ? own : given;
 
+  // Keep `<html data-theme>` aligned with cross-tab storage updates when uncontrolled.
+  useEffect(() => {
+    if (onBrightnessChange !== undefined) return;
+
+    if (own === 'system') delete document.documentElement.dataset['theme'];
+    else document.documentElement.dataset['theme'] = own;
+  }, [onBrightnessChange, own]);
+
   /** A chosen palette remembered, if it is one the site offers. */
   const chosenPalette = (): P | undefined => {
     const remembered = stored(paletteKey);

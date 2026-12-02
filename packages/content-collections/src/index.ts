@@ -43,7 +43,7 @@
  * path in documents or diagnostics (`*.test.ts`); the sync plan (`sync-plan.test.ts`); the watch against a build from
  * scratch, on every OS (the CLI's watch lab).
  */
-import { dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { createBuilder } from '@content-collections/core';
 import {
@@ -123,7 +123,8 @@ export interface ContentCollectionsSourceOptions {
  * const assembly = await loadContent({ locales, collections, environment, paths, source });
  */
 export function createContentCollectionsSource(options: ContentCollectionsSourceOptions): ContentSource {
-  const configDirectory = dirname(options.configPath);
+  const configPath = resolve(options.projectRoot, options.configPath);
+  const configDirectory = dirname(configPath);
   let builder: Awaited<ReturnType<typeof createBuilder>> | undefined;
   let directories: Readonly<Record<string, string>> | undefined;
   let collector: { diagnostics: FileErrorDiagnostic[] } | null = null;
@@ -155,7 +156,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
   /** Creates the builder (a full scan of the disk) and its event mapping, inside the given session. */
   const open = async (session: Session): Promise<void> => {
-    const created = await createBuilder(options.configPath);
+    const created = await createBuilder(configPath);
 
     if (session.directories.size === 0) {
       throw new InvalidContentSourceError(
@@ -220,10 +221,12 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
    * are applied from the disk's state, and the listing catches the events a watcher missed. Bulk changes rescan.
    */
   const reconcile = async (session: Session, listed: Readonly<Record<string, readonly string[]>>): Promise<void> => {
-    const changed = [...changedPaths].map(locate).filter((file) => file !== undefined);
+    const located = [...changedPaths].map(locate).filter((file) => file !== undefined);
+    const rootChanged = located.some((file) => file.sourcePath === '');
+    const changed = located.filter((file) => file.sourcePath !== '');
 
     changedPaths.clear();
-    const rescan = configChanged;
+    const rescan = configChanged || rootChanged;
 
     configChanged = false;
 
@@ -296,10 +299,10 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       // figatellultimate's own watcher: Content Collections' one rebuilds concurrently on every event and can
       // lose or duplicate files, and its per-folder handles lock folder renames on Windows; changes are applied by
       // the next run instead.
-      const watcher = watchFiles(roots, [options.configPath], (path) => {
+      const watcher = watchFiles(roots, [configPath], (path) => {
         if (!active) return;
 
-        if (path === options.configPath) configChanged = true;
+        if (path === configPath) configChanged = true;
         else changedPaths.add(path);
 
         onChange();
@@ -350,7 +353,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     typeSource(collection, fromDirectory) {
       if (directories?.[collection] === undefined) return undefined;
 
-      let specifier = toPosix(relative(fromDirectory, options.configPath));
+      let specifier = toPosix(relative(fromDirectory, configPath));
 
       if (!specifier.startsWith('.')) specifier = `./${specifier}`;
 

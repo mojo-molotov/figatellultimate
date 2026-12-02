@@ -73,6 +73,7 @@ export function EntryCardTags({
   const items = useRef<(HTMLLIElement | null)[]>([]);
   const pill = useRef<HTMLLIElement>(null);
   const [shown, setShown] = useState<number | undefined>(undefined);
+  const tagsKey = tags.map((tag) => `${tag.key}\0${tag.label}`).join('\0');
 
   useEffect(() => {
     const row = list.current;
@@ -80,6 +81,7 @@ export function EntryCardTags({
     if (row === null) return undefined;
 
     const measure = (): void => {
+      items.current.length = tags.length;
       const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0;
       const widths = items.current.map((item) => item?.getBoundingClientRect().width ?? 0);
 
@@ -94,7 +96,7 @@ export function EntryCardTags({
     return () => {
       observer?.disconnect();
     };
-  }, [tags.length]);
+  }, [tags.length, tagsKey]);
 
   const count = shown ?? tags.length;
   const hidden = tags.slice(count);

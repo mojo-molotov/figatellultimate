@@ -235,7 +235,9 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
     const filtered = pairs.filter((pair) =>
       facetNames.every((facet) => passes(pair.key, facet, state.facets[facet] ?? [])),
     );
-    const compare = definition.sorts[state.sort] ?? definition.sorts[defaultSort];
+    const compare = Object.hasOwn(definition.sorts, state.sort)
+      ? definition.sorts[state.sort]
+      : definition.sorts[defaultSort];
 
     // Stable: equal items keep their natural order.
     if (compare !== undefined) filtered.sort((a, b) => compare(a.item, b.item));
@@ -244,13 +246,15 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
   };
 
   const pagesOf = (count: number): number => Math.max(1, Math.ceil(count / perPage));
+  const clampPage = (page: number, max: number): number =>
+    Math.min(Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1, max);
   const sliceOf = (sorted: readonly string[], page: number): string[] =>
     sorted.slice((page - 1) * perPage, page * perPage);
 
   const view = (state: SelectionState): View => {
     const sorted = order(state);
     const pages = pagesOf(sorted.length);
-    const page = Math.min(Math.max(1, state.page), pages);
+    const page = clampPage(state.page, pages);
     // Per value, what the view would hold with that value checked too, which is how a reader reads a count ("what do I
     // get if I click"): the other facets applied, this facet's selection with the value added (a union for `any`, an
     // intersection for `all`); a checked value gives the current total.
@@ -335,7 +339,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
         const paged: SelectionState = Object.freeze({
           facets: state.facets,
           sort: state.sort,
-          page: Math.min(Math.max(1, Math.trunc(action.page)), pagesOf(count(state))),
+          page: clampPage(action.page, pagesOf(count(state))),
           ...(selected || state.remembered === undefined ? {} : { remembered: state.remembered }),
         });
 
@@ -351,7 +355,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
         before: state,
         after,
         action,
-        previousKeys: sliceOf(before, Math.min(Math.max(1, state.page), pagesOf(before.length))),
+        previousKeys: sliceOf(before, clampPage(state.page, pagesOf(before.length))),
         previousOrder: before,
         nextOrder,
         perPage,
@@ -359,7 +363,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
       const next: SelectionState = Object.freeze({
         facets: Object.freeze(facets),
         sort,
-        page: Math.min(Math.max(1, page), pagesOf(nextOrder.length)),
+        page: clampPage(page, pagesOf(nextOrder.length)),
         ...(remembered === undefined ? {} : { remembered }),
       });
 

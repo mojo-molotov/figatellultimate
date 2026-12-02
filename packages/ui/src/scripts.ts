@@ -112,7 +112,7 @@ export function siteAppearanceScript<L extends string, P extends string>(appeara
 
   return (
     `try{${sheet}var s=localStorage,l=s.getItem(${layoutKey}),p=s.getItem(${paletteKey}),M=${literal(moved)},m=l&&Object.prototype.hasOwnProperty.call(M,l)?M[l]:null;` +
-    `if(m&&${literal(layouts)}.indexOf(l)<0){l=m.layout;p=m.palette;s.setItem(${layoutKey},l);s.setItem(${paletteKey},p)}` +
+    `if(m&&${literal(layouts)}.indexOf(l)<0){l=m.layout;p=m.palette;try{s.setItem(${layoutKey},l);s.setItem(${paletteKey},p)}catch(e){}}` +
     `if(${literal(layouts)}.indexOf(l)<0)l=null;if(${literal(palettes)}.indexOf(p)<0)p=null;` +
     `var L=l||${literal(layouts[0])},P=p||${literal(ownPalette)}[L],r=document.documentElement;` +
     `if(L!==${literal(layouts[0])}||P!==${literal(palettes[0])}){r.dataset.siteTheme=L;r.dataset.sitePalette=P;` +

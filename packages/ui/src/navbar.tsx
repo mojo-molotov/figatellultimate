@@ -288,9 +288,22 @@ export function Navbar<K extends string>({
       setOpenedOn(null);
     };
     const onPointerDown = (event: PointerEvent): void => {
+      if (event.defaultPrevented) return;
+
       const target = event.target;
 
-      if (target instanceof Node && bar.current !== null && !bar.current.contains(target)) setOpenedOn(null);
+      if (!(target instanceof Node) || bar.current === null || bar.current.contains(target)) return;
+
+      let cursor: Element | null = target instanceof Element ? target : target.parentElement;
+
+      while (cursor !== null) {
+        if (cursor.hasAttribute('data-radix-popper-content-wrapper') || cursor.getAttribute('role') === 'dialog')
+          return;
+
+        cursor = cursor.parentElement;
+      }
+
+      setOpenedOn(null);
     };
 
     document.addEventListener('keydown', onKeyDown);

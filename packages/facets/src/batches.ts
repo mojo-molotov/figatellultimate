@@ -25,6 +25,8 @@ function assertBatchSize(size: number): void {
     throw new RangeError(`batch size must be a positive integer, received ${String(size)}.`);
 }
 
+const positiveInt = (value: number): number => (Number.isFinite(value) ? Math.max(1, Math.trunc(value)) : 1);
+
 /**
  * The first page of the batch holding a page.
  *
@@ -38,7 +40,7 @@ function assertBatchSize(size: number): void {
 export function batchStart(page: number, size: number = PAGES_PER_BATCH): number {
   assertBatchSize(size);
 
-  return Math.floor((Math.max(1, Math.trunc(page)) - 1) / size) * size + 1;
+  return Math.floor((positiveInt(page) - 1) / size) * size + 1;
 }
 
 /**
@@ -56,7 +58,7 @@ export function batchesOf(
   size: number = PAGES_PER_BATCH,
 ): readonly { readonly from: number; readonly to: number }[] {
   assertBatchSize(size);
-  const count = Math.max(1, Math.trunc(pages));
+  const count = positiveInt(pages);
 
   return Array.from({ length: Math.ceil(count / size) }, (_, index) => {
     const from = index * size + 1;
@@ -90,7 +92,11 @@ export function batchPath(from: number): readonly ['pages', string] {
  * pageItems(folder.entries, folder.page, folder.perPage);
  */
 export function pageItems<T>(items: readonly T[], page: number, perPage: number | undefined): readonly T[] {
-  return perPage === undefined ? items : items.slice((page - 1) * perPage, page * perPage);
+  if (perPage === undefined) return items;
+
+  const current = positiveInt(page);
+
+  return items.slice((current - 1) * perPage, current * perPage);
 }
 
 /**
@@ -109,5 +115,10 @@ export function batchItems<T>(
   range: { readonly from: number; readonly to: number },
   perPage: number | undefined,
 ): readonly T[] {
-  return perPage === undefined ? items : items.slice((range.from - 1) * perPage, range.to * perPage);
+  if (perPage === undefined) return items;
+
+  const from = positiveInt(range.from);
+  const to = Math.max(from - 1, Number.isFinite(range.to) ? Math.trunc(range.to) : 0);
+
+  return items.slice((from - 1) * perPage, to * perPage);
 }

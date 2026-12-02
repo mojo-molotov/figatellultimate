@@ -12,21 +12,21 @@
 
   @top-right {
     content: var(--fig-print-title, '');
-    margin-inline-end: 1.8cm;
+    margin-right: 1.8cm;
     color: #595959;
     font: 9pt var(--fig-font);
   }
 
   @bottom-left {
     content: var(--fig-print-url, '');
-    margin-inline-start: 1.8cm;
+    margin-left: 1.8cm;
     color: #595959;
     font: 9pt var(--fig-font);
   }
 
   @bottom-right {
     content: counter(page) ' / ' counter(pages);
-    margin-inline-end: 1.8cm;
+    margin-right: 1.8cm;
     color: #595959;
     font: 9pt var(--fig-font);
   }

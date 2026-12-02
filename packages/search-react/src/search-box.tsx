@@ -1156,7 +1156,15 @@ export function SearchBoxMore({
     let requested = false;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (requested || !entries.some((entry) => entry.isIntersecting)) return;
+        const visible = entries.some((entry) => entry.isIntersecting);
+
+        if (!visible) {
+          requested = false;
+
+          return;
+        }
+
+        if (requested) return;
 
         requested = true;
         more();

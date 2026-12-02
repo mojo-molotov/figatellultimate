@@ -491,11 +491,11 @@ export function TableOfContents({
     };
     // A drawer over the content (narrow screens) closes on Escape or an outside pointer press, as a menu does.
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || matches(TOC_WIDE_MEDIA)) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || matches(TOC_WIDE_MEDIA)) return;
 
       if (panel.current?.contains(document.activeElement) === true) toggle.current?.focus();
 
-      setChosen({ wide: false, open: false });
+      setChosen((prev) => (prev?.open === true ? { wide: false, open: false } : prev));
     };
     const onPointerDown = (event: PointerEvent): void => {
       if (matches(TOC_WIDE_MEDIA)) return;

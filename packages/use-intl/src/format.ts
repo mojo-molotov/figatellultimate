@@ -77,6 +77,76 @@ const FORMATS = {
 /** The compiled node kinds of a date and a time argument (`icu-minify`'s `TYPE_DATE`, `TYPE_TIME`). */
 const DATE_KINDS: readonly unknown[] = [5, 6];
 
+/** The compiled node kinds whose third entry is an options map (`TYPE_SELECT`, `TYPE_PLURAL`, `TYPE_SELECTORDINAL`). */
+const OPTION_KINDS: readonly unknown[] = [1, 2, 3];
+
+const hydratedCache = new WeakMap<object, CompiledMessage>();
+
+/** Deep-clones a compiled branch, giving every select/plural options map a `null` prototype. */
+function cloneBranch(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+
+  const kind: unknown = value[1];
+  const options: unknown = value[2];
+
+  if (
+    typeof value[0] === 'string' &&
+    OPTION_KINDS.includes(kind) &&
+    typeof options === 'object' &&
+    options !== null &&
+    !Array.isArray(options)
+  ) {
+    const safe: Record<string, unknown> = {};
+
+    Object.setPrototypeOf(safe, null);
+
+    for (const [key, branch] of Object.entries(options)) safe[key] = cloneBranch(branch);
+
+    return [value[0], kind, safe];
+  }
+
+  return value.map(cloneBranch);
+}
+
+/** Clones one top-level compiled node, stripping `Object.prototype` from select/plural option maps. */
+function cloneNode(node: Exclude<CompiledMessage, string>[number]): Exclude<CompiledMessage, string>[number] {
+  if (!Array.isArray(node)) return node;
+
+  const [name, kind, options] = node;
+
+  if (
+    (kind === 1 || kind === 2 || kind === 3) &&
+    typeof options === 'object' &&
+    options !== null &&
+    !Array.isArray(options)
+  ) {
+    const safe: Record<string, Exclude<CompiledMessage, string>[number]> = {};
+
+    Object.setPrototypeOf(safe, null);
+
+    for (const [key, branch] of Object.entries(options)) Reflect.set(safe, key, cloneBranch(branch));
+
+    return [name, kind, safe];
+  }
+
+  return node;
+}
+
+/** Returns a cached copy of `message` whose select/plural option maps use a `null` prototype. */
+function hydrateMessage(message: CompiledMessage): CompiledMessage {
+  if (typeof message === 'string') return message;
+
+  const cached = hydratedCache.get(message);
+
+  if (cached !== undefined) return cached;
+
+  const clone: CompiledMessage = message.map(cloneNode);
+
+  hydratedCache.set(message, clone);
+
+  return clone;
+}
+
 /** The arguments a message formats as a date or a time: named by its own nodes, at any depth. */
 function datesOf(message: unknown, names = new Set<string>()): Set<string> {
   if (!Array.isArray(message)) {
@@ -137,7 +207,8 @@ export function formatPrecompiled<K extends keyof RegisteredTable>(
   ...args: ArgsOf<K>
 ): string {
   const [values] = args;
-  const text = format(message.message, locale, valuesFor(message.message, values ?? {}), {
+  const safeMessage = hydrateMessage(message.message);
+  const text = format(safeMessage, locale, valuesFor(safeMessage, values ?? {}), {
     formatters,
     formats: FORMATS,
   });

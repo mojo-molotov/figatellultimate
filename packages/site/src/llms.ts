@@ -122,12 +122,12 @@ export interface LlmsFullInput {
   readonly site: Site;
 }
 
-/** A link's text, its brackets and backslashes escaped. */
-const linkText = (value: string): string => value.replaceAll(/[\\[\]]/g, (character) => `\\${character}`);
+/** A link's text, its brackets, backticks and backslashes escaped. */
+const linkText = (value: string): string => value.replaceAll(/[\\[\]`]/g, (character) => `\\${character}`);
 
-/** A URL as a Markdown link destination: no space nor parenthesis to end it early. */
+/** A URL as a Markdown link destination: no space, backslash, angle bracket or parenthesis to end it early. */
 const destination = (url: string): string =>
-  url.replaceAll(/[\s()<>]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+  url.replaceAll(/[\s()<>\\]/g, (character) => encodeURIComponent(character));
 
 /**
  * Whether a URL is exposed to LLMs in `mountedUrls`.
@@ -267,9 +267,13 @@ export function pageUrlOfMarkdown(url: string): string | undefined {
 
   const page = url.slice(0, -'.md'.length);
 
-  if (page === '' || page === '/') return undefined;
+  if (page === '' || page.endsWith('/')) return undefined;
 
-  return page.endsWith('/index') ? page.slice(0, -'index'.length) : page;
+  const resolved = page.endsWith('/index') ? page.slice(0, -'index'.length) : page;
+
+  if (resolved.split('/').some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment))) return undefined;
+
+  return resolved;
 }
 
 /** The H1, or a programming error: the proposal requires it. */
@@ -314,7 +318,9 @@ export function llmsTxtOf(input: LlmsInput): string {
   // Free text, never a heading: a leading mark that would make it one, or another block, escaped.
   const details = (input.details ?? [])
     .map(oneLine)
-    .flatMap((text) => (text === '' ? [] : [text.replace(/^[#>+*-]/, '\\$&')]));
+    .flatMap((text) =>
+      text === '' ? [] : [text.replace(/^[#>+*`~-]/, '\\$&').replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2')],
+    );
   const blocks = [
     heading(input.title),
     ...(summary === '' ? [] : [`> ${summary}`]),

@@ -127,6 +127,18 @@ type NextRedirect = Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>[nu
 /** Characters Next's route patterns read as syntax (path-to-regexp), escaped so a URL only matches itself. */
 const escapePattern = (url: string): string => url.replace(/[:()*?+{}\\]/g, (c) => `\\${c}`);
 
+/** Escapes path-to-regexp tokens in a redirect destination while keeping an absolute URL's scheme and authority intact. */
+function escapeDestination(url: string): string {
+  const match = /^([a-zA-Z][a-zA-Z\d+.-]*:\/\/[^/?#]*)(.*)$/.exec(url);
+  const prefix = match?.[1] ?? '';
+  const rest = match?.[2] ?? url;
+  const queryIndex = rest.indexOf('?');
+  const pathPart = queryIndex === -1 ? rest : rest.slice(0, queryIndex);
+  const queryPart = queryIndex === -1 ? '' : rest.slice(queryIndex);
+
+  return `${prefix}${pathPart.replace(/[:()*+]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}${queryPart}`;
+}
+
 /**
  * Next 16's `redirects()` from a migration's redirect table (`redirects.json`).
  *
@@ -139,5 +151,9 @@ const escapePattern = (url: string): string => url.replace(/[:()*?+{}\\]/g, (c) 
  * export default { redirects: async () => toNextRedirects(JSON.parse(await readFile('redirects.json', 'utf8'))) };
  */
 export function toNextRedirects(table: readonly Redirect[]): NextRedirect[] {
-  return table.map((redirect) => ({ source: escapePattern(redirect.from), destination: redirect.to, permanent: true }));
+  return table.map((redirect) => ({
+    source: escapePattern(redirect.from),
+    destination: escapeDestination(redirect.to),
+    permanent: true,
+  }));
 }

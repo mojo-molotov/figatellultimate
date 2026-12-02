@@ -360,8 +360,8 @@ const inherits = (
   collection: Collection,
   defaultLocale: string,
 ): boolean =>
-  INHERIT_FIELD in frontmatter ||
-  (descriptor.locale !== defaultLocale && collection.shared.some((field) => !(field in frontmatter)));
+  Object.hasOwn(frontmatter, INHERIT_FIELD) ||
+  (descriptor.locale !== defaultLocale && collection.shared.some((field) => !Object.hasOwn(frontmatter, field)));
 
 /**
  * A waiting document, its frontmatter completed from the other versions and validated by the source: its data is
@@ -406,7 +406,7 @@ async function completeDocument(
     return err(errors[0] ?? validated.errors[0], ...errors.slice(1));
   }
 
-  const added = Object.entries(document.data).filter(([field]) => !(field in written));
+  const added = Object.entries(document.data).filter(([field]) => !Object.hasOwn(written, field));
 
   return ok({ ...document, data: Object.freeze({ ...Object.fromEntries(added), ...validated.value }) });
 }

@@ -234,7 +234,10 @@ function withoutTitle(excerpt: string, title: string): string {
       if (entity !== undefined) return { text: entity, length: end + 1 - i };
     }
 
-    return { text: excerpt[i] ?? '', length: 1 };
+    const codePoint = excerpt.codePointAt(i);
+    const char = codePoint === undefined ? '' : String.fromCodePoint(codePoint);
+
+    return { text: char, length: codePoint !== undefined && codePoint > 0xffff ? 2 : 1 };
   };
 
   while (j < wanted.length) {
@@ -253,10 +256,14 @@ function withoutTitle(excerpt: string, title: string): string {
       continue;
     }
 
-    if (unit.text !== wanted[j]) return excerpt;
+    const wantedCodePoint = wanted.codePointAt(j);
+    const wantedChar = wantedCodePoint === undefined ? '' : String.fromCodePoint(wantedCodePoint);
+    const wantedStep = wantedCodePoint !== undefined && wantedCodePoint > 0xffff ? 2 : 1;
+
+    if (unit.text !== wantedChar) return excerpt;
 
     i += unit.length;
-    j += 1;
+    j += wantedStep;
   }
 
   // The title must end there: a whole word, followed by its separator or nothing.
@@ -452,7 +459,8 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
     return collections.length === 0 ? {} : { filters: { collection: { any: [...collections] } } };
   };
   const searchOptionsOf = (query?: QueryOptions<C>): { filters?: unknown; sort?: unknown } => {
-    const sort = PAGEFIND_SORTS[query?.sort ?? 'relevance'];
+    const sortKey = query?.sort ?? 'relevance';
+    const sort = Object.hasOwn(PAGEFIND_SORTS, sortKey) ? PAGEFIND_SORTS[sortKey] : undefined;
 
     return { ...filtersOf(query), ...(sort === undefined ? {} : { sort: { ...sort } }) };
   };

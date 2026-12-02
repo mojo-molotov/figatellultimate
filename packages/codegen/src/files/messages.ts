@@ -232,6 +232,12 @@ export function messageIndexFile(
   const output = config.output ?? '.figatellultimate';
   // From `<output>/messages/` to the messages folder, both relative to the config file: never an absolute path.
   const toMessages = posix.relative(`/${output}/messages`, `/${directory}`);
+  const prefix =
+    toMessages === ''
+      ? '.'
+      : toMessages === '.' || toMessages === '..' || toMessages.startsWith('./') || toMessages.startsWith('../')
+        ? toMessages
+        : `./${toMessages}`;
   const locales = [...config.locales.list];
 
   return render(project, 'messages/index.ts', 'module', (file) => {
@@ -276,7 +282,7 @@ export function messageIndexFile(
               locales.map((code) => [
                 literal(code),
                 // The real extension: Node strips the types, bundlers resolve the real path.
-                `() => import(${literal(`${toMessages}/${model.files[code] ?? `${code}.ts`}`)})`,
+                `() => import(${literal(`${prefix}/${model.files[code] ?? `${code}.ts`}`)})`,
               ]),
             ),
           ),

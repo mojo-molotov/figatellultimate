@@ -99,6 +99,20 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const [failed, setFailed] = useState<number | undefined>(undefined);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const requestId = useRef(0);
+  const mountedRef = useRef(true);
+  const batchesRef = useRef(batches);
+
+  useEffect(() => {
+    batchesRef.current = batches;
+  }, [batches]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const urlForPage = useCallback(
     (targetPage: number): string | undefined => (targetPage === 1 ? firstBatchUrl : batchUrls[targetPage - 2]),
@@ -107,7 +121,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
   /** Fetches a page's batch, the status following: `'loading'`, then `'idle'`, or `'error'` when it fails. */
   const fetchPage = useCallback(
-    (targetPage: number, live: () => boolean = () => true): void => {
+    (targetPage: number): void => {
       const url = urlForPage(targetPage);
 
       if (url === undefined) return;
@@ -118,12 +132,14 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
       setFailed(undefined);
       load(url).then(
         (items) => {
+          if (!mountedRef.current) return;
+
           setBatches((previous) => (previous[targetPage] === items ? previous : { ...previous, [targetPage]: items }));
 
-          if (id === requestId.current && live()) setStatus('idle');
+          if (id === requestId.current) setStatus('idle');
         },
         () => {
-          if (id !== requestId.current || !live()) return;
+          if (!mountedRef.current || id !== requestId.current) return;
 
           setFailed(targetPage);
           setStatus('error');
@@ -153,7 +169,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     (nextPage: number): void => {
       setPage(nextPage);
 
-      if (nextPage === initialPage || batches[nextPage] !== undefined) {
+      if (nextPage === initialPage || batchesRef.current[nextPage] !== undefined) {
         requestId.current += 1;
         setFailed(undefined);
         setStatus('idle');
@@ -163,7 +179,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
       fetchPage(nextPage);
     },
-    [batches, fetchPage, initialPage],
+    [fetchPage, initialPage],
   );
 
   const prefetchPage = useCallback(
@@ -199,14 +215,13 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
     if (target === null || typeof IntersectionObserver === 'undefined') return;
 
-    let active = true;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
 
         // Once per batch: a failure waits for `retry`, never asks again on its own.
         observer.disconnect();
-        fetchPage(nextScrollIndex + 2, () => active);
+        fetchPage(nextScrollIndex + 2);
       },
       { rootMargin },
     );
@@ -214,20 +229,19 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     observer.observe(target);
 
     return () => {
-      active = false;
       observer.disconnect();
     };
   }, [hasMoreScroll, nextScrollIndex, fetchPage, rootMargin]);
 
-  const loadedScrollBatches = useMemo(
-    () =>
-      batchUrls.flatMap((_, index) => {
-        const items = batches[index + 2];
+  const loadedScrollBatches = useMemo(() => {
+    const count = nextScrollIndex === -1 ? batchUrls.length : nextScrollIndex;
 
-        return items === undefined ? [] : [items];
-      }),
-    [batchUrls, batches],
-  );
+    return batchUrls.slice(0, count).flatMap((_, index) => {
+      const items = batches[index + 2];
+
+      return items === undefined ? [] : [items];
+    });
+  }, [batchUrls, batches, nextScrollIndex]);
   const activeDesktopBatch = page === initialPage ? undefined : batches[page];
 
   return {

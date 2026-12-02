@@ -28,18 +28,25 @@ export interface PagedNames {
 
 const escape = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Decodes one query pair's parameter name, returning `undefined` for empty or malformed pairs. */
+function decodeName(pair: string): string | undefined {
+  if (pair === '') return undefined;
+
+  try {
+    return decodeURIComponent((pair.split('=')[0] ?? '').replaceAll('+', ' '));
+  } catch {
+    return undefined;
+  }
+}
+
 /** The query's parameter names, the malformed ones left out, without a DOM or Node type. */
 function names(search: string): string[] {
   const query = search.startsWith('?') ? search.slice(1) : search;
 
   return query.split('&').flatMap((pair) => {
-    if (pair === '') return [];
+    const name = decodeName(pair);
 
-    try {
-      return [decodeURIComponent((pair.split('=')[0] ?? '').replaceAll('+', ' '))];
-    } catch {
-      return [];
-    }
+    return name === undefined ? [] : [name];
   });
 }
 
@@ -129,7 +136,7 @@ export function pagedSearch(
   if (params.length > 0) {
     const query = (search.startsWith('?') ? search.slice(1) : search)
       .split('&')
-      .filter((pair) => !new RegExp(`^${escape(param)}(=|$)`).test(pair))
+      .filter((pair) => pair !== '' && decodeName(pair) !== param)
       .join('&');
 
     return query === '' ? '' : `?${query}`;

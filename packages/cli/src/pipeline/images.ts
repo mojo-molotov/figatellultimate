@@ -13,7 +13,7 @@
  * Invariant (`e2e.test.ts`): a missing cover, folder image or body image is an error naming its file and field, the
  * closest file suggested, never one out of the public folder; an existing one passes, `..cover.png` included.
  */
-import { access, readdir } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { isAbsolute, join, posix, relative, sep } from 'node:path';
 
 import {
@@ -24,10 +24,10 @@ import {
   type MissingImageDiagnostic,
 } from '@figatellultimate/core';
 
-/** Whether a file exists. */
+/** Whether a file exists (regular file, not a directory). */
 const exists = (path: string): Promise<boolean> =>
-  access(path).then(
-    () => true,
+  stat(path).then(
+    (info) => info.isFile(),
     () => false,
   );
 

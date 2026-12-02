@@ -174,9 +174,12 @@ export function createMarkdownProxy(
 
     if (page === undefined) return fallback(request);
 
+    const target = markdownRouteOf(page, { locales, defaultLocale, base });
     const url = request.nextUrl.clone();
 
-    url.pathname = markdownRouteOf(page, { locales, defaultLocale, base });
+    url.pathname = target;
+
+    if (url.pathname !== target) return fallback(request);
 
     return NextResponse.rewrite(url);
   };

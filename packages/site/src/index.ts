@@ -496,14 +496,16 @@ export function pageLocaleLinks(
     readonly href: (first: string, page: number) => string;
   },
 ): readonly LocaleLink[] {
+  const page = Number.isFinite(at.page) ? Math.max(1, Math.trunc(at.page)) : 1;
+
   return Object.freeze(
     links.map((link): LocaleLink => {
       const there = at.listing[link.locale];
 
       if (there === undefined) return link;
 
-      const has = at.page <= there.pages;
-      const url = has ? at.href(there.first, at.page) : there.first;
+      const has = page <= there.pages;
+      const url = has ? at.href(there.first, page) : there.first;
 
       return Object.freeze({
         locale: link.locale,
@@ -787,10 +789,12 @@ export function sectionListingLocalesOf<L extends string>(
 
     const pages = options.pagesOf(locale, first);
 
-    return pages > 1 ? ([[locale, Object.freeze({ first, pages })]] as const) : [];
+    return pages >= 1 ? ([[locale, Object.freeze({ first, pages })]] as const) : [];
   });
 
-  return entries.length === 0 ? undefined : Object.freeze(Object.fromEntries(entries));
+  if (!entries.some(([, info]) => info.pages > 1)) return undefined;
+
+  return Object.freeze(Object.fromEntries(entries));
 }
 
 /**
@@ -1020,14 +1024,20 @@ export function breadcrumbOf<K extends string>(
 
   // Not listed: the deepest section holding it by URL.
   let deepest: NavigationNode<K>[] = [];
+  let deepestUrlLength = -1;
   const visit = (nodes: readonly NavigationNode<K>[], chain: NavigationNode<K>[]): void => {
     for (const node of nodes) {
       if (node.kind !== 'section') continue;
 
       const next = [...chain, node];
-      const holds = node.url !== undefined && url.startsWith(`${node.url}/`);
+      const prefix = node.url === undefined ? undefined : node.url === '/' ? '/' : `${node.url}/`;
+      const holds = prefix !== undefined && url.startsWith(prefix);
+      const urlLength = node.url?.length ?? 0;
 
-      if (holds && next.length > deepest.length) deepest = next;
+      if (holds && (next.length > deepest.length || (next.length === deepest.length && urlLength > deepestUrlLength))) {
+        deepest = next;
+        deepestUrlLength = urlLength;
+      }
 
       visit(node.children, next);
     }

@@ -64,8 +64,9 @@ function applied(theme: Theme): Promise<void> {
   });
 }
 
-/** The page's latest view transition: only it clears the way it set on the root when it ends. */
+/** The page's latest view transition and its active horizon element, replaced synchronously on rapid switches. */
 let latest: ViewTransition | undefined;
+let activeHorizon: HTMLDivElement | undefined;
 
 /**
  * Switches the brightness, the whole page following as a sunset or a sunrise where view transitions run and motion is
@@ -85,10 +86,12 @@ export function switchTo(theme: Theme, apply: () => void): Promise<void> {
   const root = document.documentElement;
 
   root.dataset['themeSwitch'] = theme === 'dark' ? 'to-dark' : 'to-light';
+  activeHorizon?.remove();
   const horizon = document.createElement('div');
 
   horizon.dataset['slot'] = 'theme-horizon';
   horizon.setAttribute('aria-hidden', 'true');
+  activeHorizon = horizon;
   const transition = document.startViewTransition(async () => {
     apply();
     document.body.append(horizon);
@@ -101,6 +104,8 @@ export function switchTo(theme: Theme, apply: () => void): Promise<void> {
     .catch(() => undefined)
     .finally(() => {
       horizon.remove();
+
+      if (activeHorizon === horizon) activeHorizon = undefined;
 
       // A newer switch skipped this one: its way stays on the root for it.
       if (latest !== transition) return;

@@ -28,7 +28,7 @@
  *     - A problem is reported once; diagnostics are sorted by file, then key order.
  *
  * Limitations:
- *     - Rich-text tags (`<b>…</b>`) are read as plain text.
+ *     - Rich-text tags (`<b>…</b>`) are rejected.
  *     - A select's options are not compared across locales.
  */
 import { suggest, type Locales, type MessageNode, type MessageTree } from '@figatellultimate/core';
@@ -114,15 +114,15 @@ function readModule(
     return undefined;
   }
 
-  const result: Record<string, Raw> = {};
+  const entries: [string, Raw][] = [];
 
   for (const [key, child] of Object.entries(value)) {
     const read = readModule(child, [...path, key], report);
 
-    if (read !== undefined) result[key] = read;
+    if (read !== undefined) entries.push([key, read]);
   }
 
-  return result;
+  return Object.fromEntries(entries);
 }
 
 /** The reference shape: the required tree, completed outside the content namespaces by the default locale's keys. */

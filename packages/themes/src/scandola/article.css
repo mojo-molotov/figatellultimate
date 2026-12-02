@@ -40,7 +40,7 @@
  * kept for it beside the breadcrumb and the article, the full-width canvas's gutter being narrower than it; the start
  * keeps its gutter.
  */
-@media (width < 80rem) {
+@media screen and (width < 80rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'])
     > header

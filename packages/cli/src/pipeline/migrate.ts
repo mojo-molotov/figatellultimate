@@ -100,14 +100,27 @@ export function editLocalesConfig(text: string, target: MigrationTarget): Config
 
   if (argument === undefined || !Node.isObjectLiteralExpression(argument)) return notLiteral;
 
-  const assignments = argument.getProperties().filter(Node.isPropertyAssignment);
+  const properties = argument.getProperties();
+  const assignments = properties.filter(Node.isPropertyAssignment);
+  const shorthands = properties.filter(Node.isShorthandPropertyAssignment);
+  const hasSpread = properties.some(Node.isSpreadAssignment);
+  const nameOf = (assignment: (typeof assignments)[number]): string => {
+    const raw = assignment.getName();
+
+    return (raw.startsWith("'") && raw.endsWith("'")) || (raw.startsWith('"') && raw.endsWith('"'))
+      ? raw.slice(1, -1)
+      : raw;
+  };
   const literal = (name: string) => {
-    const initializer = assignments.find((p) => p.getName() === name)?.getInitializer();
+    const initializer = assignments.find((p) => nameOf(p) === name)?.getInitializer();
 
     return initializer !== undefined && Node.isStringLiteral(initializer) ? initializer : undefined;
   };
   const quote = literal('default')?.getText().charAt(0) ?? "'";
-  const existing = assignments.find((p) => p.getName() === property);
+  const existing = assignments.find((p) => nameOf(p) === property);
+  const shorthand = shorthands.find((p) => p.getName() === property);
+
+  if (shorthand !== undefined) return notLiteral;
 
   if (existing !== undefined) {
     const initializer = literal(property);
@@ -119,8 +132,10 @@ export function editLocalesConfig(text: string, target: MigrationTarget): Config
     return { kind: 'edited', text: edited, property, value };
   }
 
+  if (hasSpread) return notLiteral;
+
   // No `notation` yet (implicit by default): added after the last property.
-  const last = argument.getProperties().at(-1);
+  const last = properties.at(-1);
 
   if (property !== 'notation' || last === undefined) return notLiteral;
 

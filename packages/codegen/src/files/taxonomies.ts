@@ -14,7 +14,9 @@ function typeOf(value: unknown): string {
   if (Array.isArray(value)) return `readonly [${value.map(typeOf).join(', ')}]`;
 
   if (typeof value === 'object') {
-    const fields = Object.entries(value).map(([key, field]) => `readonly ${literal(key)}: ${typeOf(field)}`);
+    const fields = Object.entries(value)
+      .filter(([, field]) => field !== undefined)
+      .map(([key, field]) => `readonly ${literal(key)}: ${typeOf(field)}`);
 
     return `{ ${fields.join('; ')} }`;
   }

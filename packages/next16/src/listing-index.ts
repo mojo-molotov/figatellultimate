@@ -27,8 +27,8 @@
  */
 import { PAGES_PER_BATCH, batchesOf } from '@figatellultimate/facets';
 
-/** A route's params: its dynamic segments, a catch-all as an array. */
-type Params = Readonly<Record<string, string | readonly string[]>>;
+/** A route's params: its dynamic segments, a catch-all as an array (omitted when optional and empty). */
+type Params = Readonly<Record<string, string | readonly string[] | undefined>>;
 
 /** What `listingIndexRoute` takes. */
 export interface ListingIndexRouteOptions<L, P extends Params> {
@@ -87,7 +87,9 @@ export interface ListingIndexRoute<P extends Params> {
 
 /** Canonical lookup key for a route's params so `GET` resolves in O(1) instead of scanning every static param. */
 function paramsKey(value: Params): string {
-  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const entries = Object.entries(value)
+    .filter(([, item]) => item !== undefined && (!Array.isArray(item) || item.length > 0))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
   return JSON.stringify(entries);
 }

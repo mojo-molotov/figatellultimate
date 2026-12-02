@@ -79,7 +79,7 @@ export function withPrecompiledMessages<C extends TurbopackConfig>(
       ...config.turbopack,
       resolveAlias: {
         ...config.turbopack?.resolveAlias,
-        'use-intl/format-message': path.startsWith('.') ? path : `./${path}`,
+        'use-intl/format-message': path.startsWith('./') || path.startsWith('../') ? path : `./${path}`,
       },
     },
   };

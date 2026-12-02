@@ -100,7 +100,9 @@ export interface NamedApi {
 export function namedApi(text: string, modules: readonly string[] = []): NamedApi {
   const named = [...text.matchAll(/@figatellultimate\/([a-z0-9-]+)(\/[a-z0-9.-]+)?/g)];
   const imports = [
-    ...text.matchAll(/import\s*\{([^}]*)\}\s*from\s*'(@figatellultimate\/[a-z0-9-]+)(?:\/[a-z0-9.-]+)?'/g),
+    ...text.matchAll(
+      /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(['"])(@figatellultimate\/[a-z0-9-]+)(?:\/[a-z0-9.-]+)?\2/g,
+    ),
   ];
   const generated = [...text.matchAll(/#figatellultimate\/([*<>a-zA-Z-]+)/g)].map(([, module]) => module ?? '');
   const commands = [...text.matchAll(/`figatellultimate ([a-z-]+)/g)].map(([, command]) => command ?? '');
@@ -113,10 +115,15 @@ export function namedApi(text: string, modules: readonly string[] = []): NamedAp
         ? [`package: @figatellultimate/${name ?? ''}${entry ?? ''}`]
         : [];
     }),
-    ...imports.flatMap(([, list, name]) =>
+    ...imports.flatMap(([, list, , name]) =>
       (list ?? '')
         .split(',')
-        .map((item) => item.replace(/^\s*type\s+/, '').trim())
+        .map((item) =>
+          item
+            .replace(/^\s*type\s+/, '')
+            .replace(/\s+as\s+\S+\s*$/, '')
+            .trim(),
+        )
         .filter((item) => item !== '' && packages.get(name ?? '')?.exported.has(item) !== true)
         .map((item) => `export: ${name ?? ''} ${item}`),
     ),

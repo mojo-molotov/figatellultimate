@@ -15,7 +15,7 @@
  * (`file-writer.test.ts`).
  */
 import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 
 import { err, GENERATED_HEADER, ok, type ListError, type Result } from '@figatellultimate/core';
@@ -55,6 +55,19 @@ async function readIfExists(path: string): Promise<string | undefined> {
     return await readFile(path, 'utf8');
   } catch (error) {
     if (errorCode(error) === 'ENOENT') return undefined;
+
+    throw error;
+  }
+}
+
+/** Whether two paths resolve to the same underlying file (e.g. different casing on APFS or NTFS). */
+async function isSameFile(a: string, b: string): Promise<boolean> {
+  try {
+    const [statA, statB] = await Promise.all([stat(a), stat(b)]);
+
+    return statA.dev === statB.dev && statA.ino === statB.ino;
+  } catch (error) {
+    if (errorCode(error) === 'ENOENT') return false;
 
     throw error;
   }
@@ -112,26 +125,66 @@ export function createNodeFileWriter(outputDirectory: string): FileWriter {
     async commit(files) {
       const stats = { written: 0, removed: 0, unchanged: 0 };
       const produced = new Set<string>();
+      const producedByLower = new Map<string, string[]>();
 
       try {
+        const initialExisting = await existingFiles(outputDirectory);
+        const existingSet = new Set(initialExisting);
+        const existingByLower = new Map<string, string[]>();
+
+        for (const path of initialExisting) {
+          const lower = path.toLowerCase();
+          const list = existingByLower.get(lower);
+
+          if (list === undefined) existingByLower.set(lower, [path]);
+          else list.push(path);
+        }
+
         for await (const file of files) {
           assertInsideOutput(file.path);
           produced.add(file.path);
-          const target = join(outputDirectory, ...file.path.split('/'));
+          const lower = file.path.toLowerCase();
+          const producedList = producedByLower.get(lower);
 
-          if ((await readIfExists(target)) === file.contents) {
+          if (producedList === undefined) producedByLower.set(lower, [file.path]);
+          else producedList.push(file.path);
+
+          const target = join(outputDirectory, ...file.path.split('/'));
+          const sameDirCaseMatch = existingSet.has(file.path)
+            ? undefined
+            : existingByLower.get(lower)?.find((path) => path !== file.path && dirname(path) === dirname(file.path));
+
+          if (sameDirCaseMatch === undefined && (await readIfExists(target)) === file.contents) {
             stats.unchanged += 1;
             continue;
           }
 
           await mkdir(dirname(target), { recursive: true });
           const temporary = `${target}.${randomUUID()}.tmp`;
+          let backup: string | undefined;
+          let oldTarget: string | undefined;
 
           try {
             await writeFile(temporary, file.contents, 'utf8');
+
+            if (sameDirCaseMatch !== undefined) {
+              const candidate = join(outputDirectory, ...sameDirCaseMatch.split('/'));
+
+              if (await isSameFile(candidate, target)) {
+                oldTarget = candidate;
+                backup = `${candidate}.${randomUUID()}.old.tmp`;
+                await rename(candidate, backup);
+              }
+            }
+
             await rename(temporary, target);
+
+            if (backup !== undefined) await rm(backup, { force: true });
           } catch (writeError) {
             await rm(temporary, { force: true }).catch(() => undefined);
+
+            if (backup !== undefined && oldTarget !== undefined) await rename(backup, oldTarget).catch(() => undefined);
+
             throw writeError;
           }
 
@@ -144,6 +197,17 @@ export function createNodeFileWriter(outputDirectory: string): FileWriter {
           if (produced.has(path)) continue;
 
           const target = join(outputDirectory, ...path.split('/'));
+          const sameCaseGroup = producedByLower.get(path.toLowerCase()) ?? [];
+          let aliasesProduced = false;
+
+          for (const candidate of sameCaseGroup) {
+            if (await isSameFile(target, join(outputDirectory, ...candidate.split('/')))) {
+              aliasesProduced = true;
+              break;
+            }
+          }
+
+          if (aliasesProduced) continue;
 
           if (!((await readIfExists(target)) ?? '').startsWith(GENERATED_HEADER)) continue;
 

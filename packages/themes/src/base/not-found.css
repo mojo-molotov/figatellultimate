@@ -31,11 +31,13 @@ main[data-page='not-found'] [data-slot='backdrop'] {
   display: none;
 }
 
-:root[data-theme='dark'] main[data-page='not-found'] [data-slot='backdrop'] {
-  display: block;
+@media screen {
+  :root[data-theme='dark'] main[data-page='not-found'] [data-slot='backdrop'] {
+    display: block;
+  }
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) main[data-page='not-found'] [data-slot='backdrop'] {
     display: block;
   }

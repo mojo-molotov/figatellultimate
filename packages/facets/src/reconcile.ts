@@ -51,10 +51,13 @@ function follow({ previousKeys, previousOrder, nextOrder, perPage }: ReconcileIn
   return index === undefined ? 1 : pageOf(index, perPage);
 }
 
+const clampPage = (page: number, max: number): number =>
+  Math.min(Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1, max);
+
 /** Keep the page when the old and new slices share an element, follow the first element otherwise. */
 function keepOrFollow(input: ReconcileInput): number {
   const { before, previousKeys, nextOrder, perPage } = input;
-  const page = Math.min(before.page, pagesOf(nextOrder.length, perPage));
+  const page = clampPage(before.page, pagesOf(nextOrder.length, perPage));
   const shared = sliceOf(nextOrder, page, perPage).some((key) => previousKeys.includes(key));
 
   return shared ? page : follow(input);
@@ -87,7 +90,7 @@ export const keepReadingPosition: Reconcile = (input) => {
   const selectedAfter = hasSelection(after.facets);
 
   if (action.type === 'page') {
-    const page = Math.min(Math.max(1, Math.trunc(action.page)), pages);
+    const page = clampPage(action.page, pages);
 
     return { page, remembered: selectedAfter ? undefined : before.remembered };
   }
@@ -120,5 +123,5 @@ export const keepReadingPosition: Reconcile = (input) => {
  * defineFacetedCollection({ ...definition, reconcile: backToFirstPage });
  */
 export const backToFirstPage: Reconcile = ({ action, nextOrder, perPage }) => ({
-  page: action.type === 'page' ? Math.min(Math.max(1, Math.trunc(action.page)), pagesOf(nextOrder.length, perPage)) : 1,
+  page: action.type === 'page' ? clampPage(action.page, pagesOf(nextOrder.length, perPage)) : 1,
 });

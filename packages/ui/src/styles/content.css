@@ -770,6 +770,59 @@ summary[data-slot='callout-title']::after {
   }
 }
 
+@media (forced-colors: active) {
+  :is(
+    [data-slot='locale-switcher-item'],
+    [data-slot='facet-options-item'],
+    [data-slot='facet-options-clear'],
+    [data-slot='page-select-item'],
+    [data-slot='sort-select-item'],
+    [data-slot='search-box-sort-item'],
+    [data-slot='pagination-ellipsis-item'],
+    [data-slot='search-box-result']
+  ):is([data-highlighted], [data-selected='true']),
+  [data-slot='appearance-option'][aria-pressed='true'],
+  [data-slot='pagination-link'][data-current],
+  [data-slot='search-box-collection'][data-state='on'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  [data-slot='navbar-toggle-icon']::before,
+  [data-slot='navbar-toggle-icon']::after,
+  [data-slot='code-block-copy']::before,
+  [data-slot='image-zoom-close']::before,
+  [data-slot='search-dialog-close-icon'],
+  [data-slot='search-dialog-close-icon']::after,
+  [data-slot='appearance-close-icon'],
+  [data-slot='appearance-close-icon']::after,
+  [data-slot='search-dialog-icon']::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  [data-slot='toc-list']::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  [data-slot='toc-indicator'],
+  [data-slot='toc-link'][aria-current='location']::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+@media (forced-colors: active) and (max-width: 36rem) {
+  [data-slot='search-box-sort-icon']::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+}
+
 @media print {
   /* The page's margins are the root's background: white, even when a theme library sets the dark color scheme
      inline on <html> (hence `!important`, the only way past an inline style). */

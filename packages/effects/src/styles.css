@@ -301,7 +301,7 @@
   }
 
   @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
+    @media screen and (prefers-reduced-motion: no-preference) {
       /* Only with the room for it (`reveal.tsx`): elsewhere the footer stays in its place. */
       [data-slot='reveal'][data-revealing] > [data-slot='reveal-content'] {
         animation: fig-reveal linear both;

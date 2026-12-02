@@ -61,17 +61,21 @@ export function useSearch<C extends string>(
   const sort = options.sort ?? 'relevance';
   const key = `${trimmed}\u0001${collections}\u0001${sort}`;
 
-  // The term of the previous query: when it did not change (a new sort or filter), search at once.
-  const previous = useRef<string | undefined>(undefined);
+  // The term, collections and sort of the previous query: when only the sort or filter changed, search at once.
+  const previous = useRef<
+    { readonly trimmed: string; readonly collections: string; readonly sort: string } | undefined
+  >(undefined);
 
   useEffect(() => {
     let active = true;
     const current = ++latest.current;
 
     loadingMore.current = false;
-    const immediate = previous.current === trimmed;
+    const prev = previous.current;
+    const immediate =
+      prev !== undefined && prev.trimmed === trimmed && (prev.collections !== collections || prev.sort !== sort);
 
-    previous.current = trimmed;
+    previous.current = { trimmed, collections, sort };
 
     if (trimmed === '') return undefined;
 
@@ -86,7 +90,7 @@ export function useSearch<C extends string>(
     return () => {
       active = false;
     };
-  }, [search, trimmed, list, sort, key]);
+  }, [search, trimmed, list, collections, sort, key]);
 
   // Derived, never stored: idle without a term, searching until the current query is answered.
   const answered = answer !== undefined && answer.search === search && answer.key === key;

@@ -46,8 +46,8 @@ const whole = (value: number | undefined, fallback: number, min: number): number
 export function paginationItems(input: PaginationInput): readonly PaginationItem[] {
   const pages = Number.isFinite(input.pages) ? whole(input.pages, 1, 1) : 1;
   const page = Math.min(pages, whole(input.page, 1, 1));
-  const siblings = Number.isFinite(input.siblings ?? 1) ? whole(input.siblings, 1, 0) : pages;
-  const boundaries = Number.isFinite(input.boundaries ?? 1) ? whole(input.boundaries, 1, 0) : pages;
+  const siblings = input.siblings === Number.POSITIVE_INFINITY ? pages : whole(input.siblings, 1, 0);
+  const boundaries = input.boundaries === Number.POSITIVE_INFINITY ? pages : whole(input.boundaries, 1, 0);
   // The siblings' window, slid inward near an end so that the length stays the same: it starts after the first
   // boundaries and a gap's slot, and ends before the last ones.
   const from = Math.max(Math.min(page - siblings, pages - boundaries - 2 * siblings - 1), boundaries + 2);

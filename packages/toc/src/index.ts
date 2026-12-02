@@ -190,12 +190,14 @@ interface Page {
  * An anchor the headings can use: a heading's index (an integer within them) and a finite scroll; `undefined`
  * otherwise, as if none. The library makes its anchors; any other one is ignored, never spread to a reading or a scroll.
  */
-function usableAnchor(anchor: Anchor | undefined, count: number): Anchor | undefined {
+function usableAnchor(anchor: Anchor | undefined, count: number, maxScroll: number): Anchor | undefined {
   return anchor !== undefined &&
     Number.isInteger(anchor.index) &&
     anchor.index >= 0 &&
     anchor.index < count &&
-    Number.isFinite(anchor.scroll)
+    Number.isFinite(anchor.scroll) &&
+    anchor.scroll >= 0 &&
+    anchor.scroll <= maxScroll
     ? anchor
     : undefined;
 }
@@ -301,7 +303,7 @@ export function scrollFor(page: Page, index: number): number {
 
   if (top === undefined) return page.scroll;
 
-  const anchor = usableAnchor(page.anchor, page.tops.length);
+  const anchor = usableAnchor(page.anchor, page.tops.length, page.maxScroll);
   const at = activations(anchor === undefined ? { ...page, anchor: undefined } : page);
   const own = top + page.scroll - page.zone;
   const turn = at[index] ?? own;
@@ -347,7 +349,7 @@ export function activeHeading(state: ReadingState): Reading {
   const valid = (index: number | undefined): index is number =>
     index !== undefined && Number.isInteger(index) && index >= 0 && index <= last;
   // Settling (load, resize) measures a new layout: an earlier landing's scroll means nothing there.
-  const anchor = phase !== 'settle' ? usableAnchor(state.anchor, tops.length) : undefined;
+  const anchor = phase !== 'settle' ? usableAnchor(state.anchor, tops.length, state.maxScroll) : undefined;
   const candidate = reading({ ...state, anchor });
   const target = valid(state.target) ? state.target : undefined;
 

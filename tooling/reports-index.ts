@@ -218,7 +218,27 @@ ${body}
 const dateOf = (iso: string | undefined): string =>
   iso === undefined ? '-' : `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 
-const link = (label: string, href: string): string => `<a href="${escape(href)}">${escape(label)}</a>`;
+/** Allows only `http(s)://` URLs or safe relative paths (rejecting protocol-relative `//` and schemes like `javascript:`). */
+function safeHref(href: string | undefined): string | undefined {
+  if (href === undefined) return undefined;
+
+  const trimmed = href.trim();
+
+  if (trimmed === '' || trimmed.startsWith('//')) return undefined;
+
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+
+  const slash = trimmed.indexOf('/');
+  const colon = trimmed.indexOf(':');
+
+  return colon !== -1 && (slash === -1 || colon < slash) ? undefined : trimmed;
+}
+
+const link = (label: string, href: string): string => {
+  const safe = safeHref(href);
+
+  return safe === undefined ? escape(label) : `<a href="${escape(safe)}">${escape(label)}</a>`;
+};
 
 const DASH = '<span class="muted">-</span>';
 
@@ -434,11 +454,11 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   const recordedCounts = field(recorded, 'counts');
   const results = text(field(recorded, 'results'));
   const sha = text(field(field(recorded, 'commit'), 'sha'));
-  const commitUrl = text(field(field(recorded, 'commit'), 'url'));
+  const commitUrl = safeHref(text(field(field(recorded, 'commit'), 'url')));
   const number = text(field(field(recorded, 'run'), 'number'));
-  const runUrl = text(field(field(recorded, 'run'), 'url'));
+  const runUrl = safeHref(text(field(field(recorded, 'run'), 'url')));
   const lines = field(field(recorded, 'coverage'), 'lines');
-  const coverageHref = text(field(field(recorded, 'coverage'), 'href'));
+  const coverageHref = safeHref(text(field(field(recorded, 'coverage'), 'href')));
   const counts =
     typeof recordedCounts === 'object' && recordedCounts !== null
       ? nonEmpty(Object.fromEntries(KINDS.map((kind) => [kind, count(field(recordedCounts, kind))])))

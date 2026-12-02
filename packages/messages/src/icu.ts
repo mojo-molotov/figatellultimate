@@ -58,7 +58,7 @@ function categoriesOf(locale: string, type: Intl.PluralRulesOptions['type']): re
  * @param locale - Its locale, for the plural categories it uses.
  * @returns Its arguments and their types (a number or a date seen anywhere wins over a plain argument), the plurals
  *   lacking `other`, and the plural categories the locale uses that a plural lacks; or the syntax problem and its
- *   offset. Rich-text tags are read as plain text.
+ *   offset. Rich-text tags are rejected (escape `<` as `'<'` for literal angle brackets).
  *
  * @example
  * analyzeIcu('{count, plural, one {# post} other {# posts}}', 'en');
@@ -68,7 +68,7 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
   let elements: MessageFormatElement[];
 
   try {
-    elements = parse(message, { requiresOtherClause: false, ignoreTag: true });
+    elements = parse(message, { requiresOtherClause: false });
   } catch (error) {
     return { ok: false, ...syntaxProblem(error) };
   }
@@ -76,6 +76,7 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
   const args = new Map<string, ArgumentType>();
   const missingOther: string[] = [];
   const missingCategories: { argument: string; categories: readonly string[] }[] = [];
+  let unsupportedTag: { problem: string; offset: number } | undefined;
   // A plain argument is the weakest type: a number or a date seen elsewhere in the message wins.
   const add = (name: string, type: ArgumentType): void => {
     const known = args.get(name);
@@ -123,7 +124,7 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
           break;
         }
         case TYPE.tag:
-          walk(element.children);
+          unsupportedTag ??= { problem: 'UNSUPPORTED_TAG', offset: element.location?.start.offset ?? 0 };
           break;
         case TYPE.literal:
         case TYPE.pound:
@@ -133,6 +134,8 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
   };
 
   walk(elements);
+
+  if (unsupportedTag !== undefined) return { ok: false, ...unsupportedTag };
 
   return { ok: true, args: Object.fromEntries(args), missingOther, missingCategories };
 }

@@ -95,7 +95,7 @@ export function rssOf(input: FeedInput): string {
         (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity) ||
         (a.entry.url < b.entry.url ? -1 : a.entry.url > b.entry.url ? 1 : 0),
     )
-    .slice(0, input.limit ?? 20);
+    .slice(0, Math.max(0, input.limit ?? 20));
   const items = dated.map(({ entry, date }) => {
     const link = absolute(entry.url);
 

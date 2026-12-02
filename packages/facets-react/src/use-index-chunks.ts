@@ -60,6 +60,9 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
   const [error, setError] = useState<unknown>(undefined);
   // The chunks asked: at hand or on their way; a failed one leaves it, to be asked again.
   const asked = useRef(new Set<number>());
+  const failed = useRef(new Set<number>());
+  const generation = useRef(0);
+  const previousLoad = useRef(load);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -70,9 +73,22 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
     };
   }, []);
 
+  useEffect(() => {
+    if (previousLoad.current === load) return;
+
+    previousLoad.current = load;
+    generation.current += 1;
+    asked.current.clear();
+    failed.current.clear();
+    setChunks(new Map());
+    setError(undefined);
+  }, [load]);
+
   const ask = useCallback(
     (wanted: readonly number[]): void => {
       if (load === undefined) return;
+
+      const currentGeneration = generation.current;
 
       for (const chunk of wanted) {
         if (asked.current.has(chunk)) continue;
@@ -80,13 +96,18 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
         asked.current.add(chunk);
         load(chunk).then(
           (loaded) => {
-            if (!mounted.current) return;
+            if (!mounted.current || generation.current !== currentGeneration) return;
 
+            failed.current.delete(chunk);
             setChunks((known) => new Map([...known, [chunk, loaded]]));
-            setError(undefined);
+
+            if (failed.current.size === 0) setError(undefined);
           },
           (failure: unknown) => {
+            if (generation.current !== currentGeneration) return;
+
             asked.current.delete(chunk);
+            failed.current.add(chunk);
 
             if (mounted.current) setError(failure);
           },
@@ -112,6 +133,7 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
   }, [ask, aheadKey]);
 
   const retry = useCallback((): void => {
+    failed.current.clear();
     setError(undefined);
     ask(neededKey === '' ? [] : neededKey.split(',').map(Number));
   }, [ask, neededKey]);

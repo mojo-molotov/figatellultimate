@@ -33,6 +33,7 @@
     "//#test:tooling": {
       "inputs": [
         ".github/**",
+        "allurerc.mjs",
         "package.json",
         "vitest.browser.config.ts",
         "vitest.lab.config.ts",

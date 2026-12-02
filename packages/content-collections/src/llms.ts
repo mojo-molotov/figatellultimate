@@ -189,13 +189,31 @@ function joined(children: readonly MdNode[], trimmed: boolean): MdNode[] {
   return out;
 }
 
+const STRINGIFY_OPTIONS = { bullet: '-', fences: true, rule: '-', emphasis: '_' } as const;
+
+/** Serializes transformed mdast children directly without slicing raw source lines (avoiding blockquote `> ` leaks). */
+function stringifyChildren(children: readonly MdNode[]): string {
+  if (children.length === 0) return '';
+
+  const written = unified()
+    .use(remarkParse)
+    .use(remarkMdx)
+    .use(remarkGfm)
+    .use(() => (tree: MdNode) => {
+      tree.children = [...children];
+    })
+    .use(remarkStringify, STRINGIFY_OPTIONS)
+    .processSync('');
+
+  return String(written).trimEnd();
+}
+
 /**
- * The tree for LLMs, in place: ESM, expressions and `<llm-exclude>` gone, every component its Markdown or its content.
+ * Strips MDX-only constructs and replaces components with their Markdown (mapped) or content (unmapped).
  *
- * @param source - The source the tree was parsed from: a mapped component's content is converted from its slice.
  * @param components - The app's components as Markdown.
  */
-function forLlms(source: string, components: Readonly<Record<string, LlmsComponent>>): (tree: MdNode) => void {
+function forLlms(components: Readonly<Record<string, LlmsComponent>>): (tree: MdNode) => void {
   const visit = (parent: MdNode): void => {
     if (parent.children === undefined) return;
 
@@ -208,12 +226,8 @@ function forLlms(source: string, components: Readonly<Record<string, LlmsCompone
           : undefined;
 
       if (component !== undefined) {
-        const first = node.children?.[0]?.position?.start.offset;
-        const last = node.children?.at(-1)?.position?.end.offset;
-        const content =
-          first === undefined || last === undefined
-            ? ''
-            : llmsMarkdownOf(source.slice(first, last), { components }).trimEnd();
+        visit(node);
+        const content = stringifyChildren(node.children ?? []);
 
         return [{ type: 'html', value: component(propsOf(node), content) }];
       }
@@ -244,8 +258,8 @@ export function llmsMarkdownOf(source: string, options: LlmsMarkdownOptions = {}
     .use(remarkParse)
     .use(remarkMdx)
     .use(remarkGfm)
-    .use(() => forLlms(source, options.components ?? {}))
-    .use(remarkStringify, { bullet: '-', fences: true, rule: '-', emphasis: '_' })
+    .use(() => forLlms(options.components ?? {}))
+    .use(remarkStringify, STRINGIFY_OPTIONS)
     .processSync(source);
 
   return `${String(written).trimEnd()}\n`;
