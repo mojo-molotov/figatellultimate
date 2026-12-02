@@ -89,7 +89,10 @@ jobs:
           REPORT_URL: >-
             ${{ github.event_name == 'push' && format('https://{0}.github.io/{1}/ci/coverage/', github.repository_owner,
             github.event.repository.name) || '' }}
-        run: node tooling/coverage-summary.ts coverage/coverage-summary.json "$REPORT_URL" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            node tooling/coverage-summary.ts coverage/coverage-summary.json "$REPORT_URL" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - if: matrix.os != 'ubuntu-latest' || matrix.node != 26
         run: pnpm test
       - run: pnpm build

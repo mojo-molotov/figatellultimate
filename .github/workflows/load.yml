@@ -44,7 +44,10 @@ jobs:
           fi
           pnpm --filter figatellultimate-example-next example:load --posts "$POSTS"
       - if: always()
-        run: cat .tmp/load-*/load-report.md >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          for report in .tmp/load-*/load-report.md; do
+            if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -57,7 +60,7 @@ jobs:
   report:
     name: Publish the report
     needs: load
-    if: always() && github.repository_visibility != 'private'
+    if: always() && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
     runs-on: ubuntu-latest
     permissions:
       contents: write

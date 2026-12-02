@@ -1045,6 +1045,16 @@ const intl = readdirSync(chunks).filter(
 
 check(intl.length === 0, `use-intl's runtime is shipped to the browser: ${intl.join(', ')}`);
 
+// No client component imports `#figatellultimate/urls` or a generated content index: no client chunk ships the site's
+// URL map or content slugs.
+const leakedIndex = readdirSync(chunks).filter(
+  (name) =>
+    name.endsWith('.js') &&
+    readFileSync(join(chunks, name), 'utf8').includes('imperial-decree-on-banning-of-cors-errors'),
+);
+
+check(leakedIndex.length === 0, `a generated content index is shipped to the browser: ${leakedIndex.join(', ')}`);
+
 for (const url of ['/docs/cli', '/en/blog/empire/chronicles', '/'])
   check(
     // A missing page fails too.

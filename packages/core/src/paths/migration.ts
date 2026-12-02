@@ -212,12 +212,14 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
 
   // URLs only depend on an entry's locale and route, which a migration keeps: compare both strategies.
   const oldUrls = createUrlBuilder(locales, input.urls);
-  const used = new Set(entries.map((entry) => newUrls.url(entry)));
+  const used = new Set(
+    entries.filter((entry) => collections[entry.collection]?.mounted !== false).map((entry) => newUrls.url(entry)),
+  );
   const redirects: MigrationRedirect[] = [];
   const reused = new Set<string>();
 
   for (const entry of entries) {
-    if (entry.reserved) continue;
+    if (entry.reserved || collections[entry.collection]?.mounted === false) continue;
 
     const from = oldUrls.url(entry);
     const to = newUrls.url(entry);

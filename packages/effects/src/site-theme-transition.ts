@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * The site's appearance changing, the page following: a new layout as a blur (the page blurs, changes, then comes back
  * sharp), a new palette as a soft fade from the old colors to the new ones; a view transition each, the page marked

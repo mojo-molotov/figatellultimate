@@ -137,33 +137,33 @@ runs:
         publish() {
           rm -rf .allure-reports
           if git clone -q --depth=1 --branch allure-reports "$remote" .allure-reports 2>/dev/null; then
-            base=$(git -C .allure-reports rev-parse HEAD)
+            base=$(git -C .allure-reports rev-parse HEAD) || return 1
           else
-            mkdir .allure-reports
+            mkdir .allure-reports || return 1
             base=''
           fi
-          rm -rf .allure-reports/.git ".allure-reports/$FAMILY"
-          mkdir -p .allure-reports/_history
+          rm -rf .allure-reports/.git ".allure-reports/$FAMILY" || return 1
+          mkdir -p .allure-reports/_history || return 1
           # Uncompressed histories are an older format, dropped: each family's history restarts compressed.
-          rm -f .allure-reports/_history/*.jsonl
-          cp -R .publication/. .allure-reports/
-          node tooling/reports-index.ts index --site .allure-reports
-          touch .allure-reports/.nojekyll
+          rm -f .allure-reports/_history/*.jsonl || return 1
+          cp -R .publication/. .allure-reports/ || return 1
+          node tooling/reports-index.ts index --site .allure-reports || return 1
+          touch .allure-reports/.nojekyll || return 1
           # GitHub refuses a file over 100 MB, with no hint of which report grew: say it here, with room to spare.
-          large=$(find .allure-reports -type f -size +90M -print)
+          large=$(find .allure-reports -type f -size +90M -print) || return 1
           if [ -n "$large" ]; then
             echo "::error::Over 90 MB, near GitHub's 100 MB limit (lower historyLimit in allurerc.mjs): $large"
             exit 1
           fi
           (
-            cd .allure-reports
-            git init -q
-            git checkout -q --orphan allure-reports
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git commit -q -m "chore: reports, $FAMILY last (run #$RUN_NUMBER)"
-            git push -q --force-with-lease="allure-reports:$base" "$remote" allure-reports
+            cd .allure-reports || exit 1
+            git init -q || exit 1
+            git checkout -q --orphan allure-reports || exit 1
+            git config user.name "github-actions[bot]" || exit 1
+            git config user.email "github-actions[bot]@users.noreply.github.com" || exit 1
+            git add -A || exit 1
+            git commit -q -m "chore: reports, $FAMILY last (run #$RUN_NUMBER)" || exit 1
+            git push -q --force-with-lease="allure-reports:$base" "$remote" allure-reports || exit 1
           )
         }
         # Refused, by that race or on GitHub's side (`fatal error in commit_refs_rules`): read again after a pause.

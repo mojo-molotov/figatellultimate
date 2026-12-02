@@ -76,6 +76,16 @@ const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 export function folderPagesOf(input: FolderPagesInput): readonly FolderPage[] {
   const urls = input.urls ?? createUrlBuilder(input.locales);
   const pages = new Map<string, FolderPage>();
+  const entryCounts = new Map<string, number>();
+  const subfolderValues = new Map<string, Set<string>>();
+  const namedByCollection = new Map<string, readonly string[]>();
+
+  for (const [name, collection] of Object.entries(input.collections)) {
+    namedByCollection.set(
+      name,
+      collection.grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : [])),
+    );
+  }
 
   for (const entry of input.entries) {
     if (entry.reserved) continue;
@@ -85,6 +95,7 @@ export function folderPagesOf(input: FolderPagesInput): readonly FolderPage[] {
 
     if (collection === undefined || declared === null || declared === undefined) continue;
 
+    const named = namedByCollection.get(entry.collection) ?? [];
     const base = collection.base === '' ? [] : [collection.base];
     const add = (level: string | null, segments: Readonly<Record<string, string>>, values: readonly string[]): void => {
       const route = `/${[...base, ...values].join('/')}`;
@@ -106,6 +117,21 @@ export function folderPagesOf(input: FolderPagesInput): readonly FolderPage[] {
             first: url,
           }),
         );
+
+      const next = named[values.length];
+
+      if (next === undefined) {
+        entryCounts.set(key, (entryCounts.get(key) ?? 0) + 1);
+      } else {
+        let bucket = subfolderValues.get(key);
+
+        if (bucket === undefined) {
+          bucket = new Set<string>();
+          subfolderValues.set(key, bucket);
+        }
+
+        bucket.add(entry.segments[next] ?? '');
+      }
     };
 
     if (declared.root) add(null, Object.freeze({}), []);
@@ -125,7 +151,11 @@ export function folderPagesOf(input: FolderPagesInput): readonly FolderPage[] {
     }
   }
 
-  const sliced = [...pages.values()].flatMap((folder) => slicesOf(folder, input, urls));
+  const sliced = [...pages.entries()].flatMap(([key, folder]) => {
+    const items = entryCounts.get(key) ?? subfolderValues.get(key)?.size ?? 0;
+
+    return slicesOf(folder, items, namedByCollection.get(folder.collection) ?? [], input, urls);
+  });
 
   return Object.freeze(sliced.sort((a, b) => compare(a.url, b.url)));
 }
@@ -134,22 +164,19 @@ export function folderPagesOf(input: FolderPagesInput): readonly FolderPage[] {
  * A folder's pages: its first one, then one per further slice of its items (entries, or subfolders when a named
  * segment lies below it), by its level's page size.
  */
-function slicesOf(folder: FolderPage, input: FolderPagesInput, urls: UrlBuilder): FolderPage[] {
+function slicesOf(
+  folder: FolderPage,
+  items: number,
+  named: readonly string[],
+  input: FolderPagesInput,
+  urls: UrlBuilder,
+): FolderPage[] {
   const collection = input.collections[folder.collection];
   const size = collection?.folderPages?.perPage[folder.level ?? 'root'];
 
   if (collection === undefined || size === undefined) return [folder];
 
-  const named = collection.grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : []));
   const next = named[Object.keys(folder.segments).length];
-  const inside = input.entries.filter(
-    (entry) =>
-      !entry.reserved &&
-      entry.collection === folder.collection &&
-      entry.locale === folder.locale &&
-      Object.entries(folder.segments).every(([segment, value]) => entry.segments[segment] === value),
-  );
-  const items = next === undefined ? inside.length : new Set(inside.map((entry) => entry.segments[next] ?? '')).size;
   const pages = Math.max(1, Math.ceil(items / size));
   const prefix = collection.folderPages?.index;
   // Under the index's prefix, every page sharing them: a paginated folder's batches; a listing of entries' index too.

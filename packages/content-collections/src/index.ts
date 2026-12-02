@@ -178,6 +178,15 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     // No `transformer:validation-error`: the schemas defer their verdict (`withFigatellultimate`), every file is
     // delivered with its frontmatter as written, and validated by `validate` once completed.
 
+    const nativeRoot = options.projectRoot.replace(/[\\/]+$/, '');
+    const posixRoot = toPosix(nativeRoot);
+    const sanitizeMessage = (message: string): string =>
+      message
+        .replaceAll(`${nativeRoot}${sep}`, '')
+        .replaceAll(`${posixRoot}/`, '')
+        .replaceAll(nativeRoot, '.')
+        .replaceAll(posixRoot, '.');
+
     for (const event of ['collector:parse-error', 'collector:read-error'] as const) {
       created.on(event, ({ filePath, error }) => {
         const location = locate(filePath);
@@ -188,7 +197,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
           code: 'unreadable-source',
           severity: 'error',
           ...location,
-          data: { message: error.message },
+          data: { message: sanitizeMessage(error.message) },
           suggestions: [],
         });
       });

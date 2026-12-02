@@ -53,41 +53,56 @@ export function pageSeo(
   url: (entry: Entry) => string,
 ): ReadonlyMap<string, PageSeo> {
   const byUrl = new Map<string, PageSeo>();
-  const indexed: { readonly entry: Entry; readonly modified: string | undefined }[] = [];
+  const folderModified = new Map<string, string>();
+  const folderKey = (collection: string, locale: string, values: readonly string[]): string =>
+    [collection, locale, ...values].join('\u0000');
+  const recordFolderDate = (key: string, modified: string): void => {
+    const previous = folderModified.get(key);
+
+    if (previous === undefined || momentOf(modified) > momentOf(previous)) folderModified.set(key, modified);
+  };
 
   for (const entry of entries) {
-    const fields = config.collections[entry.descriptor.collection]?.metadata ?? {};
+    const collection = config.collections[entry.descriptor.collection];
+
+    if (entry.descriptor.reserved || collection?.mounted === false) continue;
+
+    const fields = collection?.metadata ?? {};
     const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
     const modified = text(read(fields.modifiedTime)) ?? text(read(fields.publishedTime));
     const seo = { ...(modified === undefined ? {} : { modified }), indexed: !forbidsIndexing(read(fields.robots)) };
 
     byUrl.set(url(entry), seo);
 
-    if (seo.indexed) indexed.push({ entry, modified });
+    if (seo.indexed && modified !== undefined) {
+      const values: string[] = [];
+
+      recordFolderDate(folderKey(entry.descriptor.collection, entry.descriptor.locale, values), modified);
+
+      for (const part of collection?.grammar ?? []) {
+        if (part.kind !== 'segment') continue;
+
+        values.push(entry.descriptor.segments[part.name] ?? '');
+        recordFolderDate(folderKey(entry.descriptor.collection, entry.descriptor.locale, values), modified);
+      }
+    }
   }
 
   const pages = new Map<string, PageSeo>();
 
   for (const [key, seo] of byUrl) if (seo.modified !== undefined || !seo.indexed) pages.set(key, seo);
 
-  const folderModified = new Map<string, string | undefined>();
-
   for (const folder of folders) {
-    let modified: string | undefined;
+    const collection = config.collections[folder.collection];
+    const values: string[] = [];
 
-    if (folderModified.has(folder.first)) {
-      modified = folderModified.get(folder.first);
-    } else {
-      const inside = indexed.filter(
-        ({ entry }) =>
-          entry.descriptor.collection === folder.collection &&
-          entry.descriptor.locale === folder.locale &&
-          Object.entries(folder.segments).every(([name, value]) => entry.descriptor.segments[name] === value),
-      );
+    for (const part of collection?.grammar ?? []) {
+      if (part.kind !== 'segment' || !Object.hasOwn(folder.segments, part.name)) continue;
 
-      modified = newest(inside.map((item) => item.modified));
-      folderModified.set(folder.first, modified);
+      values.push(folder.segments[part.name] ?? '');
     }
+
+    const modified = folderModified.get(folderKey(folder.collection, folder.locale, values));
 
     if (modified !== undefined) pages.set(folder.url, { modified, indexed: true });
   }

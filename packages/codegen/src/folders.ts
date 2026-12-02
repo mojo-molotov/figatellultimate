@@ -138,14 +138,56 @@ export function folderData(
     return {};
   };
 
+  const byPrefix = new Map<string, Entry[]>();
+  const addToPrefix = (key: string, entry: Entry): void => {
+    const bucket = byPrefix.get(key);
+
+    if (bucket === undefined) byPrefix.set(key, [entry]);
+    else bucket.push(entry);
+  };
+
+  for (const entry of entries) {
+    if (entry.descriptor.reserved) continue;
+
+    let prefix = entry.descriptor.locale;
+
+    addToPrefix(prefix, entry);
+
+    for (const segment of named) {
+      prefix = `${prefix}\u0000${entry.descriptor.segments[segment] ?? ''}`;
+      addToPrefix(prefix, entry);
+    }
+  }
+
+  const mineAlternates = new Map<string, Record<string, string>>();
+
+  for (const folder of mine) {
+    const group = mineAlternates.get(folder.route) ?? {};
+
+    group[folder.locale] = folder.url;
+    mineAlternates.set(folder.route, group);
+  }
+
+  const allAlternates = new Map<string, Record<string, string>>();
+  const slicesByFirst = new Map<string, FolderPage[]>();
+
+  for (const folder of all) {
+    const group = allAlternates.get(folder.route) ?? {};
+
+    group[folder.locale] = folder.url;
+    allAlternates.set(folder.route, group);
+
+    if (folder.page > 1) {
+      const bucket = slicesByFirst.get(folder.first);
+
+      if (bucket === undefined) slicesByFirst.set(folder.first, [folder]);
+      else bucket.push(folder);
+    }
+  }
+
   return mine.map((folder): FolderData => {
     const values = named.flatMap((segment) => (segment in folder.segments ? [folder.segments[segment] ?? ''] : []));
-    const inside = entries.filter(
-      (entry) =>
-        entry.descriptor.locale === folder.locale &&
-        !entry.descriptor.reserved &&
-        Object.entries(folder.segments).every(([segment, value]) => entry.descriptor.segments[segment] === value),
-    );
+    const inside = byPrefix.get([folder.locale, ...values].join('\u0000')) ?? [];
     const next = named[values.length];
     const groups = new Map<string, Entry[]>();
 
@@ -180,19 +222,13 @@ export function folderData(
         },
       ];
     });
-    const alternates = Object.fromEntries(
-      mine.filter((other) => other.route === folder.route).map((other) => [other.locale, other.url]),
-    );
+    const alternates = { ...(mineAlternates.get(folder.route) ?? {}) };
     const perPage = declared.perPage[folder.level ?? 'root'];
-    const slices = all
-      .filter((slice) => slice.first === folder.url && slice.page > 1)
-      .map((slice) => ({
-        url: slice.url,
-        page: slice.page,
-        alternates: Object.fromEntries(
-          all.filter((other) => other.route === slice.route).map((other) => [other.locale, other.url]),
-        ),
-      }));
+    const slices = (slicesByFirst.get(folder.url) ?? []).map((slice) => ({
+      url: slice.url,
+      page: slice.page,
+      alternates: { ...(allAlternates.get(slice.route) ?? {}) },
+    }));
 
     return {
       url: folder.url,

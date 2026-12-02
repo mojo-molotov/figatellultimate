@@ -239,6 +239,8 @@ const server = spawn(bin('next'), ['start', '-p', String(port)], {
   shell: process.platform === 'win32',
 });
 
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+
 try {
   let ready = false;
 
@@ -260,8 +262,9 @@ try {
 
   if (!ready) throw new Error(`next start did not respond on port ${String(port)} within 30s`);
 
-  const browser = await chromium.launch();
-  const page: Page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  browser = await chromium.launch();
+  const launched = browser;
+  const page: Page = await (await launched.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   const transfers: { kind: string; bytes: number }[] = [];
 
   page.on('requestfinished', async (request) => {
@@ -348,7 +351,7 @@ try {
   const COLD = 300;
   const CLICKS = 12;
   const burst = async (url: string, batches: boolean): Promise<number[]> => {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const context = await launched.newContext({ viewport: { width: 1440, height: 900 } });
 
     await context.route('**/*', async (route) => {
       const request = route.request();
@@ -412,9 +415,8 @@ try {
       `| \`${url}\` | ${median(without).toFixed(0)} ms | ${worst(without).toFixed(0)} ms | **${median(batched).toFixed(0)} ms** | **${worst(batched).toFixed(0)} ms** |`,
     );
   }
-
-  await browser.close();
 } finally {
+  await browser?.close();
   server.kill();
 }
 

@@ -55,7 +55,7 @@ export default async function Page(props: PageProps<'/[locale]/authors/[...url]'
   const person = personOf(
     {
       name: await authorName(term),
-      url: term.url,
+      url: term.first,
       image: taxonomies.authors.data[term.term].avatar,
       description: t(`taxonomies.authors.${term.term}.bio`),
     },

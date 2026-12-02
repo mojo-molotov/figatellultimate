@@ -206,11 +206,13 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
     const termBases = new Map<string, string>();
 
     for (const [name, taxonomy] of Object.entries(taxonomies)) {
+      if (!IDENTIFIER.test(name)) fail(`taxonomy "${name}" must be a camelCase identifier`);
+
       if (!isFrozenRecord(taxonomy) || !Array.isArray(taxonomy['terms']))
         fail(`taxonomy "${name}" must be made with defineTaxonomy()`);
 
       // A term page's `collection` in the mounted URLs is its taxonomy's name: never a collection's too.
-      if (isRecord(taxonomy['pages']) && name in collections)
+      if (isRecord(taxonomy['pages']) && Object.hasOwn(collections, name))
         fail(`taxonomy "${name}" has pages: it cannot share its name with a collection`);
 
       if (isRecord(taxonomy['pages']) && typeof taxonomy['pages']['base'] === 'string') {
@@ -225,7 +227,8 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
 
       const content = taxonomy['content'];
 
-      if (typeof content === 'string') contentProblem(name, content, collections[content]);
+      if (typeof content === 'string')
+        contentProblem(name, content, Object.hasOwn(collections, content) ? collections[content] : undefined);
     }
   }
 
@@ -234,7 +237,7 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
     const references = isRecord(collection) ? collection['references'] : undefined;
 
     for (const [field, taxonomy] of Object.entries(isRecord(references) ? references : {})) {
-      if (typeof taxonomy !== 'string' || !isRecord(taxonomies) || !(taxonomy in taxonomies))
+      if (typeof taxonomy !== 'string' || !isRecord(taxonomies) || !Object.hasOwn(taxonomies, taxonomy))
         fail(
           `collection "${name}": field "${field}" references the taxonomy "${String(taxonomy)}", which \`taxonomies\` ` +
             'does not declare',

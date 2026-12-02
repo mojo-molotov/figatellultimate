@@ -74,6 +74,26 @@ describe('localeLinksOf', () => {
 
     expect(Object.isFrozen(links) && links.every((l) => Object.isFrozen(l))).toBe(true);
   });
+
+  it('falls back from a paginated term page to page 1 of that term in another locale', () => {
+    const urls: readonly MountedUrl[] = [
+      ...URLS,
+      {
+        ...item('authors', 'igor', 'fr', '/authors/igor'),
+        alternates: { fr: '/authors/igor', en: '/en/authors/igor' },
+      },
+      { ...item('authors', 'igor', 'fr', '/authors/igor/page/2'), alternates: { fr: '/authors/igor/page/2' } },
+      {
+        ...item('authors', 'igor', 'en', '/en/authors/igor'),
+        alternates: { fr: '/authors/igor', en: '/en/authors/igor' },
+      },
+    ];
+
+    expect(localeLinksOf('/authors/igor/page/2', urls, LOCALES)).toEqual([
+      { locale: 'fr', url: '/authors/igor/page/2', kind: 'entry', current: true },
+      { locale: 'en', url: '/en/authors/igor', kind: 'ancestor', current: false },
+    ]);
+  });
 });
 
 describe('localeLinksOf, on a build’s many pages', () => {

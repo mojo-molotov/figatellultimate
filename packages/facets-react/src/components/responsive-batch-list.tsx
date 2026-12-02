@@ -24,10 +24,28 @@
  * on scroll on phones without mounting pagination; mounts pagination and swaps pages on desktop without mounting the
  * scroll sentinel; a failed batch told on either, its button loading it.
  */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { useResponsiveBatches } from '../use-responsive-batches.js';
 import { BatchFailure, BatchStatus, type BatchFailureLabels } from './batch-status.js';
+
+/** First keyboard-focusable element inside a newly appended list item, walking children directly. */
+function firstFocusable(root: Element): HTMLElement | undefined {
+  for (const child of root.children) {
+    if (
+      (child instanceof HTMLAnchorElement && child.hasAttribute('href')) ||
+      (child instanceof HTMLButtonElement && !child.disabled) ||
+      (child instanceof HTMLElement && child.tabIndex >= 0)
+    )
+      return child;
+
+    const nested = firstFocusable(child);
+
+    if (nested !== undefined) return nested;
+  }
+
+  return undefined;
+}
 
 /** One already-rendered item of the initial server batch or a rendered loaded item. */
 export interface ResponsiveBatchItem {
@@ -115,6 +133,45 @@ export function ResponsiveBatchList<TItem>({
     prefetchPage,
     retry,
   } = useResponsiveBatches({ batchUrls, load, initialPage, firstBatchUrl, phoneMedia, rootMargin });
+  const listRef = useRef<HTMLUListElement>(null);
+  const previousCount = useRef(initial.length);
+  const pendingFocusFrom = useRef<number | null>(null);
+  const moreFocused = useRef(false);
+
+  const handleLoadMore = (): void => {
+    pendingFocusFrom.current = listRef.current?.children.length ?? previousCount.current;
+    loadMore();
+  };
+
+  useEffect(() => {
+    const list = listRef.current;
+
+    if (list === null) return;
+
+    const currentCount = list.children.length;
+    const startIndex =
+      pendingFocusFrom.current ?? (!hasMoreScroll && moreFocused.current ? previousCount.current : null);
+
+    if (startIndex !== null && currentCount > startIndex) {
+      for (let index = startIndex; index < currentCount; index += 1) {
+        const item = list.children[index];
+
+        if (item === undefined) continue;
+
+        const target = firstFocusable(item);
+
+        if (target !== undefined) {
+          target.focus();
+          break;
+        }
+      }
+
+      pendingFocusFrom.current = null;
+      moreFocused.current = false;
+    }
+
+    previousCount.current = currentCount;
+  }, [loadedScrollBatches.length, hasMoreScroll]);
 
   const renderBatch = (items: readonly TItem[]): ReactNode =>
     items.map((item) => {
@@ -125,7 +182,7 @@ export function ResponsiveBatchList<TItem>({
 
   return (
     <div data-slot={slot} data-scroll-batches={initialPage === 1 && batchUrls.length > 0 ? '' : undefined}>
-      <ul data-slot={listSlot}>
+      <ul ref={listRef} data-slot={listSlot}>
         {scrollMode || page === initialPage ? initial.map((item) => <li key={item.key}>{item.node}</li>) : null}
         {scrollMode ? loadedScrollBatches.flatMap((items) => renderBatch(items)) : null}
         {!scrollMode && page !== initialPage && activeDesktopBatch !== undefined
@@ -136,8 +193,14 @@ export function ResponsiveBatchList<TItem>({
         <BatchStatus
           ref={sentinelRef}
           status={status}
-          onMore={hasMoreScroll ? loadMore : undefined}
+          onMore={hasMoreScroll || status === 'loading' ? handleLoadMore : undefined}
           moreLabel={labels.more}
+          onMoreFocus={() => {
+            moreFocused.current = true;
+          }}
+          onMoreBlur={(relatedTarget) => {
+            if (relatedTarget !== null) moreFocused.current = false;
+          }}
         />
       ) : null}
       {status === 'error' ? <BatchFailure labels={labels} onRetry={retry} /> : null}

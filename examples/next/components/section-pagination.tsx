@@ -10,7 +10,6 @@ import { NextUrlBoundary } from '@figatellultimate/next16/facets';
 import type { ReactNode } from 'react';
 
 import { localeInfo, type Locale } from '#figatellultimate/locales';
-import { pageSegment } from '#figatellultimate/urls';
 
 import type { ListingLabels } from '../blog/listing-labels';
 import { PAGINATION_ICONS } from '../blog/pagination-icons';
@@ -19,6 +18,8 @@ import { pageSelectLabelsOf, paginationLabelsOf } from '../blog/pagination-label
 export interface SectionPaginationProps {
   readonly first: string;
   readonly page: number;
+  /** The segment a listing's pages carry in their URLs (`pageSegment` of `#figatellultimate/urls`, read on the server). */
+  readonly pageSegment: string;
   readonly totalCards: number;
   readonly batchSize: number;
   readonly locale: Locale;
@@ -37,6 +38,7 @@ export interface SectionPaginationProps {
 export function SectionPagination({
   first,
   page,
+  pageSegment,
   totalCards,
   batchSize,
   locale,

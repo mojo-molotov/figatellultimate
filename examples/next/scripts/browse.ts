@@ -66,6 +66,8 @@ const server = spawn(join(import.meta.dirname, '..', 'node_modules/.bin/next'), 
   shell: process.platform === 'win32',
 });
 
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+
 try {
   let ready = false;
 
@@ -106,9 +108,10 @@ try {
     check(headers.get('strict-transport-security') !== null, `${url}: no strict transport security`);
   }
 
-  const browser = await chromium.launch();
+  browser = await chromium.launch();
+  const launched = browser;
   const open = async (url: string): Promise<Page> => {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const page = await launched.newPage({ viewport: { width: 1280, height: 900 } });
 
     await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
 
@@ -3050,9 +3053,8 @@ try {
     );
     await missing.close();
   }
-
-  await browser.close();
 } finally {
+  await browser?.close();
   server.kill();
 }
 

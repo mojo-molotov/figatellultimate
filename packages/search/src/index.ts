@@ -228,7 +228,8 @@ function withoutTitle(excerpt: string, title: string): string {
 
     if (excerpt[i] === '&') {
       const end = excerpt.indexOf(';', i);
-      const entity = end === -1 ? undefined : ENTITIES[excerpt.slice(i + 1, end)];
+      const name = end === -1 ? '' : excerpt.slice(i + 1, end);
+      const entity = end !== -1 && Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : undefined;
 
       if (entity !== undefined) return { text: entity, length: end + 1 - i };
     }

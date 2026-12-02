@@ -459,16 +459,22 @@ function folderItems(
   baseOf: (collection: string) => string,
   pageSegment: string,
 ): unknown[] {
+  const alternatesByRoute = new Map<string, Record<string, string>>();
+
+  for (const folder of folders) {
+    const key = `${folder.collection}\u0000${folder.route}`;
+    const group = alternatesByRoute.get(key) ?? {};
+
+    group[folder.locale] = folder.url;
+    alternatesByRoute.set(key, group);
+  }
+
   return folders.map((folder) => ({
     kind: 'folder',
     collection: folder.collection,
     url: folder.url,
     locale: folder.locale,
-    alternates: Object.fromEntries(
-      folders
-        .filter((other) => other.collection === folder.collection && other.route === folder.route)
-        .map((other) => [other.locale, other.url]),
-    ),
+    alternates: { ...(alternatesByRoute.get(`${folder.collection}\u0000${folder.route}`) ?? {}) },
     searchable: false,
     llms: false,
     // The folder's values, and its page after the first: the switcher finds the same page in another locale.
@@ -485,17 +491,23 @@ function termItems(
   seo: ReadonlyMap<string, PageSeo>,
   baseOf: (taxonomy: string) => string,
 ): unknown[] {
+  const alternatesByRoute = new Map<string, Record<string, string>>();
+
+  for (const page of terms) {
+    const key = `${page.taxonomy}\u0000${page.route}`;
+    const group = alternatesByRoute.get(key) ?? {};
+
+    group[page.locale] = page.url;
+    alternatesByRoute.set(key, group);
+  }
+
   return terms.map((page) => ({
     kind: 'term',
     collection: page.taxonomy,
     url: page.url,
     locale: page.locale,
     // The same page of the same term elsewhere: a further page's translations are that page.
-    alternates: Object.fromEntries(
-      terms
-        .filter((other) => other.taxonomy === page.taxonomy && other.route === page.route)
-        .map((other) => [other.locale, other.url]),
-    ),
+    alternates: { ...(alternatesByRoute.get(`${page.taxonomy}\u0000${page.route}`) ?? {}) },
     searchable: false,
     llms: false,
     key: page.term,

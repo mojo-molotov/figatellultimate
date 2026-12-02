@@ -563,7 +563,8 @@ function validateRelated(entry: string, input: unknown, references: Readonly<Rec
   const kept: Record<string, number> = {};
 
   for (const [field, weight] of Object.entries(weights)) {
-    if (!(field in references)) fail(entry, `related.weights names "${field}", which references no taxonomy`);
+    if (!Object.hasOwn(references, field))
+      fail(entry, `related.weights names "${field}", which references no taxonomy`);
 
     if (typeof weight !== 'number' || !Number.isFinite(weight) || weight <= 0)
       fail(entry, `related.weights.${field} must be a positive number`);

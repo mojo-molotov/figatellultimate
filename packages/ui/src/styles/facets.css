@@ -10,7 +10,7 @@
   border-color: var(--fig-border);
 }
 
-[data-slot='section-list-more']:not(:focus-visible) {
+[data-slot='section-list-more']:not(:focus) {
   position: fixed;
   inset-block-start: 0;
   inset-inline-start: 0;

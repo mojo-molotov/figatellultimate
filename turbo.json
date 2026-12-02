@@ -34,10 +34,13 @@
       "inputs": [
         ".github/**",
         "package.json",
+        "vitest.browser.config.ts",
+        "vitest.lab.config.ts",
         "skills/**",
         "tooling/**",
         "packages/*/package.json",
         "packages/*/tsconfig.json",
+        "packages/*/*.{ts,tsx,mjs}",
         "packages/*/src/**",
         "examples/next/tsconfig.json",
         "examples/next/figatellultimate.config.ts",

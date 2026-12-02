@@ -67,7 +67,9 @@ export function withMarkers(page: SearchPage): string {
     ),
   ].join('');
 
-  const closeIndex = page.html.toLowerCase().lastIndexOf('</body>');
+  let closeIndex = -1;
+
+  for (const match of page.html.matchAll(/<\/body>/gi)) closeIndex = match.index;
 
   return closeIndex === -1
     ? `${page.html}${marker}`

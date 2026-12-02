@@ -485,7 +485,6 @@
   border-radius: calc(var(--fig-radius) * 2);
   box-shadow: var(--fig-shadow);
   cursor: zoom-in;
-  touch-action: none;
 }
 
 [data-slot='image-zoom-full'] {
@@ -553,6 +552,9 @@
 
 [data-slot='image-zoom-close']:focus-visible {
   color: #ffffff;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #000000;
   transform: scale(1.1) rotate(3deg);
 }
 

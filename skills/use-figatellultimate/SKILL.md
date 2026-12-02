@@ -185,7 +185,7 @@ Each language file must satisfy the schema exactly: a missing or extra key does 
 // app/[locale]/[[...url]]/page.tsx
 import { notFound } from 'next/navigation';
 
-import { isLocale } from '#figatellultimate/locales';
+import { locales } from '#figatellultimate/locales';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 export const dynamicParams = false;
@@ -196,10 +196,11 @@ export function generateStaticParams() {
 
 export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
   const { locale, url = [] } = await props.params;
+  const matched = locales.find((item) => item === locale);
 
-  if (!isLocale(locale)) notFound();
+  if (matched === undefined) notFound();
 
-  const found = await findByUrl(urlOf(locale, url));
+  const found = await findByUrl(urlOf(matched, url));
 
   if (found === undefined) notFound();
   // found.kind: 'entry' (found.entry.data, found.entry.body), 'folder' or 'term'

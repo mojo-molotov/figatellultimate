@@ -154,6 +154,24 @@
     border-color: rgb(255 255 255 / 0.24);
   }
 
+  /* High-contrast focus ring (#64c0f4, 8.95:1 on #002538) on top-level navy bar controls, leaving dropdowns untouched. */
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+    [data-slot='navbar']
+    > :is([data-slot='navbar-toggle'], a, button):focus-visible,
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+    [data-slot='navbar-list']
+    > [data-slot='navbar-item']
+    > :is([data-slot='navbar-trigger'], [data-slot='navbar-link']):focus-visible,
+  :root:where(:not([data-site-palette]), [data-site-palette='calanque'])
+    [data-slot='navbar-extras']
+    > :is(
+      [data-slot='locale-switcher'],
+      [data-slot='appearance-trigger'],
+      [data-slot='search-dialog-trigger']
+    ):focus-visible {
+    outline-color: #64c0f4;
+  }
+
   @media (hover: hover) and (pointer: fine) {
     /* Opaque blend (10% white over #002538) on top-level navy bar controls only: keeps dropdown links light. */
     :root:where(:not([data-site-palette]), [data-site-palette='calanque'])

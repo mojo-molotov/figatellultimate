@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import type { Locale } from '#figatellultimate/locales';
+import { pageSegment } from '#figatellultimate/urls';
 
 import { paginationLabels } from '../blog/listing-labels';
 import { cardPriority } from '../lib/priority';
@@ -81,6 +82,7 @@ export async function SectionPages({
     <SectionList
       first={url}
       page={page}
+      pageSegment={pageSegment}
       initial={initial}
       firstBatchUrl={firstBatchUrl}
       batchUrls={batchUrls}

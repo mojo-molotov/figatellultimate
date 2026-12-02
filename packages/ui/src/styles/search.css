@@ -272,8 +272,8 @@
   border-color: var(--fig-border);
 }
 
-/* On mobile scroll-loading, keep the button out of sight until keyboard focus reaches it (WCAG 2.1.1 / 1.4.10). */
-[data-slot='search-box-more'][data-auto-load]:not(:focus-visible) {
+/* On mobile scroll-loading, keep the button out of sight until focus reaches it (WCAG 2.1.1 / 1.4.10). */
+[data-slot='search-box-more'][data-auto-load]:not(:focus) {
   position: fixed;
   inset-block-start: 0;
   inset-inline-start: 0;
@@ -430,8 +430,12 @@
 }
 
 :is([data-slot='search-dialog-close'], [data-slot='appearance-close']):focus-visible {
-  background: var(--fig-surface);
-  color: var(--fig-fg);
+  border-color: var(--fig-accent);
+  background: var(--fig-accent);
+  color: var(--fig-accent-fg);
+  outline: 2px solid var(--fig-fg);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--fig-bg);
   transform: scale(1.1) rotate(3deg);
 }
 

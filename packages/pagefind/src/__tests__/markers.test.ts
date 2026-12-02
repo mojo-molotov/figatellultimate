@@ -23,4 +23,17 @@ describe('withMarkers', () => {
     expect(html.match(/<\/body>/g)).toHaveLength(1);
     expect(html.endsWith('</span></body></html>')).toBe(true);
   });
+
+  it('inserts markers cleanly before </body> even when HTML contains Unicode İ (U+0130)', () => {
+    const html = withMarkers({
+      url: '/istanbul',
+      locale: 'tr',
+      collection: 'blog',
+      html: '<html><body><main data-pagefind-body>İstanbul — İzmir</main></body></html>',
+      sort: { title: 'İstanbul' },
+    });
+
+    expect(html.match(/<\/body>/g)).toHaveLength(1);
+    expect(html.endsWith('</span></body></html>')).toBe(true);
+  });
 });

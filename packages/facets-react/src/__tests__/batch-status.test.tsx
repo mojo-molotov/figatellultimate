@@ -25,6 +25,18 @@ describe('BatchStatus', () => {
     expect(ref.current?.getAttribute('aria-hidden')).toBe('true');
     expect(ref.current?.querySelector('[data-slot="section-list-spinner"]') !== null).toBe(spinner);
   });
+
+  it('keeps the load-more button mounted while loading with aria-busy and aria-disabled so focus is never lost', async () => {
+    const onMore = vi.fn();
+
+    render(<BatchStatus status="loading" onMore={onMore} moreLabel="«Charger plus»" />);
+    const button = screen.getByRole('button', { name: '«Charger plus»' });
+
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    await userEvent.click(button);
+    expect(onMore).not.toHaveBeenCalled();
+  });
 });
 
 describe('BatchFailure', () => {

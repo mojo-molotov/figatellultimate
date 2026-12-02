@@ -88,10 +88,27 @@ export function termData(
       compareText(a.descriptor.collection, b.descriptor.collection) ||
       compareText(a.descriptor.key, b.descriptor.key);
   };
-  const references = (entry: Entry, taxonomy: string, term: string): boolean =>
-    Object.entries(config.collections[entry.descriptor.collection]?.references ?? {}).some(
-      ([field, name]) => name === taxonomy && (entry.terms[field] ?? []).includes(term),
-    );
+  const entriesByTerm = new Map<string, Entry[]>();
+
+  for (const entry of entries) {
+    if (entry.descriptor.reserved) continue;
+
+    const seen = new Set<string>();
+
+    for (const [field, taxonomy] of Object.entries(config.collections[entry.descriptor.collection]?.references ?? {})) {
+      for (const term of entry.terms[field] ?? []) {
+        const key = `${entry.descriptor.locale}\u0000${taxonomy}\u0000${term}`;
+
+        if (seen.has(key)) continue;
+
+        seen.add(key);
+        const bucket = entriesByTerm.get(key);
+
+        if (bucket === undefined) entriesByTerm.set(key, [entry]);
+        else bucket.push(entry);
+      }
+    }
+  }
 
   // A term's facets: the reference fields its entries carry a term of, those pointing to its own taxonomy left out.
   const facetsOf = (listed: readonly Entry[], taxonomy: string): string[] => [
@@ -105,12 +122,27 @@ export function termData(
   ];
 
   // A page's translations: the same page (route) of the same term elsewhere.
-  const alternatesOf = (page: TermPage): Readonly<Record<string, string>> =>
-    Object.fromEntries(
-      pages
-        .filter((other) => other.taxonomy === page.taxonomy && other.route === page.route)
-        .map((other) => [other.locale, other.url]),
-    );
+  const alternatesByRoute = new Map<string, Record<string, string>>();
+  const slicesByFirst = new Map<string, TermPage[]>();
+
+  for (const page of pages) {
+    const routeKey = `${page.taxonomy}\u0000${page.route}`;
+    const group = alternatesByRoute.get(routeKey) ?? {};
+
+    group[page.locale] = page.url;
+    alternatesByRoute.set(routeKey, group);
+
+    if (page.page > 1) {
+      const bucket = slicesByFirst.get(page.first);
+
+      if (bucket === undefined) slicesByFirst.set(page.first, [page]);
+      else bucket.push(page);
+    }
+  }
+
+  const alternatesOf = (page: TermPage): Readonly<Record<string, string>> => ({
+    ...(alternatesByRoute.get(`${page.taxonomy}\u0000${page.route}`) ?? {}),
+  });
 
   return pages.flatMap((page): TermData[] => {
     if (page.page > 1) return [];
@@ -118,14 +150,9 @@ export function termData(
     const perPage = config.taxonomies?.[page.taxonomy]?.pages?.perPage;
     const description = config.taxonomies?.[page.taxonomy]?.pages?.metadata?.description;
     const orderField = config.taxonomies?.[page.taxonomy]?.ordered ?? null;
-    const listed = entries
-      .filter(
-        (entry) =>
-          entry.descriptor.locale === page.locale &&
-          !entry.descriptor.reserved &&
-          references(entry, page.taxonomy, page.term),
-      )
-      .sort(orderField === null ? newestFirst : byOrder(orderField));
+    const listed = [...(entriesByTerm.get(`${page.locale}\u0000${page.taxonomy}\u0000${page.term}`) ?? [])].sort(
+      orderField === null ? newestFirst : byOrder(orderField),
+    );
 
     return [
       {
@@ -141,9 +168,11 @@ export function termData(
           description === undefined
             ? {}
             : { description: ['taxonomies', page.taxonomy, page.term, description].join('.') },
-        slices: pages
-          .filter((slice) => slice.first === page.url && slice.page > 1)
-          .map((slice) => ({ url: slice.url, page: slice.page, alternates: alternatesOf(slice) })),
+        slices: (slicesByFirst.get(page.url) ?? []).map((slice) => ({
+          url: slice.url,
+          page: slice.page,
+          alternates: alternatesOf(slice),
+        })),
         entries: listed.map((entry) => ({ collection: entry.descriptor.collection, url: url(entry) })),
         facets: facetsOf(listed, page.taxonomy),
       },

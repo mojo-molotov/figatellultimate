@@ -422,11 +422,23 @@ function watchMessages(loaded: LoadedConfig, onChange: () => void): { close(): v
 function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): Promise<number> {
   return withLoadedConfig(ui, command, cwd, false, async (initial) => {
     let loaded = initial;
-    let stopSource: (() => Promise<void>) | undefined;
     let reload = false;
+    const stop = new AbortController();
+    const isStopped = (): boolean => stop.signal.aborted;
+    let stopSource: (() => Promise<void>) | undefined;
     let messagesWatcher: { close(): void } | undefined;
+    const closeWatchers = async (): Promise<void> => {
+      messagesWatcher?.close();
+      messagesWatcher = undefined;
+      const stopCurrent = stopSource;
+
+      stopSource = undefined;
+      await stopCurrent?.();
+    };
 
     const watchSource = async (): Promise<boolean> => {
+      if (isStopped()) return false;
+
       if (loaded.config.source.watch === undefined) {
         ui.error('This content source cannot watch for changes.');
 
@@ -434,8 +446,14 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
       }
 
       const watcher = await loaded.config.source.watch(() => {
-        runner.trigger();
+        if (!isStopped()) runner.trigger();
       });
+
+      if (isStopped()) {
+        await watcher.stop();
+
+        return false;
+      }
 
       stopSource = () => watcher.stop();
 
@@ -445,11 +463,15 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
     // Serialized runs: a newer change aborts the stale run and starts a fresh one; a failing run keeps the last
     // valid output.
     const runner = createSerializedRunner(async (runSignal) => {
+      if (isStopped()) return;
+
       if (reload) {
         reload = false;
 
         try {
           const next = await loadConfig(command.config, cwd, true);
+
+          if (isStopped()) return;
 
           if (!next.ok) {
             reportConfigProblem(ui, next.errors[0]);
@@ -457,14 +479,18 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
             return;
           }
 
-          await stopSource?.();
-          stopSource = undefined;
-          messagesWatcher?.close();
+          await closeWatchers();
+
+          if (isStopped()) return;
+
           loaded = next.value;
           messagesWatcher = watchMessages(loaded, () => {
-            runner.trigger();
+            if (!isStopped()) runner.trigger();
           });
           await watchSource();
+
+          if (isStopped()) return;
+
           ui.info('Configuration reloaded.');
         } catch (error) {
           ui.error(`Configuration reload failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -472,6 +498,8 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
           return;
         }
       }
+
+      if (isStopped()) return;
 
       try {
         await runAndReport(ui, loaded, command, runSignal);
@@ -485,14 +513,14 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
         ui.error(`Run failed: ${error instanceof Error ? error.message : String(error)}`);
       }
 
-      ui.info(ui.style.dim('Watching for changes… (Ctrl+C to stop)'));
+      if (!isStopped()) ui.info(ui.style.dim('Watching for changes… (Ctrl+C to stop)'));
     });
 
     if (!(await watchSource())) return EXIT.usage;
 
     const configName = basename(loaded.path);
     const configWatcher = watchFile(dirname(loaded.path), (_event, filename) => {
-      if (filename !== null && filename !== configName) return;
+      if (isStopped() || (filename !== null && filename !== configName)) return;
 
       reload = true;
       runner.trigger();
@@ -500,16 +528,17 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
 
     configWatcher.on('error', () => undefined);
     messagesWatcher = watchMessages(loaded, () => {
-      runner.trigger();
+      if (!isStopped()) runner.trigger();
     });
 
     runner.trigger();
 
     await untilStopped(signal);
+    stop.abort();
     configWatcher.close();
-    messagesWatcher?.close();
-    await stopSource?.();
+    await closeWatchers();
     await runner.idle();
+    await closeWatchers();
     ui.outro('Stopped watching');
 
     return EXIT.ok;

@@ -44,19 +44,40 @@ export function BatchStatus({
   status,
   onMore,
   moreLabel,
+  moreRef,
+  onMoreFocus,
+  onMoreBlur,
 }: {
   readonly ref?: Ref<HTMLDivElement> | undefined;
   readonly status: 'idle' | 'loading' | 'error';
   readonly onMore?: (() => void) | undefined;
   readonly moreLabel?: string | undefined;
+  readonly moreRef?: Ref<HTMLButtonElement> | undefined;
+  readonly onMoreFocus?: (() => void) | undefined;
+  readonly onMoreBlur?: ((relatedTarget: EventTarget | null) => void) | undefined;
 }): ReactNode {
   return (
     <>
       <div ref={ref} data-slot="section-list-status" data-status={status} aria-hidden>
         {status === 'error' ? null : <span data-slot="section-list-spinner" />}
       </div>
-      {status === 'idle' && onMore !== undefined && moreLabel !== undefined ? (
-        <button type="button" data-slot="section-list-more" onClick={onMore}>
+      {status !== 'error' && onMore !== undefined && moreLabel !== undefined ? (
+        <button
+          ref={moreRef}
+          type="button"
+          data-slot="section-list-more"
+          aria-busy={status === 'loading' ? true : undefined}
+          aria-disabled={status === 'loading' ? true : undefined}
+          onClick={status === 'loading' ? undefined : onMore}
+          onFocus={onMoreFocus}
+          onBlur={
+            onMoreBlur === undefined
+              ? undefined
+              : (event) => {
+                  onMoreBlur(event.relatedTarget);
+                }
+          }
+        >
           {moreLabel}
         </button>
       ) : null}

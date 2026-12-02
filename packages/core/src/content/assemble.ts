@@ -405,7 +405,7 @@ export function resolveTaxonomies(
 ): void {
   for (const [name, collection] of Object.entries(collections)) {
     for (const [field, taxonomy] of Object.entries(collection.references)) {
-      if (taxonomies[taxonomy] === undefined) {
+      if (!Object.hasOwn(taxonomies, taxonomy)) {
         throw new TypeError(`Collection "${name}": field "${field}" references an undeclared taxonomy "${taxonomy}".`);
       }
     }

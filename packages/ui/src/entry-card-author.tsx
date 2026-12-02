@@ -34,6 +34,9 @@ function AuthorBioPopover({ author, avatar }: { readonly author: EntryAuthor; re
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const via = useRef<'hover' | 'press'>('press');
+  const returningFocus = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(
     () => () => {
@@ -56,6 +59,9 @@ function AuthorBioPopover({ author, avatar }: { readonly author: EntryAuthor; re
   const leave = (event: PointerEvent): void => {
     if (event.pointerType === 'mouse' && via.current === 'hover') schedule(false, CLOSE_DELAY);
   };
+  const contains = (node: EventTarget | null): boolean =>
+    node instanceof Node &&
+    (triggerRef.current?.contains(node) === true || contentRef.current?.contains(node) === true);
 
   return (
     <Popover.Root
@@ -70,16 +76,25 @@ function AuthorBioPopover({ author, avatar }: { readonly author: EntryAuthor; re
     >
       <Popover.Trigger asChild>
         <button
+          ref={triggerRef}
           type="button"
           data-slot="entry-card-author"
           onPointerEnter={enter}
           onPointerLeave={leave}
           onFocus={() => {
+            if (returningFocus.current) {
+              returningFocus.current = false;
+
+              return;
+            }
+
             clearTimeout(timer.current);
             via.current = 'hover';
             setOpen(true);
           }}
-          onBlur={() => {
+          onBlur={(event) => {
+            if (contains(event.relatedTarget)) return;
+
             if (via.current === 'hover') schedule(false, CLOSE_DELAY);
           }}
           onClick={(event) => {
@@ -96,16 +111,33 @@ function AuthorBioPopover({ author, avatar }: { readonly author: EntryAuthor; re
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          ref={contentRef}
           data-slot="entry-card-author-card"
           aria-label={author.name}
           sideOffset={6}
           onPointerEnter={enter}
           onPointerLeave={leave}
+          onBlur={(event) => {
+            if (contains(event.relatedTarget)) return;
+
+            if (via.current === 'hover') schedule(false, CLOSE_DELAY);
+          }}
           onOpenAutoFocus={(event) => {
             if (via.current === 'hover') event.preventDefault();
           }}
           onCloseAutoFocus={(event) => {
-            if (via.current === 'hover') event.preventDefault();
+            if (via.current === 'hover') {
+              event.preventDefault();
+
+              return;
+            }
+
+            // Dismissing a press-opened popover returns focus to the trigger synchronously; ignore that focus so
+            // Escape does not immediately reopen the popover, and clear the flag if focus went elsewhere.
+            returningFocus.current = true;
+            queueMicrotask(() => {
+              returningFocus.current = false;
+            });
           }}
         >
           {author.avatar === undefined ? null : (

@@ -13,7 +13,7 @@
  * Invariants (`next.test.ts`, and the example's real build): Next's own types are returned; `x-default` in the
  * languages; redirects matching their own URL only.
  */
-import type { EntryMetadata, Site, SitemapEntry } from '@figatellultimate/site';
+import { absoluteUrl, type EntryMetadata, type Site, type SitemapEntry } from '@figatellultimate/site';
 import type { Metadata, MetadataRoute, NextConfig } from 'next';
 
 /**
@@ -93,10 +93,6 @@ export function toNextSitemap(entries: readonly SitemapEntry[]): MetadataRoute.S
   }));
 }
 
-/** The site's origin without a trailing slash, then an absolute path (or an already-absolute http(s) URL). */
-const absolute = (site: Site, path: string): string =>
-  /^https?:\/\//i.test(path) ? path : `${site.origin.replace(/\/+$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
-
 /**
  * Next 16's `robots.txt` (`app/robots.ts`).
  *
@@ -116,7 +112,7 @@ export function toNextRobots(
 
   return {
     rules: [{ userAgent: '*', allow: '/', ...(disallow.length === 0 ? {} : { disallow: [...disallow] }) }],
-    sitemap: absolute(site, options.sitemap ?? '/sitemap.xml'),
+    sitemap: absoluteUrl(site, options.sitemap ?? '/sitemap.xml'),
   };
 }
 

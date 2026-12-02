@@ -41,7 +41,7 @@ jobs:
   report:
     name: Publish the report
     needs: browsers
-    if: always() && github.repository_visibility != 'private'
+    if: always() && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
     runs-on: ubuntu-latest
     permissions:
       contents: write

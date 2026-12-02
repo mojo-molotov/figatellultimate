@@ -356,7 +356,7 @@
 @media (hover: hover) and (pointer: fine) and (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='entry-card']
-    a[data-slot='entry-card-author']:hover {
+    :is(a, button)[data-slot='entry-card-author']:hover {
     background: var(--fig-border);
   }
 }
@@ -364,7 +364,7 @@
 @media (hover: hover) and (pointer: fine) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
     [data-slot='entry-card']
-    a[data-slot='entry-card-author']:hover {
+    :is(a, button)[data-slot='entry-card-author']:hover {
     background: var(--fig-border);
   }
 }

@@ -113,6 +113,7 @@ interface NavbarContext {
   readonly setOpen: (open: boolean) => void;
   readonly listId: string;
   readonly menuDepth: number;
+  readonly onSubmenuEscape: (event: KeyboardEvent) => void;
 }
 
 const Context = createContext<NavbarContext | null>(null);
@@ -194,6 +195,8 @@ export function Navbar<K extends string>({
   const listId = useId();
   const bar = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const submenuOpen = useRef(false);
+  const consumedEscape = useRef<KeyboardEvent | null>(null);
 
   // Compact once its content no longer fits on one line: measured whole (`data-measuring`), synchronously, nothing
   // painted between; again as its room changes, its fonts load or its links change.
@@ -267,11 +270,18 @@ export function Navbar<K extends string>({
   }, [items]);
 
   // Close the compact disclosure menu on Escape (returning focus to the toggle) or outside pointer press.
+  // When a section submenu is open, let Radix close that submenu first instead of collapsing the whole compact menu.
   useEffect(() => {
     if (!open) return undefined;
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
+
+      if (event.defaultPrevented || submenuOpen.current || consumedEscape.current === event) {
+        consumedEscape.current = null;
+
+        return;
+      }
 
       if (bar.current?.contains(document.activeElement) === true) toggleRef.current?.focus();
 
@@ -334,8 +344,12 @@ export function Navbar<K extends string>({
 
   translate(items);
   const labelOf = (node: NavigationSection): string => translated.get(node) ?? node.label;
+  const { onValueChange, ...menuProps } = props;
+  const onSubmenuEscape = (event: KeyboardEvent): void => {
+    consumedEscape.current = event;
+  };
   const root = (
-    <Context value={{ items, current, labelOf, labels, open, setOpen, listId, menuDepth }}>
+    <Context value={{ items, current, labelOf, labels, open, setOpen, listId, menuDepth, onSubmenuEscape }}>
       {/* Its `data-compact` set by its script before hydration, not by React: no mismatch to report. */}
       <div
         ref={bar}
@@ -349,7 +363,11 @@ export function Navbar<K extends string>({
           aria-label={labels.nav}
           data-slot="navbar-menu"
           {...(dir === undefined ? {} : { dir })}
-          {...props}
+          {...menuProps}
+          onValueChange={(value) => {
+            submenuOpen.current = value !== '';
+            onValueChange?.(value);
+          }}
         >
           <NavigationMenu.List id={listId} data-slot="navbar-list">
             {items.map((node) => (
@@ -406,7 +424,7 @@ const preventHover = (event: { preventDefault: () => void }): void => {
  * @returns The item; a section holding the current page carries `data-active`.
  */
 function NavbarItem({ node }: { readonly node: NavigationNode }): ReactNode {
-  const { labelOf, current } = use('NavbarItem');
+  const { labelOf, current, onSubmenuEscape } = use('NavbarItem');
 
   if (node.kind === 'entry') {
     return (
@@ -434,7 +452,12 @@ function NavbarItem({ node }: { readonly node: NavigationNode }): ReactNode {
       <NavigationMenu.Trigger data-slot="navbar-trigger" onPointerMove={preventHover} onPointerLeave={preventHover}>
         {label}
       </NavigationMenu.Trigger>
-      <NavigationMenu.Content data-slot="navbar-content" onPointerEnter={preventHover} onPointerLeave={preventHover}>
+      <NavigationMenu.Content
+        data-slot="navbar-content"
+        onPointerEnter={preventHover}
+        onPointerLeave={preventHover}
+        onEscapeKeyDown={onSubmenuEscape}
+      >
         <NavbarSection node={node} />
       </NavigationMenu.Content>
     </NavigationMenu.Item>

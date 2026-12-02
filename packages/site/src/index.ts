@@ -362,12 +362,16 @@ function localeIndexOf(urls: readonly MountedUrl[]): LocaleIndex {
   const homes = new Map<string, string>();
 
   for (const item of urls) {
-    // The first of a URL and of a home, as a search would find it; the last of a place, as a map of them keeps it.
+    // The first of a URL and of a home, as a search would find it; for a place shared by paginated pages (e.g. a
+    // term's page 1 and `/page/2`), keep the shortest URL so the fallback always lands on page 1.
     if (!byUrl.has(item.url)) byUrl.set(item.url, item);
 
     if (item.home === true && !homes.has(item.locale)) homes.set(item.locale, item.url);
 
-    byPlace.set(placeOf(item.collection, item.key, item.locale), item.url);
+    const place = placeOf(item.collection, item.key, item.locale);
+    const previous = byPlace.get(place);
+
+    if (previous === undefined || item.url.length < previous.length) byPlace.set(place, item.url);
   }
 
   const index = { byUrl, byPlace, homes };
@@ -413,6 +417,10 @@ export function localeLinksOf(
     const translation = current.locale === locale ? current.url : current.alternates[locale];
 
     if (translation !== undefined) return link(translation, 'entry');
+
+    const samePlace = byPlace.get(placeOf(current.collection, current.key, locale));
+
+    if (samePlace !== undefined) return link(samePlace, 'ancestor');
 
     const parts = current.key.split('/');
 

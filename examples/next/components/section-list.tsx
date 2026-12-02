@@ -72,6 +72,7 @@ const loadSectionBatch = createIndexLoader<readonly SectionBatchItem[]>((json) =
 export function SectionList({
   first,
   page,
+  pageSegment,
   initial,
   firstBatchUrl,
   batchUrls,
@@ -84,6 +85,8 @@ export function SectionList({
 }: {
   readonly first: string;
   readonly page: number;
+  /** The segment a listing's pages carry in their URLs (`pageSegment` of `#figatellultimate/urls`, read on the server). */
+  readonly pageSegment: string;
   readonly initial: readonly SectionInitialItem[];
   readonly firstBatchUrl: string;
   readonly batchUrls: readonly string[];
@@ -125,6 +128,7 @@ export function SectionList({
           <SectionPagination
             first={first}
             page={page}
+            pageSegment={pageSegment}
             totalCards={totalCards}
             batchSize={batchSize}
             locale={locale}
