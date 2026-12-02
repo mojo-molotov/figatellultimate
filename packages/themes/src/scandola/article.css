@@ -711,3 +711,17 @@
     opacity: 0;
   }
 }
+
+/*
+ * Narrow screens, light and dark alike: the drawer and its handle opaque, never the dark glass of a docked table of
+ * contents. A drawer slides over the article and the navbar, whose words would show through a glass (in landscape, its
+ * buttons under its title), and Safari on iOS stacks a blurred layer (`backdrop-filter`) over the dialogs above it.
+ */
+@media (max-width: 79.999rem) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is(:not([data-theme='light']), [data-theme='dark'])
+    :is([data-slot='toc'], [data-slot='toc-toggle']) {
+    background: var(--fig-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

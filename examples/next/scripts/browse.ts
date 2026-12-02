@@ -1555,13 +1555,19 @@ try {
     );
 
     for (const scheme of ['light', 'dark'] as const)
-      for (const width of [390, 900, 1100])
+      for (const [width, height] of [
+        [390, 800],
+        // A phone in landscape: wider than its portrait, as short as a screen gets.
+        [852, 393],
+        [900, 800],
+        [1100, 800],
+      ] as const)
         for (const [where, y] of [
           ['at the top', 0],
           ['scrolled', 1200],
         ] as const) {
           await drawer.emulateMedia({ colorScheme: scheme });
-          await drawer.setViewportSize({ width, height: 800 });
+          await drawer.setViewportSize({ width, height });
 
           // Closed first: an open drawer may hold the page still, and the navbar would stay as it was.
           if ((await drawer.locator('[data-slot="toc"]').getAttribute('data-open')) === 'true')
@@ -1593,6 +1599,11 @@ try {
 
             const box = title.getBoundingClientRect();
             const hit = document.elementFromPoint(box.left + 8, box.top + box.height / 2);
+            const surface = getComputedStyle(toc);
+            // Opaque, never a glass over the article and the navbar: an `rgb()` color, no blur behind it.
+            const opaque = surface.backgroundColor.startsWith('rgb(') && surface.backdropFilter === 'none';
+
+            if (!opaque) return `a glass (${surface.backgroundColor}, ${surface.backdropFilter})`;
 
             return hit !== null && toc.contains(hit)
               ? ''
@@ -1601,7 +1612,7 @@ try {
 
           check(
             covered === '',
-            `scandola toc drawer at ${String(width)}px, ${scheme}, ${where}: its title under ${covered}`,
+            `scandola toc drawer at ${String(width)}×${String(height)}px, ${scheme}, ${where}: its title under ${covered}`,
           );
         }
 
