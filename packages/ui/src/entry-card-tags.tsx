@@ -23,7 +23,7 @@
  * within the room, as many as fit; every tag listed before any measure; the hidden ones in the popover, opened by a
  * mouse's hover (never a touch's), kept open by a click.
  */
-import { Popover } from 'radix-ui';
+import { Popover, VisuallyHidden } from 'radix-ui';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
 /** A tag: a taxonomy term and its translated label. */
@@ -206,7 +206,6 @@ function MoreTags({
     >
       <Popover.Trigger
         data-slot="entry-card-tags-more-trigger"
-        aria-label={label}
         onPointerEnter={enter}
         onPointerLeave={leave}
         onClick={(event) => {
@@ -219,6 +218,7 @@ function MoreTags({
         }}
       >
         {count}
+        <VisuallyHidden.Root> {label}</VisuallyHidden.Root>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content

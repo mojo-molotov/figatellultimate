@@ -171,6 +171,15 @@ describe('EntryCard', () => {
     expect(document.activeElement?.textContent).not.toBe('«Arnaud»');
   });
 
+  it('touch/click: an author with a bio and no page link is a button whose popover opens on click and passes axe', async () => {
+    const { user } = renderCard();
+    const gustave = screen.getByRole('button', { name: '«Gustave»' });
+
+    await user.click(gustave);
+    expect(await screen.findByText('«Écrit le bot.»')).toBeDefined();
+    expect((await axe.run(document.body, { rules: { region: { enabled: false } } })).violations).toEqual([]);
+  });
+
   it('an author with a page is a link to it, still previewing its bio on focus, and passes axe', async () => {
     const user = userEvent.setup();
 

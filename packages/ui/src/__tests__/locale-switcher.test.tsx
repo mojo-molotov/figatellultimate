@@ -55,9 +55,10 @@ describe('LocaleSwitcher', () => {
     const trigger = screen.getByRole('button');
     const code = trigger.querySelector('[data-slot="locale-switcher-code"]');
 
-    // The stylesheet shows one, the name or the code, by the room the bar has: the code is the visible text there.
+    // The stylesheet shows one, the name or the code, by the room the bar has: the code is the visible text there,
+    // separated by a space so screen readers never concatenate name and code ("FrançaisFR").
     expect([code?.textContent, code?.getAttribute('lang')]).toEqual(['FR', 'fr']);
-    expect(trigger.textContent).toContain(NAMES['fr'] ?? '');
+    expect(trigger.textContent).toBe(`«Langue» ${NAMES['fr'] ?? ''} FR`);
   });
 
   it('passes axe, closed and open', async () => {

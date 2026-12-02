@@ -76,9 +76,12 @@ export function LocaleSwitcher({
           {names(current)}
         </span>
         {codes === undefined ? null : (
-          <span data-slot="locale-switcher-code" lang={current}>
-            {codes(current)}
-          </span>
+          <>
+            {' '}
+            <span data-slot="locale-switcher-code" lang={current}>
+              {codes(current)}
+            </span>
+          </>
         )}
         <span data-slot="locale-switcher-icon" aria-hidden />
       </DropdownMenu.Trigger>

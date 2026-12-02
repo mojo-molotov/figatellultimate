@@ -71,7 +71,7 @@ describe('EntryCard, styled', () => {
   it.skipIf(!inBrowser)('shows the tags that fit whole, then a « +N » pill opening the others', async () => {
     render(tagsCard('520px'));
     const row = screen.getByRole('list', { name: '«Tags»' });
-    const pill = await screen.findByRole('button', { name: '«Autres tags»' });
+    const pill = await screen.findByRole('button', { name: /«Autres tags»/ });
     const room = row.getBoundingClientRect();
     const shown = [...row.querySelectorAll(':scope > [data-slot="entry-card-tag"]:not([data-hidden])')];
 
@@ -97,7 +97,7 @@ describe('EntryCard, styled', () => {
     async () => {
       render(tagsCard('520px'));
       const user = userEvent.setup();
-      const pill = await screen.findByRole('button', { name: '«Autres tags»' });
+      const pill = await screen.findByRole('button', { name: /«Autres tags»/ });
 
       await user.hover(pill);
       await screen.findByRole('dialog', { name: '«Autres tags»' });
@@ -115,7 +115,7 @@ describe('EntryCard, styled', () => {
   it.skipIf(!inBrowser)('keeps the hidden tags open once clicked, the pointer gone', async () => {
     render(tagsCard('520px'));
     const user = userEvent.setup();
-    const pill = await screen.findByRole('button', { name: '«Autres tags»' });
+    const pill = await screen.findByRole('button', { name: /«Autres tags»/ });
 
     await user.hover(pill);
     await screen.findByRole('dialog', { name: '«Autres tags»' });
@@ -129,7 +129,7 @@ describe('EntryCard, styled', () => {
   it.skipIf(!inBrowser)('opens nothing on a touch alone: a phone has no hover, its tap opens the list', async () => {
     render(tagsCard('520px'));
     const user = userEvent.setup();
-    const pill = await screen.findByRole('button', { name: '«Autres tags»' });
+    const pill = await screen.findByRole('button', { name: /«Autres tags»/ });
 
     // A finger down on the pill, not lifted: no tap yet.
     await user.pointer({ keys: '[TouchA>]', target: pill });
@@ -147,7 +147,7 @@ describe('EntryCard, styled', () => {
       expect(row.hasAttribute('data-measured')).toBe(true);
     });
     expect(row.querySelectorAll('[data-hidden]').length).toBe(1);
-    expect(screen.queryByRole('button', { name: '«Autres tags»' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /«Autres tags»/ })).toBeNull();
   });
 
   it.skipIf(!inBrowser)(

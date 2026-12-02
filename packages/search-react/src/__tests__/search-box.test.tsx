@@ -591,8 +591,10 @@ describe('SearchBox', () => {
       await waitFor(() => {
         expect(options()).toHaveLength(5);
       });
-      // Mobile renders an invisible sentinel instead of the "see more" button.
-      expect(screen.queryByRole('button', { name: '«voir plus»' })).toBeNull();
+      // Mobile renders an invisible scroll sentinel plus a focus-revealed "see more" button for keyboard/AT access.
+      const moreButton = screen.getByRole('button', { name: '«voir plus»' });
+
+      expect(moreButton.hasAttribute('data-auto-load')).toBe(true);
       const sentinel = document.querySelector('[data-slot="search-box-more-sentinel"]');
 
       expect(sentinel).not.toBeNull();
@@ -644,7 +646,7 @@ describe('SearchBox', () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     vi.stubGlobal(
       'matchMedia',
-      vi.fn((query: string) => ({ matches: query === '(hover: none), (pointer: coarse)' })),
+      vi.fn((query: string) => ({ matches: query === '(hover: none) and (pointer: coarse)' })),
     );
 
     try {
@@ -673,7 +675,7 @@ describe('SearchBox', () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     vi.stubGlobal(
       'matchMedia',
-      vi.fn((query: string) => ({ matches: query === '(hover: none), (pointer: coarse)' })),
+      vi.fn((query: string) => ({ matches: query === '(hover: none) and (pointer: coarse)' })),
     );
 
     try {

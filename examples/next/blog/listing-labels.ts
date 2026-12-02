@@ -37,7 +37,7 @@ export interface ListingLabels {
   };
   readonly reset: string;
   /** Told when the listing's index or a batch cannot load, with the button that loads it again. */
-  readonly failure: { readonly unavailable: string; readonly retry: string };
+  readonly failure: { readonly unavailable: string; readonly retry: string; readonly more: string };
   /** The gear holding the facets and the sort: its name takes the count of selected terms; its panel's name. */
   readonly options: { readonly trigger: Precompiled<'ui.options.trigger'>; readonly content: string };
   /** How many posts the filters give. */
@@ -117,7 +117,7 @@ export async function listingLabels(locale: Locale): Promise<ListingLabels> {
       spoken: { 'title-asc': t('ui.sort.spoken.title-asc'), 'title-desc': t('ui.sort.spoken.title-desc') },
     },
     reset: t('ui.reset'),
-    failure: { unavailable: t('ui.facets.unavailable'), retry: t('ui.batches.retry') },
+    failure: { unavailable: t('ui.facets.unavailable'), retry: t('ui.batches.retry'), more: t('ui.batches.more') },
     options: { trigger: await compiled(locale, 'ui.options.trigger'), content: t('ui.options.content') },
     total: await compiled(locale, 'ui.listing.total'),
     pagination: await paginationLabels(locale),

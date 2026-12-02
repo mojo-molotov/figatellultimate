@@ -3,6 +3,22 @@
   border-color: var(--fig-border);
 }
 
+/* Keyboard fallback button in mobile scroll-loading mode: hidden until keyboard focus reaches it (WCAG 2.1.1 / 1.4.10). */
+[data-slot='section-list-more'] {
+  display: flex;
+  margin-inline: auto;
+  border-color: var(--fig-border);
+}
+
+[data-slot='section-list-more']:not(:focus-visible) {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
 [data-slot='listing-options-trigger']:has([data-slot='listing-options-count']) {
   border-color: var(--fig-accent);
   color: var(--fig-accent);
@@ -53,7 +69,7 @@
   min-height: 2.25rem;
   margin-bottom: calc(var(--fig-space) / 2);
   padding: 0 var(--fig-space);
-  border: 1px solid var(--fig-border);
+  border: 1px solid var(--fig-control-border, var(--fig-border));
   border-radius: calc(var(--fig-radius) - 2px);
   background: var(--fig-bg);
   color: inherit;

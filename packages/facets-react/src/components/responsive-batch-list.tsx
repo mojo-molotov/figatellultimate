@@ -110,6 +110,7 @@ export function ResponsiveBatchList<TItem>({
     hasMoreScroll,
     status,
     sentinelRef,
+    loadMore,
     selectPage,
     prefetchPage,
     retry,
@@ -131,7 +132,14 @@ export function ResponsiveBatchList<TItem>({
           ? renderBatch(activeDesktopBatch)
           : null}
       </ul>
-      {hasMoreScroll || status === 'loading' ? <BatchStatus ref={sentinelRef} status={status} /> : null}
+      {hasMoreScroll || status === 'loading' ? (
+        <BatchStatus
+          ref={sentinelRef}
+          status={status}
+          onMore={hasMoreScroll ? loadMore : undefined}
+          moreLabel={labels.more}
+        />
+      ) : null}
       {status === 'error' ? <BatchFailure labels={labels} onRetry={retry} /> : null}
       {scrollMode ? null : renderPagination?.({ onPageChange: selectPage, onPrefetchPage: prefetchPage })}
     </div>

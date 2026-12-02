@@ -36,8 +36,8 @@ import { useEffect, useRef, useState, type ComponentProps, type PointerEvent, ty
 import { useMedia } from './browser.js';
 import { Image, pixelsOf } from './image.js';
 
-/** Where an image zooms by default (`media`): a mouse or a trackpad, and a wide screen. */
-export const IMAGE_ZOOM_MEDIA = '(hover: hover) and (pointer: fine) and (min-width: 64rem)';
+/** Where an image zooms by default (`media`): a mouse or a trackpad, keeping enlargement available at 200–400% zoom (WCAG 1.4.10). */
+export const IMAGE_ZOOM_MEDIA = '(hover: hover) and (pointer: fine)';
 
 /** Every text of the zoom of its own. */
 export interface ImageZoomLabels {

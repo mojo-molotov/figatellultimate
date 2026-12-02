@@ -61,6 +61,8 @@ export interface ResponsiveBatches<T> {
   readonly status: 'idle' | 'loading' | 'error';
   /** Ref to attach to the scroll sentinel element rendered while `hasMoreScroll || status === 'loading'`. */
   readonly sentinelRef: RefObject<HTMLDivElement | null>;
+  /** Loads the next scroll batch manually (for keyboard/AT users in scroll mode when `hasMoreScroll` is true). */
+  readonly loadMore: () => void;
   /** Switches pagination to `nextPage` (fetching its batch when `nextPage !== initialPage` and not yet cached). */
   readonly selectPage: (nextPage: number) => void;
   /** Prefetches a page's batch (`nextPage !== initialPage`) without changing `page`. */
@@ -186,6 +188,10 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const nextScrollIndex = batchUrls.findIndex((_, index) => batches[index + 2] === undefined);
   const hasMoreScroll = scrollMode && nextScrollIndex !== -1;
 
+  const loadMore = useCallback((): void => {
+    if (hasMoreScroll && status !== 'loading') fetchPage(nextScrollIndex + 2);
+  }, [hasMoreScroll, status, nextScrollIndex, fetchPage]);
+
   useEffect(() => {
     if (!hasMoreScroll) return;
 
@@ -233,6 +239,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     hasMoreScroll,
     status,
     sentinelRef,
+    loadMore,
     selectPage,
     prefetchPage,
     retry,

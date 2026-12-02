@@ -1092,7 +1092,7 @@ export function SearchBoxResult({
 }
 
 /** Mobile screens (narrow viewport or touch-only pointer): load further search batches on scroll instead of a button. */
-const MOBILE_MORE_MEDIA = '(max-width: 36rem), (hover: none), (pointer: coarse)';
+const MOBILE_MORE_MEDIA = '(max-width: 36rem), (hover: none) and (pointer: coarse)';
 
 const subscribeMobileMore = (onChange: () => void): (() => void) => {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => undefined;
@@ -1173,53 +1173,55 @@ export function SearchBoxMore({
 
   if (more === undefined) return null;
 
-  if (autoLoad) return <div ref={sentinel} data-slot="search-box-more-sentinel" aria-hidden="true" />;
-
   return (
-    <button
-      ref={button}
-      type="button"
-      data-slot="search-box-more"
-      onPointerDown={(event) => {
-        onPointerDown?.(event);
-        lastPointer.current = event.pointerType;
-      }}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
+    <>
+      {autoLoad ? <div ref={sentinel} data-slot="search-box-more-sentinel" aria-hidden="true" /> : null}
+      <button
+        ref={button}
+        type="button"
+        data-slot="search-box-more"
+        data-auto-load={autoLoad ? '' : undefined}
+        onPointerDown={(event) => {
+          onPointerDown?.(event);
+          lastPointer.current = event.pointerType;
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
 
-        // Keep Enter as native button activation: cmdk's root would otherwise call preventDefault().
-        if (event.key === 'Enter') event.stopPropagation();
-      }}
-      onClick={(event) => {
-        onClick?.(event);
+          // Keep Enter as native button activation: cmdk's root would otherwise call preventDefault().
+          if (event.key === 'Enter') event.stopPropagation();
+        }}
+        onClick={(event) => {
+          onClick?.(event);
 
-        const pointer = lastPointer.current;
+          const pointer = lastPointer.current;
 
-        lastPointer.current = '';
+          lastPointer.current = '';
 
-        if (event.defaultPrevented) return;
+          if (event.defaultPrevented) return;
 
-        activateFrom(binding.results.length);
-        more();
+          activateFrom(binding.results.length);
+          more();
 
-        // A touch tap never returns focus to the field (which would reopen the virtual keyboard and scroll back to
-        // the top on mobile); keyboard activation (`event.detail === 0`) and desktop clicks keep focus there.
-        const touch =
-          event.detail !== 0 &&
-          (pointer === 'touch' ||
-            (typeof window !== 'undefined' &&
-              typeof window.matchMedia === 'function' &&
-              window.matchMedia('(hover: none), (pointer: coarse)').matches));
+          // A touch tap never returns focus to the field (which would reopen the virtual keyboard and scroll back to
+          // the top on mobile); keyboard activation (`event.detail === 0`) and desktop clicks keep focus there.
+          const touch =
+            event.detail !== 0 &&
+            (pointer === 'touch' ||
+              (typeof window !== 'undefined' &&
+                typeof window.matchMedia === 'function' &&
+                window.matchMedia('(hover: none) and (pointer: coarse)').matches));
 
-        if (!touch) {
-          // Focus returns to the field without scrolling the dialog back to the top before the next batch lands.
-          input.current?.focus({ preventScroll: true });
-          collapseCaretToEnd(input.current);
-        }
-      }}
-      {...props}
-    >
-      {children ?? labels.more}
-    </button>
+          if (!touch) {
+            // Focus returns to the field without scrolling the dialog back to the top before the next batch lands.
+            input.current?.focus({ preventScroll: true });
+            collapseCaretToEnd(input.current);
+          }
+        }}
+        {...props}
+      >
+        {children ?? labels.more}
+      </button>
+    </>
   );
 }

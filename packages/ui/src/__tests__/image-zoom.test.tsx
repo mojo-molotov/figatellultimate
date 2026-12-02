@@ -4,12 +4,12 @@ import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ImageProvider, ImageZoom, type ImageProps } from '../index.js';
+import { IMAGE_ZOOM_MEDIA, ImageProvider, ImageZoom, type ImageProps } from '../index.js';
 
 const LABELS = { open: (alt: string) => `«agrandir : ${alt}»`, close: '«fermer»' };
 const ALT = 'Le navbar en mode sombre';
 const SRC = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
-const DESKTOP = '(hover: hover) and (pointer: fine) and (min-width: 64rem)';
+const DESKTOP = IMAGE_ZOOM_MEDIA;
 /** Server rendering only runs in Node: `react-dom/server` is not a browser module. */
 const inBrowser = !navigator.userAgent.includes('HappyDOM');
 

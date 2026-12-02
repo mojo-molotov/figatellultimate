@@ -220,7 +220,7 @@
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='search-box-result'][data-selected='true'] {
-    background: var(--scandola-raised, color-mix(in srgb, var(--fig-surface) 88%, #ffffff));
+    background: var(--scandola-raised, color-mix(in srgb, var(--fig-surface) 94%, #ffffff));
     box-shadow:
       inset 3px 0 0 var(--fig-accent),
       0 6px 18px rgb(0 0 0 / 0.35);
@@ -238,7 +238,7 @@
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
   [data-slot='search-box-result'][data-selected='true'] {
-  background: var(--scandola-raised, color-mix(in srgb, var(--fig-surface) 88%, #ffffff));
+  background: var(--scandola-raised, color-mix(in srgb, var(--fig-surface) 94%, #ffffff));
   box-shadow:
     inset 3px 0 0 var(--fig-accent),
     0 6px 18px rgb(0 0 0 / 0.35);

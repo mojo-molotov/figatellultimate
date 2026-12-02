@@ -89,7 +89,11 @@ export async function SectionPages({
       locale={locale}
       labels={labels}
       paginationLabels={await paginationLabels(locale)}
-      batchLabels={{ unavailable: t('ui.batches.unavailable'), retry: t('ui.batches.retry') }}
+      batchLabels={{
+        unavailable: t('ui.batches.unavailable'),
+        retry: t('ui.batches.retry'),
+        more: t('ui.batches.more'),
+      }}
     />
   );
 }

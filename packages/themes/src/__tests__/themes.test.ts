@@ -533,8 +533,24 @@ describe('palette-calanque.css', () => {
 
       for (const name of ['--fig-fg', '--fig-muted', '--fig-accent'])
         expect(contrast(tokens[name] ?? bg, bg), name).toBeGreaterThanOrEqual(4.5);
+
+      const border = tokens['--fig-control-border'] ?? '';
+
+      expect(contrast(border, bg), '--fig-control-border on bg').toBeGreaterThanOrEqual(3);
+      expect(contrast(border, tokens['--fig-surface'] ?? bg), '--fig-control-border on surface').toBeGreaterThanOrEqual(
+        3,
+      );
     },
   );
+
+  it('keeps scandola dark selected search results at 4.5:1 on its raised surface', () => {
+    const darkBody = rules.find((rule) => rule.selector.endsWith(`${gate}[data-theme='dark']`))?.body ?? '';
+    const raised = /--scandola-raised:\s*(#[0-9a-f]{6});/.exec(darkBody)?.[1] ?? '';
+
+    expect(raised).toMatch(/^#[0-9a-f]{6}$/);
+    expect(contrast(palettes.dark['--fig-accent'] ?? '', raised), 'accent on raised').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(palettes.dark['--fig-muted'] ?? '', raised), 'muted on raised').toBeGreaterThanOrEqual(4.5);
+  });
 
   // A light accent on a dark page differs from the light text by its hue more than by its lightness: a lower bar.
   it.each([
@@ -583,8 +599,24 @@ describe('palette-scandola.css', () => {
 
       for (const name of ['--fig-fg', '--fig-muted', '--fig-accent'])
         expect(contrast(tokens[name] ?? bg, bg), name).toBeGreaterThanOrEqual(4.5);
+
+      const border = tokens['--fig-control-border'] ?? '';
+
+      expect(contrast(border, bg), '--fig-control-border on bg').toBeGreaterThanOrEqual(3);
+      expect(contrast(border, tokens['--fig-surface'] ?? bg), '--fig-control-border on surface').toBeGreaterThanOrEqual(
+        3,
+      );
     },
   );
+
+  it('keeps scandola dark selected search results at 4.5:1 on its raised surface', () => {
+    const darkBody = rules.find((rule) => rule.selector.endsWith(`${gate}[data-theme='dark']`))?.body ?? '';
+    const raised = /--scandola-raised:\s*(#[0-9a-f]{6});/.exec(darkBody)?.[1] ?? '';
+
+    expect(raised).toMatch(/^#[0-9a-f]{6}$/);
+    expect(contrast(palettes.dark['--fig-accent'] ?? '', raised), 'accent on raised').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(palettes.dark['--fig-muted'] ?? '', raised), 'muted on raised').toBeGreaterThanOrEqual(4.5);
+  });
 
   it.each([
     ['light', palettes.light, 2.5],

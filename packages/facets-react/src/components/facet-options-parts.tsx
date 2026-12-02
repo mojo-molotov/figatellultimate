@@ -107,7 +107,7 @@ export function FacetOptionsList({ children, ...props }: FacetOptionsListProps):
   const counts = context.binding.view.counts[context.facet] ?? {};
 
   return (
-    <Command.List data-slot="facet-options-list" label={context.labels.list} {...props}>
+    <Command.List data-slot="facet-options-list" label={context.labels.list} aria-multiselectable="true" {...props}>
       <Command.Empty data-slot="facet-options-empty">{context.labels.empty}</Command.Empty>
       {children ?? (
         <>

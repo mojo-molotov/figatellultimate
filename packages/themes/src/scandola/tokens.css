@@ -103,7 +103,7 @@
   > [data-slot='navbar-item'][data-active]
   > :is([data-slot='navbar-trigger'], [data-slot='navbar-link']) {
   border-radius: calc(var(--fig-radius) / 2) calc(var(--fig-radius) / 2) 0 0;
-  box-shadow: inset 0 -2px 0 var(--fig-accent);
+  box-shadow: inset 0 -2px 0 currentColor;
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) header > [data-slot='breadcrumb'],

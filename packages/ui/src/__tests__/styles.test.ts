@@ -104,6 +104,22 @@ describe('styles.css', () => {
     },
   );
 
+  it.each(['light', 'dark'] as const)(
+    'draws input control borders at 3:1 on page and surface in the %s theme (WCAG 1.4.11)',
+    (theme) => {
+      const values = tokens(theme);
+      const border = values['--fig-control-border'] ?? '';
+
+      expect(contrast(border, values['--fig-bg'] ?? ''), 'on bg').toBeGreaterThanOrEqual(3);
+      expect(contrast(border, values['--fig-surface'] ?? ''), 'on surface').toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('scopes the muted current-page search result away from the selected state so accent foreground wins', () => {
+    expect(SOURCE_NO_COMMENTS).toContain("[data-slot='search-box-result'][data-current]:not([data-selected='true'])");
+    expect(SOURCE_NO_COMMENTS).not.toMatch(/\[data-slot='search-box-result'\]\[data-current\]\s*\{/);
+  });
+
   it("switches Shiki's code to its dark theme under the same rules as the tokens", () => {
     const body = (selector: string): string => {
       const at = CSS.indexOf(selector);

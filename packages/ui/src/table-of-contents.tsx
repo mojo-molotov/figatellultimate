@@ -651,7 +651,7 @@ export function TableOfContents({
         ref={toggle}
         type="button"
         data-slot="toc-toggle"
-        aria-expanded={open}
+        aria-expanded={mounted ? open : undefined}
         aria-controls={panelId}
         {...(labels.toggle === undefined ? { 'aria-labelledby': titleId } : { 'aria-label': labels.toggle })}
         onClick={() => {

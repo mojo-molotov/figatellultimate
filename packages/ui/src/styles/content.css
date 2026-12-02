@@ -779,6 +779,7 @@ summary[data-slot='callout-title']::after {
     --fig-surface: #f5f5f5;
     --fig-muted: #595959;
     --fig-border: #d4d4d4;
+    --fig-control-border: #8a8a8a;
     --fig-accent: #1d4ed8;
     --fig-accent-fg: #ffffff;
     --fig-mark-bg: #fde68a;

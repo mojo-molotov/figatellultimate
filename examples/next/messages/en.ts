@@ -231,7 +231,7 @@ const taxonomies = {
 
 const ui = {
   folder: { more: '{count, plural, one {See the post} other {See the # posts}}' },
-  batches: { unavailable: 'The next pages could not load.', retry: 'Retry' },
+  batches: { unavailable: 'The next pages could not load.', retry: 'Retry', more: 'Load more' },
   skip: 'Skip to content',
   breadcrumb: { nav: 'Breadcrumb' },
   toc: { title: 'On this page', toggle: 'Contents' },

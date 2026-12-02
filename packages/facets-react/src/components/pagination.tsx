@@ -505,16 +505,28 @@ export function PaginationEllipsis({
 }: PaginationEllipsisProps): ReactNode {
   const { labels, consumeNavigated } = use('PaginationEllipsis');
   const trigger = useRef<HTMLButtonElement>(null);
-  // The layout the stylesheet shows, read as the menu opens (after hydration: nothing shifts): on a narrow screen,
-  // the menu also lists the siblings hidden beside it there.
+  // The layout the stylesheet shows, synced after mount and on resize so the closed trigger's `aria-label` also names
+  // the sibling pages hidden beside it on narrow screens (WCAG 4.1.2).
   const [narrow, setNarrow] = useState(false);
   const listed = narrow ? narrowPages : pages;
+  const syncNarrow = (): void => {
+    if (trigger.current !== null)
+      setNarrow(getComputedStyle(trigger.current).getPropertyValue(LAYOUT_PROPERTY).trim() === 'narrow');
+  };
+
+  useEffect(() => {
+    syncNarrow();
+    window.addEventListener('resize', syncNarrow);
+
+    return () => {
+      window.removeEventListener('resize', syncNarrow);
+    };
+  }, []);
 
   return (
     <DropdownMenu.Root
       onOpenChange={(open) => {
-        if (open && trigger.current !== null)
-          setNarrow(getComputedStyle(trigger.current).getPropertyValue(LAYOUT_PROPERTY).trim() === 'narrow');
+        if (open) syncNarrow();
       }}
     >
       <DropdownMenu.Trigger ref={trigger} data-slot="pagination-ellipsis" aria-label={labels.more(listed)} {...props}>

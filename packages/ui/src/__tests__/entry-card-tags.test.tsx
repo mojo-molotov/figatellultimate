@@ -66,7 +66,7 @@ describe('EntryCardTags', () => {
       );
 
       expect(screen.getByRole('list', { name: 'Tags' }).textContent).toContain('KalimbaViolon');
-      expect(screen.queryByRole('button', { name: 'Autres tags' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Autres tags/ })).toBeNull();
     },
   );
 });

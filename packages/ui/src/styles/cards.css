@@ -157,7 +157,7 @@
   padding: 0.12rem 0.55rem;
   border: 1px solid color-mix(in srgb, var(--fig-accent) 32%, var(--fig-border));
   border-radius: var(--fig-pill-radius);
-  background: color-mix(in srgb, var(--fig-accent) 10%, var(--fig-surface));
+  background: color-mix(in srgb, var(--fig-accent) 6%, var(--fig-surface));
   color: var(--fig-accent);
   font-size: 0.76rem;
   font-weight: 600;
@@ -316,12 +316,19 @@
   cursor: default;
 }
 
-a[data-slot='entry-card-author'] {
+a[data-slot='entry-card-author'],
+button[data-slot='entry-card-author'] {
   cursor: pointer;
 }
 
+button[data-slot='entry-card-author'] {
+  border: 0;
+  font-family: inherit;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  a[data-slot='entry-card-author']:hover {
+  a[data-slot='entry-card-author']:hover,
+  button[data-slot='entry-card-author']:hover {
     background: var(--fig-border);
   }
 }

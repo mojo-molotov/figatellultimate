@@ -15,7 +15,7 @@
   min-width: 0;
   gap: calc(var(--fig-space) / 2);
   padding-inline-end: calc(var(--fig-space) / 2);
-  border: 1px solid var(--fig-border);
+  border: 1px solid var(--fig-control-border, var(--fig-border));
   border-radius: var(--fig-radius);
   background: var(--fig-bg);
   /* Room above the border for its focus outline when scrolled back into view on a page. */
@@ -255,8 +255,8 @@
 }
 
 /* The page being read: still a result, set apart in gray and muted text, its highlight too, never faded: a link
-   keeps its text's contrast (WCAG 1.4.3). */
-[data-slot='search-box-result'][data-current] {
+   keeps its text's contrast (WCAG 1.4.3). When selected, the selection's accent foreground wins. */
+[data-slot='search-box-result'][data-current]:not([data-selected='true']) {
   color: var(--fig-muted);
   filter: grayscale(1);
 }
@@ -270,6 +270,16 @@
 [data-slot='search-box-more'] {
   justify-self: center;
   border-color: var(--fig-border);
+}
+
+/* On mobile scroll-loading, keep the button out of sight until keyboard focus reaches it (WCAG 2.1.1 / 1.4.10). */
+[data-slot='search-box-more'][data-auto-load]:not(:focus-visible) {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
 }
 
 [data-slot='search-box-more-sentinel'] {
@@ -403,7 +413,7 @@
   width: 2rem;
   height: 2rem;
   padding: 0;
-  border: 1px solid var(--fig-border);
+  border: 1px solid var(--fig-control-border, var(--fig-border));
   border-radius: var(--fig-radius);
   background: var(--fig-bg);
   color: var(--fig-muted);

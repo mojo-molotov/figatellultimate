@@ -178,7 +178,12 @@ function SectionsView({
   );
   const sentinel =
     scrollMode && (responsive.hasMoreScroll || responsive.status === 'loading') ? (
-      <BatchStatus ref={responsive.sentinelRef} status={responsive.status} />
+      <BatchStatus
+        ref={responsive.sentinelRef}
+        status={responsive.status}
+        onMore={responsive.hasMoreScroll ? responsive.loadMore : undefined}
+        moreLabel={failureLabels.more}
+      />
     ) : null;
   // A batch that failed, on a phone: told, with the button that loads it again.
   const failure =

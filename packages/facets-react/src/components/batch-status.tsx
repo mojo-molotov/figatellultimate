@@ -16,19 +16,25 @@
  */
 import type { ReactNode, Ref } from 'react';
 
-/** The texts told when a batch cannot load. */
+/** The texts told when a batch cannot load, plus an optional keyboard-only label for loading the next scroll batch. */
 export interface BatchFailureLabels {
   /** Told when a batch cannot load, e.g. "These pages could not load." */
   readonly unavailable: string;
   /** The button that fetches it again, e.g. "Retry". */
   readonly retry: string;
+  /** Optional label for the focus-revealed button that loads the next batch in scroll mode (WCAG 2.1.1 / 1.4.10). */
+  readonly more?: string | undefined;
 }
 
 /**
  * The scroll sentinel below a batch list: observed to load the next batch, its spinner showing while one loads.
+ * When `onMore` and `moreLabel` are provided, also renders a keyboard-operable button kept visually hidden until
+ * focused so zoomed desktop and assistive-technology users can advance batches without scrolling.
  *
- * @param props - The ref the list observes (`sentinelRef` of `useResponsiveBatches`) and the network status.
- * @returns A `data-slot="section-list-status"` box, hidden from assistive technologies.
+ * @param props - The ref the list observes (`sentinelRef` of `useResponsiveBatches`), the network status, and optional
+ *   keyboard fallback button props.
+ * @returns A `data-slot="section-list-status"` box, hidden from assistive technologies, plus an optional focus-revealed
+ *   load-more button.
  *
  * @example
  * {hasMoreScroll || status === 'loading' ? <BatchStatus ref={sentinelRef} status={status} /> : null}
@@ -36,14 +42,25 @@ export interface BatchFailureLabels {
 export function BatchStatus({
   ref,
   status,
+  onMore,
+  moreLabel,
 }: {
   readonly ref?: Ref<HTMLDivElement> | undefined;
   readonly status: 'idle' | 'loading' | 'error';
+  readonly onMore?: (() => void) | undefined;
+  readonly moreLabel?: string | undefined;
 }): ReactNode {
   return (
-    <div ref={ref} data-slot="section-list-status" data-status={status} aria-hidden>
-      {status === 'error' ? null : <span data-slot="section-list-spinner" />}
-    </div>
+    <>
+      <div ref={ref} data-slot="section-list-status" data-status={status} aria-hidden>
+        {status === 'error' ? null : <span data-slot="section-list-spinner" />}
+      </div>
+      {status === 'idle' && onMore !== undefined && moreLabel !== undefined ? (
+        <button type="button" data-slot="section-list-more" onClick={onMore}>
+          {moreLabel}
+        </button>
+      ) : null}
+    </>
   );
 }
 
