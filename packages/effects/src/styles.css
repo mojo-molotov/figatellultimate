@@ -248,11 +248,12 @@
 
   /*
  * Hearts: two hearts stacked in one grid cell, as wide as the wider one; the shown one fades in as the other fades
- * out. The label is for screen readers only.
+ * out. The label is for screen readers only. On the text's baseline, as an emoji typed in the sentence: an emoji font
+ * taller than the text's (Safari's on iOS) would drop its heart below the line from the line's bottom.
  */
   [data-slot='hearts'] {
     display: inline-grid;
-    vertical-align: bottom;
+    vertical-align: baseline;
   }
 
   [data-slot='heart'] {

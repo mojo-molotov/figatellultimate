@@ -50,6 +50,10 @@ describe('styles.css', () => {
     for (const { selector, body } of transitions) expect(body, selector).not.toMatch(/\d+m?s\b/);
   });
 
+  it("sets the hearts on the text's baseline, as an emoji typed in the sentence", () => {
+    expect(rules.find((rule) => rule.selector === "[data-slot='hearts']")?.body).toContain('vertical-align: baseline;');
+  });
+
   it("whirls a control's icon with motion allowed only, its turn, time and slowing tokens", () => {
     expect(SOURCE).toMatch(
       /@media \(prefers-reduced-motion: no-preference\) \{\s*\[data-slot='whirl'\]\[data-whirling\] \{\s*animation-name: fig-whirl;\s*animation-duration: var\(--fig-whirl-duration\);\s*animation-timing-function: var\(--fig-whirl-easing\);/,
