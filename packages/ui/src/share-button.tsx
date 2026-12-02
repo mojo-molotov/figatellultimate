@@ -24,9 +24,9 @@
  * refused one copies; no text of its own.
  */
 import { LinkIcon, ShareIcon } from '@heroicons/react/24/outline';
-import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
-import { matches, TOUCH_MEDIA } from './browser.js';
+import { TOUCH_MEDIA, useMedia } from './browser.js';
 
 /** How long a copy stays confirmed. */
 const COPIED_MS = 2000;
@@ -49,10 +49,6 @@ export interface ShareButtonProps extends Omit<ComponentProps<'button'>, 'onClic
   readonly labels: ShareButtonLabels;
 }
 
-const noSubscription = (): (() => void) => () => undefined;
-/** A touch screen whose browser offers the Web Share API: there, the sheet is how a reader shares. */
-const canShare = (): boolean => typeof navigator.share === 'function' && matches(TOUCH_MEDIA);
-
 /**
  * Shares a page: the device's share sheet, or a copy of its link.
  *
@@ -66,16 +62,20 @@ const canShare = (): boolean => typeof navigator.share === 'function' && matches
  */
 export function ShareButton({ url, title, labels, ...props }: ShareButtonProps): ReactNode {
   // The server cannot know the device: the copy first, the share once hydrated where it is offered.
-  const shares = useSyncExternalStore(noSubscription, canShare, () => false);
+  const touch = useMedia(TOUCH_MEDIA);
+  const shares = touch && typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const mounted = useRef(true);
   const [copied, setCopied] = useState(false);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
       clearTimeout(timer.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const copy = async (): Promise<void> => {
     try {
@@ -84,6 +84,8 @@ export function ShareButton({ url, title, labels, ...props }: ShareButtonProps):
       // No clipboard permission: nothing was copied, so nothing is confirmed.
       return;
     }
+
+    if (!mounted.current) return;
 
     setCopied(true);
     clearTimeout(timer.current);

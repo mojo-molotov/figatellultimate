@@ -56,14 +56,17 @@ export function CodeBlock({ labels, children, ...props }: CodeBlockProps): React
   // In the Tab order only while it overflows (to scroll it with the keyboard), never for a highlighter's `tabindex`.
   const stop = useOverflowFocus(pre);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const mounted = useRef(true);
   const [state, setState] = useState<CopyState>('idle');
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
       clearTimeout(timer.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const copy = async (): Promise<void> => {
     try {
@@ -73,6 +76,8 @@ export function CodeBlock({ labels, children, ...props }: CodeBlockProps): React
       // No clipboard permission: nothing was copied, so nothing is confirmed.
       return;
     }
+
+    if (!mounted.current) return;
 
     setState('copied');
     clearTimeout(timer.current);
