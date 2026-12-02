@@ -233,7 +233,7 @@ importers:
         specifier: 6.47.0
         version: 6.47.0
       lightningcss:
-        specifier: ^1.33.0
+        specifier: 1.33.0
         version: 1.33.0
       playwright:
         specifier: 1.64.1
