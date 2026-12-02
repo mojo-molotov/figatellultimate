@@ -50,6 +50,7 @@ import {
   useState,
   type ComponentProps,
   type FocusEvent,
+  type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -491,6 +492,67 @@ function EllipsisItems({ pages }: { readonly pages: readonly number[] }): ReactN
   ));
 }
 
+function menuItemsOf(root: Element): HTMLElement[] {
+  const items: HTMLElement[] = [];
+
+  for (const child of root.children) {
+    if (
+      child instanceof HTMLElement &&
+      child.getAttribute('role') === 'menuitem' &&
+      !child.hasAttribute('data-disabled')
+    )
+      items.push(child);
+    else items.push(...menuItemsOf(child));
+  }
+
+  return items;
+}
+
+/**
+ * Scrolls the next keyboard-targeted menu item into the scrollable menu before Radix's `RovingFocusGroup` focuses it:
+ * Blink's native `focus()` centers any completely off-screen item, causing alternating one-row scrolls and half-menu
+ * jumps when stepping through a long ellipsis menu with arrow keys.
+ */
+function revealNextMenuItem(event: KeyboardEvent<HTMLElement>): void {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
+  const list = event.currentTarget;
+  const items = menuItemsOf(list);
+
+  if (items.length === 0) return;
+
+  let next: HTMLElement | undefined;
+
+  if (event.target === list) {
+    if (event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'PageUp') next = items[0];
+    else if (event.key === 'ArrowUp' || event.key === 'End' || event.key === 'PageDown') next = items.at(-1);
+  } else {
+    const index = event.target instanceof HTMLElement ? items.indexOf(event.target) : -1;
+
+    if (index === -1) return;
+
+    if (event.key === 'ArrowDown') next = items[index + 1];
+    else if (event.key === 'ArrowUp') next = items[index - 1];
+    else if (event.key === 'Home' || event.key === 'PageUp') next = items[0];
+    else if (event.key === 'End' || event.key === 'PageDown') next = items.at(-1);
+  }
+
+  if (next === undefined) return;
+
+  const containerRect = list.getBoundingClientRect();
+  const itemRect = next.getBoundingClientRect();
+  const style = getComputedStyle(list);
+  const topEdge =
+    containerRect.top + (Number.parseFloat(style.borderTopWidth) || 0) + (Number.parseFloat(style.paddingTop) || 0);
+  const bottomEdge =
+    containerRect.bottom -
+    (Number.parseFloat(style.borderBottomWidth) || 0) -
+    (Number.parseFloat(style.paddingBottom) || 0);
+
+  if (itemRect.bottom > bottomEdge) list.scrollTop += Math.ceil(itemRect.bottom - bottomEdge);
+  else if (itemRect.top < topEdge) list.scrollTop -= Math.ceil(topEdge - itemRect.top);
+}
+
 /**
  * An ellipsis: a menu button listing the pages it hides, each a real link.
  *
@@ -535,6 +597,7 @@ export function PaginationEllipsis({
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           data-slot="pagination-ellipsis-content"
+          onKeyDownCapture={revealNextMenuItem}
           onCloseAutoFocus={(event) => {
             // The pagination moves focus to the new current page instead.
             if (consumeNavigated()) event.preventDefault();

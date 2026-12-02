@@ -1298,23 +1298,36 @@ try {
 
     await menu.waitFor();
     const reached: string[] = [];
+    const scrollSteps: number[] = [];
 
     for (let press = 0; press < 12; press += 1) {
-      const before = await page.evaluate(() => document.activeElement?.textContent ?? '');
+      const before = await page.evaluate(() => ({
+        text: document.activeElement?.textContent ?? '',
+        scrollTop: document.querySelector('[data-slot="pagination-ellipsis-content"]')?.scrollTop ?? 0,
+      }));
 
       await page.keyboard.press('ArrowDown');
       // At a reader's pace: the focus moved before the next key.
-      await page.waitForFunction((previous) => (document.activeElement?.textContent ?? '') !== previous, before);
-      reached.push(
-        await page.evaluate(() => {
-          const focused = document.activeElement;
-          const frame = document.querySelector('[data-slot="pagination-ellipsis-content"]')?.getBoundingClientRect();
-          const box = focused?.getBoundingClientRect();
-          const seen = frame !== undefined && box !== undefined && box.top >= frame.top && box.bottom <= frame.bottom;
+      await page.waitForFunction((previous) => (document.activeElement?.textContent ?? '') !== previous, before.text);
+      const after = await page.evaluate(() => {
+        const focused = document.activeElement;
+        const container = document.querySelector('[data-slot="pagination-ellipsis-content"]');
+        const frame = container?.getBoundingClientRect();
+        const box = focused?.getBoundingClientRect();
+        const seen = frame !== undefined && box !== undefined && box.top >= frame.top && box.bottom <= frame.bottom;
 
-          return `${focused?.textContent ?? ''}${seen ? '' : ' (out of sight)'}`;
-        }),
-      );
+        return {
+          text: `${focused?.textContent ?? ''}${seen ? '' : ' (out of sight)'}`,
+          scrollTop: container?.scrollTop ?? 0,
+          itemHeight: box?.height ?? 0,
+        };
+      });
+
+      reached.push(after.text);
+
+      const delta = after.scrollTop - before.scrollTop;
+
+      if (delta > 0 && after.itemHeight > 0 && delta > after.itemHeight * 1.5) scrollSteps.push(Math.round(delta));
     }
 
     const fits = await menu.evaluate(
@@ -1326,6 +1339,10 @@ try {
     check(
       new Set(reached).size === reached.length && reached.every((page) => !page.includes('out of sight')),
       `/blog/empire/registry at ${String(width)}px: the arrows through the ellipsis's menu reached ${reached.join(', ')}`,
+    );
+    check(
+      scrollSteps.length === 0,
+      `/blog/empire/registry at ${String(width)}px: ArrowDown in the ellipsis's menu jumped by ${scrollSteps.join(', ')}px`,
     );
     await page.close();
   }
