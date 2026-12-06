@@ -80,6 +80,7 @@ export { formatDate } from './dates.js';
 export { oEmbedOf, type OEmbed, type OEmbedInput } from './oembed.js';
 export { agentCatalogOf, type AgentCatalog, type AgentCatalogEntry, type AgentResource } from './agents.js';
 export {
+  createLlms,
   exposedMarkdownOf,
   exposedPagesOf,
   isLlmsExposed,
@@ -88,11 +89,13 @@ export {
   markdownRouteOf,
   markdownUrlOf,
   pageUrlOfMarkdown,
+  type CreateLlmsOptions,
   type ExposedEntryLookup,
   type ExposedMarkdownOptions,
   type ExposedPage,
   type ExposedPagesOptions,
   type LlmsFullInput,
+  type LlmsHelpers,
   type LlmsInput,
   type LlmsLink,
   type LlmsSection,
@@ -929,6 +932,68 @@ export function sectionPageParamsOf<L extends string>(options: {
       }),
     ),
   );
+}
+
+/** Options of `createSectionBatches`. */
+export interface CreateSectionBatchesOptions<L extends string, K extends string> {
+  /** Declared locales of the site. */
+  readonly locales: readonly L[];
+  /** Generated `navigationOf(locale)`. */
+  readonly navigationOf: (locale: L) => readonly NavigationNode<K>[];
+  /** Generated entry lookup by URL (e.g. `findPageByUrl`). */
+  readonly find: (url: string) => Promise<{ readonly data: Readonly<Record<string, unknown>> } | undefined>;
+  /** Collection metadata fields for reading descriptions and cover images. */
+  readonly fields?: MetadataFields | undefined;
+  /** Generated `segmentsOf(url, locale)`. */
+  readonly segmentsOf: (url: string, locale: L) => readonly string[];
+  /** Generated `urlOf(locale, segments)`. */
+  readonly urlOf: (locale: L, segments: readonly string[]) => string;
+  /** Maximum cards per section page and JSON batch. */
+  readonly batchSize: number;
+  /** Route base segment serving the static JSON batches; default `'section-batches'`. */
+  readonly base?: string | undefined;
+}
+
+/** Bound section batch helpers returned by `createSectionBatches`. */
+export interface SectionBatchHelpers<L extends string, K extends string> {
+  /** Configured batch size. */
+  readonly batchSize: number;
+  /** Public JSON URL for a section's 0-based batch index. */
+  readonly batchUrl: (locale: L, url: string, batchIndex: number) => string;
+  /** Listing descriptors per locale for a multi-page section so `usePagedLocaleLinks` follows `/page/N`. */
+  readonly listingLocales: (alternates: Readonly<Partial<Record<string, string>>>) => ListingLocales | undefined;
+  /** Projects a section's direct children into serializable batch items. */
+  readonly itemsOf: (locale: L, url: string, translate: (key: K) => string) => Promise<readonly SectionBatchItem[]>;
+  /** Every `{ locale, slug }` static param for the section-batches JSON route. */
+  readonly allParams: () => { readonly locale: L; readonly slug: readonly string[] }[];
+}
+
+/**
+ * Binds `locales`, `navigationOf`, `find`, `fields`, `segmentsOf`, `urlOf` and `batchSize` once, returning ready-to-use
+ * section batch helpers (`batchUrl`, `listingLocales`, `itemsOf`, `allParams`).
+ *
+ * @param options - Site locales, navigation, entry lookup, metadata fields, URL helpers and batch size.
+ * @returns Frozen `{ batchSize, batchUrl, listingLocales, itemsOf, allParams }` helper bundle.
+ *
+ * @example
+ * const sections = createSectionBatches({ locales, navigationOf, find: findPageByUrl, fields: metadataFields.pages, segmentsOf, urlOf, batchSize: 4 });
+ */
+export function createSectionBatches<L extends string, K extends string>(
+  options: CreateSectionBatchesOptions<L, K>,
+): SectionBatchHelpers<L, K> {
+  const { locales, navigationOf, find, fields, segmentsOf, urlOf, batchSize, base = 'section-batches' } = options;
+  const pagesOf = (locale: L, url: string): number =>
+    pagedSectionsOf(navigationOf(locale), batchSize).find((entry) => entry.url === url)?.batches ?? 0;
+  const helpers: SectionBatchHelpers<L, K> = {
+    batchSize,
+    batchUrl: (locale, url, batchIndex) => urlOf(locale, [base, ...segmentsOf(url, locale), String(batchIndex)]),
+    listingLocales: (alternates) => sectionListingLocalesOf(alternates, { locales, pagesOf }),
+    itemsOf: (locale, url, translate) =>
+      sectionBatchItemsOf({ navigation: navigationOf(locale), url, find, fields, translate }),
+    allParams: () => [...sectionBatchParamsOf({ locales, navigationOf, segmentsOf, batchSize })],
+  };
+
+  return Object.freeze(helpers);
 }
 
 /** A page next to another in its section: its URL and title. */

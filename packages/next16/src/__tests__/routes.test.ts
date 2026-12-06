@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  aiCatalogRoute,
+  ardRoute,
   blogFeedRoute,
   CONTENT_TYPES,
   createMarkdownProxy,
@@ -185,5 +187,23 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(oembedUrlOf(site, urlOf, segmentsOf, { url: '/blog/news/hello', locale: 'fr' })).toBe(
       'https://example.dev/oembed/blog/news/hello',
     );
+  });
+
+  it('ardRoute and aiCatalogRoute serve the agent catalog with their respective content types', async () => {
+    const catalog = () => ({
+      specVersion: '0.9' as const,
+      host: { displayName: 'Example' },
+      entries: [],
+    });
+    const ard = ardRoute(catalog).GET();
+    const ai = aiCatalogRoute(catalog).GET();
+
+    expect(ard.status).toBe(200);
+    expect(ard.headers.get('content-type')).toContain('application/json');
+    expect(await ard.json()).toEqual({ specVersion: '0.9', host: { displayName: 'Example' }, entries: [] });
+
+    expect(ai.status).toBe(200);
+    expect(ai.headers.get('content-type')).toBe(CONTENT_TYPES.aiCatalog);
+    expect(await ai.json()).toEqual({ specVersion: '0.9', host: { displayName: 'Example' }, entries: [] });
   });
 });

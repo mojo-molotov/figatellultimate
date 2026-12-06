@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
+  createLlms,
   exposedMarkdownOf,
   exposedPagesOf,
   isLlmsExposed,
@@ -242,12 +243,26 @@ describe('isLlmsExposed and exposedPagesOf', () => {
     const find = (url: string) => {
       const entry = entries.get(url);
 
-      return Promise.resolve(entry === undefined ? undefined : { kind: 'entry', collection: 'pages', entry });
+      return Promise.resolve(entry === undefined ? undefined : { kind: 'entry' as const, collection: 'pages', entry });
     };
 
     expect(await exposedMarkdownOf({ urls, url: '/docs/cli', find, toMarkdown: (body) => `${body}\n` })).toBe(
       '# CLI\n',
     );
+    const bound = createLlms({
+      urls,
+      find,
+      fields: { pages: { title: 'title', description: 'desc', order: 'order' } },
+      toMarkdown: (body) => `${body}\n`,
+    });
+
+    expect(bound.isExposed('/docs/cli')).toBe(true);
+    expect(await bound.exposedMarkdownOf('/docs/cli')).toBe('# CLI\n');
+    expect((await bound.exposedPagesOf('fr')).map((page) => page.url)).toEqual([
+      '/docs/intro',
+      '/docs/cli',
+      '/docs/beta',
+    ]);
     expect(await exposedMarkdownOf({ urls, url: '/docs', find, toMarkdown: (body) => `${body}\n` })).toBeUndefined();
     expect(await exposedMarkdownOf({ urls, url: '/unknown', find, toMarkdown: (body) => `${body}\n` })).toBeUndefined();
   });

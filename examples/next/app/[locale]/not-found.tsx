@@ -1,17 +1,10 @@
 /**
  * The 404 of each locale: an unknown URL gets a page of the site, in its language, with the navigation, the theme and
  * the footer, titled like every page (`Page introuvable · Figatellultimate`), and a link to the locale's home, over
- * a faint, vignetted cover faded in, in the dark theme only (`Backdrop`; laid out by `@figatellultimate/themes/base.css`).
- *
- * Key design decision: the catch-all route lets unknown URLs through (`dynamicParams = true`), so that `notFound()`
- * renders this page inside the locale's layout; every mounted URL stays prerendered, and the status stays a real 404
- * with `noindex`. Rejected: Next's global 404 (`global-not-found`, experimental), one static page outside every
- * layout, without the navigation, whose language could only be guessed in the browser.
- *
- * Checked by `scripts/browse.ts`: the status, the language, the title, the link home and the backdrop, in each locale.
- *
- * Limitation: a URL the locale proxy does not route (one with an extension, e.g. `/nope.txt`) gets Next's own 404.
+ * a faint, vignetted cover faded in, in the dark theme only (`SiteBackdrop`).
  */
+import { SiteBackdrop } from '@figatellultimate/next16/images';
+import { NextSiteShell } from '@figatellultimate/next16-kit';
 import { formatTitle } from '@figatellultimate/site';
 import { hasLocale } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -21,16 +14,11 @@ import type { ReactNode } from 'react';
 import { defaultLocale } from '#figatellultimate/locales';
 import { urlOf } from '#figatellultimate/urls';
 
-import { SiteBackdrop } from '@figatellultimate/next16/images';
-import { PageShell } from '../../components/layout/page-shell';
+import { SiteHeader } from '../../components/layout/site-header';
 import { routing } from '../../i18n/routing';
 import { site } from '../../site';
 
-/**
- * The page an unknown URL of a locale gets.
- *
- * @returns Its title, the site's header, and a short text with a link to the locale's home.
- */
+/** The page an unknown URL of a locale gets. */
 export default async function NotFound(): Promise<ReactNode> {
   const requested = await getLocale();
   const locale = hasLocale(routing.locales, requested) ? requested : defaultLocale;
@@ -39,11 +27,10 @@ export default async function NotFound(): Promise<ReactNode> {
   const title = t('ui.notFound.title');
 
   return (
-    <PageShell
-      locale={locale}
+    <NextSiteShell
+      site={site}
       url=""
-      translates={home}
-      breadcrumb={false}
+      header={<SiteHeader locale={locale} url="" translates={home} breadcrumb={false} />}
       head={<title>{formatTitle(title, site)}</title>}
       main={{ 'data-page': 'not-found' }}
     >
@@ -53,6 +40,6 @@ export default async function NotFound(): Promise<ReactNode> {
         <NextLink href={home}>{t('ui.notFound.home')}</NextLink>
       </p>
       <SiteBackdrop src="/covers/placeholder-151.jpeg" />
-    </PageShell>
+    </NextSiteShell>
   );
 }

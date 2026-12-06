@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { pagedSectionsOf, sectionBatchItemsOf, sectionOf, splitSectionBatches, type NavigationNode } from '../index.js';
+import {
+  createSectionBatches,
+  pagedSectionsOf,
+  sectionBatchItemsOf,
+  sectionOf,
+  splitSectionBatches,
+  type NavigationNode,
+} from '../index.js';
 
 const ITEMS: readonly NavigationNode[] = [
   { kind: 'entry', url: '/', title: 'Accueil', key: '' },
@@ -135,5 +142,22 @@ describe('sectionBatchItemsOf', () => {
         translate: (k) => k,
       }),
     ).toEqual([]);
+
+    const batches = createSectionBatches({
+      locales: ['fr'] as const,
+      navigationOf: () => tree,
+      find: () => Promise.resolve(undefined),
+      segmentsOf: (url) => url.split('/').filter(Boolean),
+      urlOf: (_locale, segments) => `/${segments.join('/')}`,
+      batchSize: 1,
+    });
+
+    expect(batches.batchUrl('fr', '/docs', 1)).toBe('/section-batches/docs/1');
+    expect(batches.listingLocales({ fr: '/docs' })).toEqual({ fr: { first: '/docs', pages: 2 } });
+    expect(batches.allParams()).toEqual([
+      { locale: 'fr', slug: ['docs', '0'] },
+      { locale: 'fr', slug: ['docs', '1'] },
+    ]);
+    expect(await batches.itemsOf('fr', '/docs', (k) => `t:${k}`)).toHaveLength(3);
   });
 });

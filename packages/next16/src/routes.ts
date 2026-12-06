@@ -13,6 +13,7 @@ import {
   markdownUrlOf,
   oEmbedOf,
   pageUrlOfMarkdown,
+  type AgentCatalog,
   type ExposedPage,
   type MetadataFields,
   type MountedUrl,
@@ -549,4 +550,45 @@ export function blogFeedRoute<
       });
     },
   });
+}
+
+/** Static `GET` handler returned by `ardRoute` and `aiCatalogRoute`. */
+export interface StaticGetRoute {
+  readonly GET: () => Response;
+}
+
+/**
+ * Static Agentic Resource Discovery (ARD) JSON route (`app/.well-known/ard.json/route.ts`).
+ *
+ * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
+ * @returns Static `GET` handler returning `application/json`.
+ *
+ * @example
+ * export const dynamic = 'force-static';
+ * export const { GET } = ardRoute(agentCatalog);
+ */
+export function ardRoute(catalog: () => AgentCatalog): StaticGetRoute {
+  return {
+    GET: () => Response.json(catalog()),
+  };
+}
+
+/**
+ * Static AI Catalog JSON route (`app/.well-known/ai-catalog.json/route.ts`), serving the same manifest as `ardRoute`
+ * under `CONTENT_TYPES.aiCatalog` (`application/ai-catalog+json`).
+ *
+ * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
+ * @returns Static `GET` handler returning `application/ai-catalog+json; charset=utf-8`.
+ *
+ * @example
+ * export const dynamic = 'force-static';
+ * export const { GET } = aiCatalogRoute(agentCatalog);
+ */
+export function aiCatalogRoute(catalog: () => AgentCatalog): StaticGetRoute {
+  return {
+    GET: () =>
+      new Response(JSON.stringify(catalog()), {
+        headers: { 'content-type': CONTENT_TYPES.aiCatalog },
+      }),
+  };
 }

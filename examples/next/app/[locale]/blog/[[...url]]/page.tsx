@@ -2,7 +2,7 @@
 import { toNextPageMetadata } from '@figatellultimate/next16';
 import { contentPage } from '@figatellultimate/next16/pages';
 import { oembedUrlOf } from '@figatellultimate/next16/routes';
-import { Pager, Series } from '@figatellultimate/ui';
+import { NextPostSeries, NextPostSeriesPager } from '@figatellultimate/next16-kit/blog';
 import { getTranslations } from 'next-intl/server';
 
 import { pageAt, routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
@@ -39,10 +39,11 @@ const route = contentPage({
     if (found.kind === 'folder') return <BlogFolderPage folder={found.folder} />;
 
     const { entry } = found;
-    const t = await getTranslations({ locale: entry.locale });
-    const authors = await authorsOf(entry.terms.authors, entry.locale);
-    const series = await seriesOfPost(entry);
-    const { position, total, previous, next } = series?.navigation ?? { position: 0, total: 0 };
+    const [t, authors, series] = await Promise.all([
+      getTranslations({ locale: entry.locale }),
+      authorsOf(entry.terms.authors, entry.locale),
+      seriesOfPost(entry),
+    ]);
 
     return (
       <EntryPage
@@ -54,16 +55,17 @@ const route = contentPage({
         {...(series === undefined
           ? {}
           : {
-              series: { name: series.title, url: series.url, position },
+              series: { name: series.title, url: series.url, position: series.navigation.position },
               intro: (
-                <Series
-                  title={series.title}
-                  parts={series.navigation.parts}
-                  href={series.url}
+                <NextPostSeries
+                  series={series}
                   defaultOpen={entry.data.seriesOpened}
                   labels={{
                     nav: t('ui.series.nav', { title: series.title }),
-                    progress: t('ui.series.progress', { position, total }),
+                    progress: t('ui.series.progress', {
+                      position: series.navigation.position,
+                      total: series.navigation.total,
+                    }),
                     overview: t('ui.series.overview'),
                   }}
                 />
@@ -72,9 +74,8 @@ const route = contentPage({
         footer={
           <>
             {series === undefined ? null : (
-              <Pager
-                previous={previous}
-                next={next}
+              <NextPostSeriesPager
+                series={series}
                 labels={{ nav: t('ui.series.pager'), previous: t('ui.pager.previous'), next: t('ui.pager.next') }}
               />
             )}

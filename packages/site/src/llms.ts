@@ -215,6 +215,50 @@ export async function exposedMarkdownOf(options: ExposedMarkdownOptions): Promis
   return toMarkdown(found.entry.body);
 }
 
+/** Options of `createLlms`. */
+export interface CreateLlmsOptions {
+  /** Every mounted URL (generated `mountedUrls`). */
+  readonly urls: readonly MountedUrl[];
+  /** Generated `findByUrl` loader. */
+  readonly find: ExposedPagesOptions['find'];
+  /** Collection metadata fields map (generated `metadataFields`). */
+  readonly fields: Readonly<Record<string, MetadataFields | undefined>>;
+  /** Converts an entry's raw MDX source into clean Markdown (e.g. `llmsMarkdownOf`). */
+  readonly toMarkdown: (body: string) => string;
+}
+
+/** Bound LLM exposure helpers returned by `createLlms`. */
+export interface LlmsHelpers {
+  /** Whether a URL is exposed to LLMs. */
+  readonly isExposed: (url: string) => boolean;
+  /** Loads one page's LLM Markdown when it is exposed. */
+  readonly exposedMarkdownOf: (url: string) => Promise<string | undefined>;
+  /** Collects a locale's LLM-exposed pages in reading order. */
+  readonly exposedPagesOf: (locale: string) => Promise<readonly ExposedPage[]>;
+}
+
+/**
+ * Binds `mountedUrls`, `findByUrl`, `metadataFields` and `toMarkdown` once, returning ready-to-use `isExposed`,
+ * `exposedMarkdownOf` and `exposedPagesOf` helpers.
+ *
+ * @param options - Mounted URLs, entry lookup, collection metadata fields and Markdown converter.
+ * @returns Frozen `{ isExposed, exposedMarkdownOf, exposedPagesOf }` helper bundle.
+ *
+ * @example
+ * const llms = createLlms({ urls: mountedUrls, find: findByUrl, fields: metadataFields, toMarkdown: llmsMarkdownOf });
+ * llms.isExposed('/docs/cli');
+ */
+export function createLlms(options: CreateLlmsOptions): LlmsHelpers {
+  const { urls, find, fields, toMarkdown } = options;
+  const helpers: LlmsHelpers = {
+    isExposed: (url) => isLlmsExposed(urls, url),
+    exposedMarkdownOf: (url) => exposedMarkdownOf({ urls, url, find, toMarkdown }),
+    exposedPagesOf: (locale) => exposedPagesOf({ urls, locale, find, fields, toMarkdown }),
+  };
+
+  return Object.freeze(helpers);
+}
+
 /**
  * Maps a page URL (from `pageUrlOfMarkdown`) to its internal locale-prefixed Markdown route path.
  *
