@@ -1,12 +1,7 @@
-/** Static author listings with their paginated batches and card chunks. */
-import { blogListingRoute } from '@figatellultimate/next16/listing-index';
-import { authorsListingIndexes } from '#figatellultimate/terms';
-import { blogListing } from '../../../../lib/blog/data';
+/** Static author listing indexes, card chunks and batches (`/author-listing/...`). */
+import { blogRoutes } from '../../../../lib/routes';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
-export const { GET, generateStaticParams } = blogListingRoute({
-  listings: authorsListingIndexes,
-  listing: blogListing,
-  segment: 'term',
-});
+
+export const { GET, generateStaticParams } = blogRoutes.authorListingRoute;

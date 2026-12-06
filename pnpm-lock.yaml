@@ -626,6 +626,9 @@ importers:
       '@figatellultimate/effects':
         specifier: workspace:*
         version: link:../effects
+      '@figatellultimate/facets':
+        specifier: workspace:*
+        version: link:../facets
       '@figatellultimate/facets-react':
         specifier: workspace:*
         version: link:../facets-react

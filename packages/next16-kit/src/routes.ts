@@ -1,0 +1,789 @@
+/**
+ * `@figatellultimate/next16-kit/routes`: pure server route-handler composition roots (`createNextSiteCore`,
+ * `createNextSectionBatches`, `createNextBlogRoutes`) with zero React, `next/link`, `next/image` or client imports so
+ * Next.js 16 App Route Handlers (`route.ts`, `sitemap.ts`, `robots.ts`) never pull React or router client modules into
+ * the `app-route` module layer.
+ */
+import { batchItems } from '@figatellultimate/facets';
+import { toNextRobots, toNextSitemap } from '@figatellultimate/next16';
+import {
+  blogListingRoute as createBlogListingRoute,
+  sectionBatchesRoute as createSectionBatchesRoute,
+  type ListingIndexRoute,
+} from '@figatellultimate/next16/listing-index';
+import {
+  aiCatalogRoute,
+  ardRoute,
+  blogFeedRoute,
+  llmsFullRoute,
+  llmsMarkdownRoute,
+  llmsTxtRoute,
+  oembedRoute as createOembedRoute,
+  type ContentRouteParams,
+  type LlmsMarkdownRoute,
+  type LocaleTextRoute,
+  type StaticGetRoute,
+} from '@figatellultimate/next16/routes';
+import {
+  createLlms,
+  createSectionBatches,
+  sitemapOf,
+  type AgentCatalog,
+  type ExposedEntryLookup,
+  type LlmsHelpers,
+  type MetadataFields,
+  type MountedUrl,
+  type NavigationNode,
+  type SectionBatchHelpers,
+  type Site,
+  type SiteEntryWithData,
+} from '@figatellultimate/site';
+import {
+  blogCardsOf,
+  blogSectionsOf,
+  blogSeriesBadgeOf,
+  blogSeriesOf,
+  defineBlogListing,
+  subfolderKey,
+  type BlogAuthor,
+  type BlogFeedIndexItem,
+  type BlogListingPost,
+  type BlogPostSeries,
+  type BlogReference,
+  type BlogSectionSubfolder,
+  type CardData,
+  type SectionData,
+} from '@figatellultimate/site/blog';
+import type { Heading } from '@figatellultimate/toc';
+import type { MetadataRoute } from 'next';
+
+/** Static message keys consumed by `createNextSiteCore`. */
+export type SiteCoreStaticLabelKey = 'ui.llms.summary' | 'ui.llms.docs';
+
+/** Minimal translator shape required by `createNextSiteCore`. */
+export interface SiteCoreTranslator<K extends string = string> {
+  (key: SiteCoreStaticLabelKey): string;
+  (key: K): string;
+}
+
+/** Per-locale metadata shape matching `#figatellultimate/locales`. */
+export interface SiteLocaleMeta {
+  readonly label: string;
+  readonly dir: 'ltr' | 'rtl';
+}
+
+/** Mounted entry shape handled by `createNextSiteCore` and `createNextSite`. */
+export interface NextSiteEntry<L extends string = string> extends SiteEntryWithData {
+  readonly locale: L;
+  readonly data: Readonly<Record<string, unknown>> & {
+    readonly title?: string | undefined;
+    readonly headings?: readonly Heading[] | undefined;
+    readonly mdx?: string | undefined;
+    readonly featuredPictureUrl?: string | undefined;
+  };
+  readonly body: string;
+}
+
+/** Entry match returned by generated `findByUrl` / `pageAt`. */
+export interface NextSiteFoundEntry<
+  L extends string = string,
+  C extends string = string,
+  E extends NextSiteEntry<L> = NextSiteEntry<L>,
+> {
+  readonly kind: 'entry';
+  readonly collection: C;
+  readonly entry: E;
+}
+
+/** Minimal `UrlEntry` union returned by generated `findByUrl` / `pageAt`. */
+export type NextSiteLookupResult<
+  L extends string = string,
+  C extends string = string,
+  E extends NextSiteEntry<L> = NextSiteEntry<L>,
+> = NextSiteFoundEntry<L, C, E> | { readonly kind: 'folder' | 'term' };
+
+/** Generated `#figatellultimate/urls` exports consumed by `createNextSiteCore`. */
+export interface NextSiteUrls<L extends string, Base extends string, C extends string, Found> {
+  readonly mounted: readonly MountedUrl[];
+  readonly findByUrl: (url: string) => Promise<Found | undefined>;
+  readonly pageAt: (params: Promise<ContentRouteParams>, base: Base) => Promise<Found | undefined>;
+  readonly routeParamsOf: (base: Base) => { locale: string; url: string[] }[];
+  readonly segmentsOf: (url: string, locale: L) => string[];
+  readonly urlOf: (locale: L, segments?: readonly string[]) => string;
+  readonly metadataFields: Readonly<Record<C, MetadataFields>>;
+  readonly pageSegment: string;
+}
+
+/** Options of `createNextSiteCore`. */
+export interface CreateNextSiteCoreOptions<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends SiteCoreTranslator<K>,
+  Compiler,
+> {
+  /** Site origin, name and default locale. */
+  readonly site: Site;
+  /** Generated `#figatellultimate/locales` exports. */
+  readonly locales: {
+    readonly list: readonly L[];
+    readonly default: L;
+    readonly info: Readonly<Record<L, SiteLocaleMeta>>;
+  };
+  /** Generated `#figatellultimate/urls` exports. */
+  readonly urls: NextSiteUrls<L, Base, C, Found>;
+  /** Generated `navigationOf(locale)` from `#figatellultimate/navigation`. */
+  readonly navigationOf: (locale: L) => readonly NavigationNode<K>[];
+  /** Server i18n hooks bound once for the whole app. */
+  readonly i18n: {
+    readonly getTranslations: (locale: L) => Promise<T>;
+    readonly getLocale: () => Promise<string>;
+    readonly compileFor: (locale: L) => Promise<Compiler>;
+  };
+  /** Converts raw MDX body to clean Markdown for LLMs (`llmsMarkdownOf`). */
+  readonly toMarkdown: (body: string) => string;
+  /** Optional ARD / AI Catalog builder. */
+  readonly agents?: { readonly catalog: () => AgentCatalog } | undefined;
+}
+
+/** Pure server core returned by `createNextSiteCore` (safe in App Route Handlers, `sitemap.ts`, `robots.ts`). */
+export interface NextSiteCore<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends SiteCoreTranslator<K>,
+  Compiler,
+> {
+  readonly site: Site;
+  readonly locales: {
+    readonly list: readonly L[];
+    readonly default: L;
+    readonly info: Readonly<Record<L, SiteLocaleMeta>>;
+    readonly resolve: (value: string) => L | undefined;
+  };
+  readonly urls: NextSiteUrls<L, Base, C, Found>;
+  readonly navigationOf: (locale: L) => readonly NavigationNode<K>[];
+  readonly i18n: {
+    readonly getTranslations: (locale: L) => Promise<T>;
+    readonly getLocale: () => Promise<string>;
+    readonly compileFor: (locale: L) => Promise<Compiler>;
+  };
+  readonly llms: LlmsHelpers;
+  /** Whether ARD / AI Catalog routes are configured. */
+  readonly hasAgents: boolean;
+  /** Type guard narrowing any `findByUrl` / `pageAt` result to a mounted entry. */
+  readonly isEntry: (found: Found) => found is Found & NextSiteFoundEntry<L, C>;
+  /** Ready-to-export static LLM routes (`llms.txt`, `llms-full.txt`, `llms/[[...url]]`). */
+  readonly llmsRoutes: {
+    readonly txt: LocaleTextRoute<L>;
+    readonly full: LocaleTextRoute<L>;
+    readonly markdown: LlmsMarkdownRoute<L>;
+  };
+  /** Ready-to-export static ARD and AI Catalog routes when `agents.catalog` is configured. */
+  readonly ardRoutes: { readonly ard: StaticGetRoute; readonly aiCatalog: StaticGetRoute } | undefined;
+  /** Ready-to-export `app/sitemap.ts` default function. */
+  readonly sitemap: () => MetadataRoute.Sitemap;
+  /** Ready-to-export `app/robots.ts` default function. */
+  readonly robots: () => MetadataRoute.Robots;
+}
+
+/**
+ * Creates the pure server core of a Next.js 16 site: binds `site`, locales, generated `#figatellultimate/*` modules,
+ * i18n, LLMs, ARD, sitemap and robots once, with zero React or UI imports so Route Handlers (`route.ts`, `sitemap.ts`,
+ * `robots.ts`) can import it directly. Pass the returned core to `createNextSite`, `createNextSectionBatches` and
+ * `createNextBlogRoutes`.
+ *
+ * @param options - Site descriptor, generated locales/urls/navigation, i18n, Markdown converter and optional ARD.
+ * @returns Pure server core and static protocol routes.
+ *
+ * @example
+ * const siteCore = createNextSiteCore({ site, locales, urls, navigationOf, i18n, toMarkdown });
+ */
+export function createNextSiteCore<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends SiteCoreTranslator<K>,
+  Compiler,
+>(
+  options: CreateNextSiteCoreOptions<L, Base, C, K, Found, T, Compiler>,
+): NextSiteCore<L, Base, C, K, Found, T, Compiler> {
+  const { site, locales, urls, navigationOf, i18n, toMarkdown, agents } = options;
+  const resolveLocale = (value: string): L | undefined => locales.list.find((candidate) => candidate === value);
+  const isEntry = (found: Found): found is Found & NextSiteFoundEntry<L, C> => found.kind === 'entry';
+
+  const llms = createLlms({
+    urls: urls.mounted,
+    find: async (url): Promise<ExposedEntryLookup | undefined> => {
+      const found = await urls.findByUrl(url);
+
+      if (found === undefined || !isEntry(found)) return undefined;
+
+      return { kind: 'entry', collection: found.collection, entry: found.entry };
+    },
+    fields: urls.metadataFields,
+    toMarkdown,
+  });
+
+  const llmsRoutes = {
+    txt: llmsTxtRoute({
+      locales: locales.list,
+      pagesOf: llms.exposedPagesOf,
+      site,
+      forLocale: async (locale) => {
+        const t = await i18n.getTranslations(locale);
+
+        return { summary: t('ui.llms.summary'), sectionTitle: t('ui.llms.docs') };
+      },
+    }),
+    full: llmsFullRoute({
+      locales: locales.list,
+      pagesOf: llms.exposedPagesOf,
+      site,
+      forLocale: async (locale) => {
+        const t = await i18n.getTranslations(locale);
+
+        return { summary: t('ui.llms.summary') };
+      },
+    }),
+    markdown: llmsMarkdownRoute({
+      locales: locales.list,
+      urls: urls.mounted,
+      segmentsOf: urls.segmentsOf,
+      urlOf: urls.urlOf,
+      read: llms.exposedMarkdownOf,
+    }),
+  };
+
+  const ardRoutes =
+    agents === undefined
+      ? undefined
+      : {
+          ard: ardRoute(agents.catalog),
+          aiCatalog: aiCatalogRoute(agents.catalog),
+        };
+
+  return {
+    site,
+    locales: { ...locales, resolve: resolveLocale },
+    urls,
+    navigationOf,
+    i18n,
+    llms,
+    hasAgents: agents !== undefined,
+    isEntry,
+    llmsRoutes,
+    ardRoutes,
+    sitemap: () => toNextSitemap(sitemapOf(urls.mounted, site)),
+    robots: () => toNextRobots(site),
+  };
+}
+
+/** Options of `createNextSectionBatches`. */
+export interface CreateNextSectionBatchesOptions<C extends string> {
+  /** Collection name in `metadataFields` (e.g. `'pages'`). */
+  readonly collection: C;
+  /** Generated entry lookup by URL (e.g. `findPageByUrl`). */
+  readonly findPageByUrl: (url: string) => Promise<{ readonly data: Readonly<Record<string, unknown>> } | undefined>;
+  /** Number of cards per section page and JSON batch. */
+  readonly batchSize: number;
+  /** Route base segment serving the static JSON batches (defaults to `'section-batches'`). */
+  readonly batchesBase?: string | undefined;
+}
+
+/** Pure server section-batch kit returned by `createNextSectionBatches`. */
+export interface NextSectionBatchesKit<L extends string, K extends string> {
+  /** Number of cards per section page and JSON batch. */
+  readonly batchSize: number;
+  /** Underlying bound `SectionBatchHelpers`. */
+  readonly batches: SectionBatchHelpers<L, K>;
+  /** Ready-to-export static JSON batch route (`section-batches/[...slug]/route.ts`). */
+  readonly sectionBatchesRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
+}
+
+/**
+ * Creates pure server section-batch helpers and the `section-batches` Route Handler over a `NextSiteCore` with zero
+ * React or client imports. Pass the returned kit to `createNextSections(siteKit, sectionBatches, { base })` for the
+ * React page route.
+ *
+ * @param siteCore - Pure server core returned by `createNextSiteCore`.
+ * @param options - Collection name, page lookup, batch size and optional batches route base.
+ * @returns `{ batchSize, batches, sectionBatchesRoute }`.
+ *
+ * @example
+ * const sectionBatches = createNextSectionBatches(siteCore, { collection: 'pages', findPageByUrl, batchSize: 4 });
+ */
+export function createNextSectionBatches<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends SiteCoreTranslator<K>,
+  Compiler,
+>(
+  siteCore: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
+  options: CreateNextSectionBatchesOptions<C>,
+): NextSectionBatchesKit<L, K> {
+  const { collection, findPageByUrl, batchSize, batchesBase } = options;
+  const { locales, urls, navigationOf, i18n } = siteCore;
+  const fields: MetadataFields = urls.metadataFields[collection];
+  const batches = createSectionBatches({
+    locales: locales.list,
+    navigationOf,
+    find: findPageByUrl,
+    fields,
+    segmentsOf: urls.segmentsOf,
+    urlOf: urls.urlOf,
+    batchSize,
+    base: batchesBase,
+  });
+
+  const route = createSectionBatchesRoute({
+    listings: batches.allParams,
+    urlOf: urls.urlOf,
+    itemsOf: async (locale, url) => {
+      const t = await i18n.getTranslations(locale);
+
+      return batches.itemsOf(locale, url, (key) => t(key));
+    },
+    isCard: (item) => item.kind === 'card',
+    batchSize,
+  });
+
+  return {
+    batchSize,
+    batches,
+    sectionBatchesRoute: route,
+  };
+}
+
+/** Static message keys consumed by `createNextBlogRoutes`. */
+export type BlogRoutesStaticLabelKey =
+  'ui.card.tags' | 'ui.card.authors' | 'ui.card.more' | 'ui.feed.title' | 'ui.feed.description';
+
+/** Translator shape required by `createNextBlogRoutes`. */
+export interface BlogRoutesTranslator<
+  K extends string = string,
+  Tag extends string = string,
+  Author extends string = string,
+  Series extends string = string,
+> extends SiteCoreTranslator<K> {
+  (key: BlogRoutesStaticLabelKey): string;
+  (key: 'ui.article.reading', values: { readonly minutes: number }): string;
+  (key: 'ui.folder.more', values: { readonly count: number }): string;
+  (
+    key: 'ui.series.badge',
+    values: { readonly title: string; readonly position: number; readonly total: number },
+  ): string;
+  (
+    // eslint-disable-next-line @typescript-eslint/unified-signatures -- keep literal union separate from template-literal keys for static key-usage analysis
+    key:
+      | `taxonomies.tags.${Tag}.label`
+      | `taxonomies.authors.${Author}.name`
+      | `taxonomies.authors.${Author}.bio`
+      | `taxonomies.series.${Series}.title`
+      | `taxonomies.series.${Series}.description`,
+  ): string;
+}
+
+/** Generated blog post shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
+export interface NextBlogPost<
+  L extends string = string,
+  Tag extends string = string,
+  Author extends string = string,
+  Series extends string = string,
+> extends BlogListingPost {
+  readonly locale: L;
+  readonly terms: {
+    readonly tags: readonly Tag[];
+    readonly authors: readonly Author[];
+    readonly series: readonly Series[];
+  };
+  readonly reading: { readonly minutes: number };
+  readonly data: Readonly<Record<string, unknown>> & {
+    readonly title: string;
+    readonly date: string;
+    readonly updated?: string | undefined;
+    readonly seriesOpened?: boolean | undefined;
+  };
+  readonly related: readonly string[];
+}
+
+/** Generated blog folder shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
+export interface NextBlogFolder<L extends string = string, K extends string = string> {
+  readonly url: string;
+  readonly locale: L;
+  readonly segments: Readonly<Record<string, string>>;
+  readonly level: string | null;
+  readonly label: K | null;
+  readonly metadata: { readonly description?: K | undefined };
+  readonly image?: string | undefined;
+  readonly alternates: Readonly<Partial<Record<string, string>>>;
+  readonly subfolders: readonly BlogSectionSubfolder<K, K>[];
+  readonly entries: readonly BlogReference[];
+  readonly facets: readonly string[];
+  readonly page: number;
+  readonly pages: number;
+  readonly first: string;
+  readonly perPage?: number | undefined;
+  readonly index?: string | undefined;
+  readonly batches?: string | undefined;
+}
+
+/** Generated author term page shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
+export interface NextAuthorTermPage<
+  L extends string = string,
+  Author extends string = string,
+  K extends string = string,
+> {
+  readonly url: string;
+  readonly locale: L;
+  readonly term: Author;
+  readonly alternates: Readonly<Partial<Record<string, string>>>;
+  readonly entries: readonly BlogReference[];
+  readonly facets: readonly string[];
+  readonly page: number;
+  readonly pages: number;
+  readonly first: string;
+  readonly perPage?: number | undefined;
+  readonly index?: string | undefined;
+  readonly metadata: { readonly description?: K | undefined };
+  readonly content?: { readonly load: () => Promise<{ readonly data: { readonly mdx: string } }> } | undefined;
+}
+
+/** Generated series term page shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
+export interface NextSeriesTermPage<L extends string = string, Series extends string = string> {
+  readonly url: string;
+  readonly locale: L;
+  readonly term: Series;
+  readonly alternates: Readonly<Partial<Record<string, string>>>;
+  readonly entries: readonly { readonly item: { readonly url: string } }[];
+  readonly page: number;
+  readonly pages: number;
+  readonly first: string;
+}
+
+/** Options of `createNextBlogRoutes`. */
+export interface CreateNextBlogRoutesOptions<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Tag extends string,
+  Author extends string,
+  Series extends string,
+  Post extends NextBlogPost<L, Tag, Author, Series>,
+  Folder extends NextBlogFolder<L, K>,
+  AuthorPage extends NextAuthorTermPage<L, Author, K>,
+  SeriesPage extends NextSeriesTermPage<L, Series>,
+> {
+  /** Collection name in `metadataFields` and `mountedUrls` (e.g. `'blog'`). */
+  readonly collection: C;
+  /** Route base serving blog posts and folders (e.g. `'blog'`). */
+  readonly base: Base;
+  /** Route base serving author pages (e.g. `'authors'`). */
+  readonly authorsBase: Base;
+  /** Route base serving series pages (e.g. `'series'`). */
+  readonly seriesBase: Base;
+  /** Generated `blogIndex` from `#figatellultimate/blog`. */
+  readonly index: readonly BlogFeedIndexItem<L, Tag, Author, Series>[];
+  /** Generated `findBlogPostByUrl` from `#figatellultimate/blog`. */
+  readonly findPostByUrl: (url: string) => Promise<Post | undefined>;
+  /** Generated `findBlogFolderByUrl` from `#figatellultimate/blog`. */
+  readonly findFolderByUrl: (url: string) => Folder | undefined;
+  /** Generated `blogListingIndexes` from `#figatellultimate/blog`. */
+  readonly listingIndexes: () => readonly Folder[];
+  /** Generated `blogFolderBatches` from `#figatellultimate/blog`. */
+  readonly folderBatches: () => readonly Folder[];
+  /** Generated `taxonomies` from `#figatellultimate/taxonomies`. */
+  readonly taxonomies: {
+    readonly tags: { readonly terms: readonly Tag[] };
+    readonly authors: {
+      readonly terms: readonly Author[];
+      readonly data: Readonly<Record<Author, { readonly avatar: string }>>;
+    };
+    readonly series: { readonly terms: readonly Series[] };
+  };
+  /** Generated author term helpers from `#figatellultimate/terms`. */
+  readonly authors: {
+    readonly findByUrl: (url: string) => AuthorPage | undefined;
+    readonly termUrl: (term: Author, locale: L) => string | undefined;
+    readonly listingIndexes: () => readonly AuthorPage[];
+  };
+  /** Generated series term helpers from `#figatellultimate/terms`. */
+  readonly series: {
+    readonly findByUrl: (url: string) => SeriesPage | undefined;
+    readonly termUrl: (term: Series, locale: L) => string | undefined;
+  };
+}
+
+/** Pure server blog routes and shared data helpers returned by `createNextBlogRoutes`. */
+export interface NextBlogRoutesKit<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Tag extends string,
+  Author extends string,
+  Series extends string,
+  Post extends NextBlogPost<L, Tag, Author, Series>,
+  Folder extends NextBlogFolder<L, K>,
+  AuthorPage extends NextAuthorTermPage<L, Author, K>,
+  SeriesPage extends NextSeriesTermPage<L, Series>,
+> {
+  /** Bound blog options reused by `createNextBlog`. */
+  readonly options: CreateNextBlogRoutesOptions<
+    L,
+    Base,
+    C,
+    K,
+    Tag,
+    Author,
+    Series,
+    Post,
+    Folder,
+    AuthorPage,
+    SeriesPage
+  >;
+  /** Collection metadata fields. */
+  readonly fields: MetadataFields;
+  /** Loads full posts from lightweight generated references. */
+  readonly postsOf: (references: readonly BlogReference[]) => Promise<Post[]>;
+  /** Resolves localized author records for a post. */
+  readonly authorsOf: (keys: readonly Author[], locale: L) => Promise<readonly BlogAuthor<Author>[]>;
+  /** Serializes post cards for static listings and pages. */
+  readonly cardDataOf: (posts: readonly Post[], locale: L, currentAuthor?: string) => Promise<Record<string, CardData>>;
+  /** Serializes subfolder preview sections for folder pages and batches. */
+  readonly sectionDataOf: (
+    subfolders: readonly BlogSectionSubfolder<K, K>[],
+    locale: L,
+    root: boolean,
+  ) => Promise<Record<string, SectionData>>;
+  /** Computes full series navigation data for a post. */
+  readonly seriesOfPost: (post: Post) => Promise<BlogPostSeries<Series> | undefined>;
+  /** Ready-to-export `app/[locale]/feed.xml/route.ts` handlers. */
+  readonly feedRoute: LocaleTextRoute<L>;
+  /** Ready-to-export `app/[locale]/oembed/[...url]/route.ts` handlers. */
+  readonly oembedRoute: {
+    readonly generateStaticParams: () => { readonly locale: L; readonly url: string[] }[];
+    readonly GET: (
+      request: Request,
+      context: { readonly params: Promise<{ readonly locale: string; readonly url: readonly string[] }> },
+    ) => Promise<Response>;
+  };
+  /** Ready-to-export `app/[locale]/listing/[[...folder]]/route.ts` handlers. */
+  readonly blogListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
+  /** Ready-to-export `app/[locale]/author-listing/[...term]/route.ts` handlers. */
+  readonly authorListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
+}
+
+/**
+ * Creates pure server blog Route Handlers (`feedRoute`, `oembedRoute`, `blogListingRoute`, `authorListingRoute`) and
+ * shared data loaders over a `NextSiteCore` with zero React or client imports. Pass the returned kit to
+ * `createNextBlog(siteKit, blogRoutes)` for the React blog/author/series page routes.
+ *
+ * @param siteCore - Pure server core returned by `createNextSiteCore`.
+ * @param options - Generated `#figatellultimate/blog`, `#figatellultimate/taxonomies` and `#figatellultimate/terms` exports.
+ * @returns Pure server blog routes and reusable data helpers.
+ *
+ * @example
+ * const blogRoutes = createNextBlogRoutes(siteCore, { collection: 'blog', base: 'blog', authorsBase: 'authors', seriesBase: 'series', index, findPostByUrl, findFolderByUrl, listingIndexes, folderBatches, taxonomies, authors, series });
+ */
+export function createNextBlogRoutes<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Tag extends string,
+  Author extends string,
+  Series extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends BlogRoutesTranslator<K, Tag, Author, Series>,
+  Compiler,
+  Post extends NextBlogPost<L, Tag, Author, Series>,
+  Folder extends NextBlogFolder<L, K>,
+  AuthorPage extends NextAuthorTermPage<L, Author, K>,
+  SeriesPage extends NextSeriesTermPage<L, Series>,
+>(
+  siteCore: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
+  options: CreateNextBlogRoutesOptions<L, Base, C, K, Tag, Author, Series, Post, Folder, AuthorPage, SeriesPage>,
+): NextBlogRoutesKit<L, Base, C, K, Tag, Author, Series, Post, Folder, AuthorPage, SeriesPage> {
+  const {
+    collection,
+    base,
+    index,
+    findPostByUrl,
+    findFolderByUrl,
+    listingIndexes,
+    folderBatches,
+    taxonomies,
+    authors,
+    series,
+  } = options;
+  const { site, locales, urls, i18n } = siteCore;
+  const blogFields = urls.metadataFields[collection];
+
+  async function authorsOf(keys: readonly Author[], locale: L): Promise<readonly BlogAuthor<Author>[]> {
+    const t = await i18n.getTranslations(locale);
+
+    return keys.map((key) => ({
+      key,
+      name: t(`taxonomies.authors.${key}.name`),
+      bio: t(`taxonomies.authors.${key}.bio`),
+      avatar: taxonomies.authors.data[key].avatar,
+      url: authors.termUrl(key, locale),
+    }));
+  }
+
+  function seriesPageOf(post: Pick<Post, 'terms' | 'locale'>): SeriesPage | undefined {
+    const key = post.terms.series[0];
+    const url = key === undefined ? undefined : series.termUrl(key, post.locale);
+
+    return url === undefined ? undefined : series.findByUrl(url);
+  }
+
+  async function cardDataOf(
+    posts: readonly Post[],
+    locale: L,
+    currentAuthor?: string,
+  ): Promise<Record<string, CardData>> {
+    const [t, allAuthors] = await Promise.all([
+      i18n.getTranslations(locale),
+      authorsOf(taxonomies.authors.terms, locale),
+    ]);
+
+    return blogCardsOf<Tag, Post>(posts, {
+      locale,
+      fields: blogFields,
+      labels: { tags: t('ui.card.tags'), authors: t('ui.card.authors'), more: t('ui.card.more') },
+      currentAuthor,
+      authors: allAuthors,
+      tag: (key) => t(`taxonomies.tags.${key}.label`),
+      reading: (minutes) => t('ui.article.reading', { minutes }),
+      series: (post) =>
+        blogSeriesBadgeOf({
+          postUrl: post.url,
+          page: seriesPageOf(post),
+          title: (term) => t(`taxonomies.series.${term}.title`),
+          label: (values) => t('ui.series.badge', values),
+        }),
+    });
+  }
+
+  const listing = defineBlogListing(findPostByUrl, cardDataOf, blogFields);
+  const { postsOf } = listing;
+
+  async function sectionDataOf(
+    subfolders: readonly BlogSectionSubfolder<K, K>[],
+    locale: L,
+    root: boolean,
+  ): Promise<Record<string, SectionData>> {
+    const t = await i18n.getTranslations(locale);
+
+    return blogSectionsOf(subfolders, {
+      root,
+      loadPosts: postsOf,
+      cardsOf: (posts) => cardDataOf(posts, locale),
+      label: (key) => t(key),
+      description: (key) => t(key),
+      more: (count) => t('ui.folder.more', { count }),
+    });
+  }
+
+  async function seriesOfPost(post: Post): Promise<BlogPostSeries<Series> | undefined> {
+    return blogSeriesOf({
+      postUrl: post.url,
+      page: seriesPageOf(post),
+      loadPosts: postsOf,
+      fields: blogFields,
+      describe: async (locale, term) => {
+        const t = await i18n.getTranslations(locale);
+
+        return {
+          title: t(`taxonomies.series.${term}.title`),
+          description: t(`taxonomies.series.${term}.description`),
+        };
+      },
+    });
+  }
+
+  const feedRoute = blogFeedRoute({
+    locales: locales.list,
+    index,
+    urls: urls.mounted,
+    fields: blogFields,
+    site,
+    urlOf: urls.urlOf,
+    findFolder: findFolderByUrl,
+    collection,
+    base,
+    forLocale: async (locale) => {
+      const t = await i18n.getTranslations(locale);
+
+      return {
+        title: t('ui.feed.title'),
+        description: t('ui.feed.description'),
+        label: (key) => t(key),
+        tag: (key) => t(`taxonomies.tags.${key}.label`),
+        series: (key) => t(`taxonomies.series.${key}.title`),
+        authors: async (keys) => (await authorsOf(keys, locale)).map(({ name }) => name),
+      };
+    },
+  });
+
+  const oembedRoute = createOembedRoute({
+    locales: locales.list,
+    urls: urls.mounted,
+    collection,
+    segmentsOf: urls.segmentsOf,
+    urlOf: urls.urlOf,
+    find: findPostByUrl,
+    titleOf: (entry) => entry.data.title,
+    authorsOf: (entry) => authorsOf(entry.terms.authors, entry.locale),
+    site,
+  });
+
+  const blogListingRoute = createBlogListingRoute({
+    listings: listingIndexes,
+    batches: folderBatches,
+    listing,
+    segment: 'folder',
+    sections: (folder, range) => {
+      if (folder.subfolders.length === 0) return undefined;
+
+      const folders = batchItems(folder.subfolders, range, folder.perPage);
+
+      return sectionDataOf(folders, folder.locale, folder.level === null).then((sections) => ({
+        keys: folders.map(subfolderKey),
+        sections,
+      }));
+    },
+  });
+
+  const authorListingRoute = createBlogListingRoute({
+    listings: authors.listingIndexes,
+    listing,
+    segment: 'term',
+  });
+
+  return {
+    options,
+    fields: blogFields,
+    postsOf,
+    authorsOf,
+    cardDataOf,
+    sectionDataOf,
+    seriesOfPost,
+    feedRoute,
+    oembedRoute,
+    blogListingRoute,
+    authorListingRoute,
+  };
+}

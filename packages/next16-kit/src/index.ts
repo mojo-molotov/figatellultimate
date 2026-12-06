@@ -1,7 +1,21 @@
 /**
- * `@figatellultimate/next16-kit`: opinionated Next.js 16 turnkey blocks composing the design system, themes, effects,
- * Next.js adapters, entry pages, layout shells and paginated section grids.
+ * `@figatellultimate/next16-kit`: opinionated Next.js 16 turnkey blocks and composition roots (`createNextSite`)
+ * composing the design system, themes, effects, Next.js adapters, entry pages and layout shells.
  */
+export {
+  createNextSite,
+  type BoundEntryPageProps,
+  type BoundLocaleLayoutProps,
+  type BoundSiteHeaderProps,
+  type CreateNextSiteOptions,
+  type NextSiteEntry,
+  type NextSiteFoundEntry,
+  type NextSiteKit,
+  type NextSiteLookupResult,
+  type SiteLocaleMeta,
+  type SiteStaticLabelKey,
+  type SiteTranslator,
+} from './create-site.js';
 export { NextEntryPage, type NextEntryHeaderContext, type NextEntryPageProps } from './entry-page.js';
 export { NextLocaleDocument, type NextLocaleDocumentProps } from './locale-document.js';
 export { NextPostCard, type NextPostCardProps } from './post-card.js';

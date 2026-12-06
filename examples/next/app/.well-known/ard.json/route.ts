@@ -4,5 +4,4 @@ import { ardRoute } from '@figatellultimate/next16/routes';
 import { agentCatalog } from '../../../lib/agents';
 
 export const dynamic = 'force-static';
-
 export const { GET } = ardRoute(agentCatalog);

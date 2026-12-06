@@ -1,6 +1,6 @@
 /**
- * `@figatellultimate/next16-kit/blog`: interactive and server-rendered Next.js 16 blog listings, folder pages and
- * post chrome.
+ * `@figatellultimate/next16-kit/blog`: turnkey Next.js 16 blog composition factory (`createNextBlog`), interactive
+ * listings, server folder/author/series pages and post chrome.
  */
 export {
   BLOG_CARD_PRIORITY,
@@ -29,3 +29,13 @@ export {
   type NextBlogFolderSectionsProps,
   type NextBlogPostsProps,
 } from './blog-views.js';
+export {
+  createNextBlog,
+  type BlogStaticLabelKey,
+  type BlogTranslator,
+  type NextAuthorTermPage,
+  type NextBlogFolder,
+  type NextBlogKit,
+  type NextBlogPost,
+  type NextSeriesTermPage,
+} from './create-blog.js';

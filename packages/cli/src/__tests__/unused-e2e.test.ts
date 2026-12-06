@@ -204,6 +204,35 @@ export async function render(): Promise<string[]> {`,
     );
     expect(unusedIn((await run('check')).output)).toEqual([]);
 
+    // Generic async site/extension factories: passing a bound kit preserves exact narrow keys without masking broad overloads.
+    const withFactory = APP.replace(
+      'export async function render(): Promise<string[]> {',
+      `interface BaseT { (key: 'ui.title'): string; (key: MessageKey): string }
+interface ExtT { (key: 'ui.dead'): string; (key: MessageKey): string }
+const createKit = <T extends BaseT>(opts: { readonly i18n: { readonly getT: (locale: 'fr' | 'en') => Promise<T> } }) => opts;
+const createExt = <T extends ExtT>(kit: { readonly i18n: { readonly getT: (locale: 'fr' | 'en') => Promise<T> } }) => kit;
+
+export async function render(): Promise<string[]> {`,
+    );
+
+    await project.create(
+      'app.ts',
+      withFactory.replace(
+        "pick('ui.title'),",
+        "pick('ui.title'),\n    (await createKit({ i18n: { getT: async (_locale: 'fr' | 'en') => t } }).i18n.getT('fr'))('ui.title'),",
+      ),
+    );
+    expect(unusedIn((await run('check')).output)).toEqual(['ui.dead']);
+
+    await project.create(
+      'app.ts',
+      withFactory.replace(
+        "pick('ui.title'),",
+        "pick('ui.title'),\n    (await createExt(createKit({ i18n: { getT: async (_locale: 'fr' | 'en') => t } })).i18n.getT('fr'))('ui.title'),",
+      ),
+    );
+    expect(unusedIn((await run('check')).output)).toEqual([]);
+
     await project.create('app.ts', APP);
   });
 

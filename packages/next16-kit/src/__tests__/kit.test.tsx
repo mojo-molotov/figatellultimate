@@ -1,11 +1,21 @@
 // @vitest-environment happy-dom
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import { act, render, screen } from '@testing-library/react';
 import { Suspense } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { NextPostFooter, NextPostMeta, NextPostSeries, NextPostSeriesPager, NextSeriesPage } from '../blog.js';
-import { NextEntryPage, NextPostCard, NextSiteFooter, NextSiteShell, NextUiProvider } from '../index.js';
+import {
+  createNextSite,
+  NextEntryPage,
+  NextPostCard,
+  NextSiteFooter,
+  NextSiteShell,
+  NextUiProvider,
+} from '../index.js';
 import { createNextMdxComponents } from '../mdx.js';
+import { createNextSectionBatches, createNextSiteCore } from '../routes.js';
+import { createNextSections } from '../sections.js';
 
 describe('@figatellultimate/next16-kit', () => {
   it('renders NextPostCard inside NextUiProvider', () => {
@@ -208,5 +218,87 @@ describe('@figatellultimate/next16-kit', () => {
     expect(container.querySelector('[data-slot="series-header"] h1')?.textContent).toBe('Type Discipline');
     expect(container.querySelector('[data-slot="post-meta"]')?.textContent).toContain('3 min');
     expect(container.querySelector('[data-slot="post-footer"]')?.textContent).toContain('Ada');
+  });
+
+  it('creates bound site and section kits via createNextSite and createNextSections', () => {
+    const translator = (key: string): string => key;
+    const compiler = <K extends string>(key: K): { readonly key: K; readonly message: string } => ({
+      key,
+      message: '',
+    });
+    const entry = {
+      kind: 'entry' as const,
+      collection: 'pages' as const,
+      entry: {
+        url: '/docs',
+        locale: 'en' as const,
+        alternates: {},
+        data: { title: 'Docs', headings: [], mdx: '' },
+        body: 'Docs body',
+      },
+    };
+
+    type Found = typeof entry | { readonly kind: 'folder' | 'term' };
+
+    const localesList = ['en'] as const;
+    const siteCore = createNextSiteCore({
+      site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+      locales: { list: localesList, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+      urls: {
+        mounted: [{ url: '/docs', locale: 'en', collection: 'pages', key: 'docs', alternates: {} }],
+        findByUrl: (url): Promise<Found | undefined> => Promise.resolve(url === '/docs' ? entry : undefined),
+        pageAt: (): Promise<Found | undefined> => Promise.resolve(entry),
+        routeParamsOf: (base) => (base === 'lp' ? [{ locale: 'en', url: ['launch'] }] : [{ locale: 'en', url: [] }]),
+        segmentsOf: (url) => url.split('/').filter(Boolean),
+        urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+        metadataFields: { pages: { title: 'title' } },
+        pageSegment: 'page',
+      },
+      navigationOf: () => [
+        {
+          kind: 'section',
+          label: 'nav.docs',
+          url: '/docs',
+          children: [
+            { kind: 'entry', url: '/docs/a', title: 'A', key: 'a' },
+            { kind: 'entry', url: '/docs/b', title: 'B', key: 'b' },
+          ],
+        },
+      ],
+      i18n: {
+        getTranslations: () => Promise.resolve(translator),
+        getLocale: () => Promise.resolve('en'),
+        compileFor: () => Promise.resolve(compiler),
+      },
+      toMarkdown: (body) => body,
+    });
+    const sectionBatches = createNextSectionBatches(siteCore, {
+      collection: 'pages',
+      findPageByUrl: () => Promise.resolve({ data: { title: 'A' } }),
+      batchSize: 1,
+    });
+    const siteKit = createNextSite(siteCore, {
+      appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
+      mdx: {
+        render: () => <p>Rendered</p>,
+      },
+      chrome: {
+        searchCollections: () => ({ pages: 'Pages' }),
+      },
+    });
+    const sections = createNextSections(siteKit, sectionBatches, { base: '' });
+
+    expect(siteKit.generateLocaleStaticParams()).toEqual([{ locale: 'en' }]);
+    expect(siteCore.isEntry(entry)).toBe(true);
+    expect(siteCore.isEntry({ kind: 'folder' })).toBe(false);
+    expect(siteCore.robots().sitemap).toBe('https://example.com/sitemap.xml');
+    expect(siteCore.sitemap()).toHaveLength(1);
+    expect(siteKit.entryRoute('lp').generateStaticParams()).toEqual([{ locale: 'en', url: ['launch'] }]);
+    expect(sectionBatches.batches.batchUrl('en', '/docs', 1)).toBe('/section-batches/docs/1');
+    expect(sectionBatches.sectionBatchesRoute.generateStaticParams()).toEqual([
+      { locale: 'en', slug: ['docs', '0'] },
+      { locale: 'en', slug: ['docs', '1'] },
+    ]);
+    expect(sections.pagesRoute.generateStaticParams()).toHaveLength(2);
   });
 });

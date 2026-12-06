@@ -26,6 +26,16 @@
       "types": "./dist/header.d.ts",
       "default": "./dist/header.js"
     },
+    "./sections": {
+      "@figatellultimate/source": "./src/sections.ts",
+      "types": "./dist/sections.d.ts",
+      "default": "./dist/sections.js"
+    },
+    "./routes": {
+      "@figatellultimate/source": "./src/routes.ts",
+      "types": "./dist/routes.d.ts",
+      "default": "./dist/routes.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -46,6 +56,14 @@
         "types": "./dist/header.d.ts",
         "default": "./dist/header.js"
       },
+      "./sections": {
+        "types": "./dist/sections.d.ts",
+        "default": "./dist/sections.js"
+      },
+      "./routes": {
+        "types": "./dist/routes.d.ts",
+        "default": "./dist/routes.js"
+      },
       "./package.json": "./package.json"
     }
   },
@@ -60,6 +78,7 @@
   },
   "dependencies": {
     "@figatellultimate/effects": "workspace:*",
+    "@figatellultimate/facets": "workspace:*",
     "@figatellultimate/facets-react": "workspace:*",
     "@figatellultimate/next16": "workspace:*",
     "@figatellultimate/search": "workspace:*",

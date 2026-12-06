@@ -55,13 +55,13 @@ function literalsOf(type: ts.Type, checker: ts.TypeChecker): string[] | undefine
   return values.length > 0 && values.length === members.length ? values : undefined;
 }
 
-/** The literal keys a callable type accepts as its first parameter across all of its call signatures. */
-function callableKeysOf(type: ts.Type, checker: ts.TypeChecker): string[] | undefined {
+/** Each call signature's accepted first-parameter literal keys, separately so broad overloads never mask narrow ones. */
+function callableSignatureKeysOf(type: ts.Type, checker: ts.TypeChecker): readonly (readonly string[])[] {
   const signatures = type.getCallSignatures();
 
-  if (signatures.length === 0) return undefined;
+  if (signatures.length === 0) return [];
 
-  const collected: string[] = [];
+  const groups: (readonly string[])[] = [];
 
   for (const sig of signatures) {
     const first = sig.parameters[0];
@@ -70,10 +70,31 @@ function callableKeysOf(type: ts.Type, checker: ts.TypeChecker): string[] | unde
 
     const literals = literalsOf(checker.getTypeOfSymbol(first), checker);
 
-    if (literals !== undefined) collected.push(...literals);
+    if (literals !== undefined) groups.push(literals);
   }
 
+  return groups;
+}
+
+/** The union of literal keys a callable type accepts across all of its call signatures. */
+function callableKeysOf(type: ts.Type, checker: ts.TypeChecker): string[] | undefined {
+  const collected = callableSignatureKeysOf(type, checker).flat();
+
   return collected.length > 0 ? [...new Set(collected)] : undefined;
+}
+
+/** Unwraps an async/sync factory function's return type (e.g. `(locale) => Promise<Translator>` -> `Translator`). */
+function returnedCallableOf(type: ts.Type, checker: ts.TypeChecker): ts.Type | undefined {
+  const resolved = type.isTypeParameter() ? (checker.getBaseConstraintOfType(type) ?? type) : type;
+  const sig = resolved.getCallSignatures()[0];
+
+  if (sig === undefined) return undefined;
+
+  const returned = sig.getReturnType();
+  const awaited = checker.getAwaitedType(returned) ?? returned;
+  const unwrapped = awaited.isTypeParameter() ? (checker.getBaseConstraintOfType(awaited) ?? awaited) : awaited;
+
+  return unwrapped.getCallSignatures().length > 0 ? unwrapped : undefined;
 }
 
 /** Every namespace under which all the literals are keys: `''` when they are keys themselves. */
@@ -178,43 +199,64 @@ export function scanKeyUsage(input: {
       // The callee's own signatures, not its declaration's: a scoped translator's type has its namespace applied, so
       // the constraint of its key is the keys of that scope.
       const declared = checker.getTypeAtLocation(node.expression).getCallSignatures();
-      const useCallable = (argType: ts.Type, paramType: ts.Type): void => {
-        const accepted = callableKeysOf(argType, checker);
-        const named = callableKeysOf(paramType, checker);
+      const useCallable = (argType: ts.Type, rawParamType: ts.Type, depth = 0): void => {
+        if (depth > 3) return;
 
-        if (accepted !== undefined && named !== undefined && named.length < accepted.length) use(accepted, named);
+        const paramType = rawParamType.isTypeParameter()
+          ? (checker.getBaseConstraintOfType(rawParamType) ?? rawParamType)
+          : rawParamType;
+        const accepted = callableKeysOf(argType, checker);
+
+        if (accepted !== undefined) {
+          for (const named of callableSignatureKeysOf(paramType, checker)) {
+            if (named.length < accepted.length) use(accepted, named);
+          }
+        }
+
+        const argRet = returnedCallableOf(argType, checker);
+        const paramRet = returnedCallableOf(paramType, checker);
+
+        if (argRet !== undefined && paramRet !== undefined) {
+          useCallable(argRet, paramRet, depth + 1);
+
+          return;
+        }
+
+        if (accepted !== undefined || depth >= 3) return;
+
+        // Walk shared properties on object types (e.g. `createNextSite({ i18n: { getTranslations } })` or passing a
+        // bound kit `siteKit` into `createNextBlog(siteKit, ...)`).
+        const paramProps = paramType.getProperties();
+
+        if (paramProps.length === 0 || paramProps.length > 32) return;
+
+        for (const paramProp of paramProps) {
+          const argProp = argType.getProperty(paramProp.name);
+
+          if (argProp === undefined) continue;
+
+          useCallable(checker.getTypeOfSymbol(argProp), checker.getTypeOfSymbol(paramProp), depth + 1);
+        }
       };
 
       node.arguments.forEach((arg, index) => {
         const parameter = signature?.parameters[index];
+        const declaredParam = declared[0]?.parameters[index];
         const accepted = declared
           .map((candidate) => candidate.parameters[index])
           .map((symbol) => (symbol === undefined ? undefined : literalsOf(checker.getTypeOfSymbol(symbol), checker)))
           .find((literals) => literals !== undefined);
         const paramType = parameter === undefined ? undefined : checker.getTypeOfSymbol(parameter);
+        const declaredParamType = declaredParam === undefined ? undefined : checker.getTypeOfSymbol(declaredParam);
         const named = paramType === undefined ? undefined : literalsOf(paramType, checker);
 
         // Typed as any key it takes, it says nothing: its keys are counted where they are written.
         if (accepted !== undefined && named !== undefined && named.length < accepted.length) use(accepted, named);
 
-        if (paramType !== undefined) {
-          useCallable(checker.getTypeAtLocation(arg), paramType);
+        const argType = checker.getTypeAtLocation(arg);
 
-          if (ts.isObjectLiteralExpression(arg)) {
-            for (const property of arg.properties) {
-              if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property)) continue;
-
-              const propName = property.name.getText().replace(/^['"]|['"]$/g, '');
-              const paramProp = paramType.getProperty(propName);
-
-              if (paramProp === undefined) continue;
-
-              const valueNode = ts.isPropertyAssignment(property) ? property.initializer : property.name;
-
-              useCallable(checker.getTypeAtLocation(valueNode), checker.getTypeOfSymbol(paramProp));
-            }
-          }
-        }
+        if (declaredParamType !== undefined) useCallable(argType, declaredParamType);
+        else if (paramType !== undefined) useCallable(argType, paramType);
       });
     }
 
