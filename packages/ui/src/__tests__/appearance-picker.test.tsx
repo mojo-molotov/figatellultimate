@@ -71,6 +71,8 @@ afterEach(() => {
   delete root.dataset['sitePalette'];
   delete root.dataset['theme'];
   delete root.dataset['themeSwitch'];
+  delete root.dataset['siteThemeSwitch'];
+  delete root.dataset['sitePaletteSwitch'];
   localStorage.clear();
   Reflect.deleteProperty(document, 'startViewTransition');
   vi.restoreAllMocks();
@@ -205,6 +207,59 @@ describe('AppearancePicker', () => {
     await user.pointer({ keys: '[MouseLeft]', target: document.documentElement });
     expect(screen.queryByRole('dialog')).not.toBeNull();
   });
+
+  it.each([
+    ['data-site-theme-switch', true, undefined],
+    ['data-theme-switch', true, undefined],
+    ['data-site-palette-switch', false, undefined],
+    ['data-site-palette-switch', true, ['palette']],
+  ] as const)(
+    'keeps Tab moving during %s and gates activation according to the policy (%s, %j)',
+    async (mark, locks, blockDuring) => {
+      const { user, trigger } = renderPicker({ blockDuring });
+
+      await user.click(trigger);
+      root.setAttribute(mark, '');
+      option(LABELS.colors, NAMES.palettes.maquis).focus();
+      await user.tab();
+      const target = option(LABELS.colors, NAMES.palettes.calanque);
+
+      expect(document.activeElement).toBe(target);
+      expect(target.getAttribute('aria-disabled')).toBe(locks ? 'true' : null);
+      await user.keyboard('{Enter} ');
+      expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBe(locks ? null : 'calanque');
+      root.removeAttribute(mark);
+      await user.keyboard('{Enter}');
+      expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBe('calanque');
+    },
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'switches freely between System and matching %s without animating',
+    async (theme) => {
+      const media = window.matchMedia.bind(window);
+
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+        const list = media(query);
+
+        if (query === '(prefers-color-scheme: dark)')
+          Object.defineProperty(list, 'matches', { value: theme === 'dark' });
+
+        return list;
+      });
+      const animate = vi.fn(immediate);
+
+      Object.defineProperty(document, 'startViewTransition', { configurable: true, value: animate });
+      const { user, trigger } = renderPicker();
+
+      await user.click(trigger);
+      await user.click(option(LABELS.brightness, LABELS[theme]));
+      expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(theme);
+      await user.click(option(LABELS.brightness, LABELS.system));
+      expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+      expect(animate).not.toHaveBeenCalled();
+    },
+  );
 
   it('closes on Escape, the focus back on the button', async () => {
     const { user, trigger } = renderPicker();

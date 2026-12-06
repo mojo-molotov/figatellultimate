@@ -134,6 +134,8 @@ export interface AppearancePickerProps<L extends string, P extends string> exten
    * `transition`.
    */
   readonly paletteTransition?: ((apply: () => void) => void) | undefined;
+  /** Transitions during which dialog buttons stay focusable but cannot be activated. Defaults to layout and brightness. */
+  readonly blockDuring?: readonly AppearanceTransition[] | undefined;
   /**
    * The brightness chosen, controlled by a theme library (`undefined` until it knows it), with `onBrightnessChange`;
    * none: the picker sets `<html data-theme>` and remembers it itself.
@@ -151,7 +153,7 @@ const subscribe = (onChange: () => void): (() => void) => {
 
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-site-theme', 'data-site-palette', 'data-theme'],
+    attributeFilter: ['data-site-theme', 'data-site-palette', 'data-theme', ...Object.values(transitionMarks)],
   });
 
   return () => {
@@ -167,11 +169,16 @@ const snapshot = (): string => {
 };
 
 /** Whether the page is changing: a sunset, a blur or a fade playing (`data-theme-switch`, `data-site-…-switch`). */
-const changing = (): boolean => {
-  const { themeSwitch, siteThemeSwitch, sitePaletteSwitch } = document.documentElement.dataset;
+const transitionMarks = {
+  layout: 'data-site-theme-switch',
+  brightness: 'data-theme-switch',
+  palette: 'data-site-palette-switch',
+} as const;
 
-  return themeSwitch !== undefined || siteThemeSwitch !== undefined || sitePaletteSwitch !== undefined;
-};
+type AppearanceTransition = keyof typeof transitionMarks;
+const longTransitions: readonly AppearanceTransition[] = ['layout', 'brightness'];
+const changing = (kinds: readonly AppearanceTransition[]): boolean =>
+  kinds.some((kind) => document.documentElement.hasAttribute(transitionMarks[kind]));
 
 /** The brightness remembered on its own: the system's without a choice. */
 const ownBrightness = (): Brightness => {
@@ -227,6 +234,7 @@ export function AppearancePicker<L extends string, P extends string>({
     apply();
   },
   paletteTransition = transition,
+  blockDuring = longTransitions,
   brightness: given,
   onBrightnessChange,
   dir,
@@ -238,6 +246,8 @@ export function AppearancePicker<L extends string, P extends string>({
   const trigger = useRef<HTMLButtonElement>(null);
   // The page's appearance, read once mounted (the server cannot know the visitor's), followed as it changes.
   const attributes = useSyncExternalStore(subscribe, snapshot, () => undefined);
+  const blocked = () => changing(blockDuring);
+  const busy = useSyncExternalStore(subscribe, blocked, () => false);
   const [shownTheme, shownPalette] = attributes?.split(' ') ?? [];
   const layout = layouts.find((candidate) => candidate === shownTheme) ?? layouts[0];
   const palette =
@@ -292,6 +302,8 @@ export function AppearancePicker<L extends string, P extends string>({
     const play = next.layout === layout ? paletteTransition : transition;
     const ticket = newChoice();
     const show = (): void => {
+      if (blocked()) return;
+
       remember();
       play(() => {
         document.documentElement.dataset['siteTheme'] = next.layout;
@@ -397,6 +409,7 @@ export function AppearancePicker<L extends string, P extends string>({
       data-slot="appearance-option"
       value={key}
       aria-pressed={attributes === undefined ? undefined : pressed}
+      aria-disabled={busy || undefined}
       onPointerEnter={options.ahead}
       onFocus={options.ahead}
       onClick={choose}
@@ -437,6 +450,12 @@ export function AppearancePicker<L extends string, P extends string>({
           data-slot="appearance-dialog"
           dir={dir}
           aria-describedby={undefined}
+          onClickCapture={(event) => {
+            if (blocked()) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
           // Back on its button without scrolling the page to it: closed at the end of a page, the reader stays there
           // (the button sits in the header, far above).
           onCloseAutoFocus={(event) => {
@@ -447,7 +466,12 @@ export function AppearancePicker<L extends string, P extends string>({
             // While the page changes (a view transition plays), the browser hands every click to the transition's
             // layer, outside the dialog: a click on the dialog itself, never one to close it. That layer's clicks land
             // on the page's root, even as the transition ends; a reader's click beside the dialog lands on its veil.
-            if (changing() || event.detail.originalEvent.target === document.documentElement) event.preventDefault();
+            if (
+              changing(['brightness', 'layout', 'palette']) ||
+              event.detail.originalEvent.target === document.documentElement
+            ) {
+              event.preventDefault();
+            }
           }}
         >
           {/* The search dialog's frame, shared: its body scrolls, its close button floats on the outer corner. */}
@@ -516,7 +540,7 @@ export function AppearancePicker<L extends string, P extends string>({
               ),
             )}
           </div>
-          <Dialog.Close data-slot="appearance-close" aria-label={labels.close}>
+          <Dialog.Close data-slot="appearance-close" aria-label={labels.close} aria-disabled={busy || undefined}>
             <span data-slot="appearance-close-icon" aria-hidden />
           </Dialog.Close>
         </Dialog.Content>
