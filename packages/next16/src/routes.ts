@@ -5,7 +5,20 @@
  * Segment config exports (`export const dynamic = 'force-static'`, `export const dynamicParams = false`) and
  * `proxy.ts`'s `export const config = { matcher: [...] }` stay as literals in each app file, as Next.js requires.
  */
-import { markdownRouteOf, oEmbedOf, pageUrlOfMarkdown, type MountedUrl, type Site } from '@figatellultimate/site';
+import {
+  absoluteUrl,
+  llmsFullOf,
+  llmsTxtOf,
+  markdownRouteOf,
+  markdownUrlOf,
+  oEmbedOf,
+  pageUrlOfMarkdown,
+  type ExposedPage,
+  type MetadataFields,
+  type MountedUrl,
+  type Site,
+} from '@figatellultimate/site';
+import { blogRssOf, type BlogFeedIndexItem } from '@figatellultimate/site/blog';
 // With its extension: `next` declares no `exports`, and an ES module resolved as `nodenext` needs the real file.
 import { NextResponse, type NextRequest } from 'next/server.js';
 
@@ -302,4 +315,238 @@ export function oembedRoute<L extends string, E extends { readonly locale: L }>(
       return Response.json(oEmbedOf({ title: titleOf(entry), locale: entry.locale, authors }, site));
     },
   };
+}
+
+/**
+ * Computes the absolute oEmbed endpoint URL for an entry (`<origin>/<locale>/<base>/<segments>`).
+ *
+ * @param site - The site's origin.
+ * @param urlOf - Generated `urlOf(locale, segments)`.
+ * @param segmentsOf - Generated `segmentsOf(url, locale)`.
+ * @param entry - The entry's `url` and `locale`.
+ * @param base - Route segment serving oEmbed responses; default `'oembed'`.
+ * @returns The absolute oEmbed URL to advertise via `<link rel="alternate" type="application/json+oembed">`.
+ *
+ * @example
+ * const oembed = oembedUrlOf(site, urlOf, segmentsOf, entry);
+ */
+export function oembedUrlOf<L extends string>(
+  site: Site,
+  urlOf: (locale: L, segments: readonly string[]) => string,
+  segmentsOf: (url: string, locale: L) => string[],
+  entry: { readonly url: string; readonly locale: L },
+  base = 'oembed',
+): string {
+  return absoluteUrl(site, urlOf(entry.locale, [base, ...segmentsOf(entry.url, entry.locale)]));
+}
+
+/** Options of `llmsTxtRoute`. */
+export interface LlmsTxtRouteOptions<L extends string> {
+  /** Declared locales of the site. */
+  readonly locales: readonly L[];
+  /** Collects the LLM-exposed pages of a locale (e.g. via `exposedPagesOf`). */
+  readonly pagesOf: (locale: L) => readonly ExposedPage[] | Promise<readonly ExposedPage[]>;
+  /** Site origin and name. */
+  readonly site: Site;
+  /** Supplies localized title (optional, defaults to `site.name ?? site.origin`), summary and section heading. */
+  readonly forLocale: (locale: L) =>
+    | {
+        readonly title?: string | undefined;
+        readonly summary: string;
+        readonly sectionTitle: string;
+      }
+    | Promise<{
+        readonly title?: string | undefined;
+        readonly summary: string;
+        readonly sectionTitle: string;
+      }>;
+}
+
+/**
+ * Static `llms.txt` route per locale (`app/[locale]/llms.txt/route.ts`).
+ *
+ * @param options - Locales, exposed-pages loader, site and localized summary/section title.
+ * @returns `generateStaticParams` and `GET` handlers.
+ *
+ * @example
+ * export const { generateStaticParams, GET } = llmsTxtRoute({ locales, pagesOf: exposedPagesOf, site, forLocale });
+ */
+export function llmsTxtRoute<L extends string>(options: LlmsTxtRouteOptions<L>): LocaleTextRoute<L> {
+  const { locales, pagesOf, site, forLocale } = options;
+
+  return localeTextRoute({
+    locales,
+    contentType: CONTENT_TYPES.text,
+    build: async (locale) => {
+      const [pages, texts] = await Promise.all([pagesOf(locale), forLocale(locale)]);
+
+      return llmsTxtOf({
+        title: texts.title ?? site.name ?? site.origin,
+        summary: texts.summary,
+        sections: [
+          {
+            title: texts.sectionTitle,
+            links: pages.map((page) => ({ title: page.title, url: markdownUrlOf(page.url), notes: page.description })),
+          },
+        ],
+        site,
+      });
+    },
+  });
+}
+
+/** Options of `llmsFullRoute`. */
+export interface LlmsFullRouteOptions<L extends string> {
+  /** Declared locales of the site. */
+  readonly locales: readonly L[];
+  /** Collects the LLM-exposed pages of a locale (e.g. via `exposedPagesOf`). */
+  readonly pagesOf: (locale: L) => readonly ExposedPage[] | Promise<readonly ExposedPage[]>;
+  /** Site origin and name. */
+  readonly site: Site;
+  /** Supplies localized title (optional, defaults to `site.name ?? site.origin`) and summary. */
+  readonly forLocale: (
+    locale: L,
+  ) =>
+    | { readonly title?: string | undefined; readonly summary: string }
+    | Promise<{ readonly title?: string | undefined; readonly summary: string }>;
+}
+
+/**
+ * Static `llms-full.txt` route per locale (`app/[locale]/llms-full.txt/route.ts`).
+ *
+ * @param options - Locales, exposed-pages loader, site and localized summary.
+ * @returns `generateStaticParams` and `GET` handlers.
+ *
+ * @example
+ * export const { generateStaticParams, GET } = llmsFullRoute({ locales, pagesOf: exposedPagesOf, site, forLocale });
+ */
+export function llmsFullRoute<L extends string>(options: LlmsFullRouteOptions<L>): LocaleTextRoute<L> {
+  const { locales, pagesOf, site, forLocale } = options;
+
+  return localeTextRoute({
+    locales,
+    contentType: CONTENT_TYPES.text,
+    build: async (locale) => {
+      const [pages, texts] = await Promise.all([pagesOf(locale), forLocale(locale)]);
+
+      return llmsFullOf({
+        title: texts.title ?? site.name ?? site.origin,
+        summary: texts.summary,
+        pages: pages.map((page) => ({ url: markdownUrlOf(page.url), markdown: page.markdown })),
+        site,
+      });
+    },
+  });
+}
+
+/** Localized strings and formatters returned by `blogFeedRoute`'s `forLocale`. */
+export interface BlogFeedLocaleTexts<T extends string, A extends string, S extends string, FLabel extends string> {
+  readonly title: string;
+  readonly description: string;
+  readonly label?: ((key: FLabel) => string) | undefined;
+  readonly tag?: ((key: T) => string) | undefined;
+  readonly series?: ((key: S) => string) | undefined;
+  readonly authors?: ((keys: readonly A[]) => readonly string[] | Promise<readonly string[]>) | undefined;
+}
+
+/** Options of `blogFeedRoute`. */
+export interface BlogFeedRouteOptions<
+  L extends string,
+  T extends string = string,
+  A extends string = string,
+  S extends string = string,
+  FLabel extends string = string,
+> {
+  /** Declared locales of the site. */
+  readonly locales: readonly L[];
+  /** Generated collection index (e.g. `blogIndex`). */
+  readonly index: readonly BlogFeedIndexItem<L, T, A, S>[];
+  /** Every mounted URL (generated `mountedUrls`), used to locate the blog root URL in each locale. */
+  readonly urls: readonly MountedUrl[];
+  /** Collection metadata fields (e.g. `metadataFields.blog`). */
+  readonly fields: MetadataFields;
+  /** Site origin and name. */
+  readonly site: Site;
+  /** Generated `urlOf(locale, segments)`. */
+  readonly urlOf: (locale: L, segments?: readonly string[]) => string;
+  /** Optional folder URL lookup to resolve folder titles as RSS categories (e.g. `findBlogFolderByUrl`). */
+  readonly findFolder?: ((url: string) => { readonly label: FLabel | null } | undefined) | undefined;
+  /** Collection name in `mountedUrls`; default `'blog'`. */
+  readonly collection?: string | undefined;
+  /** Collection URL base prefix; default `'blog'`. */
+  readonly base?: string | undefined;
+  /** Route filename segment for the feed's self link; default `'feed.xml'`. */
+  readonly feedSegment?: string | undefined;
+  /** Maximum number of entries in the feed; default 20. */
+  readonly limit?: number | undefined;
+  /** Localized channel metadata and term/author formatters for one locale. */
+  readonly forLocale: (
+    locale: L,
+  ) => BlogFeedLocaleTexts<T, A, S, FLabel> | Promise<BlogFeedLocaleTexts<T, A, S, FLabel>>;
+}
+
+/**
+ * Static RSS 2.0 feed route per locale for a blog collection (`app/[locale]/feed.xml/route.ts`).
+ *
+ * @param options - Locales, generated index, mounted URLs, metadata fields, site, URL helpers and locale formatters.
+ * @returns `generateStaticParams` and `GET` handlers.
+ *
+ * @example
+ * export const { generateStaticParams, GET } = blogFeedRoute({ locales, index: blogIndex, urls: mountedUrls, fields: metadataFields.blog, site, urlOf, forLocale });
+ */
+export function blogFeedRoute<
+  L extends string,
+  T extends string = string,
+  A extends string = string,
+  S extends string = string,
+  FLabel extends string = string,
+>(options: BlogFeedRouteOptions<L, T, A, S, FLabel>): LocaleTextRoute<L> {
+  const {
+    locales,
+    index,
+    urls,
+    fields,
+    site,
+    urlOf,
+    findFolder,
+    collection = 'blog',
+    base = 'blog',
+    feedSegment = 'feed.xml',
+    limit,
+    forLocale,
+  } = options;
+
+  return localeTextRoute({
+    locales,
+    contentType: CONTENT_TYPES.rss,
+    build: async (locale) => {
+      const texts = await forLocale(locale);
+      const blogRoot =
+        urls.find(
+          (page) =>
+            page.kind === 'folder' && page.collection === collection && page.locale === locale && page.key === '',
+        )?.url ?? urlOf(locale);
+
+      return blogRssOf({
+        locale,
+        index,
+        fields,
+        site,
+        channel: {
+          title: texts.title,
+          description: texts.description,
+          url: blogRoot,
+          feed: urlOf(locale, [feedSegment]),
+        },
+        urlOf,
+        base,
+        ...(findFolder === undefined ? {} : { findFolder }),
+        ...(texts.label === undefined ? {} : { label: texts.label }),
+        ...(texts.tag === undefined ? {} : { tag: texts.tag }),
+        ...(texts.series === undefined ? {} : { series: texts.series }),
+        ...(texts.authors === undefined ? {} : { authors: texts.authors }),
+        ...(limit === undefined ? {} : { limit }),
+      });
+    },
+  });
 }

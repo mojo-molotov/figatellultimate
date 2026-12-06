@@ -65,24 +65,29 @@ One file, and any layout of the content: a page may sit anywhere, `/blog/about` 
 `splitRoutes: true`. A route per base of a collection or of a taxonomy’s pages, the root one serving the collections based at `''`. `routeParamsOf` gives each route its pages, their path below its base:
 
 ```tsx
-// app/[locale]/blog/[[...url]]/page.tsx
-import { notFound } from 'next/navigation';
+// app/[locale]/lp/[...url]/page.tsx
+import { contentPage } from '@figatellultimate/next16/pages';
 
 import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
-export function generateStaticParams() {
-  return routeParamsOf('blog');
-}
+export const dynamicParams = true;
 
-export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>) {
-  const found = await pageAt(props.params, 'blog');
+const route = contentPage({
+  base: 'lp',
+  routeParamsOf,
+  pageAt,
+  match: (found) => (found.kind === 'entry' ? found : undefined),
+  metadata: (found) => entryMetadata(found),
+  render: (found) => <EntryPage found={found} />,
+});
 
-  if (found === undefined) notFound();
-  // a post or a folder page of the blog
-}
+export const { generateStaticParams, generateMetadata } = route;
+export default route.Page;
 ```
 
-`@figatellultimate/next16/routes` provides reusable App Router factories: `localeTextRoute` (`llms.txt`, `llms-full.txt`, `feed.xml`), `llmsMarkdownRoute`, `oembedRoute`, `createMarkdownProxy` and `createPageResolver` (for custom setups; otherwise the generated `pageAt` from `#figatellultimate/urls` works directly). For static listing and batch JSON routes, `@figatellultimate/next16/listing-index` exposes `blogListingRoute`, `sectionBatchesRoute` and the lower-level `listingIndexRoute`.
+`@figatellultimate/next16/pages` provides two App Router page factories: `contentPage` (for any content route backed by `routeParamsOf` and `pageAt`, with automatic `notFound()`) and `sectionPage` (adding `/page/2+` slices and paginated metadata for multi-page sections such as `/docs`). For folder and taxonomy term pages, `toNextPageMetadata` from `@figatellultimate/next16` translates `metadata.description` directly before calling `pageMetadataOf`.
+
+`@figatellultimate/next16/routes` provides protocol route factories: `blogFeedRoute` (`feed.xml`), `llmsTxtRoute` (`llms.txt`), `llmsFullRoute` (`llms-full.txt`), `llmsMarkdownRoute`, `oembedRoute` (and `oembedUrlOf`), `localeTextRoute`, `createMarkdownProxy` and `createPageResolver`. For static listing and batch JSON routes, `@figatellultimate/next16/listing-index` exposes `blogListingRoute`, `sectionBatchesRoute` and the lower-level `listingIndexRoute`.
 
 Each page loads only the client code of its own kind: on this site, a documentation page weighs 13 kB gzip less than with one route. The costs: a file per base, and a constraint on the content. Next answers a path from its most specific route, so a page under another route’s prefix, such as a page `content/pages/blog/about.mdx` at `/blog/about`, would be answered by the blog’s route, which does not know it: a 404. `figatellultimate build` reports each such page (`route-shadowed`), with its two ways out: move it, or give its collection another base.
 
@@ -124,7 +129,7 @@ The sitemap lists every indexable page with its translations and its modificatio
 
 ## Structured data and feeds
 
-`structuredDataOf` gives an entry’s schema.org data (a `BlogPosting` with its authors and its series, `isPartOf`, a `WebPage`), `breadcrumbListOf` its breadcrumb, `creativeWorkSeriesOf` a series’ page; `jsonLd` serializes them for a `<script type="application/ld+json">`. `rssOf` writes a collection’s RSS feed per language. `oEmbedOf` writes an entry’s oEmbed response, which Discord reads its authors from: every author named in the entry’s language, linked to the first one’s page; `oembedRoute` from `@figatellultimate/next16/routes` builds the matching static route, announced with `<link rel="alternate" type="application/json+oembed">`. `seriesOf` places a post in its series, from its term page: every part with the current one marked, its position, and its previous and next parts, for `Series` and `Pager`.
+`structuredDataOf` gives an entry’s schema.org data (a `BlogPosting` with its authors and its series, `isPartOf`, a `WebPage`), `breadcrumbListOf` its breadcrumb, `creativeWorkSeriesOf` a series’ page; `jsonLd` serializes them for a `<script type="application/ld+json">`. `rssOf` (or `blogRssOf` from `@figatellultimate/site/blog`, served by `blogFeedRoute`) writes a collection’s RSS feed per language. `oEmbedOf` writes an entry’s oEmbed response, which Discord reads its authors from: every author named in the entry’s language, linked to the first one’s page; `oembedRoute` from `@figatellultimate/next16/routes` builds the matching static route, announced with `<link rel="alternate" type="application/json+oembed">` (URL built with `oembedUrlOf`). `seriesOf` places a post in its series, from its term page: every part with the current one marked, its position, and its previous and next parts, for `Series` and `Pager`.
 
 `formatDate` formats a frontmatter date for a language, read as every helper reads it (a day without a time zone in UTC): never shifted by a day. `archiveOf` (and `blogArchiveOf` from `@figatellultimate/site/blog`, driven by `metadataFields`) groups entries by year, the most recent first, for an archive page.
 

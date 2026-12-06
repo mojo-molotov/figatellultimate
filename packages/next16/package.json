@@ -41,6 +41,11 @@
       "types": "./dist/routes.d.ts",
       "default": "./dist/routes.js"
     },
+    "./pages": {
+      "@figatellultimate/source": "./src/pages.ts",
+      "types": "./dist/pages.d.ts",
+      "default": "./dist/pages.js"
+    },
     "./themes": {
       "@figatellultimate/source": "./src/themes.ts",
       "types": "./dist/themes.d.ts",
@@ -77,6 +82,10 @@
       "./routes": {
         "types": "./dist/routes.d.ts",
         "default": "./dist/routes.js"
+      },
+      "./pages": {
+        "types": "./dist/pages.d.ts",
+        "default": "./dist/pages.js"
       },
       "./themes": {
         "types": "./dist/themes.d.ts",

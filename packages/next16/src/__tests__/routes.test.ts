@@ -2,11 +2,15 @@ import { NextRequest } from 'next/server.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  blogFeedRoute,
   CONTENT_TYPES,
   createMarkdownProxy,
   createPageResolver,
+  llmsFullRoute,
   llmsMarkdownRoute,
+  llmsTxtRoute,
   localeTextRoute,
+  oembedUrlOf,
 } from '../routes.js';
 
 describe('localeTextRoute', () => {
@@ -107,5 +111,79 @@ describe('createPageResolver', () => {
     expect(await pageAt(Promise.resolve({ locale: 'fr', url: ['post'] }), 'blog')).toEqual({ id: 1 });
     expect(await pageAt(Promise.resolve({ locale: 'de', url: ['post'] }), 'blog')).toBeUndefined();
     expect(findByUrl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
+  const site = { origin: 'https://example.dev', name: 'Example', defaultLocale: 'fr' };
+  const urlOf = (locale: 'fr' | 'en', segments: readonly string[] = []): string =>
+    locale === 'fr' ? `/${segments.join('/')}` : `/${locale}${segments.length > 0 ? `/${segments.join('/')}` : ''}`;
+  const segmentsOf = (url: string, locale: 'fr' | 'en'): string[] =>
+    url.split('/').filter((part) => part !== '' && part !== locale);
+
+  it('serves llms.txt and llms-full.txt per locale', async () => {
+    const pages = [{ url: '/docs/cli', title: 'CLI', description: 'Commands', markdown: '# CLI\n' }];
+    const txt = llmsTxtRoute({
+      locales: ['fr', 'en'] as const,
+      pagesOf: () => pages,
+      site,
+      forLocale: () => ({ summary: 'Docs', sectionTitle: 'Documentation' }),
+    });
+    const full = llmsFullRoute({
+      locales: ['fr', 'en'] as const,
+      pagesOf: () => pages,
+      site,
+      forLocale: () => ({ summary: 'Docs' }),
+    });
+
+    const txtRes = await txt.GET(new Request('https://example.dev/fr/llms.txt'), {
+      params: Promise.resolve({ locale: 'fr' }),
+    });
+
+    expect(txtRes.status).toBe(200);
+    expect(await txtRes.text()).toContain('https://example.dev/docs/cli.md');
+
+    const fullRes = await full.GET(new Request('https://example.dev/fr/llms-full.txt'), {
+      params: Promise.resolve({ locale: 'fr' }),
+    });
+
+    expect(fullRes.status).toBe(200);
+    expect(await fullRes.text()).toContain('# CLI');
+  });
+
+  it('serves localized RSS feeds via blogFeedRoute and formats oembed URLs', async () => {
+    const feed = blogFeedRoute({
+      locales: ['fr', 'en'] as const,
+      index: [
+        {
+          url: '/blog/news/hello',
+          locale: 'fr' as const,
+          alternates: { fr: '/blog/news/hello' },
+          segments: { category: 'news' },
+          terms: { tags: ['release'] as const, authors: ['ada'] as const, series: [] as const },
+          load: () => Promise.resolve({ data: { title: 'Bonjour', description: 'Desc', date: '2026-01-02' } }),
+        },
+      ],
+      urls: [{ kind: 'folder', collection: 'blog', locale: 'fr', key: '', url: '/blog', alternates: {} }],
+      fields: { title: 'title', description: 'description', publishedTime: 'date' },
+      site,
+      urlOf,
+      forLocale: () => ({
+        title: 'Le blog',
+        description: 'Articles',
+        tag: (key) => key.toUpperCase(),
+        authors: (keys) => keys.map((key) => key),
+      }),
+    });
+    const res = await feed.GET(new Request('https://example.dev/fr/feed.xml'), {
+      params: Promise.resolve({ locale: 'fr' }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe(CONTENT_TYPES.rss);
+    expect(await res.text()).toContain('<title>Bonjour</title>');
+    expect(oembedUrlOf(site, urlOf, segmentsOf, { url: '/blog/news/hello', locale: 'fr' })).toBe(
+      'https://example.dev/oembed/blog/news/hello',
+    );
   });
 });

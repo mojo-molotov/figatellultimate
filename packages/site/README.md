@@ -8,7 +8,7 @@ pnpm add @figatellultimate/site
 
 ```ts
 import { metadataOf, sitemapOf } from '@figatellultimate/site';
-import { blogArchiveOf, blogCardsOf, defineBlogListing } from '@figatellultimate/site/blog';
+import { blogArchiveOf, blogCardsOf, blogRssOf, defineBlogListing } from '@figatellultimate/site/blog';
 import { findByUrl, metadataFields, mountedUrls } from '#figatellultimate/urls';
 
 const found = await findByUrl('/en/docs');

@@ -1,6 +1,5 @@
 /** The site's `llms-full.txt`, one per locale: every exposed page's Markdown in one file, an extra to llms.txt. */
-import { CONTENT_TYPES, localeTextRoute } from '@figatellultimate/next16/routes';
-import { llmsFullOf, markdownUrlOf } from '@figatellultimate/site';
+import { llmsFullRoute } from '@figatellultimate/next16/routes';
 import { getTranslations } from 'next-intl/server';
 
 import { locales } from '#figatellultimate/locales';
@@ -12,18 +11,13 @@ import { site } from '../../../site';
 export const dynamic = 'force-static';
 export const dynamicParams = false;
 
-export const { generateStaticParams, GET } = localeTextRoute({
+export const { generateStaticParams, GET } = llmsFullRoute({
   locales,
-  contentType: CONTENT_TYPES.text,
-  build: async (locale) => {
+  pagesOf: exposedPagesOf,
+  site,
+  forLocale: async (locale) => {
     const t = await getTranslations({ locale });
-    const pages = await exposedPagesOf(locale);
 
-    return llmsFullOf({
-      title: site.name ?? site.origin,
-      summary: t('ui.llms.summary'),
-      pages: pages.map((page) => ({ url: markdownUrlOf(page.url), markdown: page.markdown })),
-      site,
-    });
+    return { summary: t('ui.llms.summary') };
   },
 });

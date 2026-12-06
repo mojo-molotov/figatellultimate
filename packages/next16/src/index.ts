@@ -13,7 +13,7 @@
  * Invariants (`next.test.ts`, and the example's real build): Next's own types are returned; `x-default` in the
  * languages; redirects matching their own URL only.
  */
-import { absoluteUrl, type EntryMetadata, type Site, type SitemapEntry } from '@figatellultimate/site';
+import { absoluteUrl, pageMetadataOf, type EntryMetadata, type Site, type SitemapEntry } from '@figatellultimate/site';
 import type { Metadata, MetadataRoute, NextConfig } from 'next';
 
 /**
@@ -74,6 +74,65 @@ export function toNextMetadata(metadata: EntryMetadata): Metadata {
     },
     openGraph,
   };
+}
+
+/** Minimal folder or taxonomy term page shape accepted by `toNextPageMetadata`. */
+export interface PageMetadataSource<D extends string = string> {
+  readonly url: string;
+  readonly locale: string;
+  readonly alternates: Readonly<Partial<Record<string, string>>>;
+  readonly image?: string | undefined;
+  readonly metadata?: { readonly description?: D | undefined } | undefined;
+}
+
+/** Options of `toNextPageMetadata`. */
+export interface NextPageMetadataOptions<D extends string = string> {
+  /** Localized page title (omitted on the collection root when it uses the site name). */
+  readonly title?: string | undefined;
+  /** Explicit localized description; overrides `page.metadata.description`. */
+  readonly description?: string | undefined;
+  /** Translates `page.metadata.description` when `description` is not passed directly. */
+  readonly translate?: ((key: D) => string) | undefined;
+  /** Explicit Open Graph image; overrides `page.image`. */
+  readonly image?: string | undefined;
+}
+
+/**
+ * Next 16's `Metadata` for a folder or taxonomy term page (`pageMetadataOf` + `toNextMetadata`), optionally
+ * translating its declared `metadata.description` message key.
+ *
+ * @param page - The generated folder or term page descriptor.
+ * @param options - Localized title, optional explicit description or translator, and optional image override.
+ * @param site - The site's origin, name and default locale.
+ * @returns Next 16 `Metadata` ready to return from `generateMetadata`.
+ *
+ * @example
+ * return toNextPageMetadata(found.folder, { title: await folderTitle(found.folder), translate: t }, site);
+ */
+export function toNextPageMetadata<D extends string = string>(
+  page: PageMetadataSource<D>,
+  options: NextPageMetadataOptions<D>,
+  site: Site,
+): Metadata {
+  const descriptionKey = page.metadata?.description;
+  const description =
+    options.description ??
+    (descriptionKey === undefined || options.translate === undefined ? undefined : options.translate(descriptionKey));
+  const image = options.image ?? page.image;
+
+  return toNextMetadata(
+    pageMetadataOf(
+      {
+        url: page.url,
+        locale: page.locale,
+        alternates: page.alternates,
+        ...(options.title === undefined ? {} : { title: options.title }),
+        ...(description === undefined ? {} : { description }),
+        ...(image === undefined ? {} : { image }),
+      },
+      site,
+    ),
+  );
 }
 
 /**

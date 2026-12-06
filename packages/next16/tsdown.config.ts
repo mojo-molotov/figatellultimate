@@ -8,6 +8,7 @@ const config: UserConfig = defineConfig({
     'src/listing-index.ts',
     'src/build.ts',
     'src/images.ts',
+    'src/pages.ts',
     'src/routes.ts',
     'src/themes.ts',
   ],

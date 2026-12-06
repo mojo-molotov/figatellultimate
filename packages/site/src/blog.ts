@@ -8,8 +8,9 @@ import { CARD_CHUNK, indexStrategyOf, ranksOf, termsOf } from '@figatellultimate
 import { archiveOf, type ArchiveYear } from './archive.js';
 import type { CardData, PagedFolder, PagedListing } from './blog-card.js';
 import type { PostItem } from './blog-facets.js';
+import { rssOf } from './feed.js';
 import { parseDate, text } from './shared.js';
-import type { MetadataFields } from './types.js';
+import type { MetadataFields, Site, SiteEntryWithData } from './types.js';
 
 export type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
 export { SORTS, listingFacets, postsEngine, type Facet, type PostItem } from './blog-facets.js';
@@ -422,4 +423,154 @@ export function defineBlogListing<L extends string, P extends BlogListingPost>(
       return { keys: posts.map((post) => post.url), cards: await cards(posts, locale, author) };
     },
   };
+}
+
+/** Minimal generated blog index entry accepted by `blogRssOf`. */
+export interface BlogFeedIndexItem<
+  L extends string = string,
+  T extends string = string,
+  A extends string = string,
+  S extends string = string,
+> {
+  readonly url: string;
+  readonly locale: L;
+  readonly alternates: Readonly<Partial<Record<string, string>>>;
+  readonly reserved?: boolean | undefined;
+  readonly segments: Readonly<Record<string, string>>;
+  readonly terms: {
+    readonly tags?: readonly T[] | undefined;
+    readonly authors?: readonly A[] | undefined;
+    readonly series?: readonly S[] | undefined;
+  };
+  readonly load: () => Promise<{ readonly data: Readonly<Record<string, unknown>> }>;
+}
+
+/** Options of `blogRssOf`. */
+export interface BlogRssOptions<
+  L extends string,
+  T extends string = string,
+  A extends string = string,
+  S extends string = string,
+  FLabel extends string = string,
+> {
+  /** Locale whose feed is built. */
+  readonly locale: L;
+  /** Generated collection index (e.g. `blogIndex`). */
+  readonly index: readonly BlogFeedIndexItem<L, T, A, S>[];
+  /** Collection metadata fields (e.g. `metadataFields.blog`). */
+  readonly fields: MetadataFields;
+  /** Site origin and name. */
+  readonly site: Site;
+  /** Feed channel title, description, page URL and self feed URL. */
+  readonly channel: {
+    readonly title: string;
+    readonly description: string;
+    readonly url: string;
+    readonly feed?: string | undefined;
+  };
+  /** Optional folder URL lookup to resolve folder labels as RSS categories. */
+  readonly findFolder?: ((url: string) => { readonly label: FLabel | null } | undefined) | undefined;
+  /** Builds a folder URL from locale and `[base, ...prefix]`; required when `findFolder` is provided. */
+  readonly urlOf?: ((locale: L, segments: readonly string[]) => string) | undefined;
+  /** Collection URL base prefix for folder lookups; default `'blog'`. */
+  readonly base?: string | undefined;
+  /** Translates a folder's message label key when `findFolder` is provided. */
+  readonly label?: ((key: FLabel) => string) | undefined;
+  /** Translates a tag key to its RSS category name. */
+  readonly tag?: ((key: T) => string) | undefined;
+  /** Translates a series key to its RSS category name. */
+  readonly series?: ((key: S) => string) | undefined;
+  /** Translates an entry's author keys to display names. */
+  readonly authors?: ((keys: readonly A[]) => readonly string[] | Promise<readonly string[]>) | undefined;
+  /** Maximum number of newest entries included; default 20. */
+  readonly limit?: number | undefined;
+}
+
+/**
+ * Builds a locale's RSS 2.0 XML feed directly from a generated blog index, translating tags, folder hierarchy, series
+ * and authors without manual entry remapping.
+ *
+ * @param options - Locale, generated index, metadata fields, site, channel info and localized formatters.
+ * @returns The serialized RSS 2.0 XML string.
+ *
+ * @example
+ * const xml = await blogRssOf({ locale, index: blogIndex, fields: metadataFields.blog, site, channel, tag, authors });
+ */
+export async function blogRssOf<
+  L extends string,
+  T extends string = string,
+  A extends string = string,
+  S extends string = string,
+  FLabel extends string = string,
+>(options: BlogRssOptions<L, T, A, S, FLabel>): Promise<string> {
+  const {
+    locale,
+    index,
+    fields,
+    site,
+    channel,
+    findFolder,
+    urlOf,
+    base = 'blog',
+    label,
+    tag,
+    series,
+    authors,
+    limit,
+  } = options;
+  const items = index.filter((item) => item.locale === locale && item.reserved !== true);
+  const loaded = await Promise.all(items.map(async (item) => ({ item, data: (await item.load()).data })));
+  const folderLabelsOf = (item: BlogFeedIndexItem<L, T, A, S>): readonly string[] => {
+    if (findFolder === undefined || urlOf === undefined || label === undefined) return [];
+
+    const values = Object.values(item.segments);
+    const out: string[] = [];
+
+    for (let depth = 1; depth <= values.length; depth += 1) {
+      const folder = findFolder(urlOf(locale, [...(base === '' ? [] : [base]), ...values.slice(0, depth)]));
+
+      if (folder !== undefined && folder.label !== null) out.push(label(folder.label));
+    }
+
+    return out;
+  };
+  const categoriesByUrl = new Map<string, readonly string[]>(
+    loaded.map(({ item }) => [
+      item.url,
+      [
+        ...(tag === undefined ? [] : (item.terms.tags ?? []).map(tag)),
+        ...folderLabelsOf(item),
+        ...(series === undefined ? [] : (item.terms.series ?? []).map(series)),
+      ],
+    ]),
+  );
+  const authorsByUrl =
+    authors === undefined
+      ? undefined
+      : new Map<string, readonly string[]>(
+          await Promise.all(
+            loaded.map(async ({ item }): Promise<readonly [string, readonly string[]]> => [
+              item.url,
+              await authors(item.terms.authors ?? []),
+            ]),
+          ),
+        );
+  const entries: SiteEntryWithData[] = loaded.map(({ item, data }) => ({
+    url: item.url,
+    locale: item.locale,
+    alternates: item.alternates,
+    data,
+  }));
+
+  return rssOf({
+    channel: { ...channel, locale },
+    entries,
+    fields,
+    site,
+    ...(authorsByUrl === undefined ? {} : { authors: (entry) => authorsByUrl.get(entry.url) ?? [] }),
+    ...(tag !== undefined || findFolder !== undefined || series !== undefined
+      ? { categories: (entry) => categoriesByUrl.get(entry.url) ?? [] }
+      : {}),
+    ...(limit === undefined ? {} : { limit }),
+  });
 }

@@ -1,14 +1,12 @@
 /**
- * Static JSON batches and prerendered `/page/N` routes for a section's list of pages (`/docs`, `/docs/page/2`, …):
- * delegates batching, listing-locale discovery and static param generation to `@figatellultimate/site`.
+ * Static JSON batches for a section's list of pages (`/docs`, `/docs/page/2`, …): delegates batching, listing-locale
+ * discovery and static param generation to `@figatellultimate/site`.
  */
-import { pagedHref } from '@figatellultimate/facets';
 import {
   pagedSectionsOf,
   sectionBatchParamsOf,
   sectionListingLocalesOf,
   sectionOf,
-  sectionPageParamsOf,
   splitSectionBatches,
   type ListingLocales,
 } from '@figatellultimate/site';
@@ -17,7 +15,7 @@ import { getTranslations } from 'next-intl/server';
 import { locales, type Locale } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { findPageByUrl } from '#figatellultimate/pages';
-import { pageSegment, segmentsOf, urlOf } from '#figatellultimate/urls';
+import { segmentsOf, urlOf } from '#figatellultimate/urls';
 
 export { splitSectionBatches };
 
@@ -41,13 +39,7 @@ export function sectionBatchUrl(locale: Locale, url: string, batchIndex: number)
   return urlOf(locale, ['section-batches', ...segmentsOf(url, locale), String(batchIndex)]);
 }
 
-/** The public URL of a section's 1-based page (`/docs` for page 1, `/docs/page/2` for page 2). */
-export function sectionPageUrl(first: string, page: number): string {
-  return pagedHref(first, page > 1 ? `?page=${String(page)}` : '', { segment: pageSegment });
-}
-
-/** Number of prerendered pages for a section URL (`0` when the URL is not a multi-page section). */
-export function sectionPageCount(locale: Locale, url: string): number {
+function sectionPageCount(locale: Locale, url: string): number {
   return pagedSectionsOf(navigationOf(locale), SECTION_BATCH_SIZE).find((entry) => entry.url === url)?.batches ?? 0;
 }
 
@@ -96,15 +88,4 @@ export function allSectionBatchParams(): { readonly locale: Locale; readonly slu
       batchSize: SECTION_BATCH_SIZE,
     }),
   ];
-}
-
-/** Every `{ locale, url }` parameter for prerendered section pages `2..N` (`/docs/page/2`, `/en/docs/page/2`, …). */
-export function allSectionPageParams(): { locale: Locale; url: string[] }[] {
-  return sectionPageParamsOf({
-    locales,
-    navigationOf,
-    segmentsOf,
-    batchSize: SECTION_BATCH_SIZE,
-    pageSegment,
-  }).map(({ locale, url }) => ({ locale, url: [...url] }));
 }

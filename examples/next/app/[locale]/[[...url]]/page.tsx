@@ -1,110 +1,57 @@
 /** The root route: the pages (the home, the documentation and its `/page/N` slices), prerendered with their metadata. */
-import { toNextMetadata } from '@figatellultimate/next16';
-import { metadataOf, neighboursOf, pagedAlternatesOf, parsePagedSegments } from '@figatellultimate/site';
+import { sectionPage } from '@figatellultimate/next16/pages';
+import { neighboursOf } from '@figatellultimate/site';
 import { Pager } from '@figatellultimate/ui';
-import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { notFound } from 'next/navigation';
-import type { ReactNode } from 'react';
 
-import { locales, type Locale } from '#figatellultimate/locales';
+import { locales } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
-import { pageAt, metadataFields, pageSegment, routeParamsOf } from '#figatellultimate/urls';
+import { metadataFields, pageAt, pageSegment, routeParamsOf, segmentsOf } from '#figatellultimate/urls';
 
-import { EntryPage, entryMetadata, type FoundEntry } from '../../../components/entry-page';
+import { EntryPage, entryMetadata } from '../../../components/entry-page';
 import { SectionPages } from '../../../components/section-pages';
-import {
-  allSectionPageParams,
-  sectionListingLocales,
-  sectionPageCount,
-  sectionPageUrl,
-} from '../../../lib/section-batches';
+import { SECTION_BATCH_SIZE, sectionListingLocales } from '../../../lib/section-batches';
 import { site } from '../../../site';
 
-// The app has a route per base (`splitRoutes: true`): this one serves the pages, the blog, the landing pages and the
-// authors have their own (`blog/`, `lp/`, `authors/`), so that a page ships only its own kind's client code.
-
-// Every page (and each section's `/page/2+` slice) is prerendered; an unknown URL is let through to `notFound()`,
-// which renders the locale's 404 (`../not-found.tsx`) on demand, with a real 404 status.
+// Every page (and each section's `/page/2+` slice) is prerendered; an unknown URL renders the locale's 404 on demand.
 export const dynamicParams = true;
 
-export function generateStaticParams(): { locale: string; url: string[] }[] {
-  return [...routeParamsOf(''), ...allSectionPageParams()];
-}
+const route = sectionPage({
+  base: '',
+  locales,
+  routeParamsOf,
+  pageAt,
+  matchEntry: (found) => (found.kind === 'entry' ? found : undefined),
+  navigationOf,
+  segmentsOf,
+  metadataFields,
+  pageSegment,
+  batchSize: SECTION_BATCH_SIZE,
+  site,
+  entryMetadata,
+  render: async ({ found, sectionPage: page, pageUrl, indexed }) => {
+    const { entry } = found;
+    const t = await getTranslations({ locale: entry.locale });
+    const { previous, next } = neighboursOf(navigationOf(entry.locale), entry.url);
 
-async function pageOf(
-  props: PageProps<'/[locale]/[[...url]]'>,
-): Promise<{ readonly found: FoundEntry; readonly sectionPage: number } | undefined> {
-  const direct = await pageAt(props.params, '');
+    return (
+      <EntryPage
+        found={found}
+        listing={sectionListingLocales(entry.alternates)}
+        pageUrl={pageUrl}
+        indexed={indexed}
+        section={<SectionPages locale={entry.locale} url={entry.url} page={page} />}
+        footer={
+          <Pager
+            previous={previous}
+            next={next}
+            labels={{ nav: t('ui.pager.nav'), previous: t('ui.pager.previous'), next: t('ui.pager.next') }}
+          />
+        }
+      />
+    );
+  },
+});
 
-  if (direct?.kind === 'entry') return { found: direct, sectionPage: 1 };
-
-  const { locale, url = [] } = await props.params;
-  const parsed = parsePagedSegments(url, pageSegment);
-
-  if (parsed === undefined) return undefined;
-
-  const base = await pageAt(Promise.resolve({ locale, url: parsed.base }), '');
-
-  if (base?.kind !== 'entry' || parsed.page > sectionPageCount(base.entry.locale, base.entry.url)) return undefined;
-
-  return { found: base, sectionPage: parsed.page };
-}
-
-export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>): Promise<Metadata> {
-  const resolved = await pageOf(props);
-
-  if (resolved === undefined) return {};
-
-  const { found, sectionPage } = resolved;
-
-  if (sectionPage === 1) return entryMetadata(found);
-
-  const { entry } = found;
-  const alternates = pagedAlternatesOf(entry.alternates, sectionPage, {
-    pagesOf: (code, target) => {
-      const known = locales.find((candidate): candidate is Locale => candidate === code);
-
-      return known === undefined ? 0 : sectionPageCount(known, target);
-    },
-    urlOfPage: sectionPageUrl,
-  });
-
-  return toNextMetadata(
-    metadataOf(
-      { ...entry, url: sectionPageUrl(entry.url, sectionPage), alternates },
-      metadataFields[found.collection],
-      site,
-    ),
-  );
-}
-
-export default async function Page(props: PageProps<'/[locale]/[[...url]]'>): Promise<ReactNode> {
-  const resolved = await pageOf(props);
-
-  if (resolved === undefined) notFound();
-
-  const { found, sectionPage } = resolved;
-  const { entry } = found;
-  const t = await getTranslations({ locale: entry.locale });
-  // A page of a section (a documentation page): the previous and next ones, in the navigation's order.
-  const { previous, next } = neighboursOf(navigationOf(entry.locale), entry.url);
-  const listing = sectionListingLocales(entry.alternates);
-
-  return (
-    <EntryPage
-      found={found}
-      listing={listing}
-      pageUrl={sectionPageUrl(entry.url, sectionPage)}
-      indexed={sectionPage === 1}
-      section={<SectionPages locale={entry.locale} url={entry.url} page={sectionPage} />}
-      footer={
-        <Pager
-          previous={previous}
-          next={next}
-          labels={{ nav: t('ui.pager.nav'), previous: t('ui.pager.previous'), next: t('ui.pager.next') }}
-        />
-      }
-    />
-  );
-}
+export const { generateStaticParams, generateMetadata } = route;
+export default route.Page;

@@ -4,6 +4,7 @@ import {
   authorPillOf,
   blogArchiveOf,
   blogCardsOf,
+  blogRssOf,
   defineBlogListing,
   itemsOf,
   listingFacets,
@@ -114,5 +115,47 @@ describe('@figatellultimate/site/blog', () => {
     );
 
     expect((await listing.batch([{ url: post.url }], 'en')).keys).toEqual(['/blog/x']);
+  });
+
+  it('builds a localized RSS feed from a generated blog index via blogRssOf', async () => {
+    const xml = await blogRssOf({
+      locale: 'en',
+      index: [
+        {
+          url: '/en/blog/news/launch',
+          locale: 'en',
+          alternates: { en: '/en/blog/news/launch' },
+          reserved: false,
+          segments: { category: 'news' },
+          terms: { tags: ['release'], authors: ['ada'], series: ['intro'] },
+          load: () => Promise.resolve({ data: { title: 'Launch', description: 'Hello', date: '2026-02-01' } }),
+        },
+        {
+          url: '/blog/news/launch',
+          locale: 'fr',
+          alternates: { fr: '/blog/news/launch' },
+          reserved: false,
+          segments: { category: 'news' },
+          terms: { tags: ['release'], authors: ['ada'], series: [] },
+          load: () => Promise.resolve({ data: { title: 'Lancement', description: 'Bonjour', date: '2026-02-01' } }),
+        },
+      ],
+      fields: { title: 'title', description: 'description', publishedTime: 'date' },
+      site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'fr' },
+      channel: { title: 'Blog', description: 'Posts', url: '/en/blog', feed: '/en/feed.xml' },
+      findFolder: (url) => (url === '/en/blog/news' ? { label: 'news.title' } : undefined),
+      urlOf: (locale, segments) => `/${locale}/${segments.join('/')}`,
+      label: (key) => `label:${key}`,
+      tag: (key) => `tag:${key}`,
+      series: (key) => `series:${key}`,
+      authors: (keys) => keys.map((key) => `author:${key}`),
+    });
+
+    expect(xml).toContain('<title>Launch</title>');
+    expect(xml).not.toContain('Lancement');
+    expect(xml).toContain('<category>tag:release</category>');
+    expect(xml).toContain('<category>label:news.title</category>');
+    expect(xml).toContain('<category>series:intro</category>');
+    expect(xml).toContain('<dc:creator>author:ada</dc:creator>');
   });
 });
