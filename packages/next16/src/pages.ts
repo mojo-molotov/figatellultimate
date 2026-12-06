@@ -143,6 +143,8 @@ export interface SectionPageOptions<
   readonly site: Site;
   /** Metadata builder for page 1 entries (e.g. `entryMetadata`). */
   readonly entryMetadata: (found: EntryFound) => Metadata | Promise<Metadata>;
+  /** Optional additional paginated entries outside the navigation tree (e.g. a paginated `/archive` page). */
+  readonly extraPaged?: ((locale: L) => readonly { readonly url: string; readonly batches: number }[]) | undefined;
   /** Renders the resolved page slice. */
   readonly render: (context: SectionPageRenderContext<EntryFound>) => ReactNode | Promise<ReactNode>;
 }
@@ -179,6 +181,7 @@ export function sectionPage<
     batchSize,
     site,
     entryMetadata,
+    extraPaged,
     render,
   } = options;
 
@@ -186,7 +189,9 @@ export function sectionPage<
     pagedHref(first, page > 1 ? `?page=${String(page)}` : '', { segment: pageSegment });
 
   const pagesOf = (locale: L, url: string): number =>
-    pagedSectionsOf(navigationOf(locale), batchSize).find((entry) => entry.url === url)?.batches ?? 0;
+    pagedSectionsOf(navigationOf(locale), batchSize).find((entry) => entry.url === url)?.batches ??
+    extraPaged?.(locale).find((entry) => entry.url === url)?.batches ??
+    0;
 
   async function resolve(
     props: ContentPageProps,
@@ -216,6 +221,16 @@ export function sectionPage<
         locale,
         url: [...url],
       })),
+      ...(extraPaged === undefined
+        ? []
+        : locales.flatMap((locale) =>
+            extraPaged(locale).flatMap(({ url, batches }) =>
+              Array.from({ length: Math.max(0, batches - 1) }, (_, index) => ({
+                locale,
+                url: [...segmentsOf(url, locale), pageSegment, String(index + 2)],
+              })),
+            ),
+          )),
     ],
     generateMetadata: async (props) => {
       const resolved = await resolve(props);

@@ -252,7 +252,9 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] {
 }
 
 main:has(> [data-slot='section-list']) [data-slot='mdx'] > :not([data-slot='mdx-h1']),
-main:has(> [data-slot='section-list']) > [data-slot='section-list'] > :not([data-slot='page-select-trigger']) {
+main:has(> [data-slot='section-list'])
+  > [data-slot='section-list']
+  > :not([data-slot='page-select-trigger'], [data-slot='archive-controls']) {
   grid-column: 1 / -1;
 }
 
@@ -262,11 +264,19 @@ main:has(> [data-slot='section-list']) [data-slot='mdx-h1'] {
   margin: 0;
 }
 
-main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot='page-select-trigger'] {
+main:has(> [data-slot='section-list'])
+  > [data-slot='section-list']
+  > :is([data-slot='page-select-trigger'], [data-slot='archive-controls']) {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
   margin: 0;
+}
+
+[data-slot='archive-controls'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fig-space);
 }
 
 main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot='folder-list'] {
@@ -274,8 +284,10 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
 }
 
 @media (max-width: 36rem) {
-  [data-slot='section-list'][data-scroll-batches] > :is([data-slot='page-select-trigger'], [data-slot='pagination']),
-  main[data-scroll-batches] :is([data-slot='page-select-trigger'], [data-slot='pagination']) {
+  [data-slot='section-list'][data-scroll-batches]
+    > :is([data-slot='page-select-trigger'], [data-slot='archive-controls'], [data-slot='pagination']),
+  main[data-scroll-batches]
+    :is([data-slot='page-select-trigger'], [data-slot='archive-controls'], [data-slot='pagination']) {
     display: none;
   }
 }
@@ -525,10 +537,12 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   margin-inline-end: var(--fig-space);
 }
 
-/* The blog's archive: a year's heading, then its posts, each its date in a column of its own and its title. */
+/* The blog's archive: a year's heading, then its posts, each its date in a column of its own and its title.
+   Generous vertical gap between entries (larger than a wrapped title's own leading) keeps multi-line titles visually
+   distinct, and the bottom pagination stands cleanly apart below the list. */
 [data-slot='archive-posts'] {
   display: grid;
-  gap: var(--fig-space);
+  gap: calc(var(--fig-space) * 2);
   margin: calc(var(--fig-space) * 2) 0 0;
   padding: 0;
   list-style: none;
@@ -537,7 +551,7 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
 [data-slot='archive-post'] {
   display: grid;
   grid-template-columns: 9rem minmax(0, 1fr);
-  gap: 0 calc(var(--fig-space) * 2);
+  gap: calc(var(--fig-space) / 4) calc(var(--fig-space) * 2);
   align-items: baseline;
 }
 
@@ -549,10 +563,23 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
 
 [data-slot='archive-link'] {
   color: var(--fig-accent);
+  line-height: 1.4;
+}
+
+[data-slot='archive'] ~ [data-slot='pagination'] {
+  margin-block-start: calc(var(--fig-space) * 4);
+}
+
+[data-slot='archive'] ~ [data-slot='pagination'] [data-slot='pagination-content'] {
+  justify-content: flex-end;
 }
 
 /* On a phone: the date above its title, the title the whole width. */
 @media (max-width: 36rem) {
+  [data-slot='archive-posts'] {
+    gap: calc(var(--fig-space) * 2.5);
+  }
+
   [data-slot='archive-post'] {
     grid-template-columns: minmax(0, 1fr);
   }

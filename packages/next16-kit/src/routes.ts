@@ -8,6 +8,7 @@ import { batchItems } from '@figatellultimate/facets';
 import { toNextRobots, toNextSitemap } from '@figatellultimate/next16';
 import {
   blogListingRoute as createBlogListingRoute,
+  listingIndexRoute,
   sectionBatchesRoute as createSectionBatchesRoute,
   type ListingIndexRoute,
 } from '@figatellultimate/next16/listing-index';
@@ -28,8 +29,11 @@ import {
   createLlms,
   createSectionBatches,
   sitemapOf,
+  splitArchiveBatches,
   type AgentCatalog,
+  type ArchiveBatchItem,
   type ExposedEntryLookup,
+  type ListingLocales,
   type LlmsHelpers,
   type MetadataFields,
   type MountedUrl,
@@ -39,6 +43,7 @@ import {
   type SiteEntryWithData,
 } from '@figatellultimate/site';
 import {
+  blogArchiveOf,
   blogCardsOf,
   blogSectionsOf,
   blogSeriesBadgeOf,
@@ -372,6 +377,126 @@ export function createNextSectionBatches<
     batchSize,
     batches,
     sectionBatchesRoute: route,
+  };
+}
+
+/** Collection source shape accepted by `createNextArchiveBatches` (matches `siteManifest.collections.blog`). */
+export interface NextArchiveSource<C extends string> {
+  /** Collection name in `metadataFields` (e.g. `'blog'`). */
+  readonly collection: C;
+  /** Generated collection index (e.g. `blogIndex`). */
+  readonly index: readonly {
+    readonly locale: string;
+    readonly reserved: boolean;
+    readonly url: string;
+    readonly load: () => Promise<{ readonly data: Readonly<Record<string, unknown>> }>;
+  }[];
+}
+
+/** Options of `createNextArchiveBatches`. */
+export interface CreateNextArchiveBatchesOptions {
+  /** Path segments of the archive page below the locale (e.g. `['archive']`). */
+  readonly segments: readonly string[];
+  /** Number of archive entries per page / JSON batch (e.g. `50`). */
+  readonly batchSize: number;
+  /** Route base segment serving the static JSON batches (defaults to `'archive-batches'`). */
+  readonly batchesBase?: string | undefined;
+}
+
+/** Pure server archive-batch kit returned by `createNextArchiveBatches`. */
+export interface NextArchiveBatchesKit<L extends string> {
+  /** Number of entries per archive page and JSON batch. */
+  readonly batchSize: number;
+  /** Public page-1 URL of the archive in one locale (e.g. `'/archive'` or `'/en/archive'`). */
+  readonly pageUrlOf: (locale: L) => string;
+  /** Total number of static batches / pages in one locale. */
+  readonly batchCountOf: (locale: L) => number;
+  /** Public static JSON batch URL for a 0-based batch index in one locale. */
+  readonly batchUrl: (locale: L, batchIndex: number) => string;
+  /** Loads and caches the serialized archive batches for one locale. */
+  readonly batchesOf: (locale: L) => Promise<readonly (readonly ArchiveBatchItem[])[]>;
+  /** Paginated locale links for `<LocaleSwitcher>` from the archive entry's `alternates`. */
+  readonly listingLocales: (alternates: Readonly<Partial<Record<string, string>>>) => ListingLocales;
+  /** Ready-to-export static JSON batch route (`app/[locale]/archive-batches/[batch]/route.ts`). */
+  readonly archiveBatchesRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
+}
+
+/**
+ * Creates pure server archive-batch helpers and the `archive-batches` Route Handler over a `NextSiteCore` and a
+ * generated collection source (`siteManifest.collections.blog`) with zero React or client imports. Pass the returned
+ * kit to `createNextSections(siteKit, sectionBatches, { base, archive })` so `/archive` renders progressively on
+ * phones and paginates statically (`/archive/page/2+`) on desktops.
+ *
+ * @param siteCore - Pure server core returned by `createNextSiteCore`.
+ * @param source - Generated collection descriptor whose dated entries form the archive (e.g. `siteManifest.collections.blog`).
+ * @param options - Archive page segments, batch size and optional batches route base.
+ * @returns Archive batch helpers and static JSON route handler.
+ *
+ * @example
+ * const archiveBatches = createNextArchiveBatches(siteCore, siteManifest.collections.blog, { segments: ['archive'], batchSize: 50 });
+ */
+export function createNextArchiveBatches<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends SiteCoreTranslator<K>,
+  Compiler,
+>(
+  siteCore: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
+  source: NextArchiveSource<C>,
+  options: CreateNextArchiveBatchesOptions,
+): NextArchiveBatchesKit<L> {
+  const { segments, batchSize, batchesBase = 'archive-batches' } = options;
+  const { locales, urls } = siteCore;
+  const fields = urls.metadataFields[source.collection];
+  const cache = new Map<L, Promise<readonly (readonly ArchiveBatchItem[])[]>>();
+
+  const pageUrlOf = (locale: L): string => urls.urlOf(locale, segments);
+  const batchCountOf = (locale: L): number => {
+    const count = source.index.filter((item) => item.locale === locale && !item.reserved).length;
+
+    return count === 0 ? 0 : Math.ceil(count / batchSize);
+  };
+  const batchUrl = (locale: L, batchIndex: number): string => urls.urlOf(locale, [batchesBase, String(batchIndex)]);
+  const batchesOf = (locale: L): Promise<readonly (readonly ArchiveBatchItem[])[]> => {
+    const cached = cache.get(locale);
+
+    if (cached !== undefined) return cached;
+
+    const pending = blogArchiveOf(source.index, locale, fields).then((years) =>
+      splitArchiveBatches(years, batchSize, locale),
+    );
+
+    cache.set(locale, pending);
+
+    return pending;
+  };
+  const listingLocales = (alternates: Readonly<Partial<Record<string, string>>>): ListingLocales =>
+    Object.fromEntries(
+      locales.list.flatMap((locale) => {
+        const first = alternates[locale];
+
+        return first === undefined ? [] : [[locale, { first, pages: Math.max(1, batchCountOf(locale)) }]];
+      }),
+    );
+
+  const archiveBatchesRoute = listingIndexRoute({
+    listings: () =>
+      locales.list.flatMap((locale) => Array.from({ length: batchCountOf(locale) }, (_, batch) => ({ locale, batch }))),
+    params: ({ locale, batch }) => ({ locale, batch: String(batch) }),
+    build: async ({ locale, batch }) => (await batchesOf(locale))[batch] ?? [],
+  });
+
+  return {
+    batchSize,
+    pageUrlOf,
+    batchCountOf,
+    batchUrl,
+    batchesOf,
+    listingLocales,
+    archiveBatchesRoute,
   };
 }
 

@@ -1,10 +1,11 @@
 /**
- * Pure server site core and protocol routes (`siteCore`, `sectionBatches`, `blogRoutes`) built from the generated
- * `siteManifest` (`#figatellultimate/site`). Contains zero React, `next/link`, `next/image` or client code so every
- * Next.js 16 Route Handler (`route.ts`, `sitemap.ts`, `robots.ts`) can import it safely.
+ * Pure server site core and protocol routes (`siteCore`, `sectionBatches`, `archiveBatches`, `blogRoutes`) built from
+ * the generated `siteManifest` (`#figatellultimate/site`). Contains zero React, `next/link`, `next/image` or client
+ * code so every Next.js 16 Route Handler (`route.ts`, `sitemap.ts`, `robots.ts`) can import it safely.
  */
 import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
 import {
+  createNextArchiveBatches,
   createNextBlogRoutes,
   createNextSectionBatches,
   createNextSiteCore,
@@ -31,6 +32,12 @@ export const siteCore = createNextSiteCore(siteManifest, {
 
 /** Pure server section-batch helpers and static `section-batches` JSON route (`4` cards per batch). */
 export const sectionBatches = createNextSectionBatches(siteCore, siteManifest.collections.pages, { batchSize: 4 });
+
+/** Pure server archive-batch helpers and static `archive-batches` JSON route (`50` posts per batch). */
+export const archiveBatches = createNextArchiveBatches(siteCore, siteManifest.collections.blog, {
+  segments: ['archive'],
+  batchSize: 50,
+});
 
 /** Pure server blog routes (`feed.xml`, `oembed`, `listing`, `author-listing`) and reusable data loaders. */
 export const blogRoutes = createNextBlogRoutes(siteCore, siteManifest.collections.blog);

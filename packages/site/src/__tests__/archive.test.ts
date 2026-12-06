@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { archiveOf } from '../index.js';
+import { archiveOf, groupArchiveItems, splitArchiveBatches } from '../index.js';
 
 interface Post {
   readonly title: string;
@@ -69,5 +69,31 @@ describe('archiveOf', () => {
     expect(Object.isFrozen(archive)).toBe(true);
     expect(Object.isFrozen(archive[0])).toBe(true);
     expect(Object.isFrozen(archive[0]?.entries)).toBe(true);
+  });
+
+  it('splits into fixed-size batches and regroups consecutive years without duplicating headings', () => {
+    const years = archiveOf(
+      [
+        { url: '/a', title: 'A', date: '2026-11-04' },
+        { url: '/b', title: 'B', date: '2026-06-10' },
+        { url: '/c', title: 'C', date: '2026-01-02' },
+        { url: '/d', title: 'D', date: '2025-12-15' },
+      ],
+      (entry) => entry.date,
+    );
+    const batches = splitArchiveBatches(years, 2, 'en');
+
+    expect(batches).toHaveLength(2);
+    expect(batches[0]?.map((item) => item.url)).toEqual(['/a', '/b']);
+    expect(batches[1]?.map((item) => item.url)).toEqual(['/c', '/d']);
+    expect(batches[0]?.[0]?.formattedDate).toBe('November 4');
+    // Merging batches 0 and 1 keeps 2026 as one group instead of splitting it across two 2026 headings.
+    expect(
+      groupArchiveItems([...(batches[0] ?? []), ...(batches[1] ?? [])]).map((g) => [g.year, g.entries.length]),
+    ).toEqual([
+      [2026, 3],
+      [2025, 1],
+    ]);
+    expect(() => splitArchiveBatches(years, 0, 'en')).toThrow(RangeError);
   });
 });

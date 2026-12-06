@@ -3104,6 +3104,218 @@ try {
     await desktop.close();
   }
 
+  // The blog's archive: scroll-loaded in batches on a phone (merging consecutive batches of the same year without
+  // duplicating headings) and paginated on a desktop.
+  {
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
+
+    await phone.goto(`${base}/archive`, { waitUntil: 'networkidle' });
+    const initialCount = await phone.locator('[data-slot="archive-post"]').count();
+
+    check(initialCount === 50, `/archive on a phone: expected 50 initial posts, got ${String(initialCount)}`);
+    check(
+      (await phone.locator('[data-slot="section-list"] [data-slot="pagination"]:visible').count()) === 0 &&
+        (await phone.locator('[data-slot="archive-toggle"]:visible').count()) === 0,
+      '/archive on a phone: desktop pagination or show-all toggle is visible',
+    );
+    await phone.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await phone.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length >= 100);
+    const afterScroll = await phone.evaluate(() => {
+      const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
+
+      return {
+        count: document.querySelectorAll('[data-slot="archive-post"]').length,
+        headings,
+        uniqueHeadings: new Set(headings).size,
+      };
+    });
+
+    check(
+      afterScroll.count >= 100 && afterScroll.uniqueHeadings === afterScroll.headings.length,
+      `/archive on a phone: scroll batch failed or duplicated a year heading (${JSON.stringify(afterScroll)})`,
+    );
+    await phone.close();
+
+    const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+    await desktop.goto(`${base}/archive`, { waitUntil: 'networkidle' });
+    const firstPageLinks = await desktop
+      .locator('[data-slot="archive-link"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+
+    check(
+      firstPageLinks.length === 50,
+      `/archive on a desktop: expected 50 posts on page 1, got ${String(firstPageLinks.length)}`,
+    );
+    // Toggle "Tout afficher" loads every post across all batches with unique year headings and hides pagination;
+    // clicking again ("Paginer") returns to the paginated view.
+    const toggle = desktop.locator('[data-slot="archive-toggle"]');
+
+    check((await toggle.getAttribute('aria-pressed')) === 'false', '/archive on a desktop: toggle initially pressed');
+    await toggle.click();
+    await desktop.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length > 100);
+    const allView = await desktop.evaluate(() => {
+      const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
+
+      return {
+        count: document.querySelectorAll('[data-slot="archive-post"]').length,
+        headings,
+        uniqueHeadings: new Set(headings).size,
+        paginationVisible: document.querySelectorAll('[data-slot="section-list"] [data-slot="pagination"]').length,
+        pressed: document.querySelector('[data-slot="archive-toggle"]')?.getAttribute('aria-pressed'),
+      };
+    });
+
+    check(
+      allView.count > 500 &&
+        allView.uniqueHeadings === allView.headings.length &&
+        allView.paginationVisible === 0 &&
+        allView.pressed === 'true',
+      `/archive on a desktop: show-all toggle failed (${JSON.stringify(allView)})`,
+    );
+    await toggle.click();
+    await desktop.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length === 50);
+    check(
+      (await toggle.getAttribute('aria-pressed')) === 'false' &&
+        (await desktop.locator('[data-slot="section-list"] [data-slot="pagination"]').count()) === 1,
+      '/archive on a desktop: toggling back to paginated mode failed',
+    );
+    // Archive layout: bottom pagination is clearly separated below the last entry, entries have generous vertical gap,
+    // and clicking Next keeps the pagination button under the mouse without jumping the viewport.
+    const archiveSpacing = await desktop.evaluate(() => {
+      const posts = [...document.querySelectorAll('[data-slot="archive-post"]')];
+      const lastPost = posts.at(-1);
+      const nav = document.querySelector('[data-slot="section-list"] [data-slot="pagination"]');
+      const list = document.querySelector('[data-slot="archive-posts"]');
+
+      return {
+        paginationGap:
+          lastPost && nav ? Math.round(nav.getBoundingClientRect().top - lastPost.getBoundingClientRect().bottom) : -1,
+        rowGap: list ? Number.parseFloat(getComputedStyle(list).rowGap) : -1,
+      };
+    });
+
+    check(
+      archiveSpacing.paginationGap >= 24 && archiveSpacing.rowGap >= 16,
+      `/archive on a desktop: pagination or entries too tight (${JSON.stringify(archiveSpacing)})`,
+    );
+
+    await desktop.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - 120);
+    });
+    await desktop.waitForTimeout(200);
+    const beforeArchiveNext = await placeOf(desktop, 'pagination-next');
+
+    await desktop.locator('[data-slot="section-list"] [data-slot="pagination-next"]').click();
+    await desktop.waitForURL((next) => next.pathname === '/archive/page/2');
+    await desktop.waitForFunction(
+      (firstHref) => document.querySelector('[data-slot="archive-link"]')?.getAttribute('href') !== firstHref,
+      firstPageLinks[0] ?? '',
+    );
+    await desktop.waitForTimeout(300);
+    const afterArchiveNext = await placeOf(desktop, 'pagination-next');
+
+    check(
+      Math.abs(afterArchiveNext.top - beforeArchiveNext.top) <= 1,
+      `/archive on a desktop: clicking Next shifted the pagination (${JSON.stringify(beforeArchiveNext)} → ${JSON.stringify(afterArchiveNext)})`,
+    );
+    const secondPageLinks = await desktop
+      .locator('[data-slot="archive-link"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+
+    check(
+      secondPageLinks.length === 50 && secondPageLinks[0] !== firstPageLinks[0],
+      `/archive on a desktop: page 2 did not replace page 1 posts`,
+    );
+    await desktop.goto(`${base}/archive/page/2`, { waitUntil: 'networkidle' });
+    const directPage2Links = await desktop
+      .locator('[data-slot="archive-link"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+
+    check(
+      JSON.stringify(directPage2Links) === JSON.stringify(secondPageLinks),
+      '/archive/page/2 on a desktop: direct visit did not prerender page 2 posts',
+    );
+    await desktop.close();
+  }
+
+  // Navbar keyboard navigation: on a wide bar, ArrowRight/ArrowLeft traverse every top-level control including extras
+  // (search, locale switcher, appearance picker) and ArrowDown opens a closed section submenu; in the compact
+  // (hamburger) menu, ArrowDown on a closed section trigger moves down without opening its submenu.
+  {
+    const wide = await open('/');
+    const activeControl = (): Promise<{ slot: string | null; label: string }> =>
+      wide.evaluate(() => {
+        const active = document.activeElement;
+
+        return {
+          slot: active?.getAttribute('data-slot') ?? null,
+          label: (active?.getAttribute('aria-label') ?? active?.textContent ?? '').trim(),
+        };
+      });
+
+    await wide.locator('[data-slot="navbar-list"] [data-slot="navbar-link"]').first().focus();
+    const visited: { slot: string | null; label: string }[] = [await activeControl()];
+
+    for (let step = 0; step < 12; step++) {
+      await wide.keyboard.press('ArrowRight');
+      const next = await activeControl();
+      const prev = visited.at(-1);
+
+      if (next.slot === prev?.slot && next.label === prev.label) break;
+
+      visited.push(next);
+    }
+
+    const visitedSlots = visited.map((entry) => entry.slot);
+
+    check(
+      visitedSlots.includes('navbar-trigger') &&
+        visitedSlots.includes('search-dialog-trigger') &&
+        visitedSlots.includes('locale-switcher') &&
+        visitedSlots.at(-1) === 'appearance-trigger',
+      `wide navbar ArrowRight did not traverse all controls (${JSON.stringify(visited)})`,
+    );
+
+    await wide.keyboard.press('ArrowLeft');
+    const afterLeft = await activeControl();
+
+    check(
+      afterLeft.slot === 'locale-switcher',
+      `wide navbar ArrowLeft did not move back from appearance-trigger (${JSON.stringify(afterLeft)})`,
+    );
+
+    const blogTrigger = wide.locator('[data-slot="navbar-trigger"]').first();
+
+    await blogTrigger.focus();
+    await wide.keyboard.press('ArrowDown');
+    check(
+      (await blogTrigger.getAttribute('aria-expanded')) === 'true',
+      'wide navbar ArrowDown on closed section trigger did not open submenu',
+    );
+    await wide.close();
+
+    const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
+
+    await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await compact.locator('[data-slot="navbar-toggle"]').click();
+    const compactTrigger = compact.locator('[data-slot="navbar-trigger"]').first();
+
+    await compactTrigger.focus();
+    await compact.keyboard.press('ArrowDown');
+    check(
+      (await compactTrigger.getAttribute('aria-expanded')) === 'false',
+      'compact navbar ArrowDown on closed section trigger opened its submenu',
+    );
+    const compactNextHref = await compact.evaluate(() => document.activeElement?.getAttribute('href') ?? null);
+
+    check(
+      compactNextHref !== null && compactNextHref.includes('github.com'),
+      `compact navbar ArrowDown on closed Blog trigger did not move to menuEnd (${String(compactNextHref)})`,
+    );
+    await compact.close();
+  }
+
   // An unknown URL: a real 404, yet a page of the site in its locale, with the navigation and a link home.
   for (const [url, lang, title, home, link] of [
     ['/nope/never', 'fr', 'Page introuvable · Figatellultimate', '/', 'Retour à l’accueil'],

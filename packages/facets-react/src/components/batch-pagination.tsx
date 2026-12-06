@@ -109,6 +109,8 @@ export interface BatchPaginationProps extends BatchPaginationOptions {
   readonly children?: ReactNode;
   /** Render only `'select'` or `'pagination'` so a lazy boundary can wrap controls without duplicating `children` in SSR HTML. */
   readonly part?: 'select' | 'pagination' | undefined;
+  /** 1-based page number currently rendered in the list, so bottom pagination waits to restore scroll until it matches. */
+  readonly renderedPage?: number | undefined;
 }
 
 /**
@@ -128,9 +130,11 @@ export function BatchPagination({
   icons,
   children,
   part,
+  renderedPage,
   ...options
 }: BatchPaginationProps): ReactNode {
   const binding = useBatchPagination(options);
+  const ready = renderedPage === undefined || renderedPage === binding.state.page;
 
   if (part === 'select')
     return (
@@ -143,6 +147,7 @@ export function BatchPagination({
         binding={binding}
         labels={paginationLabels}
         locale={locale}
+        ready={ready}
         {...(dir === undefined ? {} : { dir })}
         {...(icons === undefined ? {} : { icons })}
       />
@@ -156,6 +161,7 @@ export function BatchPagination({
         binding={binding}
         labels={paginationLabels}
         locale={locale}
+        ready={ready}
         {...(dir === undefined ? {} : { dir })}
         {...(icons === undefined ? {} : { icons })}
       />

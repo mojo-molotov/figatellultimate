@@ -1877,22 +1877,54 @@ for (const [prefix, language] of [
   ['', 'fr'],
   ['/en', 'en'],
 ] as const) {
-  const html = htmlOf(`${prefix}/archive`) ?? '';
-  const listed = hrefsOf(html, 'archive-link');
   const expected = mountedUrls
     .filter((entry) => entry.kind === 'entry' && entry.collection === 'blog' && entry.locale === language)
     .map((entry) => entry.url);
-  const years = [...html.matchAll(/data-slot="page-h2"[^>]*>(\d{4})</g)].map((match) => Number(match[1]));
+  const pages = Math.ceil(expected.length / 50);
+  const page1Html = htmlOf(`${prefix}/archive`) ?? '';
+
+  check(
+    page1Html.includes('data-scroll-batches=""'),
+    `${prefix}/archive: missing data-scroll-batches on paginated archive page 1`,
+  );
+  check(page1Html.includes('data-pagefind-ignore="all"'), `${prefix}/archive: archive list not excluded from Pagefind`);
+
+  const listed: string[] = [];
+  const allYears: number[] = [];
+
+  for (let page = 1; page <= pages; page += 1) {
+    const pageUrl = page === 1 ? `${prefix}/archive` : `${prefix}/archive/page/${String(page)}`;
+    const html = htmlOf(pageUrl);
+
+    check(html !== undefined, `${pageUrl}: archive page not prerendered`);
+
+    const links = hrefsOf(html ?? '', 'archive-link');
+
+    check(
+      links.length === (page < pages ? 50 : expected.length - (pages - 1) * 50),
+      `${pageUrl}: expected ${String(page < pages ? 50 : expected.length - (pages - 1) * 50)} archive links, got ${String(links.length)}`,
+    );
+    listed.push(...links);
+    allYears.push(...[...(html ?? '').matchAll(/data-slot="page-h2"[^>]*>(\d{4})</g)].map((m) => Number(m[1])));
+
+    const batchBody = readFileSync(join(app, language, 'archive-batches', `${String(page - 1)}.body`), 'utf8');
+    const batchItems = JSON.parse(batchBody) as readonly { readonly url: string }[];
+
+    check(
+      batchItems.map((item) => item.url).join(',') === links.join(','),
+      `${prefix}/archive-batches/${String(page - 1)}: JSON batch does not match prerendered page ${String(page)}`,
+    );
+  }
 
   check(
     listed.length === expected.length &&
       new Set(listed).size === listed.length &&
       expected.every((url) => listed.includes(url)),
-    `${prefix}/archive: lists ${String(listed.length)} posts, ${String(expected.length)} expected, each once`,
+    `${prefix}/archive: across ${String(pages)} pages lists ${String(listed.length)} posts, ${String(expected.length)} expected, each once`,
   );
   check(
-    years.length > 1 && years.every((year, index) => index === 0 || (years[index - 1] ?? 0) > year),
-    `${prefix}/archive: its years not newest first (${years.join(', ')})`,
+    allYears.length > 1 && allYears.every((year, index) => index === 0 || (allYears[index - 1] ?? 0) >= year),
+    `${prefix}/archive: its years not newest first (${allYears.join(', ')})`,
   );
 }
 

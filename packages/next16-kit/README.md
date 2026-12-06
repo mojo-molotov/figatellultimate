@@ -6,9 +6,9 @@ Use this kit when you want ready-made Next.js 16 domain composition roots (`crea
 
 ## Entry points
 
-- `@figatellultimate/next16-kit/routes` — `createNextSiteCore`, `createNextSectionBatches`, `createNextBlogRoutes` (pure server route-handler factories consuming `#figatellultimate/site`'s `siteManifest` directly, with zero React, `next/link` or client imports: LLMs, ARD, sitemap, robots, `section-batches`, RSS, oEmbed, static listings)
+- `@figatellultimate/next16-kit/routes` — `createNextSiteCore`, `createNextSectionBatches`, `createNextArchiveBatches`, `createNextBlogRoutes` (pure server route-handler factories consuming `#figatellultimate/site`'s `siteManifest` directly, with zero React, `next/link` or client imports: LLMs, ARD, sitemap, robots, `section-batches`, `archive-batches`, RSS, oEmbed, static listings)
 - `@figatellultimate/next16-kit` — `createNextSite` (React UI site kit: layout, 404, header/footer, MDX, entry pages), `NextLocaleDocument`, `NextUiProvider`, `NextSiteShell`, `NextSiteFooter`, `NextEntryPage`, `NextPostCard`, `NextSectionList`, `NextSectionPages`
-- `@figatellultimate/next16-kit/sections` — `createNextSections` (paged section pages, isolated from non-section bundles), `NextSectionList`, `NextSectionPages`
+- `@figatellultimate/next16-kit/sections` — `createNextSections` (paged section and archive pages, isolated from non-section bundles), `NextSectionList`, `NextSectionPages`, `NextArchiveList`, `NextArchivePages`
 - `@figatellultimate/next16-kit/blog` — `createNextBlog` (blog, author and series pages, isolated from non-blog bundles), `NextBlogPosts`, `NextBlogFolderSections`, `NextBlogFolderPage`, `NextAuthorPage`, `NextSeriesPage`, `NextPostMeta`, `NextPostFooter`, `NextPostSeries`, `NextPostSeriesPager`, `renderBlogCards`, `BLOG_CARD_PRIORITY`
 - `@figatellultimate/next16-kit/mdx` — `createNextMdxComponents`
 - `@figatellultimate/next16-kit/header` — `NextSiteHeader`, `NextHeaderBar`

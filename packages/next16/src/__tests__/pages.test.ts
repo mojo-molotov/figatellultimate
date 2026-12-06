@@ -116,4 +116,46 @@ describe('sectionPage', () => {
       'NEXT_NOT_FOUND',
     );
   });
+
+  it('supports extraPaged entries outside navigation (e.g. a paginated /archive page)', async () => {
+    const archiveEntry = {
+      kind: 'entry' as const,
+      collection: 'pages' as const,
+      entry: {
+        url: '/archive',
+        locale: 'fr' as const,
+        alternates: { fr: '/archive' },
+        data: { title: 'Archives' },
+      },
+    };
+    const route = sectionPage({
+      base: '',
+      locales: ['fr'] as const,
+      routeParamsOf: () => [{ locale: 'fr', url: ['archive'] }],
+      pageAt: async (params): Promise<typeof archiveEntry | undefined> =>
+        (await params).url?.join('/') === 'archive' ? archiveEntry : undefined,
+      matchEntry: (found) => found,
+      navigationOf: () => [],
+      segmentsOf: (url) => url.split('/').filter(Boolean),
+      metadataFields: { pages: { title: 'title' } },
+      pageSegment: 'page',
+      batchSize: 4,
+      site,
+      entryMetadata: () => ({ title: 'Archives' }),
+      extraPaged: () => [{ url: '/archive', batches: 3 }],
+      render: ({ sectionPage: page, pageUrl, indexed }) => `${String(page)}:${pageUrl}:${String(indexed)}`,
+    });
+
+    expect(route.generateStaticParams()).toEqual([
+      { locale: 'fr', url: ['archive'] },
+      { locale: 'fr', url: ['archive', 'page', '2'] },
+      { locale: 'fr', url: ['archive', 'page', '3'] },
+    ]);
+    expect(await route.Page({ params: Promise.resolve({ locale: 'fr', url: ['archive', 'page', '3'] }) })).toBe(
+      '3:/archive/page/3:false',
+    );
+    await expect(
+      route.Page({ params: Promise.resolve({ locale: 'fr', url: ['archive', 'page', '4'] }) }),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
 });

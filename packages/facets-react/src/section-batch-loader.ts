@@ -5,7 +5,7 @@
  * `sectionBatchesRoute` (`@figatellultimate/next16`) / `sectionBatchItemsOf` (`@figatellultimate/site`) with
  * zero-dependency structural guards, caching once per URL via `createIndexLoader`.
  */
-import type { SectionBatchItem } from '@figatellultimate/site';
+import type { ArchiveBatchItem, SectionBatchItem } from '@figatellultimate/site';
 
 import { createIndexLoader } from './use-paged-collection.js';
 
@@ -76,3 +76,38 @@ function parseSectionBatch(json: unknown): readonly SectionBatchItem[] {
  */
 export const loadSectionBatch: (url: string) => Promise<readonly SectionBatchItem[]> =
   createIndexLoader(parseSectionBatch);
+
+function parseArchiveItem(value: unknown): ArchiveBatchItem {
+  if (!isRecord(value)) fail('archive batch item');
+
+  const year = value['year'];
+
+  if (typeof year !== 'number' || !Number.isInteger(year)) fail('archive.year');
+
+  return {
+    year,
+    url: asString(value['url'], 'archive.url'),
+    title: asString(value['title'], 'archive.title'),
+    date: asString(value['date'], 'archive.date'),
+    formattedDate: asString(value['formattedDate'], 'archive.formattedDate'),
+  };
+}
+
+function parseArchiveBatch(json: unknown): readonly ArchiveBatchItem[] {
+  if (!Array.isArray(json)) fail('archive batch array');
+
+  return json.map(parseArchiveItem);
+}
+
+/**
+ * Fetches and validates a static archive JSON batch once per URL (`createIndexLoader`), rejecting on HTTP or shape
+ * errors so archive scroll/pagination can surface its retry banner while keeping prerendered entries intact.
+ *
+ * @param url - Public URL of the archive batch JSON (e.g. `'/archive-batches/1'`).
+ * @returns Validated archive batch items.
+ *
+ * @example
+ * useResponsiveBatches({ batchUrls, load: loadArchiveBatch });
+ */
+export const loadArchiveBatch: (url: string) => Promise<readonly ArchiveBatchItem[]> =
+  createIndexLoader(parseArchiveBatch);

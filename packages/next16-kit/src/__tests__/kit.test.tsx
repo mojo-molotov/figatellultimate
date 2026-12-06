@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { paginationLabelsFrom } from '@figatellultimate/facets-react/blog';
 import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import { act, render, screen } from '@testing-library/react';
 import { Suspense } from 'react';
@@ -14,8 +15,8 @@ import {
   NextUiProvider,
 } from '../index.js';
 import { createNextMdxComponents } from '../mdx.js';
-import { createNextSectionBatches, createNextSiteCore } from '../routes.js';
-import { createNextSections } from '../sections.js';
+import { createNextArchiveBatches, createNextSectionBatches, createNextSiteCore } from '../routes.js';
+import { createNextSections, NextArchivePages } from '../sections.js';
 
 describe('@figatellultimate/next16-kit', () => {
   it('renders NextPostCard inside NextUiProvider', () => {
@@ -290,7 +291,34 @@ describe('@figatellultimate/next16-kit', () => {
         collections: () => ({ pages: 'Pages' }),
       },
     });
-    const sections = createNextSections(siteKit, sectionBatches, { base: '' });
+    const archiveBatches = createNextArchiveBatches(
+      siteCore,
+      {
+        collection: 'pages',
+        index: [
+          {
+            locale: 'en',
+            reserved: false,
+            url: '/blog/a',
+            load: () => Promise.resolve({ data: { title: 'A', date: '2026-05-01' } }),
+          },
+          {
+            locale: 'en',
+            reserved: false,
+            url: '/blog/b',
+            load: () => Promise.resolve({ data: { title: 'B', date: '2026-04-01' } }),
+          },
+          {
+            locale: 'en',
+            reserved: false,
+            url: '/blog/c',
+            load: () => Promise.resolve({ data: { title: 'C', date: '2025-12-01' } }),
+          },
+        ],
+      },
+      { segments: ['archive'], batchSize: 2 },
+    );
+    const sections = createNextSections(siteKit, sectionBatches, { base: '', archive: archiveBatches });
 
     expect(siteKit.generateLocaleStaticParams()).toEqual([{ locale: 'en' }]);
     expect(siteCore.isEntry(entry)).toBe(true);
@@ -303,6 +331,35 @@ describe('@figatellultimate/next16-kit', () => {
       { locale: 'en', slug: ['docs', '0'] },
       { locale: 'en', slug: ['docs', '1'] },
     ]);
-    expect(sections.pagesRoute.generateStaticParams()).toHaveLength(2);
+    expect(archiveBatches.pageUrlOf('en')).toBe('/archive');
+    expect(archiveBatches.batchCountOf('en')).toBe(2);
+    expect(archiveBatches.batchUrl('en', 1)).toBe('/archive-batches/1');
+    expect(archiveBatches.archiveBatchesRoute.generateStaticParams()).toEqual([
+      { locale: 'en', batch: '0' },
+      { locale: 'en', batch: '1' },
+    ]);
+    expect(sections.pagesRoute.generateStaticParams()).toEqual([
+      { locale: 'en', url: [] },
+      { locale: 'en', url: ['docs', 'page', '2'] },
+      { locale: 'en', url: ['archive', 'page', '2'] },
+    ]);
+
+    const { container } = render(
+      <NextUiProvider>
+        <NextArchivePages
+          batches={[[{ year: 2026, url: '/blog/a', title: 'A', date: '2026-05-01', formattedDate: 'May 1' }]]}
+          url="/archive"
+          pageSegment="page"
+          batchSize={2}
+          batchUrl={(i) => `/archive-batches/${String(i)}`}
+          locale="en"
+          paginationLabels={paginationLabelsFrom({ t: translator, compile: compiler })}
+          batchLabels={{ unavailable: 'Unavailable', retry: 'Retry', more: 'More' }}
+          toggleLabels={{ showAll: 'Show all', paginate: 'Paginate' }}
+        />
+      </NextUiProvider>,
+    );
+
+    expect(container.querySelector('[data-slot="archive-link"]')?.textContent).toBe('A');
   });
 });

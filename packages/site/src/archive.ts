@@ -14,6 +14,7 @@
  * Invariants (`archive.test.ts`): every dated entry once, in its year; years and entries newest first, equal dates
  * in their given order; undated entries left out; frozen.
  */
+import { formatDate } from './dates.js';
 import { parseDate } from './shared.js';
 
 /** A year of an archive, and its entries. */
@@ -22,6 +23,19 @@ export interface ArchiveYear<T> {
   readonly year: number;
   /** Newest first. */
   readonly entries: readonly T[];
+}
+
+/** Input entry shape accepted by `splitArchiveBatches`. */
+export interface ArchiveBatchEntry {
+  readonly url: string;
+  readonly title: string;
+  readonly date: string;
+}
+
+/** Serialized archive entry shipped in static JSON batches (date preformatted on the server). */
+export interface ArchiveBatchItem extends ArchiveBatchEntry {
+  readonly year: number;
+  readonly formattedDate: string;
 }
 
 /**
@@ -55,4 +69,68 @@ export function archiveOf<T>(entries: readonly T[], dateOf: (entry: T) => unknow
   return Object.freeze(
     [...years].map(([year, held]) => Object.freeze({ year, entries: Object.freeze(held.map(({ entry }) => entry)) })),
   );
+}
+
+/**
+ * Splits a grouped archive into fixed-size static batches, formatting each entry's day and month once for `locale` so
+ * client scroll/pagination renders identical dates without calling `Intl.DateTimeFormat` in the browser.
+ *
+ * @param years - Grouped archive years (newest first, e.g. from `archiveOf` or `blogArchiveOf`).
+ * @param batchSize - Positive integer number of entries per batch.
+ * @param locale - Active locale used to format each entry's day and month.
+ * @returns Batches of serialized `ArchiveBatchItem` values in chronological (newest-first) order.
+ *
+ * @example
+ * const batches = splitArchiveBatches(years, 50, 'fr');
+ */
+export function splitArchiveBatches(
+  years: readonly ArchiveYear<ArchiveBatchEntry>[],
+  batchSize: number,
+  locale: string,
+): readonly (readonly ArchiveBatchItem[])[] {
+  if (!Number.isInteger(batchSize) || batchSize < 1)
+    throw new RangeError(`batchSize must be a positive integer, got ${String(batchSize)}.`);
+
+  const flat: ArchiveBatchItem[] = [];
+
+  for (const { year, entries } of years) {
+    for (const entry of entries) {
+      flat.push({
+        year,
+        url: entry.url,
+        title: entry.title,
+        date: entry.date,
+        formattedDate: formatDate(entry.date, locale, { day: 'numeric', month: 'long' }) ?? entry.date,
+      });
+    }
+  }
+
+  const batches: (readonly ArchiveBatchItem[])[] = [];
+
+  for (let offset = 0; offset < flat.length; offset += batchSize) batches.push(flat.slice(offset, offset + batchSize));
+
+  return batches;
+}
+
+/**
+ * Groups an ordered list of `ArchiveBatchItem` values back into consecutive year buckets so concatenated scroll batches
+ * spanning the same year share one heading without duplicating it.
+ *
+ * @param items - Flat newest-first archive items (one page or concatenated scroll batches).
+ * @returns Consecutive year groups preserving item order.
+ *
+ * @example
+ * const years = groupArchiveItems([...initial, ...loaded.flat()]);
+ */
+export function groupArchiveItems(items: readonly ArchiveBatchItem[]): readonly ArchiveYear<ArchiveBatchItem>[] {
+  const groups: { readonly year: number; readonly entries: ArchiveBatchItem[] }[] = [];
+
+  for (const item of items) {
+    const last = groups.at(-1);
+
+    if (last?.year === item.year) last.entries.push(item);
+    else groups.push({ year: item.year, entries: [item] });
+  }
+
+  return groups;
 }

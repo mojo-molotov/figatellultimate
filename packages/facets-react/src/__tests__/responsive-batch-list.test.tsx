@@ -139,7 +139,7 @@ function Demo({ load }: { readonly load: (url: string) => Promise<readonly TestI
       batchUrls={['/batches/1', '/batches/2']}
       load={load}
       renderItem={(item) => ({ key: item.id, node: <span>{item.label}</span> })}
-      renderPagination={({ onPageChange, onPrefetchPage }) => (
+      renderPagination={({ onPageChange, onPrefetchPage, renderedPage }) => (
         <BatchPagination
           totalItems={5}
           batchSize={2}
@@ -147,6 +147,7 @@ function Demo({ load }: { readonly load: (url: string) => Promise<readonly TestI
           locale="en"
           onPageChange={onPageChange}
           onPrefetchPage={onPrefetchPage}
+          renderedPage={renderedPage}
           selectLabels={SELECT_LABELS}
           paginationLabels={PAGINATION_LABELS}
         />
@@ -390,5 +391,38 @@ describe('ResponsiveBatchList and BatchPagination', () => {
 
     expect(await screen.findByRole('navigation', { name: 'Pagination' })).toBeDefined();
     expect(screen.getByRole('combobox', { name: 'Go to page' })).toBeDefined();
+  });
+
+  it('waits until the newly fetched batch renders before restoring pagination scroll position', async () => {
+    stubMatchMedia(false);
+    let resolveBatch: ((items: readonly TestItem[]) => void) | undefined;
+    let navTop = 500;
+    const load = vi.fn(
+      () =>
+        new Promise<readonly TestItem[]>((resolve) => {
+          resolveBatch = resolve;
+        }),
+    );
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+
+    render(<Demo load={load} />);
+    const nav = screen.getByRole('navigation', { name: 'Pagination' });
+
+    vi.spyOn(nav, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, navTop, 300, 40));
+
+    await userEvent.click(screen.getByRole('link', { name: 'Next' }));
+    // While batch 2 is still in flight, the previous items stay rendered and scroll restoration waits.
+    expect(screen.getByText('Item 1')).toBeDefined();
+    expect(scrollBy).not.toHaveBeenCalled();
+
+    // Once batch 2 arrives and changes the list height above the pagination, scrollBy restores its screen position.
+    navTop = 640;
+    act(() => {
+      resolveBatch?.(BATCHES['/batches/1'] ?? []);
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Item 3')).toBeDefined();
+    });
+    expect(scrollBy).toHaveBeenCalledWith({ top: 140, behavior: 'instant' });
   });
 });

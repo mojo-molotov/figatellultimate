@@ -53,11 +53,13 @@
 /* Facet options */
 [data-slot='facet-options-trigger'],
 [data-slot='page-select-trigger'],
+[data-slot='archive-toggle'],
 [data-slot='sort-select-trigger'] {
   border-color: var(--fig-border);
 }
 
-[data-slot='facet-options-trigger']:not([data-count='0']) {
+[data-slot='facet-options-trigger']:not([data-count='0']),
+[data-slot='archive-toggle'][aria-pressed='true'] {
   border-color: var(--fig-accent);
   color: var(--fig-accent);
 }

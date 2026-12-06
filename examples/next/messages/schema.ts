@@ -12,6 +12,8 @@ export const schema = {
     folder: { more: _ },
     // A section's further pages, when their batch cannot load: what is told, and the button that loads it again.
     batches: { unavailable: _, retry: _, more: _ },
+    // The chronological archive's desktop mode toggle (all entries at once vs paginated).
+    archive: { showAll: _, paginate: _ },
     // The skip link, the keyboard's first stop: past the header, to the page's content.
     skip: _,
     breadcrumb: { nav: _ },

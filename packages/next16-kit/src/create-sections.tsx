@@ -1,7 +1,8 @@
 /**
  * High-level paged-section page factory (`createNextSections`) for Next.js 16: binds `sectionPage`,
- * `<NextSectionPages>`, and `<Pager>` to a `NextSiteKit` and pure `NextSectionBatchesKit` in its own entry point
- * (`@figatellultimate/next16-kit/sections`) so non-section routes never pull batch pagination JS.
+ * `<NextSectionPages>`, optional `<NextArchivePages>`, and `<Pager>` to a `NextSiteKit` and pure
+ * `NextSectionBatchesKit` in its own entry point (`@figatellultimate/next16-kit/sections`) so non-section routes never
+ * pull batch pagination JS.
  */
 import {
   paginationLabelsFrom,
@@ -13,8 +14,9 @@ import { neighboursOf } from '@figatellultimate/site';
 import { entryCardLabelsFrom, Pager, type EntryCardLabelKey } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 
+import { NextArchivePages } from './archive-pages.js';
 import type { NextSiteKit, NextSiteLookupResult, SiteTranslator } from './create-site.js';
-import type { NextSectionBatchesKit } from './routes.js';
+import type { NextArchiveBatchesKit, NextSectionBatchesKit } from './routes.js';
 import { NextSectionPages } from './section-pages.js';
 
 /** Static message keys consumed by `createNextSections`. */
@@ -26,7 +28,9 @@ export type SectionsStaticLabelKey =
   | 'ui.pager.next'
   | 'ui.batches.unavailable'
   | 'ui.batches.retry'
-  | 'ui.batches.more';
+  | 'ui.batches.more'
+  | 'ui.archive.showAll'
+  | 'ui.archive.paginate';
 
 /** Translator shape required by `createNextSections`. */
 export interface SectionsTranslator<K extends string = string> extends SiteTranslator<K> {
@@ -34,9 +38,11 @@ export interface SectionsTranslator<K extends string = string> extends SiteTrans
 }
 
 /** Options of `createNextSections`. */
-export interface CreateNextSectionsOptions<Base extends string> {
+export interface CreateNextSectionsOptions<Base extends string, L extends string = string> {
   /** Route base serving section pages (e.g. `''`). */
   readonly base: Base;
+  /** Optional pure archive-batch kit (from `createNextArchiveBatches`) to paginate the archive page on this route. */
+  readonly archive?: NextArchiveBatchesKit<L> | undefined;
 }
 
 /** Bound section page kit returned by `createNextSections`. */
@@ -46,15 +52,16 @@ export interface NextSectionsKit {
 }
 
 /**
- * Creates bound `pagesRoute` handlers over an existing `NextSiteKit` and `NextSectionBatchesKit`.
+ * Creates bound `pagesRoute` handlers over an existing `NextSiteKit` and `NextSectionBatchesKit` (plus optional
+ * `NextArchiveBatchesKit` for a paginated archive page).
  *
  * @param siteKit - Bound React site kit returned by `createNextSite`.
  * @param sectionBatches - Pure server section-batch kit returned by `createNextSectionBatches`.
- * @param options - Route base serving the section pages (e.g. `{ base: '' }`).
+ * @param options - Route base serving the section pages (e.g. `{ base: '' }`) and optional archive-batch kit.
  * @returns `{ pagesRoute }`.
  *
  * @example
- * const sections = createNextSections(siteKit, sectionBatches, { base: '' });
+ * const sections = createNextSections(siteKit, sectionBatches, { base: '', archive: archiveBatches });
  */
 export function createNextSections<
   L extends string,
@@ -70,9 +77,9 @@ export function createNextSections<
 >(
   siteKit: NextSiteKit<L, Base, C, K, Found, T, Compiler>,
   sectionBatches: NextSectionBatchesKit<L, K>,
-  options: CreateNextSectionsOptions<Base>,
+  options: CreateNextSectionsOptions<Base, L>,
 ): NextSectionsKit {
-  const { base } = options;
+  const { base, archive } = options;
   const { batches, batchSize } = sectionBatches;
   const { site, locales, urls, navigationOf, i18n, EntryPage, entryMetadata } = siteKit;
 
@@ -89,36 +96,73 @@ export function createNextSections<
     batchSize,
     site,
     entryMetadata,
+    extraPaged:
+      archive === undefined
+        ? undefined
+        : (locale) => {
+            const count = archive.batchCountOf(locale);
+
+            return count > 1 ? [{ url: archive.pageUrlOf(locale), batches: count }] : [];
+          },
     render: async ({ found, sectionPage: page, pageUrl, indexed }) => {
       const { entry } = found;
       const t = await i18n.getTranslations(entry.locale);
       const { previous, next } = neighboursOf(navigationOf(entry.locale), entry.url);
-      const items = await batches.itemsOf(entry.locale, entry.url, (key) => t(key));
-      const section =
-        items.length === 0 ? null : (
-          <NextSectionPages
-            items={items}
+      const isArchive = archive !== undefined && entry.url === archive.pageUrlOf(entry.locale);
+      const batchLabels = {
+        unavailable: t('ui.batches.unavailable'),
+        retry: t('ui.batches.retry'),
+        more: t('ui.batches.more'),
+      };
+
+      let section = null;
+      let listing = batches.listingLocales(entry.alternates);
+
+      if (isArchive) {
+        const archiveBatches = await archive.batchesOf(entry.locale);
+
+        listing = archive.listingLocales(entry.alternates);
+        section = (
+          <NextArchivePages
+            batches={archiveBatches}
             url={entry.url}
             page={page}
             pageSegment={urls.pageSegment}
-            batchSize={batchSize}
-            batchUrl={(index) => batches.batchUrl(entry.locale, entry.url, index)}
+            batchSize={archive.batchSize}
+            batchUrl={(index) => archive.batchUrl(entry.locale, index)}
             locale={entry.locale}
             dir={locales.info[entry.locale].dir}
-            cardLabels={entryCardLabelsFrom(t)}
             paginationLabels={paginationLabelsFrom({ t, compile: await i18n.compileFor(entry.locale) })}
-            batchLabels={{
-              unavailable: t('ui.batches.unavailable'),
-              retry: t('ui.batches.retry'),
-              more: t('ui.batches.more'),
-            }}
+            batchLabels={batchLabels}
+            toggleLabels={{ showAll: t('ui.archive.showAll'), paginate: t('ui.archive.paginate') }}
           />
         );
+      } else {
+        const items = await batches.itemsOf(entry.locale, entry.url, (key) => t(key));
+
+        if (items.length > 0) {
+          section = (
+            <NextSectionPages
+              items={items}
+              url={entry.url}
+              page={page}
+              pageSegment={urls.pageSegment}
+              batchSize={batchSize}
+              batchUrl={(index) => batches.batchUrl(entry.locale, entry.url, index)}
+              locale={entry.locale}
+              dir={locales.info[entry.locale].dir}
+              cardLabels={entryCardLabelsFrom(t)}
+              paginationLabels={paginationLabelsFrom({ t, compile: await i18n.compileFor(entry.locale) })}
+              batchLabels={batchLabels}
+            />
+          );
+        }
+      }
 
       return (
         <EntryPage
           found={found}
-          listing={batches.listingLocales(entry.alternates)}
+          listing={listing}
           pageUrl={pageUrl}
           indexed={indexed}
           section={section}

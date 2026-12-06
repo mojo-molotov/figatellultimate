@@ -51,6 +51,8 @@ export interface ResponsiveBatches<T> {
   readonly scrollMode: boolean;
   /** Active page number, starting at `initialPage`. */
   readonly page: number;
+  /** 1-based page number whose items are currently ready to render (lags `page` only while a batch is loading). */
+  readonly renderedPage: number;
   /** Loaded batches in order (for phone scroll-loading). */
   readonly loadedScrollBatches: readonly T[];
   /** Active batch when `page !== initialPage` (`undefined` on `initialPage` or while loading). */
@@ -93,6 +95,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   // Keyed by 1-based page number so page 1 (`firstBatchUrl`) and pages 2..N (`batchUrls`) share one cache.
   const [batches, setBatches] = useState<Readonly<Record<number, T>>>({});
   const [page, setPage] = useState(initialPage);
+  const [renderedPage, setRenderedPage] = useState(initialPage);
   const [phone, setPhone] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   // The page whose batch failed, fetched again by `retry`.
@@ -136,7 +139,10 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
           setBatches((previous) => (previous[targetPage] === items ? previous : { ...previous, [targetPage]: items }));
 
-          if (id === requestId.current) setStatus('idle');
+          if (id === requestId.current) {
+            setRenderedPage(targetPage);
+            setStatus('idle');
+          }
         },
         () => {
           if (!mountedRef.current || id !== requestId.current) return;
@@ -171,6 +177,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
       if (nextPage === initialPage || batchesRef.current[nextPage] !== undefined) {
         requestId.current += 1;
+        setRenderedPage(nextPage);
         setFailed(undefined);
         setStatus('idle');
 
@@ -242,12 +249,13 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
       return items === undefined ? [] : [items];
     });
   }, [batchUrls, batches, nextScrollIndex]);
-  const activeDesktopBatch = page === initialPage ? undefined : batches[page];
+  const activeDesktopBatch = renderedPage === initialPage ? undefined : batches[renderedPage];
 
   return {
     phone,
     scrollMode,
     page,
+    renderedPage,
     loadedScrollBatches,
     activeDesktopBatch,
     hasMoreScroll,

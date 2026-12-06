@@ -129,6 +129,11 @@ export interface PaginationProps extends ComponentProps<'nav'> {
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Icons for previous and next, beside their labels; none by default. */
   readonly icons?: PaginationIcons | undefined;
+  /**
+   * Whether the list content for `binding.state.page` has rendered in the DOM (default `true`). Async batch pagers pass
+   * `false` while the next batch is still loading so scroll-position restoration waits until the new items lay out.
+   */
+  readonly ready?: boolean | undefined;
 }
 
 /**
@@ -160,6 +165,7 @@ export function Pagination({
   boundaries = 1,
   dir,
   icons,
+  ready = true,
   children,
   ref,
   ...props
@@ -177,21 +183,23 @@ export function Pagination({
 
     if (taken === undefined) return;
 
-    pending = undefined;
-
     if (taken.href !== href) {
+      pending = undefined;
       navigated.current = false;
 
       return;
     }
 
+    if (!ready) return;
+
+    pending = undefined;
     const moved = (nav.current?.getBoundingClientRect().top ?? taken.top) - taken.top;
 
     if (moved !== 0) window.scrollBy({ top: moved, behavior: 'instant' });
 
     navigated.current = false;
     currentLink.current?.focus({ preventScroll: true });
-  }, [href]);
+  }, [href, ready]);
 
   // The pages around this one loaded ahead once it shows, nearest first: a reader moving through the list, even
   // clicking next as fast as the pages come, never waits for the network, even on the first visit after a

@@ -41,6 +41,8 @@ export interface ResponsiveBatchControls {
   readonly onPageChange: (nextPage: number) => void;
   /** Prefetches a desktop page (`>= 2`) into the batch loader cache. */
   readonly onPrefetchPage: (nextPage: number) => void;
+  /** 1-based page number whose items are currently rendered in the list. */
+  readonly renderedPage: number;
 }
 
 /** The texts of `ResponsiveBatchList`: only for a batch that fails to load (`BatchFailure`'s). */
@@ -107,7 +109,7 @@ export function ResponsiveBatchList<TItem>({
 }: ResponsiveBatchListProps<TItem>): ReactNode {
   const {
     scrollMode,
-    page,
+    renderedPage,
     loadedScrollBatches,
     activeDesktopBatch,
     hasMoreScroll,
@@ -138,12 +140,14 @@ export function ResponsiveBatchList<TItem>({
 
   const list = (
     <ul ref={listRef} data-slot={listSlot}>
-      {scrollMode || page === initialPage ? initial.map((item) => <li key={item.key}>{item.node}</li>) : null}
+      {scrollMode || renderedPage === initialPage ? initial.map((item) => <li key={item.key}>{item.node}</li>) : null}
       {scrollMode ? loadedScrollBatches.flatMap((items) => renderBatch(items)) : null}
-      {!scrollMode && page !== initialPage && activeDesktopBatch !== undefined ? renderBatch(activeDesktopBatch) : null}
+      {!scrollMode && renderedPage !== initialPage && activeDesktopBatch !== undefined
+        ? renderBatch(activeDesktopBatch)
+        : null}
     </ul>
   );
-  const controls = { onPageChange: selectPage, onPrefetchPage: prefetchPage };
+  const controls = { onPageChange: selectPage, onPrefetchPage: prefetchPage, renderedPage };
 
   return (
     <div data-slot={slot} data-scroll-batches={initialPage === 1 && batchUrls.length > 0 ? '' : undefined}>

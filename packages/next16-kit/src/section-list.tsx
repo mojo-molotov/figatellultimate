@@ -132,7 +132,7 @@ export function NextSectionList<
             </Collector>
           ),
       })}
-      renderLayout={(list, { onPageChange, onPrefetchPage }) => (
+      renderLayout={(list, { onPageChange, onPrefetchPage, renderedPage }) => (
         <NextUrlBoundary first={first} page={page} segment={pageSegment}>
           {(url) => (
             <>
@@ -161,6 +161,7 @@ export function NextSectionList<
                 selectLabels={pageSelect}
                 paginationLabels={pagination}
                 icons={paginationIcons}
+                renderedPage={renderedPage}
                 part="pagination"
               />
             </>

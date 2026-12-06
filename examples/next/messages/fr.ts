@@ -224,6 +224,7 @@ const ui = {
     more: '{count, plural, one {Voir le billet} many {Voir les # billets} other {Voir les # billets}}',
   },
   batches: { unavailable: 'Les pages suivantes n’ont pas pu se charger.', retry: 'Réessayer', more: 'Charger plus' },
+  archive: { showAll: 'Tout afficher', paginate: 'Paginer' },
   skip: 'Aller au contenu',
   breadcrumb: { nav: 'Fil d’Ariane' },
   toc: { title: 'Sur cette page', toggle: 'Sommaire' },
