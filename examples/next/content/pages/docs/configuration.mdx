@@ -47,6 +47,43 @@ defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 
 `splitRoutes` est obligatoire : `false` quand une seule route sert toutes les pages, `true` pour une route par base, chaque page étant alors vérifiée servie par la sienne. [Next.js](/docs/nextjs#les-routes--une-ou-une-par-base) compare les deux.
 
+## Les préréglages métier
+
+Pour les usages courants — pages racine, blog complet (catégories, sous-catégories, pagination, tags, auteurs avec bios longues, séries et articles liés), landing pages à plat —, trois préréglages de `@figatellultimate/core` évitent d’assembler les grammaires, `folderPages` et taxonomies à la main : `pagesCollection`, `blogPreset` et `landingPagesCollection`. Ils produisent exactement les mêmes structures validées que `defineCollection` et `defineTaxonomy`, restent entièrement surchargeables et cohabitent avec elles dans une même configuration.
+
+```ts
+import {
+  blogPreset,
+  defineConfig,
+  defineLocales,
+  landingPagesCollection,
+  pagesCollection,
+} from '@figatellultimate/core';
+
+const blog = blogPreset({
+  pagination: { root: 4, category: 2, subcategory: 6 },
+  tags: ['release', 'guide'],
+  authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
+  series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
+  navLabel: 'nav.blog',
+});
+
+export default defineConfig({
+  locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
+  splitRoutes: true,
+  collections: {
+    pages: pagesCollection({ llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' } }),
+    ...blog.collections,
+    landingPages: landingPagesCollection(),
+  },
+  taxonomies: { ...blog.taxonomies },
+  navigation: [{ collection: 'pages', depth: 1, menus: false }, ...blog.navigation],
+  source,
+});
+```
+
+`blogPreset` accepte aussi une taille de page unique (`pagination: 12`, appliquée à la racine et à chaque niveau), des niveaux personnalisés (`levels`) ou `folderPages: false` ; `authors.bios: true` crée automatiquement la collection non montée `authorBios`.
+
 ## Les collections
 
 Une collection regroupe des documents qui partagent une forme de chemin. Son `entry` nomme l’API générée (`blogPost` donne `getBlogPost`), sa `base` préfixe ses URL, et sa grammaire dit ce que signifie chaque dossier :

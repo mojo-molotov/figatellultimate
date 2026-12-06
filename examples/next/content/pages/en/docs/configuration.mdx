@@ -45,6 +45,43 @@ defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 
 `splitRoutes` is required: `false` when one route serves every page, `true` for a route per base, each page then checked to be served by its own. [Next.js](/en/docs/nextjs#routes-one-or-one-per-base) compares the two.
 
+## Business presets
+
+For standard site sections — root pages, a full blog (categories, subcategories, pagination, tags, authors with long bios, series and related posts), flat landing pages — three presets from `@figatellultimate/core` spare you hand-assembling grammars, `folderPages` and taxonomies: `pagesCollection`, `blogPreset` and `landingPagesCollection`. They compile to the exact same validated structures as `defineCollection` and `defineTaxonomy`, stay fully overrideable and mix freely with them in the same config.
+
+```ts
+import {
+  blogPreset,
+  defineConfig,
+  defineLocales,
+  landingPagesCollection,
+  pagesCollection,
+} from '@figatellultimate/core';
+
+const blog = blogPreset({
+  pagination: { root: 4, category: 2, subcategory: 6 },
+  tags: ['release', 'guide'],
+  authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
+  series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
+  navLabel: 'nav.blog',
+});
+
+export default defineConfig({
+  locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
+  splitRoutes: true,
+  collections: {
+    pages: pagesCollection({ llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' } }),
+    ...blog.collections,
+    landingPages: landingPagesCollection(),
+  },
+  taxonomies: { ...blog.taxonomies },
+  navigation: [{ collection: 'pages', depth: 1, menus: false }, ...blog.navigation],
+  source,
+});
+```
+
+`blogPreset` also accepts a single page size (`pagination: 12`, applied to the root and every level), custom folder `levels` or `folderPages: false`; `authors.bios: true` automatically registers the unmounted `authorBios` collection.
+
 ## Collections
 
 A collection gathers documents sharing a path shape. Its `entry` names the generated API (`blogPost` gives `getBlogPost`), its `base` prefixes its URLs, and its grammar says what each folder means:

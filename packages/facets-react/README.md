@@ -1,6 +1,6 @@
 # @figatellultimate/facets-react
 
-The React layer of faceted collections: bindings (`useFacetedCollection`, `usePagedCollection`, `useResponsiveBatches`, `useBatchPagination`), a History API URL adapter, and unstyled, accessible components (`FacetOptions`, `SortSelect`, `Pagination`, `PageSelect`, `ResponsiveBatchList`, `BatchPagination`, `FacetsReset`).
+The React layer of faceted collections: bindings (`useFacetedCollection`, `usePagedCollection`, `useResponsiveBatches`, `useBatchPagination`), a History API URL adapter, unstyled, accessible components (`FacetOptions`, `SortSelect`, `Pagination`, `PageSelect`, `ResponsiveBatchList`, `BatchPagination`, `FacetsReset`), and turnkey blog listing views and zero-dependency index/batch loaders (`@figatellultimate/facets-react/blog`: `BlogListingView`, `BlogFolderSectionsView`, `loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`).
 
 ```sh
 pnpm add @figatellultimate/facets-react @figatellultimate/facets react radix-ui cmdk
@@ -8,6 +8,7 @@ pnpm add @figatellultimate/facets-react @figatellultimate/facets react radix-ui 
 
 ```tsx
 import { FacetOptions, Pagination, useFacetedCollection, useHistoryUrl } from '@figatellultimate/facets-react';
+import { BlogListingView } from '@figatellultimate/facets-react/blog';
 
 const binding = useFacetedCollection(engine, useHistoryUrl());
 <FacetOptions binding={binding} facet="tags" labels={labels.tags} locale="fr" />

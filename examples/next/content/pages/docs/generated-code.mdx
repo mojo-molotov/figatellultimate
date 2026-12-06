@@ -36,13 +36,13 @@ Les données et les corps sont des modules à part, chargés seulement quand une
 `#figatellultimate/urls` sert toutes les pages, depuis une seule route ou une route par base :
 
 ```ts
-import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
+import { findByUrl, mountedUrls, pageAt, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 // found.kind : 'entry', 'folder' ou 'term'
 ```
 
-`mountedUrls` liste chaque page une fois, entrées, pages de dossier et pages de termes, avec ses traductions et la base de sa route (`routeBase`) : la source des paramètres statiques, du sitemap et de l’index de recherche. `routeParamsOf(base)` donne les paramètres statiques d’une route quand les routes sont séparées (`splitRoutes`). `urlOf` et `segmentsOf` écrivent et lisent les URL selon la stratégie du projet.
+`mountedUrls` liste chaque page une fois, entrées, pages de dossier et pages de termes, avec ses traductions et la base de sa route (`routeBase`) : la source des paramètres statiques, du sitemap et de l’index de recherche. `routeParamsOf(base)` donne les paramètres statiques d’une route quand les routes sont séparées (`splitRoutes`), et `pageAt(params, base)` résout directement les paramètres Next.js (`Promise<{ locale: string; url?: string[] }>`) sous une base en vérifiant la langue avant d’appeler `findByUrl`. `urlOf` et `segmentsOf` écrivent et lisent les URL selon la stratégie du projet.
 
 ## Langues, navigation, taxonomies
 

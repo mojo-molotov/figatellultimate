@@ -68,24 +68,21 @@ One file, and any layout of the content: a page may sit anywhere, `/blog/about` 
 // app/[locale]/blog/[[...url]]/page.tsx
 import { notFound } from 'next/navigation';
 
-import { isLocale } from '#figatellultimate/locales';
-import { findByUrl, routeParamsOf, urlOf } from '#figatellultimate/urls';
+import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
 export function generateStaticParams() {
   return routeParamsOf('blog');
 }
 
 export default async function Page(props: PageProps<'/[locale]/blog/[[...url]]'>) {
-  const { locale, url = [] } = await props.params;
+  const found = await pageAt(props.params, 'blog');
 
-  if (!isLocale(locale)) notFound();
-
-  const found = await findByUrl(urlOf(locale, ['blog', ...url]));
+  if (found === undefined) notFound();
   // a post or a folder page of the blog
 }
 ```
 
-`@figatellultimate/next16/routes` provides reusable App Router factories: `createPageResolver` (to resolve a route under a base), `localeTextRoute` (`llms.txt`, `llms-full.txt`, `feed.xml`), `llmsMarkdownRoute`, and `createMarkdownProxy`.
+`@figatellultimate/next16/routes` provides reusable App Router factories: `localeTextRoute` (`llms.txt`, `llms-full.txt`, `feed.xml`), `llmsMarkdownRoute`, `oembedRoute`, `createMarkdownProxy` and `createPageResolver` (for custom setups; otherwise the generated `pageAt` from `#figatellultimate/urls` works directly). For static listing and batch JSON routes, `@figatellultimate/next16/listing-index` exposes `blogListingRoute`, `sectionBatchesRoute` and the lower-level `listingIndexRoute`.
 
 Each page loads only the client code of its own kind: on this site, a documentation page weighs 13 kB gzip less than with one route. The costs: a file per base, and a constraint on the content. Next answers a path from its most specific route, so a page under another route’s prefix, such as a page `content/pages/blog/about.mdx` at `/blog/about`, would be answered by the blog’s route, which does not know it: a 404. `figatellultimate build` reports each such page (`route-shadowed`), with its two ways out: move it, or give its collection another base.
 
@@ -127,9 +124,9 @@ The sitemap lists every indexable page with its translations and its modificatio
 
 ## Structured data and feeds
 
-`structuredDataOf` gives an entry’s schema.org data (a `BlogPosting` with its authors and its series, `isPartOf`, a `WebPage`), `breadcrumbListOf` its breadcrumb, `creativeWorkSeriesOf` a series’ page; `jsonLd` serializes them for a `<script type="application/ld+json">`. `rssOf` writes a collection’s RSS feed per language. `oEmbedOf` writes an entry’s oEmbed response, which Discord reads its authors from: every author named in the entry’s language, linked to the first one’s page; serve it from a route and announce it with `<link rel="alternate" type="application/json+oembed">`. `seriesOf` places a post in its series, from its term page: every part with the current one marked, its position, and its previous and next parts, for `Series` and `Pager`.
+`structuredDataOf` gives an entry’s schema.org data (a `BlogPosting` with its authors and its series, `isPartOf`, a `WebPage`), `breadcrumbListOf` its breadcrumb, `creativeWorkSeriesOf` a series’ page; `jsonLd` serializes them for a `<script type="application/ld+json">`. `rssOf` writes a collection’s RSS feed per language. `oEmbedOf` writes an entry’s oEmbed response, which Discord reads its authors from: every author named in the entry’s language, linked to the first one’s page; `oembedRoute` from `@figatellultimate/next16/routes` builds the matching static route, announced with `<link rel="alternate" type="application/json+oembed">`. `seriesOf` places a post in its series, from its term page: every part with the current one marked, its position, and its previous and next parts, for `Series` and `Pager`.
 
-`formatDate` formats a frontmatter date for a language, read as every helper reads it (a day without a time zone in UTC): never shifted by a day. `archiveOf` groups entries by year, the most recent first, for an archive page.
+`formatDate` formats a frontmatter date for a language, read as every helper reads it (a day without a time zone in UTC): never shifted by a day. `archiveOf` (and `blogArchiveOf` from `@figatellultimate/site/blog`, driven by `metadataFields`) groups entries by year, the most recent first, for an archive page.
 
 ## llms.txt
 
@@ -165,7 +162,7 @@ export default {
 
 ## Links and images
 
-`@figatellultimate/ui`’s components link pages and render images through the application’s components: wrap the layout in `UiProvider` (`link={NextLink}`, `image={NextImage}`), or separately in `LinkProvider` and `ImageProvider`. Navigations stay client-side, and cards’ covers, authors’ avatars and content images are resized and served in modern formats. `@figatellultimate/effects`’ `Backdrop` takes `next/image` through its `image` prop.
+`@figatellultimate/ui`’s components link pages and render images through the application’s components: wrap the layout in `UiProvider` (`link={NextLink}`, `image={NextImage}`), or separately in `LinkProvider` and `ImageProvider`. Navigations stay client-side, and cards’ covers, authors’ avatars and content images are resized and served in modern formats. For a full-bleed decorative backdrop rendered on the server without a client wrapper, `SiteBackdrop` from `@figatellultimate/next16/images` renders `data-slot="backdrop"` directly with `next/image`’s responsive attributes.
 
 A content image must know its size: `rehypeImageSizes`, from `@figatellultimate/content-collections/images`, reads at build time the width and height of every local image in the `public/` folder. A remote or unmeasured image stays a plain `<img>`.
 

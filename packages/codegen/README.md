@@ -1,6 +1,6 @@
 # @figatellultimate/codegen
 
-The code generator of figatellultimate: turns validated content into the typed modules of `.figatellultimate/`. The CLI uses it.
+The code generator of figatellultimate: turns validated content into the typed modules of `.figatellultimate/` (collection getters, indexes, `mountedUrls`, `routeParamsOf`, `pageAt`, locales, navigation, taxonomies, terms and messages). The CLI uses it.
 
 ```sh
 pnpm add -D @figatellultimate/codegen

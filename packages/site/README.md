@@ -1,6 +1,6 @@
 # @figatellultimate/site
 
-Pure, framework-free site helpers: metadata, sitemap, static params, locale links, section batching, breadcrumbs, search trails, structured data, RSS feeds, llms.txt and ARD agent catalogs.
+Pure, framework-free site helpers: metadata, sitemap, static params, locale links, section batching, breadcrumbs, search trails, structured data, oEmbed, RSS feeds, llms.txt, ARD agent catalogs and field-agnostic blog data projections (`@figatellultimate/site/blog`).
 
 ```sh
 pnpm add @figatellultimate/site
@@ -8,6 +8,7 @@ pnpm add @figatellultimate/site
 
 ```ts
 import { metadataOf, sitemapOf } from '@figatellultimate/site';
+import { blogArchiveOf, blogCardsOf, defineBlogListing } from '@figatellultimate/site/blog';
 import { findByUrl, metadataFields, mountedUrls } from '#figatellultimate/urls';
 
 const found = await findByUrl('/en/docs');

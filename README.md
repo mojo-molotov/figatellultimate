@@ -16,18 +16,18 @@ Typed, filesystem-driven MDX content management, with an i18n layer whose schema
 
 | Package | Role | Status |
 |---|---|---|
-| [`@figatellultimate/core`](packages/core) | Pure core: content model, diagnostics, results, content source ports. No I/O. | in progress |
+| [`@figatellultimate/core`](packages/core) | Pure core: content model, business presets (`blogPreset`, `pagesCollection`, `landingPagesCollection`), diagnostics, results, content source ports. No I/O. | in progress |
 | [`@figatellultimate/fs-node`](packages/fs-node) | Node.js `PathLister` adapter (lists content paths). | in progress |
 | [`@figatellultimate/content-collections`](packages/content-collections) | `ContentSource` adapter backed by Content Collections. | in progress |
 | [`@figatellultimate/codegen`](packages/codegen) | Generates the typed modules of `.figatellultimate/` (ts-morph, in memory). | in progress |
 | [`@figatellultimate/messages`](packages/messages) | Message analysis: required keys, ICU syntax, plurals and arguments, as diagnostics. | in progress |
 | [`@figatellultimate/use-intl`](packages/use-intl) | use-intl adapter: a translator typed by the generated messages. | in progress |
 | [`@figatellultimate/toc`](packages/toc) | Table of contents model: the tree of headings and the heading being read, pure. | in progress |
-| [`@figatellultimate/site`](packages/site) | Metadata, sitemap and static params, pure and framework-free. | in progress |
-| [`@figatellultimate/next16`](packages/next16) | Next.js 16 adapter: metadata, sitemap, route handlers, image preloading, and the facets URL adapter. | in progress |
+| [`@figatellultimate/site`](packages/site) | Metadata, sitemap, static params and blog data helpers (`@figatellultimate/site/blog`), pure and framework-free. | in progress |
+| [`@figatellultimate/next16`](packages/next16) | Next.js 16 adapter: metadata, sitemap, route factories (`oembedRoute`, `blogListingRoute`, `sectionBatchesRoute`), image helpers (`SiteBackdrop`, `cardImagePriority`), and the facets URL adapter. | in progress |
 | [`@figatellultimate/dismiss`](packages/dismiss) | Shared tap-to-close popup dismissal primitive for touch and pointer UIs. | in progress |
 | [`@figatellultimate/facets`](packages/facets) | Faceted collections: a pure engine with its whole state in the URL. | in progress |
-| [`@figatellultimate/facets-react`](packages/facets-react) | React binding of faceted collections. | in progress |
+| [`@figatellultimate/facets-react`](packages/facets-react) | React binding of faceted collections and turnkey blog listing views (`@figatellultimate/facets-react/blog`). | in progress |
 | [`@figatellultimate/pagefind`](packages/pagefind) | Indexes built pages with Pagefind, one bundle per locale. | in progress |
 | [`@figatellultimate/search`](packages/search) | Headless local search client over the Pagefind bundles. | in progress |
 | [`@figatellultimate/search-react`](packages/search-react) | React binding of the search client: a hook, a search box and a search dialog. | in progress |

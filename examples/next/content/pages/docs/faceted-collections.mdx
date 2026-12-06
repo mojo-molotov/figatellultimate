@@ -154,4 +154,26 @@ Hors de Next, `pagedHref` et `pagedSearch` de `@figatellultimate/facets` font pa
 
 ### Lots de sections adaptatifs
 
-Pour une liste statique **sans filtres ni tri** (comme `/docs`, `/blog` ou une page de catégorie, à ordre fixe), les cartes ou sections peuvent être découpées en lots JSON statiques (`splitSectionBatches` et `pagedSectionsOf` de `@figatellultimate/site` ou les lots `folder.batches`, servis par `listingIndexRoute`), puis affichées avec `ResponsiveBatchList` et `BatchPagination` (ou les hooks `useResponsiveBatches` et `useBatchPagination`) de `@figatellultimate/facets-react` : défilement progressif (`IntersectionObserver`) sur téléphone et pagination classique (`PageSelect` + `Pagination`) sur ordinateur, en partageant le même cache de lots et le même HTML prérendu. Les listes filtrables ou triables gardent quant à elles `usePagedCollection` et la pagination sur tous les écrans, afin de préserver les URL partageables et la position de lecture.
+Pour une liste statique **sans filtres ni tri** (comme `/docs`, `/blog` ou une page de catégorie, à ordre fixe), les cartes ou sections peuvent être découpées en lots JSON statiques (`splitSectionBatches` et `pagedSectionsOf` de `@figatellultimate/site`, servis clé en main par `sectionBatchesRoute` de `@figatellultimate/next16/listing-index`, ou les lots `folder.batches` servis par `blogListingRoute`), puis affichées avec `ResponsiveBatchList` et `BatchPagination` (ou les hooks `useResponsiveBatches` et `useBatchPagination`) de `@figatellultimate/facets-react` : défilement progressif (`IntersectionObserver`) sur téléphone et pagination classique (`PageSelect` + `Pagination`) sur ordinateur, en partageant le même cache de lots et le même HTML prérendu. Lorsque `BatchPagination` est chargé paresseusement dans `<Suspense>`, `part="select"` et `part="pagination"` permettent d’encadrer la liste sans la dupliquer dans le HTML SSR. Les listes filtrables ou triables gardent quant à elles `usePagedCollection` et la pagination sur tous les écrans, afin de préserver les URL partageables et la position de lecture.
+
+### Briques blog clé en main
+
+Plutôt que de recâbler manuellement le moteur, les parseurs d’index, les morceaux de cartes, les lots et les routes pour un blog standard, trois modules assemblent l’ensemble de bout en bout :
+
+- **`@figatellultimate/site/blog`** fournit les projections neutres et agnostiques des champs frontmatter (pilotées par `metadataFields`) : `blogCardsOf`, `blogArchiveOf`, `authorPillOf`, `defineBlogListing`, `pagedListingOf`, `pagedFolderOf`, `postsEngine`, `listingFacets` et `subfolderKey`.
+- **`@figatellultimate/facets-react/blog`** fournit les chargeurs zéro-dépendance (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`) et deux vues prêtes à l’emploi : `BlogListingView` (liste filtrable et triable avec index entier ou scindé, chunks et lots) et `BlogFolderSectionsView` (pages de dossiers et de catégories avec lots adaptatifs desktop/mobile).
+- **`@figatellultimate/next16/listing-index`** fournit `blogListingRoute`, qui expose en un appel les index, les chunks de cartes, les lots de pages et les sections de dossiers.
+
+```ts
+// app/[locale]/author-listing/[...term]/route.ts
+import { blogListingRoute } from '@figatellultimate/next16/listing-index';
+import { authorsListingIndexes } from '#figatellultimate/terms';
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+export const { GET, generateStaticParams } = blogListingRoute({
+  listings: authorsListingIndexes,
+  listing: blogListing,
+  segment: 'term',
+});
+```

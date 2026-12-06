@@ -45,36 +45,39 @@ The generated code is wired once in `package.json`: `"imports": { "#figatellulti
 
 ## The configuration
 
-Everything is declared once in `figatellultimate.config.ts`, as data: each `define…` validates its part where it is written and throws, saying what to fix, on an invalid declaration.
+Everything is declared once in `figatellultimate.config.ts`, as data: each `define…` validates its part where it is written and throws, saying what to fix, on an invalid declaration. For standard sections, prefer the high-level business presets (`pagesCollection`, `blogPreset`, `landingPagesCollection` from `@figatellultimate/core`) over hand-assembling grammars, `folderPages` and taxonomies; they compile to the exact same validated collections and mix freely with `defineCollection` / `defineTaxonomy`.
 
 ```ts
 import { join } from 'node:path';
 
 import { createContentCollectionsSource } from '@figatellultimate/content-collections';
-import { defineCollection, defineConfig, defineLocales, defineTaxonomy, locale, rest, segment, slug } from '@figatellultimate/core';
+import {
+  blogPreset,
+  defineConfig,
+  defineLocales,
+  landingPagesCollection,
+  pagesCollection,
+} from '@figatellultimate/core';
+
+const blog = blogPreset({
+  pagination: { root: 4, category: 2, subcategory: 6 },
+  tags: ['release', 'guide'],
+  authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
+  series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
+  navLabel: 'nav.blog',
+});
 
 export default defineConfig({
   locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
   collections: {
-    pages: defineCollection({
-      entry: 'page',
-      base: '',
-      grammar: [locale({ optional: true }), rest('path'), slug()],
-      metadata: { title: 'title', description: 'description', order: 'order' },
-    }),
-    blog: defineCollection({
-      entry: 'blogPost',
-      base: 'blog',
-      grammar: [segment('category'), locale({ optional: true }), slug()],
-      references: { tags: 'tags' },
-      draft: 'draft',
-      metadata: { title: 'title', description: 'description', publishedTime: 'date', type: 'article' },
-    }),
+    pages: pagesCollection({ llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' } }),
+    ...blog.collections,
+    landingPages: landingPagesCollection(),
   },
-  taxonomies: { tags: defineTaxonomy(['release', 'guide'], { messages: ['label'] }) },
-  navigation: [{ collection: 'pages', depth: 1, menus: false }],
+  taxonomies: { ...blog.taxonomies },
+  navigation: [{ collection: 'pages', depth: 1, menus: false }, ...blog.navigation],
   // Required: one route serves every page (`false`), or a route per base (`true`).
-  splitRoutes: false,
+  splitRoutes: true,
   messages: { directory: 'messages', schema: 'schema.ts', runtime: 'use-intl' },
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),
@@ -154,7 +157,7 @@ To change the default language or the notation (implicit or explicit language fo
 | Module                          | Gives                                                                                                    |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `#figatellultimate/<collection>` | `getBlogPost(query)` (typed, known to exist), `findBlogPost(query)`, `findBlogPostByUrl(url)`, `blogIndex` (light items, each with its `reading` time and `related` URLs, data and body loaded on demand with `load()`), `listBlog(filter)`, `findBlogFolderByUrl(url)`. |
-| `#figatellultimate/urls`        | `findByUrl(url)` (`kind`: `'entry'`, `'folder'` or `'term'`), `mountedUrls` (every page once, with `alternates`, `searchable`, `indexed`, `llms`, `routeBase`), `routeParamsOf(base)` (a split route's static params), `urlOf(locale, segments)`, `segmentsOf(url, locale)`, `metadataFields`. |
+| `#figatellultimate/urls`        | `findByUrl(url)` (`kind`: `'entry'`, `'folder'` or `'term'`), `pageAt(params, base)` (validates locale and resolves a route's params directly), `mountedUrls` (every page once, with `alternates`, `searchable`, `indexed`, `llms`, `routeBase`), `routeParamsOf(base)` (a split route's static params), `urlOf(locale, segments)`, `segmentsOf(url, locale)`, `metadataFields`, `pageSegment`. |
 | `#figatellultimate/locales`     | `locales`, `defaultLocale`, `localeInfo`, `isLocale`, the `Locale` type.                                 |
 | `#figatellultimate/navigation`  | `navigationOf(locale)`: the navbar's tree.                                                               |
 | `#figatellultimate/taxonomies`  | Each taxonomy's terms and data.                                                                          |
@@ -249,13 +252,13 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 - Sitemap and robots: `toNextSitemap(sitemapOf(mountedUrls, site))`, `toNextRobots(site)`; `noindex` pages are left out.
 - Structured data and feeds: `structuredDataOf`, `breadcrumbListOf`, `jsonLd`, `rssOf`; `oEmbedOf` for an entry's oEmbed response (Discord shows its authors from it, never from Open Graph), served by a route and announced by `<link rel="alternate" type="application/json+oembed">`.
 - llms.txt: `llmsTxtOf`, `llmsFullOf`, `isLlmsExposed`, `exposedPagesOf` and `markdownUrlOf` (`@figatellultimate/site`) collect exposed pages and write the files, `llmsMarkdownOf(entry.body, { components })` (`@figatellultimate/content-collections/llms`) each page's Markdown, served at the page's URL plus `.md`.
-- Redirects and route factories: `toNextRedirects` of the `redirects.json` that `migrate` writes; `@figatellultimate/next16/routes` provides `localeTextRoute`, `llmsMarkdownRoute`, `createMarkdownProxy`, and `createPageResolver` (`pageAt`) to avoid boilerplate in Next.js App Router handlers.
-- Links, images and themes: wrap the layout in `UiProvider` (`link={NextLink}`, `image={NextImage}`) of `@figatellultimate/ui`; `rehypeImageSizes` of `@figatellultimate/content-collections/images` measures content images at build time; `cardImagePriority` of `@figatellultimate/next16/images` preloads desktop above-the-fold cards without affecting mobile; `themeStylesheetRoute` of `@figatellultimate/next16/themes` serves the lazy non-default layouts and palettes matched by `siteAppearanceScript` and `AppearancePicker` (`stylesheetBase`).
+- Redirects and route factories: `toNextRedirects` of the `redirects.json` that `migrate` writes; `@figatellultimate/next16/routes` provides `localeTextRoute`, `llmsMarkdownRoute`, `oembedRoute`, `createMarkdownProxy`, and `createPageResolver` (or use the generated `pageAt(params, base)` from `#figatellultimate/urls`) to avoid boilerplate in Next.js App Router handlers.
+- Links, images and themes: wrap the layout in `UiProvider` (`link={NextLink}`, `image={NextImage}`) of `@figatellultimate/ui`; `rehypeImageSizes` of `@figatellultimate/content-collections/images` measures content images at build time; `SiteBackdrop` and `cardImagePriority` of `@figatellultimate/next16/images` render responsive server backdrops and preload desktop above-the-fold cards without affecting mobile; `themeStylesheetRoute` of `@figatellultimate/next16/themes` serves the lazy non-default layouts and palettes matched by `siteAppearanceScript` and `AppearancePicker` (`stylesheetBase`).
 
 ## Search, faceted listings, interface
 
 - **Search**: after the framework's build, `figatellultimate search --site .next/server/app --out public/pagefind --locale-folders` indexes the element marked `data-pagefind-body` (`--site` repeated for a route per base, each folder from `prerenderedPages`) of every searchable page, one Pagefind bundle per language. `formatTrail` and `parseTrail` of `@figatellultimate/site` format and split breadcrumb trails for search metadata. `createSearch({ locale, collections })` of `@figatellultimate/search` queries it; `SearchDialog` of `@figatellultimate/search-react` is the accessible box (⌘K / Ctrl+K). With a deployment adapter, `prerenderedPages` and `copyIntoOutput` of `@figatellultimate/next16/build` find the pages and copy the index.
-- **Faceted listings**: `defineFacetedCollection({ items, key, facets, sorts, perPage })` of `@figatellultimate/facets` is a pure engine (`read`, `view`, `transition`, `write`) whose whole state is in the URL; `useFacetedCollection(engine, useNextUrl())` binds it, and `FacetOptions`, `SortSelect`, `Pagination`, `PageSelect`, `ListingOptions` of `@figatellultimate/facets-react` render it. Paginated listings (`folderPages.perPage` with `index`) use `usePagedCollection`, `createIndexLoader` and `listingIndexRoute` of `@figatellultimate/next16/listing-index`. A large listing's index is split by volume at build time (`indexStrategyOf`, beyond `SPLIT_INDEX_AT` items): its items as numbers (`termsOf`, sorts as `ranksOf`), its cards in chunks of `CARD_CHUNK` beside it (`chunkPath`, the route's `chunks` option, each chunk built from its own items only), loaded per view by `useIndexChunks` (`chunksOf`). Section lists splitting cards into static JSON batches use `splitSectionBatches` and `pagedSectionsOf` of `@figatellultimate/site` with `ResponsiveBatchList` and `BatchPagination` (or `useResponsiveBatches` and `useBatchPagination`) of `@figatellultimate/facets-react` (scroll loading on phones, pagination on desktops). The query's page and sort are `page` and `sort` unless `params: { page, sort }` names them; with another page segment (`urls.page`, generated as `pageSegment` of `#figatellultimate/urls`) or page parameter, pass `segment` and `param` to `useNextUrl`, `NextUrlBoundary` and `usePagedLocaleLinks`.
+- **Faceted listings and blog building blocks**: `defineFacetedCollection({ items, key, facets, sorts, perPage })` of `@figatellultimate/facets` is a pure engine (`read`, `view`, `transition`, `write`) whose whole state is in the URL; `useFacetedCollection(engine, useNextUrl())` binds it, and `FacetOptions`, `SortSelect`, `Pagination`, `PageSelect`, `ListingOptions` of `@figatellultimate/facets-react` render it. For standard blogs, `@figatellultimate/site/blog` provides field-agnostic data helpers (`blogCardsOf`, `blogArchiveOf`, `authorPillOf`, `defineBlogListing`, `pagedListingOf`, `pagedFolderOf`, `postsEngine`, `listingFacets`, `subfolderKey`), `@figatellultimate/facets-react/blog` provides zero-dependency index/chunk/batch loaders (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`) and turnkey views (`BlogListingView`, `BlogFolderSectionsView`), and `@figatellultimate/next16/listing-index` provides `blogListingRoute` and `sectionBatchesRoute` on top of `listingIndexRoute`. Under the hood, paginated listings (`folderPages.perPage` with `index`) use `usePagedCollection`, `createIndexLoader`, and split by volume at build time (`indexStrategyOf`, beyond `SPLIT_INDEX_AT` items): items as numbers (`termsOf`, sorts as `ranksOf`), cards in chunks of `CARD_CHUNK` (`chunkPath`, loaded per view by `useIndexChunks` and `chunksOf`). Section lists splitting cards into static JSON batches use `splitSectionBatches` and `pagedSectionsOf` of `@figatellultimate/site` with `ResponsiveBatchList` and `BatchPagination` (supporting `part="select"` / `part="pagination"` around lazy Suspense boundaries) of `@figatellultimate/facets-react` (scroll loading on phones, pagination on desktops). The query's page and sort are `page` and `sort` unless `params: { page, sort }` names them; with another page segment (`urls.page`, generated as `pageSegment` of `#figatellultimate/urls`) or page parameter, pass `segment` and `param` to `useNextUrl`, `NextUrlBoundary` and `usePagedLocaleLinks`.
 - **Interface**: `@figatellultimate/ui` (`Navbar`, `LocaleSwitcher`, `AppearancePicker` (the layout, the brightness and the palette in one dialog, with `siteAppearanceScript` before the first paint), `Breadcrumb`, `TableOfContents`, `EntryCard` (its `reading` time beside the date), `Callout`, `ShareButton` (the share sheet on a touch screen, a copy of the link elsewhere), `CodeBlock`, `CodeTabs`, `ImageZoom`, `ScrollRegion`, `PrintMargins`, `UiProvider`; `CodeTabs` remembers the reader's tab under `storageKey`, `ImageZoom` zooms from `media`, the table of contents docks from `TOC_WIDE_MEDIA`), styled by one stylesheet through `data-slot` and `--fig-*` tokens; `@figatellultimate/effects` and `@figatellultimate/themes` on top: `base.css`, a layout (`maquis.css`, `scandola.css`: the shapes) and a palette (`palette-maquis.css`, `palette-calanque.css`, `palette-scandola.css`: the colors), any layout with any palette, picked by `<html data-site-theme>` and `data-site-palette`. With Tailwind CSS v4 (optional), `@figatellultimate/themes/tailwind.css` binds its utilities to the tokens (`bg-surface`, `text-fg`, `rounded-fig`, `max-w-narrow`, spacing from `--fig-space`, `dark:`), above every layer: a utility wins over the layouts and the palettes, so take its colors from the tokens. Components have no text of their own: every label comes from the messages.
 
 ## Recipes
