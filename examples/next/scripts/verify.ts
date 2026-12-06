@@ -1226,10 +1226,8 @@ const entries: unknown = typeof catalog === 'object' && catalog !== null ? Refle
 const [entry]: readonly unknown[] = Array.isArray(entries) ? entries : [];
 const field = (name: string): unknown =>
   typeof entry === 'object' && entry !== null ? Reflect.get(entry, name) : undefined;
-const skillFile = readFileSync(
-  join(import.meta.dirname, '..', '..', '..', 'skills', 'use-figatellultimate', 'SKILL.md'),
-  'utf8',
-);
+const skillPath = join(import.meta.dirname, '..', 'public', 'skills', 'use-figatellultimate', 'SKILL.md');
+const skillFile = existsSync(skillPath) ? readFileSync(skillPath, 'utf8') : '';
 
 check(
   /^urn:air:[a-zA-Z0-9.-]+(:[a-zA-Z0-9._-]+)+$/.test(String(field('identifier'))) &&
@@ -1243,8 +1241,8 @@ check(
   '/.well-known/ai-catalog.json: not the same manifest as ard.json',
 );
 check(
-  readBody(join(app, 'skills', 'use-figatellultimate', 'SKILL.md.body')) === skillFile,
-  '/skills/use-figatellultimate/SKILL.md: not the skill the repository holds',
+  skillFile.startsWith('---\nname: use-figatellultimate\n'),
+  '/skills/use-figatellultimate/SKILL.md: missing or invalid skill in public/',
 );
 check(
   htmlOf('/en/docs/cli')?.includes('<link rel="ard" href="/.well-known/ard.json"/>') === true,

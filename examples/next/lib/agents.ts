@@ -1,25 +1,14 @@
 /**
- * What the site offers AI agents (ARD): the agent skill teaching figatellultimate, kept in the repository
- * (`skills/use-figatellultimate/SKILL.md`, checked against the code by `tooling/__tests__/skills.test.ts`) and served
- * by the site. Read by the skill's route and by the catalog's (`/.well-known/ard.json`).
+ * What the site offers AI agents (ARD): the agent skill teaching figatellultimate, served directly from
+ * `public/skills/use-figatellultimate/SKILL.md` (checked against the code by `tooling/__tests__/skills.test.ts`) and
+ * listed in the site's ARD catalog (`/.well-known/ard.json`).
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { agentCatalogOf, type AgentCatalog } from '@figatellultimate/site';
 
 import { site } from '../site';
 
 /** Where the site serves the skill. */
 export const SKILL_URL = '/skills/use-figatellultimate/SKILL.md';
-
-/**
- * The skill's text, read from the repository when the route is prerendered (the build runs from the example's folder).
- *
- * @returns The skill's `SKILL.md`, as written.
- */
-export const skillText = (): string =>
-  readFileSync(join(process.cwd(), '..', '..', 'skills', 'use-figatellultimate', 'SKILL.md'), 'utf8');
 
 /**
  * The site's agent catalog: its skill, an agentic resource as ARD describes them.

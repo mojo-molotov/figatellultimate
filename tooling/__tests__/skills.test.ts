@@ -1,13 +1,14 @@
 /**
- * The agent skills of `skills/`, true to the code they describe: an agent follows a skill to the letter, so a name it
- * gives that no longer exists sends it astray. Each skill is an Agent Skill (a `SKILL.md`, its frontmatter's `name` and
- * `description`), published by the example site and listed in its ARD manifest (`/.well-known/ard.json`).
+ * The agent skills of `examples/next/public/skills/`, true to the code they describe: an agent follows a skill to the
+ * letter, so a name it gives that no longer exists sends it astray. Each skill is an Agent Skill (a `SKILL.md`, its
+ * frontmatter's `name` and `description`), served directly by the example site and listed in its ARD manifest
+ * (`/.well-known/ard.json`).
  *
- *     skills/<name>/SKILL.md ──> its frontmatter            ──> the name its folder's, a description
- *                            ──> `@figatellultimate/x/y`    ──> a package and one of its entries
- *                            ──> `import { a } from '…'`    ──> an export of that package
- *                            ──> `#figatellultimate/x`      ──> a generated module
- *                            ──> `figatellultimate <cmd>`   ──> a command of the CLI
+ *     examples/next/public/skills/<name>/SKILL.md ──> its frontmatter            ──> the name its folder's, a description
+ *                                                 ──> `@figatellultimate/x/y`    ──> a package and one of its entries
+ *                                                 ──> `import { a } from '…'`    ──> an export of that package
+ *                                                 ──> `#figatellultimate/x`      ──> a generated module
+ *                                                 ──> `figatellultimate <cmd>`   ──> a command of the CLI
  *
  * The names are checked by `namedApi` (`tooling/named-api.ts`), as for the example's documentation.
  */
@@ -18,7 +19,7 @@ import { describe, expect, it } from 'vitest';
 
 import { namedApi } from '../named-api.ts';
 
-const SKILLS = join(import.meta.dirname, '..', '..', 'skills');
+const SKILLS = join(import.meta.dirname, '..', '..', 'examples', 'next', 'public', 'skills');
 
 const skills = readdirSync(SKILLS, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())

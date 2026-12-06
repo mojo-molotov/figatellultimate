@@ -24,7 +24,7 @@ export const config = {
     '/feed.xml',
     '/llms.txt',
     '/llms-full.txt',
-    // Not the agent skill, a file of its own (`app/skills`).
+    // Not the agent skill, a static file of its own (`public/skills`).
     '/((?!_next|pagefind|skills/).*\\.md)',
   ],
 };

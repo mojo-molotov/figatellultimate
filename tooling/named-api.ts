@@ -95,7 +95,7 @@ export interface NamedApi {
  * @returns The counts of what it names, and every missing package, entry, export, generated module or command.
  *
  * @example
- * namedApi(readFileSync('skills/use-figatellultimate/SKILL.md', 'utf8'), ['<collection>']).missing; // []
+ * namedApi(readFileSync('examples/next/public/skills/use-figatellultimate/SKILL.md', 'utf8'), ['<collection>']).missing; // []
  */
 export function namedApi(text: string, modules: readonly string[] = []): NamedApi {
   const named = [...text.matchAll(/@figatellultimate\/([a-z0-9-]+)(\/[a-z0-9.-]+)?/g)];
