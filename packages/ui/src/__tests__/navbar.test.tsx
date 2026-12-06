@@ -255,8 +255,23 @@ describe('Navbar', () => {
     await user.keyboard('{Home}');
     expect(focused()).toBe(toggle);
 
-    // Open the compact menu and navigate vertically through its items, including menuEnd.
+    // Open the compact menu: ↓ from the close toggle or any top-bar control enters the first menu item, and ↑ from
+    // the first item returns to the control it came from.
     await user.click(toggle);
+    toggle.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(focused()?.textContent).toBe('«Accueil»');
+    await user.keyboard('{ArrowUp}');
+    expect(focused()).toBe(toggle);
+
+    const searchButton = screen.getByRole('button', { name: '«Rechercher»' });
+
+    searchButton.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(focused()?.textContent).toBe('«Accueil»');
+    await user.keyboard('{ArrowUp}');
+    expect(focused()).toBe(searchButton);
+
     const docsTrigger = screen.getByRole('button', { name: '«content.pages.docs.$.title»' });
     const blogTrigger = screen.getByRole('button', { name: '«nav.blog»' });
 

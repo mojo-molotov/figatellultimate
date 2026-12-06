@@ -293,6 +293,7 @@ export function Navbar<K extends string>({
   const bar = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const compactReturnRef = useRef<HTMLElement | null>(null);
   const submenuOpen = useRef(false);
   const consumedEscape = useRef<KeyboardEvent | null>(null);
 
@@ -485,7 +486,20 @@ export function Navbar<K extends string>({
     const barIndex = barControls.indexOf(target);
 
     if (barIndex !== -1) {
-      moveHorizontalFocus(event, barControls, barIndex, rtl);
+      if (moveHorizontalFocus(event, barControls, barIndex, rtl)) return;
+
+      // When the compact (hamburger) menu is open, ArrowDown from the toggle or any top-bar control enters its first
+      // item ("Accueil"), remembering the origin so ArrowUp from the first item returns to the top bar.
+      if (open && event.key === 'ArrowDown' && listRef.current !== null) {
+        const first = focusablesIn(listRef.current, SUBMENU_SKIP)[0];
+
+        if (first !== undefined) {
+          event.preventDefault();
+          event.stopPropagation();
+          compactReturnRef.current = target;
+          first.focus();
+        }
+      }
 
       return;
     }
@@ -511,6 +525,20 @@ export function Navbar<K extends string>({
       target.getAttribute('aria-expanded') === 'true'
     )
       return;
+
+    if (event.key === 'ArrowUp' && listIndex === 0) {
+      const origin = compactReturnRef.current;
+      const back =
+        origin !== null && element.contains(origin) && !isHiddenFromFocus(origin) ? origin : toggleRef.current;
+
+      if (back !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        back.focus();
+      }
+
+      return;
+    }
 
     let next: HTMLElement | undefined;
 

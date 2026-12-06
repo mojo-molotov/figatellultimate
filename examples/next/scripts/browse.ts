@@ -3299,6 +3299,25 @@ try {
 
     await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
     await compact.locator('[data-slot="navbar-toggle"]').click();
+
+    for (const slot of ['navbar-toggle', 'search-dialog-trigger', 'locale-switcher', 'appearance-trigger'] as const) {
+      await compact.locator(`[data-slot="${slot}"]`).focus();
+      await compact.keyboard.press('ArrowDown');
+      const landed = await compact.evaluate(() => ({
+        slot: document.activeElement?.getAttribute('data-slot') ?? null,
+        href: document.activeElement?.getAttribute('href') ?? null,
+      }));
+
+      check(
+        landed.slot === 'navbar-link' && landed.href === '/',
+        `compact navbar ArrowDown from ${slot} did not focus Accueil (${JSON.stringify(landed)})`,
+      );
+      await compact.keyboard.press('ArrowUp');
+      const returned = await compact.evaluate(() => document.activeElement?.getAttribute('data-slot') ?? null);
+
+      check(returned === slot, `compact navbar ArrowUp from Accueil did not return to ${slot} (${String(returned)})`);
+    }
+
     const compactTrigger = compact.locator('[data-slot="navbar-trigger"]').first();
 
     await compactTrigger.focus();
