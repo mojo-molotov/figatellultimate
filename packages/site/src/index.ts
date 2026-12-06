@@ -60,8 +60,10 @@ import type {
   SiteEntry,
   SiteEntryWithData,
   SitemapEntry,
+  StructuredData,
 } from './types.js';
 import { absoluteAlternates, absoluteOn, plainSpaces, text, texts, w3cDate } from './shared.js';
+import { breadcrumbListOf } from './structured-data.js';
 
 export {
   breadcrumbListOf,
@@ -797,6 +799,78 @@ export function sectionListingLocalesOf<L extends string>(
   return Object.freeze(Object.fromEntries(entries));
 }
 
+/** One item of a section's JSON batch: a card's data, or a subfolder's heading. */
+export type SectionBatchItem =
+  | { readonly kind: 'heading'; readonly key: string; readonly title: string }
+  | {
+      readonly kind: 'card';
+      readonly key: string;
+      readonly href: string;
+      readonly title: string;
+      readonly description?: string | undefined;
+      readonly image?: string | undefined;
+    };
+
+/**
+ * Projects a navigation section's direct children into serializable section batch items (subfolder headings and
+ * entry/subsection cards), reading each entry's description and image via `fields`.
+ *
+ * @param options - Navigation tree, section URL, entry lookup, optional `MetadataFields`, and label translator.
+ * @returns Frozen array of section batch items in reading order (empty when the section is missing or empty).
+ *
+ * @example
+ * const items = await sectionBatchItemsOf({
+ *   navigation: navigationOf(locale),
+ *   url,
+ *   find: findPageByUrl,
+ *   fields: metadataFields.pages,
+ *   translate: t,
+ * });
+ */
+export async function sectionBatchItemsOf<K extends string>(options: {
+  readonly navigation: readonly NavigationNode<K>[];
+  readonly url: string;
+  readonly find: (url: string) => Promise<{ readonly data: Readonly<Record<string, unknown>> } | undefined>;
+  readonly fields?: MetadataFields | undefined;
+  readonly translate: (key: K) => string;
+}): Promise<readonly SectionBatchItem[]> {
+  const section = sectionOf(options.navigation, options.url);
+
+  if (section === undefined || section.children.length === 0) return Object.freeze([]);
+
+  const descriptionField = options.fields?.description ?? 'description';
+  const imageField = options.fields?.image ?? 'image';
+  const pages = await Promise.all(
+    section.children.map(async (node) => (node.kind === 'entry' ? options.find(node.url) : undefined)),
+  );
+
+  return Object.freeze(
+    section.children.map((node, index): SectionBatchItem => {
+      const label = node.kind === 'entry' ? node.title : options.translate(node.label);
+      const page = pages[index];
+
+      if (node.url === undefined)
+        return Object.freeze({ kind: 'heading', key: node.kind === 'entry' ? '' : node.label, title: label });
+
+      const description =
+        page !== undefined && Object.hasOwn(page.data, descriptionField)
+          ? text(page.data[descriptionField])
+          : undefined;
+      const image =
+        page !== undefined && Object.hasOwn(page.data, imageField) ? text(page.data[imageField]) : undefined;
+
+      return Object.freeze({
+        kind: 'card',
+        key: node.url,
+        href: node.url,
+        title: label,
+        ...(description === undefined ? {} : { description }),
+        ...(image === undefined ? {} : { image }),
+      });
+    }),
+  );
+}
+
 /**
  * Generates `{ locale, slug }` static params for every multi-page section's JSON batches (`0..batches-1`).
  *
@@ -1048,6 +1122,35 @@ export function breadcrumbOf<K extends string>(
   const last: readonly Crumb<K>[] = title === undefined ? [] : [{ label: title, message: false, url, current: true }];
 
   return [...crumbs, ...trail, ...last];
+}
+
+/**
+ * Builds a schema.org `BreadcrumbList` directly from a navigation tree, translating section message keys so the
+ * JSON-LD matches the visible breadcrumb.
+ *
+ * @param items - The navigation tree of the page's locale.
+ * @param url - The page's URL.
+ * @param translate - Translates message-key crumbs (`crumb.message === true`).
+ * @param site - The site's origin.
+ * @param title - Optional page title for entries not listed in the navigation tree (e.g. a blog post).
+ * @returns Frozen `BreadcrumbList` structured data.
+ *
+ * @example
+ * translatedBreadcrumbListOf(navigationOf('fr'), '/blog/news/launch', t, site, 'Launch');
+ */
+export function translatedBreadcrumbListOf<K extends string>(
+  items: readonly NavigationNode<K>[],
+  url: string,
+  translate: (key: K) => string,
+  site: Site,
+  title?: string,
+): StructuredData {
+  const crumbs = breadcrumbOf(items, url, title).map((crumb) => ({
+    label: crumb.message ? translate(crumb.label) : crumb.label,
+    url: crumb.url,
+  }));
+
+  return breadcrumbListOf(crumbs, site);
 }
 
 const TRAIL_SEPARATOR_PATTERN = / [›‹] /;

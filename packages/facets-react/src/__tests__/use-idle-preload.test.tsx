@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useIdlePreload } from '../index.js';
+import { IdlePreload, useIdlePreload } from '../index.js';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -85,6 +85,23 @@ describe('useIdlePreload', () => {
     vi.advanceTimersByTime(499);
     expect(load).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('IdlePreload renders nothing and delegates to useIdlePreload', () => {
+    const load = vi.fn(() => Promise.resolve());
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    );
+    vi.useFakeTimers();
+    vi.stubGlobal('requestIdleCallback', undefined);
+
+    const { container } = render(<IdlePreload load={load} fallbackDelay={200} />);
+
+    expect(container.innerHTML).toBe('');
+    vi.advanceTimersByTime(200);
     expect(load).toHaveBeenCalledTimes(1);
   });
 });

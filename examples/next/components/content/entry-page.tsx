@@ -9,11 +9,13 @@ import {
   metadataOf,
   sectionOf,
   structuredDataOf,
+  translatedBreadcrumbListOf,
   type ListingLocales,
   type Person,
   type SeriesRef,
 } from '@figatellultimate/site';
 import { keptHeadings } from '@figatellultimate/toc';
+import { getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -25,7 +27,6 @@ import { trailOf } from '../../lib/trail';
 import { site } from '../../site';
 import { Body } from './mdx';
 import { PageShell } from '../layout/page-shell';
-import { breadcrumbDataOf } from '../../lib/structured-data';
 
 /** A mounted entry, as `findByUrl` finds it. */
 export type FoundEntry = Extract<UrlEntry, { kind: 'entry' }>;
@@ -115,12 +116,13 @@ export async function EntryPage(props: {
       )}
     </>
   );
+  const t = await getTranslations({ locale: entry.locale });
   const structuredData = [
     structuredDataOf({ ...entry, url: currentUrl }, metadataFields[found.collection], site, {
       authors: props.authors ?? [],
       series: props.series,
     }),
-    await breadcrumbDataOf(entry.locale, entry.url, entry.data.title),
+    translatedBreadcrumbListOf(navigationOf(entry.locale), entry.url, t, site, entry.data.title),
   ];
   // A post, or any page with sections (a documentation page): the article's layout, the navbar on top; below it, the
   // table of contents in the margin and the breadcrumb at the top of the text, so that the sidebar starts right under

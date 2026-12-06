@@ -137,10 +137,11 @@ export interface AppearancePickerProps<L extends string, P extends string> exten
   /** Transitions during which dialog buttons stay focusable but cannot be activated. Defaults to layout and brightness. */
   readonly blockDuring?: readonly AppearanceTransition[] | undefined;
   /**
-   * The brightness chosen, controlled by a theme library (`undefined` until it knows it), with `onBrightnessChange`;
-   * none: the picker sets `<html data-theme>` and remembers it itself.
+   * The brightness chosen, controlled by a theme library (e.g. `next-themes`'s `useTheme().theme`, `undefined` or an
+   * unknown value ignored until resolved, hydration-safe on SSR), with `onBrightnessChange`; none: the picker sets
+   * `<html data-theme>` and remembers it itself.
    */
-  readonly brightness?: Brightness | undefined;
+  readonly brightness?: string | undefined;
   /** Asks the theme library for a brightness; given with `brightness`. */
   readonly onBrightnessChange?: ((brightness: Brightness) => void) | undefined;
   /** Reading direction of the dialog (`'ltr'` or `'rtl'`). */
@@ -252,7 +253,9 @@ export function AppearancePicker<L extends string, P extends string>({
   const layout = layouts.find((candidate) => candidate === shownTheme) ?? layouts[0];
   const palette =
     palettes.find((candidate) => candidate === shownPalette) ?? (layout === undefined ? undefined : ownPalette[layout]);
-  const brightness = onBrightnessChange === undefined ? own : given;
+  const controlledBrightness: Brightness | undefined =
+    given === 'system' || given === 'light' || given === 'dark' ? given : undefined;
+  const brightness = onBrightnessChange === undefined ? own : controlledBrightness;
 
   // Keep `<html data-theme>` aligned with cross-tab storage updates when uncontrolled.
   useEffect(() => {

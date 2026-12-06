@@ -299,6 +299,13 @@ describe('ImageZoom', () => {
     });
   });
 
+  it('accepts a pre-formatted openLabel string so Server Components can render ImageZoom directly', () => {
+    device(true);
+    render(<ImageZoom labels={{ openLabel: `«agrandir : ${ALT}»`, close: '«fermer»' }} src={SRC} alt={ALT} />);
+
+    expect(trigger().getAttribute('aria-haspopup')).toBe('dialog');
+  });
+
   it('has no text of its own: only its labels and the alt', async () => {
     device(true);
     const user = userEvent.setup();

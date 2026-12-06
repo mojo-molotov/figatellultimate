@@ -40,12 +40,22 @@ import { Image, pixelsOf } from './image.js';
 export const IMAGE_ZOOM_MEDIA = '(hover: hover) and (pointer: fine)';
 
 /** Every text of the zoom of its own. */
-export interface ImageZoomLabels {
-  /** The image button's accessible name, from the image's alternative text, e.g. (alt) => `Enlarge: ${alt}`. */
-  readonly open: (alt: string) => string;
-  /** The close button's accessible name. */
-  readonly close: string;
-}
+export type ImageZoomLabels =
+  | {
+      /** The image button's accessible name, from the image's alternative text, e.g. `(alt) => \`Enlarge: \${alt}\``. */
+      readonly open: (alt: string) => string;
+      /** The close button's accessible name. */
+      readonly close: string;
+    }
+  | {
+      /**
+       * Pre-formatted accessible name for the image button (including the image's alternative text), for Server
+       * Components that cannot pass a function across the RSC boundary.
+       */
+      readonly openLabel: string;
+      /** The close button's accessible name. */
+      readonly close: string;
+    };
 
 /** The zoom's props: an `<img>`'s, plus the labels. */
 export type ImageZoomProps = ComponentProps<'img'> & {
@@ -103,7 +113,7 @@ export function ImageZoom({ labels, media = IMAGE_ZOOM_MEDIA, ...props }: ImageZ
       <Dialog.Trigger
         ref={trigger}
         data-slot="image-zoom-trigger"
-        aria-label={labels.open(alt)}
+        aria-label={'open' in labels ? labels.open(alt) : labels.openLabel}
         onPointerEnter={want}
         onFocus={want}
       >

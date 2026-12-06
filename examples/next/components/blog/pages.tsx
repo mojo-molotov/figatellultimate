@@ -3,7 +3,7 @@
  * Every page shares `<PageShell>` (100 % SSG header, print margins, structured data and `<main>`).
  */
 import { pageItems } from '@figatellultimate/facets';
-import { creativeWorkSeriesOf, listingLocalesOf, personOf } from '@figatellultimate/site';
+import { creativeWorkSeriesOf, listingLocalesOf, personOf, translatedBreadcrumbListOf } from '@figatellultimate/site';
 import { itemsOf, listingFacets, pagedFolderOf, pagedListingOf, subfolderKey } from '@figatellultimate/site/blog';
 import { getTranslations } from 'next-intl/server';
 import NextImage from 'next/image';
@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 
 import type { BlogFolder, BlogPost } from '#figatellultimate/blog';
 import type { Locale } from '#figatellultimate/locales';
+import { navigationOf } from '#figatellultimate/navigation';
 import { taxonomies } from '#figatellultimate/taxonomies';
 import {
   findAuthorsTermByUrl,
@@ -24,7 +25,6 @@ import { Body } from '../content/mdx';
 import { PageShell } from '../layout/page-shell';
 import { cardPriority } from '../../lib/priority';
 import type { CardsPage } from '../../lib/priority-counts';
-import { breadcrumbDataOf } from '../../lib/structured-data';
 import { site } from '../../site';
 import { PostCard } from './cards';
 import { cardDataOf, folderLocalesOf, postsOf, sectionDataOf } from '../../lib/blog/data';
@@ -80,7 +80,7 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
   const title = await folderTitle(folder);
   const listing = folder.batches === undefined ? undefined : folderLocalesOf(folder);
   const labels = await listingLabels(locale);
-  const structuredData = [await breadcrumbDataOf(locale, folder.first)];
+  const structuredData = [translatedBreadcrumbListOf(navigationOf(locale), folder.first, t, site)];
 
   if (folder.subfolders.length === 0) {
     const posts = await postsOf(pageItems(folder.entries, folder.page, folder.perPage));

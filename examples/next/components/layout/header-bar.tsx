@@ -17,7 +17,6 @@ import {
 } from '@figatellultimate/themes';
 import {
   AppearancePicker,
-  isBrightness,
   LocaleSwitcher,
   Navbar,
   useMedia,
@@ -29,7 +28,7 @@ import {
 import Image from 'next/image';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { localeInfo, locales, type Locale } from '#figatellultimate/locales';
 
@@ -104,19 +103,13 @@ export function HeaderBar(props: {
   const links = usePagedLocaleLinks(props.links, { locale, listing, segment });
   const { search: text } = labels;
   const router = useRouter();
-  // next-themes owns the page's brightness: the picker shows it once mounted (the server cannot know it, and
-  // hydration keeps the server's attributes), and asks it for another one.
+  // next-themes owns the page's brightness: AppearancePicker narrows unknown values and guards SSR hydration itself.
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
   // Cover thumbnails in search results are exclusive to Scandola when there is plenty of horizontal room (`>= 64rem`),
   // so other themes and narrow viewports never render or fetch extra images.
   const wideSearch = useMedia(SCANDOLA_SEARCH_COVER_MEDIA);
   const siteTheme = useSiteTheme();
   const showSearchCovers = wideSearch && siteTheme === 'scandola';
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
   // 6 results per batch divides evenly across 1, 2 and 3-column responsive search grids.
   const search = useMemo(() => createSearch({ locale, collections: searchable, batch: 6 }), [locale, searchable]);
   const dir = localeInfo[locale].dir;
@@ -212,7 +205,7 @@ export function HeaderBar(props: {
         swatches={SWATCHES}
         transition={siteThemeTransition}
         paletteTransition={sitePaletteTransition}
-        brightness={mounted && isBrightness(theme) ? theme : undefined}
+        brightness={theme}
         onBrightnessChange={setTheme}
       />
     </Navbar>

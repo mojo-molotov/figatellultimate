@@ -300,6 +300,19 @@ describe('AppearancePicker', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 
+  it('ignores unknown controlled brightness strings from theme libraries without throwing or pressing an option', async () => {
+    const onBrightnessChange = vi.fn();
+    const { user, trigger } = renderPicker({ brightness: 'sepia', onBrightnessChange });
+
+    await user.click(trigger);
+
+    for (const label of [LABELS.system, LABELS.light, LABELS.dark])
+      expect(option(LABELS.brightness, label).getAttribute('aria-pressed')).toBe('false');
+
+    await user.click(option(LABELS.brightness, LABELS.dark));
+    expect(onBrightnessChange).toHaveBeenCalledWith('dark');
+  });
+
   it('plays the sunset from light to dark: a view transition, its way on <html> while it plays', async () => {
     const ways: string[] = [];
     let finish = (): void => undefined;

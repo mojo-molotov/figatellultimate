@@ -2,7 +2,7 @@
 
 /**
  * A section's list of pages (`/docs`), delegating mobile scroll-loading and desktop pagination over static JSON
- * batches to `ResponsiveBatchList` and `createIndexLoader` of `@figatellultimate/facets-react`.
+ * batches to `ResponsiveBatchList`, `loadSectionBatch` and `lazyResilient` of `@figatellultimate/facets-react`.
  *
  * Key design decisions:
  *     - The pagination is prerendered for every device (the same HTML, no `User-Agent`): its links to `/page/N` are in
@@ -21,48 +21,25 @@
  */
 import { Collector } from '@figatellultimate/effects';
 import {
-  createIndexLoader,
+  lazyResilient,
+  loadSectionBatch,
   ResponsiveBatchList,
   type ResponsiveBatchItem,
   type ResponsiveBatchListLabels,
 } from '@figatellultimate/facets-react';
 import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
-import { lazy, Suspense, type ReactNode } from 'react';
-import * as v from 'valibot';
+import { Suspense, type ReactNode } from 'react';
 
 import type { Locale } from '#figatellultimate/locales';
 
 import type { PaginationLabels } from '../../lib/blog/labels';
-import type { SectionBatchItem } from '../../lib/section-batches';
-import type { SectionPagination as SectionPaginationComponent } from './section-pagination';
 import { loadSectionPagination } from './section-pagination-preload';
 
 // A chunk that fails to load renders no pagination: the first page's cards stay, rather than the page taken down.
-const SectionPagination = lazy(async (): Promise<{ default: typeof SectionPaginationComponent }> => ({
-  default: await loadSectionPagination().then(
-    (module) => module.SectionPagination,
-    () => () => null,
-  ),
-}));
+const SectionPagination = lazyResilient(loadSectionPagination, (module) => module.SectionPagination);
 
 /** An item rendered on the server for the initial batch. */
 export type SectionInitialItem = ResponsiveBatchItem;
-
-const BatchSchema = v.array(
-  v.variant('kind', [
-    v.object({ kind: v.literal('heading'), key: v.string(), title: v.string() }),
-    v.object({
-      kind: v.literal('card'),
-      key: v.string(),
-      href: v.string(),
-      title: v.string(),
-      description: v.optional(v.string()),
-      image: v.optional(v.string()),
-    }),
-  ]),
-);
-
-const loadSectionBatch = createIndexLoader<readonly SectionBatchItem[]>((json) => v.parse(BatchSchema, json));
 
 /**
  * A section's list of pages: scroll-loaded on a phone, paginated on a desktop, sharing the same static JSON batches.

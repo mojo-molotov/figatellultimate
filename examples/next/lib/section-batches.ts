@@ -1,35 +1,24 @@
 /**
- * Static JSON batches for a section's list of pages (`/docs`, `/docs/page/2`, …): delegates batching, listing-locale
- * discovery and static param generation to `@figatellultimate/site`.
+ * Static JSON batches for a section's list of pages (`/docs`, `/docs/page/2`, …): delegates item projection,
+ * batching, listing-locale discovery and static param generation to `@figatellultimate/site`.
  */
 import {
   pagedSectionsOf,
+  sectionBatchItemsOf,
   sectionBatchParamsOf,
   sectionListingLocalesOf,
-  sectionOf,
   type ListingLocales,
+  type SectionBatchItem,
 } from '@figatellultimate/site';
 import { getTranslations } from 'next-intl/server';
 
 import { locales, type Locale } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { findPageByUrl } from '#figatellultimate/pages';
-import { segmentsOf, urlOf } from '#figatellultimate/urls';
+import { metadataFields, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 /** How many cards each section page prerenders and how many each JSON batch holds. */
 export const SECTION_BATCH_SIZE = 4;
-
-/** One item of a section's JSON batch: a card's data, or a subfolder's heading. */
-export type SectionBatchItem =
-  | { readonly kind: 'heading'; readonly key: string; readonly title: string }
-  | {
-      readonly kind: 'card';
-      readonly key: string;
-      readonly href: string;
-      readonly title: string;
-      readonly description?: string | undefined;
-      readonly image?: string | undefined;
-    };
 
 /** The public URL of a section's JSON batch (`batchIndex` from 0). */
 export function sectionBatchUrl(locale: Locale, url: string, batchIndex: number): string {
@@ -48,30 +37,15 @@ export function sectionListingLocales(
 }
 
 /** Every item of a section in its reading order, with each page's frontmatter description and image. */
-export async function sectionItemsOf(locale: Locale, url: string): Promise<SectionBatchItem[]> {
-  const section = sectionOf(navigationOf(locale), url);
-
-  if (section === undefined || section.children.length === 0) return [];
-
+export async function sectionItemsOf(locale: Locale, url: string): Promise<readonly SectionBatchItem[]> {
   const t = await getTranslations({ locale });
-  const pages = await Promise.all(
-    section.children.map(async (node) => (node.kind === 'entry' ? findPageByUrl(node.url) : undefined)),
-  );
 
-  return section.children.map((node, index): SectionBatchItem => {
-    const label = node.kind === 'entry' ? node.title : t(node.label);
-    const page = pages[index];
-
-    if (node.url === undefined) return { kind: 'heading', key: node.kind === 'entry' ? '' : node.label, title: label };
-
-    return {
-      kind: 'card',
-      key: node.url,
-      href: node.url,
-      title: label,
-      ...(page === undefined ? {} : { description: page.data.metadescription }),
-      ...(page?.data.featuredPictureUrl === undefined ? {} : { image: page.data.featuredPictureUrl }),
-    };
+  return sectionBatchItemsOf({
+    navigation: navigationOf(locale),
+    url,
+    find: findPageByUrl,
+    fields: metadataFields.pages,
+    translate: t,
   });
 }
 

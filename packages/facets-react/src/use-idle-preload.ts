@@ -54,3 +54,25 @@ export function useIdlePreload(load: () => Promise<unknown>, options: IdlePreloa
     };
   }, [load, skipMedia, fallbackDelay]);
 }
+
+/** Props of `IdlePreload`. */
+export interface IdlePreloadProps extends IdlePreloadOptions {
+  /** Dynamic import callback (e.g. `() => import('./section-pagination')`). */
+  readonly load: () => Promise<unknown>;
+}
+
+/**
+ * Renderless component that preloads a dynamic import once the browser is idle on matching viewports
+ * (`useIdlePreload`).
+ *
+ * @param props - The dynamic import callback and optional skip media query / fallback delay.
+ * @returns `null`.
+ *
+ * @example
+ * <IdlePreload load={loadSectionPagination} />
+ */
+export function IdlePreload({ load, skipMedia, fallbackDelay }: IdlePreloadProps): null {
+  useIdlePreload(load, { skipMedia, fallbackDelay });
+
+  return null;
+}

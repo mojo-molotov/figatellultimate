@@ -6,7 +6,7 @@ import axe from 'axe-core';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { TableOfContents, type TableOfContentsLabels } from '../index.js';
+import { LazyTableOfContents, TableOfContents, type TableOfContentsLabels } from '../index.js';
 
 const HEADINGS: readonly Heading[] = [
   { id: 'titre', text: '«Titre»', depth: 1 },
@@ -277,5 +277,12 @@ describe('TableOfContents', () => {
       expect(nav.querySelector(`[data-slot="${slot}"]`), slot).not.toBeNull();
 
     expect(nav.querySelector('[data-slot="toc-indicator"]')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('LazyTableOfContents loads and renders TableOfContents identically', async () => {
+    render(<LazyTableOfContents headings={HEADINGS} labels={LABELS} storageKey="test:lazy-toc" />);
+    const nav = await screen.findByRole('navigation', { name: '«Sur cette page»' });
+
+    expect(within(nav).getAllByRole('link', { hidden: true })).toHaveLength(4);
   });
 });

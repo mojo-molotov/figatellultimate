@@ -1,13 +1,13 @@
 /**
  * Single 100 % SSG page shell encapsulating `<SiteHeader>`, `<PrintMargins>`, `<StructuredDataScript>`, optional
- * `<head>` links, optional article TOC layout (`<Toc>` + `<PageCrumbs>`), and `<main id="content">`.
+ * `<head>` links, optional article TOC layout (`<LazyTableOfContents>` + `<PageCrumbs>`), and `<main id="content">`.
  *
  * Keeps `<SiteHeader>` in one place across the whole app while preserving static prerendering of each page's exact
  * active navbar item, locale switcher alternates and structured data.
  */
 import type { ListingLocales, StructuredData } from '@figatellultimate/site';
 import type { Heading } from '@figatellultimate/toc';
-import { StructuredDataScript } from '@figatellultimate/ui';
+import { LazyTableOfContents, StructuredDataScript } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
@@ -15,7 +15,6 @@ import type { Locale } from '#figatellultimate/locales';
 
 import { PrintMargins } from './print-margins';
 import { PageCrumbs, SiteHeader } from './site-header';
-import { Toc } from '../content/toc';
 
 /** `data-*` attributes applied to `<main id="content">`. */
 export interface MainAttributes {
@@ -47,7 +46,7 @@ export interface PageShellProps {
   readonly head?: ReactNode;
   /** Optional `data-*` attributes on `<main id="content">`. */
   readonly main?: MainAttributes | undefined;
-  /** When set, renders the two-column article layout with `<Toc>` in the margin and `<PageCrumbs>` inside `<main>`. */
+  /** When set, renders the two-column article layout with `<LazyTableOfContents>` in the margin and `<PageCrumbs>` inside `<main>`. */
   readonly article?:
     | {
         readonly headings: readonly Heading[];
@@ -95,7 +94,10 @@ export async function PageShell({
       <div data-layout="article">
         {chrome}
         <SiteHeader locale={locale} url={url} translates={translates} listing={listing} breadcrumb={false} />
-        <Toc headings={article.headings} labels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }} />
+        <LazyTableOfContents
+          headings={article.headings}
+          labels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }}
+        />
         <main id="content" {...main}>
           <PageCrumbs locale={locale} url={article.crumbsUrl} title={article.crumbsTitle} />
           {children}

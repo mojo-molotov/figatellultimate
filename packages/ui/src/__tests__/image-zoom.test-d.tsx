@@ -14,5 +14,8 @@ describe('ImageZoom: no text of its own', () => {
 
     // @ts-expect-error -- a fixed string would not say which image opens.
     expectTypeOf(<ImageZoom labels={fixed} src="/a.png" alt="A" />).toExtend<ReactNode>();
+    expectTypeOf(
+      <ImageZoom labels={{ openLabel: 'Agrandir : A', close: 'Fermer' }} src="/a.png" alt="A" />,
+    ).toExtend<ReactNode>();
   });
 });

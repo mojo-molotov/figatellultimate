@@ -9,6 +9,7 @@ import { archiveOf, type ArchiveYear } from './archive.js';
 import type { CardData, PagedFolder, PagedListing } from './blog-card.js';
 import type { PostItem } from './blog-facets.js';
 import { rssOf } from './feed.js';
+import { seriesOf, type SeriesNavigation } from './index.js';
 import { parseDate, text } from './shared.js';
 import type { MetadataFields, Site, SiteEntryWithData } from './types.js';
 
@@ -572,5 +573,91 @@ export async function blogRssOf<
       ? { categories: (entry) => categoriesByUrl.get(entry.url) ?? [] }
       : {}),
     ...(limit === undefined ? {} : { limit }),
+  });
+}
+
+/** A post's resolved series: its key, localized title and description, series page URL, and ordered navigation. */
+export interface BlogPostSeries<S extends string = string> {
+  readonly key: S;
+  readonly title: string;
+  readonly description: string;
+  /** The series' own page, listing its parts in reading order. */
+  readonly url: string;
+  readonly navigation: SeriesNavigation;
+}
+
+/** Options of `blogSeriesOf`. */
+export interface BlogSeriesOptions<L extends string, S extends string> {
+  /** The canonical URL of the post currently being read. */
+  readonly postUrl: string;
+  /** The ordered series term page for this post's locale, or `undefined` when the post has no series. */
+  readonly page:
+    | {
+        readonly locale: L;
+        readonly term: S;
+        readonly url: string;
+        readonly entries: readonly BlogReference[];
+      }
+    | undefined;
+  /** Loads the ordered series entries into posts carrying `url` and frontmatter `data`. */
+  readonly loadPosts: (
+    entries: readonly BlogReference[],
+  ) => Promise<readonly { readonly url: string; readonly data: Readonly<Record<string, unknown>> }[]>;
+  /** Collection metadata fields (`metadataFields.blog`) used to read each part's title. */
+  readonly fields?: MetadataFields | undefined;
+  /** Frontmatter field holding the optional numeric part order; default `'seriesOrder'`. */
+  readonly orderField?: string | undefined;
+  /** Resolves the localized series title and description for `(locale, term)`. */
+  readonly describe: (
+    locale: L,
+    term: S,
+  ) =>
+    | { readonly title: string; readonly description: string }
+    | Promise<{ readonly title: string; readonly description: string }>;
+}
+
+/**
+ * Resolves a blog post's series navigation, title, description and page URL from its ordered taxonomy term page,
+ * reading each part's title via `fields` and optional numeric order via `orderField` (default `'seriesOrder'`).
+ *
+ * @param options - Post URL, series term page, entry loader, optional `fields`/`orderField`, and localized metadata callback.
+ * @returns Frozen `BlogPostSeries`, or `undefined` when the post does not belong to the series page.
+ *
+ * @example
+ * const series = await blogSeriesOf({
+ *   postUrl: post.url,
+ *   page: seriesPageOf(post),
+ *   loadPosts: postsOf,
+ *   fields: metadataFields.blog,
+ *   describe: (locale, term) => ({ title: term, description: '' }),
+ * });
+ */
+export async function blogSeriesOf<L extends string, S extends string>(
+  options: BlogSeriesOptions<L, S>,
+): Promise<BlogPostSeries<S> | undefined> {
+  const { page, postUrl, loadPosts, fields, orderField = 'seriesOrder', describe } = options;
+
+  if (page === undefined) return undefined;
+
+  const [parts, info] = await Promise.all([loadPosts(page.entries), describe(page.locale, page.term)]);
+  const navigation = seriesOf(
+    parts.map((part) => {
+      const title = readField(part.data, fields?.title, 'title') ?? part.url;
+      const rawOrder = Object.hasOwn(part.data, orderField) ? part.data[orderField] : undefined;
+      const order = typeof rawOrder === 'number' && Number.isFinite(rawOrder) ? rawOrder : undefined;
+
+      return { url: part.url, title, ...(order === undefined ? {} : { order }) };
+    }),
+    postUrl,
+  );
+
+  if (navigation === undefined) return undefined;
+
+  return Object.freeze({
+    key: page.term,
+    title: info.title,
+    description: info.description,
+    url: page.url,
+    navigation,
   });
 }

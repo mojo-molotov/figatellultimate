@@ -5,6 +5,7 @@ import {
   blogArchiveOf,
   blogCardsOf,
   blogRssOf,
+  blogSeriesOf,
   defineBlogListing,
   itemsOf,
   listingFacets,
@@ -157,5 +158,57 @@ describe('@figatellultimate/site/blog', () => {
     expect(xml).toContain('<category>label:news.title</category>');
     expect(xml).toContain('<category>series:intro</category>');
     expect(xml).toContain('<dc:creator>author:ada</dc:creator>');
+  });
+
+  it('resolves ordered series navigation and metadata via blogSeriesOf', async () => {
+    const byUrl = new Map([
+      ['/blog/a', { url: '/blog/a', data: { headline: 'Part One', seriesOrder: 1 } }],
+      ['/blog/b', { url: '/blog/b', data: { headline: 'Part Two', seriesOrder: 2 } }],
+    ]);
+    const series = await blogSeriesOf({
+      postUrl: '/blog/b',
+      page: {
+        locale: 'en',
+        term: 'types',
+        url: '/series/types',
+        entries: [{ item: { url: '/blog/a' } }, { item: { url: '/blog/b' } }],
+      },
+      loadPosts: (entries) =>
+        Promise.resolve(
+          entries.flatMap((entry) => {
+            const url = 'item' in entry ? entry.item.url : entry.url;
+            const found = byUrl.get(url);
+
+            return found === undefined ? [] : [found];
+          }),
+        ),
+      fields: { title: 'headline' },
+      describe: (locale, term) => ({ title: `${locale}:${term}`, description: 'Desc' }),
+    });
+
+    expect(series).toEqual({
+      key: 'types',
+      title: 'en:types',
+      description: 'Desc',
+      url: '/series/types',
+      navigation: {
+        parts: [
+          { url: '/blog/a', title: 'Part One', order: 1, current: false },
+          { url: '/blog/b', title: 'Part Two', order: 2, current: true },
+        ],
+        position: 2,
+        total: 2,
+        previous: { url: '/blog/a', title: 'Part One' },
+        next: undefined,
+      },
+    });
+    expect(
+      await blogSeriesOf({
+        postUrl: '/blog/b',
+        page: undefined,
+        loadPosts: () => Promise.resolve([]),
+        describe: () => ({ title: '', description: '' }),
+      }),
+    ).toBeUndefined();
   });
 });

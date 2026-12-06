@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pagedSectionsOf, sectionOf, splitSectionBatches, type NavigationNode } from '../index.js';
+import { pagedSectionsOf, sectionBatchItemsOf, sectionOf, splitSectionBatches, type NavigationNode } from '../index.js';
 
 const ITEMS: readonly NavigationNode[] = [
   { kind: 'entry', url: '/', title: 'Accueil', key: '' },
@@ -84,5 +84,56 @@ describe('pagedSectionsOf', () => {
 
     expect(pagedSectionsOf(tree, 2)).toEqual([{ url: '/docs', batches: 2 }]);
     expect(pagedSectionsOf(tree, 4)).toEqual([]);
+  });
+});
+
+describe('sectionBatchItemsOf', () => {
+  it('projects headings and cards using configured MetadataFields and translates section labels', async () => {
+    const tree: readonly NavigationNode[] = [
+      {
+        kind: 'section',
+        label: 'docs',
+        url: '/docs',
+        children: [
+          { kind: 'entry', url: '/docs/setup', title: 'Setup', key: 'docs/setup' },
+          { kind: 'section', label: 'group.advanced', children: [] },
+          { kind: 'section', label: 'group.guides', url: '/docs/guides', children: [] },
+        ],
+      },
+    ];
+    const items = await sectionBatchItemsOf({
+      navigation: tree,
+      url: '/docs',
+      find: (url) =>
+        Promise.resolve(
+          url === '/docs/setup'
+            ? { data: { metadescription: 'Install the CLI', featuredPictureUrl: '/covers/setup.png' } }
+            : undefined,
+        ),
+      fields: { description: 'metadescription', image: 'featuredPictureUrl' },
+      translate: (key) => `t:${key}`,
+    });
+
+    expect(items).toEqual([
+      {
+        kind: 'card',
+        key: '/docs/setup',
+        href: '/docs/setup',
+        title: 'Setup',
+        description: 'Install the CLI',
+        image: '/covers/setup.png',
+      },
+      { kind: 'heading', key: 'group.advanced', title: 't:group.advanced' },
+      { kind: 'card', key: '/docs/guides', href: '/docs/guides', title: 't:group.guides' },
+    ]);
+    expect(Object.isFrozen(items)).toBe(true);
+    expect(
+      await sectionBatchItemsOf({
+        navigation: tree,
+        url: '/missing',
+        find: () => Promise.resolve(undefined),
+        translate: (k) => k,
+      }),
+    ).toEqual([]);
   });
 });

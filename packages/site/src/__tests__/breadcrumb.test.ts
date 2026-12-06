@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { breadcrumbOf, formatTrail, parseTrail, type NavigationNode } from '../index.js';
+import { breadcrumbOf, formatTrail, parseTrail, translatedBreadcrumbListOf, type NavigationNode } from '../index.js';
 
 const ITEMS: readonly NavigationNode[] = [
   { kind: 'entry', url: '/', title: 'Accueil', key: '' },
@@ -85,5 +85,27 @@ describe('formatTrail and parseTrail', () => {
     expect(formatTrail(breadcrumbOf(ITEMS, '/docs'), t)).toBeUndefined();
     expect(parseTrail(undefined)).toBeUndefined();
     expect(parseTrail('')).toBeUndefined();
+  });
+
+  it('builds a translated BreadcrumbList JSON-LD directly from a navigation tree', () => {
+    const data = translatedBreadcrumbListOf(
+      ITEMS,
+      '/blog/news/bot/post-01',
+      t,
+      { origin: 'https://example.com', defaultLocale: 'fr' },
+      'Le bot démarre',
+    );
+
+    expect(data).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Accueil', item: 'https://example.com/' },
+        { '@type': 'ListItem', position: 2, name: 'Blog' },
+        { '@type': 'ListItem', position: 3, name: 'Actualités' },
+        { '@type': 'ListItem', position: 4, name: 'Bot', item: 'https://example.com/blog/news/bot' },
+        { '@type': 'ListItem', position: 5, name: 'Le bot démarre', item: 'https://example.com/blog/news/bot/post-01' },
+      ],
+    });
   });
 });
