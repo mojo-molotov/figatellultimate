@@ -1,6 +1,6 @@
 # @figatellultimate/search-react
 
-The React layer of figatellultimate's local search: a binding, and an unstyled, accessible search box and search dialog.
+The React layer of figatellultimate's local search: a binding, an unstyled, accessible search box and search dialog, and the server-safe `<SearchableContent>` Pagefind indexing wrapper.
 
 ```sh
 pnpm add @figatellultimate/search-react @figatellultimate/search react radix-ui cmdk

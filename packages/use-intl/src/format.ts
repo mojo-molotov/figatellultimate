@@ -215,3 +215,20 @@ export function formatPrecompiled<K extends keyof RegisteredTable>(
 
   return Array.isArray(text) ? text.join('') : text;
 }
+
+/**
+ * Binds a locale to `formatPrecompiled`, returning a typed formatter `(message, ...args) => string` that can be
+ * passed directly to label formatters such as `formatPaginationLabels` or `formatBlogListingLabels`.
+ *
+ * @param locale - The page's locale (plural rules, number and date formats).
+ * @returns A locale-bound formatter preserving per-key ICU argument typing.
+ *
+ * @example
+ * const fmt = createPrecompiledFormatter(locale);
+ * formatPaginationLabels(labels, fmt);
+ */
+export function createPrecompiledFormatter(
+  locale: string,
+): <K extends keyof RegisteredTable>(message: Precompiled<K>, ...args: ArgsOf<K>) => string {
+  return (message, ...args) => formatPrecompiled(message, locale, ...args);
+}

@@ -9,10 +9,12 @@
 export {
   formatBlogListingLabels,
   formatPaginationLabels,
+  type BlogListingFormatFn,
   type BlogListingFormatter,
   type BlogListingLabelsInput,
   type FacetLabelsInput,
   type MessageFormatter,
+  type PaginationFormatFn,
   type PaginationFormatter,
   type PaginationLabelsInput,
 } from './blog-labels.js';

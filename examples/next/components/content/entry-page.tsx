@@ -4,6 +4,7 @@
  * post's footer), so that a route imports only the client code of its own kind of page.
  */
 import { toNextMetadata } from '@figatellultimate/next16';
+import { SearchableContent } from '@figatellultimate/search-react';
 import {
   markdownUrlOf,
   metadataOf,
@@ -85,19 +86,9 @@ export async function EntryPage(props: {
   const cover = entry.data.featuredPictureUrl;
   const body = (
     <>
-      <div
-        {...(indexed
-          ? {
-              'data-pagefind-body': '',
-              ...(trail === undefined ? {} : { 'data-pagefind-meta': `breadcrumb:${trail}` }),
-            }
-          : { 'data-pagefind-ignore': 'all' })}
-      >
-        {indexed && cover !== undefined ? (
-          <span hidden data-pagefind-ignore="" data-pagefind-meta={`cover:${cover}`} />
-        ) : null}
+      <SearchableContent indexed={indexed} trail={trail} cover={cover}>
         <Body code={entry.data.mdx} />
-      </div>
+      </SearchableContent>
       {/* Out of the indexed body: a section's page lists its pages, which are indexed on their own. */}
       {props.section}
     </>

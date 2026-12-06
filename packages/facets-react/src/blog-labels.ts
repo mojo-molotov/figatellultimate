@@ -67,21 +67,36 @@ export interface BlogListingFormatter<
 /** Formats a homogeneous serialized template `M` with named numeric arguments. */
 export type MessageFormatter<M> = (message: M, values: Readonly<Record<string, number>>) => string;
 
+/** Callable formatter matching every pagination message shape (works with key-typed formatters like `createPrecompiledFormatter`). */
+export interface PaginationFormatFn<MPage, MPageOf = MPage, MRange = MPage> {
+  (message: MPage, values: { readonly page: number }): string;
+  (message: MPageOf, values: { readonly page: number; readonly pages: number }): string;
+  (message: MRange, values: { readonly from: number; readonly to: number }): string;
+}
+
+/** Callable formatter matching every blog listing message shape (works with key-typed formatters like `createPrecompiledFormatter`). */
+export interface BlogListingFormatFn<
+  MCount,
+  MPage = MCount,
+  MPageOf = MCount,
+  MRange = MCount,
+> extends PaginationFormatFn<MPage, MPageOf, MRange> {
+  (message: MCount, values: { readonly count: number }): string;
+}
+
 /**
  * Turns serialized pagination messages into `PageSelectLabels` and `PaginationLabels`.
  *
  * @param labels - Serialized pagination messages.
- * @param format - Either a shape-typed formatter object or a single `(message, values)` callback.
+ * @param format - Either a shape-typed formatter object or a single callable formatter (e.g. `createPrecompiledFormatter(locale)`).
  * @returns Ready-to-pass `{ pageSelect, pagination }` label objects.
  *
  * @example
- * const { pageSelect, pagination } = formatPaginationLabels(labels, formatter);
+ * const { pageSelect, pagination } = formatPaginationLabels(labels, createPrecompiledFormatter(locale));
  */
 export function formatPaginationLabels<MPage, MPageOf = MPage, MRange = MPage>(
   labels: PaginationLabelsInput<MPage, MPageOf, MRange>,
-  format:
-    | PaginationFormatter<MPage, MPageOf, MRange>
-    | (MPage extends MPageOf ? (MPageOf extends MRange ? MessageFormatter<MPage | MPageOf | MRange> : never) : never),
+  format: PaginationFormatter<MPage, MPageOf, MRange> | PaginationFormatFn<MPage, MPageOf, MRange>,
 ): { readonly pageSelect: PageSelectLabels; readonly pagination: PaginationLabels } {
   const fmt: PaginationFormatter<MPage, MPageOf, MRange> =
     typeof format === 'function'
@@ -114,23 +129,15 @@ export function formatPaginationLabels<MPage, MPageOf = MPage, MRange = MPage>(
  * Turns serialized blog listing messages into `BlogListingViewLabels`.
  *
  * @param labels - Serialized listing messages.
- * @param format - Either a shape-typed formatter object or a single `(message, values)` callback.
+ * @param format - Either a shape-typed formatter object or a single callable formatter (e.g. `createPrecompiledFormatter(locale)`).
  * @returns Ready-to-pass `BlogListingViewLabels` for `<BlogListingView>`.
  *
  * @example
- * const viewLabels = formatBlogListingLabels(labels, formatter);
+ * const viewLabels = formatBlogListingLabels(labels, createPrecompiledFormatter(locale));
  */
 export function formatBlogListingLabels<MCount, MPage = MCount, MPageOf = MCount, MRange = MCount>(
   labels: BlogListingLabelsInput<MCount, MPage, MPageOf, MRange>,
-  format:
-    | BlogListingFormatter<MCount, MPage, MPageOf, MRange>
-    | (MCount extends MPage
-        ? MPage extends MPageOf
-          ? MPageOf extends MRange
-            ? MessageFormatter<MCount | MPage | MPageOf | MRange>
-            : never
-          : never
-        : never),
+  format: BlogListingFormatter<MCount, MPage, MPageOf, MRange> | BlogListingFormatFn<MCount, MPage, MPageOf, MRange>,
 ): BlogListingViewLabels {
   const fmt: BlogListingFormatter<MCount, MPage, MPageOf, MRange> =
     typeof format === 'function'

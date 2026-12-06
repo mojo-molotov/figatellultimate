@@ -123,5 +123,27 @@ describe('@figatellultimate/facets-react/blog loaders', () => {
     expect(listing.facets.tags.term('ts')).toBe('TypeScript');
     expect(listing.sort.spoken?.('date-desc')).toBe('Newest');
     expect(listing.options.trigger(2)).toBe('Options (2)');
+
+    // Heterogeneous per-key message types work with a single generic callable formatter (like createPrecompiledFormatter).
+    type Tagged<K extends string> = { readonly key: K; readonly tpl: string };
+    type Args<K extends string> = K extends 'count'
+      ? { readonly count: number }
+      : K extends 'page'
+        ? { readonly page: number }
+        : K extends 'pageOf'
+          ? { readonly page: number; readonly pages: number }
+          : { readonly from: number; readonly to: number };
+    const typedFmt = <K extends 'count' | 'page' | 'pageOf' | 'range'>(msg: Tagged<K>, values: Args<K>): string =>
+      fmt(msg.tpl, values);
+    const typedPagination = {
+      ...pagination,
+      page: { key: 'page' as const, tpl: 'Page {page}' },
+      current: { key: 'pageOf' as const, tpl: '{page}/{pages}' },
+      more: { key: 'range' as const, tpl: '{from}-{to}' },
+      short: { key: 'pageOf' as const, tpl: '{page}/{pages}' },
+      spoken: { key: 'pageOf' as const, tpl: 'Page {page} of {pages}' },
+    };
+
+    expect(formatPaginationLabels(typedPagination, typedFmt).pagination.page(3)).toBe('Page 3');
   });
 });

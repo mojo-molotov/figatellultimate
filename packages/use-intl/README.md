@@ -1,6 +1,6 @@
 # @figatellultimate/use-intl
 
-The use-intl adapter of figatellultimate: translators typed by the generated messages, formatting by use-intl.
+The use-intl adapter of figatellultimate: translators typed by the generated messages, server-side ICU precompilation (`@figatellultimate/use-intl/precompile`), and client formatting (`formatPrecompiled`, `createPrecompiledFormatter`).
 
 ```sh
 pnpm add @figatellultimate/use-intl use-intl

@@ -1,6 +1,6 @@
 # @figatellultimate/site
 
-Pure, framework-free site helpers: metadata, sitemap, static params, locale links, section batching (`sectionBatchItemsOf`, `splitSectionBatches`, `pagedSectionsOf`), breadcrumbs (`breadcrumbOf`, `translatedBreadcrumbListOf`), search trails, structured data, oEmbed, RSS feeds, llms.txt, ARD agent catalogs and field-agnostic blog data projections (`@figatellultimate/site/blog`, including `blogSeriesOf` and `blogRssOf`).
+Pure, framework-free site helpers: metadata, sitemap, static params, locale links, section batching (`sectionBatchItemsOf`, `splitSectionBatches`, `pagedSectionsOf`), breadcrumbs (`breadcrumbOf`, `translatedBreadcrumbListOf`), search trails, structured data, oEmbed, RSS feeds, llms.txt, ARD agent catalogs and field-agnostic blog data projections (`@figatellultimate/site/blog`, including `blogSectionsOf`, `blogSeriesOf`, `blogSeriesBadgeOf`, and `blogRssOf`).
 
 ```sh
 pnpm add @figatellultimate/site

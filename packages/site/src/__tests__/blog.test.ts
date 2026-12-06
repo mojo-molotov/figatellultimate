@@ -5,6 +5,8 @@ import {
   blogArchiveOf,
   blogCardsOf,
   blogRssOf,
+  blogSectionsOf,
+  blogSeriesBadgeOf,
   blogSeriesOf,
   defineBlogListing,
   itemsOf,
@@ -210,5 +212,80 @@ describe('@figatellultimate/site/blog', () => {
         describe: () => ({ title: '', description: '' }),
       }),
     ).toBeUndefined();
+
+    expect(
+      blogSeriesBadgeOf({
+        postUrl: '/blog/b',
+        page: {
+          term: 'types',
+          url: '/series/types',
+          entries: [{ item: { url: '/blog/a' } }, { item: { url: '/blog/b' } }],
+        },
+        title: (term) => `Series ${term}`,
+        label: ({ title, position, total }) => `${title} (${String(position)}/${String(total)})`,
+      }),
+    ).toEqual({ title: 'Series types', label: 'Series types (2/2)', href: '/series/types' });
+    expect(
+      blogSeriesBadgeOf({
+        postUrl: '/blog/missing',
+        page: { term: 'types', url: '/series/types', entries: [{ url: '/blog/a' }] },
+        title: (term) => term,
+        label: ({ title }) => title,
+      }),
+    ).toBeUndefined();
+  });
+
+  it('projects blog subfolder sections for root and category views via blogSectionsOf', async () => {
+    const sub = {
+      level: 'subcategory',
+      url: '/blog/news/releases',
+      label: 'news.releases.title',
+      segments: { category: 'news', subcategory: 'releases' },
+      messages: { description: 'news.releases.desc' },
+      image: '/covers/news.png',
+      total: 5,
+      latest: [{ url: '/blog/news/releases/v1' }],
+    };
+    const rootSections = await blogSectionsOf([sub], {
+      root: true,
+      loadPosts: () => Promise.resolve([{ url: '/blog/news/releases/v1' }]),
+      cardsOf: () => Promise.resolve({}),
+      label: (key) => `t:${key}`,
+      description: (key) => `d:${key}`,
+      more: (count) => `See ${String(count)}`,
+    });
+
+    expect(rootSections['news/releases']).toEqual({
+      title: 't:news.releases.title',
+      href: '/blog/news/releases',
+      description: 'd:news.releases.desc',
+      image: '/covers/news.png',
+      posts: [],
+      more: { href: '/blog/news/releases', text: 'See 5' },
+    });
+
+    const card = {
+      href: '/blog/news/releases/v1',
+      title: 'v1',
+      locale: 'en',
+      tags: [],
+      authors: [],
+      labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
+    };
+    const categorySections = await blogSectionsOf([sub], {
+      root: false,
+      loadPosts: () => Promise.resolve([{ url: '/blog/news/releases/v1' }]),
+      cardsOf: () => Promise.resolve({ '/blog/news/releases/v1': card }),
+      label: (key) => `t:${key}`,
+      description: (key) => `d:${key}`,
+      more: (count) => `See ${String(count)}`,
+    });
+
+    expect(categorySections['news/releases']).toEqual({
+      title: 't:news.releases.title',
+      href: '/blog/news/releases',
+      posts: [card],
+      more: { href: '/blog/news/releases', text: 'See 5' },
+    });
   });
 });

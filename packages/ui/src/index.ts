@@ -41,6 +41,7 @@ export * from './provider.js';
 export * from './locale-switcher.js';
 export * from './navbar.js';
 export * from './pager.js';
+export * from './post.js';
 export * from './print-margins.js';
 export * from './series.js';
 export * from './share-button.js';

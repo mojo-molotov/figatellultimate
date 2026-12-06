@@ -8,7 +8,7 @@
 import { BatchPagination, type PaginationIcons } from '@figatellultimate/facets-react';
 import { formatPaginationLabels } from '@figatellultimate/facets-react/blog';
 import { NextUrlBoundary } from '@figatellultimate/next16/facets';
-import { formatPrecompiled } from '@figatellultimate/use-intl/format';
+import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
 import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { ReactNode } from 'react';
 
@@ -55,11 +55,7 @@ export function SectionPagination({
   part,
 }: SectionPaginationProps): ReactNode {
   const dir = localeInfo[locale].dir;
-  const { pageSelect, pagination } = formatPaginationLabels(labels, {
-    page: (message, values) => formatPrecompiled(message, locale, values),
-    pageOf: (message, values) => formatPrecompiled(message, locale, values),
-    range: (message, values) => formatPrecompiled(message, locale, values),
-  });
+  const { pageSelect, pagination } = formatPaginationLabels(labels, createPrecompiledFormatter(locale));
 
   return (
     <NextUrlBoundary first={first} page={page} segment={pageSegment}>

@@ -5,4 +5,5 @@
 
 export * from './search-box.js';
 export * from './search-dialog.js';
+export * from './searchable-content.js';
 export * from './use-search.js';

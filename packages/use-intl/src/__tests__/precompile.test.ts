@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 
-import { formatPrecompiled } from '../format.js';
+import { createPrecompiledFormatter, formatPrecompiled } from '../format.js';
 import { createTranslator } from '../index.js';
 import { precompiled, precompiledLoader, precompileMessages } from '../precompile.js';
 import { FR } from './register.js';
@@ -83,5 +83,13 @@ describe('precompiledLoader', () => {
 
     await expect(messagesOf('fr')).rejects.toThrow('offline');
     expect(await messagesOf('fr')).toEqual(tree);
+  });
+
+  it('binds a locale once via createPrecompiledFormatter', () => {
+    const fmt = createPrecompiledFormatter('fr');
+
+    expect(fmt(precompiled(tree, 'home.posts'), { count: 3 })).toBe(
+      formatPrecompiled(precompiled(tree, 'home.posts'), 'fr', { count: 3 }),
+    );
   });
 });

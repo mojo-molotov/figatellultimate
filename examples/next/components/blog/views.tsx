@@ -16,7 +16,7 @@ import { NextUrlBoundary } from '@figatellultimate/next16/facets';
 import type { Facet, PagedFolder, PagedListing, PostItem, SectionData } from '@figatellultimate/site/blog';
 import { CATEGORY_CARD_IMAGE_SIZES } from '@figatellultimate/themes';
 import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
-import { formatPrecompiled } from '@figatellultimate/use-intl/format';
+import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
 import { ArrowLeftIcon, ArrowRightIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
 import NextLink from 'next/link';
 import type { ReactNode } from 'react';
@@ -31,17 +31,6 @@ const PAGINATION_ICONS = {
   previous: <ArrowLeftIcon />,
   next: <ArrowRightIcon />,
 } as const satisfies PaginationIcons;
-
-const formatterFor = (locale: Locale) => ({
-  count: (message: ListingLabels['total'], values: { readonly count: number }) =>
-    formatPrecompiled(message, locale, values),
-  page: (message: PaginationLabels['page'], values: { readonly page: number }) =>
-    formatPrecompiled(message, locale, values),
-  pageOf: (message: PaginationLabels['current'], values: { readonly page: number; readonly pages: number }) =>
-    formatPrecompiled(message, locale, values),
-  range: (message: PaginationLabels['more'], values: { readonly from: number; readonly to: number }) =>
-    formatPrecompiled(message, locale, values),
-});
 
 /** Interactive filterable, sortable and paginated list of blog posts. */
 export function Posts({
@@ -80,7 +69,7 @@ export function Posts({
             </Whirl>
           }
           paginationIcons={PAGINATION_ICONS}
-          labels={formatBlogListingLabels(labels, formatterFor(locale))}
+          labels={formatBlogListingLabels(labels, createPrecompiledFormatter(locale))}
           renderCard={(key, rank, data) =>
             cards[key] ??
             (data === undefined ? null : <PostCard card={data} priority={isEagerCard(priorityCards, rank)} />)
@@ -126,7 +115,7 @@ export function FolderSections({
           locale={locale}
           dir={localeInfo[locale].dir}
           paginationIcons={PAGINATION_ICONS}
-          labels={{ ...formatPaginationLabels(labels, formatterFor(locale)), failure: failureLabels }}
+          labels={{ ...formatPaginationLabels(labels, createPrecompiledFormatter(locale)), failure: failureLabels }}
           renderCategory={(section, index) => (
             <Collector>
               <EntryCard

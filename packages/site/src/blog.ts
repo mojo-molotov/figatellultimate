@@ -6,7 +6,7 @@
 import { CARD_CHUNK, indexStrategyOf, ranksOf, termsOf } from '@figatellultimate/facets';
 
 import { archiveOf, type ArchiveYear } from './archive.js';
-import type { CardData, PagedFolder, PagedListing } from './blog-card.js';
+import type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
 import type { PostItem } from './blog-facets.js';
 import { rssOf } from './feed.js';
 import { seriesOf, type SeriesNavigation } from './index.js';
@@ -660,4 +660,128 @@ export async function blogSeriesOf<L extends string, S extends string>(
     url: page.url,
     navigation,
   });
+}
+
+/**
+ * Computes the series badge for a blog card (`CardData['series']`) from the post's URL and its ordered series term
+ * page, returning `undefined` when the post does not belong to the page.
+ *
+ * @param options - Post URL, optional series term page, localized series title, and badge label formatter.
+ * @returns The card series badge `{ title, label, href }`, or `undefined`.
+ *
+ * @example
+ * blogSeriesBadgeOf({
+ *   postUrl: post.url,
+ *   page: seriesPageOf(post),
+ *   title: (term) => t(`taxonomies.series.${term}.title`),
+ *   label: (values) => t('ui.series.badge', values),
+ * });
+ */
+export function blogSeriesBadgeOf<S extends string>(options: {
+  readonly postUrl: string;
+  readonly page:
+    | {
+        readonly term: S;
+        readonly url: string;
+        readonly entries: readonly BlogReference[];
+      }
+    | undefined;
+  readonly title: (term: S) => string;
+  readonly label: (values: { readonly title: string; readonly position: number; readonly total: number }) => string;
+}): CardData['series'] {
+  const { postUrl, page } = options;
+
+  if (page === undefined) return undefined;
+
+  const position = page.entries.findIndex((entry) => ('item' in entry ? entry.item.url : entry.url) === postUrl);
+
+  if (position === -1) return undefined;
+
+  const title = options.title(page.term);
+
+  return {
+    title,
+    label: options.label({ title, position: position + 1, total: page.entries.length }),
+    href: page.url,
+  };
+}
+
+/** Minimal generated subfolder shape accepted by `blogSectionsOf`. */
+export interface BlogSectionSubfolder<LKey extends string = string, DKey extends string = string> {
+  readonly level: string;
+  readonly url?: string | undefined;
+  readonly label: LKey;
+  readonly segments: Readonly<Record<string, string>>;
+  readonly messages: { readonly description?: DKey | undefined };
+  readonly image?: string | undefined;
+  readonly total: number;
+  readonly latest: readonly BlogReference[];
+}
+
+/**
+ * Projects generated blog subfolders into `SectionData` records keyed by `subfolderKey`, for blog root and category
+ * folder pages.
+ *
+ * @param subfolders - Subfolders for the current page slice.
+ * @param options - Root flag, post/card loaders, message translators, optional leaf level (`'subcategory'`) and "see more" label.
+ * @returns Map from `subfolderKey` to serializable `SectionData`.
+ *
+ * @example
+ * await blogSectionsOf(subfolders, {
+ *   root: folder.level === null,
+ *   loadPosts: postsOf,
+ *   cardsOf: (posts) => cardDataOf(posts, locale),
+ *   label: t,
+ *   description: t,
+ *   more: (count) => t('ui.folder.more', { count }),
+ * });
+ */
+export async function blogSectionsOf<
+  P extends { readonly url: string },
+  LKey extends string = string,
+  DKey extends string = string,
+>(
+  subfolders: readonly BlogSectionSubfolder<LKey, DKey>[],
+  options: {
+    readonly root: boolean;
+    readonly loadPosts: (entries: readonly BlogReference[]) => Promise<readonly P[]>;
+    readonly cardsOf: (posts: readonly P[]) => Promise<Readonly<Record<string, CardData>>>;
+    readonly label: (key: LKey) => string;
+    readonly description?: ((key: DKey) => string) | undefined;
+    readonly moreLevel?: string | undefined;
+    readonly more?: ((count: number) => string) | undefined;
+  },
+): Promise<Record<string, SectionData>> {
+  const { root, loadPosts, cardsOf, label, description, moreLevel = 'subcategory', more } = options;
+
+  return Object.fromEntries(
+    await Promise.all(
+      subfolders.map(async (subfolder): Promise<[string, SectionData]> => {
+        const descriptionKey = subfolder.messages.description;
+        const posts = root ? [] : await loadPosts(subfolder.latest);
+        const cards = posts.length === 0 ? {} : await cardsOf(posts);
+        const moreLink =
+          more !== undefined &&
+          subfolder.url !== undefined &&
+          subfolder.level === moreLevel &&
+          subfolder.total > subfolder.latest.length
+            ? { href: subfolder.url, text: more(subfolder.total) }
+            : undefined;
+
+        return [
+          subfolderKey(subfolder),
+          {
+            title: label(subfolder.label),
+            ...(subfolder.url === undefined ? {} : { href: subfolder.url }),
+            ...(root && description !== undefined && descriptionKey !== undefined
+              ? { description: description(descriptionKey) }
+              : {}),
+            ...(root && subfolder.image !== undefined ? { image: subfolder.image } : {}),
+            posts: posts.flatMap((post) => cards[post.url] ?? []),
+            ...(moreLink === undefined ? {} : { more: moreLink }),
+          },
+        ];
+      }),
+    ),
+  );
 }

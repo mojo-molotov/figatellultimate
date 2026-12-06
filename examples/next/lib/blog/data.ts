@@ -1,11 +1,13 @@
 /**
- * Blog data projections without UI: card data, folder section previews, series lookup, and the static listing adapter.
+ * Blog data projections without UI: delegates card, section, series-badge and listing projections to
+ * `@figatellultimate/site/blog`.
  */
 import { listingLocalesOf, type ListingLocales } from '@figatellultimate/site';
 import {
   blogCardsOf,
+  blogSectionsOf,
+  blogSeriesBadgeOf,
   defineBlogListing,
-  subfolderKey,
   type CardData,
   type SectionData,
 } from '@figatellultimate/site/blog';
@@ -25,6 +27,14 @@ import { metadataFields } from '#figatellultimate/urls';
 
 import { authorsOf } from './authors';
 
+/** The series page in the post's locale, when the post belongs to a series. */
+export function seriesPageOf(post: Pick<BlogPost, 'terms' | 'locale'>): SeriesTermPage | undefined {
+  const key = post.terms.series[0];
+  const url = key === undefined ? undefined : seriesTermUrl(key, post.locale);
+
+  return url === undefined ? undefined : findSeriesTermByUrl(url);
+}
+
 /** Serializable card previews keyed by canonical URL, with translated tags, authors, reading time and series badge. */
 export async function cardDataOf(
   posts: readonly BlogPost[],
@@ -42,31 +52,14 @@ export async function cardDataOf(
     authors: await authorsOf(taxonomies.authors.terms, locale),
     tag: (key: BlogPost['terms']['tags'][number]) => t(`taxonomies.tags.${key}.label`),
     reading: (minutes) => t('ui.article.reading', { minutes }),
-    series: seriesBadge,
+    series: (post) =>
+      blogSeriesBadgeOf({
+        postUrl: post.url,
+        page: seriesPageOf(post),
+        title: (term) => t(`taxonomies.series.${term}.title`),
+        label: (values) => t('ui.series.badge', values),
+      }),
   });
-
-  function seriesBadge(post: BlogPost): CardData['series'] {
-    const page = seriesPageOf(post);
-    const position = page === undefined ? -1 : page.entries.findIndex((entry) => entry.item.url === post.url);
-
-    if (page === undefined || position === -1) return undefined;
-
-    const title = t(`taxonomies.series.${page.term}.title`);
-
-    return {
-      title,
-      label: t('ui.series.badge', { title, position: position + 1, total: page.entries.length }),
-      href: page.url,
-    };
-  }
-}
-
-/** The series page in the post's locale, when the post belongs to a series. */
-export function seriesPageOf(post: Pick<BlogPost, 'terms' | 'locale'>): SeriesTermPage | undefined {
-  const key = post.terms.series[0];
-  const url = key === undefined ? undefined : seriesTermUrl(key, post.locale);
-
-  return url === undefined ? undefined : findSeriesTermByUrl(url);
 }
 
 /** Subfolder section previews keyed by `subfolderKey`, for the blog root and category pages. */
@@ -77,31 +70,14 @@ export async function sectionDataOf(
 ): Promise<Record<string, SectionData>> {
   const t = await getTranslations({ locale });
 
-  return Object.fromEntries(
-    await Promise.all(
-      subfolders.map(async (subfolder): Promise<[string, SectionData]> => {
-        const description = subfolder.messages.description;
-        const posts = root ? [] : await postsOf(subfolder.latest);
-        const cards = await cardDataOf(posts, locale);
-        const more =
-          subfolder.url !== undefined && subfolder.level === 'subcategory' && subfolder.total > subfolder.latest.length
-            ? { href: subfolder.url, text: t('ui.folder.more', { count: subfolder.total }) }
-            : undefined;
-
-        return [
-          subfolderKey(subfolder),
-          {
-            title: t(subfolder.label),
-            href: subfolder.url,
-            ...(root && description !== undefined ? { description: t(description) } : {}),
-            ...(root && subfolder.image !== undefined ? { image: subfolder.image } : {}),
-            posts: posts.flatMap((post) => cards[post.url] ?? []),
-            ...(more === undefined ? {} : { more }),
-          },
-        ];
-      }),
-    ),
-  );
+  return blogSectionsOf(subfolders, {
+    root,
+    loadPosts: postsOf,
+    cardsOf: (posts) => cardDataOf(posts, locale),
+    label: (key) => t(key),
+    description: (key) => t(key),
+    more: (count) => t('ui.folder.more', { count }),
+  });
 }
 
 /** Static blog listing adapter shared by folder and author JSON routes. */
