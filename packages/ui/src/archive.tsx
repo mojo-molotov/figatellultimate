@@ -50,9 +50,11 @@ export function Archive({ years, locale, idPrefix = 'archive-' }: ArchiveProps):
                   <time data-slot="archive-date" dateTime={entry.date}>
                     {formatDate(entry.date, locale, { day: 'numeric', month: 'long' })}
                   </time>
-                  <Link data-slot="archive-link" href={entry.url}>
-                    {entry.title}
-                  </Link>
+                  <span>
+                    <Link data-slot="archive-link" href={entry.url}>
+                      {entry.title}
+                    </Link>
+                  </span>
                 </li>
               ))}
             </ol>

@@ -82,10 +82,12 @@ export function EntryCardTags({
 
     const measure = (): void => {
       items.current.length = tags.length;
-      const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0;
+      const style = getComputedStyle(row);
+      const gap = Number.parseFloat(style.columnGap) || 0;
+      const room = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
       const widths = items.current.map((item) => item?.getBoundingClientRect().width ?? 0);
 
-      setShown(fittingTags(widths, row.clientWidth, gap, pill.current?.getBoundingClientRect().width ?? 0));
+      setShown(fittingTags(widths, room, gap, pill.current?.getBoundingClientRect().width ?? 0));
     };
 
     measure();

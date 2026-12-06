@@ -212,6 +212,9 @@
 /* Measured (`EntryCardTags`): the tags that fit whole, then the « +N » pill; no fade, no tag cut. Past the room, a
    tag moves after the pill, invisible, so that its width is still measured. */
 [data-slot='entry-card'] [data-slot='entry-card-tags'][data-measured] {
+  /* Leave room for the pill's 2px keyboard outline and its 2px offset on every side. */
+  margin: -4px;
+  padding: 4px;
   mask-image: none;
 }
 

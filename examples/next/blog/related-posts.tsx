@@ -35,9 +35,11 @@ export async function RelatedPosts({ post }: { readonly post: BlogPost }): Promi
       <ul data-slot="related-list">
         {posts.map((related) => (
           <li key={related.url} data-slot="related-item">
-            <NextLink data-slot="related-link" href={related.url}>
-              {related.data.title}
-            </NextLink>
+            <span>
+              <NextLink data-slot="related-link" href={related.url}>
+                {related.data.title}
+              </NextLink>
+            </span>
             <span data-slot="related-meta">
               <time dateTime={related.data.date}>{formatDate(related.data.date, post.locale)}</time>
               <span>{t('ui.article.reading', { minutes: related.reading.minutes })}</span>

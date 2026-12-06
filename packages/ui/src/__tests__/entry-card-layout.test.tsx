@@ -86,7 +86,20 @@ describe('EntryCard, styled', () => {
 
     expect(pill.firstChild?.textContent).toBe(count);
     expect(screen.getByRole('button', { name: `${count} «Autres tags»` })).toBe(pill);
-    await userEvent.setup().click(pill);
+    const user = userEvent.setup();
+
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(pill);
+    const outline = getComputedStyle(pill);
+    const ring = parseFloat(outline.outlineWidth) + parseFloat(outline.outlineOffset);
+    const button = pill.getBoundingClientRect();
+
+    expect(ring).toBeGreaterThan(0);
+    expect(
+      Math.min(button.top - room.top, room.bottom - button.bottom, button.left - room.left, room.right - button.right),
+    ).toBeGreaterThanOrEqual(ring);
+    await user.keyboard('{Enter}');
     const popover = await screen.findByRole('dialog', { name: '«Autres tags»' });
 
     expect(popover.textContent).toBe(

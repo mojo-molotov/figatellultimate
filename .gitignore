@@ -7,7 +7,9 @@ allure-report/
 history.jsonl
 .figatellultimate/
 *.tsbuildinfo
+# macOS Finder and archive metadata
 .DS_Store
+__MACOSX/
 # Local scratch files (not checked, not committed)
 playground.*
 # Disposable test trees

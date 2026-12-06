@@ -1552,6 +1552,42 @@ try {
     await unfolding.close();
   }
 
+  // The title link owns only its text on each wrapped line. The grid cell beside the text stays inert.
+  for (const [path, slot] of [
+    ['/blog/maquis/chestnut-grove/flour-of-build', 'related-link'],
+    ['/archive', 'archive-link'],
+  ] as const) {
+    const page = await open(path);
+
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const linksFitText = await page.locator(`[data-slot="${slot}"]`).evaluateAll(
+        (links) =>
+          links.length > 0 &&
+          links.every((link) => {
+            const text = document.createRange();
+
+            text.selectNodeContents(link);
+            const lines = [...text.getClientRects()];
+            const boxes = [...link.getClientRects()];
+
+            return (
+              boxes.length === lines.length &&
+              boxes.every((box, index) => {
+                const line = lines[index];
+
+                return line !== undefined && Math.abs(box.left - line.left) < 1 && Math.abs(box.right - line.right) < 1;
+              })
+            );
+          }),
+      );
+
+      check(linksFitText, `${path} at ${String(width)}px: a title link extends beyond its text`);
+    }
+
+    await page.close();
+  }
+
   // The table of contents opens and closes as it slides, docked or as a drawer, in every site theme: never a jump of
   // the panel or of the article beside it (Scandola's docked column once vanished in one frame).
   for (const site of ['maquis', 'calanque', 'scandola'] as const)
