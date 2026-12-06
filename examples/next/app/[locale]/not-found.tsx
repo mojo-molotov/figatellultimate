@@ -22,7 +22,7 @@ import { defaultLocale } from '#figatellultimate/locales';
 import { urlOf } from '#figatellultimate/urls';
 
 import { SiteBackdrop } from '@figatellultimate/next16/images';
-import { SiteHeader } from '../../components/site-header';
+import { PageShell } from '../../components/page-shell';
 import { routing } from '../../i18n/routing';
 import { site } from '../../site';
 
@@ -39,19 +39,20 @@ export default async function NotFound(): Promise<ReactNode> {
   const title = t('ui.notFound.title');
 
   return (
-    <>
-      {/* React puts it in the head: Next's not-found file takes no metadata of its own. */}
-      <title>{formatTitle(title, site)}</title>
-      {/* Nothing of the navigation is current; the locale switcher offers the other locales' home pages. */}
-      <SiteHeader locale={locale} url="" translates={home} breadcrumb={false} />
-      <main id="content" data-page="not-found">
-        <h1>{title}</h1>
-        <p>{t('ui.notFound.text')}</p>
-        <p>
-          <NextLink href={home}>{t('ui.notFound.home')}</NextLink>
-        </p>
-        <SiteBackdrop src="/covers/placeholder-151.jpeg" />
-      </main>
-    </>
+    <PageShell
+      locale={locale}
+      url=""
+      translates={home}
+      breadcrumb={false}
+      head={<title>{formatTitle(title, site)}</title>}
+      main={{ 'data-page': 'not-found' }}
+    >
+      <h1>{title}</h1>
+      <p>{t('ui.notFound.text')}</p>
+      <p>
+        <NextLink href={home}>{t('ui.notFound.home')}</NextLink>
+      </p>
+      <SiteBackdrop src="/covers/placeholder-151.jpeg" />
+    </PageShell>
   );
 }

@@ -159,7 +159,7 @@ For a static list **without filters or sorting** (such as fixed-order pages like
 Instead of hand-wiring the engine, index parsers, card chunks, page batches and static routes for a standard blog, three entry points assemble the whole stack:
 
 - **`@figatellultimate/site/blog`** provides framework-free, field-agnostic projections driven by `metadataFields`: `blogCardsOf`, `blogArchiveOf`, `authorPillOf`, `defineBlogListing`, `pagedListingOf`, `pagedFolderOf`, `postsEngine`, `listingFacets` and `subfolderKey`.
-- **`@figatellultimate/facets-react/blog`** provides zero-dependency payload loaders (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`) and two turnkey views: `BlogListingView` (filterable, sortable listing with whole/split indexes, chunks and batches) and `BlogFolderSectionsView` (blog root and category folder pages with responsive desktop/mobile batches).
+- **`@figatellultimate/facets-react/blog`** provides zero-dependency payload loaders (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`), label formatters (`formatBlogListingLabels`, `formatPaginationLabels`) and two turnkey views: `BlogListingView` (filterable, sortable listing with whole/split indexes, chunks and batches) and `BlogFolderSectionsView` (blog root and category folder pages with responsive desktop/mobile batches).
 - **`@figatellultimate/next16/listing-index`** provides `blogListingRoute`, serving indexes, card chunks, page batches and folder sections from one declaration.
 
 ```ts

@@ -1,6 +1,6 @@
 # @figatellultimate/facets-react
 
-The React layer of faceted collections: bindings (`useFacetedCollection`, `usePagedCollection`, `useResponsiveBatches`, `useBatchPagination`), a History API URL adapter, unstyled, accessible components (`FacetOptions`, `SortSelect`, `Pagination`, `PageSelect`, `ResponsiveBatchList`, `BatchPagination`, `FacetsReset`), and turnkey blog listing views and zero-dependency index/batch loaders (`@figatellultimate/facets-react/blog`: `BlogListingView`, `BlogFolderSectionsView`, `loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`).
+The React layer of faceted collections: bindings (`useFacetedCollection`, `usePagedCollection`, `useResponsiveBatches`, `useBatchPagination`), a History API URL adapter, unstyled, accessible components (`FacetOptions`, `SortSelect`, `Pagination`, `PageSelect`, `ResponsiveBatchList`, `BatchPagination`, `FacetsReset`), and turnkey blog listing views, label formatters and zero-dependency index/batch loaders (`@figatellultimate/facets-react/blog`: `BlogListingView`, `BlogFolderSectionsView`, `formatBlogListingLabels`, `formatPaginationLabels`, `loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`).
 
 ```sh
 pnpm add @figatellultimate/facets-react @figatellultimate/facets react radix-ui cmdk

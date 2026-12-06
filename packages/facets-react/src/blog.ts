@@ -7,6 +7,16 @@
  * `loadFolderBatch`) with ready-to-wire React views (`BlogListingView`, `BlogFolderSectionsView`).
  */
 export {
+  formatBlogListingLabels,
+  formatPaginationLabels,
+  type BlogListingFormatter,
+  type BlogListingLabelsInput,
+  type FacetLabelsInput,
+  type MessageFormatter,
+  type PaginationFormatter,
+  type PaginationLabelsInput,
+} from './blog-labels.js';
+export {
   loadFolderBatch,
   loadListingBatch,
   loadListingChunk,

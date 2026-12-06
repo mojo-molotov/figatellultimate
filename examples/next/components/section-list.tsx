@@ -32,7 +32,7 @@ import * as v from 'valibot';
 
 import type { Locale } from '#figatellultimate/locales';
 
-import type { ListingLabels } from '../blog/listing-labels';
+import type { PaginationLabels } from '../blog/labels';
 import type { SectionBatchItem } from '../lib/section-batches';
 import type { SectionPagination as SectionPaginationComponent } from './section-pagination';
 import { loadSectionPagination } from './section-pagination-preload';
@@ -96,7 +96,7 @@ export function SectionList({
   readonly batchSize: number;
   readonly locale: Locale;
   readonly labels: EntryCardLabels;
-  readonly paginationLabels: ListingLabels['pagination'];
+  readonly paginationLabels: PaginationLabels;
   readonly batchLabels: ResponsiveBatchListLabels;
 }): ReactNode {
   return (

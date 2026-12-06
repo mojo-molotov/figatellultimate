@@ -161,7 +161,7 @@ Pour une liste statique **sans filtres ni tri** (comme `/docs`, `/blog` ou une p
 Plutôt que de recâbler manuellement le moteur, les parseurs d’index, les morceaux de cartes, les lots et les routes pour un blog standard, trois modules assemblent l’ensemble de bout en bout :
 
 - **`@figatellultimate/site/blog`** fournit les projections neutres et agnostiques des champs frontmatter (pilotées par `metadataFields`) : `blogCardsOf`, `blogArchiveOf`, `authorPillOf`, `defineBlogListing`, `pagedListingOf`, `pagedFolderOf`, `postsEngine`, `listingFacets` et `subfolderKey`.
-- **`@figatellultimate/facets-react/blog`** fournit les chargeurs zéro-dépendance (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`) et deux vues prêtes à l’emploi : `BlogListingView` (liste filtrable et triable avec index entier ou scindé, chunks et lots) et `BlogFolderSectionsView` (pages de dossiers et de catégories avec lots adaptatifs desktop/mobile).
+- **`@figatellultimate/facets-react/blog`** fournit les chargeurs zéro-dépendance (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`), les formateurs de libellés (`formatBlogListingLabels`, `formatPaginationLabels`) et deux vues prêtes à l’emploi : `BlogListingView` (liste filtrable et triable avec index entier ou scindé, chunks et lots) et `BlogFolderSectionsView` (pages de dossiers et de catégories avec lots adaptatifs desktop/mobile).
 - **`@figatellultimate/next16/listing-index`** fournit `blogListingRoute`, qui expose en un appel les index, les chunks de cartes, les lots de pages et les sections de dossiers.
 
 ```ts

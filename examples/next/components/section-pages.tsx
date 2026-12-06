@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import type { Locale } from '#figatellultimate/locales';
 import { pageSegment } from '#figatellultimate/urls';
 
-import { paginationLabels } from '../blog/listing-labels';
+import { paginationLabels } from '../blog/labels';
 import { cardPriority } from '../lib/priority';
 import { SECTION_BATCH_SIZE, sectionBatchUrl, sectionItemsOf, splitSectionBatches } from '../lib/section-batches';
 import { SectionList, type SectionInitialItem } from './section-list';

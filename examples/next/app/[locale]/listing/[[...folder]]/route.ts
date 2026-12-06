@@ -2,7 +2,7 @@
 import { batchItems } from '@figatellultimate/facets';
 import { blogListingRoute } from '@figatellultimate/next16/listing-index';
 import { blogFolderBatches, blogListingIndexes } from '#figatellultimate/blog';
-import { blogListing, sectionDataOf, subfolderKey } from '../../../../blog/posts-data';
+import { blogListing, sectionDataOf, subfolderKey } from '../../../../blog/data';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;

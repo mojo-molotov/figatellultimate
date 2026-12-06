@@ -7,12 +7,9 @@ import { getTranslations } from 'next-intl/server';
 
 import { pageAt, routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-import { BlogFolderPage, folderTitle } from '../../../../blog/folder-page';
-import { PostFooter } from '../../../../blog/post-footer';
-import { PostMeta } from '../../../../blog/post-meta';
+import { BlogFolderPage, folderTitle } from '../../../../blog/pages';
+import { PostFooter, PostMeta } from '../../../../blog/post';
 import { EntryPage, entryMetadata } from '../../../../components/entry-page';
-import { PrintMargins } from '../../../../components/print-margins';
-import { breadcrumbDataOf, StructuredDataScript } from '../../../../components/structured-data';
 import { authorsOf } from '../../../../lib/authors';
 import { seriesOfPost } from '../../../../lib/series';
 import { site } from '../../../../site';
@@ -39,17 +36,7 @@ const route = contentPage({
     return toNextPageMetadata(found.folder, { title: await folderTitle(found.folder), translate: t }, site);
   },
   render: async (found) => {
-    if (found.kind === 'folder') {
-      const { folder } = found;
-
-      return (
-        <>
-          <PrintMargins title={await folderTitle(folder)} url={folder.url} />
-          <StructuredDataScript data={[await breadcrumbDataOf(folder.locale, folder.first)]} />
-          <BlogFolderPage folder={folder} />
-        </>
-      );
-    }
+    if (found.kind === 'folder') return <BlogFolderPage folder={found.folder} />;
 
     const { entry } = found;
     const t = await getTranslations({ locale: entry.locale });

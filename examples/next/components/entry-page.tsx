@@ -15,20 +15,17 @@ import {
 } from '@figatellultimate/site';
 import { keptHeadings } from '@figatellultimate/toc';
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import { navigationOf } from '#figatellultimate/navigation';
 import { metadataFields, urlOf, type UrlEntry } from '#figatellultimate/urls';
 
-import { site } from '../site';
 import { isExposed } from '../lib/llms';
-import { Body } from './mdx';
-import { PrintMargins } from './print-margins';
-import { PageCrumbs, SiteHeader } from './site-header';
-import { breadcrumbDataOf, StructuredDataScript } from './structured-data';
-import { Toc } from './toc';
 import { trailOf } from '../lib/trail';
+import { site } from '../site';
+import { Body } from './mdx';
+import { PageShell } from './page-shell';
+import { breadcrumbDataOf } from './structured-data';
 
 /** A mounted entry, as `findByUrl` finds it. */
 export type FoundEntry = Extract<UrlEntry, { kind: 'entry' }>;
@@ -104,7 +101,7 @@ export async function EntryPage(props: {
       {props.section}
     </>
   );
-  const data = (
+  const head = (
     <>
       {/* Exposed to LLMs: its Markdown version, and the llms.txt that lists it (llms.txt's discovery links). */}
       {isExposed(entry.url) ? (
@@ -116,58 +113,41 @@ export async function EntryPage(props: {
       {props.oembed === undefined ? null : (
         <link rel="alternate" type="application/json+oembed" href={props.oembed} title={entry.data.title} />
       )}
-      <PrintMargins title={entry.data.title} url={currentUrl} />
-      <StructuredDataScript
-        data={[
-          structuredDataOf({ ...entry, url: currentUrl }, metadataFields[found.collection], site, {
-            authors: props.authors ?? [],
-            series: props.series,
-          }),
-          await breadcrumbDataOf(entry.locale, entry.url, entry.data.title),
-        ]}
-      />
     </>
   );
+  const structuredData = [
+    structuredDataOf({ ...entry, url: currentUrl }, metadataFields[found.collection], site, {
+      authors: props.authors ?? [],
+      series: props.series,
+    }),
+    await breadcrumbDataOf(entry.locale, entry.url, entry.data.title),
+  ];
   // A post, or any page with sections (a documentation page): the article's layout, the navbar on top; below it, the
   // table of contents in the margin and the breadcrumb at the top of the text, so that the sidebar starts right under
   // the navbar. A page without sections keeps the plain layout, and so does a section's own page (`/docs`), an index
   // of its pages whatever headings its text has.
   const isSection = sectionOf(navigationOf(entry.locale), entry.url) !== undefined;
-
-  if (props.article !== true && (isSection || keptHeadings(entry.data.headings).length === 0))
-    return (
-      <>
-        {data}
-        <SiteHeader
-          locale={entry.locale}
-          url={currentUrl}
-          crumbs={entry.url}
-          translates={entry.url}
-          title={entry.data.title}
-          listing={props.listing}
-        />
-        <main id="content" data-collection={found.collection}>
-          {props.meta}
-          {props.intro}
-          {body}
-        </main>
-      </>
-    );
-
-  const t = await getTranslations({ locale: entry.locale });
+  const useArticle = props.article === true || (!isSection && keptHeadings(entry.data.headings).length > 0);
 
   return (
-    <div data-layout="article">
-      {data}
-      <SiteHeader locale={entry.locale} url={entry.url} breadcrumb={false} />
-      <Toc headings={entry.data.headings} labels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }} />
-      <main id="content" data-collection={found.collection}>
-        <PageCrumbs locale={entry.locale} url={entry.url} title={entry.data.title} />
-        {props.meta}
-        {props.intro}
-        {body}
-        {props.footer}
-      </main>
-    </div>
+    <PageShell
+      locale={entry.locale}
+      url={useArticle ? entry.url : currentUrl}
+      title={entry.data.title}
+      crumbs={entry.url}
+      translates={entry.url}
+      listing={useArticle ? undefined : props.listing}
+      head={head}
+      structuredData={structuredData}
+      main={{ 'data-collection': found.collection }}
+      article={
+        useArticle ? { headings: entry.data.headings, crumbsUrl: entry.url, crumbsTitle: entry.data.title } : undefined
+      }
+    >
+      {props.meta}
+      {props.intro}
+      {body}
+      {useArticle ? props.footer : null}
+    </PageShell>
   );
 }

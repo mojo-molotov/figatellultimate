@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { loadFolderBatch, loadListingBatch, loadListingChunk, loadListingIndex } from '../blog.js';
+import {
+  formatBlogListingLabels,
+  formatPaginationLabels,
+  loadFolderBatch,
+  loadListingBatch,
+  loadListingChunk,
+  loadListingIndex,
+} from '../blog.js';
 
 function stubFetch(payload: unknown): void {
   vi.stubGlobal(
@@ -68,5 +75,53 @@ describe('@figatellultimate/facets-react/blog loaders', () => {
 
     stubFetch({ keys: ['cat'], sections: { cat: { title: 'Cat', posts: [card] } } });
     expect((await loadFolderBatch('/test/folder/1')).sections['cat']?.title).toBe('Cat');
+  });
+
+  it('formats serialized pagination and blog listing labels through one formatter', () => {
+    const fmt = (template: string, values: Readonly<Record<string, number>>): string =>
+      template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+    const pagination = {
+      nav: 'Pages',
+      previous: 'Prev',
+      next: 'Next',
+      page: 'Page {page}',
+      current: 'Page {page} of {pages}',
+      more: 'Pages {from}-{to}',
+      jump: 'Jump',
+      short: '{page}/{pages}',
+      spoken: 'Page {page} of {pages}',
+    };
+    const formatted = formatPaginationLabels(pagination, fmt);
+
+    expect(formatted.pageSelect.current(2, 5)).toBe('2/5');
+    expect(formatted.pagination.more([3, 4, 5])).toBe('Pages 3-5');
+
+    const facet = {
+      trigger: 'Facet ({count})',
+      filter: 'Filter',
+      list: 'List',
+      empty: 'None',
+      clear: 'Clear',
+      unavailable: 'Offline',
+      unit: '{count} posts',
+      terms: { ts: 'TypeScript' },
+    };
+    const listing = formatBlogListingLabels(
+      {
+        facets: { tags: facet, authors: facet },
+        sort: { trigger: 'Sort', names: { 'date-desc': 'Newest' }, spoken: {} },
+        reset: 'Reset',
+        failure: { unavailable: 'Offline', retry: 'Retry', more: 'More' },
+        options: { trigger: 'Options ({count})', content: 'Filters' },
+        total: '{count} posts',
+        pagination,
+      },
+      fmt,
+    );
+
+    expect(listing.total(4)).toBe('4 posts');
+    expect(listing.facets.tags.term('ts')).toBe('TypeScript');
+    expect(listing.sort.spoken?.('date-desc')).toBe('Newest');
+    expect(listing.options.trigger(2)).toBe('Options (2)');
   });
 });
