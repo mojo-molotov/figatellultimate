@@ -8,8 +8,8 @@
  *     click on the trigger         ──> within a tap of it?            ──> cancelled (the closing tap's)
  *
  * Key design decisions:
- *     - Its own small runtime package: the page select (`@figatellultimate/facets-react`) and the search's sort
- *       (`@figatellultimate/search-react`) both need it, two adapters that may not import each other.
+ *     - Its own small runtime package: the page select (`@figatellultimate/facets/react`) and the search's sort
+ *       (`@figatellultimate/search/react`) both need it, two adapters that may not import each other.
  *     - Pure, on plain values (a point, a box, a time): no DOM or framework type, as every runtime package; each
  *       adapter hands it what its events measure. Its React side, the one both adapters use, is an entry of its own
  *       (`@figatellultimate/dismiss/react`, React an optional peer): one hook rather than a copy in each adapter, the

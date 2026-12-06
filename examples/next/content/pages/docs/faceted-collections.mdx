@@ -10,19 +10,19 @@ order: 8
 Une collection à facettes filtre une liste sur plusieurs facettes, la trie et la pagine, avec tout son état dans l’URL : une vue filtrée est un lien que n’importe qui peut partager, et la vue par défaut est prérendue.
 
 ```sh npm
-npm install @figatellultimate/facets @figatellultimate/facets-react react radix-ui cmdk
+npm install @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
 ```
 
 ```sh pnpm
-pnpm add @figatellultimate/facets @figatellultimate/facets-react react radix-ui cmdk
+pnpm add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
 ```
 
 ```sh yarn
-yarn add @figatellultimate/facets @figatellultimate/facets-react react radix-ui cmdk
+yarn add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
 ```
 
 ```sh bun
-bun add @figatellultimate/facets @figatellultimate/facets-react react radix-ui cmdk
+bun add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
 ```
 
 ## Le moteur
@@ -67,7 +67,7 @@ Changer un filtre garde la place du lecteur par défaut (`keepReadingPosition`)�
 `useFacetedCollection` relie le moteur à l’URL ; les composants sont sans style et accessibles :
 
 ```tsx
-import { FacetOptions, FacetsReset, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets-react';
+import { FacetOptions, FacetsReset, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
 import { useNextUrl } from '@figatellultimate/next16/facets';
 
 const binding = useFacetedCollection(engine, useNextUrl());
@@ -126,7 +126,7 @@ export const { GET, generateStaticParams } = listingIndexRoute({
 
 L’exemple en a deux : `listing/[[...folder]]` pour les articles d’une sous-catégorie, `author-listing/[...term]` pour ceux d’un auteur, toutes sous-catégories confondues.
 
-L’index s’adapte au volume de la liste, choisi au build, où la taille de chaque liste est connue : jusqu’à `SPLIT_INDEX_AT` articles (200), il est entier, chaque élément et sa carte dans un seul fichier ; au-delà, il est scindé (`indexStrategyOf` de `@figatellultimate/facets`). Un index scindé ne porte que des nombres : les termes de chaque article par leur numéro dans un dictionnaire envoyé une fois (`termsOf`), chaque tri par un rang calculé au build (`ranksOf`), si bien que le navigateur trie exactement dans l’ordre du build, sans qu’aucun titre ni aucune date ne voyage. Ses cartes vivent à côté, par morceaux de `CARD_CHUNK` (24) dans l’ordre par défaut, à `<index>/cards/<n>` (`chunkPath`), produits par la même route (son option `chunks`), chacun construit de ses seuls articles (charger toute la liste pour chaque morceau rendrait le build quadratique) ; `useIndexChunks` de `@figatellultimate/facets-react` charge aussitôt ceux de la vue (`chunksOf`), et ceux de la page suivante au repos. Un index entier coûte environ quatre-vingts octets gzip par article, un index scindé une douzaine, plus un morceau d’un kilo-octet et demi par vue (le test de charge le mesure). Le grand registre de l’exemple, `/blog/empire/registry` et ses 480 articles, est scindé.
+L’index s’adapte au volume de la liste, choisi au build, où la taille de chaque liste est connue : jusqu’à `SPLIT_INDEX_AT` articles (200), il est entier, chaque élément et sa carte dans un seul fichier ; au-delà, il est scindé (`indexStrategyOf` de `@figatellultimate/facets`). Un index scindé ne porte que des nombres : les termes de chaque article par leur numéro dans un dictionnaire envoyé une fois (`termsOf`), chaque tri par un rang calculé au build (`ranksOf`), si bien que le navigateur trie exactement dans l’ordre du build, sans qu’aucun titre ni aucune date ne voyage. Ses cartes vivent à côté, par morceaux de `CARD_CHUNK` (24) dans l’ordre par défaut, à `<index>/cards/<n>` (`chunkPath`), produits par la même route (son option `chunks`), chacun construit de ses seuls articles (charger toute la liste pour chaque morceau rendrait le build quadratique) ; `useIndexChunks` de `@figatellultimate/facets/react` charge aussitôt ceux de la vue (`chunksOf`), et ceux de la page suivante au repos. Un index entier coûte environ quatre-vingts octets gzip par article, un index scindé une douzaine, plus un morceau d’un kilo-octet et demi par vue (le test de charge le mesure). Le grand registre de l’exemple, `/blog/empire/registry` et ses 480 articles, est scindé.
 
 ```ts
 // Beside a split index, its cards in chunks: /listing/empire/registry/cards/3
@@ -154,14 +154,14 @@ Hors de Next, `pagedHref` et `pagedSearch` de `@figatellultimate/facets` font pa
 
 ### Lots de sections adaptatifs
 
-Pour une liste statique **sans filtres ni tri** (comme `/docs`, `/blog` ou une page de catégorie, à ordre fixe), les cartes ou sections peuvent être projetées et découpées en lots JSON statiques (`sectionBatchItemsOf`, `splitSectionBatches` et `pagedSectionsOf` de `@figatellultimate/site`, servis clé en main par `sectionBatchesRoute` de `@figatellultimate/next16/listing-index`, ou les lots `folder.batches` servis par `blogListingRoute`), puis chargées sans dépendance de schéma (`loadSectionBatch`) et affichées avec `ResponsiveBatchList` et `BatchPagination` (ou les hooks `useResponsiveBatches` et `useBatchPagination`) de `@figatellultimate/facets-react` : défilement progressif (`IntersectionObserver`) sur téléphone et pagination classique (`PageSelect` + `Pagination`) sur ordinateur, en partageant le même cache de lots et le même HTML prérendu. Lorsque `BatchPagination` est chargé paresseusement (`LazyBatchPagination` et son préchargeur au repos `BatchPaginationPreload`, bâtis sur `lazyResilient` et `IdlePreload`), `part="select"` et `part="pagination"` permettent d’encadrer la liste sans la dupliquer dans le HTML SSR. Les listes filtrables ou triables gardent quant à elles `usePagedCollection` et la pagination sur tous les écrans, afin de préserver les URL partageables et la position de lecture.
+Pour une liste statique **sans filtres ni tri** (comme `/docs`, `/blog` ou une page de catégorie, à ordre fixe), les cartes ou sections peuvent être projetées et découpées en lots JSON statiques (`sectionBatchItemsOf`, `splitSectionBatches` et `pagedSectionsOf` de `@figatellultimate/site`, servis clé en main par `sectionBatchesRoute` de `@figatellultimate/next16/listing-index`, ou les lots `folder.batches` servis par `blogListingRoute`), puis chargées sans dépendance de schéma (`loadSectionBatch` de `@figatellultimate/next16/kit/sections`) et affichées avec `ResponsiveBatchList` et `BatchPagination` (ou les hooks `useResponsiveBatches` et `useBatchPagination`) de `@figatellultimate/facets/react` : défilement progressif (`IntersectionObserver`) sur téléphone et pagination classique (`PageSelect` + `Pagination`) sur ordinateur, en partageant le même cache de lots et le même HTML prérendu. Lorsque `BatchPagination` est chargé paresseusement (`LazyBatchPagination` et son préchargeur au repos `BatchPaginationPreload`, bâtis sur `lazyResilient` et `IdlePreload`), `part="select"` et `part="pagination"` permettent d’encadrer la liste sans la dupliquer dans le HTML SSR. Les listes filtrables ou triables gardent quant à elles `usePagedCollection` et la pagination sur tous les écrans, afin de préserver les URL partageables et la position de lecture.
 
 ### Briques blog clé en main
 
 Plutôt que de recâbler manuellement le moteur, les parseurs d’index, les morceaux de cartes, les lots et les routes pour un blog standard, trois modules assemblent l’ensemble de bout en bout :
 
 - **`@figatellultimate/site/blog`** fournit les projections neutres et agnostiques des champs frontmatter (pilotées par `metadataFields`) : `blogCardsOf`, `blogSectionsOf`, `blogArchiveOf`, `blogRssOf`, `blogSeriesOf`, `blogSeriesBadgeOf`, `authorPillOf`, `defineBlogListing`, `pagedListingOf`, `pagedFolderOf`, `postsEngine`, `listingFacets` et `subfolderKey`.
-- **`@figatellultimate/facets-react/blog`** fournit les chargeurs zéro-dépendance (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`), les formateurs de libellés (`formatBlogListingLabels`, `formatPaginationLabels`, compatibles directement avec `createPrecompiledFormatter` de `@figatellultimate/use-intl/format`) et deux vues prêtes à l’emploi : `BlogListingView` (liste filtrable et triable avec index entier ou scindé, chunks et lots) et `BlogFolderSectionsView` (pages de dossiers et de catégories avec lots adaptatifs desktop/mobile).
+- **`@figatellultimate/next16/kit/blog`** fournit les chargeurs zéro-dépendance (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`), les formateurs de libellés (`formatBlogListingLabels`, `formatPaginationLabels`, compatibles directement avec `createPrecompiledFormatter` de `@figatellultimate/use-intl/format`) et deux vues prêtes à l’emploi : `BlogListingView` (liste filtrable et triable avec index entier ou scindé, chunks et lots) et `BlogFolderSectionsView` (pages de dossiers et de catégories avec lots adaptatifs desktop/mobile).
 - **`@figatellultimate/next16/listing-index`** fournit `blogListingRoute`, qui expose en un appel les index, les chunks de cartes, les lots de pages et les sections de dossiers.
 
 ```ts

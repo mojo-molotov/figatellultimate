@@ -2,7 +2,7 @@
  * Paged-section React route (`pagesRoute` for `/[[...url]]`, including `/archive`): kept in its own module so landing
  * pages and blog routes never pull section-batch client code.
  */
-import { createNextSections } from '@figatellultimate/next16-kit/sections';
+import { createNextSections } from '@figatellultimate/next16/kit/sections';
 
 import { archiveBatches, sectionBatches } from './routes';
 import { siteKit } from './site';

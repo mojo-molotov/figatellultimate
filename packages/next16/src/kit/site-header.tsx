@@ -1,0 +1,144 @@
+/**
+ * Server-rendered site header combining `<NextHeaderBar>`, the first-paint search-shortcut and navbar measurement
+ * scripts, and the static `<Breadcrumb>`.
+ */
+import { searchShortcutScript } from '@figatellultimate/search/scripts';
+import {
+  breadcrumbOf,
+  translateNavigation,
+  type ListingLocales,
+  type LocaleLink,
+  type NavigationNode,
+} from '@figatellultimate/site';
+import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
+import { Breadcrumb } from '@figatellultimate/ui';
+import { navbarScript, type SiteAppearance } from '@figatellultimate/ui/scripts';
+import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
+import type { ReactNode } from 'react';
+
+import { NextHeaderBar, type NextHeaderLabels } from './header-bar.js';
+
+/** Props of `NextSiteHeader`. */
+export interface NextSiteHeaderProps<
+  K extends string = string,
+  KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
+  KFound extends keyof RegisteredTable = keyof RegisteredTable,
+> {
+  /** Active locale code. */
+  readonly locale: string;
+  /** Writing direction of the active locale. */
+  readonly dir?: 'ltr' | 'rtl' | undefined;
+  /** Current page URL (active navbar item and dimmed search result). */
+  readonly url: string;
+  /** Untranslated navigation tree from `#figatellultimate/navigation`. */
+  readonly navigation: readonly NavigationNode<K>[];
+  /** Translates section label message keys in `navigation` and breadcrumbs. */
+  readonly translate: (key: K) => string;
+  /** Alternate locale links for the current page (e.g. from `localeLinksOf`). */
+  readonly links: readonly LocaleLink[];
+  /** Serializable map from locale code to native display label. */
+  readonly localeNames: Readonly<Record<string, string>>;
+  /** Serializable client header labels. */
+  readonly labels: NextHeaderLabels<Precompiled<KTooShort>, Precompiled<KFound>>;
+  /** Accessible landmark label for `<Breadcrumb>`. */
+  readonly breadcrumbLabel: string;
+  /** Site appearance definition passed to `<AppearancePicker>`. */
+  readonly appearance: SiteAppearance<SiteTheme, SitePalette>;
+  /** Searchable collection names mounted in Pagefind. */
+  readonly searchable: readonly string[];
+  /** URL segment used for paginated pages (`pageSegment`). */
+  readonly segment: string;
+  /** Page title appended as the final breadcrumb step when not listed in `navigation`. */
+  readonly title?: string | undefined;
+  /** URL used for breadcrumb lookup when different from `url`. */
+  readonly crumbs?: string | undefined;
+  /** Paginated listing descriptors per locale so the locale switcher follows `/page/N`. */
+  readonly listing?: ListingLocales | undefined;
+  /** Set `false` to omit the header breadcrumb (e.g. article pages placing it inside `<main>` or 404). */
+  readonly breadcrumb?: boolean | undefined;
+  /** Maximum depth rendered in navbar dropdown menus (defaults to `1`). */
+  readonly menuDepth?: number | undefined;
+  /** Optional trailing content inside the navbar menu. */
+  readonly menuEnd?: ReactNode;
+  /** Number of search results loaded per batch (defaults to `6`). */
+  readonly searchBatch?: number | undefined;
+  /** Show featured cover thumbnails in search results on wide Scandola viewports (defaults to `true`). */
+  readonly scandolaSearchCovers?: boolean | undefined;
+}
+
+/**
+ * Renders the complete server `<header>` for a Next.js 16 page: translated `<NextHeaderBar>`, first-paint shortcut
+ * and navbar scripts, and optional `<Breadcrumb>`.
+ *
+ * @param props - Navigation, translator, locale links, labels, appearance config and optional breadcrumb settings.
+ * @returns The `<header>` element.
+ *
+ * @example
+ * <NextSiteHeader
+ *   locale={locale}
+ *   dir={dir}
+ *   url={url}
+ *   navigation={navigationOf(locale)}
+ *   translate={t}
+ *   links={links}
+ *   localeNames={localeNames}
+ *   labels={labels}
+ *   breadcrumbLabel={t('ui.breadcrumb.nav')}
+ *   appearance={APPEARANCE}
+ *   searchable={searchable}
+ *   segment={pageSegment}
+ * />
+ */
+export function NextSiteHeader<
+  K extends string = string,
+  KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
+  KFound extends keyof RegisteredTable = keyof RegisteredTable,
+>({
+  locale,
+  dir,
+  url,
+  navigation,
+  translate,
+  links,
+  localeNames,
+  labels,
+  breadcrumbLabel,
+  appearance,
+  searchable,
+  segment,
+  title,
+  crumbs = url,
+  listing,
+  breadcrumb = true,
+  menuDepth,
+  menuEnd,
+  searchBatch,
+  scandolaSearchCovers,
+}: NextSiteHeaderProps<K, KTooShort, KFound>): ReactNode {
+  return (
+    <header>
+      <NextHeaderBar
+        locale={locale}
+        dir={dir}
+        url={url}
+        items={translateNavigation(navigation, translate)}
+        links={links}
+        localeNames={localeNames}
+        labels={labels}
+        appearance={appearance}
+        listing={listing}
+        searchable={searchable}
+        segment={segment}
+        menuDepth={menuDepth}
+        menuEnd={menuEnd}
+        searchBatch={searchBatch}
+        scandolaSearchCovers={scandolaSearchCovers}
+      />
+      <script dangerouslySetInnerHTML={{ __html: searchShortcutScript }} />
+      <script dangerouslySetInnerHTML={{ __html: navbarScript }} />
+      {breadcrumb ? (
+        <Breadcrumb crumbs={breadcrumbOf(navigation, crumbs, title)} t={translate} labels={{ nav: breadcrumbLabel }} />
+      ) : null}
+    </header>
+  );
+}

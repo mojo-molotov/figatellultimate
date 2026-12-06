@@ -1,22 +1,17 @@
 # @figatellultimate/facets
 
-A pure engine for faceted collections: filter by N facets, sort, paginate, and keep the whole state in the URL.
+Faceted collections for figatellultimate:
+
+- **`@figatellultimate/facets`**: pure, URL-driven engine (`defineFacetedCollection`, `read`, `view`, `transition`, `write`, pagination, split-index and batch helpers).
+- **`@figatellultimate/facets/react`**: React hooks (`useFacetedCollection`, `usePagedCollection`, `useResponsiveBatches`, `useBatchPagination`, `useHistoryUrl`), accessible unstyled components (`FacetOptions`, `SortSelect`, `Pagination`, `PageSelect`, `ListingOptions`, `FacetsReset`, `ResponsiveBatchList`, `BatchPagination`, `LazyBatchPagination`, `BatchPaginationPreload`), resilient lazy helpers (`lazyResilient`, `IdlePreload`), and serializable pagination label helpers (`paginationLabelsFrom`, `formatPaginationLabels`).
 
 ```sh
 pnpm add @figatellultimate/facets
 ```
 
-```ts
+```tsx
 import { defineFacetedCollection } from '@figatellultimate/facets';
-
-const engine = defineFacetedCollection({
-  items: posts,
-  key: (post) => post.url,
-  facets: { tags: { values: (post) => post.tags } },
-  sorts: { 'date-desc': (a, b) => b.date.localeCompare(a.date) },
-  perPage: 5,
-});
-const { keys, pages } = engine.view(engine.read('?tags=bot&page=2'));
+import { FacetOptions, Pagination, useFacetedCollection, useHistoryUrl } from '@figatellultimate/facets/react';
 ```
 
 Tests: [Allure report](https://mojo-molotov.github.io/figatellultimate/ci/) · [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)

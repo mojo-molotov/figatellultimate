@@ -283,21 +283,12 @@ importers:
       '@figatellultimate/facets':
         specifier: workspace:*
         version: link:../../packages/facets
-      '@figatellultimate/facets-react':
-        specifier: workspace:*
-        version: link:../../packages/facets-react
       '@figatellultimate/next16':
         specifier: workspace:*
         version: link:../../packages/next16
-      '@figatellultimate/next16-kit':
-        specifier: workspace:*
-        version: link:../../packages/next16-kit
       '@figatellultimate/search':
         specifier: workspace:*
         version: link:../../packages/search
-      '@figatellultimate/search-react':
-        specifier: workspace:*
-        version: link:../../packages/search-react
       '@figatellultimate/site':
         specifier: workspace:*
         version: link:../../packages/site
@@ -521,19 +512,11 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
 
-  packages/facets: {}
-
-  packages/facets-react:
+  packages/facets:
     dependencies:
       '@figatellultimate/dismiss':
         specifier: workspace:*
         version: link:../dismiss
-      '@figatellultimate/facets':
-        specifier: workspace:*
-        version: link:../facets
-      '@figatellultimate/site':
-        specifier: workspace:*
-        version: link:../site
       cmdk:
         specifier: 1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -586,61 +569,15 @@ importers:
 
   packages/next16:
     dependencies:
-      '@figatellultimate/facets':
-        specifier: workspace:*
-        version: link:../facets
-      '@figatellultimate/site':
-        specifier: workspace:*
-        version: link:../site
-    devDependencies:
-      '@japa/file-system':
-        specifier: 3.0.0
-        version: 3.0.0(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0)
-      '@testing-library/dom':
-        specifier: 10.4.2
-        version: 10.4.2
-      '@testing-library/react':
-        specifier: 16.3.3
-        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/react':
-        specifier: 19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      happy-dom:
-        specifier: 21.0.4
-        version: 21.0.4
-      next:
-        specifier: 16.4.6
-        version: 16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: 19.3.1
-        version: 19.3.1(react@19.3.1)
-
-  packages/next16-kit:
-    dependencies:
       '@figatellultimate/effects':
         specifier: workspace:*
         version: link:../effects
       '@figatellultimate/facets':
         specifier: workspace:*
         version: link:../facets
-      '@figatellultimate/facets-react':
-        specifier: workspace:*
-        version: link:../facets-react
-      '@figatellultimate/next16':
-        specifier: workspace:*
-        version: link:../next16
       '@figatellultimate/search':
         specifier: workspace:*
         version: link:../search
-      '@figatellultimate/search-react':
-        specifier: workspace:*
-        version: link:../search-react
       '@figatellultimate/site':
         specifier: workspace:*
         version: link:../site
@@ -660,6 +597,9 @@ importers:
         specifier: 2.2.0
         version: 2.2.0(react@19.3.1)
     devDependencies:
+      '@japa/file-system':
+        specifier: 3.0.0
+        version: 3.0.0(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0)
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2
@@ -698,16 +638,11 @@ importers:
         specifier: workspace:*
         version: link:../search
 
-  packages/search: {}
-
-  packages/search-react:
+  packages/search:
     dependencies:
       '@figatellultimate/dismiss':
         specifier: workspace:*
         version: link:../dismiss
-      '@figatellultimate/search':
-        specifier: workspace:*
-        version: link:../search
       cmdk:
         specifier: 1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -778,9 +713,6 @@ importers:
       '@figatellultimate/facets':
         specifier: workspace:*
         version: link:../facets
-      '@figatellultimate/facets-react':
-        specifier: workspace:*
-        version: link:../facets-react
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2

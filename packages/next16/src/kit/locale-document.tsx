@@ -1,0 +1,93 @@
+/**
+ * Turnkey root locale document for Next.js 16 (`app/[locale]/layout.tsx`): encapsulates `<html lang dir>`, first-paint
+ * TOC and appearance scripts, RSS/ARD discovery links, `<SkipLink>`, `next-themes`'s `ThemeProvider`,
+ * `<NextUiProvider>`, desktop `<Effects>`, and `<BatchPaginationPreload>`.
+ */
+import { Effects } from '@figatellultimate/effects';
+import { BatchPaginationPreload } from '@figatellultimate/facets/react';
+import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
+import { SkipLink } from '@figatellultimate/ui';
+import { siteAppearanceScript, THEME_STORAGE_KEY, tocScript, type SiteAppearance } from '@figatellultimate/ui/scripts';
+import { ThemeProvider } from 'next-themes';
+import type { ReactNode } from 'react';
+
+import type { NextErrorContextValue } from './error-page.js';
+import { NextUiProvider } from './ui-provider.js';
+
+/** Props of `NextLocaleDocument`. */
+export interface NextLocaleDocumentProps {
+  /** Active locale code for `<html lang>`. */
+  readonly locale: string;
+  /** Writing direction for `<html dir>`. */
+  readonly dir: 'ltr' | 'rtl';
+  /** Appearance configuration injected before first paint by `siteAppearanceScript`. */
+  readonly appearance: SiteAppearance<SiteTheme, SitePalette>;
+  /** Accessible label for the keyboard `<SkipLink>`. */
+  readonly skipLabel: string;
+  /** Optional RSS feed URL emitted as `<link rel="alternate" type="application/rss+xml">`. */
+  readonly feedUrl?: string | undefined;
+  /** Optional ARD manifest URL emitted as `<link rel="ard">`. */
+  readonly ardUrl?: string | undefined;
+  /** Optional extra elements appended inside `<head>`. */
+  readonly head?: ReactNode;
+  /** Optional site footer rendered below the app content inside `ThemeProvider`. */
+  readonly footer?: ReactNode;
+  /** Mount desktop cursor/sparkle `<Effects />` (defaults to `true`). */
+  readonly effects?: boolean | undefined;
+  /** Mount `<BatchPaginationPreload />` on desktop idle (defaults to `true`). */
+  readonly preloadBatchPagination?: boolean | undefined;
+  /** Optional trailing elements inside `<body>` (e.g. analytics scripts). */
+  readonly bodyEnd?: ReactNode;
+  /** Optional server-translated error labels and home URL forwarded to `<NextErrorPage>`. */
+  readonly error?: NextErrorContextValue | undefined;
+  readonly children: ReactNode;
+}
+
+/**
+ * Complete `<html lang dir>` document shell for a localized Next.js 16 root layout.
+ *
+ * @param props - Locale, direction, appearance config, skip label, discovery links, footer and children.
+ * @returns The full `<html>` document tree.
+ *
+ * @example
+ * <NextLocaleDocument locale={locale} dir={dir} appearance={APPEARANCE} skipLabel={t('ui.skip')}>
+ *   {children}
+ * </NextLocaleDocument>
+ */
+export function NextLocaleDocument({
+  locale,
+  dir,
+  appearance,
+  skipLabel,
+  feedUrl,
+  ardUrl,
+  head,
+  footer,
+  effects = true,
+  preloadBatchPagination = true,
+  bodyEnd,
+  error,
+  children,
+}: NextLocaleDocumentProps): ReactNode {
+  return (
+    <html lang={locale} dir={dir} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: tocScript() }} />
+        <script dangerouslySetInnerHTML={{ __html: siteAppearanceScript(appearance) }} />
+        {feedUrl === undefined ? null : <link rel="alternate" type="application/rss+xml" href={feedUrl} />}
+        {ardUrl === undefined ? null : <link rel="ard" href={ardUrl} />}
+        {head}
+      </head>
+      <body>
+        <SkipLink label={skipLabel} />
+        <ThemeProvider attribute="data-theme" storageKey={THEME_STORAGE_KEY} enableSystem disableTransitionOnChange>
+          <NextUiProvider error={error}>{children}</NextUiProvider>
+          {footer}
+          {effects ? <Effects /> : null}
+          {preloadBatchPagination ? <BatchPaginationPreload /> : null}
+        </ThemeProvider>
+        {bodyEnd}
+      </body>
+    </html>
+  );
+}

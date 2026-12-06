@@ -4,7 +4,7 @@ import '../styles.css';
 
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { defineFacetedCollection } from '@figatellultimate/facets';
-import { FacetOptions, PageSelect, SortSelect, useFacetedCollection } from '@figatellultimate/facets-react';
+import { FacetOptions, PageSelect, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -147,7 +147,7 @@ describe.skipIf(!inBrowser)('popups holding many items, with styles.css', () => 
     await expectReachable(await opened('entry-card-tags-more-content', 'entry-card-tag'));
   });
 
-  // The listing's popups (`@figatellultimate/facets-react`), styled by this stylesheet.
+  // The listing's popups (`@figatellultimate/facets/react`), styled by this stylesheet.
   const TERMS = Array.from({ length: 300 }, (_, index) => `t${String(index)}`);
   const SORTS = Array.from({ length: 60 }, (_, index) => `s${String(index)}`);
   const engine = defineFacetedCollection<string>({

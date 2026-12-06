@@ -4,7 +4,7 @@
  * route's client bundle isolated.
  */
 import { MDXContent } from '@content-collections/mdx/react';
-import { createNextSite } from '@figatellultimate/next16-kit';
+import { createNextSite } from '@figatellultimate/next16/kit';
 
 import { findPageByUrl } from '#figatellultimate/pages';
 import { urlOf } from '#figatellultimate/urls';

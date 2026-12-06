@@ -1,7 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": []
+    "lib": ["es2022", "dom"],
+    "types": [],
+    "jsx": "react-jsx"
   },
   "include": ["src", "*.ts"]
 }

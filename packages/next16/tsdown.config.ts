@@ -11,11 +11,19 @@ const config: UserConfig = defineConfig({
     'src/pages.ts',
     'src/routes.ts',
     'src/themes.ts',
+    'src/kit/index.ts',
+    'src/kit/blog.ts',
+    'src/kit/mdx.ts',
+    'src/kit/header.ts',
+    'src/kit/sections.ts',
+    'src/kit/routes.ts',
   ],
   format: 'esm',
   platform: 'neutral',
   target: 'es2022',
   dts: true,
+  // One file per module: each keeps its own 'use client', so that an app ships only the client parts it renders.
+  unbundle: true,
   fixedExtension: false,
 });
 

@@ -9,7 +9,7 @@ import {
   createNextBlogRoutes,
   createNextSectionBatches,
   createNextSiteCore,
-} from '@figatellultimate/next16-kit/routes';
+} from '@figatellultimate/next16/kit/routes';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { siteManifest } from '#figatellultimate/site';

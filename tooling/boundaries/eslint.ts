@@ -147,8 +147,8 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
       name: 'figatellultimate/react-hooks',
       files: [
         '**/*.tsx',
-        'packages/*-react/**/*.ts',
-        'packages/*-kit/**/*.ts',
+        'packages/facets/src/react/**/*.ts',
+        'packages/search/src/react/**/*.ts',
         'packages/ui/**/*.ts',
         'packages/dismiss/**/*.ts',
         'packages/effects/**/*.ts',
@@ -162,8 +162,8 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
       name: 'figatellultimate/react-no-dom-queries',
       files: [
         'packages/ui/src/**/*.{ts,tsx}',
-        'packages/*-react/src/**/*.{ts,tsx}',
-        'packages/*-kit/src/**/*.{ts,tsx}',
+        'packages/facets/src/react/**/*.{ts,tsx}',
+        'packages/search/src/react/**/*.{ts,tsx}',
         'packages/next16/src/**/*.{ts,tsx}',
       ],
       ignores: ['**/__tests__/**'],

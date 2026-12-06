@@ -1,7 +1,7 @@
 /**
  * `@figatellultimate/dismiss/react`: a select whose list opens below its trigger, closed by a tap on that trigger and
  * kept closed. React's side of `tapToClose` (`../index.ts`, which says why and how), shared by the page select of
- * `@figatellultimate/facets-react` and the search's sort of `@figatellultimate/search-react`.
+ * `@figatellultimate/facets/react` and the search's sort of `@figatellultimate/search/react`.
  *
  * Key design decisions:
  *     - An entry of its own beside the pure model, React an optional peer: the model's entry still knows no DOM nor

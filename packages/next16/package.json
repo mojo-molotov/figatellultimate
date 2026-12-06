@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/next16",
   "version": "0.0.0",
-  "description": "Next.js 16 adapter of figatellultimate: site metadata, sitemap, redirects, the facets URL adapter, the listings' indexes and the build's folders. The major version of Next is in the name.",
+  "description": "Next.js 16 adapter and turnkey kit (`/kit`) of figatellultimate: metadata, sitemap, redirects, routes, pages, facets URL adapter, listing indexes, and site/blog/section composition roots.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -51,6 +51,36 @@
       "types": "./dist/themes.d.ts",
       "default": "./dist/themes.js"
     },
+    "./kit": {
+      "@figatellultimate/source": "./src/kit/index.ts",
+      "types": "./dist/kit/index.d.ts",
+      "default": "./dist/kit/index.js"
+    },
+    "./kit/blog": {
+      "@figatellultimate/source": "./src/kit/blog.ts",
+      "types": "./dist/kit/blog.d.ts",
+      "default": "./dist/kit/blog.js"
+    },
+    "./kit/mdx": {
+      "@figatellultimate/source": "./src/kit/mdx.ts",
+      "types": "./dist/kit/mdx.d.ts",
+      "default": "./dist/kit/mdx.js"
+    },
+    "./kit/header": {
+      "@figatellultimate/source": "./src/kit/header.ts",
+      "types": "./dist/kit/header.d.ts",
+      "default": "./dist/kit/header.js"
+    },
+    "./kit/sections": {
+      "@figatellultimate/source": "./src/kit/sections.ts",
+      "types": "./dist/kit/sections.d.ts",
+      "default": "./dist/kit/sections.js"
+    },
+    "./kit/routes": {
+      "@figatellultimate/source": "./src/kit/routes.ts",
+      "types": "./dist/kit/routes.d.ts",
+      "default": "./dist/kit/routes.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -91,6 +121,30 @@
         "types": "./dist/themes.d.ts",
         "default": "./dist/themes.js"
       },
+      "./kit": {
+        "types": "./dist/kit/index.d.ts",
+        "default": "./dist/kit/index.js"
+      },
+      "./kit/blog": {
+        "types": "./dist/kit/blog.d.ts",
+        "default": "./dist/kit/blog.js"
+      },
+      "./kit/mdx": {
+        "types": "./dist/kit/mdx.d.ts",
+        "default": "./dist/kit/mdx.js"
+      },
+      "./kit/header": {
+        "types": "./dist/kit/header.d.ts",
+        "default": "./dist/kit/header.js"
+      },
+      "./kit/sections": {
+        "types": "./dist/kit/sections.d.ts",
+        "default": "./dist/kit/sections.js"
+      },
+      "./kit/routes": {
+        "types": "./dist/kit/routes.d.ts",
+        "default": "./dist/kit/routes.js"
+      },
       "./package.json": "./package.json"
     }
   },
@@ -104,11 +158,18 @@
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {
+    "@figatellultimate/effects": "workspace:*",
     "@figatellultimate/facets": "workspace:*",
-    "@figatellultimate/site": "workspace:*"
+    "@figatellultimate/search": "workspace:*",
+    "@figatellultimate/site": "workspace:*",
+    "@figatellultimate/themes": "workspace:*",
+    "@figatellultimate/toc": "workspace:*",
+    "@figatellultimate/ui": "workspace:*",
+    "@figatellultimate/use-intl": "workspace:*",
+    "@heroicons/react": "2.2.0"
   },
   "figatellultimate": {
-    "role": "adapter"
+    "role": "kit"
   },
   "devDependencies": {
     "@japa/file-system": "3.0.0",
@@ -118,12 +179,19 @@
     "@types/react-dom": "19.3.0",
     "happy-dom": "21.0.4",
     "next": "16.4.6",
+    "next-themes": "0.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "peerDependencies": {
     "next": "^16.4.3",
+    "next-themes": "^0.4.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "next-themes": {
+      "optional": true
+    }
   }
 }

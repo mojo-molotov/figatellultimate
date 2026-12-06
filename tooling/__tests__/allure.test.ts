@@ -69,13 +69,13 @@ describe('labelsOf', () => {
     ],
     [
       'a React binding test without JSX',
-      { family: 'scenarios', file: 'packages/facets-react/src/__tests__/hook.test.ts', role: 'adapter' },
+      { family: 'scenarios', file: 'packages/facets/src/react/__tests__/hook.test.ts', role: 'runtime' },
       {
         epic: 'Faceted collections',
         layer: 'component',
         severity: 'normal',
         story: 'hook',
-        tags: ['scenarios', 'adapter'],
+        tags: ['scenarios', 'runtime'],
       },
     ],
     [
@@ -122,8 +122,8 @@ describe('labelsOf', () => {
     ],
     [
       'a component test in a real browser',
-      { family: 'browsers', file: 'packages/search-react/src/__tests__/search-box.test.tsx', role: 'adapter' },
-      { epic: 'Search', layer: 'component', severity: 'normal', story: 'search-box', tags: ['browsers', 'adapter'] },
+      { family: 'browsers', file: 'packages/search/src/react/__tests__/search-box.test.tsx', role: 'runtime' },
+      { epic: 'Search', layer: 'component', severity: 'normal', story: 'search-box', tags: ['browsers', 'runtime'] },
     ],
     [
       "the repository's own checks",

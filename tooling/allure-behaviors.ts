@@ -72,11 +72,8 @@ export const BEHAVIORS = {
   site: { epic: SITE, severity: 'normal', layer: 'unit' },
   toc: { epic: SITE, severity: 'normal', layer: 'unit' },
   next16: { epic: SITE, severity: 'normal', layer: 'integration' },
-  'next16-kit': { epic: SITE, severity: 'normal', layer: 'component' },
   facets: { epic: FACETS, severity: 'normal', layer: 'unit' },
-  'facets-react': { epic: FACETS, severity: 'normal', layer: 'component' },
   search: { epic: SEARCH, severity: 'normal', layer: 'unit' },
-  'search-react': { epic: SEARCH, severity: 'normal', layer: 'component' },
   pagefind: { epic: SEARCH, severity: 'normal', layer: 'integration' },
   // A popup's dismissal, pure, shared by the design system's selects (the page select, the search's sort).
   dismiss: { epic: DESIGN, severity: 'normal', layer: 'unit' },
@@ -119,7 +116,8 @@ function layerOf(place: TestPlace, behavior: Behavior): Behavior['layer'] {
 
   if (isTypeTest(place.file)) return 'unit';
 
-  if (place.family === 'browsers' || place.file.endsWith('.tsx')) return 'component';
+  if (place.family === 'browsers' || place.file.endsWith('.tsx') || place.file.includes('/src/react/'))
+    return 'component';
 
   return behavior.layer;
 }

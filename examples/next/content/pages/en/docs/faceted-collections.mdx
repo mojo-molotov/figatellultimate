@@ -8,19 +8,19 @@ metadescription: 'Filters by several facets, sorts and pagination, the whole sta
 A faceted collection filters a list by several facets, sorts it and paginates it, with its whole state in the URL: a filtered view is a link anyone can share, and the default view is prerendered.
 
 ```sh npm
-npm install @figatellultimate/facets @figatellultimate/facets-react react radix-ui cmdk
+npm install @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
 ```
 
 ```sh pnpm
-pnpm add @figatellultimate/facets @figatellultimate/facets-react react radix-ui cmdk
+pnpm add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
 ```
 
 ```sh yarn
-yarn add @figatellultimate/facets @figatellultimate/facets-react react radix-ui cmdk
+yarn add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
 ```
 
 ```sh bun
-bun add @figatellultimate/facets @figatellultimate/facets-react react radix-ui cmdk
+bun add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
 ```
 
 ## The engine
@@ -65,7 +65,7 @@ Changing a filter keeps the reader’s place by default (`keepReadingPosition`):
 `useFacetedCollection` binds the engine to the URL; the components are unstyled and accessible:
 
 ```tsx
-import { FacetOptions, FacetsReset, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets-react';
+import { FacetOptions, FacetsReset, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
 import { useNextUrl } from '@figatellultimate/next16/facets';
 
 const binding = useFacetedCollection(engine, useNextUrl());
@@ -124,7 +124,7 @@ export const { GET, generateStaticParams } = listingIndexRoute({
 
 The example has two: `listing/[[...folder]]` for a subcategory’s posts, `author-listing/[...term]` for an author’s, across every subcategory.
 
-The index adapts to the listing’s volume, chosen at build time, where every listing’s size is known: up to `SPLIT_INDEX_AT` posts (200) it is whole, every item and its card in one file; beyond it, it is split (`indexStrategyOf` of `@figatellultimate/facets`). A split index holds numbers only: each post’s terms as their numbers in a dictionary sent once (`termsOf`), each sort as a rank computed at build time (`ranksOf`), so that the browser sorts in the build’s order exactly, and no title nor date travels. Its cards live beside it, in chunks of `CARD_CHUNK` (24) by default position, at `<index>/cards/<n>` (`chunkPath`), produced by the same route (its `chunks` option), each built from its own posts only (loading the whole listing for every chunk would make the build quadratic); `useIndexChunks` of `@figatellultimate/facets-react` loads the view’s at once (`chunksOf`), and the next page’s on idle. A whole index costs about eighty bytes gzip per post, a split one about a dozen, plus a chunk of a kilobyte and a half per view (the load test measures it). The example’s great registry, `/blog/empire/registry` and its 480 posts, is split.
+The index adapts to the listing’s volume, chosen at build time, where every listing’s size is known: up to `SPLIT_INDEX_AT` posts (200) it is whole, every item and its card in one file; beyond it, it is split (`indexStrategyOf` of `@figatellultimate/facets`). A split index holds numbers only: each post’s terms as their numbers in a dictionary sent once (`termsOf`), each sort as a rank computed at build time (`ranksOf`), so that the browser sorts in the build’s order exactly, and no title nor date travels. Its cards live beside it, in chunks of `CARD_CHUNK` (24) by default position, at `<index>/cards/<n>` (`chunkPath`), produced by the same route (its `chunks` option), each built from its own posts only (loading the whole listing for every chunk would make the build quadratic); `useIndexChunks` of `@figatellultimate/facets/react` loads the view’s at once (`chunksOf`), and the next page’s on idle. A whole index costs about eighty bytes gzip per post, a split one about a dozen, plus a chunk of a kilobyte and a half per view (the load test measures it). The example’s great registry, `/blog/empire/registry` and its 480 posts, is split.
 
 ```ts
 // Beside a split index, its cards in chunks: /listing/empire/registry/cards/3
@@ -152,14 +152,14 @@ Outside Next, `pagedHref` and `pagedSearch` of `@figatellultimate/facets` map a 
 
 ### Responsive section batches
 
-For a static list **without filters or sorting** (such as fixed-order pages like `/docs`, `/blog`, or a category page), cards or sections can be projected and split into static JSON batches (`sectionBatchItemsOf`, `splitSectionBatches` and `pagedSectionsOf` from `@figatellultimate/site`, served turnkey by `sectionBatchesRoute` from `@figatellultimate/next16/listing-index`, or a folder’s `folder.batches` served by `blogListingRoute`), fetched with the zero-dependency loader (`loadSectionBatch`), and rendered with `ResponsiveBatchList` and `BatchPagination` (or the `useResponsiveBatches` and `useBatchPagination` hooks) from `@figatellultimate/facets-react`: progressive scroll loading (`IntersectionObserver`) on phones and classic pagination (`PageSelect` + `Pagination`) on desktops, sharing one batch cache and the same prerendered HTML. When `BatchPagination` is lazy-loaded (`LazyBatchPagination` and its desktop idle preloader `BatchPaginationPreload`, built on `lazyResilient` and `IdlePreload`), `part="select"` and `part="pagination"` place the controls around the list without duplicating it in the SSR HTML. Filterable or sortable listings keep `usePagedCollection` and pagination on every screen so shareable URLs and reading position stay intact.
+For a static list **without filters or sorting** (such as fixed-order pages like `/docs`, `/blog`, or a category page), cards or sections can be projected and split into static JSON batches (`sectionBatchItemsOf`, `splitSectionBatches` and `pagedSectionsOf` from `@figatellultimate/site`, served turnkey by `sectionBatchesRoute` from `@figatellultimate/next16/listing-index`, or a folder’s `folder.batches` served by `blogListingRoute`), fetched with the zero-dependency loader (`loadSectionBatch` from `@figatellultimate/next16/kit/sections`), and rendered with `ResponsiveBatchList` and `BatchPagination` (or the `useResponsiveBatches` and `useBatchPagination` hooks) from `@figatellultimate/facets/react`: progressive scroll loading (`IntersectionObserver`) on phones and classic pagination (`PageSelect` + `Pagination`) on desktops, sharing one batch cache and the same prerendered HTML. When `BatchPagination` is lazy-loaded (`LazyBatchPagination` and its desktop idle preloader `BatchPaginationPreload`, built on `lazyResilient` and `IdlePreload`), `part="select"` and `part="pagination"` place the controls around the list without duplicating it in the SSR HTML. Filterable or sortable listings keep `usePagedCollection` and pagination on every screen so shareable URLs and reading position stay intact.
 
 ### Turnkey blog building blocks
 
 Instead of hand-wiring the engine, index parsers, card chunks, page batches and static routes for a standard blog, three entry points assemble the whole stack:
 
 - **`@figatellultimate/site/blog`** provides framework-free, field-agnostic projections driven by `metadataFields`: `blogCardsOf`, `blogSectionsOf`, `blogArchiveOf`, `blogRssOf`, `blogSeriesOf`, `blogSeriesBadgeOf`, `authorPillOf`, `defineBlogListing`, `pagedListingOf`, `pagedFolderOf`, `postsEngine`, `listingFacets` and `subfolderKey`.
-- **`@figatellultimate/facets-react/blog`** provides zero-dependency payload loaders (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`), label formatters (`formatBlogListingLabels`, `formatPaginationLabels`, directly accepting `createPrecompiledFormatter` from `@figatellultimate/use-intl/format`) and two turnkey views: `BlogListingView` (filterable, sortable listing with whole/split indexes, chunks and batches) and `BlogFolderSectionsView` (blog root and category folder pages with responsive desktop/mobile batches).
+- **`@figatellultimate/next16/kit/blog`** provides zero-dependency payload loaders (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`), label formatters (`formatBlogListingLabels`, `formatPaginationLabels`, directly accepting `createPrecompiledFormatter` from `@figatellultimate/use-intl/format`) and two turnkey views: `BlogListingView` (filterable, sortable listing with whole/split indexes, chunks and batches) and `BlogFolderSectionsView` (blog root and category folder pages with responsive desktop/mobile batches).
 - **`@figatellultimate/next16/listing-index`** provides `blogListingRoute`, serving indexes, card chunks, page batches and folder sections from one declaration.
 
 ```ts

@@ -120,14 +120,14 @@ describe('boundary rules (negative fixtures)', () => {
     const core: WorkspacePackage = { name: '@figatellultimate/core', dir: 'packages/core', role: 'core' };
     const runtime: WorkspacePackage = { name: '@figatellultimate/ui', dir: 'packages/ui', role: 'runtime' };
     const adapter: WorkspacePackage = { name: '@figatellultimate/next16', dir: 'packages/next16', role: 'adapter' };
-    const kit: WorkspacePackage = { name: '@figatellultimate/next16-kit', dir: 'packages/next16-kit', role: 'kit' };
+    const kit: WorkspacePackage = { name: '@figatellultimate/example-kit', dir: 'packages/example-kit', role: 'kit' };
     const tooling: WorkspacePackage = { name: '@figatellultimate/cli', dir: 'packages/cli', role: 'tooling' };
     const all = [core, runtime, adapter, kit, tooling];
 
     expect(forbiddenPackagesFor(kit, all).map((pkg) => pkg.name)).toEqual(['@figatellultimate/cli']);
-    expect(forbiddenPackagesFor(core, all).map((pkg) => pkg.name)).toContain('@figatellultimate/next16-kit');
-    expect(forbiddenPackagesFor(runtime, all).map((pkg) => pkg.name)).toContain('@figatellultimate/next16-kit');
-    expect(forbiddenPackagesFor(adapter, all).map((pkg) => pkg.name)).toContain('@figatellultimate/next16-kit');
+    expect(forbiddenPackagesFor(core, all).map((pkg) => pkg.name)).toContain('@figatellultimate/example-kit');
+    expect(forbiddenPackagesFor(runtime, all).map((pkg) => pkg.name)).toContain('@figatellultimate/example-kit');
+    expect(forbiddenPackagesFor(adapter, all).map((pkg) => pkg.name)).toContain('@figatellultimate/example-kit');
     expect(forbiddenPackagesFor(tooling, all)).toEqual([]);
   });
 });

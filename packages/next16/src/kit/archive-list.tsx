@@ -1,0 +1,329 @@
+'use client';
+
+/**
+ * Paginated and scroll-loaded chronological archive for Next.js 16: reveals further static JSON batches on scroll on
+ * phones (merging consecutive items of the same year so a year spanning two batches never duplicates its heading) and
+ * switches batches through desktop pagination controls on wider screens, with a desktop "Show all" / "Paginate" toggle.
+ */
+import {
+  BatchFailure,
+  BatchStatus,
+  formatPaginationLabels,
+  LazyBatchPagination,
+  useResponsiveBatches,
+  useScrollBatchFocus,
+  type PaginationIcons,
+  type PaginationLabelsInput,
+  type ResponsiveBatchListLabels,
+} from '@figatellultimate/facets/react';
+import { groupArchiveItems, type ArchiveBatchItem } from '@figatellultimate/site';
+import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
+import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
+import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+import { NextUrlBoundary } from '../facets.js';
+import { NextLink } from './next-interop.js';
+import { loadArchiveBatch } from './section-batch-loader.js';
+
+const DEFAULT_PAGINATION_ICONS = {
+  previous: <ArrowLeftIcon />,
+  next: <ArrowRightIcon />,
+} as const satisfies PaginationIcons;
+
+/** Labels of the desktop "Show all" / "Paginate" mode toggle on `NextArchiveList`. */
+export interface ArchiveToggleLabels {
+  /** Label shown while paginated to switch into full-archive mode (e.g. `"Show all"`). */
+  readonly showAll: string;
+  /** Label shown while showing all entries to return to paginated mode (e.g. `"Paginate"`). */
+  readonly paginate: string;
+}
+
+/** Props of `NextArchiveList`. */
+export interface NextArchiveListProps<
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+> {
+  /** Archive URL (page 1). */
+  readonly first: string;
+  /** Current 1-based page number. */
+  readonly page: number;
+  /** URL segment used for paginated pages (e.g. `pageSegment`). */
+  readonly pageSegment: string;
+  /** Server-rendered initial page items. */
+  readonly initial: readonly ArchiveBatchItem[];
+  /** Static JSON URL of page 1. */
+  readonly firstBatchUrl: string;
+  /** Static JSON URLs of pages 2..N. */
+  readonly batchUrls: readonly string[];
+  /** Total number of entries across all batches. */
+  readonly totalItems: number;
+  /** Number of entries per batch. */
+  readonly batchSize: number;
+  /** Active locale code. */
+  readonly locale: string;
+  /** Writing direction of the locale. */
+  readonly dir?: 'ltr' | 'rtl' | undefined;
+  /** Optional prefix for year heading `id`s (default `'archive-'`). */
+  readonly idPrefix?: string | undefined;
+  /** Serializable precompiled pagination labels from `paginationLabelsFrom`. */
+  readonly paginationLabels: PaginationLabelsInput<Precompiled<KPage>, Precompiled<KPageOf>, Precompiled<KRange>>;
+  /** Batch loading / retry / load-more labels. */
+  readonly batchLabels: ResponsiveBatchListLabels;
+  /** Desktop "Show all" / "Paginate" toggle labels. */
+  readonly toggleLabels: ArchiveToggleLabels;
+  /** Optional custom previous/next pagination icons. */
+  readonly paginationIcons?: PaginationIcons | undefined;
+}
+
+/** Finds the `index`-th archive list item across year `<section>` elements without DOM query selectors. */
+function archiveItemAt(root: HTMLElement | null, index: number): Element | undefined {
+  if (root === null) return undefined;
+
+  let seen = 0;
+
+  for (const section of root.children) {
+    const list = section.lastElementChild;
+
+    if (list === null) continue;
+
+    const count = list.children.length;
+
+    if (index < seen + count) return list.children[index - seen];
+
+    seen += count;
+  }
+
+  return undefined;
+}
+
+/**
+ * Interactive chronological archive: scroll-loaded on narrow viewports (merging consecutive batches of the same year
+ * under one heading), paginated on desktop with a "Show all" / "Paginate" toggle, sharing static JSON batches.
+ *
+ * @param props - Archive URL, initial batch, batch URLs, totals, locale, labels and optional icons.
+ * @returns The archive container with scroll status/retry, desktop show-all toggle and lazy desktop pagination.
+ *
+ * @example
+ * <NextArchiveList first="/archive" page={1} pageSegment="page" initial={batch0} firstBatchUrl="/archive-batches/0" batchUrls={urls} totalItems={740} batchSize={50} locale="fr" paginationLabels={paginationLabels} batchLabels={batchLabels} toggleLabels={{ showAll: 'Tout afficher', paginate: 'Paginer' }} />
+ */
+export function NextArchiveList<
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+>({
+  first,
+  page,
+  pageSegment,
+  initial,
+  firstBatchUrl,
+  batchUrls,
+  totalItems,
+  batchSize,
+  locale,
+  dir,
+  idPrefix = 'archive-',
+  paginationLabels,
+  batchLabels,
+  toggleLabels,
+  paginationIcons = DEFAULT_PAGINATION_ICONS,
+}: NextArchiveListProps<KPage, KPageOf, KRange>): ReactNode {
+  const {
+    scrollMode,
+    renderedPage,
+    loadedScrollBatches,
+    activeDesktopBatch,
+    hasMoreScroll,
+    status,
+    sentinelRef,
+    loadMore,
+    selectPage,
+    prefetchPage,
+    retry,
+  } = useResponsiveBatches({ batchUrls, load: loadArchiveBatch, initialPage: page, firstBatchUrl });
+  const [showAll, setShowAll] = useState(false);
+  const [allItems, setAllItems] = useState<readonly ArchiveBatchItem[] | undefined>(undefined);
+  const [allStatus, setAllStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const mountedRef = useRef(true);
+  const archiveRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const loadAll = (): void => {
+    if (allStatus === 'loading') return;
+
+    if (allItems !== undefined) {
+      setShowAll(true);
+
+      return;
+    }
+
+    const allUrls = [firstBatchUrl, ...batchUrls];
+
+    setAllStatus('loading');
+    void Promise.all(
+      allUrls.map((url, index) => (index === page - 1 ? Promise.resolve(initial) : loadArchiveBatch(url))),
+    ).then(
+      (loaded) => {
+        if (!mountedRef.current) return;
+
+        setAllItems(loaded.flat());
+        setAllStatus('idle');
+        setShowAll(true);
+      },
+      () => {
+        if (!mountedRef.current) return;
+
+        setAllStatus('error');
+      },
+    );
+  };
+
+  const onToggleAll = (): void => {
+    if (showAll) {
+      setShowAll(false);
+
+      return;
+    }
+
+    loadAll();
+  };
+
+  const showingAll = !scrollMode && showAll && allItems !== undefined;
+  const visibleItems = showingAll
+    ? allItems
+    : scrollMode
+      ? [...initial, ...loadedScrollBatches.flat()]
+      : renderedPage === page
+        ? initial
+        : (activeDesktopBatch ?? initial);
+  const focus = useScrollBatchFocus({
+    itemCount: visibleItems.length,
+    hasMoreScroll,
+    status,
+    loadMore,
+    retry,
+    itemAt: (index) => archiveItemAt(archiveRef.current, index),
+  });
+  const { pageSelect, pagination } = formatPaginationLabels(paginationLabels, createPrecompiledFormatter(locale));
+  const groups = groupArchiveItems(visibleItems);
+  const effectiveStatus = allStatus === 'loading' ? 'loading' : status;
+  const effectiveError = allStatus === 'error' || status === 'error';
+
+  const list = (
+    <div ref={archiveRef} data-slot="archive" data-pagefind-ignore="all">
+      {groups.map(({ year, entries }) => {
+        const headingId = `${idPrefix}${String(year)}`;
+
+        return (
+          <section key={year} data-slot="archive-year" aria-labelledby={headingId}>
+            <h2 data-slot="page-h2" id={headingId}>
+              {year}
+            </h2>
+            <ol data-slot="archive-posts">
+              {entries.map((entry) => (
+                <li key={entry.url} data-slot="archive-post">
+                  <time data-slot="archive-date" dateTime={entry.date}>
+                    {entry.formattedDate}
+                  </time>
+                  <span>
+                    <NextLink data-slot="archive-link" href={entry.url}>
+                      {entry.title}
+                    </NextLink>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
+    </div>
+  );
+
+  const toggleButton = (
+    <button
+      type="button"
+      data-slot="archive-toggle"
+      aria-pressed={showingAll}
+      aria-busy={allStatus === 'loading' || undefined}
+      onClick={onToggleAll}
+    >
+      {showingAll ? toggleLabels.paginate : toggleLabels.showAll}
+    </button>
+  );
+
+  return (
+    <div data-slot="section-list" data-scroll-batches={page === 1 && batchUrls.length > 0 ? '' : undefined}>
+      {scrollMode ? (
+        list
+      ) : (
+        <NextUrlBoundary first={first} page={page} segment={pageSegment}>
+          {(url) => (
+            <>
+              <div data-slot="archive-controls">
+                {toggleButton}
+                {showingAll ? null : (
+                  <LazyBatchPagination
+                    totalItems={totalItems}
+                    batchSize={batchSize}
+                    url={url}
+                    locale={locale}
+                    {...(dir === undefined ? {} : { dir })}
+                    onPageChange={selectPage}
+                    onPrefetchPage={prefetchPage}
+                    selectLabels={pageSelect}
+                    paginationLabels={pagination}
+                    icons={paginationIcons}
+                    part="select"
+                  />
+                )}
+              </div>
+              {list}
+              {showingAll ? null : (
+                <LazyBatchPagination
+                  totalItems={totalItems}
+                  batchSize={batchSize}
+                  url={url}
+                  locale={locale}
+                  {...(dir === undefined ? {} : { dir })}
+                  onPageChange={selectPage}
+                  onPrefetchPage={prefetchPage}
+                  selectLabels={pageSelect}
+                  paginationLabels={pagination}
+                  icons={paginationIcons}
+                  renderedPage={renderedPage}
+                  part="pagination"
+                />
+              )}
+            </>
+          )}
+        </NextUrlBoundary>
+      )}
+      {hasMoreScroll || effectiveStatus === 'loading' ? (
+        <BatchStatus
+          ref={sentinelRef}
+          status={effectiveStatus}
+          onMore={hasMoreScroll || status === 'loading' ? focus.onLoadMore : undefined}
+          moreLabel={batchLabels.more}
+          moreRef={focus.moreRef}
+          onMoreFocus={focus.onMoreFocus}
+          onMoreBlur={focus.onMoreBlur}
+        />
+      ) : null}
+      {effectiveError ? (
+        <BatchFailure
+          labels={batchLabels}
+          onRetry={allStatus === 'error' ? loadAll : focus.onRetry}
+          retryRef={focus.retryRef}
+        />
+      ) : null}
+    </div>
+  );
+}
