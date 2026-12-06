@@ -158,18 +158,125 @@ describe('Navbar', () => {
     expect(focused()?.getAttribute('href')).toBe('/docs');
   });
 
-  it('keyboard: → moves between top-level items, reversed right to left', async () => {
-    const { user } = renderNavbar();
+  it('keyboard: →/←/Home/End move across the whole wide navbar including extras, reversed right to left', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <header>
+        <Navbar items={ITEMS} t={translate} labels={LABELS} menuEnd={<a href="/github">«GitHub»</a>}>
+          <button type="button">«Rechercher»</button>
+          <button type="button">«Français»</button>
+          <button type="button">«Apparence»</button>
+        </Navbar>
+      </header>,
+    );
+
+    const expected = [
+      '«Accueil»',
+      '«À propos»',
+      '«content.pages.docs.$.title»',
+      '«nav.blog»',
+      '«Rechercher»',
+      '«Français»',
+      '«Apparence»',
+    ];
 
     screen.getByRole('link', { name: '«Accueil»' }).focus();
+
+    for (const label of expected.slice(1)) {
+      await user.keyboard('{ArrowRight}');
+      expect(focused()?.textContent).toBe(label);
+    }
+
+    // Stays on the last extra button rather than wrapping or jumping back.
     await user.keyboard('{ArrowRight}');
-    expect(focused()?.textContent).toBe('«À propos»');
+    expect(focused()?.textContent).toBe('«Apparence»');
+
+    // Moving back with ← crosses seamlessly from extras back into the navigation list.
+    for (const label of expected.slice(0, -1).reverse()) {
+      await user.keyboard('{ArrowLeft}');
+      expect(focused()?.textContent).toBe(label);
+    }
+
+    await user.keyboard('{End}');
+    expect(focused()?.textContent).toBe('«Apparence»');
+    await user.keyboard('{Home}');
+    expect(focused()?.textContent).toBe('«Accueil»');
+
     cleanup();
-    const rtl = renderNavbar(undefined, 'rtl');
+    const rtlUser = userEvent.setup();
+
+    render(
+      <header>
+        <Navbar items={ITEMS} t={translate} labels={LABELS} dir="rtl">
+          <button type="button">«Rechercher»</button>
+          <button type="button">«Apparence»</button>
+        </Navbar>
+      </header>,
+    );
 
     screen.getByRole('link', { name: '«Accueil»' }).focus();
-    await rtl.user.keyboard('{ArrowLeft}');
+    await rtlUser.keyboard('{ArrowLeft}');
     expect(focused()?.textContent).toBe('«À propos»');
+    await rtlUser.keyboard('{End}');
+    expect(focused()?.textContent).toBe('«Apparence»');
+    await rtlUser.keyboard('{ArrowRight}');
+    expect(focused()?.textContent).toBe('«Rechercher»');
+    await rtlUser.keyboard('{ArrowRight}');
+    expect(focused()?.textContent).toBe('«nav.blog»');
+  });
+
+  it('keyboard (compact): ↓ on a closed section trigger moves down without opening it, while Enter opens it', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <header>
+        <Navbar items={ITEMS} t={translate} labels={LABELS} menuEnd={<a href="/github">«GitHub»</a>}>
+          <button type="button">«Rechercher»</button>
+          <button type="button">«Apparence»</button>
+        </Navbar>
+      </header>,
+    );
+
+    const navbar = document.querySelector('[data-slot="navbar"]');
+
+    if (!(navbar instanceof HTMLElement)) throw new Error('no navbar');
+
+    navbar.setAttribute('data-compact', '');
+
+    // Top row: ←/→ move between the compact menu toggle and the extras.
+    const toggle = screen.getByRole('button', { name: '«menu»' });
+
+    toggle.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(focused()?.textContent).toBe('«Rechercher»');
+    await user.keyboard('{ArrowRight}');
+    expect(focused()?.textContent).toBe('«Apparence»');
+    await user.keyboard('{Home}');
+    expect(focused()).toBe(toggle);
+
+    // Open the compact menu and navigate vertically through its items, including menuEnd.
+    await user.click(toggle);
+    const docsTrigger = screen.getByRole('button', { name: '«content.pages.docs.$.title»' });
+    const blogTrigger = screen.getByRole('button', { name: '«nav.blog»' });
+
+    docsTrigger.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(docsTrigger.getAttribute('aria-expanded')).toBe('false');
+    expect(focused()).toBe(blogTrigger);
+
+    // Pressing ↓ on the closed Blog trigger must not open its submenu; it moves down to menuEnd instead.
+    await user.keyboard('{ArrowDown}');
+    expect(blogTrigger.getAttribute('aria-expanded')).toBe('false');
+    expect(focused()?.textContent).toBe('«GitHub»');
+
+    // ↑ returns to Blog; Enter opens it, and ↓ on the open trigger enters its inline submenu.
+    await user.keyboard('{ArrowUp}');
+    expect(focused()).toBe(blogTrigger);
+    await user.keyboard('{Enter}');
+    expect(blogTrigger.getAttribute('aria-expanded')).toBe('true');
+    await user.keyboard('{ArrowDown}');
+    expect(focused()?.getAttribute('href')).toBe('/blog');
   });
 
   it('marks the section holding the current page, and nests subsections as groups', async () => {

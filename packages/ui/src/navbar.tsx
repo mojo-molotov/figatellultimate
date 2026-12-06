@@ -104,6 +104,101 @@ export interface NavbarLabels {
   readonly menu: string;
 }
 
+const WIDE_BAR_SKIP = new Set(['navbar-toggle', 'navbar-menu-end', 'navbar-content']);
+const COMPACT_BAR_SKIP = new Set(['navbar-menu', 'navbar-content']);
+const SUBMENU_SKIP = new Set(['navbar-content']);
+const NON_TEXT_INPUT_TYPES = new Set(['button', 'checkbox', 'radio', 'reset', 'submit']);
+
+function isHiddenFromFocus(element: HTMLElement): boolean {
+  if (element.hidden || element.getAttribute('aria-hidden') === 'true') return true;
+
+  const style = getComputedStyle(element);
+
+  return style.display === 'none' || style.visibility === 'hidden';
+}
+
+function isFocusableControl(element: HTMLElement): boolean {
+  if (element.tabIndex < 0) return false;
+
+  if (element instanceof HTMLAnchorElement) return element.hasAttribute('href');
+
+  if (
+    element instanceof HTMLButtonElement ||
+    element instanceof HTMLSelectElement ||
+    element instanceof HTMLTextAreaElement
+  )
+    return !element.disabled;
+
+  if (element instanceof HTMLInputElement) return !element.disabled && element.type !== 'hidden';
+
+  return element.hasAttribute('tabindex');
+}
+
+function isEditableControl(element: HTMLElement): boolean {
+  if (element.isContentEditable || element instanceof HTMLTextAreaElement) return true;
+
+  return element instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(element.type);
+}
+
+/** Collects visible focusable controls in DOM order without `querySelector`, skipping excluded slots. */
+function focusablesIn(root: Element, skipSlots: ReadonlySet<string>): HTMLElement[] {
+  const controls: HTMLElement[] = [];
+
+  for (const child of root.children) {
+    if (!(child instanceof HTMLElement)) continue;
+
+    const slot = child.dataset['slot'];
+
+    if ((slot !== undefined && skipSlots.has(slot)) || isHiddenFromFocus(child)) continue;
+
+    if (isFocusableControl(child)) {
+      controls.push(child);
+      continue;
+    }
+
+    controls.push(...focusablesIn(child, skipSlots));
+  }
+
+  return controls;
+}
+
+function isRtl(element: HTMLElement, dir?: 'ltr' | 'rtl'): boolean {
+  if (dir !== undefined) return dir === 'rtl';
+
+  for (let cursor: Element | null = element; cursor !== null; cursor = cursor.parentElement) {
+    const inherited = cursor.getAttribute('dir');
+
+    if (inherited === 'rtl') return true;
+
+    if (inherited === 'ltr') return false;
+  }
+
+  return getComputedStyle(element).direction === 'rtl';
+}
+
+function moveHorizontalFocus(
+  event: ReactKeyboardEvent<HTMLElement>,
+  controls: readonly HTMLElement[],
+  index: number,
+  rtl: boolean,
+): boolean {
+  const nextKey = rtl ? 'ArrowLeft' : 'ArrowRight';
+  const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft';
+  let target: HTMLElement | undefined;
+
+  if (event.key === nextKey) target = controls[Math.min(index + 1, controls.length - 1)];
+  else if (event.key === prevKey) target = controls[Math.max(index - 1, 0)];
+  else if (event.key === 'Home') target = controls[0];
+  else if (event.key === 'End') target = controls.at(-1);
+  else return false;
+
+  event.preventDefault();
+  event.stopPropagation();
+  target?.focus();
+
+  return true;
+}
+
 interface NavbarContext {
   readonly items: readonly NavigationNode[];
   readonly current: string | undefined;
@@ -114,6 +209,7 @@ interface NavbarContext {
   readonly setOpen: (open: boolean) => void;
   readonly listId: string;
   readonly menuDepth: number;
+  readonly isCompact: () => boolean;
   readonly onSubmenuEscape: (event: KeyboardEvent) => void;
 }
 
@@ -195,6 +291,7 @@ export function Navbar<K extends string>({
   };
   const listId = useId();
   const bar = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const submenuOpen = useRef(false);
   const consumedEscape = useRef<KeyboardEvent | null>(null);
@@ -359,17 +456,83 @@ export function Navbar<K extends string>({
   translate(items);
   const labelOf = (node: NavigationSection): string => translated.get(node) ?? node.label;
   const { onValueChange, ...menuProps } = props;
+  const isCompact = (): boolean => bar.current?.hasAttribute('data-compact') === true;
   const onSubmenuEscape = (event: KeyboardEvent): void => {
     consumedEscape.current = event;
   };
+  const onBarKeyDownCapture = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
+    const element = bar.current;
+    const target = event.target;
+
+    if (element === null || !(target instanceof HTMLElement) || !element.contains(target) || isEditableControl(target))
+      return;
+
+    const compact = element.hasAttribute('data-compact');
+    const rtl = isRtl(element, dir);
+
+    if (!compact) {
+      const controls = focusablesIn(element, WIDE_BAR_SKIP);
+      const index = controls.indexOf(target);
+
+      if (index !== -1) moveHorizontalFocus(event, controls, index, rtl);
+
+      return;
+    }
+
+    const barControls = focusablesIn(element, COMPACT_BAR_SKIP);
+    const barIndex = barControls.indexOf(target);
+
+    if (barIndex !== -1) {
+      moveHorizontalFocus(event, barControls, barIndex, rtl);
+
+      return;
+    }
+
+    if (listRef.current === null || !listRef.current.contains(target)) return;
+
+    const listControls = focusablesIn(listRef.current, SUBMENU_SKIP);
+    const listIndex = listControls.indexOf(target);
+
+    if (listIndex === -1) return;
+
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.stopPropagation();
+
+      return;
+    }
+
+    // In the vertical compact menu, ArrowDown on an open trigger enters its inline submenu (handled by Radix),
+    // whereas on a closed trigger it moves down to the next menu item without opening the submenu.
+    if (
+      event.key === 'ArrowDown' &&
+      target.dataset['slot'] === 'navbar-trigger' &&
+      target.getAttribute('aria-expanded') === 'true'
+    )
+      return;
+
+    let next: HTMLElement | undefined;
+
+    if (event.key === 'ArrowDown') next = listControls[Math.min(listIndex + 1, listControls.length - 1)];
+    else if (event.key === 'ArrowUp') next = listControls[Math.max(listIndex - 1, 0)];
+    else if (event.key === 'Home') next = listControls[0];
+    else if (event.key === 'End') next = listControls.at(-1);
+    else return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    next?.focus();
+  };
   const root = (
-    <Context value={{ items, current, labelOf, labels, open, setOpen, listId, menuDepth, onSubmenuEscape }}>
+    <Context value={{ items, current, labelOf, labels, open, setOpen, listId, menuDepth, isCompact, onSubmenuEscape }}>
       {/* Its `data-compact` set by its script before hydration, not by React: no mismatch to report. */}
       <div
         ref={bar}
         data-slot="navbar"
         data-state={open ? 'open' : 'closed'}
         className={className}
+        onKeyDownCapture={onBarKeyDownCapture}
         suppressHydrationWarning
       >
         <NavbarToggle ref={toggleRef} />
@@ -383,7 +546,7 @@ export function Navbar<K extends string>({
             onValueChange?.(value);
           }}
         >
-          <NavigationMenu.List id={listId} data-slot="navbar-list">
+          <NavigationMenu.List ref={listRef} id={listId} data-slot="navbar-list">
             {items.map((node) => (
               <NavbarItem key={node.kind === 'entry' ? node.url : node.label} node={node} />
             ))}
@@ -438,7 +601,7 @@ const preventHover = (event: { preventDefault: () => void }): void => {
  * @returns The item; a section holding the current page carries `data-active`.
  */
 function NavbarItem({ node }: { readonly node: NavigationNode }): ReactNode {
-  const { labelOf, current, onSubmenuEscape } = use('NavbarItem');
+  const { labelOf, current, isCompact, onSubmenuEscape } = use('NavbarItem');
   const focusFirstRef = useRef(false);
 
   if (node.kind === 'entry') {
@@ -460,10 +623,10 @@ function NavbarItem({ node }: { readonly node: NavigationNode }): ReactNode {
     );
   }
 
-  // Match LocaleSwitcher (DropdownMenu): ArrowDown on a closed trigger opens the submenu and focuses its first link,
-  // preventing Radix NavigationMenu's FocusGroupItem from moving focus to the next top-level item instead.
+  // On a wide bar, match LocaleSwitcher (DropdownMenu): ArrowDown on a closed trigger opens the submenu and focuses
+  // its first link. In the vertical compact (hamburger) menu, ArrowDown moves to the next item without opening it.
   const onTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
-    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || isCompact()) return;
 
     if (event.key === 'ArrowDown' && event.currentTarget.getAttribute('aria-expanded') !== 'true') {
       event.preventDefault();
