@@ -25,7 +25,9 @@
  * of each split index, from 0, none for a whole one, each built from its number; a listing's index
  * built from it alone, as JSON; a 404 for unknown params, nothing built.
  */
-import { PAGES_PER_BATCH, batchesOf } from '@figatellultimate/facets';
+import { PAGES_PER_BATCH, batchesOf, batchItems, batchPath, chunkPath } from '@figatellultimate/facets';
+import { splitSectionBatches } from '@figatellultimate/site';
+import { chunkCountOf, type BlogListing, type BlogReference } from '@figatellultimate/site/blog';
 
 /** A route's params: its dynamic segments, a catch-all as an array (omitted when optional and empty). */
 type Params = Readonly<Record<string, string | readonly string[] | undefined>>;
@@ -155,4 +157,93 @@ export function listingIndexRoute<L, P extends Params>(options: ListingIndexRout
       return Response.json(await content());
     },
   };
+}
+
+/** The generated fields shared by folder and author listing descriptors. */
+interface BlogPage<L extends string> {
+  readonly locale: L;
+  readonly pages: number;
+  readonly perPage?: number | undefined;
+  readonly entries: readonly BlogReference[];
+}
+
+/**
+ * Serves a blog's static indexes, card chunks and paginated batches from its generated descriptors.
+ *
+ * @param options - The generated listings, their data source, catch-all segment, and optional subfolder sections builder.
+ * @returns `generateStaticParams` and `GET` handlers for the catch-all route.
+ *
+ * @example
+ * export const { GET, generateStaticParams } = blogListingRoute({ listings: authorsListingIndexes, listing: blogListing, segment: 'term' });
+ */
+export function blogListingRoute<
+  L extends string,
+  Page extends BlogPage<L> & ({ readonly term: string } | { readonly segments: Readonly<Record<string, string>> }),
+>(options: {
+  readonly listings: () => readonly Page[];
+  readonly batches?: (() => readonly Page[]) | undefined;
+  readonly listing: Pick<BlogListing<L, never>, 'index' | 'chunk' | 'batch'>;
+  readonly segment: string;
+  readonly sections?: (
+    page: Page,
+    range: { readonly from: number; readonly to: number },
+  ) => Promise<unknown> | undefined;
+}): ListingIndexRoute<Params> {
+  const params = (page: Page, extra: readonly string[] = []): Params => ({
+    locale: page.locale,
+    [options.segment]: [...('term' in page ? [page.term] : Object.values(page.segments)), ...extra],
+  });
+  const author = (page: Page): string | undefined => ('term' in page ? page.term : undefined);
+
+  return listingIndexRoute({
+    listings: options.listings,
+    params: (page) => params(page),
+    build: (page) => options.listing.index(page.entries, page.locale, author(page)),
+    chunks: {
+      count: (page) => chunkCountOf(page.entries.length),
+      params: (page, chunk) => params(page, chunkPath(chunk)),
+      build: (page, chunk) => options.listing.chunk(page.entries, page.locale, chunk, author(page)),
+    },
+    pages: {
+      listings: options.batches,
+      count: (page) => page.pages,
+      params: (page, from) => params(page, batchPath(from)),
+      build: (page, range) =>
+        options.sections?.(page, range) ??
+        options.listing.batch(batchItems(page.entries, range, page.perPage), page.locale, author(page)),
+    },
+  });
+}
+
+/**
+ * Serves static JSON batches for multi-page navigation sections (`app/[locale]/section-batches/[...slug]/route.ts`).
+ *
+ * @param options - Batch params producer, URL builder, section items loader, card predicate and batch size.
+ * @returns `generateStaticParams` and `GET` handlers.
+ *
+ * @example
+ * export const { GET, generateStaticParams } = sectionBatchesRoute({ listings: allSectionBatchParams, urlOf, itemsOf: sectionItemsOf, isCard: (item) => item.kind === 'card', batchSize: 4 });
+ */
+export function sectionBatchesRoute<L extends string, I>(options: {
+  readonly listings: () => readonly { readonly locale: L; readonly slug: readonly string[] }[];
+  readonly urlOf: (locale: L, segments: readonly string[]) => string;
+  readonly itemsOf: (locale: L, url: string) => Promise<readonly I[]> | readonly I[];
+  readonly isCard: (item: I) => boolean;
+  readonly batchSize: number;
+}): ListingIndexRoute<Params> {
+  return listingIndexRoute({
+    listings: options.listings,
+    params: ({ locale, slug }) => ({ locale, slug }),
+    build: async ({ locale, slug }) => {
+      const batchIndex = Number(slug.at(-1));
+      const url = options.urlOf(locale, slug.slice(0, -1));
+      const items = await options.itemsOf(locale, url);
+      const batches = splitSectionBatches(
+        items.map((item) => ({ item, card: options.isCard(item) })),
+        options.batchSize,
+      );
+
+      return (batches[batchIndex] ?? []).map((entry) => entry.item);
+    },
+  });
 }

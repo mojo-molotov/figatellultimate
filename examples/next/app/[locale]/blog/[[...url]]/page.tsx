@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
+import { pageAt, routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 import { BlogFolderPage, folderTitle } from '../../../../blog/folder-page';
 import { PostFooter } from '../../../../blog/post-footer';
@@ -15,7 +15,6 @@ import { PostMeta } from '../../../../blog/post-meta';
 import { EntryPage, entryMetadata } from '../../../../components/entry-page';
 import { PrintMargins } from '../../../../components/print-margins';
 import { authorsOf } from '../../../../lib/authors';
-import { pageAt } from '../../../../lib/route-page';
 import { seriesOfPost } from '../../../../lib/series';
 import { breadcrumbDataOf, StructuredDataScript } from '../../../../components/structured-data';
 import { site } from '../../../../site';

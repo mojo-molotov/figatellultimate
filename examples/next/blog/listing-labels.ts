@@ -9,7 +9,7 @@ import { taxonomies } from '#figatellultimate/taxonomies';
 
 import type { Precompiled } from '@figatellultimate/use-intl/precompile';
 import { compiled } from '../i18n/labels';
-import { SORTS } from './facets';
+import { SORTS } from '@figatellultimate/site/blog';
 
 /** A facet's texts: its trigger takes the count of selected terms. */
 export interface FacetLabels<N extends 'tags' | 'authors' = 'tags' | 'authors'> {

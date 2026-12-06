@@ -183,4 +183,17 @@ export {
   type TaxonomyOptions,
   type TermPages,
 } from './declarations/taxonomy.js';
+export {
+  blogPreset,
+  landingPagesCollection,
+  pagesCollection,
+  type BlogAuthorsOptions,
+  type BlogPreset,
+  type BlogPresetOptions,
+  type BlogSeriesOptions,
+  type BlogTagsOptions,
+  type LandingPagesCollectionOptions,
+  type PagesCollectionOptions,
+  type PresetNavigationItem,
+} from './declarations/presets.js';
 export { createUrlBuilder, InvalidUrlOptionsError, type UrlBuilder, type UrlOptions } from './paths/url.js';

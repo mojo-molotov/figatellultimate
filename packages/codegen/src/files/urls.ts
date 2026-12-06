@@ -56,7 +56,10 @@ export function urlsFile(
   const termBaseOf = (taxonomy: string): string => config.taxonomies?.[taxonomy]?.pages?.base ?? '';
 
   return render(project, 'urls/index.ts', 'module', (file) => {
-    file.addImportDeclaration({ isTypeOnly: true, moduleSpecifier: '../locales/index.js', namedImports: ['Locale'] });
+    file.addImportDeclaration({
+      moduleSpecifier: '../locales/index.js',
+      namedImports: [{ name: 'Locale', isTypeOnly: true }, 'isLocale'],
+    });
 
     for (const { name, type } of mounted) {
       const folderImports = withFolders.has(name)
@@ -357,6 +360,22 @@ export function urlsFile(
       statements: [
         "const prefix = base.split('/').filter((part) => part !== '').length;",
         'return mountedUrls.filter((item) => item.routeBase === base).map((item) => ({ locale: item.locale, url: segmentsOf(item.url, item.locale).slice(prefix) }));',
+      ],
+    });
+    file.addFunction({
+      name: 'pageAt',
+      isExported: true,
+      isAsync: true,
+      docs: ['Finds a mounted content page from its route parameters and configured route base.'],
+      parameters: [
+        { name: 'params', type: 'Promise<{ readonly locale: string; readonly url?: readonly string[] | undefined }>' },
+        { name: 'base', type: 'RouteBase' },
+      ],
+      returnType: 'Promise<UrlEntry | undefined>',
+      statements: [
+        'const { locale, url = [] } = await params;',
+        'if (!isLocale(locale)) return undefined;',
+        "return findByUrl(urlOf(locale, [...base.split('/').filter((part) => part !== ''), ...url]));",
       ],
     });
     file.addFunction({

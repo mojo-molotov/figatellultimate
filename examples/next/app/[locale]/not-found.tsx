@@ -21,7 +21,7 @@ import type { ReactNode } from 'react';
 import { defaultLocale } from '#figatellultimate/locales';
 import { urlOf } from '#figatellultimate/urls';
 
-import { SiteBackdrop } from '../../components/backdrop';
+import { SiteBackdrop } from '@figatellultimate/next16/images';
 import { SiteHeader } from '../../components/site-header';
 import { routing } from '../../i18n/routing';
 import { site } from '../../site';

@@ -5,7 +5,7 @@
  * Segment config exports (`export const dynamic = 'force-static'`, `export const dynamicParams = false`) and
  * `proxy.ts`'s `export const config = { matcher: [...] }` stay as literals in each app file, as Next.js requires.
  */
-import { markdownRouteOf, pageUrlOfMarkdown, type MountedUrl } from '@figatellultimate/site';
+import { markdownRouteOf, oEmbedOf, pageUrlOfMarkdown, type MountedUrl, type Site } from '@figatellultimate/site';
 // With its extension: `next` declares no `exports`, and an ES module resolved as `nodenext` needs the real file.
 import { NextResponse, type NextRequest } from 'next/server.js';
 
@@ -225,5 +225,81 @@ export function createPageResolver<L extends string, E>(
     const baseParts = base.split('/').filter((part) => part !== '');
 
     return findByUrl(urlOf(valid, [...baseParts, ...url]));
+  };
+}
+
+/** Options of `oembedRoute`. */
+export interface OEmbedRouteOptions<L extends string, E> {
+  /** Declared locales of the site. */
+  readonly locales: readonly L[];
+  /** Every mounted URL (generated `mountedUrls`). */
+  readonly urls: readonly MountedUrl[];
+  /** Collection whose entries expose oEmbed responses (e.g. `'blog'`). */
+  readonly collection: string;
+  /** Extracts URL path segments for a locale (generated `segmentsOf`). */
+  readonly segmentsOf: (url: string, locale: L) => string[];
+  /** Builds a mounted URL from locale and segments (generated `urlOf`). */
+  readonly urlOf: (locale: L, segments: readonly string[]) => string;
+  /** Looks up one entry of `collection` by URL (e.g. generated `findBlogPostByUrl`). */
+  readonly find: (url: string) => Promise<E | undefined> | E | undefined;
+  /** Reads the entry's title. */
+  readonly titleOf: (entry: E) => string;
+  /** Reads the entry's localized authors (`{ name, url }`). */
+  readonly authorsOf: (
+    entry: E,
+  ) =>
+    | Promise<readonly { readonly name: string; readonly url?: string | undefined }[]>
+    | readonly { readonly name: string; readonly url?: string | undefined }[];
+  /** Site origin and name. */
+  readonly site: Site;
+}
+
+/** Handlers returned by `oembedRoute`. */
+export interface OEmbedRoute<L extends string> {
+  readonly generateStaticParams: () => { readonly locale: L; readonly url: string[] }[];
+  readonly GET: (
+    request: Request,
+    context: { readonly params: Promise<{ readonly locale: string; readonly url: readonly string[] }> },
+  ) => Promise<Response>;
+}
+
+/**
+ * Static oEmbed JSON route for one collection's entries (`app/[locale]/oembed/[...url]/route.ts`).
+ *
+ * @param options - Locales, mounted URLs, collection name, URL helpers, entry lookup, title/author readers and site.
+ * @returns `generateStaticParams` and `GET` handlers.
+ *
+ * @example
+ * export const { GET, generateStaticParams } = oembedRoute({ locales, urls: mountedUrls, collection: 'blog', segmentsOf, urlOf, find: findBlogPostByUrl, titleOf, authorsOf, site });
+ */
+export function oembedRoute<L extends string, E extends { readonly locale: L }>(
+  options: OEmbedRouteOptions<L, E>,
+): OEmbedRoute<L> {
+  const { locales, urls, collection, segmentsOf, urlOf, find, titleOf, authorsOf, site } = options;
+  const knownLocale = (value: string): L | undefined => locales.find((candidate) => candidate === value);
+
+  return {
+    generateStaticParams: () =>
+      urls.flatMap((item) => {
+        if (item.kind !== 'entry' || item.collection !== collection) return [];
+
+        const locale = knownLocale(item.locale);
+
+        return locale === undefined ? [] : [{ locale, url: segmentsOf(item.url, locale) }];
+      }),
+    GET: async (_request, context) => {
+      const { locale, url } = await context.params;
+      const valid = knownLocale(locale);
+
+      if (valid === undefined) return new Response(null, { status: 404 });
+
+      const entry = await find(urlOf(valid, url));
+
+      if (entry === undefined) return new Response(null, { status: 404 });
+
+      const authors = await authorsOf(entry);
+
+      return Response.json(oEmbedOf({ title: titleOf(entry), locale: entry.locale, authors }, site));
+    },
   };
 }

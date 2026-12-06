@@ -24,7 +24,7 @@ export interface OEmbedInput {
   readonly title: string;
   readonly locale: string;
   /** In their order on the entry; an author's page is absolute or from the site's root, `undefined` without one. */
-  readonly authors: readonly { readonly name: string; readonly url: string | undefined }[];
+  readonly authors: readonly { readonly name: string; readonly url?: string | undefined }[];
 }
 
 /** An oEmbed response of the `link` type, its optional fields left out when the entry has none. */

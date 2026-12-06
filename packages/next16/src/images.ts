@@ -14,6 +14,7 @@
  * absent or `rank >= desktop`.
  */
 import { getImageProps } from 'next/image.js';
+import { createElement, type ReactElement } from 'react';
 import { preload } from 'react-dom';
 
 /** Default desktop breakpoint for responsive `<link rel="preload" media>`. */
@@ -88,4 +89,23 @@ export function cardImagePriority(options: CardImagePriorityOptions, seams: Card
   }
 
   return false;
+}
+
+/**
+ * Decorative backdrop rendered on the server with Next's responsive image attributes and the effects stylesheet.
+ *
+ * @param props - The source image URL.
+ * @returns A decorative image filling its positioned parent (`data-slot="backdrop"`).
+ *
+ * @example
+ * <SiteBackdrop src="/covers/maquis.jpeg" />
+ */
+export function SiteBackdrop({ src }: { readonly src: string }): ReactElement {
+  const { props } = getImageProps({ src, alt: '', fill: true, sizes: '100vw' });
+
+  return createElement(
+    'div',
+    { 'data-slot': 'backdrop', 'aria-hidden': true },
+    createElement('img', { ...props, 'data-slot': 'backdrop-image' }),
+  );
 }

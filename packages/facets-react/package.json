@@ -11,7 +11,12 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./blog": {
+      "@figatellultimate/source": "./src/blog.ts",
+      "types": "./dist/blog.d.ts",
+      "default": "./dist/blog.js"
+    }
   },
   "publishConfig": {
     "exports": {
@@ -19,7 +24,11 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./blog": {
+        "types": "./dist/blog.d.ts",
+        "default": "./dist/blog.js"
+      }
     }
   },
   "files": [
@@ -35,7 +44,8 @@
     "@figatellultimate/dismiss": "workspace:*",
     "@figatellultimate/facets": "workspace:*",
     "cmdk": "1.1.1",
-    "radix-ui": "1.8.1"
+    "radix-ui": "1.8.1",
+    "@figatellultimate/site": "workspace:*"
   },
   "figatellultimate": {
     "role": "adapter"

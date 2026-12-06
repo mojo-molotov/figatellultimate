@@ -60,7 +60,7 @@ export function entryMetadata(
 export async function EntryPage(props: {
   readonly found: FoundEntry;
   readonly article?: boolean;
-  readonly authors?: readonly { readonly name: string; readonly url: string | undefined }[];
+  readonly authors?: readonly { readonly name: string; readonly url?: string | undefined }[];
   readonly section?: ReactNode;
   /** The line above its title (a post's date, its modification and its reading time). */
   readonly meta?: ReactNode;

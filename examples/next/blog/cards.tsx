@@ -7,9 +7,9 @@ import { Collector } from '@figatellultimate/effects';
 import { EntryCard, type EntryCardHeadingLevel } from '@figatellultimate/ui';
 import type { ReactNode } from 'react';
 
-import type { CardData } from './card-data';
+import type { CardData } from '@figatellultimate/site/blog';
 
-export type { CardData, SectionData } from './card-data';
+export type { CardData, SectionData } from '@figatellultimate/site/blog';
 
 /**
  * A post's preview: its Open Graph image, title, localized date, description, tags, and authors.

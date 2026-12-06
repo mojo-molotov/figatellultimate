@@ -41,9 +41,7 @@ import { loadSectionPagination } from './section-pagination-preload';
 const SectionPagination = lazy(async (): Promise<{ default: typeof SectionPaginationComponent }> => ({
   default: await loadSectionPagination().then(
     (module) => module.SectionPagination,
-    () =>
-      ({ children }) =>
-        children,
+    () => () => null,
   ),
 }));
 
@@ -128,21 +126,37 @@ export function SectionList({
           ),
       })}
       renderLayout={(list, { onPageChange, onPrefetchPage }) => (
-        <Suspense fallback={list}>
-          <SectionPagination
-            first={first}
-            page={page}
-            pageSegment={pageSegment}
-            totalCards={totalCards}
-            batchSize={batchSize}
-            locale={locale}
-            labels={paginationLabels}
-            onPageChange={onPageChange}
-            onPrefetchPage={onPrefetchPage}
-          >
-            {list}
-          </SectionPagination>
-        </Suspense>
+        <>
+          <Suspense fallback={null}>
+            <SectionPagination
+              first={first}
+              page={page}
+              pageSegment={pageSegment}
+              totalCards={totalCards}
+              batchSize={batchSize}
+              locale={locale}
+              labels={paginationLabels}
+              onPageChange={onPageChange}
+              onPrefetchPage={onPrefetchPage}
+              part="select"
+            />
+          </Suspense>
+          {list}
+          <Suspense fallback={null}>
+            <SectionPagination
+              first={first}
+              page={page}
+              pageSegment={pageSegment}
+              totalCards={totalCards}
+              batchSize={batchSize}
+              locale={locale}
+              labels={paginationLabels}
+              onPageChange={onPageChange}
+              onPrefetchPage={onPrefetchPage}
+              part="pagination"
+            />
+          </Suspense>
+        </>
       )}
     />
   );

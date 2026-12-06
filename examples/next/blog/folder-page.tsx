@@ -1,24 +1,19 @@
-/**
- * The blog's folder pages: the blog, a category, and a subcategory with its faceted list. Each paginated: a page holds
- * its slice, prerendered; the pages around it come from their batches (`folder.batches`), shown in the browser, a
- * listing's posts (`posts.tsx`) or a folder's sections (`folder-sections.tsx`).
- */
 import { pageItems } from '@figatellultimate/facets';
+import { itemsOf, listingFacets, pagedFolderOf, pagedListingOf } from '@figatellultimate/site/blog';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import type { BlogFolder, BlogPost } from '#figatellultimate/blog';
 import type { Locale } from '#figatellultimate/locales';
-import { pageSegment } from '#figatellultimate/urls';
+import { metadataFields, pageSegment } from '#figatellultimate/urls';
 
 import { SiteHeader } from '../components/site-header';
 import { cardPriority, type CardsPage } from '../lib/priority';
-import { listingFacets } from './facets';
 import { PostCard } from './cards';
 import { FolderSections } from './folder-sections';
 import { Listing } from './listing';
 import { listingLabels } from './listing-labels';
-import { cardDataOf, folderLocalesOf, indexOf, itemsOf, postsOf, sectionDataOf, subfolderKey } from './posts-data';
+import { cardDataOf, folderLocalesOf, postsOf, sectionDataOf, subfolderKey } from './posts-data';
 
 /**
  * The cards of some posts, keyed by URL: rendered once on the server, reordered by key on the client.
@@ -79,20 +74,12 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
           <Listing
             heading={<h1>{title}</h1>}
             labels={labels}
-            items={itemsOf(posts, locale)}
+            items={itemsOf(posts, locale, metadataFields.blog)}
             locale={locale}
             cards={await cardsOf(posts, locale, 'subcategory')}
             priorityCards="subcategory"
             facets={listingFacets(folder.facets)}
-            paged={{
-              page: folder.page,
-              pages: folder.pages,
-              total: folder.entries.length,
-              perPage: folder.perPage ?? folder.entries.length,
-              first: folder.first,
-              segment: pageSegment,
-              index: indexOf(folder),
-            }}
+            paged={pagedListingOf(folder, pageSegment)}
           />
         </main>
       </>
@@ -130,15 +117,7 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
           title={title}
           keys={subfolders.map(subfolderKey)}
           sections={sectionData}
-          paged={{
-            page: folder.page,
-            pages: folder.pages,
-            total: folder.subfolders.length,
-            perPage: folder.perPage ?? folder.subfolders.length,
-            first: folder.first,
-            segment: pageSegment,
-            batches: folder.batches,
-          }}
+          paged={pagedFolderOf(folder, pageSegment)}
           locale={locale}
           labels={labels.pagination}
           failureLabels={labels.failure}

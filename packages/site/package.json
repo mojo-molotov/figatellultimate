@@ -11,7 +11,12 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./blog": {
+      "@figatellultimate/source": "./src/blog.ts",
+      "types": "./dist/blog.d.ts",
+      "default": "./dist/blog.js"
+    }
   },
   "publishConfig": {
     "exports": {
@@ -19,7 +24,11 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./blog": {
+        "types": "./dist/blog.d.ts",
+        "default": "./dist/blog.js"
+      }
     }
   },
   "files": [
@@ -32,7 +41,8 @@
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {
-    "@figatellultimate/core": "workspace:*"
+    "@figatellultimate/core": "workspace:*",
+    "@figatellultimate/facets": "workspace:*"
   },
   "figatellultimate": {
     "role": "runtime"

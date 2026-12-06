@@ -6,7 +6,8 @@ import type { ReactNode } from 'react';
 
 import type { BlogPost } from '#figatellultimate/blog';
 
-import { authorPillOf, authorsOf } from '../lib/authors';
+import { authorPillOf } from '@figatellultimate/site/blog';
+import { authorsOf } from '../lib/authors';
 import { site } from '../site';
 import { RelatedPosts } from './related-posts';
 

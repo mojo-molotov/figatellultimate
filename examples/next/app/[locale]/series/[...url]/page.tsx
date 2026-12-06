@@ -5,13 +5,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { routeParamsOf } from '#figatellultimate/urls';
+import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
 import { SeriesPage, seriesTexts } from '../../../../blog/series-page';
 import { postsOf } from '../../../../blog/posts-data';
 import { PrintMargins } from '../../../../components/print-margins';
 import { StructuredDataScript } from '../../../../components/structured-data';
-import { pageAt } from '../../../../lib/route-page';
 import { site } from '../../../../site';
 
 // Every series' page is prerendered; an unknown one renders the locale's 404 on demand.

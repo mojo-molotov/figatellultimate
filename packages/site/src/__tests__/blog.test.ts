@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  authorPillOf,
+  blogArchiveOf,
+  blogCardsOf,
+  defineBlogListing,
+  itemsOf,
+  listingFacets,
+  pagedFolderOf,
+  pagedListingOf,
+  splitBlogIndex,
+} from '../blog.js';
+
+describe('@figatellultimate/site/blog', () => {
+  it('suppresses bio and href in authorPillOf on the current author page', () => {
+    const author = { key: 'ada', name: 'Ada', avatar: '/ada.jpg', bio: 'Bio', url: '/authors/ada' };
+
+    expect(authorPillOf(author)).toEqual({
+      key: 'ada',
+      name: 'Ada',
+      avatar: '/ada.jpg',
+      bio: 'Bio',
+      href: '/authors/ada',
+    });
+    expect(authorPillOf(author, 'ada')).toEqual({ key: 'ada', name: 'Ada', avatar: '/ada.jpg' });
+    expect('href' in authorPillOf({ key: 'bob', name: 'Bob' })).toBe(false);
+  });
+
+  it('projects cards, ranks and archives from configured MetadataFields rather than hardcoded keys', async () => {
+    const fields = { title: 'heading', description: 'summary', image: 'cover', publishedTime: 'publishedAt' };
+    const posts = [
+      {
+        url: '/blog/a',
+        data: { heading: 'Alpha', summary: 'First', cover: '/a.jpg', publishedAt: '2026-01-10' },
+        reading: { minutes: 3 },
+        terms: { authors: ['ada'], tags: ['ts'] },
+      },
+      {
+        url: '/blog/b',
+        data: { heading: 'Beta', summary: 'Second', cover: '/b.jpg', publishedAt: '2026-03-05' },
+        reading: { minutes: 5 },
+        terms: { authors: ['ada'], tags: ['ts'] },
+      },
+    ] as const;
+
+    const cards = blogCardsOf(posts, {
+      locale: 'en',
+      fields,
+      labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
+      authors: [{ key: 'ada', name: 'Ada', url: '/authors/ada' }],
+      tag: (key) => key.toUpperCase(),
+      reading: (m) => `${String(m)} min`,
+    });
+
+    expect(cards['/blog/a']).toMatchObject({
+      href: '/blog/a',
+      title: 'Alpha',
+      description: 'First',
+      image: '/a.jpg',
+      date: '2026-01-10',
+      reading: '3 min',
+    });
+
+    const items = itemsOf(posts, 'en', fields);
+
+    expect(items.map((item) => item.byDate)).toEqual([0, 1]);
+    expect(splitBlogIndex(items).base).toBe('/blog/');
+
+    const archive = await blogArchiveOf(
+      posts.map((post) => ({ locale: 'en', reserved: false, url: post.url, load: () => Promise.resolve(post) })),
+      'en',
+      fields,
+    );
+
+    expect(archive[0]?.entries.map((entry) => entry.title)).toEqual(['Beta', 'Alpha']);
+    expect(listingFacets(['authors', 'series', 'tags'])).toEqual(['tags', 'authors']);
+  });
+
+  it('builds paged listing and folder descriptors and runs defineBlogListing operations', async () => {
+    const paged = pagedListingOf(
+      { page: 1, pages: 2, perPage: 6, first: '/blog/a', url: '/blog/a', index: '/listing/a', entries: [1, 2, 3] },
+      'page',
+    );
+
+    expect(paged).toEqual({
+      page: 1,
+      pages: 2,
+      total: 3,
+      perPage: 6,
+      first: '/blog/a',
+      segment: 'page',
+      index: '/listing/a',
+    });
+    expect(() => pagedListingOf({ page: 1, pages: 1, first: '/blog/a', url: '/blog/a', entries: [] }, 'page')).toThrow(
+      /no listing index/,
+    );
+
+    expect(
+      pagedFolderOf(
+        { page: 1, pages: 2, perPage: 4, first: '/blog', batches: '/listing', subfolders: ['x', 'y'] },
+        'page',
+      ),
+    ).toEqual({ page: 1, pages: 2, total: 2, perPage: 4, first: '/blog', segment: 'page', batches: '/listing' });
+
+    const post = {
+      url: '/blog/x',
+      data: { title: 'X', date: '2026-01-01' },
+      terms: { authors: [], tags: [] },
+    };
+    const listing = defineBlogListing(
+      (url) => Promise.resolve(url === post.url ? post : undefined),
+      () => Promise.resolve({}),
+    );
+
+    expect((await listing.batch([{ url: post.url }], 'en')).keys).toEqual(['/blog/x']);
+  });
+});

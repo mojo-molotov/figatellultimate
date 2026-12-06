@@ -16,9 +16,15 @@ const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
 const PAGES = join(EXAMPLE, 'content', 'pages');
 
 /** The example's collections: each has its generated module (`#figatellultimate/blog`). */
+const configSource = readFileSync(join(EXAMPLE, 'figatellultimate.config.ts'), 'utf8');
 const collections = [
-  ...readFileSync(join(EXAMPLE, 'figatellultimate.config.ts'), 'utf8').matchAll(/^ {4}(\w+): defineCollection\(/gm),
-].map(([, name]) => name ?? '');
+  ...new Set([
+    ...[...configSource.matchAll(/^ {4}(\w+): (?:defineCollection|pagesCollection|landingPagesCollection)\(/gm)].map(
+      ([, name]) => name ?? '',
+    ),
+    ...(configSource.includes('blogPreset(') ? ['blog'] : []),
+  ]),
+];
 
 const pages = readdirSync(PAGES, { recursive: true, encoding: 'utf8' })
   .filter((path) => /(^|\/)docs\/[^/]+\.mdx$/.test(path.split('\\').join('/')))

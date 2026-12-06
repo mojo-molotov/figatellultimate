@@ -107,6 +107,8 @@ export interface BatchPaginationProps extends BatchPaginationOptions {
   readonly icons?: PaginationIcons | undefined;
   /** Content placed after the compact selector and before the bottom pagination. */
   readonly children?: ReactNode;
+  /** Render only `'select'` or `'pagination'` so a lazy boundary can wrap controls without duplicating `children` in SSR HTML. */
+  readonly part?: 'select' | 'pagination' | undefined;
 }
 
 /**
@@ -125,9 +127,26 @@ export function BatchPagination({
   paginationLabels,
   icons,
   children,
+  part,
   ...options
 }: BatchPaginationProps): ReactNode {
   const binding = useBatchPagination(options);
+
+  if (part === 'select')
+    return (
+      <PageSelect binding={binding} labels={selectLabels} locale={locale} {...(dir === undefined ? {} : { dir })} />
+    );
+
+  if (part === 'pagination')
+    return (
+      <Pagination
+        binding={binding}
+        labels={paginationLabels}
+        locale={locale}
+        {...(dir === undefined ? {} : { dir })}
+        {...(icons === undefined ? {} : { icons })}
+      />
+    );
 
   return (
     <>

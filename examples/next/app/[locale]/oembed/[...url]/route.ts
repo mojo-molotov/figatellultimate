@@ -1,40 +1,24 @@
-/**
- * Each post's oEmbed response, in its locale, prerendered: `/oembed/blog/<…>` and `/en/oembed/blog/<…>`, found by the
- * `<link rel="alternate" type="application/json+oembed">` of the post's page. What Discord shows of a shared post
- * beside its Open Graph preview: its authors, named in its language and linked to the first one's page.
- */
-import { oEmbedOf } from '@figatellultimate/site';
-import { hasLocale } from 'next-intl';
+/** Static oEmbed responses for blog posts (`/oembed/blog/<…>`), served via `oembedRoute` of `@figatellultimate/next16`. */
+import { oembedRoute } from '@figatellultimate/next16/routes';
 
-import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
+import { findBlogPostByUrl } from '#figatellultimate/blog';
+import { locales } from '#figatellultimate/locales';
+import { mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-import { routing } from '../../../../i18n/routing';
 import { authorsOf } from '../../../../lib/authors';
 import { site } from '../../../../site';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
 
-export function generateStaticParams(): { locale: string; url: string[] }[] {
-  return mountedUrls
-    .filter((item) => item.kind === 'entry' && item.collection === 'blog')
-    .map((item) => ({ locale: item.locale, url: segmentsOf(item.url, item.locale) }));
-}
-
-export async function GET(
-  _: Request,
-  context: { readonly params: Promise<{ readonly locale: string; readonly url: string[] }> },
-): Promise<Response> {
-  const { locale, url } = await context.params;
-
-  if (!hasLocale(routing.locales, locale)) return new Response(null, { status: 404 });
-
-  const found = await findByUrl(urlOf(locale, url));
-
-  if (found?.kind !== 'entry' || found.collection !== 'blog') return new Response(null, { status: 404 });
-
-  const { entry } = found;
-  const authors = await authorsOf(entry.terms.authors, entry.locale);
-
-  return Response.json(oEmbedOf({ title: entry.data.title, locale: entry.locale, authors }, site));
-}
+export const { GET, generateStaticParams } = oembedRoute({
+  locales,
+  urls: mountedUrls,
+  collection: 'blog',
+  segmentsOf,
+  urlOf,
+  find: findBlogPostByUrl,
+  titleOf: (entry) => entry.data.title,
+  authorsOf: (entry) => authorsOf(entry.terms.authors, entry.locale),
+  site,
+});

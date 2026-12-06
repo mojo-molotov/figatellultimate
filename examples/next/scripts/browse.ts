@@ -951,12 +951,18 @@ try {
 
             for (const target of document.querySelectorAll('a[href], button, summary, input, select')) {
               const box = target.getBoundingClientRect();
+              const style = getComputedStyle(target);
 
-              if (box.width === 0 || target.closest('[aria-hidden="true"], [inert]') !== null) continue;
+              if (
+                box.width === 0 ||
+                style.clipPath === 'inset(50%)' ||
+                target.closest('[aria-hidden="true"], [inert]') !== null
+              )
+                continue;
 
               if (
                 target.tagName === 'A' &&
-                getComputedStyle(target).display === 'inline' &&
+                style.display === 'inline' &&
                 target.closest('p, li, td, blockquote') !== null
               )
                 continue;

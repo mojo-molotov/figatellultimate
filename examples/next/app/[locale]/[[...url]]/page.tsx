@@ -9,11 +9,10 @@ import type { ReactNode } from 'react';
 
 import { locales, type Locale } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
-import { metadataFields, pageSegment, routeParamsOf } from '#figatellultimate/urls';
+import { pageAt, metadataFields, pageSegment, routeParamsOf } from '#figatellultimate/urls';
 
 import { EntryPage, entryMetadata, type FoundEntry } from '../../../components/entry-page';
 import { SectionPages } from '../../../components/section-pages';
-import { pageAt } from '../../../lib/route-page';
 import {
   allSectionPageParams,
   sectionListingLocales,

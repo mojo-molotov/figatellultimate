@@ -7,11 +7,10 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { taxonomies } from '#figatellultimate/taxonomies';
-import { routeParamsOf } from '#figatellultimate/urls';
+import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
 import { AuthorPage, authorName } from '../../../../blog/author-page';
 import { PrintMargins } from '../../../../components/print-margins';
-import { pageAt } from '../../../../lib/route-page';
 import { StructuredDataScript } from '../../../../components/structured-data';
 import { site } from '../../../../site';
 

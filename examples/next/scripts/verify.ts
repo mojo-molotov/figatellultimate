@@ -22,7 +22,7 @@ import fr from '../messages/fr.ts';
 import { SWATCHES } from '../lib/site-themes.ts';
 import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
-import { listingFacets } from '../blog/facets.ts';
+import { listingFacets } from '@figatellultimate/site/blog';
 
 const ORIGIN = site.origin;
 const app = join(import.meta.dirname, '..', '.next', 'server', 'app');

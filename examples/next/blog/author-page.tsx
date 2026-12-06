@@ -1,21 +1,21 @@
 /** An author's page: their avatar, name, short and long bios, and posts. */
 import { pageItems } from '@figatellultimate/facets';
 import { listingLocalesOf } from '@figatellultimate/site';
+import { itemsOf, listingFacets, pagedListingOf } from '@figatellultimate/site/blog';
 import { getTranslations } from 'next-intl/server';
 import NextImage from 'next/image';
 import type { ReactNode } from 'react';
 
 import { taxonomies } from '#figatellultimate/taxonomies';
 import { findAuthorsTermByUrl, type AuthorsTermPage } from '#figatellultimate/terms';
-import { pageSegment } from '#figatellultimate/urls';
+import { metadataFields, pageSegment } from '#figatellultimate/urls';
 
 import { Body } from '../components/mdx';
 import { SiteHeader } from '../components/site-header';
-import { listingFacets } from './facets';
 import { cardsOf } from './folder-page';
-import { indexOf, itemsOf, postsOf } from './posts-data';
 import { Listing } from './listing';
 import { listingLabels } from './listing-labels';
+import { postsOf } from './posts-data';
 
 /** An author's name: the page's title and heading. */
 export async function authorName(page: AuthorsTermPage): Promise<string> {
@@ -37,8 +37,8 @@ export async function AuthorPage({ page }: { readonly page: AuthorsTermPage }): 
   const name = await authorName(page);
   // The page's posts only: the others are their own pages, or the index for a filter.
   const slice = pageItems(page.entries, page.page, page.perPage);
-  const posts = await postsOf(slice.map((entry) => entry.item));
-  const items = itemsOf(posts, locale);
+  const posts = await postsOf(slice);
+  const items = itemsOf(posts, locale, metadataFields.blog);
   const cards = await cardsOf(posts, locale, 'author', term);
   const bio = await page.content?.load();
 
@@ -70,15 +70,7 @@ export async function AuthorPage({ page }: { readonly page: AuthorsTermPage }): 
           cards={cards}
           priorityCards="author"
           facets={listingFacets(page.facets)}
-          paged={{
-            page: page.page,
-            pages: page.pages,
-            total: page.entries.length,
-            perPage: page.perPage ?? page.entries.length,
-            first: page.first,
-            segment: pageSegment,
-            index: indexOf(page),
-          }}
+          paged={pagedListingOf(page, pageSegment)}
         />
       </main>
     </>
