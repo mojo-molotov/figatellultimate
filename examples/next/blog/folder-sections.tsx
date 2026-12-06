@@ -269,7 +269,13 @@ function SectionsView({
         const before = shown.slice(0, index).reduce((sum, above) => sum + above.section.posts.length, 0);
         const heading = (
           <h2>
-            {section.href === undefined ? section.title : <NextLink href={section.href}>{section.title}</NextLink>}
+            {section.href === undefined ? (
+              section.title
+            ) : (
+              <NextLink href={section.href} data-slot="folder-title-link">
+                {section.title}
+              </NextLink>
+            )}
           </h2>
         );
 

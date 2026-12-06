@@ -10,7 +10,9 @@
  *       fetching the pagination's small chunk once, before it knows it is a phone. Rejected: mounting it only once the
  *       media query is read, which would take those links out of the HTML (or mismatch it on hydration) to save that
  *       chunk.
- *     - A chunk that fails to load renders no pagination, and a batch that fails is told with its retry button
+ *     - The compact selector precedes the cards in the DOM, matching its visual position and the blog's Tab order.
+ *       The list also serves as the fallback while pagination loads. A failed chunk leaves the list visible,
+ *       and a batch that fails is told with its retry button
  *       (`labels` of `ResponsiveBatchList`): the first page's cards always stay.
  *
  * Invariants: `/docs` prerenders four cards directly inside `<main>` and writes its remaining batches as static JSON
@@ -39,7 +41,9 @@ import { loadSectionPagination } from './section-pagination-preload';
 const SectionPagination = lazy(async (): Promise<{ default: typeof SectionPaginationComponent }> => ({
   default: await loadSectionPagination().then(
     (module) => module.SectionPagination,
-    () => () => null,
+    () =>
+      ({ children }) =>
+        children,
   ),
 }));
 
@@ -123,8 +127,8 @@ export function SectionList({
             </Collector>
           ),
       })}
-      renderPagination={({ onPageChange, onPrefetchPage }) => (
-        <Suspense fallback={null}>
+      renderLayout={(list, { onPageChange, onPrefetchPage }) => (
+        <Suspense fallback={list}>
           <SectionPagination
             first={first}
             page={page}
@@ -135,7 +139,9 @@ export function SectionList({
             labels={paginationLabels}
             onPageChange={onPageChange}
             onPrefetchPage={onPrefetchPage}
-          />
+          >
+            {list}
+          </SectionPagination>
         </Suspense>
       )}
     />

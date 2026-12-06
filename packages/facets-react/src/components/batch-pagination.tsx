@@ -105,13 +105,15 @@ export interface BatchPaginationProps extends BatchPaginationOptions {
   readonly paginationLabels: PaginationLabels;
   /** Optional icons for previous and next links in `Pagination`. */
   readonly icons?: PaginationIcons | undefined;
+  /** Content placed after the compact selector and before the bottom pagination. */
+  readonly children?: ReactNode;
 }
 
 /**
  * Renders both `PageSelect` and `Pagination` for a static batch list, wired to `useBatchPagination`.
  *
  * @param props - Batch counts, URL adapter, callbacks, locale, direction, labels and optional icons.
- * @returns `PageSelect` followed by `Pagination` (nothing rendered when there is only one page).
+ * @returns `PageSelect`, the optional content, then `Pagination` (controls omitted when there is only one page).
  *
  * @example
  * <BatchPagination totalItems={11} batchSize={4} url={url} locale="en" onPageChange={selectPage} onPrefetchPage={prefetchPage} selectLabels={selectLabels} paginationLabels={paginationLabels} />
@@ -122,6 +124,7 @@ export function BatchPagination({
   selectLabels,
   paginationLabels,
   icons,
+  children,
   ...options
 }: BatchPaginationProps): ReactNode {
   const binding = useBatchPagination(options);
@@ -129,6 +132,7 @@ export function BatchPagination({
   return (
     <>
       <PageSelect binding={binding} labels={selectLabels} locale={locale} {...(dir === undefined ? {} : { dir })} />
+      {children}
       <Pagination
         binding={binding}
         labels={paginationLabels}

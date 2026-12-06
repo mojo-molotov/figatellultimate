@@ -26,6 +26,7 @@ export interface SectionPaginationProps {
   readonly labels: ListingLabels['pagination'];
   readonly onPageChange: (page: number) => void;
   readonly onPrefetchPage: (page: number) => void;
+  readonly children: ReactNode;
 }
 
 /**
@@ -45,6 +46,7 @@ export function SectionPagination({
   labels,
   onPageChange,
   onPrefetchPage,
+  children,
 }: SectionPaginationProps): ReactNode {
   const dir = localeInfo[locale].dir;
 
@@ -62,7 +64,9 @@ export function SectionPagination({
           selectLabels={pageSelectLabelsOf(labels, locale)}
           paginationLabels={paginationLabelsOf(labels, locale)}
           icons={PAGINATION_ICONS}
-        />
+        >
+          {children}
+        </BatchPagination>
       )}
     </NextUrlBoundary>
   );

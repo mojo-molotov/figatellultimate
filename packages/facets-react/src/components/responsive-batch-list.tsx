@@ -11,8 +11,8 @@
  *         └─ desktop (`> 36rem`): `renderPagination({ onPageChange, onPrefetchPage })`
  *
  * Key design decisions:
- *     - Keeps the list outside any `<Suspense>` boundary so server HTML and client navigations always paint the first
- *       batch immediately without a blank flash.
+ *     - Renders the list synchronously. A custom desktop layout that loads controls through `<Suspense>` can use
+ *       the list as its fallback so the first batch stays visible.
  *     - Unmounts desktop pagination controls on phone viewports so they never prefetch desktop pages or consume
  *       memory on phones.
  *     - Imports only `useResponsiveBatches` (no Radix UI), so desktop pagination controls (`BatchPagination`) can be
@@ -67,6 +67,8 @@ export interface ResponsiveBatchListProps<TItem> {
    * Automatically omitted on phone viewports.
    */
   readonly renderPagination?: ((controls: ResponsiveBatchControls) => ReactNode) | undefined;
+  /** Places desktop pagination around the list. Takes precedence over `renderPagination` on paginated views. */
+  readonly renderLayout?: ((list: ReactNode, controls: ResponsiveBatchControls) => ReactNode) | undefined;
   /** Media query identifying phone scroll-loading viewports; default `DEFAULT_PHONE_MEDIA`. */
   readonly phoneMedia?: string | undefined;
   /** `IntersectionObserver` root margin for phone scroll-loading; default `'200px'`. */
@@ -97,6 +99,7 @@ export function ResponsiveBatchList<TItem>({
   load,
   renderItem,
   renderPagination,
+  renderLayout,
   phoneMedia,
   rootMargin,
   slot = 'section-list',
@@ -133,15 +136,18 @@ export function ResponsiveBatchList<TItem>({
       return <li key={rendered.key}>{rendered.node}</li>;
     });
 
+  const list = (
+    <ul ref={listRef} data-slot={listSlot}>
+      {scrollMode || page === initialPage ? initial.map((item) => <li key={item.key}>{item.node}</li>) : null}
+      {scrollMode ? loadedScrollBatches.flatMap((items) => renderBatch(items)) : null}
+      {!scrollMode && page !== initialPage && activeDesktopBatch !== undefined ? renderBatch(activeDesktopBatch) : null}
+    </ul>
+  );
+  const controls = { onPageChange: selectPage, onPrefetchPage: prefetchPage };
+
   return (
     <div data-slot={slot} data-scroll-batches={initialPage === 1 && batchUrls.length > 0 ? '' : undefined}>
-      <ul ref={listRef} data-slot={listSlot}>
-        {scrollMode || page === initialPage ? initial.map((item) => <li key={item.key}>{item.node}</li>) : null}
-        {scrollMode ? loadedScrollBatches.flatMap((items) => renderBatch(items)) : null}
-        {!scrollMode && page !== initialPage && activeDesktopBatch !== undefined
-          ? renderBatch(activeDesktopBatch)
-          : null}
-      </ul>
+      {!scrollMode && renderLayout !== undefined ? renderLayout(list, controls) : list}
       {hasMoreScroll || status === 'loading' ? (
         <BatchStatus
           ref={sentinelRef}
@@ -154,7 +160,7 @@ export function ResponsiveBatchList<TItem>({
         />
       ) : null}
       {status === 'error' ? <BatchFailure labels={labels} onRetry={focus.onRetry} retryRef={focus.retryRef} /> : null}
-      {scrollMode ? null : renderPagination?.({ onPageChange: selectPage, onPrefetchPage: prefetchPage })}
+      {scrollMode || renderLayout !== undefined ? null : renderPagination?.(controls)}
     </div>
   );
 }

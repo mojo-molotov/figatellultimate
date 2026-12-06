@@ -382,6 +382,23 @@ try {
 
     await category.goto(`${base}/blog/maquis`, { waitUntil: 'networkidle' });
     await batch;
+    await category.keyboard.press('Shift');
+    const subcategoryFocus = await category
+      .locator('[data-slot="folder-section"] h2 a')
+      .first()
+      .evaluate((link) => {
+        link.focus();
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(link);
+
+        return (
+          link.matches(':focus-visible') &&
+          outlineStyle === 'solid' &&
+          outlineWidth === '2px' &&
+          outlineOffset === '2px'
+        );
+      });
+
+    check(subcategoryFocus, '/blog/maquis: subcategory heading link lacks the design system focus outline');
     asked.length = 0;
     const before = JSON.stringify(await shown());
 
@@ -2900,6 +2917,24 @@ try {
           (title) => title.textContent,
         ),
       );
+
+    for (const route of ['/blog', '/docs']) {
+      await desktop.goto(`${base}${route}`, { waitUntil: 'networkidle' });
+      await desktop.evaluate(() => {
+        document.documentElement.dataset['siteTheme'] = 'scandola';
+        const main = document.querySelector('main');
+
+        if (!(main instanceof HTMLElement)) throw new Error('Missing main');
+
+        main.tabIndex = -1;
+        main.focus();
+      });
+      await desktop.keyboard.press('Tab');
+      check(
+        await desktop.locator('main [data-slot="page-select-trigger"]').evaluate((select) => select.matches(':focus')),
+        `${route}: the compact page select should receive Tab before the cards in the full layout`,
+      );
+    }
 
     await desktop.goto(`${base}/docs`, { waitUntil: 'networkidle' });
     const page1 = await titles();
