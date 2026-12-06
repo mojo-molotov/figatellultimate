@@ -866,6 +866,7 @@ summary[data-slot='callout-title']::after {
   [data-slot='code-block-copy'],
   [data-slot='code-tabs-list'],
   [data-slot='pagination'],
+  [data-slot='pagination-fallback'],
   [data-slot='pager'],
   [data-slot='series'],
   [data-slot='share-button'],
@@ -873,6 +874,7 @@ summary[data-slot='callout-title']::after {
   [data-slot='facets-reset'],
   [data-slot='listing-options-trigger'],
   [data-slot='page-select-trigger'],
+  [data-slot='page-select-fallback'],
   [data-slot='sort-select-trigger'] {
     display: none;
   }

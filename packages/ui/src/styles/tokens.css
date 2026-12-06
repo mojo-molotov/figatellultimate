@@ -90,6 +90,7 @@
   [data-slot='locale-switcher'],
   [data-slot='facet-options-trigger'],
   [data-slot='page-select-trigger'],
+  [data-slot='page-select-fallback'],
   [data-slot='archive-toggle'],
   [data-slot='sort-select-trigger'],
   [data-slot='search-box-sort'],

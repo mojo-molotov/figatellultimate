@@ -214,7 +214,7 @@
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     :is(main[data-folder='root'], main:has(> [data-slot='section-list']))
-    [data-slot='pagination'] {
+    :is([data-slot='pagination'], [data-slot='pagination-fallback']) {
     margin-block-start: clamp(1.5rem, 2.6vw, 2.5rem);
   }
 

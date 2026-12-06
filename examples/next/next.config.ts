@@ -41,6 +41,11 @@ const nextConfig: NextConfig = {
   headers: () => Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]),
   images: {
     formats: ['image/avif', 'image/webp'],
+    // Keep `imageSizes` and `deviceSizes` disjoint (Next.js concatenates both into `srcset` without deduplicating)
+    // and move `256`/`384` into `deviceSizes` so `sizes` rules containing `100vw` for phones still serve compact
+    // `256w`/`384w` thumbnails on desktop instead of falling back to the default `640w` floor.
+    imageSizes: [16, 32, 48, 64, 96, 128],
+    deviceSizes: [256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840],
   },
   experimental: {
     agentUpgrade: 'security',

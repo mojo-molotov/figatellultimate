@@ -370,27 +370,47 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     expect(document.activeElement).toBe(cardLink);
   });
 
-  it('LazyBatchPagination loads BatchPagination asynchronously and BatchPaginationPreload renders nothing', async () => {
+  it('LazyBatchPagination reserves fallback slots while loading and loads BatchPagination asynchronously', async () => {
     const url: UrlAdapter = { search: '', navigate: () => undefined };
-
-    render(
+    const { container } = render(
       <>
         <BatchPaginationPreload skipMedia={null} fallbackDelay={10} />
-        <LazyBatchPagination
-          totalItems={5}
-          batchSize={2}
-          url={url}
-          locale="en"
-          onPageChange={() => undefined}
-          onPrefetchPage={() => undefined}
-          selectLabels={SELECT_LABELS}
-          paginationLabels={PAGINATION_LABELS}
-        />
+        <div data-testid="single">
+          <LazyBatchPagination
+            totalItems={2}
+            batchSize={2}
+            url={url}
+            locale="en"
+            onPageChange={() => undefined}
+            onPrefetchPage={() => undefined}
+            selectLabels={SELECT_LABELS}
+            paginationLabels={PAGINATION_LABELS}
+            part="pagination"
+          />
+        </div>
+        <div data-testid="multi">
+          <LazyBatchPagination
+            totalItems={5}
+            batchSize={2}
+            url={url}
+            locale="en"
+            onPageChange={() => undefined}
+            onPrefetchPage={() => undefined}
+            selectLabels={SELECT_LABELS}
+            paginationLabels={PAGINATION_LABELS}
+          />
+        </div>
       </>,
     );
 
+    // Single-page lists reserve no fallback; multi-page lists reserve both select and pagination slots until resolved.
+    expect(screen.getByTestId('single').querySelector('[data-slot="pagination-fallback"]')).toBeNull();
+    expect(container.querySelector('[data-slot="page-select-fallback"]')?.textContent).toBe('1 / 3');
+    expect(container.querySelector('[data-slot="pagination-fallback"]')).not.toBeNull();
+
     expect(await screen.findByRole('navigation', { name: 'Pagination' })).toBeDefined();
     expect(screen.getByRole('combobox', { name: 'Go to page' })).toBeDefined();
+    expect(container.querySelector('[data-slot="pagination-fallback"]')).toBeNull();
   });
 
   it('waits until the newly fetched batch renders before restoring pagination scroll position', async () => {

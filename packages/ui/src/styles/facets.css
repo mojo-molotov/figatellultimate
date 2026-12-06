@@ -141,6 +141,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Geometry-preserving placeholders while lazy desktop pagination chunks hydrate (zero CLS). */
+[data-slot='page-select-fallback'] {
+  font-variant-numeric: tabular-nums;
+  visibility: hidden;
+  pointer-events: none;
+  cursor: default;
+}
+
+[data-slot='pagination-fallback'] {
+  min-height: 2.25rem;
+}
+
 /* The sort select's list, positioned as a popper under its trigger: many sorts scrolling, never past the screen. */
 [data-slot='sort-select-content'] {
   max-height: min(16rem, var(--radix-select-content-available-height));
