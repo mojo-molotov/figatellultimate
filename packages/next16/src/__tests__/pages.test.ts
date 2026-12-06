@@ -71,7 +71,8 @@ describe('sectionPage', () => {
       base: '',
       locales: ['fr'] as const,
       routeParamsOf: () => [{ locale: 'fr', url: ['docs'] }],
-      pageAt: (params) => params.then(({ url = [] }) => (url.join('/') === 'docs' ? docsEntry : undefined)),
+      pageAt: async (params): Promise<typeof docsEntry | undefined> =>
+        (await params).url?.join('/') === 'docs' ? docsEntry : undefined,
       matchEntry: (found) => found,
       navigationOf: () => [
         {
@@ -80,6 +81,7 @@ describe('sectionPage', () => {
           url: '/docs',
           children: Array.from({ length: 6 }, (_, i) => ({
             kind: 'entry' as const,
+            key: `docs/p${String(i)}`,
             title: `P${String(i)}`,
             url: `/docs/p${String(i)}`,
           })),
