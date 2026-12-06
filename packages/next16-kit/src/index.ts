@@ -17,6 +17,12 @@ export {
   type SiteTranslator,
 } from './create-site.js';
 export { NextEntryPage, type NextEntryHeaderContext, type NextEntryPageProps } from './entry-page.js';
+export {
+  NextErrorPage,
+  type NextErrorContextValue,
+  type NextErrorLabels,
+  type NextErrorPageProps,
+} from './error-page.js';
 export { NextLocaleDocument, type NextLocaleDocumentProps } from './locale-document.js';
 export { NextPostCard, type NextPostCardProps } from './post-card.js';
 export { NextSectionList, type NextSectionListProps } from './section-list.js';

@@ -275,6 +275,12 @@ const ui = {
     text: 'This page does not exist, or no longer does: it may have moved.',
     home: 'Back to the home page',
   },
+  error: {
+    title: 'Something went wrong',
+    text: 'This page could not be rendered right now.',
+    retry: 'Try again',
+    home: 'Back to the home page',
+  },
   feed: { title: 'The Figatellultimate blog', description: 'News from the Empire of Igoristan.' },
   llms: {
     summary:

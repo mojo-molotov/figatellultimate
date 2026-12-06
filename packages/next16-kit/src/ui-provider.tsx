@@ -7,6 +7,7 @@
 import { UiProvider, type ImageProps, type LinkProps } from '@figatellultimate/ui';
 import type { ReactNode } from 'react';
 
+import { NextErrorProvider, type NextErrorContextValue } from './error-page.js';
 import { NextImage, NextLink } from './next-interop.js';
 
 function NextLinkAdapter({ onClick, onMouseEnter, onTouchStart, ...rest }: LinkProps): ReactNode {
@@ -34,6 +35,8 @@ function NextImageAdapter({ fill, width, height, sizes, ...rest }: ImageProps): 
 
 /** Props of `NextUiProvider`. */
 export interface NextUiProviderProps {
+  /** Optional server-translated error boundary labels and home URL for `<NextErrorPage>`. */
+  readonly error?: NextErrorContextValue | undefined;
   readonly children: ReactNode;
 }
 
@@ -41,16 +44,16 @@ export interface NextUiProviderProps {
  * Provides Next.js's `Link` and `Image` components to every `@figatellultimate/ui` component in a single client
  * boundary, keeping layouts mounted across client navigations and serving resized modern image formats.
  *
- * @param props - The app tree to wrap.
- * @returns The children wrapped in `UiProvider`.
+ * @param props - Optional error boundary context and the app tree to wrap.
+ * @returns The children wrapped in `UiProvider` (and `NextErrorProvider` when `error` is provided).
  *
  * @example
  * <NextUiProvider>{children}</NextUiProvider>
  */
-export function NextUiProvider({ children }: NextUiProviderProps): ReactNode {
+export function NextUiProvider({ error, children }: NextUiProviderProps): ReactNode {
   return (
     <UiProvider link={NextLinkAdapter} image={NextImageAdapter}>
-      {children}
+      {error === undefined ? children : <NextErrorProvider value={error}>{children}</NextErrorProvider>}
     </UiProvider>
   );
 }

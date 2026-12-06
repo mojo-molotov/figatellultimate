@@ -103,6 +103,7 @@
   [data-slot='search-box-more'],
   [data-slot='section-list-more'],
   [data-slot='section-list-retry'],
+  [data-slot='error-retry'],
   [data-slot='appearance-trigger'],
   [data-slot='appearance-option'],
   [data-slot='search-dialog-trigger']
@@ -148,6 +149,7 @@
     [data-slot='search-box-collection'],
     [data-slot='search-box-more'],
     [data-slot='section-list-retry'],
+    [data-slot='error-retry'],
     [data-slot='appearance-trigger'],
     [data-slot='appearance-option'],
     [data-slot='search-dialog-trigger']

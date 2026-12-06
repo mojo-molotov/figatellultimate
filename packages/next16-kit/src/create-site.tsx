@@ -74,7 +74,11 @@ export type SiteStaticLabelKey =
   | 'ui.image.close'
   | 'ui.notFound.title'
   | 'ui.notFound.text'
-  | 'ui.notFound.home';
+  | 'ui.notFound.home'
+  | 'ui.error.title'
+  | 'ui.error.text'
+  | 'ui.error.retry'
+  | 'ui.error.home';
 
 /** Translator shape required by `createNextSite`. */
 export interface SiteTranslator<K extends string = string> extends SiteCoreTranslator<K> {
@@ -348,6 +352,15 @@ export function createNextSite<
         effects={effects}
         preloadBatchPagination={preloadBatchPagination}
         bodyEnd={bodyEnd}
+        error={{
+          homeUrl: urls.urlOf(locale, []),
+          labels: {
+            title: t('ui.error.title'),
+            text: t('ui.error.text'),
+            retry: t('ui.error.retry'),
+            home: t('ui.error.home'),
+          },
+        }}
       >
         {children}
       </NextLocaleDocument>

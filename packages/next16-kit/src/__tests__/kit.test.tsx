@@ -9,6 +9,7 @@ import { NextPostFooter, NextPostMeta, NextPostSeries, NextPostSeriesPager, Next
 import {
   createNextSite,
   NextEntryPage,
+  NextErrorPage,
   NextPostCard,
   NextSiteFooter,
   NextSiteShell,
@@ -361,5 +362,35 @@ describe('@figatellultimate/next16-kit', () => {
     );
 
     expect(container.querySelector('[data-slot="archive-link"]')?.textContent).toBe('A');
+  });
+
+  it('renders NextErrorPage using server-provided labels and homeUrl from NextUiProvider', () => {
+    let retried = false;
+
+    render(
+      <NextUiProvider
+        error={{
+          homeUrl: '/en',
+          labels: {
+            title: 'Something went wrong',
+            text: 'This page could not be rendered right now.',
+            retry: 'Try again',
+            home: 'Back to the home page',
+          },
+        }}
+      >
+        <NextErrorPage
+          error={new Error('boom')}
+          reset={() => {
+            retried = true;
+          }}
+        />
+      </NextUiProvider>,
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Something went wrong' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Back to the home page' }).getAttribute('href')).toBe('/en');
+    screen.getByRole('button', { name: 'Try again' }).click();
+    expect(retried).toBe(true);
   });
 });

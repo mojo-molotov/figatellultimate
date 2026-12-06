@@ -56,6 +56,7 @@ export const schema = {
     // What the site exposes to LLMs (`/llms.txt`, `/llms-full.txt`): its summary, and its documentation's list.
     llms: { summary: _, docs: _ },
     notFound: { title: _, text: _, home: _ },
+    error: { title: _, text: _, retry: _, home: _ },
     collections: { pages: _, blog: _ },
     search: {
       trigger: _,

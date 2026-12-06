@@ -11,6 +11,7 @@ import { siteAppearanceScript, THEME_STORAGE_KEY, tocScript, type SiteAppearance
 import { ThemeProvider } from 'next-themes';
 import type { ReactNode } from 'react';
 
+import type { NextErrorContextValue } from './error-page.js';
 import { NextUiProvider } from './ui-provider.js';
 
 /** Props of `NextLocaleDocument`. */
@@ -37,6 +38,8 @@ export interface NextLocaleDocumentProps {
   readonly preloadBatchPagination?: boolean | undefined;
   /** Optional trailing elements inside `<body>` (e.g. analytics scripts). */
   readonly bodyEnd?: ReactNode;
+  /** Optional server-translated error labels and home URL forwarded to `<NextErrorPage>`. */
+  readonly error?: NextErrorContextValue | undefined;
   readonly children: ReactNode;
 }
 
@@ -63,6 +66,7 @@ export function NextLocaleDocument({
   effects = true,
   preloadBatchPagination = true,
   bodyEnd,
+  error,
   children,
 }: NextLocaleDocumentProps): ReactNode {
   return (
@@ -77,7 +81,7 @@ export function NextLocaleDocument({
       <body>
         <SkipLink label={skipLabel} />
         <ThemeProvider attribute="data-theme" storageKey={THEME_STORAGE_KEY} enableSystem disableTransitionOnChange>
-          <NextUiProvider>{children}</NextUiProvider>
+          <NextUiProvider error={error}>{children}</NextUiProvider>
           {footer}
           {effects ? <Effects /> : null}
           {preloadBatchPagination ? <BatchPaginationPreload /> : null}

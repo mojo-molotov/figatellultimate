@@ -267,6 +267,12 @@ const ui = {
     text: 'Cette page n’existe pas, ou plus : elle a peut-être été déplacée.',
     home: 'Retour à l’accueil',
   },
+  error: {
+    title: 'Une erreur est survenue',
+    text: 'Impossible d’afficher cette page pour le moment.',
+    retry: 'Réessayer',
+    home: 'Retour à l’accueil',
+  },
   feed: { title: 'Le blog de Figatellultimate', description: 'Les nouvelles de l’Empire d’Igoristan.' },
   llms: {
     summary:
