@@ -43,6 +43,7 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
 
@@ -438,6 +439,7 @@ const preventHover = (event: { preventDefault: () => void }): void => {
  */
 function NavbarItem({ node }: { readonly node: NavigationNode }): ReactNode {
   const { labelOf, current, onSubmenuEscape } = use('NavbarItem');
+  const focusFirstRef = useRef(false);
 
   if (node.kind === 'entry') {
     return (
@@ -458,11 +460,35 @@ function NavbarItem({ node }: { readonly node: NavigationNode }): ReactNode {
     );
   }
 
+  // Match LocaleSwitcher (DropdownMenu): ArrowDown on a closed trigger opens the submenu and focuses its first link,
+  // preventing Radix NavigationMenu's FocusGroupItem from moving focus to the next top-level item instead.
+  const onTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
+    if (event.key === 'ArrowDown' && event.currentTarget.getAttribute('aria-expanded') !== 'true') {
+      event.preventDefault();
+      focusFirstRef.current = true;
+      event.currentTarget.click();
+    }
+  };
+  const consumeFocusFirst = (): boolean => {
+    if (!focusFirstRef.current) return false;
+
+    focusFirstRef.current = false;
+
+    return true;
+  };
+
   return (
     <NavigationMenu.Item data-slot="navbar-item" data-active={holds(node, current) ? '' : undefined}>
       {/* Named by its visible label (WCAG 2.5.3): no aria-label of its own. */}
       {/* Opened by a click (or the keyboard), never by hovering: Radix's hover handlers are cancelled. */}
-      <NavigationMenu.Trigger data-slot="navbar-trigger" onPointerMove={preventHover} onPointerLeave={preventHover}>
+      <NavigationMenu.Trigger
+        data-slot="navbar-trigger"
+        onPointerMove={preventHover}
+        onPointerLeave={preventHover}
+        onKeyDown={onTriggerKeyDown}
+      >
         {label}
       </NavigationMenu.Trigger>
       <NavigationMenu.Content
@@ -471,7 +497,7 @@ function NavbarItem({ node }: { readonly node: NavigationNode }): ReactNode {
         onPointerLeave={preventHover}
         onEscapeKeyDown={onSubmenuEscape}
       >
-        <NavbarSection node={node} />
+        <NavbarSection node={node} consumeFocusFirst={consumeFocusFirst} />
       </NavigationMenu.Content>
     </NavigationMenu.Item>
   );
@@ -504,11 +530,59 @@ function linksOf(
  * @param props - The section.
  * @returns The list of links.
  */
-function NavbarSection({ node }: { readonly node: NavigationSection }): ReactNode {
+function sectionLinksOf(list: Element): HTMLElement[] {
+  const links: HTMLElement[] = [];
+
+  for (const item of list.children) {
+    const link = item.firstElementChild;
+
+    if (link instanceof HTMLElement) links.push(link);
+  }
+
+  return links;
+}
+
+function NavbarSection({
+  node,
+  consumeFocusFirst,
+}: {
+  readonly node: NavigationSection;
+  readonly consumeFocusFirst: () => boolean;
+}): ReactNode {
   const { labelOf, menuDepth } = use('NavbarSection');
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    if (listRef.current === null || !consumeFocusFirst()) return;
+
+    sectionLinksOf(listRef.current)[0]?.focus();
+  }, [consumeFocusFirst]);
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLUListElement>): void => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+
+    const links = sectionLinksOf(event.currentTarget);
+
+    if (links.length === 0) return;
+
+    const index = event.target instanceof HTMLElement ? links.indexOf(event.target) : -1;
+    let next: HTMLElement | undefined;
+
+    if (event.key === 'Home') next = links[0];
+    else if (event.key === 'End') next = links.at(-1);
+    else if (event.key === 'ArrowDown') next = links[index === -1 ? 0 : Math.min(index + 1, links.length - 1)];
+    else if (event.key === 'ArrowUp') next = links[index === -1 ? links.length - 1 : Math.max(index - 1, 0)];
+
+    if (next === undefined) return;
+
+    event.preventDefault();
+    next.focus();
+  };
 
   return (
-    <ul data-slot="navbar-section">
+    <ul ref={listRef} data-slot="navbar-section" onKeyDown={onKeyDown}>
       {linksOf(node, true, menuDepth, labelOf).map((link) => (
         <li key={link.url} data-slot="navbar-section-item">
           <NavbarLink url={link.url}>{link.label}</NavbarLink>

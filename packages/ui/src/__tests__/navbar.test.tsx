@@ -133,6 +133,31 @@ describe('Navbar', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('keyboard: ↓ opens a closed section into its first link, ↓/↑/Home/End move between links, Escape returns to the trigger', async () => {
+    const { user } = renderNavbar();
+    const trigger = screen.getByRole('button', { name: '«content.pages.docs.$.title»' });
+
+    trigger.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(focused()?.getAttribute('href')).toBe('/docs');
+    await user.keyboard('{ArrowDown}');
+    expect(focused()?.getAttribute('href')).toBe('/docs/setup');
+    await user.keyboard('{End}');
+    expect(focused()?.getAttribute('href')).toBe('/docs/deep/inner');
+    await user.keyboard('{ArrowUp}');
+    expect(focused()?.getAttribute('href')).toBe('/docs/setup');
+    await user.keyboard('{Home}');
+    expect(focused()?.getAttribute('href')).toBe('/docs');
+    await user.keyboard('{Escape}');
+    expect(focused()).toBe(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    // Reopening with ↓ still focuses the first link.
+    await user.keyboard('{ArrowDown}');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(focused()?.getAttribute('href')).toBe('/docs');
+  });
+
   it('keyboard: → moves between top-level items, reversed right to left', async () => {
     const { user } = renderNavbar();
 
