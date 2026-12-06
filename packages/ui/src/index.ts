@@ -33,6 +33,7 @@ export * from './entry-card.js';
 export * from './entry-card-author.js';
 export * from './image-zoom.js';
 export { ImageProvider, type ImageComponent, type ImageProps } from './image.js';
+export * from './labels.js';
 export * from './layout-previews.js';
 export * from './lazy-table-of-contents.js';
 export { LinkProvider, type LinkComponent, type LinkProps } from './link.js';

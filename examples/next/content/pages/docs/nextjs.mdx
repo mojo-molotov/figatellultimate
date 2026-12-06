@@ -173,7 +173,11 @@ Les composants de `@figatellultimate/ui` lient les pages et affichent les images
 
 Une image du contenu doit connaître sa taille : `rehypeImageSizes`, de `@figatellultimate/content-collections/images`, lit au build la largeur et la hauteur de chaque image locale du dossier `public/`. Une image distante ou non mesurée reste une `<img>` ordinaire.
 
-Pour optimiser le LCP sur ordinateur sans alourdir le premier affichage mobile ni recourir au rendu dynamique, `cardImagePriority` de `@figatellultimate/next16/images` garde les cartes au-delà du quota mobile en chargement paresseux tout en émettant un `<link rel="preload" media>` réservé aux écrans larges, avec le `srcSet` et les `sizes` exacts de `next/image`.
+Pour optimiser le LCP sur ordinateur sans alourdir le premier affichage mobile ni recourir au rendu dynamique, `cardImagePriority` et `preloadDesktopCards` de `@figatellultimate/next16/images` gardent les cartes au-delà du quota mobile en chargement paresseux tout en émettant un `<link rel="preload" media>` réservé aux écrans larges, avec le `srcSet` et les `sizes` exacts de `next/image`.
+
+## Le kit Next.js 16
+
+`@figatellultimate/next16-kit` compose les adaptateurs, le design system, les thèmes et les effets en blocs prêts à l’emploi pour éviter de recâbler la colle dans chaque application : `NextUiProvider`, `NextSiteShell`, `NextPostCard`, `NextSectionPages`, `NextBlogPosts` et `NextBlogFolderSections` (`@figatellultimate/next16-kit/blog`), `createNextMdxComponents` (`@figatellultimate/next16-kit/mdx`), et `NextHeaderBar` (`@figatellultimate/next16-kit/header`). Les applications qui veulent garder la main sur chaque emplacement peuvent toujours importer les paquets d’adaptateur et de design system individuellement.
 
 ## Les thèmes paresseux
 

@@ -1,16 +1,22 @@
 /**
  * Server-rendered blog index pages: folder pages (blog root, category, subcategory), author pages, and series pages.
- * Every page shares `<PageShell>` (100 % SSG header, print margins, structured data and `<main>`).
+ * Every page shares `<PageShell>`, `<NextPostCard>`, `<NextBlogPosts>`, `<NextBlogFolderSections>`, and explicit
+ * desktop LCP image preloading via `preloadDesktopCards`.
  */
 import { pageItems } from '@figatellultimate/facets';
+import { preloadDesktopCards } from '@figatellultimate/next16/images';
+import { NextPostCard } from '@figatellultimate/next16-kit';
+import { NextBlogFolderSections, NextBlogPosts } from '@figatellultimate/next16-kit/blog';
 import { creativeWorkSeriesOf, listingLocalesOf, personOf, translatedBreadcrumbListOf } from '@figatellultimate/site';
 import { itemsOf, listingFacets, pagedFolderOf, pagedListingOf, subfolderKey } from '@figatellultimate/site/blog';
+import { CATEGORY_CARD_IMAGE_SIZES } from '@figatellultimate/themes';
+import { ENTRY_CARD_IMAGE_SIZES, entryCardLabelsFrom } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 import NextImage from 'next/image';
 import type { ReactNode } from 'react';
 
 import type { BlogFolder, BlogPost } from '#figatellultimate/blog';
-import type { Locale } from '#figatellultimate/locales';
+import { localeInfo, type Locale } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { taxonomies } from '#figatellultimate/taxonomies';
 import {
@@ -21,28 +27,36 @@ import {
 } from '#figatellultimate/terms';
 import { metadataFields, pageSegment } from '#figatellultimate/urls';
 
-import { Body } from '../content/mdx';
-import { PageShell } from '../layout/page-shell';
-import { cardPriority } from '../../lib/priority';
-import type { CardsPage } from '../../lib/priority-counts';
-import { site } from '../../site';
-import { PostCard } from './cards';
 import { cardDataOf, folderLocalesOf, postsOf, sectionDataOf } from '../../lib/blog/data';
 import { listingLabels } from '../../lib/blog/labels';
-import { FolderSections, Posts } from './views';
+import { site } from '../../site';
+import { Body } from '../content/mdx';
+import { PageShell } from '../layout/page-shell';
+
+/** Above-the-fold eager/preload card counts per blog page kind. */
+const BLOG_PRIORITY = {
+  root: { mobile: 1, desktop: 4 },
+  category: { mobile: 1, desktop: 4 },
+  listing: { mobile: 1, desktop: 2 },
+} as const;
 
 async function cardsOf(
   posts: readonly BlogPost[],
   locale: Locale,
-  page: CardsPage,
   currentAuthor?: string,
 ): Promise<Record<string, ReactNode>> {
   const data = await cardDataOf(posts, locale, currentAuthor);
+  const entries = Object.entries(data);
+
+  preloadDesktopCards(
+    entries.map(([, card]) => card.image),
+    { ...BLOG_PRIORITY.listing, sizes: ENTRY_CARD_IMAGE_SIZES },
+  );
 
   return Object.fromEntries(
-    Object.entries(data).map(([url, card], index) => [
+    entries.map(([url, card], index) => [
       url,
-      <PostCard key={url} card={card} priority={cardPriority(page, index, card.image)} />,
+      <NextPostCard key={url} card={card} priority={index < BLOG_PRIORITY.listing.mobile} />,
     ]),
   );
 }
@@ -76,6 +90,7 @@ export async function seriesTexts(
 /** Blog root, category, or subcategory page. */
 export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }): Promise<ReactNode> {
   const { locale } = folder;
+  const dir = localeInfo[locale].dir;
   const t = await getTranslations({ locale });
   const title = await folderTitle(folder);
   const listing = folder.batches === undefined ? undefined : folderLocalesOf(folder);
@@ -95,13 +110,14 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
         structuredData={structuredData}
         main={{ 'data-listing': Object.values(folder.segments).join('/') }}
       >
-        <Posts
+        <NextBlogPosts
           heading={<h1>{title}</h1>}
           labels={labels}
           items={itemsOf(posts, locale, metadataFields.blog)}
           locale={locale}
-          cards={await cardsOf(posts, locale, 'subcategory')}
-          priorityCards="subcategory"
+          dir={dir}
+          cards={await cardsOf(posts, locale)}
+          eagerCards={BLOG_PRIORITY.listing.mobile}
           facets={listingFacets(folder.facets)}
           paged={pagedListingOf(folder, pageSegment)}
         />
@@ -113,18 +129,15 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
   const sectionData = await sectionDataOf(subfolders, locale, folder.level === null);
 
   if (folder.level === null) {
-    subfolders.forEach((sub, index) => {
-      cardPriority('blog', index, sectionData[subfolderKey(sub)]?.image);
-    });
+    preloadDesktopCards(
+      subfolders.map((sub) => sectionData[subfolderKey(sub)]?.image),
+      { ...BLOG_PRIORITY.root, sizes: ENTRY_CARD_IMAGE_SIZES },
+    );
   } else {
-    let rank = 0;
-
-    for (const sub of subfolders) {
-      for (const card of sectionData[subfolderKey(sub)]?.posts ?? []) {
-        cardPriority('category', rank, card.image);
-        rank += 1;
-      }
-    }
+    preloadDesktopCards(
+      subfolders.flatMap((sub) => (sectionData[subfolderKey(sub)]?.posts ?? []).map((card) => card.image)),
+      { ...BLOG_PRIORITY.category, sizes: CATEGORY_CARD_IMAGE_SIZES },
+    );
   }
 
   const scrollBatches = folder.page === 1 && folder.pages > 1 && folder.batches !== undefined;
@@ -139,16 +152,19 @@ export async function BlogFolderPage({ folder }: { readonly folder: BlogFolder }
       structuredData={structuredData}
       main={{ 'data-folder': folder.level ?? 'root', 'data-scroll-batches': scrollBatches ? '' : undefined }}
     >
-      <FolderSections
+      <NextBlogFolderSections
         level={folder.level}
         title={title}
         keys={subfolders.map(subfolderKey)}
         sections={sectionData}
         paged={pagedFolderOf(folder, pageSegment)}
         locale={locale}
+        dir={dir}
         labels={labels.pagination}
         failureLabels={labels.failure}
-        cardLabels={{ tags: t('ui.card.tags'), authors: t('ui.card.authors'), more: t('ui.card.more') }}
+        cardLabels={entryCardLabelsFrom(t)}
+        eagerCategories={BLOG_PRIORITY.root.mobile}
+        eagerPosts={BLOG_PRIORITY.category.mobile}
       />
     </PageShell>
   );
@@ -188,12 +204,13 @@ export async function AuthorPage({ page }: { readonly page: AuthorsTermPage }): 
           <Body code={bio.data.mdx} />
         </section>
       )}
-      <Posts
+      <NextBlogPosts
         labels={await listingLabels(locale)}
         items={itemsOf(posts, locale, metadataFields.blog)}
         locale={locale}
-        cards={await cardsOf(posts, locale, 'author', term)}
-        priorityCards="author"
+        dir={localeInfo[locale].dir}
+        cards={await cardsOf(posts, locale, term)}
+        eagerCards={BLOG_PRIORITY.listing.mobile}
         facets={listingFacets(page.facets)}
         paged={pagedListingOf(page, pageSegment)}
       />
@@ -206,7 +223,7 @@ export async function SeriesPage({ page }: { readonly page: SeriesTermPage }): P
   const { locale } = page;
   const { title, description } = await seriesTexts(page);
   const posts = await postsOf(page.entries.map((entry) => entry.item));
-  const cards = await cardsOf(posts, locale, 'series');
+  const cards = await cardsOf(posts, locale);
   const series = creativeWorkSeriesOf(
     {
       name: title,

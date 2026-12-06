@@ -1,16 +1,22 @@
 /** The root route: the pages (the home, the documentation and its `/page/N` slices), prerendered with their metadata. */
 import { sectionPage } from '@figatellultimate/next16/pages';
+import { NextSectionPages } from '@figatellultimate/next16-kit';
 import { neighboursOf } from '@figatellultimate/site';
-import { Pager } from '@figatellultimate/ui';
+import { entryCardLabelsFrom, Pager } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 
-import { locales } from '#figatellultimate/locales';
+import { localeInfo, locales } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { metadataFields, pageAt, pageSegment, routeParamsOf, segmentsOf } from '#figatellultimate/urls';
 
 import { EntryPage, entryMetadata } from '../../../components/content/entry-page';
-import { SectionPages } from '../../../components/sections/section-pages';
-import { SECTION_BATCH_SIZE, sectionListingLocales } from '../../../lib/section-batches';
+import { paginationLabels } from '../../../lib/blog/labels';
+import {
+  SECTION_BATCH_SIZE,
+  sectionBatchUrl,
+  sectionItemsOf,
+  sectionListingLocales,
+} from '../../../lib/section-batches';
 import { site } from '../../../site';
 
 // Every page (and each section's `/page/2+` slice) is prerendered; an unknown URL renders the locale's 404 on demand.
@@ -33,6 +39,7 @@ const route = sectionPage({
     const { entry } = found;
     const t = await getTranslations({ locale: entry.locale });
     const { previous, next } = neighboursOf(navigationOf(entry.locale), entry.url);
+    const sectionItems = await sectionItemsOf(entry.locale, entry.url);
 
     return (
       <EntryPage
@@ -40,7 +47,27 @@ const route = sectionPage({
         listing={sectionListingLocales(entry.alternates)}
         pageUrl={pageUrl}
         indexed={indexed}
-        section={<SectionPages locale={entry.locale} url={entry.url} page={page} />}
+        section={
+          sectionItems.length === 0 ? null : (
+            <NextSectionPages
+              items={sectionItems}
+              url={entry.url}
+              page={page}
+              pageSegment={pageSegment}
+              batchSize={SECTION_BATCH_SIZE}
+              batchUrl={(index) => sectionBatchUrl(entry.locale, entry.url, index)}
+              locale={entry.locale}
+              dir={localeInfo[entry.locale].dir}
+              cardLabels={entryCardLabelsFrom(t)}
+              paginationLabels={await paginationLabels(entry.locale)}
+              batchLabels={{
+                unavailable: t('ui.batches.unavailable'),
+                retry: t('ui.batches.retry'),
+                more: t('ui.batches.more'),
+              }}
+            />
+          )
+        }
         footer={
           <Pager
             previous={previous}

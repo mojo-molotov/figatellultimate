@@ -148,6 +148,7 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
       files: [
         '**/*.tsx',
         'packages/*-react/**/*.ts',
+        'packages/*-kit/**/*.ts',
         'packages/ui/**/*.ts',
         'packages/dismiss/**/*.ts',
         'packages/effects/**/*.ts',
@@ -162,6 +163,7 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
       files: [
         'packages/ui/src/**/*.{ts,tsx}',
         'packages/*-react/src/**/*.{ts,tsx}',
+        'packages/*-kit/src/**/*.{ts,tsx}',
         'packages/next16/src/**/*.{ts,tsx}',
       ],
       ignores: ['**/__tests__/**'],

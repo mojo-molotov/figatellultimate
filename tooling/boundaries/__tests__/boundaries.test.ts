@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { createDepcruiseConfig } from '../depcruise.ts';
 import { createEslintConfig } from '../eslint.ts';
+import { forbiddenPackagesFor, type WorkspacePackage } from '../roles.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 const CORE = 'packages/core/src';
@@ -113,5 +114,20 @@ describe('boundary rules (negative fixtures)', () => {
 
   it('forbids range or file coverage ignores', () => {
     expect(eslintRuleIds(`${CORE}/coverage-ignore.ts`)).toContain('no-warning-comments');
+  });
+
+  it('allows kit to compose adapters while forbidding lower layers from importing kit', () => {
+    const core: WorkspacePackage = { name: '@figatellultimate/core', dir: 'packages/core', role: 'core' };
+    const runtime: WorkspacePackage = { name: '@figatellultimate/ui', dir: 'packages/ui', role: 'runtime' };
+    const adapter: WorkspacePackage = { name: '@figatellultimate/next16', dir: 'packages/next16', role: 'adapter' };
+    const kit: WorkspacePackage = { name: '@figatellultimate/next16-kit', dir: 'packages/next16-kit', role: 'kit' };
+    const tooling: WorkspacePackage = { name: '@figatellultimate/cli', dir: 'packages/cli', role: 'tooling' };
+    const all = [core, runtime, adapter, kit, tooling];
+
+    expect(forbiddenPackagesFor(kit, all).map((pkg) => pkg.name)).toEqual(['@figatellultimate/cli']);
+    expect(forbiddenPackagesFor(core, all).map((pkg) => pkg.name)).toContain('@figatellultimate/next16-kit');
+    expect(forbiddenPackagesFor(runtime, all).map((pkg) => pkg.name)).toContain('@figatellultimate/next16-kit');
+    expect(forbiddenPackagesFor(adapter, all).map((pkg) => pkg.name)).toContain('@figatellultimate/next16-kit');
+    expect(forbiddenPackagesFor(tooling, all)).toEqual([]);
   });
 });

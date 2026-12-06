@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  blogListingLabelsFrom,
   formatBlogListingLabels,
   formatPaginationLabels,
   loadFolderBatch,
   loadListingBatch,
   loadListingChunk,
   loadListingIndex,
+  paginationLabelsFrom,
 } from '../blog.js';
 
 function stubFetch(payload: unknown): void {
@@ -145,5 +147,29 @@ describe('@figatellultimate/facets-react/blog loaders', () => {
     };
 
     expect(formatPaginationLabels(typedPagination, typedFmt).pagination.page(3)).toBe('Page 3');
+  });
+
+  it('builds serialized pagination and blog listing labels from conventional ui.* keys', () => {
+    const t = (key: string): string => `t:${key}`;
+    const compile = <K extends string>(key: K): { readonly key: K } => ({ key });
+    const pagination = paginationLabelsFrom({ t, compile });
+
+    expect(pagination.nav).toBe('t:ui.pagination.nav');
+    expect(pagination.page).toEqual({ key: 'ui.pagination.page' });
+    expect(pagination.more).toEqual({ key: 'ui.pagination.more' });
+
+    const listing = blogListingLabelsFrom({
+      t,
+      compile,
+      tags: { ts: 'TypeScript' },
+      authors: { ada: 'Ada' },
+    });
+
+    expect(listing.facets.tags.terms['ts']).toBe('TypeScript');
+    expect(listing.facets.authors.terms['ada']).toBe('Ada');
+    expect(listing.sort.names['date-desc']).toBe('t:ui.sort.date-desc');
+    expect(listing.sort.spoken['title-asc']).toBe('t:ui.sort.spoken.title-asc');
+    expect(listing.total).toEqual({ key: 'ui.listing.total' });
+    expect(listing.pagination.nav).toBe('t:ui.pagination.nav');
   });
 });

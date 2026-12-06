@@ -3,6 +3,8 @@
  * precompiled ICU messages (or any template type) across the RSC boundary while preserving per-shape argument typing
  * (`{ count }`, `{ page }`, `{ page, pages }`, `{ from, to }`).
  */
+import { SORTS } from '@figatellultimate/site/blog';
+
 import type { BlogListingViewLabels } from './blog-views.js';
 import type { PageSelectLabels } from './components/page-select.js';
 import type { PaginationLabels } from './components/pagination.js';
@@ -174,5 +176,149 @@ export function formatBlogListingLabels<MCount, MPage = MCount, MPageOf = MCount
     reset: labels.reset,
     failure: labels.failure,
     ...formatPaginationLabels(labels.pagination, fmt),
+  };
+}
+
+/** Static message keys consumed by `paginationLabelsFrom`. */
+export type PaginationStaticLabelKey =
+  'ui.pagination.nav' | 'ui.pagination.previous' | 'ui.pagination.next' | 'ui.pagination.jump';
+
+/** Compiled message loader accepted by `paginationLabelsFrom`. */
+export interface PaginationCompiledLoader<MPage, MPageOf, MRange> {
+  (key: 'ui.pagination.page'): MPage;
+  (key: 'ui.pagination.current' | 'ui.pagination.short' | 'ui.pagination.spoken'): MPageOf;
+  (key: 'ui.pagination.more'): MRange;
+}
+
+/**
+ * Builds serializable `PaginationLabelsInput` on the server from a translator following the `ui.pagination.*`
+ * convention and a precompiled message compiler (`precompiledFor`).
+ *
+ * @param options - Translator `t` and precompiled message `compile`.
+ * @returns Serializable `PaginationLabelsInput` ready to pass to client components.
+ *
+ * @example
+ * const pagination = paginationLabelsFrom({ t, compile });
+ */
+export function paginationLabelsFrom<MPage, MPageOf, MRange>(options: {
+  readonly t: (key: PaginationStaticLabelKey) => string;
+  readonly compile: PaginationCompiledLoader<MPage, MPageOf, MRange>;
+}): PaginationLabelsInput<MPage, MPageOf, MRange> {
+  const { t, compile } = options;
+
+  return {
+    nav: t('ui.pagination.nav'),
+    previous: t('ui.pagination.previous'),
+    next: t('ui.pagination.next'),
+    page: compile('ui.pagination.page'),
+    current: compile('ui.pagination.current'),
+    more: compile('ui.pagination.more'),
+    jump: t('ui.pagination.jump'),
+    short: compile('ui.pagination.short'),
+    spoken: compile('ui.pagination.spoken'),
+  };
+}
+
+/** Static message keys consumed by `blogListingLabelsFrom`. */
+export type BlogListingStaticLabelKey =
+  | PaginationStaticLabelKey
+  | 'ui.facets.tags.filter'
+  | 'ui.facets.tags.list'
+  | 'ui.facets.tags.empty'
+  | 'ui.facets.tags.clear'
+  | 'ui.facets.authors.filter'
+  | 'ui.facets.authors.list'
+  | 'ui.facets.authors.empty'
+  | 'ui.facets.authors.clear'
+  | 'ui.facets.unavailable'
+  | 'ui.sort.trigger'
+  | 'ui.sort.date-desc'
+  | 'ui.sort.date-asc'
+  | 'ui.sort.title-asc'
+  | 'ui.sort.title-desc'
+  | 'ui.sort.spoken.title-asc'
+  | 'ui.sort.spoken.title-desc'
+  | 'ui.reset'
+  | 'ui.batches.retry'
+  | 'ui.batches.more'
+  | 'ui.options.content';
+
+/** Compiled message loader accepted by `blogListingLabelsFrom`. */
+export interface BlogListingCompiledLoader<MCount, MPage, MPageOf, MRange> extends PaginationCompiledLoader<
+  MPage,
+  MPageOf,
+  MRange
+> {
+  (
+    key:
+      | 'ui.facets.tags.trigger'
+      | 'ui.facets.authors.trigger'
+      | 'ui.facets.unit'
+      | 'ui.options.trigger'
+      | 'ui.listing.total',
+  ): MCount;
+}
+
+/**
+ * Builds serializable `BlogListingLabelsInput` on the server from a translator following the `ui.*` convention, a
+ * precompiled message compiler (`precompiledFor`), and localized tag/author term maps.
+ *
+ * @param options - Translator `t`, precompiled message `compile`, and localized `tags` / `authors` maps.
+ * @returns Serializable `BlogListingLabelsInput` ready to pass across the RSC boundary.
+ *
+ * @example
+ * const labels = blogListingLabelsFrom({ t, compile, tags, authors });
+ */
+export function blogListingLabelsFrom<MCount, MPage, MPageOf, MRange>(options: {
+  readonly t: (key: BlogListingStaticLabelKey) => string;
+  readonly compile: BlogListingCompiledLoader<MCount, MPage, MPageOf, MRange>;
+  readonly tags: Readonly<Record<string, string>>;
+  readonly authors: Readonly<Record<string, string>>;
+}): BlogListingLabelsInput<MCount, MPage, MPageOf, MRange> {
+  const { t, compile, tags, authors } = options;
+
+  return {
+    facets: {
+      tags: {
+        trigger: compile('ui.facets.tags.trigger'),
+        filter: t('ui.facets.tags.filter'),
+        list: t('ui.facets.tags.list'),
+        empty: t('ui.facets.tags.empty'),
+        clear: t('ui.facets.tags.clear'),
+        unavailable: t('ui.facets.unavailable'),
+        unit: compile('ui.facets.unit'),
+        terms: tags,
+      },
+      authors: {
+        trigger: compile('ui.facets.authors.trigger'),
+        filter: t('ui.facets.authors.filter'),
+        list: t('ui.facets.authors.list'),
+        empty: t('ui.facets.authors.empty'),
+        clear: t('ui.facets.authors.clear'),
+        unavailable: t('ui.facets.unavailable'),
+        unit: compile('ui.facets.unit'),
+        terms: authors,
+      },
+    },
+    sort: {
+      trigger: t('ui.sort.trigger'),
+      names: Object.fromEntries(SORTS.map((sort) => [sort, t(`ui.sort.${sort}`)])),
+      spoken: {
+        'title-asc': t('ui.sort.spoken.title-asc'),
+        'title-desc': t('ui.sort.spoken.title-desc'),
+      },
+    },
+    reset: t('ui.reset'),
+    failure: {
+      unavailable: t('ui.facets.unavailable'),
+      retry: t('ui.batches.retry'),
+      more: t('ui.batches.more'),
+    },
+    options: {
+      trigger: compile('ui.options.trigger'),
+      content: t('ui.options.content'),
+    },
+    total: compile('ui.listing.total'),
+    pagination: paginationLabelsFrom({ t, compile }),
   };
 }

@@ -183,6 +183,30 @@ describe('unused messages, end to end', () => {
     expect(output).not.toContain('Unused messages not checked');
   });
 
+  it('a typed label builder receiving the translator marks only its accepted keys as used', async () => {
+    const withBuilder = APP.replace(
+      'export async function render(): Promise<string[]> {',
+      `const directBuilder = (fn: (key: 'ui.dead') => string): string => fn('ui.dead');
+const optionBuilder = (options: { readonly t: (key: 'ui.dead') => string }): string => options.t('ui.dead');
+
+export async function render(): Promise<string[]> {`,
+    );
+
+    await project.create(
+      'app.ts',
+      withBuilder.replace("pick('ui.title'),", "pick('ui.title'),\n    directBuilder(t),"),
+    );
+    expect(unusedIn((await run('check')).output)).toEqual([]);
+
+    await project.create(
+      'app.ts',
+      withBuilder.replace("pick('ui.title'),", "pick('ui.title'),\n    optionBuilder({ t }),"),
+    );
+    expect(unusedIn((await run('check')).output)).toEqual([]);
+
+    await project.create('app.ts', APP);
+  });
+
   it('a call reaching the message silences it', async () => {
     await project.create('app.ts', APP.replace("pick('ui.title'),", "pick('ui.title'),\n    t('ui.dead'),"));
 

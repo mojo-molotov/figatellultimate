@@ -91,6 +91,46 @@ export function cardImagePriority(options: CardImagePriorityOptions, seams: Card
   return false;
 }
 
+/** Options of `preloadDesktopCards`. */
+export interface PreloadDesktopCardsOptions {
+  /** Number of cards already loaded eagerly on mobile (ranks `< mobile` are skipped). */
+  readonly mobile: number;
+  /** Total number of cards visible above the fold on desktop (ranks `mobile <= rank < desktop` are preloaded). */
+  readonly desktop: number;
+  /** Responsive `sizes` attribute matching the rendered `next/image` component. */
+  readonly sizes: string;
+  /** Media query gating the desktop-only `<link rel="preload">`; default `DEFAULT_DESKTOP_MEDIA`. */
+  readonly media?: string | undefined;
+}
+
+/**
+ * Emits desktop-only `<link rel="preload" media>` tags for cards visible above the fold on desktop but rendered
+ * lazily on mobile (`mobile <= rank < desktop`), making server-side preloading explicit instead of relying on
+ * discarded `cardImagePriority` return values in a loop.
+ *
+ * @param sources - Ordered list of card cover image URLs (with `undefined` for cards without a cover).
+ * @param options - Mobile/desktop counts, responsive `sizes` and optional desktop media query.
+ * @param seams - Optional test seams for `getImageProps` and `preload`.
+ *
+ * @example
+ * preloadDesktopCards(subfolders.map((sub) => sectionData[subfolderKey(sub)]?.image), {
+ *   mobile: 1,
+ *   desktop: 4,
+ *   sizes: ENTRY_CARD_IMAGE_SIZES,
+ * });
+ */
+export function preloadDesktopCards(
+  sources: readonly (string | undefined)[],
+  options: PreloadDesktopCardsOptions,
+  seams: CardImagePrioritySeams = {},
+): void {
+  const limit = Math.min(sources.length, options.desktop);
+
+  for (let rank = Math.max(0, options.mobile); rank < limit; rank += 1) {
+    cardImagePriority({ rank, src: sources[rank], ...options }, seams);
+  }
+}
+
 /**
  * Decorative backdrop rendered on the server with Next's responsive image attributes and the effects stylesheet.
  *

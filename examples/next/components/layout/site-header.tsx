@@ -1,5 +1,7 @@
 /** The header of every page and its breadcrumb, from the content's navigation. */
-import { SEARCH_SORTS } from '@figatellultimate/search';
+import { NextHeaderBar } from '@figatellultimate/next16-kit/header';
+import { searchLabelsFrom } from '@figatellultimate/search-react';
+import { searchShortcutScript } from '@figatellultimate/search-react/scripts';
 import {
   breadcrumbOf,
   localeLinksOf,
@@ -7,68 +9,47 @@ import {
   translateNavigation,
   type ListingLocales,
 } from '@figatellultimate/site';
-import { searchShortcutScript } from '@figatellultimate/search-react/scripts';
-import { Breadcrumb } from '@figatellultimate/ui';
+import { appearanceLabelsFrom, Breadcrumb } from '@figatellultimate/ui';
 import { navbarScript } from '@figatellultimate/ui/scripts';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
-import { locales, type Locale } from '#figatellultimate/locales';
+import { localeInfo, locales, type Locale } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { mountedUrls, pageSegment } from '#figatellultimate/urls';
 
-import { compiled } from '../../i18n/labels';
-import { HeaderBar, type HeaderLabels } from './header-bar';
+import { compiledFor } from '../../i18n/labels';
+import { APPEARANCE, REPOSITORY_URL } from '../../site';
+import { GitHubIcon } from './github-icon';
 
 /** The collections the search covers: those the config makes searchable, read from the build, never listed by hand. */
 const searchable = searchableCollectionsOf(mountedUrls);
 
-/** Every text of the client header, formatted here; the two that take a count, precompiled. */
-async function headerLabels(locale: Locale): Promise<HeaderLabels> {
-  const ui = await getTranslations({ locale, namespace: 'ui' });
+/** Native display names for the locale switcher, serialized once from generated locale metadata. */
+const localeNames: Readonly<Record<string, string>> = Object.fromEntries(
+  locales.map((code) => [code, localeInfo[code].label]),
+);
+
+/** Every text of the client header, built via conventional `ui.*` label builders. */
+async function headerLabels(locale: Locale) {
+  const [t, compile] = await Promise.all([getTranslations({ locale }), compiledFor(locale)]);
 
   return {
-    navbar: { nav: ui('navbar.nav'), menu: ui('navbar.menu') },
-    search: {
-      trigger: ui('search.trigger'),
-      shortcut: { mac: ui('search.shortcut.mac'), other: ui('search.shortcut.other') },
-      title: ui('search.title'),
-      close: ui('search.close'),
-      input: ui('search.input'),
-      placeholder: ui('search.placeholder'),
-      results: ui('search.results'),
-      searching: ui('search.searching'),
-      unavailable: ui('search.unavailable'),
-      more: ui('search.more'),
-      pause: ui('search.pause'),
-      sortTrigger: ui('search.sort.trigger'),
-      // Relevance is the search's own; the other sorts are named as the listings name them, shown and read alike.
-      sorts: Object.fromEntries(
-        SEARCH_SORTS.map((sort) => [sort, sort === 'relevance' ? ui('search.sort.relevance') : ui(`sort.${sort}`)]),
-      ),
-      spoken: { 'title-asc': ui('sort.spoken.title-asc'), 'title-desc': ui('sort.spoken.title-desc') },
-      collections: { pages: ui('collections.pages'), blog: ui('collections.blog') },
-      tooShort: await compiled(locale, 'ui.search.tooShort'),
-      found: await compiled(locale, 'ui.search.found'),
-    },
-    language: ui('locales.language'),
+    navbar: { nav: t('ui.navbar.nav'), menu: t('ui.navbar.menu') },
+    search: searchLabelsFrom({
+      t,
+      compile,
+      collections: { pages: t('ui.collections.pages'), blog: t('ui.collections.blog') },
+    }),
+    language: t('ui.locales.language'),
     appearance: {
-      labels: {
-        trigger: ui('appearance.trigger'),
-        layouts: ui('appearance.layouts'),
-        brightness: ui('appearance.brightness'),
-        system: ui('appearance.system'),
-        light: ui('appearance.light'),
-        dark: ui('appearance.dark'),
-        colors: ui('appearance.colors'),
-        close: ui('appearance.close'),
-      },
+      labels: appearanceLabelsFrom(t),
       names: {
-        layouts: { maquis: ui('appearance.centered'), scandola: ui('appearance.full') },
+        layouts: { maquis: t('ui.appearance.centered'), scandola: t('ui.appearance.full') },
         palettes: {
-          maquis: ui('appearance.maquis'),
-          calanque: ui('appearance.calanque'),
-          scandola: ui('appearance.scandola'),
+          maquis: t('ui.appearance.maquis'),
+          calanque: t('ui.appearance.calanque'),
+          scandola: t('ui.appearance.scandola'),
         },
       },
     },
@@ -77,7 +58,7 @@ async function headerLabels(locale: Locale): Promise<HeaderLabels> {
 
 /**
  * The header of every page (server): the navbar generated from the content in the page's locale, the locale
- * switcher's links and every label, passed as data to the client header; the breadcrumb, rendered here.
+ * switcher's links and every label, passed as data to `NextHeaderBar`; the breadcrumb, rendered here.
  */
 export async function SiteHeader({
   locale,
@@ -107,15 +88,24 @@ export async function SiteHeader({
 
   return (
     <header>
-      <HeaderBar
+      <NextHeaderBar
         locale={locale}
+        dir={localeInfo[locale].dir}
         url={url}
         items={translateNavigation(items, (key) => t(key))}
         links={localeLinksOf(translates, mountedUrls, locales)}
+        localeNames={localeNames}
         labels={await headerLabels(locale)}
+        appearance={APPEARANCE}
         listing={listing}
         searchable={searchable}
         segment={pageSegment}
+        menuEnd={
+          <a data-slot="navbar-link" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
+            <GitHubIcon size={18} />
+            <span>GitHub</span>
+          </a>
+        }
       />
       {/* The search's shortcut, the reader's keys from the first paint: marked before the navbar is measured. */}
       <script dangerouslySetInnerHTML={{ __html: searchShortcutScript }} />

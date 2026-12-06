@@ -1,0 +1,56 @@
+'use client';
+
+/**
+ * Next.js 16 provider wiring `next/link` and `next/image` into `@figatellultimate/ui`'s `UiProvider` in a single
+ * client boundary.
+ */
+import { UiProvider, type ImageProps, type LinkProps } from '@figatellultimate/ui';
+import type { ReactNode } from 'react';
+
+import { NextImage, NextLink } from './next-interop.js';
+
+function NextLinkAdapter({ onClick, onMouseEnter, onTouchStart, ...rest }: LinkProps): ReactNode {
+  return (
+    <NextLink
+      {...rest}
+      {...(onClick === undefined ? {} : { onClick })}
+      {...(onMouseEnter === undefined ? {} : { onMouseEnter })}
+      {...(onTouchStart === undefined ? {} : { onTouchStart })}
+    />
+  );
+}
+
+function NextImageAdapter({ fill, width, height, sizes, ...rest }: ImageProps): ReactNode {
+  return (
+    <NextImage
+      {...rest}
+      {...(fill === undefined ? {} : { fill })}
+      {...(width === undefined ? {} : { width })}
+      {...(height === undefined ? {} : { height })}
+      {...(sizes === undefined ? {} : { sizes })}
+    />
+  );
+}
+
+/** Props of `NextUiProvider`. */
+export interface NextUiProviderProps {
+  readonly children: ReactNode;
+}
+
+/**
+ * Provides Next.js's `Link` and `Image` components to every `@figatellultimate/ui` component in a single client
+ * boundary, keeping layouts mounted across client navigations and serving resized modern image formats.
+ *
+ * @param props - The app tree to wrap.
+ * @returns The children wrapped in `UiProvider`.
+ *
+ * @example
+ * <NextUiProvider>{children}</NextUiProvider>
+ */
+export function NextUiProvider({ children }: NextUiProviderProps): ReactNode {
+  return (
+    <UiProvider link={NextLinkAdapter} image={NextImageAdapter}>
+      {children}
+    </UiProvider>
+  );
+}

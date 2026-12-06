@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { cardImagePriority, DEFAULT_DESKTOP_MEDIA } from '../images.js';
+import { cardImagePriority, DEFAULT_DESKTOP_MEDIA, preloadDesktopCards } from '../images.js';
 
 describe('cardImagePriority', () => {
   const makeSeams = () => {
@@ -55,5 +55,30 @@ describe('cardImagePriority', () => {
       false,
     );
     expect(seams.preload).not.toHaveBeenCalled();
+  });
+
+  it('preloads only desktop-only card ranks [mobile, desktop) via preloadDesktopCards', () => {
+    const seams = makeSeams();
+
+    preloadDesktopCards(
+      ['/covers/0.jpg', '/covers/1.jpg', undefined, '/covers/3.jpg', '/covers/4.jpg'],
+      { mobile: 1, desktop: 4, sizes: '14rem' },
+      seams,
+    );
+
+    expect(seams.getImageProps).toHaveBeenCalledTimes(2);
+    expect(seams.getImageProps).toHaveBeenNthCalledWith(1, {
+      src: '/covers/1.jpg',
+      alt: '',
+      fill: true,
+      sizes: '14rem',
+    });
+    expect(seams.getImageProps).toHaveBeenNthCalledWith(2, {
+      src: '/covers/3.jpg',
+      alt: '',
+      fill: true,
+      sizes: '14rem',
+    });
+    expect(seams.preload).toHaveBeenCalledTimes(2);
   });
 });

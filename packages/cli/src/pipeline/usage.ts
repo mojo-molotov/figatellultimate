@@ -55,6 +55,27 @@ function literalsOf(type: ts.Type, checker: ts.TypeChecker): string[] | undefine
   return values.length > 0 && values.length === members.length ? values : undefined;
 }
 
+/** The literal keys a callable type accepts as its first parameter across all of its call signatures. */
+function callableKeysOf(type: ts.Type, checker: ts.TypeChecker): string[] | undefined {
+  const signatures = type.getCallSignatures();
+
+  if (signatures.length === 0) return undefined;
+
+  const collected: string[] = [];
+
+  for (const sig of signatures) {
+    const first = sig.parameters[0];
+
+    if (first === undefined) continue;
+
+    const literals = literalsOf(checker.getTypeOfSymbol(first), checker);
+
+    if (literals !== undefined) collected.push(...literals);
+  }
+
+  return collected.length > 0 ? [...new Set(collected)] : undefined;
+}
+
 /** Every namespace under which all the literals are keys: `''` when they are keys themselves. */
 function namespacesOf(literals: readonly string[], keys: ReadonlySet<string>, bySuffix: ReadonlyMap<string, string[]>) {
   if (literals.every((literal) => keys.has(literal))) return [''];
@@ -150,23 +171,50 @@ export function scanKeyUsage(input: {
       if (accepted !== undefined && named !== undefined) use(accepted, named);
     }
 
-    // A value narrower than what the function takes: a constant, a variable typed by a few keys.
+    // A value narrower than what the function takes: a constant, a variable typed by a few keys, or a translator/compiler
+    // passed into a typed label builder whose parameter expects a strict subset of keys.
     if (ts.isCallExpression(node)) {
       const signature = checker.getResolvedSignature(node);
       // The callee's own signatures, not its declaration's: a scoped translator's type has its namespace applied, so
       // the constraint of its key is the keys of that scope.
       const declared = checker.getTypeAtLocation(node.expression).getCallSignatures();
+      const useCallable = (argType: ts.Type, paramType: ts.Type): void => {
+        const accepted = callableKeysOf(argType, checker);
+        const named = callableKeysOf(paramType, checker);
 
-      node.arguments.forEach((_, index) => {
+        if (accepted !== undefined && named !== undefined && named.length < accepted.length) use(accepted, named);
+      };
+
+      node.arguments.forEach((arg, index) => {
         const parameter = signature?.parameters[index];
         const accepted = declared
           .map((candidate) => candidate.parameters[index])
           .map((symbol) => (symbol === undefined ? undefined : literalsOf(checker.getTypeOfSymbol(symbol), checker)))
           .find((literals) => literals !== undefined);
-        const named = parameter === undefined ? undefined : literalsOf(checker.getTypeOfSymbol(parameter), checker);
+        const paramType = parameter === undefined ? undefined : checker.getTypeOfSymbol(parameter);
+        const named = paramType === undefined ? undefined : literalsOf(paramType, checker);
 
         // Typed as any key it takes, it says nothing: its keys are counted where they are written.
         if (accepted !== undefined && named !== undefined && named.length < accepted.length) use(accepted, named);
+
+        if (paramType !== undefined) {
+          useCallable(checker.getTypeAtLocation(arg), paramType);
+
+          if (ts.isObjectLiteralExpression(arg)) {
+            for (const property of arg.properties) {
+              if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property)) continue;
+
+              const propName = property.name.getText().replace(/^['"]|['"]$/g, '');
+              const paramProp = paramType.getProperty(propName);
+
+              if (paramProp === undefined) continue;
+
+              const valueNode = ts.isPropertyAssignment(property) ? property.initializer : property.name;
+
+              useCallable(checker.getTypeAtLocation(valueNode), checker.getTypeOfSymbol(paramProp));
+            }
+          }
+        }
       });
     }
 

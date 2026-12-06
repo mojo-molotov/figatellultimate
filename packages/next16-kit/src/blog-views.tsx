@@ -1,0 +1,242 @@
+'use client';
+
+/**
+ * Interactive Next.js 16 blog views: wires `NextUrlBoundary`, `createPrecompiledFormatter`, Heroicons, `<Collector>`,
+ * `<Whirl>`, `<NextPostCard>` and `next/link` into `BlogListingView` and `BlogFolderSectionsView`.
+ */
+import { Collector, Whirl } from '@figatellultimate/effects';
+import type { PaginationIcons } from '@figatellultimate/facets-react';
+import {
+  BlogFolderSectionsView,
+  BlogListingView,
+  formatBlogListingLabels,
+  formatPaginationLabels,
+  type BlogListingLabelsInput,
+  type PaginationLabelsInput,
+} from '@figatellultimate/facets-react/blog';
+import { NextUrlBoundary } from '@figatellultimate/next16/facets';
+import type { Facet, PagedFolder, PagedListing, PostItem, SectionData } from '@figatellultimate/site/blog';
+import { CATEGORY_CARD_IMAGE_SIZES } from '@figatellultimate/themes';
+import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
+import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
+import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
+import { ArrowLeftIcon, ArrowRightIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
+import type { ReactNode } from 'react';
+
+import { NextLink } from './next-interop.js';
+import { NextPostCard } from './post-card.js';
+
+const DEFAULT_PAGINATION_ICONS = {
+  previous: <ArrowLeftIcon />,
+  next: <ArrowRightIcon />,
+} as const satisfies PaginationIcons;
+
+const DEFAULT_OPTIONS_ICON = (
+  <Whirl>
+    <Cog6ToothIcon />
+  </Whirl>
+);
+
+/** Props of `NextBlogPosts`. */
+export interface NextBlogPostsProps<
+  KCount extends keyof RegisteredTable = keyof RegisteredTable,
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+> {
+  /** Initial post items rendered on the server. */
+  readonly items: readonly PostItem[];
+  /** Active locale code. */
+  readonly locale: string;
+  /** Writing direction of the locale. */
+  readonly dir?: 'ltr' | 'rtl' | undefined;
+  /** Server-rendered post cards keyed by post URL. */
+  readonly cards: Readonly<Record<string, ReactNode>>;
+  /** Number of cards rendered eagerly when switching pages in the browser (defaults to `1`). */
+  readonly eagerCards?: number | undefined;
+  /** Serializable precompiled listing labels (e.g. from `blogListingLabelsFrom`). */
+  readonly labels: BlogListingLabelsInput<
+    Precompiled<KCount>,
+    Precompiled<KPage>,
+    Precompiled<KPageOf>,
+    Precompiled<KRange>
+  >;
+  /** Facets shown on this listing (defaults to tags and authors). */
+  readonly facets?: readonly Facet[] | undefined;
+  /** Paginated index and batch URLs for client-side filtering and paging. */
+  readonly paged?: PagedListing | undefined;
+  /** Optional heading rendered above the controls. */
+  readonly heading?: ReactNode;
+  /** Optional custom icon for the options drawer button. */
+  readonly optionsIcon?: ReactNode;
+  /** Optional custom previous/next pagination icons. */
+  readonly paginationIcons?: PaginationIcons | undefined;
+}
+
+/**
+ * Interactive filterable, sortable and paginated list of blog posts for Next.js 16.
+ *
+ * @param props - Post items, pre-rendered cards, locale, labels, facets and pagination descriptors.
+ * @returns `BlogListingView` wrapped in `NextUrlBoundary`.
+ *
+ * @example
+ * <NextBlogPosts items={items} locale={locale} cards={cards} labels={labels} paged={paged} />
+ */
+export function NextBlogPosts<
+  KCount extends keyof RegisteredTable = keyof RegisteredTable,
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+>({
+  items,
+  locale,
+  dir = 'ltr',
+  cards,
+  eagerCards = 1,
+  facets,
+  labels,
+  paged,
+  heading,
+  optionsIcon = DEFAULT_OPTIONS_ICON,
+  paginationIcons = DEFAULT_PAGINATION_ICONS,
+}: NextBlogPostsProps<KCount, KPage, KPageOf, KRange>): ReactNode {
+  return (
+    <NextUrlBoundary first={paged?.first} page={paged?.page} segment={paged?.segment}>
+      {(url) => (
+        <BlogListingView
+          items={items}
+          url={url}
+          locale={locale}
+          dir={dir}
+          paged={paged}
+          facets={facets}
+          heading={heading}
+          optionsIcon={optionsIcon}
+          paginationIcons={paginationIcons}
+          labels={formatBlogListingLabels(labels, createPrecompiledFormatter(locale))}
+          renderCard={(key, rank, data) =>
+            cards[key] ?? (data === undefined ? null : <NextPostCard card={data} priority={rank < eagerCards} />)
+          }
+        />
+      )}
+    </NextUrlBoundary>
+  );
+}
+
+/** Props of `NextBlogFolderSections`. */
+export interface NextBlogFolderSectionsProps<
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+> {
+  /** Subfolder level (`'category'` on the blog root, `'subcategory'` on a category page, or `null`). */
+  readonly level: string | null;
+  /** Page heading. */
+  readonly title: string;
+  /** Ordered section keys for the current page. */
+  readonly keys: readonly string[];
+  /** Section payloads keyed by subfolder key. */
+  readonly sections: Readonly<Record<string, SectionData>>;
+  /** Paginated folder batch descriptor. */
+  readonly paged: PagedFolder;
+  /** Active locale code. */
+  readonly locale: string;
+  /** Writing direction of the locale. */
+  readonly dir?: 'ltr' | 'rtl' | undefined;
+  /** Serializable precompiled pagination labels (e.g. from `paginationLabelsFrom`). */
+  readonly labels: PaginationLabelsInput<Precompiled<KPage>, Precompiled<KPageOf>, Precompiled<KRange>>;
+  /** Failure and retry status labels. */
+  readonly failureLabels: BlogListingLabelsInput['failure'];
+  /** Card accessibility labels (e.g. from `entryCardLabelsFrom`). */
+  readonly cardLabels: EntryCardLabels;
+  /** Number of category cards rendered eagerly on mobile (defaults to `1`). */
+  readonly eagerCategories?: number | undefined;
+  /** Number of category preview post cards rendered eagerly on mobile (defaults to `1`). */
+  readonly eagerPosts?: number | undefined;
+  /** Optional custom previous/next pagination icons. */
+  readonly paginationIcons?: PaginationIcons | undefined;
+}
+
+/**
+ * Interactive blog root and category folder sections with desktop pagination and mobile scroll batches.
+ *
+ * @param props - Folder level, heading, initial sections, pagination descriptor, locale and labels.
+ * @returns `BlogFolderSectionsView` wrapped in `NextUrlBoundary`.
+ *
+ * @example
+ * <NextBlogFolderSections
+ *   level="category"
+ *   title={title}
+ *   keys={keys}
+ *   sections={sections}
+ *   paged={paged}
+ *   locale={locale}
+ *   labels={paginationLabels}
+ *   failureLabels={failureLabels}
+ *   cardLabels={cardLabels}
+ * />
+ */
+export function NextBlogFolderSections<
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+>({
+  level,
+  title,
+  keys,
+  sections,
+  paged,
+  locale,
+  dir = 'ltr',
+  labels,
+  failureLabels,
+  cardLabels,
+  eagerCategories = 1,
+  eagerPosts = 1,
+  paginationIcons = DEFAULT_PAGINATION_ICONS,
+}: NextBlogFolderSectionsProps<KPage, KPageOf, KRange>): ReactNode {
+  return (
+    <NextUrlBoundary first={paged.first} page={paged.page} segment={paged.segment}>
+      {(url) => (
+        <BlogFolderSectionsView
+          level={level}
+          title={title}
+          keys={keys}
+          sections={sections}
+          paged={paged}
+          url={url}
+          locale={locale}
+          dir={dir}
+          paginationIcons={paginationIcons}
+          labels={{ ...formatPaginationLabels(labels, createPrecompiledFormatter(locale)), failure: failureLabels }}
+          renderCategory={(section, index) => (
+            <Collector>
+              <EntryCard
+                priority={index < eagerCategories}
+                href={section.href ?? paged.first}
+                title={section.title}
+                {...(section.description === undefined ? {} : { description: section.description })}
+                {...(section.image === undefined ? {} : { image: section.image })}
+                locale={locale}
+                labels={cardLabels}
+              />
+            </Collector>
+          )}
+          renderPost={(card, rank) => (
+            <NextPostCard
+              card={card}
+              headingLevel={3}
+              priority={rank < eagerPosts}
+              imageSizes={CATEGORY_CARD_IMAGE_SIZES}
+            />
+          )}
+          renderLink={(href, text, slot) => (
+            <NextLink href={href} data-slot={slot}>
+              {text}
+            </NextLink>
+          )}
+        />
+      )}
+    </NextUrlBoundary>
+  );
+}

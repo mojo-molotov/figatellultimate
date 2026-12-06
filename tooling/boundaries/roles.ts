@@ -7,8 +7,9 @@
  *     role     may import                                  must not import                             runs on
  *     ───────  ──────────────────────────────────────────  ──────────────────────────────────────────  ───────────────
  *     core     own files, allow-listed pure deps           other @figatellultimate pkg, Node, process  anywhere (ES22)
- *     runtime  core, runtime                               adapter, tooling, Node, process             browser, edge
- *     adapter  core, runtime, its integration target       tooling, other adapters                     target runtime
+ *     runtime  core, runtime                               adapter, kit, tooling, Node, process        browser, edge
+ *     adapter  core, runtime, its integration target       kit, tooling, other adapters                target runtime
+ *     kit      core, runtime, adapter, kit                 tooling                                     target runtime
  *     tooling  everything                                  (nothing)                                   Node ≥ 24
  *
  * Inside `@figatellultimate/core`, folders are layers, lowest first, each importing only those below it:
@@ -31,9 +32,9 @@ import { builtinModules } from 'node:module';
 import { join } from 'node:path';
 
 /** Role of a workspace package, declared in its `package.json` under `figatellultimate.role`. */
-export type Role = 'core' | 'runtime' | 'adapter' | 'tooling';
+export type Role = 'core' | 'runtime' | 'adapter' | 'kit' | 'tooling';
 
-const ROLES: readonly Role[] = ['core', 'runtime', 'adapter', 'tooling'];
+const ROLES: readonly Role[] = ['core', 'runtime', 'adapter', 'kit', 'tooling'];
 
 /** A workspace package, as the boundary checks see it: its name, its folder and its role. */
 export interface WorkspacePackage {
@@ -49,7 +50,8 @@ const ALLOWED_ROLE_IMPORTS: Readonly<Record<Role, readonly Role[]>> = {
   core: [],
   runtime: ['core', 'runtime'],
   adapter: ['core', 'runtime'],
-  tooling: ['core', 'runtime', 'adapter', 'tooling'],
+  kit: ['core', 'runtime', 'adapter', 'kit'],
+  tooling: ['core', 'runtime', 'adapter', 'kit', 'tooling'],
 };
 
 /** Roles whose code must run anywhere (browser, edge, workers): no Node builtins, no `process`. */

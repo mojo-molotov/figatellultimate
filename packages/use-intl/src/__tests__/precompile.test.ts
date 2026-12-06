@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createPrecompiledFormatter, formatPrecompiled } from '../format.js';
 import { createTranslator } from '../index.js';
-import { precompiled, precompiledLoader, precompileMessages } from '../precompile.js';
+import { precompiled, precompiledFor, precompiledLoader, precompileMessages } from '../precompile.js';
 import { FR } from './register.js';
 
 // The oracle: use-intl's own formatting of the source messages (in the environment's time zone, as in a browser).
@@ -91,5 +91,6 @@ describe('precompiledLoader', () => {
     expect(fmt(precompiled(tree, 'home.posts'), { count: 3 })).toBe(
       formatPrecompiled(precompiled(tree, 'home.posts'), 'fr', { count: 3 }),
     );
+    expect(precompiledFor(tree)('home.posts')).toEqual(precompiled(tree, 'home.posts'));
   });
 });

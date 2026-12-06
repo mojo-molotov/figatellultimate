@@ -1,0 +1,125 @@
+/**
+ * Server-side MDX component factory for Next.js 16: wires `@figatellultimate/ui`'s `createMdxComponents` with
+ * server-translated `<CodeBlock>`, `<CodeTabs>`, `<ImageZoom>` (with `PROSE_IMAGE_SIZES`), and `<CalloutAside>`.
+ */
+import { PROSE_IMAGE_SIZES } from '@figatellultimate/themes';
+import {
+  CalloutAside,
+  CodeBlock,
+  CodeTabs,
+  createMdxComponents,
+  ImageZoom,
+  type BaseMdxComponents,
+  type CalloutAsideProps,
+} from '@figatellultimate/ui';
+import type { ComponentProps, ReactNode } from 'react';
+
+/** Localized labels required by `createNextMdxComponents`. */
+export interface NextMdxLabels {
+  /** Labels for `<CodeBlock>` and `<CodeTabs>`. */
+  readonly code: {
+    readonly copy: string;
+    readonly copied: string;
+    readonly tabs: string;
+  };
+  /** Labels for `<ImageZoom>`. */
+  readonly image: {
+    readonly open: (alt: string) => string;
+    readonly close: string;
+  };
+  /** Labels keyed by callout kind (e.g. from `calloutLabelsFrom(t)`). */
+  readonly callouts: Readonly<Partial<Record<string, string>>>;
+}
+
+/** Options of `createNextMdxComponents`. */
+export interface NextMdxComponentOptions<Extra extends Readonly<Record<string, unknown>> = BaseMdxComponents> {
+  /** Resolves localized code, image zoom and callout labels on the server. */
+  readonly getLabels: () => Promise<NextMdxLabels> | NextMdxLabels;
+  /** Optional resolver returning the active locale's writing direction for `<CodeTabs>`. */
+  readonly getDir?: (() => Promise<'ltr' | 'rtl' | undefined> | 'ltr' | 'rtl' | undefined) | undefined;
+  /** Responsive `sizes` attribute passed to `<ImageZoom>` (defaults to `PROSE_IMAGE_SIZES`). */
+  readonly imageSizes?: string | undefined;
+  /** Additional custom MDX shortcodes or element overrides (e.g. `{ Archive, Demo }`). */
+  readonly overrides?: Extra | undefined;
+}
+
+/** Core interactive MDX element overrides built by `createNextMdxComponents`. */
+export type NextMdxCoreComponents = {
+  readonly pre: (props: ComponentProps<'pre'>) => Promise<ReactNode>;
+  readonly img: (props: ComponentProps<'img'>) => Promise<ReactNode>;
+  readonly aside: (props: Omit<CalloutAsideProps, 'labels'>) => Promise<ReactNode>;
+};
+
+/**
+ * Builds the complete MDX component map for a Next.js 16 app: standard `data-slot="mdx-*"` typography elements,
+ * `<CodeBlock>`, `<CodeTabs>`, `<ImageZoom>`, `<CalloutAside>`, and any app-specific custom components.
+ *
+ * @param options - Server label resolver, optional direction resolver, image sizes, and custom overrides.
+ * @returns MDX component registry ready for `@content-collections/mdx/react` or `@mdx-js/react`.
+ *
+ * @example
+ * const components = createNextMdxComponents({
+ *   getLabels: async () => {
+ *     const t = await getTranslations();
+ *     return {
+ *       code: { copy: t('ui.code.copy'), copied: t('ui.code.copied'), tabs: t('ui.code.tabs') },
+ *       image: { open: (alt) => t('ui.image.open', { alt }), close: t('ui.image.close') },
+ *       callouts: calloutLabelsFrom(t),
+ *     };
+ *   },
+ * });
+ */
+export function createNextMdxComponents<Extra extends Readonly<Record<string, unknown>> = BaseMdxComponents>({
+  getLabels,
+  getDir,
+  imageSizes = PROSE_IMAGE_SIZES,
+  overrides,
+}: NextMdxComponentOptions<Extra>): BaseMdxComponents & NextMdxCoreComponents & Extra {
+  async function Code(props: ComponentProps<'pre'>): Promise<ReactNode> {
+    const { code } = await getLabels();
+
+    return <CodeBlock {...props} labels={{ copy: code.copy, copied: code.copied }} />;
+  }
+
+  async function CodeGroup({ children }: { readonly children: ReactNode }): Promise<ReactNode> {
+    const { code } = await getLabels();
+    const dir = getDir === undefined ? undefined : await getDir();
+
+    return (
+      <CodeTabs labels={{ list: code.tabs }} {...(dir === undefined ? {} : { dir })}>
+        {children}
+      </CodeTabs>
+    );
+  }
+
+  async function Zoom(props: ComponentProps<'img'>): Promise<ReactNode> {
+    const { image } = await getLabels();
+
+    return (
+      <ImageZoom
+        sizes={imageSizes}
+        {...props}
+        labels={{ openLabel: image.open(props.alt ?? ''), close: image.close }}
+      />
+    );
+  }
+
+  async function Aside(props: Omit<CalloutAsideProps, 'labels'>): Promise<ReactNode> {
+    if (props['data-callout'] === undefined) return <aside {...props} />;
+
+    const { callouts } = await getLabels();
+
+    return <CalloutAside {...props} labels={callouts} />;
+  }
+
+  const core: NextMdxCoreComponents = {
+    pre: Code,
+    img: Zoom,
+    aside: Aside,
+  };
+
+  return createMdxComponents({
+    codeGroup: CodeGroup,
+    overrides: Object.assign({}, core, overrides),
+  });
+}

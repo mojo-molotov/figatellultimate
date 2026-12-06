@@ -1,0 +1,208 @@
+'use client';
+
+/**
+ * Turnkey Next.js 16 client header bar: wires `Navbar`, `SearchDialog` (with `formatSearchLabels` and optional
+ * Scandola desktop cover thumbnails), `LocaleSwitcher` (following paginated URLs via `usePagedLocaleLinks`), and
+ * `AppearancePicker` (with `next-themes`, theme previews, swatches, and View Transitions).
+ */
+import { sitePaletteTransition, siteThemeTransition } from '@figatellultimate/effects';
+import { usePagedLocaleLinks } from '@figatellultimate/next16/facets';
+import { createSearch } from '@figatellultimate/search';
+import { formatSearchLabels, SearchDialog, type SerializedSearchLabels } from '@figatellultimate/search-react';
+import { parseTrail, type ListingLocales, type LocaleLink } from '@figatellultimate/site';
+import {
+  LAYOUT_PREVIEW_SPECS,
+  SCANDOLA_SEARCH_COVER_MEDIA,
+  SCANDOLA_SEARCH_COVER_SIZES,
+  THEME_SWATCHES,
+  type SitePalette,
+  type SiteTheme,
+} from '@figatellultimate/themes';
+import {
+  AppearancePicker,
+  layoutPreviewsOf,
+  LocaleSwitcher,
+  Navbar,
+  useMedia,
+  useSiteTheme,
+  type AppearanceLabels,
+  type AppearancePickerProps,
+  type NavigationNode,
+} from '@figatellultimate/ui';
+import type { SiteAppearance } from '@figatellultimate/ui/scripts';
+import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
+import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
+import { useRouter } from 'next/navigation.js';
+import { useTheme } from 'next-themes';
+import { useMemo, type ReactNode } from 'react';
+
+import { NextImage } from './next-interop.js';
+
+const LAYOUT_PREVIEWS = layoutPreviewsOf(LAYOUT_PREVIEW_SPECS);
+
+/** Serializable labels passed from a server header component to `NextHeaderBar`. */
+export interface NextHeaderLabels<MTooShort = unknown, MFound = MTooShort> {
+  /** Navbar navigation landmark and mobile menu button labels. */
+  readonly navbar: { readonly nav: string; readonly menu: string };
+  /** Serializable search labels produced by `searchLabelsFrom`. */
+  readonly search: SerializedSearchLabels<MTooShort, MFound>;
+  /** Locale switcher accessible label. */
+  readonly language: string;
+  /** Appearance picker labels (`appearanceLabelsFrom`) and theme/palette option names. */
+  readonly appearance: {
+    readonly labels: AppearanceLabels;
+    readonly names: AppearancePickerProps<SiteTheme, SitePalette>['names'];
+  };
+}
+
+/** Props of `NextHeaderBar`. */
+export interface NextHeaderBarProps<
+  KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
+  KFound extends keyof RegisteredTable = keyof RegisteredTable,
+> {
+  /** Active locale code. */
+  readonly locale: string;
+  /** Writing direction of the active locale. */
+  readonly dir?: 'ltr' | 'rtl' | undefined;
+  /** Current page URL (active navbar item and dimmed search result). */
+  readonly url: string;
+  /** Server-translated navigation tree. */
+  readonly items: readonly NavigationNode[];
+  /** Alternate locale links for the current page. */
+  readonly links: readonly LocaleLink[];
+  /** Serializable map from locale code to native display label (e.g. `{ fr: 'Français', en: 'English' }`). */
+  readonly localeNames: Readonly<Record<string, string>>;
+  /** Serializable header labels. */
+  readonly labels: NextHeaderLabels<Precompiled<KTooShort>, Precompiled<KFound>>;
+  /** Site appearance definition passed to `<AppearancePicker>`. */
+  readonly appearance: SiteAppearance<SiteTheme, SitePalette>;
+  /** Paginated listing descriptors per locale so the locale switcher follows `/page/N`. */
+  readonly listing?: ListingLocales | undefined;
+  /** Searchable collection names mounted in Pagefind. */
+  readonly searchable: readonly string[];
+  /** URL segment used for paginated pages (`pageSegment`). */
+  readonly segment: string;
+  /** Maximum depth rendered in navbar dropdown menus (defaults to `1`). */
+  readonly menuDepth?: number | undefined;
+  /** Optional trailing content inside the navbar menu (e.g. an external repository link). */
+  readonly menuEnd?: ReactNode;
+  /** Number of search results loaded per batch (defaults to `6`). */
+  readonly searchBatch?: number | undefined;
+  /** Show featured cover thumbnails in search results on wide Scandola viewports (defaults to `true`). */
+  readonly scandolaSearchCovers?: boolean | undefined;
+}
+
+/**
+ * Complete Next.js 16 client header bar combining `Navbar`, `SearchDialog`, `LocaleSwitcher` and `AppearancePicker`.
+ *
+ * @param props - Locale, current URL, translated navigation, locale links, serializable labels and appearance config.
+ * @returns The interactive header bar.
+ *
+ * @example
+ * <NextHeaderBar
+ *   locale={locale}
+ *   dir={dir}
+ *   url={url}
+ *   items={items}
+ *   links={links}
+ *   localeNames={localeNames}
+ *   labels={labels}
+ *   appearance={APPEARANCE}
+ *   searchable={searchable}
+ *   segment={pageSegment}
+ * />
+ */
+export function NextHeaderBar<
+  KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
+  KFound extends keyof RegisteredTable = keyof RegisteredTable,
+>({
+  locale,
+  dir,
+  url,
+  items,
+  links: serverLinks,
+  localeNames,
+  labels,
+  appearance,
+  listing,
+  searchable,
+  segment,
+  menuDepth = 1,
+  menuEnd,
+  searchBatch = 6,
+  scandolaSearchCovers = true,
+}: NextHeaderBarProps<KTooShort, KFound>): ReactNode {
+  const links = usePagedLocaleLinks(serverLinks, { locale, listing, segment });
+  const router = useRouter();
+  const { theme, setTheme } = useTheme();
+  const wideSearch = useMedia(SCANDOLA_SEARCH_COVER_MEDIA);
+  const siteTheme = useSiteTheme();
+  const showSearchCovers = scandolaSearchCovers && wideSearch && siteTheme === 'scandola';
+  const search = useMemo(
+    () => createSearch({ locale, collections: searchable, batch: searchBatch }),
+    [locale, searchable, searchBatch],
+  );
+  const formattedSearch = formatSearchLabels(labels.search, {
+    minLength: search.minLength,
+    format: createPrecompiledFormatter(locale),
+  });
+
+  return (
+    <Navbar
+      items={items}
+      current={url}
+      t={(label) => label}
+      labels={labels.navbar}
+      {...(dir === undefined ? {} : { dir })}
+      menuDepth={menuDepth}
+      menuEnd={menuEnd}
+    >
+      <SearchDialog
+        search={search}
+        {...(dir === undefined ? {} : { dir })}
+        trail={(result) => parseTrail(result.meta['breadcrumb'])}
+        media={
+          showSearchCovers
+            ? (result) => {
+                const cover = result.meta['cover'];
+
+                return cover === undefined ? undefined : (
+                  <NextImage src={cover} alt="" width={400} height={250} sizes={SCANDOLA_SEARCH_COVER_SIZES} />
+                );
+              }
+            : undefined
+        }
+        current={url}
+        locale={locale}
+        sort={formattedSearch.sort}
+        labels={formattedSearch.dialog}
+        boxLabels={formattedSearch.box}
+        onNavigate={(target) => {
+          router.push(target);
+        }}
+        onHighlight={(target) => {
+          router.prefetch(target);
+        }}
+      />
+      <LocaleSwitcher
+        links={links}
+        locale={locale}
+        names={(code) => localeNames[code] ?? code}
+        codes={(code) => code.toUpperCase()}
+        labels={{ language: labels.language }}
+        {...(dir === undefined ? {} : { dir })}
+      />
+      <AppearancePicker
+        {...appearance}
+        names={labels.appearance.names}
+        labels={labels.appearance.labels}
+        previews={LAYOUT_PREVIEWS}
+        swatches={THEME_SWATCHES}
+        transition={siteThemeTransition}
+        paletteTransition={sitePaletteTransition}
+        brightness={theme}
+        onBrightnessChange={setTheme}
+      />
+    </Navbar>
+  );
+}

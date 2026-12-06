@@ -1,22 +1,26 @@
-'use client';
-
 /**
- * Static blog listing loaders and turnkey views (`@figatellultimate/facets-react/blog`).
+ * Static blog listing loaders, server-safe label builders and turnkey views (`@figatellultimate/facets-react/blog`).
  *
- * Combines the zero-dependency JSON payload loaders (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`,
- * `loadFolderBatch`) with ready-to-wire React views (`BlogListingView`, `BlogFolderSectionsView`).
+ * Client modules (`blog-loaders`, `blog-views`) carry their own `'use client'` directive (`unbundle: true`), so Server
+ * Components can call `paginationLabelsFrom` and `blogListingLabelsFrom` without crossing a client boundary.
  */
 export {
+  blogListingLabelsFrom,
   formatBlogListingLabels,
   formatPaginationLabels,
+  paginationLabelsFrom,
+  type BlogListingCompiledLoader,
   type BlogListingFormatFn,
   type BlogListingFormatter,
   type BlogListingLabelsInput,
+  type BlogListingStaticLabelKey,
   type FacetLabelsInput,
   type MessageFormatter,
+  type PaginationCompiledLoader,
   type PaginationFormatFn,
   type PaginationFormatter,
   type PaginationLabelsInput,
+  type PaginationStaticLabelKey,
 } from './blog-labels.js';
 export {
   loadFolderBatch,

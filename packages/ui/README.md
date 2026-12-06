@@ -1,6 +1,6 @@
 # @figatellultimate/ui
 
-A minimal design system on top of figatellultimate: navbar, locale switcher, appearance picker (the layout, the brightness and the palette in one dialog, with optional lazy stylesheets and hydration-safe controlled brightness), entry cards, post chrome (`PostMeta`, `RelatedPosts`, `PostFooter`), breadcrumb, table of contents (`TableOfContents` and code-split `LazyTableOfContents`), code blocks, image zoom (`ImageZoom` with RSC-safe `openLabel`), print margins, framework `UiProvider`, and one stylesheet of tokens.
+A minimal design system on top of figatellultimate: navbar, locale switcher, appearance picker (the layout, the brightness and the palette in one dialog, with optional lazy stylesheets and hydration-safe controlled brightness), entry cards, post chrome (`PostMeta`, `RelatedPosts`, `PostFooter`), breadcrumb, table of contents (`TableOfContents` and code-split `LazyTableOfContents`), code blocks, image zoom (`ImageZoom` with RSC-safe `openLabel`), print margins, framework `UiProvider`, conventional `ui.*` label builders (`appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`), and one stylesheet of tokens.
 
 ```sh
 pnpm add @figatellultimate/ui react radix-ui

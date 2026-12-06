@@ -26,6 +26,7 @@
     "@figatellultimate/facets": "workspace:*",
     "@figatellultimate/facets-react": "workspace:*",
     "@figatellultimate/next16": "workspace:*",
+    "@figatellultimate/next16-kit": "workspace:*",
     "@figatellultimate/search": "workspace:*",
     "@figatellultimate/search-react": "workspace:*",
     "@figatellultimate/site": "workspace:*",

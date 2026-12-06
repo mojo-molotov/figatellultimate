@@ -11,6 +11,7 @@ import {
   type CardData,
   type SectionData,
 } from '@figatellultimate/site/blog';
+import { entryCardLabelsFrom } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 
 import {
@@ -42,7 +43,7 @@ export async function cardDataOf(
   currentAuthor?: string,
 ): Promise<Record<string, CardData>> {
   const t = await getTranslations({ locale });
-  const labels = { tags: t('ui.card.tags'), authors: t('ui.card.authors'), more: t('ui.card.more') };
+  const labels = entryCardLabelsFrom(t);
 
   return blogCardsOf(posts, {
     locale,

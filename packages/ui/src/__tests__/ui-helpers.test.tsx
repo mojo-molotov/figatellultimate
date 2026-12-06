@@ -3,9 +3,12 @@ import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import {
+  appearanceLabelsFrom,
   Archive,
   CalloutAside,
+  calloutLabelsFrom,
   createMdxComponents,
+  entryCardLabelsFrom,
   isBrightness,
   layoutPreviewsOf,
   LinkProvider,
@@ -142,5 +145,25 @@ describe('CalloutAside, createMdxComponents, StructuredDataScript and Archive', 
     expect(script?.textContent).toContain('"@type":"WebPage"');
     expect(container.querySelector('[data-slot="archive"][data-pagefind-ignore="all"]')).toBeTruthy();
     expect(container.querySelector('a[data-slot="archive-link"]')?.getAttribute('href')).toBe('/blog/hello');
+  });
+
+  it('builds appearance, callout and entry card labels from conventional ui.* keys', () => {
+    const t = (key: string): string => `msg:${key}`;
+    const appearance = appearanceLabelsFrom(t);
+    const callouts = calloutLabelsFrom(t);
+    const card = entryCardLabelsFrom(t);
+
+    expect(appearance.trigger).toBe('msg:ui.appearance.trigger');
+    expect(appearance.brightness).toBe('msg:ui.appearance.brightness');
+    expect(appearance.dark).toBe('msg:ui.appearance.dark');
+    expect(appearance.layouts).toBe('msg:ui.appearance.layouts');
+    expect(appearance.colors).toBe('msg:ui.appearance.colors');
+    expect(callouts.tip).toBe('msg:ui.callout.tip');
+    expect(callouts.caution).toBe('msg:ui.callout.caution');
+    expect(card).toEqual({
+      tags: 'msg:ui.card.tags',
+      authors: 'msg:ui.card.authors',
+      more: 'msg:ui.card.more',
+    });
   });
 });

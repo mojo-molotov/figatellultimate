@@ -5,7 +5,7 @@
  * reaches them as a plain string: no client component imports next-intl, no page carries the catalog of messages.
  */
 import {
-  precompiled,
+  precompiledFor,
   precompiledLoader,
   type Precompiled,
   type PrecompiledMessages,
@@ -23,12 +23,12 @@ import { loadMessages, type MessageKey } from '#figatellultimate/messages';
 export const precompiledMessages: (locale: Locale) => Promise<PrecompiledMessages> = precompiledLoader(loadMessages);
 
 /**
- * A message precompiled, for a client component to format with values only the browser knows.
+ * Returns a key-typed compiler `(key) => Precompiled<K>` for one locale, ready for conventional label builders
+ * (`paginationLabelsFrom`, `blogListingLabelsFrom`, `searchLabelsFrom`).
  *
  * @param locale - The page's locale.
- * @param key - The message's key.
- * @returns The message with its key, which types its arguments.
+ * @returns Key-typed precompiled message compiler.
  */
-export async function compiled<K extends MessageKey>(locale: Locale, key: K): Promise<Precompiled<K>> {
-  return precompiled(await precompiledMessages(locale), key);
+export async function compiledFor(locale: Locale): Promise<<K extends MessageKey>(key: K) => Precompiled<K>> {
+  return precompiledFor(await precompiledMessages(locale));
 }

@@ -1,6 +1,7 @@
 /** The root layout of each locale: the design system's styles, the theme, the effects, and Vercel's Speed Insights and Web Analytics. */
 import { Effects } from '@figatellultimate/effects';
 import { BatchPaginationPreload } from '@figatellultimate/facets-react';
+import { NextUiProvider } from '@figatellultimate/next16-kit';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { SkipLink } from '@figatellultimate/ui';
@@ -14,7 +15,6 @@ import type { ReactNode } from 'react';
 import { localeInfo, locales } from '#figatellultimate/locales';
 import { urlOf } from '#figatellultimate/urls';
 
-import { AppProviders } from '../../components/layout/providers';
 import { SiteFooter } from '../../components/layout/site-footer';
 import { routing } from '../../i18n/routing';
 import { APPEARANCE } from '../../site';
@@ -65,7 +65,7 @@ export default async function LocaleLayout(props: LayoutProps<'/[locale]'>): Pro
         {/* The stylesheet's dark tokens follow `data-theme`; without a choice, the system's preference. */}
         <ThemeProvider attribute="data-theme" storageKey={THEME_STORAGE_KEY} enableSystem disableTransitionOnChange>
           {/* Client-side navigations and next/image through a single UiProvider: the layout stays mounted. */}
-          <AppProviders>{props.children}</AppProviders>
+          <NextUiProvider>{props.children}</NextUiProvider>
           <SiteFooter locale={locale} />
           {/* The cursor glow and the margins' sparkles, loaded on desktops only. */}
           <Effects />

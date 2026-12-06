@@ -1,13 +1,10 @@
 /**
- * Single 100 % SSG page shell encapsulating `<SiteHeader>`, `<PrintMargins>`, `<StructuredDataScript>`, optional
- * `<head>` links, optional article TOC layout (`<LazyTableOfContents>` + `<PageCrumbs>`), and `<main id="content">`.
- *
- * Keeps `<SiteHeader>` in one place across the whole app while preserving static prerendering of each page's exact
- * active navbar item, locale switcher alternates and structured data.
+ * Single 100 % SSG page shell delegating to `NextSiteShell` of `@figatellultimate/next16-kit` and binding this app's
+ * `<SiteHeader>`, `<PageCrumbs>`, `site`, and TOC labels.
  */
-import { absoluteUrl, type ListingLocales, type StructuredData } from '@figatellultimate/site';
+import { NextSiteShell, type MainAttributes } from '@figatellultimate/next16-kit';
+import type { ListingLocales, StructuredData } from '@figatellultimate/site';
 import type { Heading } from '@figatellultimate/toc';
-import { LazyTableOfContents, PrintMargins, StructuredDataScript } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
@@ -15,15 +12,6 @@ import type { Locale } from '#figatellultimate/locales';
 
 import { site } from '../../site';
 import { PageCrumbs, SiteHeader } from './site-header';
-
-/** `data-*` attributes applied to `<main id="content">`. */
-export interface MainAttributes {
-  readonly 'data-collection'?: string | undefined;
-  readonly 'data-listing'?: string | undefined;
-  readonly 'data-folder'?: string | undefined;
-  readonly 'data-scroll-batches'?: string | undefined;
-  readonly 'data-page'?: string | undefined;
-}
 
 /** Props of `PageShell`. */
 export interface PageShellProps {
@@ -77,50 +65,50 @@ export async function PageShell({
   article,
   children,
 }: PageShellProps): Promise<ReactNode> {
-  const chrome = (
-    <>
-      {head}
-      {title === undefined || url === '' ? null : <PrintMargins title={title} url={absoluteUrl(site, url)} />}
-      {structuredData === undefined || structuredData.length === 0 ? null : (
-        <StructuredDataScript data={structuredData} />
-      )}
-    </>
-  );
-
   if (article !== undefined) {
     const t = await getTranslations({ locale });
 
     return (
-      <div data-layout="article">
-        {chrome}
-        <SiteHeader locale={locale} url={url} translates={translates} listing={listing} breadcrumb={false} />
-        <LazyTableOfContents
-          headings={article.headings}
-          labels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }}
-        />
-        <main id="content" {...main}>
-          <PageCrumbs locale={locale} url={article.crumbsUrl} title={article.crumbsTitle} />
-          {children}
-        </main>
-      </div>
+      <NextSiteShell
+        site={site}
+        url={url}
+        title={title}
+        header={<SiteHeader locale={locale} url={url} translates={translates} listing={listing} breadcrumb={false} />}
+        structuredData={structuredData}
+        head={head}
+        main={main}
+        article={{
+          headings: article.headings,
+          tocLabels: { title: t('ui.toc.title'), toggle: t('ui.toc.toggle') },
+          crumbs: <PageCrumbs locale={locale} url={article.crumbsUrl} title={article.crumbsTitle} />,
+        }}
+      >
+        {children}
+      </NextSiteShell>
     );
   }
 
   return (
-    <>
-      {chrome}
-      <SiteHeader
-        locale={locale}
-        url={url}
-        title={title}
-        crumbs={crumbs}
-        translates={translates}
-        listing={listing}
-        breadcrumb={breadcrumb}
-      />
-      <main id="content" {...main}>
-        {children}
-      </main>
-    </>
+    <NextSiteShell
+      site={site}
+      url={url}
+      title={title}
+      header={
+        <SiteHeader
+          locale={locale}
+          url={url}
+          title={title}
+          crumbs={crumbs}
+          translates={translates}
+          listing={listing}
+          breadcrumb={breadcrumb}
+        />
+      }
+      structuredData={structuredData}
+      head={head}
+      main={main}
+    >
+      {children}
+    </NextSiteShell>
   );
 }

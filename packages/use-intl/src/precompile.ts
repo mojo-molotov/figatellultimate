@@ -88,6 +88,23 @@ export function precompiled<K extends Extract<keyof RegisteredTable, string>>(
 }
 
 /**
+ * Binds `messages` to `precompiled`, returning a key-typed compiler `(key) => Precompiled<K>` that can be passed
+ * directly to conventional label builders (`paginationLabelsFrom`, `blogListingLabelsFrom`, `searchLabelsFrom`).
+ *
+ * @param messages - The locale's precompiled messages (`await precompiledMessages(locale)`).
+ * @returns A function compiling any registered message key from `messages`.
+ *
+ * @example
+ * const compile = precompiledFor(await precompiledMessages('fr'));
+ * const found = compile('ui.search.found');
+ */
+export function precompiledFor(
+  messages: PrecompiledMessages,
+): <K extends Extract<keyof RegisteredTable, string>>(key: K) => Precompiled<K> {
+  return (key) => precompiled(messages, key);
+}
+
+/**
  * A loader of each locale's messages, precompiled once per process: the server's translator and the client's
  * messages read the same tree.
  *
