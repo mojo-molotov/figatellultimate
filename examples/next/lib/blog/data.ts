@@ -23,9 +23,7 @@ import { taxonomies } from '#figatellultimate/taxonomies';
 import { findSeriesTermByUrl, seriesTermUrl, type SeriesTermPage } from '#figatellultimate/terms';
 import { metadataFields } from '#figatellultimate/urls';
 
-import { authorsOf } from '../lib/authors';
-
-export { subfolderKey };
+import { authorsOf } from './authors';
 
 /** Serializable card previews keyed by canonical URL, with translated tags, authors, reading time and series badge. */
 export async function cardDataOf(

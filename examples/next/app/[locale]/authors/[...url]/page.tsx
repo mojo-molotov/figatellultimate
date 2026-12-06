@@ -6,7 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { taxonomies } from '#figatellultimate/taxonomies';
 import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
-import { AuthorPage, authorName } from '../../../../blog/pages';
+import { AuthorPage, authorName } from '../../../../components/blog/pages';
 import { site } from '../../../../site';
 
 // Every author's page is prerendered; an unknown one renders the locale's 404 on demand.

@@ -32,8 +32,8 @@ import * as v from 'valibot';
 
 import type { Locale } from '#figatellultimate/locales';
 
-import type { PaginationLabels } from '../blog/labels';
-import type { SectionBatchItem } from '../lib/section-batches';
+import type { PaginationLabels } from '../../lib/blog/labels';
+import type { SectionBatchItem } from '../../lib/section-batches';
 import type { SectionPagination as SectionPaginationComponent } from './section-pagination';
 import { loadSectionPagination } from './section-pagination-preload';
 

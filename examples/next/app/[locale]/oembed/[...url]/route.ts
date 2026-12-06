@@ -5,7 +5,7 @@ import { findBlogPostByUrl } from '#figatellultimate/blog';
 import { locales } from '#figatellultimate/locales';
 import { mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-import { authorsOf } from '../../../../lib/authors';
+import { authorsOf } from '../../../../lib/blog/authors';
 import { site } from '../../../../site';
 
 export const dynamic = 'force-static';

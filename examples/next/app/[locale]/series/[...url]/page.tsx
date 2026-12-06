@@ -4,7 +4,7 @@ import { contentPage } from '@figatellultimate/next16/pages';
 
 import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
-import { SeriesPage, seriesTexts } from '../../../../blog/pages';
+import { SeriesPage, seriesTexts } from '../../../../components/blog/pages';
 import { site } from '../../../../site';
 
 // Every series' page is prerendered; an unknown one renders the locale's 404 on demand.

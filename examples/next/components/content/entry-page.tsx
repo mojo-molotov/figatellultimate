@@ -20,12 +20,12 @@ import type { ReactNode } from 'react';
 import { navigationOf } from '#figatellultimate/navigation';
 import { metadataFields, urlOf, type UrlEntry } from '#figatellultimate/urls';
 
-import { isExposed } from '../lib/llms';
-import { trailOf } from '../lib/trail';
-import { site } from '../site';
+import { isExposed } from '../../lib/llms';
+import { trailOf } from '../../lib/trail';
+import { site } from '../../site';
 import { Body } from './mdx';
-import { PageShell } from './page-shell';
-import { breadcrumbDataOf } from './structured-data';
+import { PageShell } from '../layout/page-shell';
+import { breadcrumbDataOf } from '../../lib/structured-data';
 
 /** A mounted entry, as `findByUrl` finds it. */
 export type FoundEntry = Extract<UrlEntry, { kind: 'entry' }>;

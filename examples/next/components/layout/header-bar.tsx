@@ -9,7 +9,12 @@ import { SearchDialog } from '@figatellultimate/search-react';
 import { usePagedLocaleLinks } from '@figatellultimate/next16/facets';
 import { parseTrail, type ListingLocales, type LocaleLink } from '@figatellultimate/site';
 import { sitePaletteTransition, siteThemeTransition } from '@figatellultimate/effects';
-import { SCANDOLA_SEARCH_COVER_MEDIA, SCANDOLA_SEARCH_COVER_SIZES } from '@figatellultimate/themes';
+import {
+  SCANDOLA_SEARCH_COVER_MEDIA,
+  SCANDOLA_SEARCH_COVER_SIZES,
+  type SitePalette,
+  type SiteTheme,
+} from '@figatellultimate/themes';
 import {
   AppearancePicker,
   isBrightness,
@@ -31,10 +36,10 @@ import { localeInfo, locales, type Locale } from '#figatellultimate/locales';
 import { formatPrecompiled } from '@figatellultimate/use-intl/format';
 import type { Precompiled } from '@figatellultimate/use-intl/precompile';
 
-import { APPEARANCE, SWATCHES, type SitePalette, type SiteTheme } from '../lib/site-themes';
+import { APPEARANCE, SWATCHES } from '../../lib/site-themes';
 import { LAYOUT_PREVIEWS } from './appearance-previews';
 import { GitHubIcon } from './github-icon';
-import { REPOSITORY_URL } from '../site';
+import { REPOSITORY_URL } from '../../site';
 
 /** Every text of the client header, formatted on the server; the two that take a count, precompiled. */
 export interface HeaderLabels {

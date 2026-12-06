@@ -3,9 +3,6 @@
  * Server components import `cardPriority` from `./priority` to emit desktop-only `<link rel="preload" media>`;
  * client components import `isEagerCard` here so they never pull `next/image`'s `getImageProps` or `ReactDOM.preload`.
  */
-import { CATEGORY_CARD_IMAGE_SIZES } from '@figatellultimate/themes';
-
-export { CATEGORY_CARD_IMAGE_SIZES };
 
 /** Each kind of page's count, on a phone and on a desktop (at least as many). */
 export const PRIORITY_CARDS = {

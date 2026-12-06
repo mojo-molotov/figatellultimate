@@ -7,6 +7,7 @@
  */
 import type { ListingLocales, StructuredData } from '@figatellultimate/site';
 import type { Heading } from '@figatellultimate/toc';
+import { StructuredDataScript } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
@@ -14,8 +15,7 @@ import type { Locale } from '#figatellultimate/locales';
 
 import { PrintMargins } from './print-margins';
 import { PageCrumbs, SiteHeader } from './site-header';
-import { StructuredDataScript } from './structured-data';
-import { Toc } from './toc';
+import { Toc } from '../content/toc';
 
 /** `data-*` attributes applied to `<main id="content">`. */
 export interface MainAttributes {

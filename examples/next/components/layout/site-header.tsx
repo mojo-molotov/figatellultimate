@@ -16,7 +16,7 @@ import { locales, type Locale } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { mountedUrls, pageSegment } from '#figatellultimate/urls';
 
-import { compiled } from '../i18n/labels';
+import { compiled } from '../../i18n/labels';
 import { Crumbs } from './crumbs';
 import { HeaderBar, type HeaderLabels } from './header-bar';
 

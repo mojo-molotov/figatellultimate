@@ -7,11 +7,11 @@ import { getTranslations } from 'next-intl/server';
 
 import { pageAt, routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-import { BlogFolderPage, folderTitle } from '../../../../blog/pages';
-import { PostFooter, PostMeta } from '../../../../blog/post';
-import { EntryPage, entryMetadata } from '../../../../components/entry-page';
-import { authorsOf } from '../../../../lib/authors';
-import { seriesOfPost } from '../../../../lib/series';
+import { BlogFolderPage, folderTitle } from '../../../../components/blog/pages';
+import { PostFooter, PostMeta } from '../../../../components/blog/post';
+import { EntryPage, entryMetadata } from '../../../../components/content/entry-page';
+import { authorsOf } from '../../../../lib/blog/authors';
+import { seriesOfPost } from '../../../../lib/blog/series';
 import { site } from '../../../../site';
 
 // Every post and folder page is prerendered; an unknown URL under `/blog` renders the locale's 404 on demand.

@@ -4,7 +4,7 @@
  */
 import { pageItems } from '@figatellultimate/facets';
 import { creativeWorkSeriesOf, listingLocalesOf, personOf } from '@figatellultimate/site';
-import { itemsOf, listingFacets, pagedFolderOf, pagedListingOf } from '@figatellultimate/site/blog';
+import { itemsOf, listingFacets, pagedFolderOf, pagedListingOf, subfolderKey } from '@figatellultimate/site/blog';
 import { getTranslations } from 'next-intl/server';
 import NextImage from 'next/image';
 import type { ReactNode } from 'react';
@@ -20,14 +20,15 @@ import {
 } from '#figatellultimate/terms';
 import { metadataFields, pageSegment } from '#figatellultimate/urls';
 
-import { Body } from '../components/mdx';
-import { PageShell } from '../components/page-shell';
-import { breadcrumbDataOf } from '../components/structured-data';
-import { cardPriority, type CardsPage } from '../lib/priority';
-import { site } from '../site';
+import { Body } from '../content/mdx';
+import { PageShell } from '../layout/page-shell';
+import { cardPriority } from '../../lib/priority';
+import type { CardsPage } from '../../lib/priority-counts';
+import { breadcrumbDataOf } from '../../lib/structured-data';
+import { site } from '../../site';
 import { PostCard } from './cards';
-import { cardDataOf, folderLocalesOf, postsOf, sectionDataOf, subfolderKey } from './data';
-import { listingLabels } from './labels';
+import { cardDataOf, folderLocalesOf, postsOf, sectionDataOf } from '../../lib/blog/data';
+import { listingLabels } from '../../lib/blog/labels';
 import { FolderSections, Posts } from './views';
 
 async function cardsOf(

@@ -6,7 +6,7 @@ import { blogIndex, findBlogFolderByUrl } from '#figatellultimate/blog';
 import { locales } from '#figatellultimate/locales';
 import { metadataFields, mountedUrls, urlOf } from '#figatellultimate/urls';
 
-import { authorsOf } from '../../../lib/authors';
+import { authorsOf } from '../../../lib/blog/authors';
 import { site } from '../../../site';
 
 // The blog's RSS feed per locale, prerendered: `/feed.xml` and `/en/feed.xml` (the proxy serves the former).

@@ -14,7 +14,7 @@ import { seriesOf, type SeriesNavigation } from '@figatellultimate/site';
 import { getTranslations } from 'next-intl/server';
 
 import type { BlogPost } from '#figatellultimate/blog';
-import { postsOf, seriesPageOf } from '../blog/data';
+import { postsOf, seriesPageOf } from './data';
 
 /** A post's series: its key, translated title and description, page, and the post's place among its parts. */
 export interface PostSeries {

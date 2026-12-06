@@ -3,7 +3,7 @@ import { MDXContent } from '@content-collections/mdx/react';
 import { createMdxComponents } from '@figatellultimate/ui';
 import type { ComponentProps, ReactNode } from 'react';
 
-import { Archive } from './archive';
+import { Archive } from '../blog/archive';
 import { Aside } from './callout';
 import { Code, CodeGroup } from './code';
 import { TailwindDemo } from './tailwind-demo';

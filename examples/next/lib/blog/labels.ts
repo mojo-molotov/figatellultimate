@@ -10,7 +10,7 @@ import { getTranslations } from 'next-intl/server';
 import type { Locale } from '#figatellultimate/locales';
 import { taxonomies } from '#figatellultimate/taxonomies';
 
-import { compiled } from '../i18n/labels';
+import { compiled } from '../../i18n/labels';
 
 type CountMessage = Precompiled<
   'ui.facets.tags.trigger' | 'ui.facets.authors.trigger' | 'ui.facets.unit' | 'ui.options.trigger' | 'ui.listing.total'

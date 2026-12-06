@@ -7,7 +7,6 @@ import {
   sectionBatchParamsOf,
   sectionListingLocalesOf,
   sectionOf,
-  splitSectionBatches,
   type ListingLocales,
 } from '@figatellultimate/site';
 import { getTranslations } from 'next-intl/server';
@@ -16,8 +15,6 @@ import { locales, type Locale } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { findPageByUrl } from '#figatellultimate/pages';
 import { segmentsOf, urlOf } from '#figatellultimate/urls';
-
-export { splitSectionBatches };
 
 /** How many cards each section page prerenders and how many each JSON batch holds. */
 export const SECTION_BATCH_SIZE = 4;

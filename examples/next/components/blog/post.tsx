@@ -11,8 +11,8 @@ import type { ReactNode } from 'react';
 
 import { findBlogPostByUrl, type BlogPost } from '#figatellultimate/blog';
 
-import { authorsOf } from '../lib/authors';
-import { site } from '../site';
+import { authorsOf } from '../../lib/blog/authors';
+import { site } from '../../site';
 
 /** A post's publication date, modification date (when updated), and reading time. */
 export async function PostMeta({ post }: { readonly post: BlogPost }): Promise<ReactNode> {

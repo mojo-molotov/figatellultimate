@@ -13,11 +13,11 @@ import type { ReactNode } from 'react';
 import { localeInfo, locales } from '#figatellultimate/locales';
 import { urlOf } from '#figatellultimate/urls';
 
-import { AppProviders } from '../../components/providers';
-import { SectionPaginationPreload } from '../../components/section-pagination-preload';
+import { AppProviders } from '../../components/layout/providers';
+import { SectionPaginationPreload } from '../../components/sections/section-pagination-preload';
 import { APPEARANCE } from '../../lib/site-themes';
 import { routing } from '../../i18n/routing';
-import { SiteFooter } from '../../components/site-footer';
+import { SiteFooter } from '../../components/layout/site-footer';
 
 // The minimal design system, the effects' mechanics, the themes' shared layout, the default theme and the Tailwind v4
 // token bridge; non-default themes (`/themes/<name>.css`) load lazily on hover/click or before first paint (`lib/site-themes.ts`).

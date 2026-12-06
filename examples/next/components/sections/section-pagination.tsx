@@ -14,7 +14,7 @@ import type { ReactNode } from 'react';
 
 import { localeInfo, type Locale } from '#figatellultimate/locales';
 
-import type { PaginationLabels } from '../blog/labels';
+import type { PaginationLabels } from '../../lib/blog/labels';
 
 const PAGINATION_ICONS = {
   previous: <ArrowLeftIcon />,

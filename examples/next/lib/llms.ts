@@ -12,8 +12,6 @@ import {
 
 import { findByUrl, metadataFields, mountedUrls } from '#figatellultimate/urls';
 
-export type { ExposedPage };
-
 /** Whether a URL is exposed to LLMs. */
 export const isExposed = (url: string): boolean => isLlmsExposed(mountedUrls, url);
 

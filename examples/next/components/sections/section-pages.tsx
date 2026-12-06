@@ -1,5 +1,6 @@
 /** The list of a section's pages, below its own page; loads further batches from static JSON on scroll (`section-list.tsx`). */
 import { Collector } from '@figatellultimate/effects';
+import { splitSectionBatches } from '@figatellultimate/site';
 import { EntryCard } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -7,9 +8,9 @@ import type { ReactNode } from 'react';
 import type { Locale } from '#figatellultimate/locales';
 import { pageSegment } from '#figatellultimate/urls';
 
-import { paginationLabels } from '../blog/labels';
-import { cardPriority } from '../lib/priority';
-import { SECTION_BATCH_SIZE, sectionBatchUrl, sectionItemsOf, splitSectionBatches } from '../lib/section-batches';
+import { paginationLabels } from '../../lib/blog/labels';
+import { cardPriority } from '../../lib/priority';
+import { SECTION_BATCH_SIZE, sectionBatchUrl, sectionItemsOf } from '../../lib/section-batches';
 import { SectionList, type SectionInitialItem } from './section-list';
 
 /**

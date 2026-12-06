@@ -3,7 +3,7 @@ import { absoluteUrl } from '@figatellultimate/site';
 import { PrintMargins as UiPrintMargins } from '@figatellultimate/ui';
 import type { ReactNode } from 'react';
 
-import { site } from '../site';
+import { site } from '../../site';
 
 /**
  * The page's title (top right of each printed page) and its absolute address (bottom left), as the theme reads them

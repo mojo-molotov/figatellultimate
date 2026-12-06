@@ -1413,7 +1413,7 @@ for (const item of mountedUrls) {
   );
 }
 
-// The documentation's section list (`components/section-list.tsx`): only the first four cards are in the prerendered
+// The documentation's section list (`components/sections/section-list.tsx`): only the first four cards are in the prerendered
 // HTML; the rest live in static JSON batches (`app/[locale]/section-batches/[...slug]/route.ts`) fetched on scroll.
 {
   const docs = htmlOf('/docs') ?? '';

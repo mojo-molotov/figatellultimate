@@ -9,7 +9,7 @@ import type { ComponentProps, ReactNode } from 'react';
 
 import { localeInfo } from '#figatellultimate/locales';
 
-import { routing } from '../i18n/routing';
+import { routing } from '../../i18n/routing';
 
 /** MDX's `pre`: Shiki's block with a copy button, its labels from the messages. */
 export async function Code(props: ComponentProps<'pre'>): Promise<ReactNode> {

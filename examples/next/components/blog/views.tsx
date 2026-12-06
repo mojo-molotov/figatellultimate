@@ -14,6 +14,7 @@ import {
 } from '@figatellultimate/facets-react/blog';
 import { NextUrlBoundary } from '@figatellultimate/next16/facets';
 import type { Facet, PagedFolder, PagedListing, PostItem, SectionData } from '@figatellultimate/site/blog';
+import { CATEGORY_CARD_IMAGE_SIZES } from '@figatellultimate/themes';
 import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
 import { formatPrecompiled } from '@figatellultimate/use-intl/format';
 import { ArrowLeftIcon, ArrowRightIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
@@ -22,9 +23,9 @@ import type { ReactNode } from 'react';
 
 import { localeInfo, type Locale } from '#figatellultimate/locales';
 
-import { CATEGORY_CARD_IMAGE_SIZES, isEagerCard, type CardsPage } from '../lib/priority-counts';
+import { isEagerCard, type CardsPage } from '../../lib/priority-counts';
 import { PostCard } from './cards';
-import type { ListingLabels, PaginationLabels } from './labels';
+import type { ListingLabels, PaginationLabels } from '../../lib/blog/labels';
 
 const PAGINATION_ICONS = {
   previous: <ArrowLeftIcon />,

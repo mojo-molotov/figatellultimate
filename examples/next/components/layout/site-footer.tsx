@@ -12,7 +12,7 @@ import { navigationOf } from '#figatellultimate/navigation';
 import { findPageByUrl } from '#figatellultimate/pages';
 import { urlOf } from '#figatellultimate/urls';
 
-import { REPOSITORY_URL, site } from '../site';
+import { REPOSITORY_URL, site } from '../../site';
 import { GitHubIcon } from './github-icon';
 
 /**

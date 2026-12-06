@@ -8,8 +8,8 @@ import { locales } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { metadataFields, pageAt, pageSegment, routeParamsOf, segmentsOf } from '#figatellultimate/urls';
 
-import { EntryPage, entryMetadata } from '../../../components/entry-page';
-import { SectionPages } from '../../../components/section-pages';
+import { EntryPage, entryMetadata } from '../../../components/content/entry-page';
+import { SectionPages } from '../../../components/sections/section-pages';
 import { SECTION_BATCH_SIZE, sectionListingLocales } from '../../../lib/section-batches';
 import { site } from '../../../site';
 

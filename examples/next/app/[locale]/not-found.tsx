@@ -22,7 +22,7 @@ import { defaultLocale } from '#figatellultimate/locales';
 import { urlOf } from '#figatellultimate/urls';
 
 import { SiteBackdrop } from '@figatellultimate/next16/images';
-import { PageShell } from '../../components/page-shell';
+import { PageShell } from '../../components/layout/page-shell';
 import { routing } from '../../i18n/routing';
 import { site } from '../../site';
 
