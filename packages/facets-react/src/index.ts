@@ -12,6 +12,7 @@ export * from './components/batch-status.js';
 export * from './components/facet-options.js';
 export * from './components/facet-options-parts.js';
 export * from './components/facets-reset.js';
+export * from './components/lazy-batch-pagination.js';
 export * from './components/listing-options.js';
 export * from './components/page-select.js';
 export * from './components/pagination.js';

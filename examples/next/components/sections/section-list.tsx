@@ -1,42 +1,33 @@
 'use client';
 
 /**
- * A section's list of pages (`/docs`), delegating mobile scroll-loading and desktop pagination over static JSON
- * batches to `ResponsiveBatchList`, `loadSectionBatch` and `lazyResilient` of `@figatellultimate/facets-react`.
- *
- * Key design decisions:
- *     - The pagination is prerendered for every device (the same HTML, no `User-Agent`): its links to `/page/N` are in
- *       the page for crawlers and without JavaScript, and a phone hides them by CSS. A phone therefore hydrates them,
- *       fetching the pagination's small chunk once, before it knows it is a phone. Rejected: mounting it only once the
- *       media query is read, which would take those links out of the HTML (or mismatch it on hydration) to save that
- *       chunk.
- *     - The compact selector precedes the cards in the DOM, matching its visual position and the blog's Tab order.
- *       The list also serves as the fallback while pagination loads. A failed chunk leaves the list visible,
- *       and a batch that fails is told with its retry button
- *       (`labels` of `ResponsiveBatchList`): the first page's cards always stay.
- *
- * Invariants: `/docs` prerenders four cards directly inside `<main>` and writes its remaining batches as static JSON
- * (`scripts/verify.ts`); on a phone scrolling fetches every batch, on a desktop the pagination switches pages without
- * scroll-loading (`scripts/browse.ts`).
+ * A section's list of pages (`/docs`), delegating mobile scroll-loading and lazy desktop pagination over static JSON
+ * batches to `ResponsiveBatchList`, `LazyBatchPagination` and `loadSectionBatch` of `@figatellultimate/facets-react`.
  */
 import { Collector } from '@figatellultimate/effects';
 import {
-  lazyResilient,
+  LazyBatchPagination,
   loadSectionBatch,
   ResponsiveBatchList,
+  type PaginationIcons,
   type ResponsiveBatchItem,
   type ResponsiveBatchListLabels,
 } from '@figatellultimate/facets-react';
+import { formatPaginationLabels } from '@figatellultimate/facets-react/blog';
+import { NextUrlBoundary } from '@figatellultimate/next16/facets';
 import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
-import { Suspense, type ReactNode } from 'react';
+import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
+import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
+import type { ReactNode } from 'react';
 
-import type { Locale } from '#figatellultimate/locales';
+import { localeInfo, type Locale } from '#figatellultimate/locales';
 
 import type { PaginationLabels } from '../../lib/blog/labels';
-import { loadSectionPagination } from './section-pagination-preload';
 
-// A chunk that fails to load renders no pagination: the first page's cards stay, rather than the page taken down.
-const SectionPagination = lazyResilient(loadSectionPagination, (module) => module.SectionPagination);
+const PAGINATION_ICONS = {
+  previous: <ArrowLeftIcon />,
+  next: <ArrowRightIcon />,
+} as const satisfies PaginationIcons;
 
 /** An item rendered on the server for the initial batch. */
 export type SectionInitialItem = ResponsiveBatchItem;
@@ -46,7 +37,7 @@ export type SectionInitialItem = ResponsiveBatchItem;
  *
  * @param props - The server-rendered first batch, remaining JSON batch URLs, total card count, batch size, locale,
  *   labels, and the texts told when a batch fails to load.
- * @returns `ResponsiveBatchList` with lazy desktop `SectionPagination`.
+ * @returns `ResponsiveBatchList` with lazy desktop `LazyBatchPagination`.
  */
 export function SectionList({
   first,
@@ -76,6 +67,9 @@ export function SectionList({
   readonly paginationLabels: PaginationLabels;
   readonly batchLabels: ResponsiveBatchListLabels;
 }): ReactNode {
+  const dir = localeInfo[locale].dir;
+  const { pageSelect, pagination } = formatPaginationLabels(paginationLabels, createPrecompiledFormatter(locale));
+
   return (
     <ResponsiveBatchList
       labels={batchLabels}
@@ -103,37 +97,39 @@ export function SectionList({
           ),
       })}
       renderLayout={(list, { onPageChange, onPrefetchPage }) => (
-        <>
-          <Suspense fallback={null}>
-            <SectionPagination
-              first={first}
-              page={page}
-              pageSegment={pageSegment}
-              totalCards={totalCards}
-              batchSize={batchSize}
-              locale={locale}
-              labels={paginationLabels}
-              onPageChange={onPageChange}
-              onPrefetchPage={onPrefetchPage}
-              part="select"
-            />
-          </Suspense>
-          {list}
-          <Suspense fallback={null}>
-            <SectionPagination
-              first={first}
-              page={page}
-              pageSegment={pageSegment}
-              totalCards={totalCards}
-              batchSize={batchSize}
-              locale={locale}
-              labels={paginationLabels}
-              onPageChange={onPageChange}
-              onPrefetchPage={onPrefetchPage}
-              part="pagination"
-            />
-          </Suspense>
-        </>
+        <NextUrlBoundary first={first} page={page} segment={pageSegment}>
+          {(url) => (
+            <>
+              <LazyBatchPagination
+                totalItems={totalCards}
+                batchSize={batchSize}
+                url={url}
+                locale={locale}
+                dir={dir}
+                onPageChange={onPageChange}
+                onPrefetchPage={onPrefetchPage}
+                selectLabels={pageSelect}
+                paginationLabels={pagination}
+                icons={PAGINATION_ICONS}
+                part="select"
+              />
+              {list}
+              <LazyBatchPagination
+                totalItems={totalCards}
+                batchSize={batchSize}
+                url={url}
+                locale={locale}
+                dir={dir}
+                onPageChange={onPageChange}
+                onPrefetchPage={onPrefetchPage}
+                selectLabels={pageSelect}
+                paginationLabels={pagination}
+                icons={PAGINATION_ICONS}
+                part="pagination"
+              />
+            </>
+          )}
+        </NextUrlBoundary>
       )}
     />
   );

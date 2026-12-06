@@ -1,5 +1,6 @@
 /** The root layout of each locale: the design system's styles, the theme, the effects, and Vercel's Speed Insights and Web Analytics. */
 import { Effects } from '@figatellultimate/effects';
+import { BatchPaginationPreload } from '@figatellultimate/facets-react';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { SkipLink } from '@figatellultimate/ui';
@@ -14,13 +15,12 @@ import { localeInfo, locales } from '#figatellultimate/locales';
 import { urlOf } from '#figatellultimate/urls';
 
 import { AppProviders } from '../../components/layout/providers';
-import { SectionPaginationPreload } from '../../components/sections/section-pagination-preload';
-import { APPEARANCE } from '../../lib/site-themes';
-import { routing } from '../../i18n/routing';
 import { SiteFooter } from '../../components/layout/site-footer';
+import { routing } from '../../i18n/routing';
+import { APPEARANCE } from '../../site';
 
 // The minimal design system, the effects' mechanics, the themes' shared layout, the default theme and the Tailwind v4
-// token bridge; non-default themes (`/themes/<name>.css`) load lazily on hover/click or before first paint (`lib/site-themes.ts`).
+// token bridge; non-default themes (`/themes/<name>.css`) load lazily on hover/click or before first paint (`APPEARANCE`).
 import '../globals.css';
 
 // One root layout per declared locale, prerendered. Unknown params are let through, as Next applies a layout's
@@ -70,7 +70,7 @@ export default async function LocaleLayout(props: LayoutProps<'/[locale]'>): Pro
           {/* The cursor glow and the margins' sparkles, loaded on desktops only. */}
           <Effects />
           {/* Section pagination preloaded on desktop idle so client navigations to `/docs` paint controls on frame 1. */}
-          <SectionPaginationPreload />
+          <BatchPaginationPreload />
         </ThemeProvider>
         {/* The real visitors' Core Web Vitals, sent to Vercel's Speed Insights; their visits, to Vercel's Web
             Analytics: both scripts exist on Vercel only. */}

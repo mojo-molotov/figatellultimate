@@ -19,7 +19,7 @@ import { mountedUrls, segmentsOf } from '#figatellultimate/urls';
 
 import en from '../messages/en.ts';
 import fr from '../messages/fr.ts';
-import { SWATCHES } from '../lib/site-themes.ts';
+import { THEME_SWATCHES as SWATCHES } from '@figatellultimate/themes';
 import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 import { listingFacets } from '@figatellultimate/site/blog';

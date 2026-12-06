@@ -5,15 +5,15 @@
  * Keeps `<SiteHeader>` in one place across the whole app while preserving static prerendering of each page's exact
  * active navbar item, locale switcher alternates and structured data.
  */
-import type { ListingLocales, StructuredData } from '@figatellultimate/site';
+import { absoluteUrl, type ListingLocales, type StructuredData } from '@figatellultimate/site';
 import type { Heading } from '@figatellultimate/toc';
-import { LazyTableOfContents, StructuredDataScript } from '@figatellultimate/ui';
+import { LazyTableOfContents, PrintMargins, StructuredDataScript } from '@figatellultimate/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import type { Locale } from '#figatellultimate/locales';
 
-import { PrintMargins } from './print-margins';
+import { site } from '../../site';
 import { PageCrumbs, SiteHeader } from './site-header';
 
 /** `data-*` attributes applied to `<main id="content">`. */
@@ -80,7 +80,7 @@ export async function PageShell({
   const chrome = (
     <>
       {head}
-      {title === undefined || url === '' ? null : <PrintMargins title={title} url={url} />}
+      {title === undefined || url === '' ? null : <PrintMargins title={title} url={absoluteUrl(site, url)} />}
       {structuredData === undefined || structuredData.length === 0 ? null : (
         <StructuredDataScript data={structuredData} />
       )}

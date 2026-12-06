@@ -10,13 +10,16 @@ import { usePagedLocaleLinks } from '@figatellultimate/next16/facets';
 import { parseTrail, type ListingLocales, type LocaleLink } from '@figatellultimate/site';
 import { sitePaletteTransition, siteThemeTransition } from '@figatellultimate/effects';
 import {
+  LAYOUT_PREVIEW_SPECS,
   SCANDOLA_SEARCH_COVER_MEDIA,
   SCANDOLA_SEARCH_COVER_SIZES,
+  THEME_SWATCHES,
   type SitePalette,
   type SiteTheme,
 } from '@figatellultimate/themes';
 import {
   AppearancePicker,
+  layoutPreviewsOf,
   LocaleSwitcher,
   Navbar,
   useMedia,
@@ -35,10 +38,10 @@ import { localeInfo, locales, type Locale } from '#figatellultimate/locales';
 import { formatPrecompiled } from '@figatellultimate/use-intl/format';
 import type { Precompiled } from '@figatellultimate/use-intl/precompile';
 
-import { APPEARANCE, SWATCHES } from '../../lib/site-themes';
-import { LAYOUT_PREVIEWS } from './appearance-previews';
 import { GitHubIcon } from './github-icon';
-import { REPOSITORY_URL } from '../../site';
+import { APPEARANCE, REPOSITORY_URL } from '../../site';
+
+const LAYOUT_PREVIEWS = layoutPreviewsOf(LAYOUT_PREVIEW_SPECS);
 
 /** Every text of the client header, formatted on the server; the two that take a count, precompiled. */
 export interface HeaderLabels {
@@ -202,7 +205,7 @@ export function HeaderBar(props: {
         names={labels.appearance.names}
         labels={labels.appearance.labels}
         previews={LAYOUT_PREVIEWS}
-        swatches={SWATCHES}
+        swatches={THEME_SWATCHES}
         transition={siteThemeTransition}
         paletteTransition={sitePaletteTransition}
         brightness={theme}

@@ -6,6 +6,8 @@
 import { toNextMetadata } from '@figatellultimate/next16';
 import { SearchableContent } from '@figatellultimate/search-react';
 import {
+  breadcrumbOf,
+  formatTrail,
   markdownUrlOf,
   metadataOf,
   sectionOf,
@@ -20,11 +22,11 @@ import { getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { localeInfo } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
 import { metadataFields, urlOf, type UrlEntry } from '#figatellultimate/urls';
 
 import { isExposed } from '../../lib/llms';
-import { trailOf } from '../../lib/trail';
 import { site } from '../../site';
 import { Body } from './mdx';
 import { PageShell } from '../layout/page-shell';
@@ -80,9 +82,11 @@ export async function EntryPage(props: {
   const { found, indexed = true } = props;
   const { entry } = found;
   const currentUrl = props.pageUrl ?? entry.url;
+  const nav = navigationOf(entry.locale);
+  const t = await getTranslations({ locale: entry.locale });
   // The entry's body is what the search indexes; the header and the section's list stay out of it. Its
   // breadcrumb and optional cover image ride along as Pagefind metadata for rich search results.
-  const trail = await trailOf(entry.locale, entry.url);
+  const trail = formatTrail(breadcrumbOf(nav, entry.url), t, localeInfo[entry.locale].dir);
   const cover = entry.data.featuredPictureUrl;
   const body = (
     <>
@@ -107,19 +111,18 @@ export async function EntryPage(props: {
       )}
     </>
   );
-  const t = await getTranslations({ locale: entry.locale });
   const structuredData = [
     structuredDataOf({ ...entry, url: currentUrl }, metadataFields[found.collection], site, {
       authors: props.authors ?? [],
       series: props.series,
     }),
-    translatedBreadcrumbListOf(navigationOf(entry.locale), entry.url, t, site, entry.data.title),
+    translatedBreadcrumbListOf(nav, entry.url, t, site, entry.data.title),
   ];
   // A post, or any page with sections (a documentation page): the article's layout, the navbar on top; below it, the
   // table of contents in the margin and the breadcrumb at the top of the text, so that the sidebar starts right under
   // the navbar. A page without sections keeps the plain layout, and so does a section's own page (`/docs`), an index
   // of its pages whatever headings its text has.
-  const isSection = sectionOf(navigationOf(entry.locale), entry.url) !== undefined;
+  const isSection = sectionOf(nav, entry.url) !== undefined;
   const useArticle = props.article === true || (!isSection && keptHeadings(entry.data.headings).length > 0);
 
   return (

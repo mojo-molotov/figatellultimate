@@ -8,6 +8,7 @@ import {
   type ListingLocales,
 } from '@figatellultimate/site';
 import { searchShortcutScript } from '@figatellultimate/search-react/scripts';
+import { Breadcrumb } from '@figatellultimate/ui';
 import { navbarScript } from '@figatellultimate/ui/scripts';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -17,7 +18,6 @@ import { navigationOf } from '#figatellultimate/navigation';
 import { mountedUrls, pageSegment } from '#figatellultimate/urls';
 
 import { compiled } from '../../i18n/labels';
-import { Crumbs } from './crumbs';
 import { HeaderBar, type HeaderLabels } from './header-bar';
 
 /** The collections the search covers: those the config makes searchable, read from the build, never listed by hand. */
@@ -122,13 +122,19 @@ export async function SiteHeader({
       {/* Compact from the first paint when the navbar's links do not fit on one line: measured right after it. */}
       <script dangerouslySetInnerHTML={{ __html: navbarScript }} />
       {/* Static: computed with the page, real links. */}
-      {breadcrumb === false ? null : <Crumbs locale={locale} crumbs={breadcrumbOf(items, crumbs, title)} />}
+      {breadcrumb === false ? null : (
+        <Breadcrumb
+          crumbs={breadcrumbOf(items, crumbs, title)}
+          t={(key) => t(key)}
+          labels={{ nav: t('ui.breadcrumb.nav') }}
+        />
+      )}
     </header>
   );
 }
 
 /** The breadcrumb alone, for a page that places it in its content (server: the steps are computed with the page). */
-export function PageCrumbs({
+export async function PageCrumbs({
   locale,
   url,
   title,
@@ -136,6 +142,14 @@ export function PageCrumbs({
   readonly locale: Locale;
   readonly url: string;
   readonly title?: string | undefined;
-}): ReactNode {
-  return <Crumbs locale={locale} crumbs={breadcrumbOf(navigationOf(locale), url, title)} />;
+}): Promise<ReactNode> {
+  const t = await getTranslations({ locale });
+
+  return (
+    <Breadcrumb
+      crumbs={breadcrumbOf(navigationOf(locale), url, title)}
+      t={(key) => t(key)}
+      labels={{ nav: t('ui.breadcrumb.nav') }}
+    />
+  );
 }

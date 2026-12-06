@@ -5,7 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { BatchPagination, ResponsiveBatchList } from '../index.js';
+import { BatchPagination, BatchPaginationPreload, LazyBatchPagination, ResponsiveBatchList } from '../index.js';
 
 interface TestItem {
   readonly id: string;
@@ -367,5 +367,28 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     const cardLink = await screen.findByRole('link', { name: 'Card 3' });
 
     expect(document.activeElement).toBe(cardLink);
+  });
+
+  it('LazyBatchPagination loads BatchPagination asynchronously and BatchPaginationPreload renders nothing', async () => {
+    const url: UrlAdapter = { search: '', navigate: () => undefined };
+
+    render(
+      <>
+        <BatchPaginationPreload skipMedia={null} fallbackDelay={10} />
+        <LazyBatchPagination
+          totalItems={5}
+          batchSize={2}
+          url={url}
+          locale="en"
+          onPageChange={() => undefined}
+          onPrefetchPage={() => undefined}
+          selectLabels={SELECT_LABELS}
+          paginationLabels={PAGINATION_LABELS}
+        />
+      </>,
+    );
+
+    expect(await screen.findByRole('navigation', { name: 'Pagination' })).toBeDefined();
+    expect(screen.getByRole('combobox', { name: 'Go to page' })).toBeDefined();
   });
 });
