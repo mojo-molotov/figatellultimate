@@ -108,4 +108,4 @@ Les composants clients reçoivent leurs textes du serveur, déjà formatés. Ceu
 formatPrecompiled(found, locale, { count: results.length });
 ```
 
-La clé type les arguments : oublier `count` ne compile pas. Une date s’affiche dans le fuseau du navigateur ; côté serveur, un style de date nommé (`{day, date, long}`) se déclare dans les `formats` de next-intl.
+La clé type les arguments : oublier `count` ne compile pas. Quand un composant formate plusieurs messages (comme les libellés d’une liste), `createPrecompiledFormatter(locale)` lie la langue une seule fois et se passe directement à `formatPaginationLabels` ou `formatBlogListingLabels`. Une date s’affiche dans le fuseau du navigateur ; côté serveur, un style de date nommé (`{day, date, long}`) se déclare dans les `formats` de next-intl.
