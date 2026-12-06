@@ -1,6 +1,6 @@
 /**
- * High-level React UI site composition root (`createNextSite`) for Next.js 16: binds appearance, MDX, header/footer
- * chrome, locale layout, 404 and entry pages over a pure `NextSiteCore` (from `@figatellultimate/next16-kit/routes`)
+ * High-level React UI site composition root (`createNextSite`) for Next.js 16: binds appearance, MDX, header/footer,
+ * locale layout, 404 and entry pages over a pure `NextSiteCore` (from `@figatellultimate/next16-kit/routes`)
  * without pulling blog or section-batch client code into unrelated pages.
  */
 import { toNextMetadata } from '@figatellultimate/next16';
@@ -95,19 +95,28 @@ export interface CreateNextSiteOptions<L extends string, T> {
     /** Responsive `sizes` for `<ImageZoom>`. */
     readonly imageSizes?: string | undefined;
   };
-  /** Brand chrome and search collection labels. */
-  readonly chrome: {
+  /** Search dialog collection labels. */
+  readonly search: {
     /** Localized collection names shown on search results (e.g. `(t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') })`). */
-    readonly searchCollections: (t: T) => Readonly<Partial<Record<string, string>>>;
-    /** Optional trailing element inside the navbar menu (e.g. a GitHub link). */
-    readonly headerEnd?: ReactNode;
-    /** Optional trailing element inside the site footer. */
-    readonly footerEnd?: ReactNode;
-    /** Optional extra footer links per locale (e.g. archive page link). */
-    readonly footerExtraLinks?: ((locale: L) => Promise<readonly NextSiteFooterLink[]>) | undefined;
-    /** Optional ARD manifest URL announced in `<head>` (defaults to `'/.well-known/ard.json'` when `agents` is configured on `siteCore`). */
+    readonly collections: (t: T) => Readonly<Partial<Record<string, string>>>;
+  };
+  /** Optional header customization. */
+  readonly header?: {
+    /** Trailing element inside the navbar menu (e.g. a GitHub link). */
+    readonly end?: ReactNode;
+  };
+  /** Optional footer customization. */
+  readonly footer?: {
+    /** Trailing element inside the site footer. */
+    readonly end?: ReactNode;
+    /** Extra footer links per locale (e.g. archive page link). */
+    readonly extraLinks?: ((locale: L) => Promise<readonly NextSiteFooterLink[]>) | undefined;
+  };
+  /** Optional `<head>` discovery links customization. */
+  readonly head?: {
+    /** ARD manifest URL announced in `<head>` (defaults to `'/.well-known/ard.json'` when `agents` is configured on `siteCore`). */
     readonly ardUrl?: string | undefined;
-    /** Optional RSS feed segment announced in `<head>` (defaults to `'feed.xml'`). */
+    /** RSS feed segment announced in `<head>` (defaults to `'feed.xml'`). */
     readonly feedSegment?: string | undefined;
   };
 }
@@ -187,11 +196,11 @@ export interface NextSiteKit<
  * Keeps the core bundle free of blog and section-batch client code so `splitRoutes: true` stays strictly isolated.
  *
  * @param core - Pure server core returned by `createNextSiteCore`.
- * @param options - Appearance, MDX renderer/shortcodes and brand chrome.
+ * @param options - Appearance, MDX renderer/shortcodes, search labels, and optional header, footer and head slots.
  * @returns Bound React components, metadata helpers and entry-page factory.
  *
  * @example
- * const siteKit = createNextSite(siteCore, { appearance, mdx, chrome });
+ * const siteKit = createNextSite(siteCore, { appearance, mdx, search: { collections } });
  */
 export function createNextSite<
   L extends string,
@@ -208,7 +217,7 @@ export function createNextSite<
   options: CreateNextSiteOptions<L, T>,
 ): NextSiteKit<L, Base, C, K, Found, T, Compiler> {
   const { site, locales, urls, navigationOf, i18n, llms, hasAgents, isEntry } = core;
-  const { appearance, mdx, chrome } = options;
+  const { appearance, mdx, search, header, footer, head } = options;
   const searchable = searchableCollectionsOf(urls.mounted);
   const localeNames: Readonly<Record<string, string>> = Object.fromEntries(
     locales.list.map((code) => [code, locales.info[code].label]),
@@ -262,7 +271,7 @@ export function createNextSite<
         localeNames={localeNames}
         labels={{
           navbar: { nav: t('ui.navbar.nav'), menu: t('ui.navbar.menu') },
-          search: searchLabelsFrom({ t, compile, collections: chrome.searchCollections(t) }),
+          search: searchLabelsFrom({ t, compile, collections: search.collections(t) }),
           language: t('ui.locales.language'),
           appearance: {
             labels: appearanceLabelsFrom(t),
@@ -284,7 +293,7 @@ export function createNextSite<
         crumbs={crumbs}
         listing={listing}
         breadcrumb={breadcrumb}
-        menuEnd={chrome.headerEnd}
+        menuEnd={header?.end}
       />
     );
   }
@@ -292,7 +301,7 @@ export function createNextSite<
   async function SiteFooter({ locale }: { readonly locale: L }): Promise<ReactNode> {
     const [t, extraLinks] = await Promise.all([
       i18n.getTranslations(locale),
-      chrome.footerExtraLinks === undefined ? Promise.resolve([]) : chrome.footerExtraLinks(locale),
+      footer?.extraLinks === undefined ? Promise.resolve([]) : footer.extraLinks(locale),
     ]);
 
     return (
@@ -304,14 +313,14 @@ export function createNextSite<
         madeLabel={t('ui.footer.made')}
         loveLabel={t('ui.footer.love')}
         extraLinks={extraLinks}
-        end={chrome.footerEnd}
+        end={footer?.end}
       />
     );
   }
 
   async function LocaleLayout({
     params,
-    head,
+    head: extraHead,
     bodyEnd,
     effects,
     preloadBatchPagination,
@@ -323,8 +332,8 @@ export function createNextSite<
     if (locale === undefined) notFound();
 
     const t = await i18n.getTranslations(locale);
-    const feedSegment = chrome.feedSegment ?? 'feed.xml';
-    const ardUrl = chrome.ardUrl ?? (hasAgents ? '/.well-known/ard.json' : undefined);
+    const feedSegment = head?.feedSegment ?? 'feed.xml';
+    const ardUrl = head?.ardUrl ?? (hasAgents ? '/.well-known/ard.json' : undefined);
 
     return (
       <NextLocaleDocument
@@ -334,7 +343,7 @@ export function createNextSite<
         skipLabel={t('ui.skip')}
         feedUrl={urls.urlOf(locale, [feedSegment])}
         ardUrl={ardUrl}
-        head={head}
+        head={extraHead}
         footer={<SiteFooter locale={locale} />}
         effects={effects}
         preloadBatchPagination={preloadBatchPagination}

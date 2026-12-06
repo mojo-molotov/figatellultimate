@@ -286,8 +286,8 @@ describe('@figatellultimate/next16-kit', () => {
       mdx: {
         render: () => <p>Rendered</p>,
       },
-      chrome: {
-        searchCollections: () => ({ pages: 'Pages' }),
+      search: {
+        collections: () => ({ pages: 'Pages' }),
       },
     });
     const sections = createNextSections(siteKit, sectionBatches, { base: '' });

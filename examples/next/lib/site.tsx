@@ -1,7 +1,7 @@
 /**
- * React UI site composition root: binds `APPEARANCE`, MDX rendering/shortcodes and brand chrome over `siteCore` via
- * `createNextSite`. Stays free of blog and section-batch client code so `splitRoutes: true` keeps every route's client
- * bundle isolated.
+ * React UI site composition root: binds `APPEARANCE`, MDX rendering/shortcodes, search labels, header and footer over
+ * `siteCore` via `createNextSite`. Stays free of blog and section-batch client code so `splitRoutes: true` keeps every
+ * route's client bundle isolated.
  */
 import { MDXContent } from '@content-collections/mdx/react';
 import { createNextSite } from '@figatellultimate/next16-kit';
@@ -22,20 +22,24 @@ export const siteKit = createNextSite(siteCore, {
     render: (code, components) => <MDXContent code={code} components={components} />,
     components: { Archive, TailwindDemo },
   },
-  chrome: {
-    searchCollections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),
-    headerEnd: (
+  search: {
+    collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),
+  },
+  header: {
+    end: (
       <a data-slot="navbar-link" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
         <GitHubIcon size={18} />
         <span>GitHub</span>
       </a>
     ),
-    footerEnd: (
+  },
+  footer: {
+    end: (
       <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
         <GitHubIcon size={20} />
       </a>
     ),
-    footerExtraLinks: async (locale) => {
+    extraLinks: async (locale) => {
       const archive = await findPageByUrl(urlOf(locale, ['archive']));
 
       return archive === undefined ? [] : [{ url: archive.url, label: archive.data.title }];
