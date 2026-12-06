@@ -164,6 +164,7 @@ To change the default language or the notation (implicit or explicit language fo
 | `#figatellultimate/taxonomies`  | Each taxonomy's terms and data.                                                                          |
 | `#figatellultimate/terms`       | Term pages (`findAuthorsTermByUrl`, `authorsTermUrl`).                                                   |
 | `#figatellultimate/messages`    | The messages' skeleton, types and loader (`loadMessages`).                                               |
+| `#figatellultimate/site`        | `siteManifest`: aggregate manifest grouping `locales`, `urls`, `navigationOf` and mounted `collections` (with their folder and taxonomy helpers) by reference, ready for `createNextSiteCore`, `createNextSectionBatches` and `createNextBlogRoutes`. |
 
 Build URLs with `urlOf` and read them with `segmentsOf`: never concatenate a locale prefix by hand, the project's strategy decides it.
 
@@ -179,7 +180,7 @@ const _ = '';
 export const schema = { ...skeleton, ui: { toc: { title: _ } } } as const satisfies MessageSchema;
 ```
 
-Each language file must satisfy the schema exactly: a missing or extra key does not compile. Messages are ICU; the arguments are typed (`{count, plural, …}` takes a number) and each language must take the default one's. `build` and `check` warn about schema keys no code uses; keep one on purpose with a `// figatellultimate-keep: <reason>` comment above it. Translate with `createTranslator` of `@figatellultimate/use-intl`, or next-intl in Next.js; `precompiledLoader` and `withPrecompiledMessages` compile them at build time.
+Each language file must satisfy the schema exactly: a missing or extra key does not compile. Messages are ICU; the arguments are typed (`{count, plural, …}` takes a number) and each language must take the default one's. `build` and `check` warn about schema keys no code uses; keep one on purpose with a `// figatellultimate-keep: <reason>` comment above it. Translate with `createTranslator` of `@figatellultimate/use-intl`, or next-intl in Next.js; `createPrecompiled` (wrapping `precompiledLoader` and `precompiledFor`) and `withPrecompiledMessages` compile them at build time.
 
 ## Next.js
 

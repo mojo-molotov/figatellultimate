@@ -23,7 +23,7 @@ const ROOT = join(import.meta.dirname, '..');
 const PACKAGES = join(ROOT, 'packages');
 
 /** The generated modules every project has. */
-const GENERATED = ['urls', 'locales', 'navigation', 'taxonomies', 'terms', 'messages'];
+const GENERATED = ['urls', 'locales', 'navigation', 'taxonomies', 'terms', 'messages', 'site'];
 
 /** The CLI's commands. */
 const COMMANDS = ['build', 'check', 'watch', 'search', 'migrate'];

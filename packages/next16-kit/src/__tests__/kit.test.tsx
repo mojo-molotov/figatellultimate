@@ -241,42 +241,46 @@ describe('@figatellultimate/next16-kit', () => {
     type Found = typeof entry | { readonly kind: 'folder' | 'term' };
 
     const localesList = ['en'] as const;
-    const siteCore = createNextSiteCore({
-      site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
-      locales: { list: localesList, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
-      urls: {
-        mounted: [{ url: '/docs', locale: 'en', collection: 'pages', key: 'docs', alternates: {} }],
-        findByUrl: (url): Promise<Found | undefined> => Promise.resolve(url === '/docs' ? entry : undefined),
-        pageAt: (): Promise<Found | undefined> => Promise.resolve(entry),
-        routeParamsOf: (base) => (base === 'lp' ? [{ locale: 'en', url: ['launch'] }] : [{ locale: 'en', url: [] }]),
-        segmentsOf: (url) => url.split('/').filter(Boolean),
-        urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
-        metadataFields: { pages: { title: 'title' } },
-        pageSegment: 'page',
-      },
-      navigationOf: () => [
-        {
-          kind: 'section',
-          label: 'nav.docs',
-          url: '/docs',
-          children: [
-            { kind: 'entry', url: '/docs/a', title: 'A', key: 'a' },
-            { kind: 'entry', url: '/docs/b', title: 'B', key: 'b' },
-          ],
+    const siteCore = createNextSiteCore(
+      {
+        locales: { list: localesList, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+        urls: {
+          mounted: [{ url: '/docs', locale: 'en', collection: 'pages', key: 'docs', alternates: {} }],
+          findByUrl: (url): Promise<Found | undefined> => Promise.resolve(url === '/docs' ? entry : undefined),
+          pageAt: (): Promise<Found | undefined> => Promise.resolve(entry),
+          routeParamsOf: (base) => (base === 'lp' ? [{ locale: 'en', url: ['launch'] }] : [{ locale: 'en', url: [] }]),
+          segmentsOf: (url) => url.split('/').filter(Boolean),
+          urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+          metadataFields: { pages: { title: 'title' } },
+          pageSegment: 'page',
         },
-      ],
-      i18n: {
-        getTranslations: () => Promise.resolve(translator),
-        getLocale: () => Promise.resolve('en'),
-        compileFor: () => Promise.resolve(compiler),
+        navigationOf: () => [
+          {
+            kind: 'section',
+            label: 'nav.docs',
+            url: '/docs',
+            children: [
+              { kind: 'entry', url: '/docs/a', title: 'A', key: 'a' },
+              { kind: 'entry', url: '/docs/b', title: 'B', key: 'b' },
+            ],
+          },
+        ],
       },
-      toMarkdown: (body) => body,
-    });
-    const sectionBatches = createNextSectionBatches(siteCore, {
-      collection: 'pages',
-      findPageByUrl: () => Promise.resolve({ data: { title: 'A' } }),
-      batchSize: 1,
-    });
+      {
+        site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+        i18n: {
+          getTranslations: () => Promise.resolve(translator),
+          getLocale: () => Promise.resolve('en'),
+          compileFor: () => Promise.resolve(compiler),
+        },
+        toMarkdown: (body) => body,
+      },
+    );
+    const sectionBatches = createNextSectionBatches(
+      siteCore,
+      { collection: 'pages', findByUrl: () => Promise.resolve({ data: { title: 'A' } }) },
+      { batchSize: 1 },
+    );
     const siteKit = createNextSite(siteCore, {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: {

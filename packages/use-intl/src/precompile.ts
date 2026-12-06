@@ -135,3 +135,29 @@ export function precompiledLoader<L extends string>(
     return tree;
   };
 }
+
+/**
+ * Creates a cached `precompiledMessages` loader and its key-typed `compiledFor(locale)` compiler from a generated
+ * `loadMessages` function in one call.
+ *
+ * @param load - Loads a locale's messages (e.g. `loadMessages` from `#figatellultimate/messages`).
+ * @returns `{ precompiledMessages, compiledFor }` sharing one per-locale cache.
+ *
+ * @example
+ * export const { precompiledMessages, compiledFor } = createPrecompiled(loadMessages);
+ */
+export function createPrecompiled<L extends string>(
+  load: (locale: L) => Promise<AbstractIntlMessages>,
+): {
+  readonly precompiledMessages: (locale: L) => Promise<PrecompiledMessages>;
+  readonly compiledFor: (
+    locale: L,
+  ) => Promise<<K extends Extract<keyof RegisteredTable, string>>(key: K) => Precompiled<K>>;
+} {
+  const precompiledMessages = precompiledLoader(load);
+
+  return {
+    precompiledMessages,
+    compiledFor: async (locale) => precompiledFor(await precompiledMessages(locale)),
+  };
+}

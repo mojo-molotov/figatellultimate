@@ -143,6 +143,8 @@ describe('emit', () => {
       'pages/index.d.ts',
       'pages/index.js',
       'pages/types.d.ts',
+      'site/index.d.ts',
+      'site/index.js',
       'taxonomies/index.d.ts',
       'taxonomies/index.js',
       'urls/index.d.ts',
@@ -211,6 +213,21 @@ describe('generated getters (types)', () => {
 import { metadataFields } from './.figatellultimate/urls/index.js';
 
 export const order: string | undefined = metadataFields.pages.order;
+`;
+
+    expect(typecheck(app)).toEqual([]);
+  });
+
+  it('emits siteManifest grouping locales, urls and mounted collections with their exact literal types', () => {
+    const app = `
+import { siteManifest } from './.figatellultimate/site/index.js';
+
+export const defaultLocale: 'fr' = siteManifest.locales.default;
+export const blogBase: 'blog' = siteManifest.collections.blog.base;
+export const pagesBase: '' = siteManifest.collections.pages.base;
+export const tags: readonly ['cello', 'drums'] = siteManifest.collections.blog.taxonomies.tags.terms;
+export const found = siteManifest.collections.blog.findByUrl('/blog/patch-notes/dashboard/post-01');
+export const anyPage = siteManifest.urls.findByUrl('/');
 `;
 
     expect(typecheck(app)).toEqual([]);

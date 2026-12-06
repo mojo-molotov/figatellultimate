@@ -26,6 +26,7 @@ import { pageSeo } from './seo.js';
 import { indexFile } from './files/index-module.js';
 import { localesFile } from './files/locales.js';
 import { navigationFile } from './files/navigation.js';
+import { siteFile } from './files/site.js';
 import { taxonomiesFile } from './files/taxonomies.js';
 import { termData, termsFile } from './files/terms.js';
 import { messageIndexFile, messageTypesFile } from './files/messages.js';
@@ -117,6 +118,7 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
   );
   files.push(...navigationFile(project, config, assembly.entries, folders, messageKeys));
   files.push(...taxonomiesFile(project, config));
+  files.push(...siteFile(project, config, models, folders));
 
   if (config.messages !== undefined && input.messages !== undefined) {
     files.push(

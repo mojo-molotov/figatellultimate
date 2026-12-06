@@ -1,0 +1,282 @@
+/**
+ * `site/index`: top-level manifest (`siteManifest`) grouping the generated `locales`, `urls`, `navigationOf` and
+ * mounted `collections` (each with its index, lookups, folder helpers and referenced taxonomies/terms) by reference so
+ * apps pass one generated descriptor to composition roots instead of hand-wiring every module.
+ *
+ * Placed at the top of the generated module DAG (`site` → `locales`, `urls`, `navigation`, `taxonomies`, `terms`,
+ * `<collection>`): zero circular imports, zero duplicated data, and explicit `typeof` declarations compatible with
+ * `--isolatedDeclarations`.
+ */
+import type { FigatellultimateConfig, FolderPage } from '@figatellultimate/core';
+import { VariableDeclarationKind, Writers, type CodeBlockWriter, type Project } from 'ts-morph';
+
+import { compareText, literal, pascal, type CollectionModel } from '../model.js';
+import { render, type GeneratedFile } from '../render.js';
+import { termTaxonomies } from './terms.js';
+import { property } from './type-builders.js';
+
+/**
+ * `site/index.ts`: the `siteManifest` aggregate tying together every generated module of the build.
+ *
+ * @param project - The in-memory ts-morph project.
+ * @param config - The validated figatellultimate config.
+ * @param models - The collections' models.
+ * @param folders - The generated folder pages (determines which collections expose folder lookups).
+ * @returns The generated file(s), built in memory; nothing is written.
+ */
+export function siteFile(
+  project: Project,
+  config: FigatellultimateConfig,
+  models: readonly CollectionModel[],
+  folders: readonly FolderPage[] = [],
+): GeneratedFile[] {
+  const mounted = models.filter(({ name }) => config.collections[name]?.mounted !== false);
+  const withFolders = new Set(folders.map((folder) => folder.collection));
+  const pagedTaxonomies = new Set(termTaxonomies(config).map(({ name }) => name));
+  const referencedTaxonomies = new Set<string>();
+
+  for (const model of mounted) {
+    for (const taxName of Object.values(model.collection.references)) referencedTaxonomies.add(taxName);
+  }
+
+  const usedPagedTaxonomies = [...referencedTaxonomies].filter((name) => pagedTaxonomies.has(name)).sort(compareText);
+
+  return render(project, 'site/index.ts', 'module', (file) => {
+    file.addImportDeclaration({
+      moduleSpecifier: '../locales/index.js',
+      namedImports: ['defaultLocale', 'localeInfo', 'locales'],
+    });
+    file.addImportDeclaration({
+      moduleSpecifier: '../urls/index.js',
+      namedImports: [
+        'findByUrl',
+        'metadataFields',
+        'mountedUrls',
+        'pageAt',
+        'pageSegment',
+        'routeParamsOf',
+        'segmentsOf',
+        'urlOf',
+      ],
+    });
+
+    if (config.navigation !== undefined) {
+      file.addImportDeclaration({
+        moduleSpecifier: '../navigation/index.js',
+        namedImports: ['navigationOf'],
+      });
+    }
+
+    if (referencedTaxonomies.size > 0) {
+      file.addImportDeclaration({
+        moduleSpecifier: '../taxonomies/index.js',
+        namedImports: ['taxonomies'],
+      });
+    }
+
+    if (usedPagedTaxonomies.length > 0) {
+      file.addImportDeclaration({
+        moduleSpecifier: '../terms/index.js',
+        namedImports: usedPagedTaxonomies.flatMap((name) => {
+          const prefix = pascal(name);
+          const hasIndex = config.taxonomies?.[name]?.pages?.index !== undefined;
+
+          return [`find${prefix}TermByUrl`, `${name}TermUrl`, ...(hasIndex ? [`${name}ListingIndexes`] : [])];
+        }),
+      });
+    }
+
+    for (const { name, type, collection } of mounted) {
+      const folderType = pascal(name);
+      const hasFolders = withFolders.has(name);
+      const hasFolderIndex = hasFolders && collection.folderPages?.index !== undefined;
+
+      file.addImportDeclaration({
+        moduleSpecifier: `../${name}/index.js`,
+        namedImports: [
+          `${name}Index`,
+          `find${type}ByUrl`,
+          ...(hasFolders ? [`find${folderType}FolderByUrl`] : []),
+          ...(hasFolderIndex ? [`${name}ListingIndexes`, `${name}FolderBatches`] : []),
+        ],
+      });
+    }
+
+    const taxonomyDescriptor = (taxName: string): ((writer: CodeBlockWriter) => void) => {
+      const pages = config.taxonomies?.[taxName]?.pages ?? undefined;
+      const prefix = pascal(taxName);
+      const hasPages = pagedTaxonomies.has(taxName) && pages !== undefined;
+      const hasIndex = hasPages && pages.index !== undefined;
+
+      return (writer) => {
+        writer.block(() => {
+          writer.writeLine(`...taxonomies[${literal(taxName)}],`);
+
+          if (hasPages) {
+            writer.writeLine(`base: ${literal(pages.base)},`);
+            writer.writeLine(`findByUrl: find${prefix}TermByUrl,`);
+            writer.writeLine(`termUrl: ${taxName}TermUrl,`);
+
+            if (hasIndex) writer.writeLine(`listingIndexes: ${taxName}ListingIndexes,`);
+          }
+        });
+      };
+    };
+
+    const taxonomyType = (taxName: string): ((writer: CodeBlockWriter) => void) => {
+      const pages = config.taxonomies?.[taxName]?.pages ?? undefined;
+      const prefix = pascal(taxName);
+      const hasPages = pagedTaxonomies.has(taxName) && pages !== undefined;
+      const hasIndex = hasPages && pages.index !== undefined;
+
+      return (writer) => {
+        writer.write(`(typeof taxonomies)[${literal(taxName)}]`);
+
+        if (hasPages) {
+          writer.write(' & ');
+          Writers.objectType({
+            properties: [
+              property('base', literal(pages.base)),
+              property('findByUrl', `typeof find${prefix}TermByUrl`),
+              property('termUrl', `typeof ${taxName}TermUrl`),
+              ...(hasIndex ? [property('listingIndexes', `typeof ${taxName}ListingIndexes`)] : []),
+            ],
+          })(writer);
+        }
+      };
+    };
+
+    const collectionDescriptor = (model: CollectionModel): ((writer: CodeBlockWriter) => void) => {
+      const { name, type, collection } = model;
+      const folderType = pascal(name);
+      const hasFolders = withFolders.has(name);
+      const hasFolderIndex = hasFolders && collection.folderPages?.index !== undefined;
+      const references = Object.entries(collection.references).sort(([a], [b]) => compareText(a, b));
+
+      return Writers.object({
+        collection: literal(name),
+        base: literal(collection.base),
+        index: `${name}Index`,
+        findByUrl: `find${type}ByUrl`,
+        ...(hasFolders ? { findFolderByUrl: `find${folderType}FolderByUrl` } : {}),
+        ...(hasFolderIndex
+          ? {
+              listingIndexes: `${name}ListingIndexes`,
+              folderBatches: `${name}FolderBatches`,
+            }
+          : {}),
+        ...(references.length === 0
+          ? {}
+          : {
+              taxonomies: Writers.object(
+                Object.fromEntries(references.map(([field, taxName]) => [field, taxonomyDescriptor(taxName)])),
+              ),
+            }),
+      });
+    };
+
+    const collectionType = (model: CollectionModel): ((writer: CodeBlockWriter) => void) => {
+      const { name, type, collection } = model;
+      const folderType = pascal(name);
+      const hasFolders = withFolders.has(name);
+      const hasFolderIndex = hasFolders && collection.folderPages?.index !== undefined;
+      const references = Object.entries(collection.references).sort(([a], [b]) => compareText(a, b));
+
+      return Writers.objectType({
+        properties: [
+          property('collection', literal(name)),
+          property('base', literal(collection.base)),
+          property('index', `typeof ${name}Index`),
+          property('findByUrl', `typeof find${type}ByUrl`),
+          ...(hasFolders ? [property('findFolderByUrl', `typeof find${folderType}FolderByUrl`)] : []),
+          ...(hasFolderIndex
+            ? [
+                property('listingIndexes', `typeof ${name}ListingIndexes`),
+                property('folderBatches', `typeof ${name}FolderBatches`),
+              ]
+            : []),
+          ...(references.length === 0
+            ? []
+            : [
+                property(
+                  'taxonomies',
+                  Writers.objectType({
+                    properties: references.map(([field, taxName]) => property(literal(field), taxonomyType(taxName))),
+                  }),
+                ),
+              ]),
+        ],
+      });
+    };
+
+    file.addVariableStatement({
+      declarationKind: VariableDeclarationKind.Const,
+      isExported: true,
+      docs: [
+        'Generated site manifest grouping locales, URLs, navigation and mounted collections (with their folder and taxonomy helpers) by reference.',
+      ],
+      declarations: [
+        {
+          name: 'siteManifest',
+          type: Writers.objectType({
+            properties: [
+              property(
+                'locales',
+                Writers.objectType({
+                  properties: [
+                    property('list', 'typeof locales'),
+                    property('default', 'typeof defaultLocale'),
+                    property('info', 'typeof localeInfo'),
+                  ],
+                }),
+              ),
+              property(
+                'urls',
+                Writers.objectType({
+                  properties: [
+                    property('mounted', 'typeof mountedUrls'),
+                    property('findByUrl', 'typeof findByUrl'),
+                    property('pageAt', 'typeof pageAt'),
+                    property('routeParamsOf', 'typeof routeParamsOf'),
+                    property('segmentsOf', 'typeof segmentsOf'),
+                    property('urlOf', 'typeof urlOf'),
+                    property('metadataFields', 'typeof metadataFields'),
+                    property('pageSegment', 'typeof pageSegment'),
+                  ],
+                }),
+              ),
+              ...(config.navigation === undefined ? [] : [property('navigationOf', 'typeof navigationOf')]),
+              property(
+                'collections',
+                Writers.objectType({
+                  properties: mounted.map((model) => property(literal(model.name), collectionType(model))),
+                }),
+              ),
+            ],
+          }),
+          initializer: Writers.object({
+            locales: Writers.object({
+              list: 'locales',
+              default: 'defaultLocale',
+              info: 'localeInfo',
+            }),
+            urls: Writers.object({
+              mounted: 'mountedUrls',
+              findByUrl: 'findByUrl',
+              pageAt: 'pageAt',
+              routeParamsOf: 'routeParamsOf',
+              segmentsOf: 'segmentsOf',
+              urlOf: 'urlOf',
+              metadataFields: 'metadataFields',
+              pageSegment: 'pageSegment',
+            }),
+            ...(config.navigation === undefined ? {} : { navigationOf: 'navigationOf' }),
+            collections: Writers.object(
+              Object.fromEntries(mounted.map((model) => [model.name, collectionDescriptor(model)])),
+            ),
+          }),
+        },
+      ],
+    });
+  });
+}

@@ -109,8 +109,10 @@ export function createNextBlog<
   siteKit: NextSiteKit<L, Base, C, K, Found, T, Compiler>,
   blogRoutes: NextBlogRoutesKit<L, Base, C, K, Tag, Author, Series, Post, Folder, AuthorPage, SeriesPage>,
 ): NextBlogKit {
-  const { collection, base, authorsBase, seriesBase, findPostByUrl, findFolderByUrl, taxonomies, authors, series } =
-    blogRoutes.options;
+  const { collection, base, findByUrl: findPostByUrl, findFolderByUrl, taxonomies } = blogRoutes.source;
+  const { authors, series } = taxonomies;
+  const { base: authorsBase } = authors;
+  const { base: seriesBase } = series;
   const { fields: blogFields, postsOf, authorsOf, cardDataOf, sectionDataOf, seriesOfPost } = blogRoutes;
   const { site, locales, urls, navigationOf, i18n, Body, SiteHeader, EntryPage, entryMetadata } = siteKit;
 
