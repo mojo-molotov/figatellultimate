@@ -3,6 +3,18 @@
   "version": "0.0.0",
   "description": "Dismissal model of figatellultimate: a popup closed by a tap on its own trigger stays closed, pure, with its React side.",
   "license": "MIT",
+  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/dismiss#readme",
+  "bugs": {
+    "url": "https://github.com/mojo-molotov/figatellultimate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mojo-molotov/figatellultimate.git",
+    "directory": "packages/dismiss"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {

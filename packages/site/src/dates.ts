@@ -12,6 +12,23 @@
  */
 import { parseDate } from './shared.js';
 
+const DEFAULT_OPTIONS: Omit<Intl.DateTimeFormatOptions, 'timeZone'> = { dateStyle: 'long' };
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterOf(locale: string, options: Omit<Intl.DateTimeFormatOptions, 'timeZone'>): Intl.DateTimeFormat {
+  const key = options === DEFAULT_OPTIONS ? `${locale}\u0000long` : `${locale}\u0000${JSON.stringify(options)}`;
+  const cached = formatters.get(key);
+
+  if (cached !== undefined) return cached;
+
+  const created = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
+
+  // Bound the cache so dynamic option bags never grow unbounded across long-lived servers.
+  if (formatters.size < 128) formatters.set(key, created);
+
+  return created;
+}
+
 /**
  * A frontmatter date, formatted for a locale.
  *
@@ -27,9 +44,9 @@ import { parseDate } from './shared.js';
 export function formatDate(
   value: unknown,
   locale: string,
-  options: Omit<Intl.DateTimeFormatOptions, 'timeZone'> = { dateStyle: 'long' },
+  options: Omit<Intl.DateTimeFormatOptions, 'timeZone'> = DEFAULT_OPTIONS,
 ): string | undefined {
   const date = typeof value === 'string' ? parseDate(value) : undefined;
 
-  return date === undefined ? undefined : new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(date);
+  return date === undefined ? undefined : formatterOf(locale, options).format(date);
 }

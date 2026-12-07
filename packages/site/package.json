@@ -3,6 +3,18 @@
   "version": "0.0.0",
   "description": "Site helpers of figatellultimate: metadata, sitemap and static params, pure and framework-free.",
   "license": "MIT",
+  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/site#readme",
+  "bugs": {
+    "url": "https://github.com/mojo-molotov/figatellultimate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mojo-molotov/figatellultimate.git",
+    "directory": "packages/site"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {

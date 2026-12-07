@@ -3,11 +3,20 @@
   "version": "0.0.0",
   "description": "Pagefind adapter of figatellultimate: indexes the built pages, one bundle per locale with its stemming, a collection filter on each page.",
   "license": "MIT",
-  "type": "module",
-  "sideEffects": false,
+  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/pagefind#readme",
+  "bugs": {
+    "url": "https://github.com/mojo-molotov/figatellultimate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mojo-molotov/figatellultimate.git",
+    "directory": "packages/pagefind"
+  },
   "engines": {
     "node": ">=24"
   },
+  "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "@figatellultimate/source": "./src/index.ts",

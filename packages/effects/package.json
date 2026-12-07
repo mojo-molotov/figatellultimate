@@ -3,6 +3,18 @@
   "version": "0.0.0",
   "description": "Decorative effects for figatellultimate apps: a cursor glow, sparkles in the margins, cards lighting up under the mouse, loaded on desktops only; every look a token, for a theme to set.",
   "license": "MIT",
+  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/effects#readme",
+  "bugs": {
+    "url": "https://github.com/mojo-molotov/figatellultimate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mojo-molotov/figatellultimate.git",
+    "directory": "packages/effects"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -44,8 +56,7 @@
     "role": "adapter"
   },
   "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.0.0"
   },
   "devDependencies": {
     "@testing-library/dom": "10.4.2",

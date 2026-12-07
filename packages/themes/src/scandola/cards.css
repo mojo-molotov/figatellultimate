@@ -34,7 +34,7 @@
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child)
   > [data-slot='folder-heading']
-  > [data-slot='page-select-trigger'] {
+  > :is([data-slot='page-select-trigger'], [data-slot='page-select-fallback']) {
   grid-column: auto;
   justify-self: auto;
   margin-inline-start: auto;
@@ -55,7 +55,7 @@
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child)
-  > [data-slot='pagination'] {
+  > :is([data-slot='pagination'], [data-slot='pagination-fallback']) {
   width: var(--scandola-solo-width);
   margin-inline: auto;
 }

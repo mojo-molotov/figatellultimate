@@ -3,11 +3,20 @@
   "version": "0.0.0",
   "description": "Node.js file system adapter of figatellultimate: lists content paths for the PathLister port.",
   "license": "MIT",
-  "type": "module",
-  "sideEffects": false,
+  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/fs-node#readme",
+  "bugs": {
+    "url": "https://github.com/mojo-molotov/figatellultimate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mojo-molotov/figatellultimate.git",
+    "directory": "packages/fs-node"
+  },
   "engines": {
     "node": ">=24"
   },
+  "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "@figatellultimate/source": "./src/index.ts",

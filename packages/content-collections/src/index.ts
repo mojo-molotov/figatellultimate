@@ -138,18 +138,24 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   const changedPaths = new Set<string>();
   let configChanged = false;
 
-  /** Collection and collection-relative path of a file reported by Content Collections or the watcher. */
+  /** Collection and collection-relative path of a file reported by Content Collections or the watcher (longest matching directory wins). */
   const locate = (filePath: string): CollectionFile | undefined => {
     const absolute = isAbsolute(filePath) ? filePath : join(configDirectory, filePath);
+    let best: { readonly match: CollectionFile; readonly depth: number } | undefined;
 
     for (const [collection, directory] of Object.entries(directories ?? {})) {
-      const inside = relative(join(options.projectRoot, directory), absolute);
+      const root = join(options.projectRoot, directory);
+      const inside = relative(root, absolute);
 
-      if (inside !== '..' && !inside.startsWith(`..${sep}`) && !isAbsolute(inside))
-        return { collection, sourcePath: toPosix(inside) };
+      if (inside !== '..' && !inside.startsWith(`..${sep}`) && !isAbsolute(inside)) {
+        const depth = root.length;
+
+        if (best === undefined || depth > best.depth)
+          best = { match: { collection, sourcePath: toPosix(inside) }, depth };
+      }
     }
 
-    return undefined;
+    return best?.match;
   };
   const absoluteOf = ({ collection, sourcePath }: CollectionFile): string =>
     join(options.projectRoot, ...(directories?.[collection] ?? '').split('/'), ...sourcePath.split('/'));

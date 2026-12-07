@@ -27,6 +27,10 @@ main:has([data-slot='section-list']) {
   margin-inline-start: auto;
 }
 
+[data-slot='listing-toolbar'] > [data-slot='page-select-fallback'] {
+  margin-inline-start: auto;
+}
+
 /* A single page: no compact pagination, and no empty line in its place. */
 [data-slot='listing-toolbar']:empty {
   display: none;
@@ -97,6 +101,11 @@ header > [data-slot='breadcrumb'] {
   margin-inline-start: auto;
 }
 
+[data-slot='folder-heading'] > [data-slot='page-select-fallback'] {
+  flex: none;
+  margin-inline-start: auto;
+}
+
 /* On a section's heading: the heading's own space around it (an `h2`'s margins), as the other sections have. */
 [data-slot='folder-section'] > [data-slot='folder-heading'] {
   margin-block: 0.83em;
@@ -108,6 +117,10 @@ header > [data-slot='breadcrumb'] {
 }
 
 [data-slot='folder-section'] > [data-slot='folder-heading'] > [data-slot='page-select-trigger'] {
+  font-size: 1rem;
+}
+
+[data-slot='folder-section'] > [data-slot='folder-heading'] > [data-slot='page-select-fallback'] {
   font-size: 1rem;
 }
 
@@ -127,8 +140,16 @@ header > [data-slot='breadcrumb'] {
   margin-inline-start: auto;
 }
 
+[data-slot='folder-end'] > [data-slot='pagination-fallback'] {
+  margin-inline-start: auto;
+}
+
 @media (max-width: 36rem) {
   [data-slot='folder-end'] > [data-slot='pagination'] {
+    flex-basis: 100%;
+  }
+
+  [data-slot='folder-end'] > [data-slot='pagination-fallback'] {
     flex-basis: 100%;
   }
 

@@ -465,9 +465,13 @@ export function createNextArchiveBatches<
 
     if (cached !== undefined) return cached;
 
-    const pending = blogArchiveOf(source.index, locale, fields).then((years) =>
-      splitArchiveBatches(years, batchSize, locale),
-    );
+    const pending = blogArchiveOf(source.index, locale, fields)
+      .then((years) => splitArchiveBatches(years, batchSize, locale))
+      .catch((error: unknown) => {
+        if (cache.get(locale) === pending) cache.delete(locale);
+
+        throw error;
+      });
 
     cache.set(locale, pending);
 

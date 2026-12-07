@@ -120,8 +120,8 @@ export interface CreateNextSiteOptions<L extends string, T> {
   readonly head?: {
     /** ARD manifest URL announced in `<head>` (defaults to `'/.well-known/ard.json'` when `agents` is configured on `siteCore`). */
     readonly ardUrl?: string | undefined;
-    /** RSS feed segment announced in `<head>` (defaults to `'feed.xml'`). */
-    readonly feedSegment?: string | undefined;
+    /** RSS feed segment announced in `<head>` (defaults to `'feed.xml'`; pass `false` to omit the feed link). */
+    readonly feedSegment?: string | false | undefined;
   };
 }
 
@@ -337,6 +337,7 @@ export function createNextSite<
 
     const t = await i18n.getTranslations(locale);
     const feedSegment = head?.feedSegment ?? 'feed.xml';
+    const feedUrl = feedSegment === false ? undefined : urls.urlOf(locale, [feedSegment]);
     const ardUrl = head?.ardUrl ?? (hasAgents ? '/.well-known/ard.json' : undefined);
 
     return (
@@ -345,7 +346,7 @@ export function createNextSite<
         dir={locales.info[locale].dir}
         appearance={appearance}
         skipLabel={t('ui.skip')}
-        feedUrl={urls.urlOf(locale, [feedSegment])}
+        feedUrl={feedUrl}
         ardUrl={ardUrl}
         head={extraHead}
         footer={<SiteFooter locale={locale} />}

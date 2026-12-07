@@ -46,11 +46,11 @@ function localPathOf(value: unknown): string | undefined {
   return path === '' ? undefined : path;
 }
 
-/** The body without its code: fenced blocks and inline code show examples, never the page's images. */
+/** The body without its code: fenced blocks (including indented ones) and inline code show examples, never the page's images. */
 const withoutCode = (body: string): string =>
   body
-    .replace(/^(`{3,})[^\n]*\n[\s\S]*?^\1`*[ \t]*\r?$/gm, '')
-    .replace(/^(~{3,})[^\n]*\n[\s\S]*?^\1~*[ \t]*\r?$/gm, '')
+    .replace(/^[ \t]*(`{3,})[^\n]*\n[\s\S]*?^[ \t]*\1`*[ \t]*\r?$/gm, '')
+    .replace(/^[ \t]*(~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1~*[ \t]*\r?$/gm, '')
     .replace(/(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\1(?!`)/g, '');
 
 /** The images of an MDX body, in order: Markdown's `![alt](src "title")` and `<img src="…">`. */

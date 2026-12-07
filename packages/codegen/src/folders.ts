@@ -111,15 +111,21 @@ export function folderData(
   const mine = all.filter((folder) => folder.page === 1);
   const named = collection.grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : []));
   const dateField = collection.metadata.publishedTime;
-  const momentOf = (entry: Entry): number => {
-    const value = dateField === undefined ? undefined : entry.data[dateField];
-    const date = typeof value === 'string' ? parseContentDate(value) : undefined;
+  const moments = new Map<Entry, number>(
+    entries.map((entry) => {
+      const value = dateField === undefined ? undefined : entry.data[dateField];
+      const date = typeof value === 'string' ? parseContentDate(value) : undefined;
 
-    return date?.getTime() ?? Number.NEGATIVE_INFINITY;
-  };
+      return [entry, date?.getTime() ?? Number.NEGATIVE_INFINITY];
+    }),
+  );
   // Newest first; without a date field (or equal dates), the content's order (by key).
-  const newestFirst = (a: Entry, b: Entry): number =>
-    momentOf(b) - momentOf(a) || compareText(a.descriptor.key, b.descriptor.key);
+  const newestFirst = (a: Entry, b: Entry): number => {
+    const ma = moments.get(a) ?? Number.NEGATIVE_INFINITY;
+    const mb = moments.get(b) ?? Number.NEGATIVE_INFINITY;
+
+    return (ma === mb ? 0 : mb > ma ? 1 : -1) || compareText(a.descriptor.key, b.descriptor.key);
+  };
   // The facets a listing offers: the reference fields its entries carry a term of.
   const facetsOf = (listed: readonly Entry[]): string[] =>
     Object.keys(collection.references).filter((field) => listed.some((entry) => (entry.terms[field] ?? []).length > 0));

@@ -3,6 +3,18 @@
   "version": "0.0.0",
   "description": "Themes for figatellultimate apps: a shared base, layouts (maquis, scandola) and palettes (maquis, calanque, scandola), one stylesheet each, over @figatellultimate/ui and @figatellultimate/effects, on their tokens and slots.",
   "license": "MIT",
+  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/themes#readme",
+  "bugs": {
+    "url": "https://github.com/mojo-molotov/figatellultimate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mojo-molotov/figatellultimate.git",
+    "directory": "packages/themes"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"

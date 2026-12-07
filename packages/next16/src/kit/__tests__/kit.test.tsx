@@ -1,8 +1,14 @@
 // @vitest-environment happy-dom
 import { THEME_APPEARANCE } from '@figatellultimate/themes';
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Suspense } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/navigation.js', () => ({
+  usePathname: () => '/archive',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 import {
   NextPostFooter,
@@ -26,6 +32,18 @@ import { createNextArchiveBatches, createNextSectionBatches, createNextSiteCore 
 import { createNextSections, NextArchivePages } from '../sections.js';
 
 describe('@figatellultimate/next16/kit', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const testTranslator = (key: string): string => key;
+  const testCompiler = <K extends string>(key: K): { readonly key: K; readonly message: string } => ({
+    key,
+    message: '',
+  });
+
   it('renders NextPostCard inside NextUiProvider', () => {
     const { container } = render(
       <NextUiProvider>
@@ -398,5 +416,104 @@ describe('@figatellultimate/next16/kit', () => {
     expect(screen.getByRole('link', { name: 'Back to the home page' }).getAttribute('href')).toBe('/en');
     screen.getByRole('button', { name: 'Try again' }).click();
     expect(retried).toBe(true);
+  });
+
+  it('throws a clear error when NextErrorPage is rendered outside NextErrorProvider', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    expect(() => render(<NextErrorPage error={new Error('boom')} reset={() => undefined} />)).toThrow(
+      /NextErrorProvider|NextUiProvider/,
+    );
+    spy.mockRestore();
+  });
+
+  it('renders multi-batch NextArchivePages with Show all / Paginate toggle merging shared years', async () => {
+    const batch1 = [{ year: 2026, url: '/blog/b', title: 'B', date: '2026-04-01', formattedDate: 'April 1' }];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(batch1), { status: 200 }))),
+    );
+
+    const { container } = render(
+      <NextUiProvider>
+        <NextArchivePages
+          batches={[[{ year: 2026, url: '/blog/a', title: 'A', date: '2026-05-01', formattedDate: 'May 1' }], batch1]}
+          url="/archive"
+          pageSegment="page"
+          batchSize={1}
+          batchUrl={(i) => `/archive-batches/multi-${String(i)}`}
+          locale="en"
+          paginationLabels={paginationLabelsFrom({ t: testTranslator, compile: testCompiler })}
+          batchLabels={{ unavailable: 'Unavailable', retry: 'Retry', more: 'More' }}
+          toggleLabels={{ showAll: 'Show all', paginate: 'Paginate' }}
+        />
+      </NextUiProvider>,
+    );
+
+    expect(screen.getByRole('link', { name: 'A' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'B' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(await screen.findByRole('link', { name: 'B' })).toBeTruthy();
+    // Both 2026 entries merge under a single year heading.
+    expect(container.querySelectorAll('[data-slot="archive-year"]')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Paginate' }));
+    expect(screen.queryByRole('link', { name: 'B' })).toBeNull();
+  });
+
+  it('evicts rejected archive batch promises so subsequent calls can retry', async () => {
+    let fail = true;
+    const siteCore = createNextSiteCore(
+      {
+        locales: { list: ['en'] as const, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+        urls: {
+          mounted: [],
+          findByUrl: () => Promise.resolve(undefined),
+          pageAt: () => Promise.resolve(undefined),
+          routeParamsOf: () => [],
+          segmentsOf: (url) => url.split('/').filter(Boolean),
+          urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+          metadataFields: { blog: { title: 'title', publishedTime: 'date' } },
+          pageSegment: 'page',
+        },
+        navigationOf: () => [],
+      },
+      {
+        site: { name: 'Test', origin: 'https://example.com', defaultLocale: 'en' },
+        i18n: {
+          getTranslations: () => Promise.resolve(testTranslator),
+          getLocale: () => Promise.resolve('en'),
+          compileFor: () => Promise.resolve(testCompiler),
+        },
+        toMarkdown: (body) => body,
+      },
+    );
+    const archive = createNextArchiveBatches(
+      siteCore,
+      {
+        collection: 'blog',
+        index: [
+          {
+            url: '/blog/a',
+            locale: 'en',
+            reserved: false,
+            load: () =>
+              fail
+                ? Promise.reject(new Error('transient'))
+                : Promise.resolve({ data: { title: 'A', date: '2026-05-01' } }),
+          },
+        ],
+      },
+      { segments: ['archive'], batchSize: 10 },
+    );
+
+    await expect(archive.batchesOf('en')).rejects.toThrow('transient');
+    fail = false;
+    const loaded = await archive.batchesOf('en');
+
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0]?.[0]?.title).toBe('A');
   });
 });

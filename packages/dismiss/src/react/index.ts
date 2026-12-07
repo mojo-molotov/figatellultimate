@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * `@figatellultimate/dismiss/react`: a select whose list opens below its trigger, closed by a tap on that trigger and
  * kept closed. React's side of `tapToClose` (`../index.ts`, which says why and how), shared by the page select of
@@ -36,11 +38,15 @@ export function useTapToClose(): {
   readonly swallowsReopen: (event: MouseEvent<HTMLButtonElement>) => void;
 } {
   const trigger = useRef<HTMLButtonElement>(null);
+  const dismissalRef = useRef<ReturnType<typeof tapToClose> | null>(null);
+  const dismissal = (): ReturnType<typeof tapToClose> => {
+    dismissalRef.current ??= tapToClose();
 
-  return useMemo(() => {
-    const dismissal = tapToClose();
+    return dismissalRef.current;
+  };
 
-    return {
+  return useMemo(
+    () => ({
       trigger,
       closesOnTrigger: (event: OutsideEvent) => {
         const button = trigger.current;
@@ -53,11 +59,12 @@ export function useTapToClose(): {
           (target instanceof Node && button.contains(target)) ||
           within({ x: clientX, y: clientY }, button.getBoundingClientRect());
 
-        dismissal.pressedOutside(onTrigger, performance.now());
+        dismissal().pressedOutside(onTrigger, performance.now());
       },
       swallowsReopen: (event: MouseEvent<HTMLButtonElement>) => {
-        if (dismissal.click(performance.now())) event.preventDefault();
+        if (dismissal().click(performance.now())) event.preventDefault();
       },
-    };
-  }, []);
+    }),
+    [],
+  );
 }
