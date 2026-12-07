@@ -56,9 +56,7 @@ Facets combine with AND.
 | `transition(state, action)` | The next state and its URL, for `toggle`, `clear`, `sort` or `page`.         |
 | `write(state)`              | A state’s canonical URL.                                                     |
 
-### Page after a filter
-
-By default (`keepReadingPosition`), a filter keeps the page of the first post the reader was looking at, or of the next one if it goes away. Removing the last filter returns to the page before the first. Changing the sort or clearing every filter starts from page 1, as every change does with `backToFirstPage`.
+A filter keeps by default the page of the first post the reader was looking at, or of the next one if it goes away (`keepReadingPosition`). Removing the last filter returns to the page before the first. Changing the sort or clearing every filter starts from page 1, as every change does with `backToFirstPage`.
 
 ## React
 

@@ -22,6 +22,10 @@ It does not cover code comments and JSDoc: in a repository with a `CLAUDE.md`, t
 
 **Cut.** This is the master rule; every other one serves it. Write the fact in the fewest words that carry it, then cut again: articles at the start of headings, introductions that restate the title, sentences that explain what the reader did not ask. A page half as long that says the same is better.
 
+**Front-load.** Readers scan before they read: in Nielsen Norman Group's studies most users scanned a new page, and many read only the first sentence of each paragraph; concise, scannable and objective text together measured 124 % more usable than promotional prose. So the first words carry the subject: of a heading (« Clés du contenu », not « À propos des clés »), of a paragraph (its topic sentence states the fact, the rest supports it), of a meta description (the essential within its first 120 characters, where mobile results cut).
+
+**Verbs in sentences, nouns in headings.** In prose, a verb beats its nominalization (« appliquer le thème » rather than « l’application du thème », the Office québécois de la langue française's rule): the sentence gets shorter and has an actor. Headings are the one place for nouns, as action nouns (see Headings).
+
 **Write for the user, not about the architecture.** Documentation says what a user writes, runs and gets. How the library is built inside (a "pure core", adapters handing work to each other, layers) stays out unless the user acts on it: name the package they install, the function they call, the file they write.
 
 These are the faults found most often in generated documentation, this project's included. The full catalogue, in French and English, with before/after examples, is `references/anti-slop.md`.
@@ -40,7 +44,7 @@ These are the faults found most often in generated documentation, this project's
 
 **Plain verbs and the copula.** "is", "has", "uses", "returns" rather than "serves as", "boasts", "leverages", "empowers", « permet de » chains.
 
-**Never address the reader.** No « vous », « votre », « vos », no "you", "your", and no imperative aimed at someone (« Installez », "Install"). Documentation describes: the subject of a sentence is the tool, the file or the thing described. French procedures use the infinitive (« Installer la CLI : »), English ones a neutral form ("The CLI is installed with:", "Installation:"). No "simply", "just", "easily", « il suffit de », « facilement » either: they are false for the reader who is stuck.
+**Never address the reader.** Most French documentation does the opposite (Astro, React and Stripe write « vous » and « Installez », the OQLF recommends it): do not copy it here. No « vous », « votre », « vos », no "you", "your", and no imperative aimed at someone (« Installez », "Install"). Documentation describes: the subject of a sentence is the tool, the file or the thing described. French procedures use the infinitive (« Installer la CLI : »), English ones a neutral form ("The CLI is installed with:", "Installation:"). No "simply", "just", "easily", « il suffit de », « facilement » either: they are false for the reader who is stuck.
 
 **One useful fact, then stop.** A run of short sentences of the same shape, each restating something obvious ("X is added to an existing project. It reads your folders. Your framework keeps its configuration."), is filler however clean each sentence is. Keep the one sentence that tells the reader something they did not know, and write it densely.
 
@@ -51,14 +55,13 @@ These are the faults found most often in generated documentation, this project's
 - reassurance about errors at the end of a step (« Une erreur de contenu arrête le build, avec son fichier et sa correction. »): diagnostics have their own page, and the reader meets them on screen;
 - a sentence another page already says, unless the reader needs it here to act;
 - a pointer to a distant page: a parenthetical link (« … ([Next.js](/docs/nextjs#routes)) »), « Le détail est dans [X] », « Détails dans [X] », a teaser snippet of what another page covers (two `import` lines from generated modules on the installation page), a line listing other commands « (Ligne de commande) ». A reader who does not yet know the term learns nothing from it. Link only where a word of the sentence is the natural link (« Les utilitaires de [Tailwind] peuvent suivre les mêmes tokens. »), or for the one onward step a page leads to; when cutting the link leaves an empty sentence, cut the sentence;
+- a spatial reference (« ci-dessous », « ci-dessus », « plus bas », "below", "above"): the snippet or list simply follows, and a section is named by its heading. Text is read on screens of every width and by tools that drop the layout;
 - a line about the site's own interface (« Le gestionnaire choisi dans un onglet vaut pour toute la documentation. »): content describes the tool, not the tabs it is shown in;
 - an internal constant or benchmark (thresholds, chunk sizes, timings) unless the reader sets it.
 
-An index page such as `/docs` stays a title and its list of links: too much text kills the text.
+What stays is what changes what the reader types or decides. An index page such as `/docs` stays a title and its list of links: too much text kills the text.
 
-What stays is what changes what the reader types or decides.
-
-**Meta descriptions speak to a person.** At most 160 characters, and as few words as carry it. Underneath, they answer who the page is for, what bothers them and how the page settles it; that structure stays invisible. No visible template ("For X: …", « Problème : … ») and no shape repeated from page to page: « Ajouter figatellultimate à un projet Next.js qui publie déjà du contenu. », « Pages orphelines, traductions oubliées : figatellultimate les repère avant la mise en ligne d’un site multilingue. » No feature list, no step count (« en sept étapes »), no "typed and checked", no clause stating the obvious ("…that give the site its look").
+**Meta descriptions speak to a person.** At most 160 characters, the essential within the first 120, and as few words as carry it. Underneath, they answer who the page is for, what bothers them and how the page settles it; that structure stays invisible. No visible template ("For X: …", « Problème : … ») and no shape repeated from page to page: « Ajouter figatellultimate à un projet Next.js qui publie déjà du contenu. », « Pages orphelines, traductions oubliées : figatellultimate les repère avant la mise en ligne d’un site multilingue. » No feature list, no step count (« en sept étapes »), no "typed and checked", no clause stating the obvious ("…that give the site its look").
 
 **Code explains itself in its comments.** A sentence above a snippet that lists what the snippet declares (« Tout se déclare dans `x.ts` : les langues, les collections… ») is cut. The snippet opens with its file path as a comment (`// figatellultimate.config.ts`) and carries very short comments on the lines that need one (`// une seule route pour toutes les pages`). Prose around it keeps only what the code cannot show: a consequence, an error, a link.
 
@@ -88,7 +91,7 @@ The home page and landing pages follow `references/landing-pages.md`: a first se
 
 ## The scanner
 
-`scripts/slop-scan.mjs` reads Markdown and MDX (prose only: frontmatter, code blocks, inline code, JSX tags and URLs are skipped) and reports, per line, the patterns of `references/anti-slop.md` a machine can find, in French and English: inflated and filler words, announcements, staged contrasts, negative definitions, colon chains, explainer and question headings, em dashes, long sentences.
+`scripts/slop-scan.mjs` reads Markdown and MDX (prose only: frontmatter, code blocks, inline code, JSX tags and URLs are skipped) and reports, per line, the patterns of `references/anti-slop.md` a machine can find, in French and English: inflated and filler words, announcements, staged contrasts, negative definitions, colon chains, em dashes, long sentences, spatial references (« ci-dessous », "below"), pointers to other pages (« pour en savoir plus », "see the"), vague link text, and headings that explain, ask, run long or start with a verb.
 
 ```sh
 node .claude/skills/docs-writing/scripts/slop-scan.mjs examples/next/content/pages

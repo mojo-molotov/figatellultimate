@@ -55,9 +55,7 @@ if (page?.status === 'done') console.log(page.results, await page.more?.());
 
 Une requête trop courte répond `too-short`.
 
-### Tris
-
-`relevance` (par défaut), `title-asc`, `title-desc`, `date-desc` et `date-asc`. Les pages sans date passent après les autres, dans les deux sens.
+`sort` vaut `relevance` (par défaut), `title-asc`, `title-desc`, `date-desc` ou `date-asc`. Les pages sans date passent après les autres, dans les deux sens.
 
 ## Fenêtre de recherche
 

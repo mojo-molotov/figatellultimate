@@ -58,9 +58,7 @@ Les facettes se combinent en ET.
 | `transition(state, action)` | L’état suivant et son URL, pour `toggle`, `clear`, `sort` ou `page`.                 |
 | `write(state)`              | L’URL canonique d’un état.                                                           |
 
-### Page après un filtre
-
-Par défaut (`keepReadingPosition`), un filtre garde la page du premier article que le lecteur regardait, ou du suivant s’il disparaît. Retirer le dernier filtre ramène à la page d’avant le premier. Un changement de tri ou l’effacement de tous les filtres repart de la page 1, comme tout changement avec `backToFirstPage`.
+Un filtre garde par défaut la page du premier article que le lecteur regardait, ou du suivant s’il disparaît (`keepReadingPosition`). Retirer le dernier filtre ramène à la page d’avant le premier. Un changement de tri ou l’effacement de tous les filtres repart de la page 1, comme tout changement avec `backToFirstPage`.
 
 ## React
 

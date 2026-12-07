@@ -34,7 +34,9 @@ Rules, from Google's developer documentation style guide unless noted:
 - **Sentence case** in English ("Search index", not "Search Index"). French uses sentence case anyway.
 - **Tasks and steps**: an action noun, in both languages: « Initialisation », « Installation », « Configuration du projet », « Création d’une page »; "Initialization", "Project configuration", "Page creation". Other projects use imperatives (Tailwind, Stripe's infinitives) or gerunds (Next.js); this project uses nouns, one form across the whole site.
 - **Concepts and reference sections**: a noun phrase without a leading article. English "Search index", "Precedence", "Options"; French « Index de recherche », « Priorité », « Options », never « Les options » or « Le client ».
-- **Short**: one to five words for most sections. Vite's and Rust's headings rarely pass four.
+- **Short and front-loaded**: one to five words for most sections, never past 60 characters (the OQLF's ceiling, eight to ten words); the word a reader scans for comes first. Vite's and Rust's headings rarely pass four.
+- **No leading article**: none of Astro, Next.js, Vite, React, Svelte, Stripe or Tailwind starts a heading with « Le », « La », « Les », "The" or "A"; the OQLF advises dropping the leading determiner too.
+- **Siblings share a grammar** (MDN): the h3s under one h2 are all action nouns, or all noun phrases. A single subsection is kept only as a signpost for something a reader looks for by name (« Séries » under « Taxonomies », « Montage automatique des URLs des documents » under a tutorial step); otherwise it is folded into its parent, its first sentence front-loading the subject (`sort` vaut `relevance`…, not « ### Tris »), or raised a level when it is not part of its parent (« Slots et tokens » under « Composants »).
 - **Not** a question ("Why Rust?" works on a home page, not in a guide), an explainer ("How it works", "What you import", "Where the page lands"), a count ("Three ways to..."), a claim ("Search just works"), an emoji, a link, or trailing punctuation.
 - **Code in headings** only with a noun that says what it is: "The `searchable` option", not "`searchable`". Google's guide asks to avoid code in headings when possible.
 - **Numbered steps**: in a tutorial or quick start, numbering the step headings ("1. Create the project") is acceptable and common (React uses "Step 1:"); elsewhere, let the hierarchy carry the order.
@@ -63,7 +65,9 @@ The h1 says what the page is about; the first sentence says what the subject is 
 
 Avoid the meta opening ("This page will guide you through...", which Next.js and React use and which adds nothing the title did not say), the welcome ("Welcome to..."), the history ("Since its first release..."), and the promise ("In a few minutes you will..."; say what the reader will have instead).
 
-The first paragraph is one to three sentences, each carrying a fact. Prerequisites, if any, come right after it as a bullet list, one requirement per item. The reader is never addressed (no « vous », no "you"): see `anti-slop.md`.
+A reader lands on any page from a search (Mark Baker's *Every Page is Page One*), so a page must make sense on its own. The h1, the meta description, the sidebar and the breadcrumb already give that context; the opening does not restate it, and a page may start on its first heading or snippet.
+
+The first paragraph, when there is one, is one to three sentences, each carrying a fact. Prerequisites, if any, come right after it as a bullet list, one requirement per item. The reader is never addressed (no « vous », no "you"): see `anti-slop.md`.
 
 ## 4. Paragraphs, examples, lists and tables
 
@@ -73,7 +77,9 @@ The first paragraph is one to three sentences, each carrying a fact. Prerequisit
 - **Tables** for anything with three or more parallel attributes (option, type, default, description). A table cell holds a phrase or one sentence; a cell with a semicolon and a parenthesis is prose in the wrong place.
 - **Lists** for steps in order (numbered) or parallel items the reader scans (bulleted). Each item starts with its own words, not a bold label.
 - **Admonitions** (note, warning) are rare: one per page at most, for something that will hurt the reader if missed. A note that is merely interesting belongs in the text or nowhere.
-- **Links** say where they go ("see [Tailwind](...)"), never "click here" or "this page".
+- **Links** sit on the words that name their target, inside a sentence that has its own point (« Les utilitaires de [Tailwind](...) peuvent suivre les mêmes tokens. »). Never "click here", « cliquez ici », "this page", and never a sentence that exists only to send the reader elsewhere ("See X for more", « Pour en savoir plus, consulter X », « Le détail est dans X »): Astro, Next.js, Vite and Stripe write them several times per page, and they are the first lines a reader skips.
+- **Versions** are a constraint, written the same everywhere: « Node.js ≥ 24 ». Observed elsewhere: "20.19+" (Vite), "Minimum Node.js version: 20.9" (Next.js), « `v22.12.0` ou supérieures » (Astro), several forms on one page; pick one notation for the site.
+- **Code blocks name their file**: on the first line as a comment here (`// app/layout.tsx`, `# .gitignore`); Next.js uses a fence title, Astro, Vite and Tailwind a label line, Svelte and Stripe only the prose. A snippet is complete enough to paste: MDN's guide warns that "users _will_ copy and paste your example".
 
 ## 5. Two languages
 
@@ -86,10 +92,12 @@ When a site has French and English pages for the same content:
 
 ## 6. What well-known projects do
 
-Observed on the documentation and home pages of Astro, Vite, Tailwind CSS, React, Stripe, Svelte, Next.js and Rust (December 2026):
+Observed on the documentation and home pages of Astro (French and English), Vite, Tailwind CSS, React (French and English), Stripe (French), Svelte, Next.js and Rust (December 2026):
 
 - Section headings are short noun phrases or imperatives, mostly one to four words. Next.js is the exception, with gerunds throughout ("Creating a layout", "Linking between pages").
 - Sentence case dominates in headings; several projects still title-case their h1 ("Getting Started").
 - Documentation pages carry almost no marketing adjectives; home pages carry many (Astro's "world's fastest", Rust's "blazingly fast", Svelte's "breathtakingly concise"). The useful lesson is the docs' restraint, not the home pages' excess.
 - Procedures are numbered imperatives (Tailwind: "Create your project", "Install Tailwind CSS", "Configure the Vite plugin"; Stripe French: « Installer la bibliothèque Node de Stripe », « Créer une session Checkout »).
+- French documentation addresses the reader (« vous » in Astro, React and Stripe), with infinitive headings (« Installer Astro », « Ajouter React à un projet existant ») or imperative ones (Stripe's « Créez une page de paiement »). This project uses neither.
+- Pointer sentences ("See the TypeScript reference page for more information.", "Learn more about...") appear several times per page on Next.js, Vite and Astro.
 - Home pages pair one call to action ("Get started") with an install command shown on the page.

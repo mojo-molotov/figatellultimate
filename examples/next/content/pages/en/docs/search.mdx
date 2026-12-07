@@ -53,9 +53,7 @@ if (page?.status === 'done') console.log(page.results, await page.more?.());
 
 A query that is too short answers `too-short`.
 
-### Sorts
-
-`relevance` (default), `title-asc`, `title-desc`, `date-desc` and `date-asc`. Pages without a date come after the others, both ways.
+`sort` is `relevance` (default), `title-asc`, `title-desc`, `date-desc` or `date-asc`. Pages without a date come after the others, both ways.
 
 ## Search dialog
 

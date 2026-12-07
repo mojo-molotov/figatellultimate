@@ -147,7 +147,7 @@ They argue against a claim nobody made, to make a plain statement sound decisive
 
 "How it works", "What you get", "What you import", "Where the page lands", "Why it matters", "What's next", "Getting started with X"; « Comment ça marche », « Ce que vous obtenez », « Pourquoi c’est important », « Et après ? ». They read as product copy and promise the section's point instead of naming its subject.
 
-Do instead: a noun phrase for a concept ("Imports", « Les imports »), an imperative or infinitive for a task ("Import the components", « Importer les composants »). See `structure.md`.
+Do instead: a noun phrase for a concept ("Imports", « Imports »), an action noun for a task ("Component imports", « Import des composants »). See `structure.md`.
 
 ### Gerund and title-case headings in English *(scanner)*
 

@@ -50,7 +50,7 @@ A claim without proof ("type-safe", "fast", "accessible") is cut or moved next t
 
 ## 4. Capability sections
 
-Each section names one thing a user can do, in a heading that is a noun phrase or a short imperative ("Typed content", « Du contenu typé »; "Search without a server" is a negative definition, prefer "Local search", « La recherche locale »). Under it: one or two sentences saying what happens, then the example, then a link to the page that explains it.
+Each section names one thing a user can do, in a heading that is a short noun phrase without a leading article ("Typed content", « Contenu typé »; "Search without a server" is a negative definition, prefer "Local search", « Recherche locale »). Under it: one or two sentences saying what happens, then the example, then a link to the page that explains it.
 
 Do not build every section the same way (heading, two sentences, link, repeat): vary length and form, let a section that needs a snippet have one and a section that needs one sentence stay short. Three to five sections are enough; twelve feature tiles are a catalogue, not a page.
 

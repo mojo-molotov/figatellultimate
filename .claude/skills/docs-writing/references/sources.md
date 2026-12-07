@@ -19,9 +19,20 @@ Read in December 2026. Where a source gives a rule this skill adopts, the rule c
 - [Diátaxis](https://diataxis.fr/), Daniele Procida. Tutorials, how-to guides, reference and explanation as four distinct needs.
 - [The Economist: Writing with Style](https://profilebooks.com/work/writing-with-style/), Lane Greene, Profile Books, 2023, as summarized in the journalistic-writing-style skill: say it simply; Orwell's six rules.
 
+## Writing for the web
+
+- [How users read on the web](https://www.nngroup.com/articles/how-users-read-on-the-web/) and [Concise, scannable, and objective](https://www.nngroup.com/articles/concise-scannable-and-objective-how-to-write-for-the-web/), Nielsen Norman Group (studies from 1997, repeated since). Most users scan; concise text measured 58 % more usable, scannable 47 %, objective 27 %, all three 124 %; inverted pyramid; one idea per paragraph; link labels that say where they go.
+- [Principes de rédaction pour le Web](https://vitrinelinguistique.oqlf.gouv.qc.ca/25035/banque-de-depannage-linguistique/la-redaction-et-la-communication/redaction-pour-le-web/principes-de-redaction-pour-le-web), Office québécois de la langue française. Short, active, positive sentences; essential information first; verbs over nominalizations; headings of about 60 characters, without a leading determiner or final punctuation; no « cliquez ici », no « ci-dessous »; one term per concept. It recommends « vous » and the imperative, which this skill does not follow.
+- [MDN writing style guide](https://developer.mozilla.org/en-US/docs/MDN/Writing_guidelines/Writing_style_guide). Clear, concise, consistent; one idea per sentence; no "above" or "below"; descriptive link text; parallel headings, no single subsection; examples complete enough to copy.
+- [Google: Control your snippets in search results](https://developers.google.com/search/docs/appearance/snippet). No fixed length for a meta description; results are cut by width, tighter on mobile (about 120 characters, by secondary sources' measurements).
+- *Every Page is Page One*, Mark Baker, XML Press, 2013, and [everypageispageone.com](https://everypageispageone.com/). Readers enter at any page; each page establishes its context and stands alone.
+
 ## Documentation and home pages observed
 
-- [Astro home page](https://astro.build/) and [Astro docs](https://docs.astro.build/en/getting-started/)
+- [Astro home page](https://astro.build/), [Astro docs](https://docs.astro.build/en/getting-started/) and [Installer Astro](https://docs.astro.build/fr/install-and-setup/)
+- [Next.js: Installation](https://nextjs.org/docs/app/getting-started/installation)
+- [React : Installation](https://fr.react.dev/learn/installation)
+- [SvelteKit: Creating a project](https://svelte.dev/docs/kit/creating-a-project)
 - [Vite: Getting Started](https://vite.dev/guide/)
 - [Tailwind CSS: Installing with Vite](https://tailwindcss.com/docs/installation/using-vite)
 - [React: Thinking in React](https://react.dev/learn/thinking-in-react)

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Flags, in Markdown and MDX prose, the patterns of generated text that a machine can find (references/anti-slop.md):
 // inflated and filler words, false ease, announcements, staged contrasts, negative definitions, stiff verbs, colon
-// chains, long sentences, em dashes, and headings that explain, ask, count, start with a gerund or use title case.
+// chains, long sentences, em dashes, spatial references, pointers to other pages, vague link text, and headings that
+// explain, ask, count, run long, start with a verb or a gerund, or use title case.
 //
 //   node slop-scan.mjs <file-or-folder>... [--summary] [--strict] [--lang fr|en]
 //
@@ -253,13 +254,60 @@ const RULES = [
     name: 'direct-address',
     lang: 'fr',
     re: /(?<![\p{L}])(?:vous|votre|vos)(?![\p{L}])|(?:^|[.!?:]\s+)[A-ZÉ]\p{Ll}+ez(?![\p{L}])/gu,
-    hint: 'tournure neutre : l’outil ou la chose décrite pour sujet, l’infinitif pour une étape',
+    hint: 'tournure neutre : l’outil ou la chose décrite pour sujet, un nom d’action pour une étape (« Installation »)',
   },
   {
     name: 'direct-address',
     lang: 'en',
     re: words(['you', 'your', 'yours', 'yourself']),
     hint: 'neutral phrasing: the tool or the thing described as the subject',
+  },
+  {
+    name: 'spatial-reference',
+    lang: 'fr',
+    re: words(['ci-dessous', 'ci-dessus', 'ci-après', 'plus haut', 'plus bas', 'suivant :', 'suivante :']),
+    hint: 'le code ou la liste suit : le montrer, ou nommer la section',
+  },
+  {
+    name: 'spatial-reference',
+    lang: 'en',
+    re: words(['below', 'above', 'earlier on this page', 'later on this page']),
+    hint: 'show what follows, or name the section',
+  },
+  {
+    name: 'distant-pointer',
+    lang: 'fr',
+    re: words([
+      'pour en savoir plus',
+      'le détail est dans',
+      'détails dans',
+      'voir aussi',
+      'consulter',
+      'consultez',
+      'se reporter à',
+      'reportez-vous',
+    ]),
+    hint: 'un lien sur le mot qui nomme la cible, ou rien : la page suivante est dans la barre latérale',
+  },
+  {
+    name: 'distant-pointer',
+    lang: 'en',
+    re: words([
+      'for more (?:details|information)',
+      'learn more',
+      'read more',
+      'details in',
+      'refer to',
+      'see also',
+      'see the',
+    ]),
+    hint: 'a link on the word naming the target, or nothing: the next page is in the sidebar',
+  },
+  {
+    name: 'vague-link',
+    lang: '*',
+    re: words(['cliquez ici', 'click here', 'this link', 'ce lien']),
+    hint: 'link text names the target',
   },
   { name: 'em-dash', lang: '*', re: /\s?—\s?/gu, hint: 'a colon, a comma pair, parentheses or a period' },
   { name: 'exclamation', lang: '*', re: /\p{L}[\s\u00a0\u202f]?!(?!\[)/gu, hint: 'none in documentation' },
@@ -269,17 +317,23 @@ const HEADING_RULES = [
   {
     name: 'heading-explainer',
     re: /^(?:how|what|where|why|when|who)\b(?!.*\?$)/iu,
-    hint: 'a noun phrase for a concept, an imperative for a task',
+    hint: 'a noun phrase: an action noun for a task ("Installation")',
   },
   {
     name: 'heading-explainer',
     re: /^(?:comment|ce que|ce qu’|où |pourquoi|quand )/iu,
-    hint: 'un groupe nominal pour un concept, un infinitif pour une tâche',
+    hint: 'un groupe nominal : un nom d’action pour une tâche (« Installation »)',
   },
   { name: 'heading-article', re: /^(?:(?:le|la|les)\s|l[’'])\p{L}/iu, hint: 'pas d’article en tête de titre' },
   { name: 'heading-question', re: /\?\s*$/u, hint: 'name the subject' },
   { name: 'heading-punctuation', re: /[.:!;]\s*$/u, hint: 'no trailing punctuation' },
   { name: 'heading-count', re: /^\d+\s+\p{L}+.*\b(?:ways|reasons|things|façons|raisons|choses)\b/iu, hint: 'no count' },
+  {
+    name: 'heading-verb',
+    re: /^(?:\d+\.\s+)?(?:installer|ajouter|créer|configurer|lancer|définir|utiliser|générer|déployer|écrire|choisir|migrer|vérifier|monter|publier|traduire|filtrer|trier|démarrer|exécuter|install|add|create|configure|run|define|use|generate|deploy|write|set up|choose|migrate|publish|translate|start)\b/iu,
+    hint: 'un nom d’action (« Installation », « Création d’une page ») ; an action noun ("Installation", "Page creation")',
+  },
+  { name: 'heading-long', re: /^(?:\S+\s+){7,}\S+/u, hint: 'one to five words; at most 60 characters' },
   { name: 'heading-emoji', re: /\p{Extended_Pictographic}/u, hint: 'no emoji' },
 ];
 
@@ -389,7 +443,12 @@ function scan(file) {
       for (const rule of HEADING_RULES) if (rule.re.test(heading)) add(entry.line, rule.name, heading, rule.hint);
 
       if (lang === 'en' && /^\p{L}+ing\b/u.test(heading) && !/^(?:string|thing|nothing|something)\b/iu.test(heading))
-        add(entry.line, 'heading-gerund', heading, 'an imperative for a task, a noun phrase for a concept');
+        add(
+          entry.line,
+          'heading-gerund',
+          heading,
+          'an action noun for a task ("Page creation"), a noun phrase for a concept',
+        );
 
       const capitalized = heading.split(/\s+/).filter((word) => /^\p{Lu}\p{Ll}/u.test(word));
 
