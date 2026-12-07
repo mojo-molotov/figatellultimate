@@ -1,0 +1,180 @@
+# The faults of generated prose, and their fixes
+
+Each section names a fault, says why it reads as generated or why it fails the reader, lists what to look for in English and French, and says what to do instead. The lists are examples, not a closed set: use the reason to judge a phrase that is not listed. Sections marked *scanner* are also flagged by `scripts/slop-scan.mjs`.
+
+No single sign proves anything; Wikipedia's guide insists that its signs are descriptive and weak alone. What marks a page is their density, and what matters is not whether a machine wrote it but whether a reader gets through it.
+
+## Contents
+
+1. Structure: negative definitions, colon chains, stacked appositions, uniform shape, summing-up lines, announcements, rule of three
+2. Words: inflation, filler, false ease, stiff verbs, jargon, figures of speech
+3. Contrasts and framing
+4. Headings and lists
+5. Typography and mechanics
+6. Examples from this kind of documentation
+
+## 1. Structure
+
+### Negative definitions *(scanner)*
+
+Describing a thing by what it is not or never does: "no server, no external service", "an excerpt is the page's text, never a command", "nothing loads before the first query", « ni serveur, ni service externe », « jamais une erreur », « rien ne se charge », « sans rien charger », « aucun frontmatter ne dit ». In small doses it reassures; in every paragraph it makes the reader rebuild the positive statement in their head, and it sounds defensive.
+
+Look for: never, nothing, no ... no, without, not ... but, none; jamais, rien ne, ni ... ni, sans, aucun, aucune, ne ... que, pas de.
+
+Do instead: say what happens. "The index is a set of static files the browser downloads" instead of "no server". Keep a negative only where a reader would assume the opposite (a cache that is *not* shared between users, a step that does *not* need a restart), and then once, in its own sentence, with the reason.
+
+### Colon chains *(scanner)*
+
+A colon used as a universal connective: `fact: consequence`, `name: definition: example`, sometimes three in one sentence. Dense technical prose written by models (and by tired engineers) leans on it because it lets a sentence keep going without choosing a relation. The reader must guess whether the colon means "because", "so", "for example" or "namely".
+
+Look for: two or more colons in a sentence, or more than one per paragraph. In French, the no-break space before the colon makes it look lighter on screen than it reads.
+
+Do instead: choose the relation and write it ("because", "so", "for example", « donc », « parce que », « par exemple »), or split the sentence. Keep the colon for what it does best: introducing a list, a code block, a quotation, or a single explanation at the end of a sentence.
+
+### Stacked appositions and asides *(scanner, through sentence length)*
+
+"`--locale-folders` is for builds that write every language in its own folder, the default one included, as next-intl does." "Each result is named by its title, its location and its date, short to hear from one arrow to the next; its excerpt is its description, read after a pause." Every comma adds a qualification; by the fourth, the subject is lost.
+
+Look for: sentences over about 35 words; more than two commas between the subject and the end; parentheses inside a sentence that already has a colon.
+
+Do instead: one fact per sentence. Move the qualifications that matter into their own sentences and drop the rest. Read the sentence aloud: if you need to breathe twice, split it.
+
+### Uniform shape
+
+Every paragraph built the same way (claim, one sentence of support, one example), every list item opening with a bold label and a colon, every section the same length. The uniformity is the strongest structural tell of generated text.
+
+Do instead: let each paragraph and section take the shape its content needs. Vary where the main idea sits. In a list, start each item with its own sentence; keep bold for a term defined once.
+
+### Summing-up lines
+
+The last sentence of a paragraph or section that restates it with bigger words, turns it into a slogan or a balanced epigram ("Write once, run everywhere.", "Simple by default, powerful when you need it.", « Moins de code, plus de contenu. »).
+
+Do instead: stop when the point is made. If something is still needed, it belongs in the body.
+
+### Announcements and meta-commentary *(scanner)*
+
+Sentences about the text instead of its subject: "In this guide, we will...", "This page explains...", "As mentioned above", "Let's dive in", "It's worth noting that", "Note that", "Keep in mind", "Here's the thing"; « Dans ce guide, nous allons », « Cette page présente », « Comme vu plus haut », « Il est important de noter », « Notez que », « Il convient de souligner », « À noter : ».
+
+Do instead: delete the announcement and keep the statement. A page's purpose belongs in its title and first sentence, stated as what the reader will do ("Add search to a Next.js site"), not as what the page will do.
+
+### Rule of three
+
+Adjectives, nouns or clauses grouped in threes because three sounds complete: "typed, translated and verified", "fast, flexible and fun". Sometimes all three are true and needed; often one is padding.
+
+Do instead: count only the items that are true and different. Two is fine. One is often better.
+
+### Vague attribution
+
+"Experts agree", "many developers", "it is widely considered", « de nombreux développeurs », « il est reconnu que ».
+
+Do instead: name the source and link it, or state the fact on your own authority.
+
+## 2. Words
+
+### Inflation *(scanner)*
+
+Words that claim significance instead of showing it. English: powerful, robust, seamless(ly), blazing(ly) fast, cutting-edge, state-of-the-art, best-in-class, world-class, next-generation, revolutionary, game-changing, effortless(ly), elegant, delightful, magical, comprehensive, holistic, vibrant, pivotal, crucial, key (as an adjective of importance), plays a (key, vital, crucial) role, a testament to, stands as, serves as, underscores, showcases, unlock, empower, elevate, supercharge, streamline, leverage, harness, delve, tapestry, landscape, ecosystem (outside its technical sense), journey. French: puissant, robuste, fluide, performant, intuitif, révolutionnaire, de pointe, incontournable, ultime, sans effort, sans friction, clé en main (as praise), véritable, un atout, joue un rôle (clé, crucial, essentiel), témoigne de, s’impose comme, permet de (in chains), offrir une expérience, sublimer, booster, optimiser (as praise), un écosystème riche, au cœur de.
+
+Do instead: the fact that would justify the word. "Robust" becomes what it survives ("a malformed URL gives a valid state"), "fast" becomes a measure or a mechanism, "intuitive" disappears.
+
+### Filler and intensifiers *(scanner)*
+
+really, actually, truly, very, quite, basically, essentially, fundamentally, literally, obviously, clearly, of course, indeed, in fact; vraiment, réellement, véritablement, tout à fait, en effet, bien sûr, évidemment, clairement, totalement, parfaitement, littéralement, absolument.
+
+Do instead: delete. The sentence is stronger without.
+
+### False ease *(scanner)*
+
+simply, just, easily, easy, effortless, quickly (in a procedure), all you need is, it's that simple; simplement, il suffit de, facilement, facile, en quelques clics, en un clin d’œil, tout simplement, en quelques minutes (unless measured).
+
+These are false for the reader who is stuck, and Google's style guide bans them for that reason. Do instead: give the steps; let the reader judge the ease.
+
+### Stiff verbs and avoided copulas *(scanner)*
+
+serves as, stands as, functions as, represents, boasts, features, offers, provides (where "has" or "gives" works), utilize, facilitate, enable (chains of), allows you to, lets you (chains of); fait office de, constitue, se veut, propose (as filler), met à disposition, permet de ... qui permet de.
+
+Do instead: "is", "has", "uses", "gives", « est », « a », « donne », « sert à ».
+
+### Jargon and undefined terms
+
+A term of art the reader may not know, used without a gloss; a package or framework name used as if familiar. Documentation needs its technical terms, but each new one is defined once, at first use, in plain words, then used consistently. Never introduce a synonym for a defined term: if the page says "collection", it never also says "content type".
+
+### Figures of speech
+
+Metaphors borrowed from building, war, sport or theater ("load-bearing", "the engine behind", "under the hood", "first-class citizen", "batteries included", "a love letter to"; « le moteur de », « sous le capot », « la cerise sur le gâteau », « le nerf de la guerre »). In documentation the reader must translate them back. Name the thing.
+
+A deliberate image on an editorial page is fine once. A dozen are a style.
+
+## 3. Contrasts and framing *(scanner)*
+
+"Not X, but Y", "It's not just X, it's Y", "Not only X but also Y", "Y rather than X" where X was never in question, "No X. No Y. Just Z."; « Pas X, mais Y », « Ce n’est pas seulement X, c’est Y », « Non seulement X, mais aussi Y », « Plutôt que X », « Plus de X, juste Y ».
+
+They argue against a claim nobody made, to make a plain statement sound decisive. Do instead: state Y. If X is a real misconception readers hold, say so and say why it is wrong.
+
+## 4. Headings and lists
+
+### Explainer and question headings *(scanner)*
+
+"How it works", "What you get", "What you import", "Where the page lands", "Why it matters", "What's next", "Getting started with X"; « Comment ça marche », « Ce que vous obtenez », « Pourquoi c’est important », « Et après ? ». They read as product copy and promise the section's point instead of naming its subject.
+
+Do instead: a noun phrase for a concept ("Imports", « Les imports »), an imperative or infinitive for a task ("Import the components", « Importer les composants »). See `structure.md`.
+
+### Gerund and title-case headings in English *(scanner)*
+
+"Creating a page", "Wiring the bridge", "Getting Started With Search". Google's guide asks for sentence case and no -ing verb at the start; Next.js and Vite do otherwise, and mixing styles inside one site is the real fault. Pick the project's convention and keep it.
+
+### Headings with counts, conclusions, emoji or trailing punctuation *(scanner)*
+
+"Five reasons to switch", "Search just works", "🚀 Quick start", "Options:". Rewrite as a plain subject.
+
+### Bold run-in labels in lists
+
+Every item opening with **Label:** or **Label.** followed by a sentence that repeats it. Start each item with its own sentence.
+
+### Lists that should be prose, prose that should be a list
+
+Three bullets of one short sentence each are a paragraph. Six options with a type and a default each are a table. Steps the reader performs in order are a numbered list. Choose by what the reader does with them.
+
+## 5. Typography and mechanics
+
+**Em dashes** *(scanner)*: generated English text overuses them, often with spaces around. Replace each by what it stands for: a colon, a comma pair, parentheses, a period. In French, the dash of an incise is rare in documentation; prefer commas or parentheses.
+
+**Exclamation marks** *(scanner)*: none in documentation. One on an editorial page, at most.
+
+**Emoji**: none in documentation headings or lists.
+
+**Sentence length** *(scanner)*: the scanner flags sentences over 35 words. Many sentences of exactly the same length in a row are a tell too ("metronome rhythm"); vary them.
+
+**French typography**: a no-break space before `:`, a narrow no-break space before `;`, `!`, `?` and inside « », the typographic apostrophe `’`. In this repository `tooling/__tests__/french-typography.test.ts` checks it; write it right the first time.
+
+## 6. Examples
+
+Each pair shows a passage as found in documentation like this project's, and a rewrite. The rewrites keep every fact.
+
+**Negative definition and colon chain.**
+Before: « La recherche tourne dans le navigateur du lecteur, sur un index construit depuis le HTML de votre site avec Pagefind : ni serveur, ni service externe. »
+After: « La recherche tourne dans le navigateur du lecteur. Pagefind construit son index à partir du HTML de votre site, et le navigateur télécharge cet index comme n’importe quel fichier statique. »
+
+**Two colons and a "never".**
+Before: "Its code blocks are left out, and the code tabs' names with them: an excerpt is the page's text, never a command."
+After: "Code blocks and code tab names are left out of the index, so that a result's excerpt is always a sentence from the page."
+
+**Stacked appositions.**
+Before: "`--locale-folders` is for builds that write every language in its own folder, the default one included, as next-intl does."
+After: "Pass `--locale-folders` when the build writes each language to its own folder, including the default language. next-intl builds do this."
+
+**Defensive negation.**
+Before: « Les données et les corps sont des modules à part, chargés seulement quand une entrée est lue : lister mille billets ne charge jamais mille corps. »
+After: « Les données et le corps de chaque entrée sont des modules séparés. Une liste de mille billets charge leurs données, et le corps d’un billet n’est chargé que lorsqu’on l’ouvre. »
+
+**Explainer headings.**
+Before: "Where the page lands", "What you import", "What wins over".
+After: "Output folder", "Imports", "Precedence".
+
+**Welcome line.**
+Before: "Welcome to figatellultimate: your MDX files become a typed, translated site, checked at build time."
+After: "figatellultimate turns folders of MDX files into a typed site. The build checks every page and lists each missing translation."
+
+**Staged contrast.**
+Before: "It's not just a search box, it's a complete search experience."
+After: "The search box shows results as you type, with filters by collection and sorting by date."
