@@ -15,6 +15,9 @@
  *       the same way before the first paint: no layout switch once hydrated. Rejected: a breakpoint, blind to how
  *       many links there are; a scrolling row, hiding links off the screen.
  *     - `data-compact` is set on the element, not rendered: the script may have set it before React hydrates.
+ *     - Arrows follow the bar's direction: ←/→ along a wide bar, its list and its extras alike; ↑/↓ only down the
+ *       compact menu's list, never along a wide bar (Radix's list moves on them too, and is stopped), ↓ aside on a
+ *       trigger, which opens its menu.
  *     - Its height published on the page (`--fig-navbar-height`, by the script, then at each measurement): a compact
  *       bar's extras wrap under its toggle where they do not fit beside it, the bar then taller, so that what sits
  *       under it (a table of contents' handle) reads where it ends rather than guessing.
@@ -477,7 +480,11 @@ export function Navbar<K extends string>({
       const controls = focusablesIn(element, WIDE_BAR_SKIP);
       const index = controls.indexOf(target);
 
-      if (index !== -1) moveHorizontalFocus(event, controls, index, rtl);
+      if (index === -1 || moveHorizontalFocus(event, controls, index, rtl)) return;
+
+      // ↑/↓ never move along a wide bar: Radix's list would, its extras would not. ↓ on a trigger still opens it.
+      if (event.key === 'ArrowUp' || (event.key === 'ArrowDown' && target.dataset['slot'] !== 'navbar-trigger'))
+        event.stopPropagation();
 
       return;
     }

@@ -227,6 +227,28 @@ describe('Navbar', () => {
     expect(focused()?.textContent).toBe('«nav.blog»');
   });
 
+  it('keyboard: ↑/↓ never move between the wide navbar’s links, in its list as in its extras', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <header>
+        <Navbar items={ITEMS} t={translate} labels={LABELS}>
+          <button type="button">«Rechercher»</button>
+        </Navbar>
+      </header>,
+    );
+
+    for (const name of ['«Accueil»', '«À propos»', '«Rechercher»']) {
+      const control = screen.getByRole(name === '«Rechercher»' ? 'button' : 'link', { name });
+
+      control.focus();
+      await user.keyboard('{ArrowDown}');
+      expect(focused()).toBe(control);
+      await user.keyboard('{ArrowUp}');
+      expect(focused()).toBe(control);
+    }
+  });
+
   // Without styles.css, real browsers measure scrollWidth <= clientWidth on a 1280px viewport and strip a forced
   // `data-compact`; real-browser compact keyboard coverage lives in `navbar-layout.test.tsx` with natural layout overflow.
   it.skipIf(inBrowser)(
