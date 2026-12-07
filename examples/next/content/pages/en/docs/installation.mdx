@@ -5,12 +5,9 @@ metadescription: 'Adding figatellultimate to a Next.js project that already publ
 
 # Installation
 
-The CLI reads the content folders and generates the code the application imports.
-
 ## Requirements
 
 - Node 24 or later
-- A project using ES modules (`"type": "module"` in `package.json`)
 - npm, pnpm, Yarn or Bun
 
 ## Packages
@@ -60,16 +57,22 @@ bun add -d @figatellultimate/content-collections @content-collections/core
 ```jsonc
 // package.json
 {
+  "type": "module",
   "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" },
 }
 ```
 
-```text
+```sh
 # .gitignore
 .figatellultimate/
 ```
 
-Each collection has its module: `#figatellultimate/blog` exports `getBlogPost`, `findBlogPostByUrl` and the posts’ index. `#figatellultimate/urls` finds a page by its URL.
+```ts
+import { getBlogPost } from '#figatellultimate/blog'; // a collection
+import { findByUrl } from '#figatellultimate/urls'; // a page by its URL
+```
+
+Details in [Generated code](/en/docs/generated-code).
 
 ## First build
 
@@ -89,6 +92,4 @@ yarn figatellultimate build
 bunx figatellultimate build
 ```
 
-Each error gives its file, its cause and its fix.
-
-`figatellultimate watch` rebuilds on every change and keeps the last valid code when there is an error. `figatellultimate check` checks without writing, for continuous integration.
+`figatellultimate watch` rebuilds on every change, and `figatellultimate check` checks without writing ([Command line](/en/docs/cli)).

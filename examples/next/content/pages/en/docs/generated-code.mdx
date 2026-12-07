@@ -5,7 +5,7 @@ metadescription: 'Reading content from the app, with types that refuse a page th
 
 # Generated code
 
-`figatellultimate build` writes typed modules to `.figatellultimate/`, imported through the `#figatellultimate/*` alias. Asking for a page that does not exist does not compile.
+`figatellultimate build` writes typed modules to `.figatellultimate/`, imported through the `#figatellultimate/*` alias. Only changed files are rewritten, and the bundler reloads only those.
 
 ## Collections
 
@@ -17,14 +17,14 @@ const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' 
 post.data.title; // typed by the collection's schema
 ```
 
-| Export                     | Result                                                                                         |
-| -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `getBlogPost(query)`       | An entry, the query checked by the types segment by segment.                                   |
-| `findBlogPost(query)`      | An entry for an unchecked query, or `undefined`.                                               |
-| `findBlogPostByUrl(url)`   | The entry at a URL.                                                                            |
-| `blogIndex`                | Each entry: URL, language, translations, terms, reading time (`reading`), related (`related`). |
-| `listBlog(filter)`         | The entries of a language, a category, a subcategory.                                          |
-| `findBlogFolderByUrl(url)` | A folder page, with `folderPages`.                                                             |
+| Export                     | Result                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `getBlogPost(query)`       | An existing entry: an impossible query does not compile.                                               |
+| `findBlogPost(query)`      | An entry for an unchecked query, or `undefined`.                                                       |
+| `findBlogPostByUrl(url)`   | The entry at a URL.                                                                                    |
+| `blogIndex`                | Each entry: URL, language, translations, terms, reading time (`reading`), related entries (`related`). |
+| `listBlog(filter)`         | The entries of a language, a category, a subcategory.                                                  |
+| `findBlogFolderByUrl(url)` | A folder page, with `folderPages`.                                                                     |
 
 An entry’s data and body load when it is read. A list of a thousand posts loads only the index.
 
@@ -53,7 +53,3 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 | `#figatellultimate/taxonomies` | Each taxonomy’s terms and data.                                                         |
 | `#figatellultimate/terms`      | Term pages (`findAuthorsTermByUrl`, `authorsTermUrl`), with each term’s content.        |
 | `#figatellultimate/messages`   | The messages’ skeleton, types and loader.                                               |
-
-## Gitignore
-
-Each build regenerates the folder and rewrites only the changed files, so the bundler reloads only those. `.figatellultimate/` goes in `.gitignore`.

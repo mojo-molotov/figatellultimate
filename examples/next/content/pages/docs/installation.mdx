@@ -7,12 +7,9 @@ order: 2
 
 # Installation
 
-La CLI lit les dossiers de contenu et génère le code qu’importe l’application.
-
 ## Prérequis
 
 - Node 24 ou plus récent
-- Un projet en modules ES (`"type": "module"` dans `package.json`)
 - npm, pnpm, Yarn ou Bun
 
 ## Paquets
@@ -62,16 +59,22 @@ bun add -d @figatellultimate/content-collections @content-collections/core
 ```jsonc
 // package.json
 {
+  "type": "module",
   "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" },
 }
 ```
 
-```text
+```sh
 # .gitignore
 .figatellultimate/
 ```
 
-Chaque collection a son module : `#figatellultimate/blog` exporte `getBlogPost`, `findBlogPostByUrl` et l’index des articles. `#figatellultimate/urls` trouve une page par son URL.
+```ts
+import { getBlogPost } from '#figatellultimate/blog'; // une collection
+import { findByUrl } from '#figatellultimate/urls'; // une page par son URL
+```
+
+Le détail est dans [Code généré](/docs/generated-code).
 
 ## Premier build
 
@@ -91,6 +94,4 @@ yarn figatellultimate build
 bunx figatellultimate build
 ```
 
-Chaque erreur donne son fichier, sa cause et sa correction.
-
-`figatellultimate watch` reconstruit à chaque modification et garde le dernier code valide en cas d’erreur. `figatellultimate check` vérifie sans écrire, pour l’intégration continue.
+`figatellultimate watch` reconstruit à chaque modification, et `figatellultimate check` vérifie sans écrire ([Ligne de commande](/docs/cli)).

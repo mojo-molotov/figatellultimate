@@ -27,7 +27,7 @@ bunx figatellultimate search --site .next/server/app --out public/pagefind --loc
 
 The command runs after the framework’s build. `--locale-folders` matches builds that write each language to its own folder, as next-intl does. A collection with `searchable: false` stays out of the index.
 
-Only the `data-pagefind-body` element is indexed, set by `SearchableContent` (`@figatellultimate/search/react`) with the breadcrumb and the image as metadata. Code blocks and code tab names are removed from it, so that every excerpt is a sentence from the page.
+`SearchableContent` (`@figatellultimate/search/react`) marks out the indexed text and attaches the breadcrumb and the image to it. Code blocks and code tab names are removed from it, so that every excerpt is a sentence from the page.
 
 ### Vercel
 

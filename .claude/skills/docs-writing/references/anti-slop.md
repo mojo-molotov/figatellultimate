@@ -215,8 +215,12 @@ After: no sentence; the snippet opens with `// figatellultimate.config.ts` and c
 
 **Verb headings for steps, and a sentence where a snippet belongs.**
 Before: « 5. Importer le code généré » then « Alias dans `package.json`, et `.figatellultimate/` dans `.gitignore` : » and a bare JSON block.
-After: « 3. Configuration du projet », right after the installation, then a `jsonc` block opening with `// package.json` and a `text` block opening with `# .gitignore`.
+After: « 3. Configuration du projet », right after the installation, then a `jsonc` block opening with `// package.json` and an `sh` block opening with `# .gitignore`.
 
 **"Is" for a correspondence.**
 Before: « Le chemin d’un fichier donne son URL : `content/pages/index.mdx` est `/` ».
-After, in a callout under the page's snippet: « `content/pages/index.mdx` → `/` ».
+After, under the page's snippet, a subheading « Montage automatique des URLs des documents », one sentence, then a list: « `content/pages/index.mdx` → `/` ».
+
+**Sentences the reader would not miss.**
+Before: a tutorial opening on « Un site Next.js dont chaque page est un fichier MDX, vérifié au build. », a development step ending on « Le site est servi sur `http://localhost:3000`. », a production step ending on « Une erreur de contenu arrête `figatellultimate build`, avec son fichier et sa correction. ».
+After: the tutorial opens on « 1. Initialisation »; each step ends on its last snippet. The title says what the page is, `next dev` prints its own address, and errors are explained where they are the subject.

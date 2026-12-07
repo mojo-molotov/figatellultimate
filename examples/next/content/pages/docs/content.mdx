@@ -1,28 +1,31 @@
 ---
 featuredPictureUrl: /covers/placeholder-196.jpeg
-title: 'Écrire le contenu'
+title: 'Rédaction du contenu'
 metadescription: 'Où ranger les pages, comment les traduire, et ce que le build signale quand il en manque une.'
 order: 4
 ---
 
-# Écrire le contenu
+# Rédaction du contenu
 
-Des fichiers MDX dans des dossiers. Le chemin d’un fichier donne sa catégorie et sa langue, que le frontmatter ne répète pas.
+Le chemin de chaque fichier MDX donne sa catégorie, sa langue et son URL.
 
 ## Fichiers et URL
 
-Avec la grammaire `[segment('category'), locale({ optional: true }), slug()]` sous la base `blog` :
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({ entry: 'blogPost', base: 'blog', grammar: [segment('category'), locale({ optional: true }), slug()] }),
+```
 
-| Fichier                           | Langue     | URL                    |
-| --------------------------------- | ---------- | ---------------------- |
-| `content/blog/news/launch.mdx`    | par défaut | `/blog/news/launch`    |
-| `content/blog/news/en/launch.mdx` | `en`       | `/en/blog/news/launch` |
+Chaque fichier donne son URL :
 
-Ces deux fichiers sont la même entrée en deux langues, reliées pour le sélecteur de langue, les balises `hreflang` et le sitemap.
+- `content/blog/news/launch.mdx` → `/blog/news/launch`
+- `content/blog/news/en/launch.mdx` → `/en/blog/news/launch`
+
+Ces deux fichiers sont une même entrée en deux langues, reliée par le sélecteur de langue, les balises `hreflang` et le sitemap.
 
 ### Noms
 
-Minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-name.mdx`. Deux noms qui ne diffèrent que par la casse sont une erreur : Windows n’y voit qu’un fichier.
+Minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-name.mdx`. Deux noms qui ne diffèrent que par la casse sont aussi une erreur, car Windows n’y voit qu’un fichier.
 
 ### index.mdx
 
@@ -30,16 +33,17 @@ Minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-n
 
 ## Langues
 
-En notation implicite (par défaut), un fichier hors d’un dossier de langue est dans la langue par défaut. En notation explicite, chaque langue a son dossier. `figatellultimate migrate notation explicit` passe de l’une à l’autre et écrit les redirections.
+Par défaut, un fichier hors d’un dossier de langue est dans la langue par défaut. En notation explicite, chaque langue a son dossier. `figatellultimate migrate notation explicit` passe de l’une à l’autre et écrit les redirections.
 
-Une traduction peut manquer : les types générés savent dans quelles langues une page existe.
+Une page peut ne pas exister dans toutes les langues, et les types générés savent lesquelles.
 
 ## Frontmatter
 
-Le schéma de la collection (valibot, zod ou toute bibliothèque Standard Schema) valide le frontmatter. Un champ manquant ou invalide est signalé sur son fichier, avec le message du schéma.
+Le schéma de la collection valide le frontmatter, avec valibot, zod ou toute bibliothèque Standard Schema. Un champ manquant ou invalide est signalé sur son fichier.
 
 ```mdx
 ---
+# content/blog/news/launch.mdx
 title: 'Lancement'
 description: 'Ce qu’apporte la première version.'
 date: 2026-03-01
@@ -51,55 +55,67 @@ tags: [release]
 
 ### Traductions
 
-Une traduction n’écrit que ce qui change. Les champs de `shared` qu’elle omet viennent de la langue par défaut, et `inherit:` prend tous les champs omis d’une autre langue.
+Une traduction n’écrit que ce qui change.
 
 ```ts
+// figatellultimate.config.ts : champs repris de la langue par défaut
 blog: defineCollection({ …, shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
 ```
 
 ```mdx
 ---
+# content/blog/news/en/launch.mdx : date et tags viennent du français
 title: 'Launch'
 description: 'What the first version brings.'
 ---
 ```
 
-Le frontmatter complété est validé à son tour. Un champ partagé requis absent de la langue par défaut est une erreur, de même qu’un `inherit:` vers une langue où la page n’existe pas.
+`inherit: en` reprend de l’anglais tous les champs omis, partagés ou non. Le frontmatter complété est validé à son tour.
 
 ## Brouillons et contenu de test
 
-`draft: 'draft'` désigne le champ booléen des brouillons, construits en développement et absents en production. `testOnly` fait de même pour le contenu réservé aux tests.
+Les entrées marquées par le champ de `draft` sont construites en développement et absentes en production. Les clés de `testOnly` aussi.
 
 ## Entrées réservées
 
-`reserved: ['pricing']` sort une entrée de la route commune. Une page dédiée la sert et la lit par son getter typé.
+`reserved: ['pricing']` sort une entrée de la route commune. Une page dédiée la sert, par son getter typé.
 
 ## Références aux taxonomies
 
-Un champ de `references` contient des termes d’une taxonomie (`tags: [release]`). Un terme inconnu est une erreur qui suggère le plus proche, un terme répété aussi.
+Un champ de `references` contient des termes d’une taxonomie (`tags: [release]`). Un terme répété est une erreur, un terme inconnu aussi, avec le plus proche en suggestion.
 
 ## Diagnostics
 
-Chaque problème donne son emplacement, sa cause et sa correction. `figatellultimate build` les liste tous :
-
 ```text
+$ figatellultimate build
 content/blog/news/Bad Name.mdx
   ✖ file name "Bad Name" breaks the naming rule (lowercase letters, digits and dashes)
     → rename it to "bad-name"
 ```
 
-Une erreur arrête le build et laisse en place le dernier code valide. Un avertissement, comme une réservation sans entrée, ne l’arrête pas. Une information signale un choix du build, comme l’image d’un dossier prise à sa dernière entrée.
+- Une **erreur** arrête le build. Le dernier code valide reste en place.
+- Un **avertissement**, comme une réservation sans entrée, le laisse continuer.
+- Une **information** signale un choix du build, comme l’image d’un dossier prise à sa dernière entrée.
 
-## Encadrés et légendes
+## Encadrés
 
-Syntaxe de GitHub : une citation ouverte par `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`, et un titre facultatif. `-` rend l’encadré repliable et fermé, `+` repliable et ouvert.
-
-> [!TIP]
-> Le titre par défaut d’un encadré vient des messages de l’application, dans la langue du lecteur.
+```mdx
+> [!WARNING]- Avant de migrer
+> Sauvegarder le contenu, puis lancer `figatellultimate build` pour voir tous les diagnostics.
+```
 
 > [!WARNING]- Avant de migrer
 > Sauvegarder le contenu, puis lancer `figatellultimate build` pour voir tous les diagnostics.
 
-Une image seule dans son paragraphe, avec un titre, devient une figure légendée par ce titre.
+Les sortes sont celles de GitHub : `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`. Le titre est facultatif. `-` replie l’encadré, `+` le rend repliable et ouvert.
+
+> [!TIP]
+> Sans titre, un encadré prend celui des messages, dans la langue du lecteur.
+
+## Figures
+
+```mdx
+![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')
+```
 
 ![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')

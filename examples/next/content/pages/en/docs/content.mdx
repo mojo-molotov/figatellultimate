@@ -5,22 +5,25 @@ metadescription: 'Where pages go, how to translate them, and what the build repo
 
 # Content authoring
 
-MDX files in folders. A file’s path gives its category and its language, which the frontmatter does not repeat.
+Each MDX file’s path gives its category, its language and its URL.
 
 ## Files and URLs
 
-With the grammar `[segment('category'), locale({ optional: true }), slug()]` under the base `blog`:
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({ entry: 'blogPost', base: 'blog', grammar: [segment('category'), locale({ optional: true }), slug()] }),
+```
 
-| File                              | Language | URL                    |
-| --------------------------------- | -------- | ---------------------- |
-| `content/blog/news/launch.mdx`    | default  | `/blog/news/launch`    |
-| `content/blog/news/en/launch.mdx` | `en`     | `/en/blog/news/launch` |
+Each file gives its URL:
 
-These two files are the same entry in two languages, linked for the language switcher, the `hreflang` alternates and the sitemap.
+- `content/blog/news/launch.mdx` → `/blog/news/launch`
+- `content/blog/news/en/launch.mdx` → `/en/blog/news/launch`
+
+These two files are one entry in two languages, linked by the language switcher, the `hreflang` tags and the sitemap.
 
 ### Names
 
-Lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad-name.mdx`. Two names differing only by case are an error: Windows sees one file.
+Lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad-name.mdx`. Two names differing only by case are an error too, since Windows sees one file.
 
 ### index.mdx
 
@@ -28,76 +31,89 @@ Lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad
 
 ## Languages
 
-In the implicit notation (the default), a file outside a language folder is in the default language. In the explicit notation, every language has its folder. `figatellultimate migrate notation explicit` switches from one to the other and writes the redirects.
+By default, a file outside a language folder is in the default language. In the explicit notation, every language has its folder. `figatellultimate migrate notation explicit` switches from one to the other and writes the redirects.
 
-A translation can be missing: the generated types know which languages a page exists in.
+A page may not exist in every language, and the generated types know which ones.
 
 ## Frontmatter
 
-The collection’s schema (valibot, zod or any Standard Schema library) validates the frontmatter. A missing or invalid field is reported on its file, with the schema’s message.
+The collection’s schema validates the frontmatter, with valibot, zod or any Standard Schema library. A missing or invalid field is reported on its file.
 
 ```mdx
 ---
-title: 'Launch'
-description: 'What the first version brings.'
+# content/blog/news/launch.mdx
+title: 'Lancement'
+description: 'Ce qu’apporte la première version.'
 date: 2026-03-01
 tags: [release]
 ---
 
-# Launch
+# Lancement
 ```
 
 ### Translations
 
-A translation writes only what changes. The `shared` fields it leaves out come from the default language, and `inherit:` takes every omitted field from another language.
+A translation writes only what changes.
 
 ```ts
+// figatellultimate.config.ts: fields taken from the default language
 blog: defineCollection({ …, shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
 ```
 
 ```mdx
 ---
+# content/blog/news/en/launch.mdx: date and tags come from the French version
 title: 'Launch'
 description: 'What the first version brings.'
 ---
 ```
 
-The completed frontmatter is validated in turn. A required shared field missing from the default language is an error, and so is an `inherit:` naming a language where the page does not exist.
+`inherit: fr` takes every omitted field from the French version, shared or not. The completed frontmatter is validated in turn.
 
 ## Drafts and test content
 
-`draft: 'draft'` names the boolean field of drafts, built in development and absent from production. `testOnly` does the same for test-only content.
+Entries marked by the `draft` field are built in development and absent from production. So are the `testOnly` keys.
 
 ## Reserved entries
 
-`reserved: ['pricing']` takes an entry out of the shared route. A dedicated page serves it and reads it through its typed getter.
+`reserved: ['pricing']` takes an entry out of the shared route. A dedicated page serves it, through its typed getter.
 
 ## Taxonomy references
 
-A field of `references` holds terms of a taxonomy (`tags: [release]`). An unknown term is an error suggesting the closest one, and so is a repeated term.
+A field of `references` holds terms of a taxonomy (`tags: [release]`). A repeated term is an error, and so is an unknown one, with the closest suggested.
 
 ## Diagnostics
 
-Every problem gives its location, its cause and its fix. `figatellultimate build` lists them all:
-
 ```text
+$ figatellultimate build
 content/blog/news/Bad Name.mdx
   ✖ file name "Bad Name" breaks the naming rule (lowercase letters, digits and dashes)
     → rename it to "bad-name"
 ```
 
-An error stops the build and leaves the last valid code in place. A warning, such as a reservation without an entry, does not stop it. An info reports a choice the build made, such as a folder’s image taken from its newest entry.
+- An **error** stops the build. The last valid code stays in place.
+- A **warning**, such as a reservation without an entry, lets it go on.
+- An **info** reports a choice the build made, such as a folder’s image taken from its newest entry.
 
-## Callouts and captions
+## Callouts
 
-GitHub’s syntax: a quotation opened by `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, and an optional title. `-` makes the callout collapsible and closed, `+` collapsible and open.
-
-> [!TIP]
-> A callout’s default title comes from the application’s messages, in the reader’s language.
+```mdx
+> [!WARNING]- Before you migrate
+> Back up the content, then run `figatellultimate build` to see every diagnostic.
+```
 
 > [!WARNING]- Before you migrate
 > Back up the content, then run `figatellultimate build` to see every diagnostic.
 
-An image alone in its paragraph, with a title, becomes a figure captioned by that title.
+The kinds are GitHub’s: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`. The title is optional. `-` folds the callout, `+` makes it foldable and open.
+
+> [!TIP]
+> Without a title, a callout takes the messages’ one, in the reader’s language.
+
+## Figures
+
+```mdx
+![A sample cover](/covers/placeholder-1.jpeg 'A caption under the image')
+```
 
 ![A sample cover](/covers/placeholder-1.jpeg 'A caption under the image')

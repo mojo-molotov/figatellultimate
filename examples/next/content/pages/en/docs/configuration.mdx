@@ -24,8 +24,6 @@ export default defineConfig({
 });
 ```
 
-An invalid declaration fails on load and says what to fix.
-
 ## Locales
 
 `defineLocales` lists the languages, their labels and, when needed, their writing direction. Once a language is added, the build reports every missing translation.
@@ -166,7 +164,7 @@ folderPages: {
 },
 ```
 
-Each further page is prerendered, translated and in the sitemap. `index` also publishes a file of every entry of a paginated listing, which the browser loads to filter and sort ([Faceted collections](/en/docs/faceted-collections)).
+The pages split by `perPage` are prerendered, translated and in the sitemap. `index` also publishes a file of every entry of a paginated listing, which the browser loads to filter and sort ([Faceted collections](/en/docs/faceted-collections)).
 
 A folder page has no frontmatter. Its meta description comes from the folder’s messages, and the configuration is refused when a level leaves that field out.
 
@@ -190,16 +188,14 @@ pages: defineCollection({
 }),
 ```
 
-A whole page is left out by its frontmatter:
+A page is left out by its frontmatter, a passage by the `<llm-exclude>` tag surrounded by blank lines. The page shows the passage, its Markdown version omits it.
 
 ```mdx
 ---
 title: 'Internal notes'
-llmExclude: true
+llmExclude: true # the whole page
 ---
 ```
-
-A passage is left out with the `<llm-exclude>` tag, surrounded by blank lines. The page shows it, the Markdown version omits it.
 
 ```mdx
 <llm-exclude>

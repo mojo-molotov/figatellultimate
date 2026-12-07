@@ -39,17 +39,17 @@ bunx figatellultimate watch
 
 ## Options
 
-| Option                  | Effect                                                                                                                       |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `-c`, `--config <path>` | Configuration file (default `figatellultimate.config.ts`).                                                                   |
-| `-m`, `--mode <mode>`   | `production` (default for build and check) leaves drafts and test content out; `development` (default for watch) keeps them. |
-| `--site <path>`         | search: the built HTML. Repeated, one folder per route.                                                                      |
-| `--out <path>`          | search: where to write the bundles (default `public/pagefind`).                                                              |
-| `--locale-folders`      | search: one folder per language, the default one included.                                                                   |
-| `--no-unused`           | build, check: skips the scan for unused messages.                                                                            |
-| `--write`               | migrate: applies the plan.                                                                                                   |
-| `-h`, `--help`          | Prints the help.                                                                                                             |
-| `-v`, `--version`       | Prints the version.                                                                                                          |
+| Option                  | Effect                                                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `-c`, `--config <path>` | Configuration file (default `figatellultimate.config.ts`).                                                              |
+| `-m`, `--mode <mode>`   | `production` without drafts or test content (default for build and check), `development` with them (default for watch). |
+| `--site <path>`         | search: the built HTML. Repeated, one folder per route.                                                                 |
+| `--out <path>`          | search: where to write the bundles (default `public/pagefind`).                                                         |
+| `--locale-folders`      | search: one folder per language, the default one included.                                                              |
+| `--no-unused`           | build, check: skips the scan for unused messages.                                                                       |
+| `--write`               | migrate: applies the plan.                                                                                              |
+| `-h`, `--help`          | Prints the help.                                                                                                        |
+| `-v`, `--version`       | Prints the version.                                                                                                     |
 
 ## Exit codes
 
@@ -58,7 +58,7 @@ bunx figatellultimate watch
 | `0`  | Success.                                                    |
 | `1`  | Content errors, each reported with its file.                |
 | `2`  | Invalid configuration or usage error, followed by the help. |
-| `3`  | An unexpected failure.                                      |
+| `3`  | Unexpected failure.                                         |
 
 ## Watch mode
 

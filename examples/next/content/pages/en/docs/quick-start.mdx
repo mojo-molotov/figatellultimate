@@ -5,35 +5,27 @@ metadescription: 'A first multilingual site in a few files, its build reporting 
 
 # Quick start
 
-A Next.js site where each page is an MDX file, checked at build time.
-
 ## 1. Initialization
 
 ```sh npm
 npx create-next-app@latest my-site --yes
 cd my-site
-rm app/page.tsx
 ```
 
 ```sh pnpm
 pnpm create next-app@latest my-site --yes
 cd my-site
-rm app/page.tsx
 ```
 
 ```sh yarn
 yarn create next-app my-site --yes
 cd my-site
-rm app/page.tsx
 ```
 
 ```sh bun
 bun create next-app my-site --yes
 cd my-site
-rm app/page.tsx
 ```
-
-`app/page.tsx` makes way for step 6’s route, which serves `/` too.
 
 ## 2. Installation
 
@@ -67,7 +59,7 @@ bun add @content-collections/mdx valibot
 }
 ```
 
-```text
+```sh
 # .gitignore
 .figatellultimate/
 ```
@@ -93,8 +85,6 @@ const pages = withFigatellultimate(
 
 export default defineConfig({ content: [pages] });
 ```
-
-`compileWithHeadings` (`@figatellultimate/content-collections/config`) also extracts the headings, for a table of contents. `rehypeCodeGroups` puts `npm`, `pnpm`, `yarn` and `bun` blocks in tabs.
 
 ```ts
 // figatellultimate.config.ts
@@ -134,15 +124,17 @@ title: 'Hello'
 My first page, written in MDX.
 ```
 
-> [!NOTE] URLs
->
-> - `content/pages/index.mdx` → `/`
-> - `content/pages/guide/setup.mdx` → `/guide/setup`
+### Automatic document URLs
+
+Each Markdown file’s URL is mounted automatically from the file tree:
+
+- `content/pages/index.mdx` → `/`
+- `content/pages/guide/setup.mdx` → `/guide/setup`
 
 ## 6. Page rendering
 
 ```tsx
-// app/[[...url]]/page.tsx
+// app/[[...url]]/page.tsx (replaces app/page.tsx)
 import { MDXContent } from '@content-collections/mdx/react';
 import { notFound } from 'next/navigation';
 
@@ -196,8 +188,6 @@ bunx figatellultimate watch
 bunx next dev
 ```
 
-The site is served at `http://localhost:3000`.
-
 ### Production
 
 ```sh npm
@@ -223,5 +213,3 @@ bunx figatellultimate build
 bunx next build
 bunx next start
 ```
-
-A content error stops `figatellultimate build`, with its file and its fix.

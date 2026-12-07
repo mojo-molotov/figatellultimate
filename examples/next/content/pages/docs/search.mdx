@@ -29,7 +29,7 @@ bunx figatellultimate search --site .next/server/app --out public/pagefind --loc
 
 La commande se lance après le build du framework. `--locale-folders` correspond aux builds qui écrivent chaque langue dans son dossier, comme next-intl. Une collection en `searchable: false` reste hors de l’index.
 
-Seul l’élément `data-pagefind-body` est indexé, posé par `SearchableContent` (`@figatellultimate/search/react`) avec le fil d’Ariane et l’image en métadonnées. Les blocs de code et les noms des onglets de code en sont retirés, pour que chaque extrait soit une phrase de la page.
+`SearchableContent` (`@figatellultimate/search/react`) délimite le texte indexé et y joint le fil d’Ariane et l’image. Les blocs de code et les noms des onglets de code en sont retirés, pour que chaque extrait soit une phrase de la page.
 
 ### Vercel
 

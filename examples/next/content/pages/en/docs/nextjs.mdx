@@ -208,7 +208,7 @@ import { UiProvider } from '@figatellultimate/ui';
 | `createNextSections`                                                     | `kit/sections` | paginated sections                                      |
 | `createNextBlog`                                                         | `kit/blog`     | blog, authors, series                                   |
 
-The `kit/routes` factories do not import React, for `route.ts`, `sitemap.ts` and `robots.ts`.
+The `kit/routes` factories do not import React, so they go in `route.ts`, `sitemap.ts` and `robots.ts`.
 
 Each slot also exists as a component:
 
@@ -221,7 +221,7 @@ Each slot also exists as a component:
 
 ## Themes on demand
 
-`themeStylesheetRoute` (`@figatellultimate/next16/themes`) serves each theme other than the default as a static stylesheet, `/themes/<name>.css`, loaded when the reader picks it. It works with `stylesheetBase` from `siteAppearanceScript` and `AppearancePicker`.
+`themeStylesheetRoute` (`@figatellultimate/next16/themes`) serves each theme other than the default as a static stylesheet, `/themes/<name>.css`, loaded when the reader picks it. `stylesheetBase`, passed to `siteAppearanceScript` and `AppearancePicker`, says where to find these stylesheets.
 
 ## Messages
 

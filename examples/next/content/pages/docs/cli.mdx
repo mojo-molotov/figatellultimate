@@ -41,26 +41,26 @@ bunx figatellultimate watch
 
 ## Options
 
-| Option                  | Effet                                                                                                                                        |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-c`, `--config <path>` | Fichier de configuration (`figatellultimate.config.ts` par défaut).                                                                          |
-| `-m`, `--mode <mode>`   | `production` (par défaut pour build et check) exclut les brouillons et le contenu de test ; `development` (par défaut pour watch) les garde. |
-| `--site <path>`         | search : le HTML construit. Répétée, un dossier par route.                                                                                   |
-| `--out <path>`          | search : où écrire les index (`public/pagefind` par défaut).                                                                                 |
-| `--locale-folders`      | search : une langue par dossier, celle par défaut comprise.                                                                                  |
-| `--no-unused`           | build, check : saute la recherche des messages inutilisés.                                                                                   |
-| `--write`               | migrate : applique le plan.                                                                                                                  |
-| `-h`, `--help`          | Affiche l’aide.                                                                                                                              |
-| `-v`, `--version`       | Affiche la version.                                                                                                                          |
+| Option                  | Effet                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `-c`, `--config <path>` | Fichier de configuration (`figatellultimate.config.ts` par défaut).                                                 |
+| `-m`, `--mode <mode>`   | `production` sans brouillons ni contenu de test (build et check par défaut), `development` avec (watch par défaut). |
+| `--site <path>`         | search : le HTML construit. Répétée, un dossier par route.                                                          |
+| `--out <path>`          | search : où écrire les index (`public/pagefind` par défaut).                                                        |
+| `--locale-folders`      | search : une langue par dossier, celle par défaut comprise.                                                         |
+| `--no-unused`           | build, check : saute la recherche des messages inutilisés.                                                          |
+| `--write`               | migrate : applique le plan.                                                                                         |
+| `-h`, `--help`          | Affiche l’aide.                                                                                                     |
+| `-v`, `--version`       | Affiche la version.                                                                                                 |
 
 ## Codes de sortie
 
 | Code | Sens                                                        |
 | ---- | ----------------------------------------------------------- |
 | `0`  | Succès.                                                     |
-| `1`  | Des erreurs de contenu, chacune signalée avec son fichier.  |
+| `1`  | Erreurs de contenu, chacune signalée avec son fichier.      |
 | `2`  | Configuration invalide ou erreur d’usage, suivie de l’aide. |
-| `3`  | Un échec inattendu.                                         |
+| `3`  | Échec inattendu.                                            |
 
 ## Surveillance
 

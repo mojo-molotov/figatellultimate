@@ -108,9 +108,9 @@ Les composants clients reçoivent leurs textes déjà formatés. Un texte qui d�
 formatPrecompiled(found, locale, { count: results.length });
 ```
 
-| Aide                                 | Côté    | Rôle                                                                                                                                                                |
-| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `precompiledFor(tree)`               | serveur | Lie l’arbre une fois, pour `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
-| `createPrecompiledFormatter(locale)` | client  | Lie la langue une fois, pour `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                             |
+| Aide                                 | Côté    | Rôle                                                                                                                                                                           |
+| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `precompiledFor(tree)`               | serveur | Libellés précompilés des composants : `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
+| `createPrecompiledFormatter(locale)` | client  | Formatage de ces libellés dans le navigateur : `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                      |
 
 Une date s’affiche dans le fuseau du navigateur. Côté serveur, un style de date nommé (`{day, date, long}`) se déclare dans les `formats` de next-intl.

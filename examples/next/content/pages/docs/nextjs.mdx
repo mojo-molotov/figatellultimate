@@ -210,7 +210,7 @@ import { UiProvider } from '@figatellultimate/ui';
 | `createNextSections`                                                     | `kit/sections` | sections paginées                                        |
 | `createNextBlog`                                                         | `kit/blog`     | blog, auteurs, séries                                    |
 
-Les fabriques de `kit/routes` n’importent pas React, pour `route.ts`, `sitemap.ts` et `robots.ts`.
+Celles de `kit/routes` n’importent pas React, et vont donc dans `route.ts`, `sitemap.ts` et `robots.ts`.
 
 Chaque emplacement existe aussi en composant :
 
@@ -223,7 +223,7 @@ Chaque emplacement existe aussi en composant :
 
 ## Thèmes à la demande
 
-`themeStylesheetRoute` (`@figatellultimate/next16/themes`) sert chaque thème autre que celui par défaut en feuille statique, `/themes/<nom>.css`, chargée quand le lecteur le choisit. Elle s’utilise avec `stylesheetBase` de `siteAppearanceScript` et `AppearancePicker`.
+`themeStylesheetRoute` (`@figatellultimate/next16/themes`) sert chaque thème autre que celui par défaut en feuille statique, `/themes/<nom>.css`, chargée quand le lecteur le choisit. `stylesheetBase`, passé à `siteAppearanceScript` et `AppearancePicker`, dit où trouver ces feuilles.
 
 ## Messages
 

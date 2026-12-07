@@ -106,9 +106,9 @@ Client components receive their texts already formatted. A text depending on a v
 formatPrecompiled(found, locale, { count: results.length });
 ```
 
-| Helper                               | Side   | Role                                                                                                                                                              |
-| ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `precompiledFor(tree)`               | server | Binds the tree once, for `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
-| `createPrecompiledFormatter(locale)` | client | Binds the language once, for `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                           |
+| Helper                               | Side   | Role                                                                                                                                                                         |
+| ------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `precompiledFor(tree)`               | server | The components’ precompiled labels: `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
+| `createPrecompiledFormatter(locale)` | client | Formatting these labels in the browser: `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                           |
 
 A date shows in the browser’s time zone. On the server, a named date style (`{day, date, long}`) is declared in next-intl’s `formats`.

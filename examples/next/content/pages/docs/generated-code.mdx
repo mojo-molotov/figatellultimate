@@ -7,7 +7,7 @@ order: 5
 
 # Code généré
 
-`figatellultimate build` écrit dans `.figatellultimate/` des modules typés, importés par l’alias `#figatellultimate/*`. Demander une page qui n’existe pas ne compile pas.
+`figatellultimate build` écrit dans `.figatellultimate/` des modules typés, importés par l’alias `#figatellultimate/*`. Seuls les fichiers modifiés sont réécrits, et le bundler ne recharge qu’eux.
 
 ## Collections
 
@@ -19,14 +19,14 @@ const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' 
 post.data.title; // typé par le schéma de la collection
 ```
 
-| Export                     | Résultat                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------- |
-| `getBlogPost(query)`       | Une entrée, la requête vérifiée par les types segment par segment.                                 |
-| `findBlogPost(query)`      | Une entrée pour une requête non vérifiée, ou `undefined`.                                          |
-| `findBlogPostByUrl(url)`   | L’entrée à une URL.                                                                                |
-| `blogIndex`                | Chaque entrée : URL, langue, traductions, termes, temps de lecture (`reading`), liées (`related`). |
-| `listBlog(filter)`         | Les entrées d’une langue, d’une catégorie, d’une sous-catégorie.                                   |
-| `findBlogFolderByUrl(url)` | Une page de dossier, avec `folderPages`.                                                           |
+| Export                     | Résultat                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `getBlogPost(query)`       | Une entrée existante : une requête impossible ne compile pas.                                              |
+| `findBlogPost(query)`      | Une entrée pour une requête non vérifiée, ou `undefined`.                                                  |
+| `findBlogPostByUrl(url)`   | L’entrée à une URL.                                                                                        |
+| `blogIndex`                | Chaque entrée : URL, langue, traductions, termes, temps de lecture (`reading`), entrées liées (`related`). |
+| `listBlog(filter)`         | Les entrées d’une langue, d’une catégorie, d’une sous-catégorie.                                           |
+| `findBlogFolderByUrl(url)` | Une page de dossier, avec `folderPages`.                                                                   |
 
 Les données et le corps d’une entrée se chargent à sa lecture. Une liste de mille billets ne charge que l’index.
 
@@ -55,7 +55,3 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 | `#figatellultimate/taxonomies` | Les termes et les données de chaque taxonomie.                                                   |
 | `#figatellultimate/terms`      | Les pages de termes (`findAuthorsTermByUrl`, `authorsTermUrl`), avec le contenu de chaque terme. |
 | `#figatellultimate/messages`   | Le squelette, les types et le chargeur des messages.                                             |
-
-## Gitignore
-
-Chaque build régénère le dossier et ne réécrit que les fichiers modifiés, pour que le bundler ne recharge que ceux-là. `.figatellultimate/` va dans `.gitignore`.

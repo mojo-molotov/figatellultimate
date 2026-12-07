@@ -44,15 +44,26 @@ These are the faults found most often in generated documentation, this project's
 
 **One useful fact, then stop.** A run of short sentences of the same shape, each restating something obvious ("X is added to an existing project. It reads your folders. Your framework keeps its configuration."), is filler however clean each sentence is. Keep the one sentence that tells the reader something they did not know, and write it densely.
 
+**Every sentence earns its place by what the reader does with it.** Before keeping a sentence, ask whether the reader, following the page, would miss it. Cut, without asking:
+
+- an opening line that restates the title or the meta description (« Un site Next.js dont chaque page est un fichier MDX, vérifié au build. » under « Démarrage rapide »); a page may open on its first heading or snippet;
+- what the tool prints by itself (« Le site est servi sur `http://localhost:3000`. »);
+- reassurance about errors at the end of a step (« Une erreur de contenu arrête le build, avec son fichier et sa correction. »): diagnostics have their own page, and the reader meets them on screen;
+- a sentence another page already says, unless the reader needs it here to act.
+
+What stays is what changes what the reader types or decides.
+
 **Meta descriptions speak to a person.** At most 160 characters, and as few words as carry it. Underneath, they answer who the page is for, what bothers them and how the page settles it; that structure stays invisible. No visible template ("For X: …", « Problème : … ») and no shape repeated from page to page: « Ajouter figatellultimate à un projet Next.js qui publie déjà du contenu. », « Pages orphelines, traductions oubliées : figatellultimate les repère avant la mise en ligne d’un site multilingue. » No feature list, no step count (« en sept étapes »), no "typed and checked", no clause stating the obvious ("…that give the site its look").
 
 **Code explains itself in its comments.** A sentence above a snippet that lists what the snippet declares (« Tout se déclare dans `x.ts` : les langues, les collections… ») is cut. The snippet opens with its file path as a comment (`// figatellultimate.config.ts`) and carries very short comments on the lines that need one (`// une seule route pour toutes les pages`). Prose around it keeps only what the code cannot show: a consequence, an error, a link.
 
-**Snippets that show, not sentences that tell.** Each file the reader edits gets its own snippet whose first line is a comment naming the file (`// package.json` in a `jsonc` block, `# .gitignore` in a `text` block), never a sentence such as « Alias dans `package.json`, et `.figatellultimate/` dans `.gitignore` : ». A correspondence (a path and its URL, an input and its output) is written with arrows (`content/pages/index.mdx` → `/`), never « est », in a callout right under the snippet it illustrates.
+**Snippets that show, not sentences that tell.** Each file the reader edits gets its own snippet whose first line is a comment naming the file (`// package.json` in a `jsonc` block, `# .gitignore` in an `sh` block, the conventional fence for files the highlighter has no grammar for), never a sentence such as « Alias dans `package.json`, et `.figatellultimate/` dans `.gitignore` : ». A correspondence (a path and its URL, an input and its output) is written with arrows (`content/pages/index.mdx` → `/`), never « est », as a plain list under the snippet it illustrates, introduced by one sentence (and a subheading when it deserves one, « Montage automatique des URLs des documents »). Not a callout: a callout is for a warning or a tip, not for content.
+
+**Prose names only what the snippets show.** A function or module named in a sentence of a tutorial or guide appears in a snippet on the page, imported, where the reader meets it naturally. An optional extra that no snippet uses (« `compileWithHeadings` extrait aussi les titres ») is cut from a tutorial; it belongs on the reference page that shows it in code. Internal plumbing stays out of user documentation altogether.
 
 **Tutorials follow the reader's order and end running.** Configuration comes right after installation, before content. The last step shows how to run the result, with a subsection each for development (the watch mode) and production (build, then serve).
 
-**Every snippet is checked against the code.** Before publishing a snippet, compare it with the real API (the generated types, the package's exports) and with what the scaffold the page starts from creates: a `create-next-app` project ships an `app/page.tsx` that a root catch-all route conflicts with, so the tutorial removes it.
+**Every snippet is checked against the code.** Before publishing a snippet, compare it with the real API (the generated types, the package's exports) and with what the scaffold the page starts from creates: a `create-next-app` project ships an `app/page.tsx` that a root catch-all route conflicts with, so the route's snippet says it replaces it, on its first line.
 
 **Lists where the reader scans.** Prerequisites, supported versions and requirements are a short bullet list, never a paragraph.
 
@@ -76,6 +87,8 @@ node .claude/skills/docs-writing/scripts/slop-scan.mjs page.mdx --strict   # exi
 
 A finding is a question, not a verdict: "never" is right where a reader would expect the opposite, a colon is right before a list. Justify each one you keep. A page with no findings can still be empty; the judgment passes decide.
 
+
+The scanner stays primitive on purpose: a few patterns, no ambition to catch everything. The real filter is the judgment passes below, done without mercy: every page, every sentence, every heading and every table cell is read as if it had to justify its place. A page that passes the scanner is not done; it is done when a reread finds nothing left to cut, clarify or show instead of tell.
 ## Judgment passes
 
 Read the whole page once for each, fixing as you go:

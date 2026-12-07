@@ -7,35 +7,27 @@ order: 1
 
 # Démarrage rapide
 
-Un site Next.js dont chaque page est un fichier MDX, vérifié au build.
-
 ## 1. Initialisation
 
 ```sh npm
 npx create-next-app@latest mon-site --yes
 cd mon-site
-rm app/page.tsx
 ```
 
 ```sh pnpm
 pnpm create next-app@latest mon-site --yes
 cd mon-site
-rm app/page.tsx
 ```
 
 ```sh yarn
 yarn create next-app mon-site --yes
 cd mon-site
-rm app/page.tsx
 ```
 
 ```sh bun
 bun create next-app mon-site --yes
 cd mon-site
-rm app/page.tsx
 ```
-
-`app/page.tsx` laisse la place à la route de l’étape 6, qui sert aussi `/`.
 
 ## 2. Installation
 
@@ -69,7 +61,7 @@ bun add @content-collections/mdx valibot
 }
 ```
 
-```text
+```sh
 # .gitignore
 .figatellultimate/
 ```
@@ -95,8 +87,6 @@ const pages = withFigatellultimate(
 
 export default defineConfig({ content: [pages] });
 ```
-
-`compileWithHeadings` (`@figatellultimate/content-collections/config`) extrait aussi les titres, pour une table des matières. `rehypeCodeGroups` met en onglets les blocs `npm`, `pnpm`, `yarn` et `bun`.
 
 ```ts
 // figatellultimate.config.ts
@@ -136,15 +126,17 @@ title: 'Bonjour'
 Ma première page, écrite en MDX.
 ```
 
-> [!NOTE] URL
->
-> - `content/pages/index.mdx` → `/`
-> - `content/pages/guide/setup.mdx` → `/guide/setup`
+### Montage automatique des URLs des documents
+
+L’URL correspondant au fichier Markdown est automatiquement montée d’après l’arborescence de fichiers :
+
+- `content/pages/index.mdx` → `/`
+- `content/pages/guide/setup.mdx` → `/guide/setup`
 
 ## 6. Rendu des pages
 
 ```tsx
-// app/[[...url]]/page.tsx
+// app/[[...url]]/page.tsx (remplace app/page.tsx)
 import { MDXContent } from '@content-collections/mdx/react';
 import { notFound } from 'next/navigation';
 
@@ -198,8 +190,6 @@ bunx figatellultimate watch
 bunx next dev
 ```
 
-Le site est servi sur `http://localhost:3000`.
-
 ### Production
 
 ```sh npm
@@ -225,5 +215,3 @@ bunx figatellultimate build
 bunx next build
 bunx next start
 ```
-
-Une erreur de contenu arrête `figatellultimate build`, avec son fichier et sa correction.

@@ -26,8 +26,6 @@ export default defineConfig({
 });
 ```
 
-Une déclaration invalide échoue au chargement et dit quoi corriger.
-
 ## Langues
 
 `defineLocales` liste les langues, leur libellé et, au besoin, leur sens d’écriture. Après l’ajout d’une langue, le build signale chaque traduction manquante.
@@ -127,21 +125,21 @@ const blog = defineCollection({
 
 ### Options
 
-| Option                                        | Effet                                                                                            |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `route`                                       | Composition de l’URL à partir de la grammaire.                                                   |
-| `reserved`                                    | Clés servies par une route dédiée.                                                               |
-| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                  |
-| `draft`                                       | Champ booléen des brouillons, absents en production.                                             |
-| `testOnly`                                    | Clés du contenu de test, absent en production.                                                   |
-| `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                   |
-| `references`                                  | Champs qui renvoient à une taxonomie.                                                            |
-| `metadata`                                    | Champs du titre, de la description, de l’image, des dates, des robots, du canonique, de l’ordre. |
-| `llms`                                        | Pages publiées pour les LLM.                                                                     |
-| `searchable`                                  | Indexation par la recherche locale (`true` par défaut).                                          |
-| `folderPages`                                 | Dossiers qui ont leur propre page.                                                               |
-| `mounted`                                     | `false` : aucune page, contenu lu par les getters seulement.                                     |
-| `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                          |
+| Option                                        | Effet                                                                                                    |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `route`                                       | Composition de l’URL à partir de la grammaire.                                                           |
+| `reserved`                                    | Clés servies par une route dédiée.                                                                       |
+| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                          |
+| `draft`                                       | Champ booléen des brouillons, absents en production.                                                     |
+| `testOnly`                                    | Clés du contenu de test, absent en production.                                                           |
+| `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                           |
+| `references`                                  | Champs qui renvoient à une taxonomie.                                                                    |
+| `metadata`                                    | Champs du titre, de la description, de l’image, des dates, des robots, de l’URL canonique et de l’ordre. |
+| `llms`                                        | Pages publiées pour les LLM.                                                                             |
+| `searchable`                                  | Indexation par la recherche locale (`true` par défaut).                                                  |
+| `folderPages`                                 | Dossiers qui ont leur propre page.                                                                       |
+| `mounted`                                     | `false` : aucune page, contenu lu par les getters seulement.                                             |
+| `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                  |
 
 ### Métadonnées
 
@@ -168,7 +166,7 @@ folderPages: {
 },
 ```
 
-Chaque page suivante est prérendue, traduite et présente dans le sitemap. `index` publie en plus un fichier de toutes les entrées d’une liste paginée, que le navigateur charge pour filtrer et trier ([Collections à facettes](/docs/faceted-collections)).
+Les pages découpées par `perPage` sont prérendues, traduite et présente dans le sitemap. `index` publie en plus un fichier de toutes les entrées d’une liste paginée, que le navigateur charge pour filtrer et trier ([Collections à facettes](/docs/faceted-collections)).
 
 Une page de dossier n’a pas de frontmatter. Sa meta description vient des messages du dossier, et la configuration est refusée si un niveau ne déclare pas ce champ.
 
@@ -192,16 +190,14 @@ pages: defineCollection({
 }),
 ```
 
-Pour écarter une page entière :
+Une page s’écarte par son frontmatter, un passage par la balise `<llm-exclude>` entourée de lignes vides. La page affiche le passage, sa version Markdown l’omet.
 
 ```mdx
 ---
 title: 'Notes internes'
-llmExclude: true
+llmExclude: true # toute la page
 ---
 ```
-
-Pour écarter un passage, la balise `<llm-exclude>`, entourée de lignes vides. La page l’affiche, la version Markdown l’omet.
 
 ```mdx
 <llm-exclude>
