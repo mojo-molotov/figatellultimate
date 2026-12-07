@@ -48,11 +48,17 @@ These are the faults found most often in generated documentation, this project's
 
 **Code explains itself in its comments.** A sentence above a snippet that lists what the snippet declares (« Tout se déclare dans `x.ts` : les langues, les collections… ») is cut. The snippet opens with its file path as a comment (`// figatellultimate.config.ts`) and carries very short comments on the lines that need one (`// une seule route pour toutes les pages`). Prose around it keeps only what the code cannot show: a consequence, an error, a link.
 
+**Snippets that show, not sentences that tell.** Each file the reader edits gets its own snippet whose first line is a comment naming the file (`// package.json` in a `jsonc` block, `# .gitignore` in a `text` block), never a sentence such as « Alias dans `package.json`, et `.figatellultimate/` dans `.gitignore` : ». A correspondence (a path and its URL, an input and its output) is written with arrows (`content/pages/index.mdx` → `/`), never « est », in a callout right under the snippet it illustrates.
+
+**Tutorials follow the reader's order and end running.** Configuration comes right after installation, before content. The last step shows how to run the result, with a subsection each for development (the watch mode) and production (build, then serve).
+
+**Every snippet is checked against the code.** Before publishing a snippet, compare it with the real API (the generated types, the package's exports) and with what the scaffold the page starts from creates: a `create-next-app` project ships an `app/page.tsx` that a root catch-all route conflicts with, so the tutorial removes it.
+
 **Lists where the reader scans.** Prerequisites, supported versions and requirements are a short bullet list, never a paragraph.
 
 ## Headings
 
-Short, in sentence case, naming the section's subject. Tasks take an infinitive in French (« Installer la CLI ») and a neutral noun phrase or bare verb phrase in English ("CLI installation", "Install the CLI" only as a heading); concepts take a noun phrase ("Search index", « L’index de recherche »). Never an explainer heading ("How it works", "What you get", "Where the page lands", « Comment ça marche »), a question, a count ("Five reasons"), a conclusion, an emoji, or a gerund at the start of an English heading. Details and examples from Google's guide, Vite, Next.js, React, Tailwind and Stripe are in `references/structure.md`.
+Short, in sentence case, naming the section's subject with a noun. Tasks and tutorial steps take an action noun, never a verb: « 1. Initialisation », « 2. Installation », « 3. Configuration du projet », « Création d’une page », "Project configuration", "Page creation"; never « Créer le projet », « Installer figatellultimate », "Install the CLI". Concepts take a noun phrase without a leading article ("Search index", « Index de recherche »). Never an explainer heading ("How it works", "What you get", "Where the page lands", « Comment ça marche »), a question, a count ("Five reasons"), a conclusion, an emoji, or a gerund at the start of an English heading. Details and examples from Google's guide, Vite, Next.js, React, Tailwind and Stripe are in `references/structure.md`.
 
 ## Editorial pages
 

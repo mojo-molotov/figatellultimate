@@ -212,3 +212,11 @@ After: "The search box shows results as you type, with filters by collection and
 **Prose that narrates the snippet below it.**
 Before: « Tout se déclare une fois, dans `figatellultimate.config.ts` : les langues, les collections et leur grammaire de chemins, les taxonomies, la navigation et la source du contenu. » followed by the config.
 After: no sentence; the snippet opens with `// figatellultimate.config.ts` and comments its lines briefly (`// langues du site, et celle par défaut`).
+
+**Verb headings for steps, and a sentence where a snippet belongs.**
+Before: « 5. Importer le code généré » then « Alias dans `package.json`, et `.figatellultimate/` dans `.gitignore` : » and a bare JSON block.
+After: « 3. Configuration du projet », right after the installation, then a `jsonc` block opening with `// package.json` and a `text` block opening with `# .gitignore`.
+
+**"Is" for a correspondence.**
+Before: « Le chemin d’un fichier donne son URL : `content/pages/index.mdx` est `/` ».
+After, in a callout under the page's snippet: « `content/pages/index.mdx` → `/` ».

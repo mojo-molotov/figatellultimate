@@ -1187,7 +1187,7 @@ check(
   '/docs/installation: <llm-exclude> left in the page, or its content gone from it',
 );
 check(
-  installationMarkdown.includes('## Installer') &&
+  installationMarkdown.includes('## Installation des paquets') &&
     !installationMarkdown.includes('vaut pour toute la documentation') &&
     !installationMarkdown.includes('llm-exclude'),
   '/docs/installation.md: what <llm-exclude> holds is exposed',

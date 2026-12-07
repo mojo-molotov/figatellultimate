@@ -15,7 +15,7 @@ Diátaxis sorts documentation by what the reader is doing. A page serves one of 
 
 | Type | The reader | The page | Voice |
 |---|---|---|---|
-| Tutorial | is learning, follows along | a complete path to a working result, every step shown, a visible check after each | neutral; steps in the infinitive (French) or as neutral statements (English); no options, no detours |
+| Tutorial | is learning, follows along | a complete path to a working result, every step shown, a visible check after each | neutral; steps headed by action nouns (« Installation », "Project configuration"); no options, no detours |
 | How-to guide | has a goal, knows the basics | the steps to reach one goal, with the variations that matter | neutral; title says the goal (« Ajouter la recherche à un site Next.js ») |
 | Reference | looks something up | every option, type, default and error, in a consistent order, usually a table | neutral, present tense, no advice |
 | Explanation | wants to understand | the design, its reasons, the alternatives rejected, the limits | discursive prose, no procedure |
@@ -32,7 +32,7 @@ Headings are read alone more often than the text: in the table of contents, in s
 Rules, from Google's developer documentation style guide unless noted:
 
 - **Sentence case** in English ("Search index", not "Search Index"). French uses sentence case anyway.
-- **Tasks**: an imperative or a bare infinitive. English "Install the CLI", "Configure the plugin" (Tailwind's and Google's style); French « Installer la CLI », « Configurer le plugin » (Stripe's French docs use infinitives throughout). Google rejects "Installing the CLI"; Next.js uses gerunds ("Creating a page"). Whatever the project uses, use one form per kind across the whole site.
+- **Tasks and steps**: an action noun, in both languages: « Initialisation », « Installation », « Configuration du projet », « Création d’une page »; "Initialization", "Project configuration", "Page creation". Other projects use imperatives (Tailwind, Stripe's infinitives) or gerunds (Next.js); this project uses nouns, one form across the whole site.
 - **Concepts and reference sections**: a noun phrase without a leading article. English "Search index", "Precedence", "Options"; French « Index de recherche », « Priorité », « Options », never « Les options » or « Le client ».
 - **Short**: one to five words for most sections. Vite's and Rust's headings rarely pass four.
 - **Not** a question ("Why Rust?" works on a home page, not in a guide), an explainer ("How it works", "What you import", "Where the page lands"), a count ("Three ways to..."), a claim ("Search just works"), an emoji, a link, or trailing punctuation.

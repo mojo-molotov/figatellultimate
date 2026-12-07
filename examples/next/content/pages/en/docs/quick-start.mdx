@@ -7,31 +7,35 @@ metadescription: 'A first multilingual site in a few files, its build reporting 
 
 A Next.js site where each page is an MDX file, checked at build time.
 
-## 1. Create the project
+## 1. Initialization
 
 ```sh npm
-npx create-next-app my-site
+npx create-next-app@latest my-site --yes
 cd my-site
+rm app/page.tsx
 ```
 
 ```sh pnpm
-pnpm create next-app my-site
+pnpm create next-app@latest my-site --yes
 cd my-site
+rm app/page.tsx
 ```
 
 ```sh yarn
-yarn create next-app my-site
+yarn create next-app my-site --yes
 cd my-site
+rm app/page.tsx
 ```
 
 ```sh bun
-bun create next-app my-site
+bun create next-app my-site --yes
 cd my-site
+rm app/page.tsx
 ```
 
-## 2. Install figatellultimate
+`app/page.tsx` makes way for step 6’s route, which serves `/` too.
 
-figatellultimate, with Content Collections to read the MDX:
+## 2. Installation
 
 ```sh npm
 npm install -D @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections @content-collections/core
@@ -53,7 +57,22 @@ bun add -d @figatellultimate/cli @figatellultimate/core @figatellultimate/conten
 bun add @content-collections/mdx valibot
 ```
 
-## 3. Describe the content
+## 3. Project configuration
+
+```jsonc
+// package.json
+{
+  "type": "module",
+  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" },
+}
+```
+
+```text
+# .gitignore
+.figatellultimate/
+```
+
+## 4. Content definition
 
 ```ts
 // content-collections.ts
@@ -94,7 +113,7 @@ export default defineConfig({
       metadata: { title: 'title' },
     }),
   },
-  // One route serves every page (`app/[[...url]]`).
+  // one route for every page
   splitRoutes: false,
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),
@@ -103,9 +122,7 @@ export default defineConfig({
 });
 ```
 
-## 4. Write a page
-
-A file’s path gives its URL: `content/pages/index.mdx` is `/`, `content/pages/guide/setup.mdx` is `/guide/setup`.
+## 5. Page creation
 
 ```mdx
 ---
@@ -117,18 +134,12 @@ title: 'Hello'
 My first page, written in MDX.
 ```
 
-## 5. Import the generated code
+> [!NOTE] URLs
+>
+> - `content/pages/index.mdx` → `/`
+> - `content/pages/guide/setup.mdx` → `/guide/setup`
 
-An alias in `package.json`, and `.figatellultimate/` in `.gitignore`:
-
-```json
-{
-  "type": "module",
-  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" }
-}
-```
-
-## 6. Serve the pages
+## 6. Page rendering
 
 ```tsx
 // app/[[...url]]/page.tsx
@@ -137,7 +148,7 @@ import { notFound } from 'next/navigation';
 
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false;
+export const dynamicParams = false; // unknown URL: 404
 
 export function generateStaticParams() {
   return mountedUrls.map((item) => ({ url: segmentsOf(item.url, item.locale) }));
@@ -153,26 +164,64 @@ export default async function Page(props: PageProps<'/[[...url]]'>) {
 }
 ```
 
-## 7. Build and run
+## 7. Launch
+
+### Development
 
 ```sh npm
-npx figatellultimate build
+# first terminal: regenerates the code on every content change
+npx figatellultimate watch
+# second terminal
 npx next dev
 ```
 
 ```sh pnpm
-pnpm figatellultimate build
+# first terminal: regenerates the code on every content change
+pnpm figatellultimate watch
+# second terminal
 pnpm next dev
 ```
 
 ```sh yarn
-yarn figatellultimate build
+# first terminal: regenerates the code on every content change
+yarn figatellultimate watch
+# second terminal
 yarn next dev
 ```
 
 ```sh bun
-bunx figatellultimate build
+# first terminal: regenerates the code on every content change
+bunx figatellultimate watch
+# second terminal
 bunx next dev
 ```
 
-Asking for a page that does not exist is a compile error. `figatellultimate watch` rebuilds on every change.
+The site is served at `http://localhost:3000`.
+
+### Production
+
+```sh npm
+npx figatellultimate build
+npx next build
+npx next start
+```
+
+```sh pnpm
+pnpm figatellultimate build
+pnpm next build
+pnpm next start
+```
+
+```sh yarn
+yarn figatellultimate build
+yarn next build
+yarn next start
+```
+
+```sh bun
+bunx figatellultimate build
+bunx next build
+bunx next start
+```
+
+A content error stops `figatellultimate build`, with its file and its fix.
