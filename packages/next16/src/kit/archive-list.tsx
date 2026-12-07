@@ -6,8 +6,16 @@
  * switches batches through desktop pagination controls on wider screens, with a desktop "Show all" / "Paginate" toggle.
  *
  * Key design decisions:
+ *     - The desktop's "Show all" or "Paginate" choice is remembered (`localStorage`, `storageKey`), as the table of
+ *       contents remembers its own: back on the archive, a reader who chose to see everything sees everything again.
+ *       The prerendered page is the paginated one, the whole archive fetched once hydrated: its batches are static
+ *       files, nothing a script before the first paint could show. Storage never throws: blocked, the choice lasts
+ *       the page.
  *     - On a phone, an article opened from deep in the scroll-loaded list opens at its top, and back to the list its
  *       batches and the reader's place are given back (`useResponsiveBatches`): its links are the entries' own URLs.
+ *
+ * Invariants (`kit-views.test.tsx`): the whole archive fetched a few batches at a time, aborted once unmounted; the
+ * reader's choice restored on the next visit, nothing fetched for a paginated one.
  */
 import {
   BatchFailure,
@@ -24,7 +32,7 @@ import { groupArchiveItems, type ArchiveBatchItem } from '@figatellultimate/site
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
 import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { NextUrlBoundary } from '../facets.js';
 import { NextLink } from './next-interop.js';
@@ -37,6 +45,30 @@ const DEFAULT_PAGINATION_ICONS = {
 
 /** Maximum concurrent batch fetches when expanding the full archive on desktop. */
 const LOAD_ALL_CONCURRENCY = 4;
+
+/** Where the desktop's "Show all" or "Paginate" choice is remembered, by default. */
+export const ARCHIVE_VIEW_STORAGE_KEY = 'figatellultimate-archive-view';
+
+/** Whether the reader last chose to show the whole archive; `false` where storage is not allowed. */
+function rememberedAll(key: string): boolean {
+  try {
+    return window.localStorage.getItem(key) === 'all';
+  } catch {
+    return false;
+  }
+}
+
+/** The storage is read once per render: another tab's choice applies at the next visit. */
+const noSubscription = (): (() => void) => () => undefined;
+
+/** Remembers the reader's choice where storage is allowed; nothing otherwise. */
+function remember(key: string, all: boolean): void {
+  try {
+    window.localStorage.setItem(key, all ? 'all' : 'paginate');
+  } catch {
+    // Not allowed (private browsing, blocked storage): the choice lasts the page.
+  }
+}
 
 /** Labels of the desktop "Show all" / "Paginate" mode toggle on `NextArchiveList`. */
 export interface ArchiveToggleLabels {
@@ -82,6 +114,8 @@ export interface NextArchiveListProps<
   readonly toggleLabels: ArchiveToggleLabels;
   /** Optional custom previous/next pagination icons. */
   readonly paginationIcons?: PaginationIcons | undefined;
+  /** Where the desktop's "Show all" or "Paginate" choice is remembered (default `ARCHIVE_VIEW_STORAGE_KEY`). */
+  readonly storageKey?: string | undefined;
 }
 
 /** Finds the `index`-th archive list item across year `<section>` elements without DOM query selectors. */
@@ -135,6 +169,7 @@ export function NextArchiveList<
   batchLabels,
   toggleLabels,
   paginationIcons = DEFAULT_PAGINATION_ICONS,
+  storageKey = ARCHIVE_VIEW_STORAGE_KEY,
 }: NextArchiveListProps<KPage, KPageOf, KRange>): ReactNode {
   const {
     scrollMode,
@@ -149,49 +184,30 @@ export function NextArchiveList<
     prefetchPage,
     retry,
   } = useResponsiveBatches({ batchUrls, load: loadArchiveBatch, initialPage: page, firstBatchUrl });
-  const [showAll, setShowAll] = useState(false);
-  const [allItems, setAllItems] = useState<readonly ArchiveBatchItem[] | undefined>(undefined);
-  const [allStatus, setAllStatus] = useState<'idle' | 'loading' | 'error'>('idle');
-  const loadAllAbortRef = useRef<AbortController | null>(null);
-  const archiveRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    return () => {
-      loadAllAbortRef.current?.abort();
-      loadAllAbortRef.current = null;
-    };
-  }, []);
-
   const batchIdentity = `${firstBatchUrl}\u0000${batchUrls.join('\u0000')}`;
-  const prevBatchIdentity = useRef(batchIdentity);
+  // The reader's choice on this page, the remembered one until then; the whole archive and its failure kept with the
+  // batches they come from, so that new batches (a locale) load it again rather than show the old one.
+  const [choice, setChoice] = useState<boolean | undefined>(undefined);
+  const remembered = useSyncExternalStore(
+    noSubscription,
+    () => rememberedAll(storageKey),
+    () => false,
+  );
+  const [all, setAll] = useState<{ readonly of: string; readonly items: readonly ArchiveBatchItem[] } | undefined>();
+  const [failedOf, setFailedOf] = useState<string | undefined>(undefined);
+  const archiveRef = useRef<HTMLDivElement>(null);
+  const wantsAll = !scrollMode && (choice ?? remembered);
+  const allItems = all?.of === batchIdentity ? all.items : undefined;
+  const allFailed = wantsAll && failedOf === batchIdentity;
+  const loadingAll = wantsAll && allItems === undefined && !allFailed;
 
+  // Fetches every batch while the whole archive is wanted and missing: a few at a time, aborted once it no longer is
+  // (the reader paginates again, new batches, unmounted).
   useEffect(() => {
-    if (prevBatchIdentity.current === batchIdentity) return;
-
-    prevBatchIdentity.current = batchIdentity;
-    loadAllAbortRef.current?.abort();
-    loadAllAbortRef.current = null;
-    setShowAll(false);
-    setAllItems(undefined);
-    setAllStatus('idle');
-  }, [batchIdentity]);
-
-  const loadAll = (): void => {
-    if (allStatus === 'loading') return;
-
-    if (allItems !== undefined) {
-      setShowAll(true);
-
-      return;
-    }
+    if (!loadingAll) return;
 
     const allUrls = [firstBatchUrl, ...batchUrls];
     const controller = new AbortController();
-
-    loadAllAbortRef.current?.abort();
-    loadAllAbortRef.current = controller;
-    setAllStatus('loading');
-
     const results: (readonly ArchiveBatchItem[])[] = Array.from({ length: allUrls.length }, () => []);
     let cursor = 0;
 
@@ -213,39 +229,28 @@ export function NextArchiveList<
 
     void Promise.all(workers).then(
       () => {
-        if (controller.signal.aborted) return;
-
-        setAllItems(results.flat());
-        setAllStatus('idle');
-        setShowAll(true);
+        if (!controller.signal.aborted) setAll({ of: batchIdentity, items: results.flat() });
       },
       () => {
-        if (controller.signal.aborted) return;
-
-        setAllStatus('error');
+        if (!controller.signal.aborted) setFailedOf(batchIdentity);
       },
     );
-  };
 
+    return () => {
+      controller.abort();
+    };
+  }, [loadingAll, batchIdentity, firstBatchUrl, batchUrls, page, initial]);
+
+  const retryAll = (): void => {
+    setFailedOf(undefined);
+  };
   const onToggleAll = (): void => {
-    if (showAll) {
-      setShowAll(false);
-
-      return;
-    }
-
-    if (allStatus === 'loading') {
-      loadAllAbortRef.current?.abort();
-      loadAllAbortRef.current = null;
-      setAllStatus('idle');
-
-      return;
-    }
-
-    loadAll();
+    remember(storageKey, !wantsAll);
+    setChoice(!wantsAll);
+    setFailedOf(undefined);
   };
 
-  const showingAll = !scrollMode && showAll && allItems !== undefined;
+  const showingAll = wantsAll && allItems !== undefined;
   const visibleItems = showingAll
     ? allItems
     : scrollMode
@@ -266,8 +271,8 @@ export function NextArchiveList<
     [paginationLabels, locale],
   );
   const groups = groupArchiveItems(visibleItems);
-  const effectiveStatus = allStatus === 'loading' ? 'loading' : status;
-  const effectiveError = allStatus === 'error' || status === 'error';
+  const effectiveStatus = loadingAll ? 'loading' : status;
+  const effectiveError = allFailed || status === 'error';
 
   const list = (
     <div ref={archiveRef} data-slot="archive" data-pagefind-ignore="all">
@@ -304,7 +309,7 @@ export function NextArchiveList<
       type="button"
       data-slot="archive-toggle"
       aria-pressed={showingAll}
-      aria-busy={allStatus === 'loading' || undefined}
+      aria-busy={loadingAll || undefined}
       onClick={onToggleAll}
     >
       {showingAll ? toggleLabels.paginate : toggleLabels.showAll}
@@ -358,7 +363,7 @@ export function NextArchiveList<
           )}
         </NextUrlBoundary>
       )}
-      {hasMoreScroll || (scrollMode && status === 'loading') || allStatus === 'loading' ? (
+      {hasMoreScroll || (scrollMode && status === 'loading') || loadingAll ? (
         <BatchStatus
           ref={sentinelRef}
           status={effectiveStatus}
@@ -370,11 +375,7 @@ export function NextArchiveList<
         />
       ) : null}
       {effectiveError ? (
-        <BatchFailure
-          labels={batchLabels}
-          onRetry={allStatus === 'error' ? loadAll : focus.onRetry}
-          retryRef={focus.retryRef}
-        />
+        <BatchFailure labels={batchLabels} onRetry={allFailed ? retryAll : focus.onRetry} retryRef={focus.retryRef} />
       ) : null}
     </div>
   );

@@ -143,6 +143,68 @@ describe('@figatellultimate/next16/kit views and blog routes', () => {
     expect(fetchedUrls.length).toBe(countBeforeUnmount);
   });
 
+  it('remembers the archive’s Show all or Paginate choice across visits, and never fetches for a paginated one', async () => {
+    const fetchedUrls: string[] = [];
+
+    localStorage.clear();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+        fetchedUrls.push(url);
+
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              { year: 2025, url: `/blog${url}`, title: `Post ${url}`, date: '2025-01-01', formattedDate: 'Jan 1' },
+            ]),
+            { status: 200 },
+          ),
+        );
+      }),
+    );
+
+    const visit = () =>
+      render(
+        <NextUiProvider>
+          <NextArchiveList
+            first="/archive"
+            page={1}
+            pageSegment="page"
+            initial={[{ year: 2026, url: '/blog/0', title: 'Post 0', date: '2026-05-01', formattedDate: 'May 1' }]}
+            firstBatchUrl="/archive-batches/0"
+            batchUrls={['/archive-batches/1']}
+            totalItems={2}
+            batchSize={1}
+            locale="en"
+            paginationLabels={paginationLabelsFrom({ t: testTranslator, compile: testCompiler })}
+            batchLabels={{ unavailable: 'Unavailable', retry: 'Retry', more: 'More' }}
+            toggleLabels={{ showAll: 'Show all', paginate: 'Paginate' }}
+          />
+        </NextUiProvider>,
+      );
+
+    visit();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    await screen.findByRole('button', { name: 'Paginate' });
+    cleanup();
+
+    visit();
+    await screen.findByRole('button', { name: 'Paginate' });
+    expect(screen.getByRole('link', { name: 'Post /archive-batches/1' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Paginate' }));
+    cleanup();
+    fetchedUrls.length = 0;
+
+    visit();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('button', { name: 'Show all' })).toBeTruthy();
+    expect(fetchedUrls).toEqual([]);
+  });
+
   it('filters and paginates BlogListingView through a stateful UrlAdapter', () => {
     const items: readonly PostItem[] = [
       { url: '/blog/ts-1', tags: ['ts'], authors: ['ada'], byDate: 0, byTitle: 0 },
