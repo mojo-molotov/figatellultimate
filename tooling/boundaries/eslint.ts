@@ -3,6 +3,7 @@
  * no cycles, no extraneous dependencies, no type assertions (`as const` aside), no DOM queries in React code (refs
  * instead), no whole-range coverage ignore. Run with `--max-warnings 0`.
  */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import js from '@eslint/js';
@@ -32,33 +33,59 @@ const COVERAGE_RANGE_IGNORES: string[] = [
 /** Files of a package that are not shipped (tests and their scenarios, config files): they may use root devDependencies. */
 const NON_SHIPPED_FILES: string[] = ['**/__tests__/**/*.{ts,tsx}', '*.config.ts'];
 
+function readManifest(root: string, dir: string): Readonly<Record<string, unknown>> {
+  const parsed: unknown = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'));
+
+  return typeof parsed === 'object' && parsed !== null ? Object.fromEntries(Object.entries(parsed)) : {};
+}
+
 /**
- * Dependency declaration rules: shipped package code may only import its own package's dependencies;
- * tests and config files may also use the root devDependencies.
+ * Dependency declaration rules: shipped package code may only import its own package's dependencies (plus any private
+ * internal workspace package it declares in `devDependencies` to inline at build time); tests and config files may
+ * also use the root devDependencies.
  */
 function dependencyConfigs(root: string): Linter.Config[] {
-  return discoverPackages(root).flatMap((pkg) => [
-    {
-      name: `figatellultimate/dependencies/${pkg.name}`,
-      files: [`${pkg.dir}/**/*.{ts,tsx}`],
-      rules: {
-        'import-x/no-extraneous-dependencies': [
-          'error',
-          { devDependencies: false, optionalDependencies: false, packageDir: [join(root, pkg.dir)] },
-        ],
+  const packages = discoverPackages(root);
+  const manifests = new Map(packages.map((pkg) => [pkg.name, readManifest(root, pkg.dir)]));
+  const privatePackages = new Set(
+    packages.filter((pkg) => manifests.get(pkg.name)?.['private'] === true).map((pkg) => pkg.name),
+  );
+
+  return packages.flatMap((pkg) => {
+    const devDeps = manifests.get(pkg.name)?.['devDependencies'];
+    const bundledPrivate =
+      typeof devDeps === 'object' && devDeps !== null
+        ? Object.keys(devDeps).filter((name) => privatePackages.has(name))
+        : [];
+
+    return [
+      {
+        name: `figatellultimate/dependencies/${pkg.name}`,
+        files: [`${pkg.dir}/**/*.{ts,tsx}`],
+        rules: {
+          'import-x/no-extraneous-dependencies': [
+            'error',
+            {
+              devDependencies: false,
+              optionalDependencies: false,
+              packageDir: [join(root, pkg.dir)],
+              ...(bundledPrivate.length > 0 ? { whitelist: bundledPrivate } : {}),
+            },
+          ],
+        },
       },
-    },
-    {
-      name: `figatellultimate/dependencies/${pkg.name}/non-shipped`,
-      files: NON_SHIPPED_FILES.map((glob) => `${pkg.dir}/${glob}`),
-      rules: {
-        'import-x/no-extraneous-dependencies': [
-          'error',
-          { devDependencies: true, packageDir: [join(root, pkg.dir), root] },
-        ],
+      {
+        name: `figatellultimate/dependencies/${pkg.name}/non-shipped`,
+        files: NON_SHIPPED_FILES.map((glob) => `${pkg.dir}/${glob}`),
+        rules: {
+          'import-x/no-extraneous-dependencies': [
+            'error',
+            { devDependencies: true, packageDir: [join(root, pkg.dir), root] },
+          ],
+        },
       },
-    },
-  ]);
+    ];
+  });
 }
 
 /** Per-package boundary rules, derived from each package's declared role. */

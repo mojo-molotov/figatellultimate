@@ -16,9 +16,27 @@ permissions:
   contents: read
 
 jobs:
+  example-pr:
+    name: Example app (PR)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The example consumes the packages as a user would: built.
+      - run: pnpm --filter figatellultimate-example-next example:build
+      - run: pnpm --filter figatellultimate-example-next example:verify
+
   example:
     name: Example app (${{ matrix.os }})
-    if: github.event_name != 'pull_request' || matrix.os == 'ubuntu-latest'
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     # On Linux, Playwright's own image (see browsers.yml): containers exist on Linux runners only, so Windows installs
     # its browser, which needs no system package there.
@@ -34,6 +52,8 @@ jobs:
               options: --ipc=host --user 1001
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -45,7 +65,6 @@ jobs:
       - run: pnpm --filter figatellultimate-example-next example:build
       - run: pnpm --filter figatellultimate-example-next example:verify
       # What only a browser and Next's router show: the screen still on a list's next page, filters applied.
-      - if: github.event_name != 'pull_request' && runner.os != 'Linux'
+      - if: runner.os != 'Linux'
         run: pnpm --filter figatellultimate-example-next exec playwright install chromium-headless-shell
-      - if: github.event_name != 'pull_request'
-        run: pnpm --filter figatellultimate-example-next example:browse
+      - run: pnpm --filter figatellultimate-example-next example:browse
