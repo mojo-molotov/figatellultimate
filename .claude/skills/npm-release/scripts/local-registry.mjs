@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+// A throwaway npm registry (Verdaccio) holding the packed tarballs, for a clean install the way users will get it:
+// inter-package dependencies resolve from the registry, everything else is proxied from npmjs.org.
+//
+//   node local-registry.mjs <dir-with-.tgz> [--port 4873] [--verdaccio 7] [-- <command> [args...]]
+//
+// Starts Verdaccio with a temporary storage and config, creates a throwaway user and publishes every tarball found
+// in the directory (recursively). Then:
+//   - with a command after `--`: runs it with npm_config_registry pointing at the registry, stops the registry and
+//     exits with the command's exit code (the CI form: node local-registry.mjs pack -- node smoke-consumer.mjs pack);
+//   - without: prints the registry URL and stays up until interrupted (Ctrl-C, SIGTERM).
+// Its temporary folder is removed on exit. Needs Node >= 24 (Verdaccio 7) and network access to npmjs.org.
+
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import console from 'node:console';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import process from 'node:process';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const separator = process.argv.indexOf('--', 2);
+const args = separator === -1 ? process.argv.slice(2) : process.argv.slice(2, separator);
+const command = separator === -1 ? [] : process.argv.slice(separator + 1);
+const option = (name, fallback) => {
+  const index = args.indexOf(`--${name}`);
+
+  return index === -1 ? fallback : args[index + 1];
+};
+const packDir = args.find((arg, index) => !arg.startsWith('--') && !args[index - 1]?.startsWith('--'));
+
+if (packDir === undefined) {
+  console.error('Usage: node local-registry.mjs <dir-with-.tgz> [--port 4873] [--verdaccio 7] [-- <command>]');
+  process.exit(2);
+}
+
+const onWindows = process.platform === 'win32';
+const port = Number(option('port', '4873'));
+const registry = `http://localhost:${port}/`;
+const tarballs = readdirSync(resolve(packDir), { recursive: true })
+  .filter((name) => name.endsWith('.tgz'))
+  .map((name) => join(resolve(packDir), name));
+const work = mkdtempSync(join(tmpdir(), 'local-registry-'));
+const config = join(work, 'config.yaml');
+
+// Every package is publishable by the throwaway user; anything not published here is proxied from npmjs.org.
+writeFileSync(
+  config,
+  [
+    `storage: ${JSON.stringify(join(work, 'storage'))}`,
+    'auth:',
+    '  htpasswd:',
+    `    file: ${JSON.stringify(join(work, 'htpasswd'))}`,
+    'uplinks:',
+    '  npmjs:',
+    '    url: https://registry.npmjs.org/',
+    'packages:',
+    "  '**':",
+    '    access: $all',
+    '    publish: $authenticated',
+    '    proxy: npmjs',
+    'log: { type: stdout, format: pretty, level: warn }',
+    '',
+  ].join('\n'),
+);
+
+const server = spawn(
+  'npx',
+  ['--yes', `verdaccio@${option('verdaccio', '7')}`, '--config', config, '--listen', String(port)],
+  { stdio: ['ignore', 'inherit', 'inherit'], shell: onWindows },
+);
+let stopping = false;
+const stop = (code) => {
+  if (stopping) return;
+
+  stopping = true;
+  server.kill('SIGTERM');
+  rmSync(work, { recursive: true, force: true });
+  process.exit(code);
+};
+
+process.on('SIGINT', () => stop(0));
+process.on('SIGTERM', () => stop(0));
+server.on('exit', (code) => {
+  if (!stopping) {
+    console.error(`Verdaccio exited (${code}).`);
+    stop(1);
+  }
+});
+
+async function waitForServer() {
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    try {
+      const response = await globalThis.fetch(`${registry}-/ping`);
+
+      if (response.ok) return;
+    } catch {
+      // Not up yet.
+    }
+
+    await sleep(1000);
+  }
+
+  throw new Error(`Verdaccio did not answer on ${registry} within 2 minutes`);
+}
+
+try {
+  if (tarballs.length === 0) throw new Error(`No .tgz file found in ${resolve(packDir)}`);
+
+  await waitForServer();
+
+  // A throwaway user (CouchDB-style login, which Verdaccio's htpasswd plugin answers with a token).
+  const name = `release-check-${Date.now()}`;
+  const response = await globalThis.fetch(`${registry}-/user/org.couchdb.user:${name}`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name, password: `pw-${Date.now()}`, type: 'user', roles: [] }),
+  });
+  const { token } = await response.json();
+
+  if (typeof token !== 'string') throw new Error(`Could not create a user on ${registry} (${response.status})`);
+
+  const auth = `--//localhost:${port}/:_authToken=${token}`;
+
+  for (const tarball of tarballs) {
+    execFileSync(
+      'npm',
+      ['publish', tarball, '--registry', registry, auth, '--access', 'public', '--provenance=false'],
+      {
+        stdio: ['ignore', 'ignore', 'inherit'],
+        shell: onWindows,
+      },
+    );
+    console.log(`published ${basename(tarball)}`);
+  }
+
+  if (command.length > 0) {
+    const [file, ...rest] = command;
+    const result = spawnSync(file, rest, {
+      stdio: 'inherit',
+      shell: onWindows,
+      env: { ...process.env, npm_config_registry: registry },
+    });
+
+    stop(result.status ?? 1);
+  } else {
+    console.log(`\nRegistry ready: ${registry}\nIn a clean consumer: npm install <packages> --registry ${registry}`);
+    console.log('Ctrl-C to stop and remove it.');
+  }
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  stop(1);
+}
