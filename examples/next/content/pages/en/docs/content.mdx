@@ -5,8 +5,6 @@ metadescription: 'Where pages go, how to translate them, and what the build repo
 
 # Content authoring
 
-Each MDX file’s path gives its category, its language and its URL.
-
 ## Files and URLs
 
 ```ts
@@ -33,7 +31,7 @@ Lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad
 
 ## Languages
 
-By default, a file outside a language folder is in the default language. In the explicit notation, every language has its folder. `figatellultimate migrate notation explicit` switches from one to the other and writes the redirects.
+A file outside a language folder is in the default language (implicit notation, the default). In the explicit notation, every language has its folder. `figatellultimate migrate notation explicit` switches from one to the other and writes the redirects.
 
 A page may not exist in every language, and the generated types know which ones.
 
@@ -59,7 +57,7 @@ A translation writes only what changes.
 
 ```ts
 // figatellultimate.config.ts: fields taken from the default language
-blog: defineCollection({ …, shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
+blog: defineCollection({ /* … */ shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
 ```
 
 ```mdx
@@ -74,7 +72,7 @@ description: 'What the first version brings.'
 
 ## Drafts and test content
 
-Entries marked by the `draft` field are built in development and absent from production. So are the `testOnly` keys.
+An entry whose field named by `draft` is `true` exists in development and is left out of production, as is a `testOnly` key.
 
 ## Reserved entries
 

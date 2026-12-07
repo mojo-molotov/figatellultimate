@@ -13,7 +13,14 @@ order: 5
 
 ```ts
 // collection `blog`, entrée `blogPost`
-import { blogIndex, findBlogPost, findBlogPostByUrl, getBlogPost, listBlog } from '#figatellultimate/blog';
+import {
+  blogIndex,
+  findBlogFolderByUrl,
+  findBlogPost,
+  findBlogPostByUrl,
+  getBlogPost,
+  listBlog,
+} from '#figatellultimate/blog';
 
 const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' });
 post.data.title; // typé par le schéma de la collection
@@ -33,7 +40,7 @@ Les données et le corps d’une entrée se chargent à sa lecture. Une liste de
 ## URL
 
 ```ts
-import { findByUrl, mountedUrls, pageAt, segmentsOf, urlOf } from '#figatellultimate/urls';
+import { findByUrl, mountedUrls, pageAt, routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 // found.kind : 'entry', 'folder' ou 'term'

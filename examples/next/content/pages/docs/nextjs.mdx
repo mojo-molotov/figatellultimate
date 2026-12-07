@@ -85,7 +85,7 @@ export const { generateStaticParams, generateMetadata } = route;
 export default route.Page;
 ```
 
-Chaque page ne charge que son propre code client. Sur ce site, une page de documentation pèse ainsi 13 ko gzip de moins.
+Chaque page ne charge que son propre code client.
 
 En contrepartie, une page ne peut pas vivre sous la base d’une autre route : `content/pages/blog/about.mdx` répondrait 404 à `/blog/about`, servie par la route du blog. Le build signale ces pages (`route-shadowed`).
 
@@ -183,11 +183,11 @@ Trois routes servent les [pages pour les LLM](/docs/configuration#pages-pour-les
 | `pageUrlOfMarkdown` | La page d’une URL Markdown.                                            |
 | `exposedPagesOf`    | Les pages publiées d’une langue, triées par `order` puis par titre.    |
 
-Le proxy réécrit `/docs/cli.md` vers la route `app/[locale]/llms/[[...url]]`. Chaque page publiée renvoie à sa version Markdown et au `llms.txt` de sa langue par des balises `<link>`.
+`createMarkdownProxy` réécrit `/docs/cli.md` vers la route `app/[locale]/llms/[[...url]]`. Chaque page publiée renvoie à sa version Markdown et au `llms.txt` de sa langue par des balises `<link>`.
 
 ## Agents (ARD)
 
-`agentCatalogOf` écrit le manifeste `ard.json` de la convention [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/), qui liste ce que le site offre aux agents IA. L’exemple le sert aussi à `ai-catalog.json`, l’ancien nom du format.
+`agentCatalogOf` écrit le manifeste `ard.json` de la convention [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/), qui liste ce que le site offre aux agents IA. Ce site le sert aussi à `ai-catalog.json`, l’ancien nom du format.
 
 Ce site y liste sa skill, [use-figatellultimate](/skills/use-figatellultimate/SKILL.md).
 
@@ -245,17 +245,78 @@ export default function Layout({ children }: LayoutProps<'/[locale]'>) {
 | `createNextSections`                                                     | `kit/sections` | sections paginées                                        |
 | `createNextBlog`                                                         | `kit/blog`     | blog, auteurs, séries                                    |
 
+```ts
+// lib/routes.ts : sans React, importable par `route.ts`, `sitemap.ts` et `robots.ts`
+import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
+import { createNextSectionBatches, createNextSiteCore } from '@figatellultimate/next16/kit/routes';
+import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
+import { getLocale, getTranslations } from 'next-intl/server';
+
+import { loadMessages } from '#figatellultimate/messages';
+import { siteManifest } from '#figatellultimate/site';
+import { site } from '@/lib/site';
+
+const { compiledFor } = createPrecompiled(loadMessages);
+
+export const siteCore = createNextSiteCore(siteManifest, {
+  site,
+  i18n: { getTranslations: (locale) => getTranslations({ locale }), getLocale, compileFor: compiledFor },
+  toMarkdown: llmsMarkdownOf, // version Markdown des pages pour les LLM
+});
+
+// cartes des sections, par lots de 4
+export const sectionBatches = createNextSectionBatches(siteCore, siteManifest.collections.pages, { batchSize: 4 });
+```
+
+```tsx
+// lib/site-kit.tsx
+import { MDXContent } from '@content-collections/mdx/react';
+import { createNextSite } from '@figatellultimate/next16/kit';
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
+
+import { siteCore } from '@/lib/routes';
+
+export const siteKit = createNextSite(siteCore, {
+  appearance: THEME_APPEARANCE, // mises en page et palettes du bouton « Apparence »
+  mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
+  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // filtres de la recherche
+});
+```
+
+```ts
+// lib/sections.ts
+import { createNextSections } from '@figatellultimate/next16/kit/sections';
+
+import { sectionBatches } from '@/lib/routes';
+import { siteKit } from '@/lib/site-kit';
+
+export const sections = createNextSections(siteKit, sectionBatches, { base: '' });
+```
+
 ```tsx
 // app/[locale]/[[...url]]/page.tsx
-import { sections } from '@/lib/sections'; // createNextSections(siteKit, …), construit sur createNextSite et createNextSiteCore
+import { sections } from '@/lib/sections';
 
-// la route des pages, au complet
 export const dynamicParams = true;
 export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
 export default sections.pagesRoute.Page;
 ```
 
-Les fabriques de `kit/routes` n’importent pas React, et vont donc dans `route.ts`, `sitemap.ts` et `robots.ts`.
+```ts
+// app/[locale]/section-batches/[...slug]/route.ts : les lots, en JSON statique
+import { sectionBatches } from '@/lib/routes';
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+export const { GET, generateStaticParams } = sectionBatches.sectionBatchesRoute;
+```
+
+```ts
+// app/sitemap.ts (de même `robots.ts`, `llms.txt`…)
+import { siteCore } from '@/lib/routes';
+
+export default siteCore.sitemap;
+```
 
 Chaque emplacement existe aussi en composant (`NextSiteShell`, `NextEntryPage`, `NextSiteHeader`…), pour remplacer une pièce sans tout réécrire.
 

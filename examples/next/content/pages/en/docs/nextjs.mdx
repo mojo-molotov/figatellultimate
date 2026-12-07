@@ -83,7 +83,7 @@ export const { generateStaticParams, generateMetadata } = route;
 export default route.Page;
 ```
 
-Each page loads only its own client code. On this site, a documentation page is 13 kB gzip lighter for it.
+Each page loads only its own client code.
 
 The cost: a page cannot live under another route’s base. `content/pages/blog/about.mdx` would answer 404 at `/blog/about`, served by the blog’s route. The build reports these pages (`route-shadowed`).
 
@@ -181,11 +181,11 @@ Three routes serve the [pages for LLMs](/en/docs/configuration#pages-for-llms): 
 | `pageUrlOfMarkdown` | The page of a Markdown URL.                                       |
 | `exposedPagesOf`    | A language’s published pages, sorted by `order`, then by title.   |
 
-The proxy rewrites `/docs/cli.md` to the `app/[locale]/llms/[[...url]]` route. Each published page links its Markdown version and its language’s `llms.txt` with `<link>` tags.
+`createMarkdownProxy` rewrites `/docs/cli.md` to the `app/[locale]/llms/[[...url]]` route. Each published page links its Markdown version and its language’s `llms.txt` with `<link>` tags.
 
 ## Agents (ARD)
 
-`agentCatalogOf` writes the `ard.json` manifest of the [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/) convention, listing what the site offers AI agents. The example also serves it at `ai-catalog.json`, the format’s former name.
+`agentCatalogOf` writes the `ard.json` manifest of the [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/) convention, listing what the site offers AI agents. This site also serves it at `ai-catalog.json`, the format’s former name.
 
 This site lists its skill there, [use-figatellultimate](/skills/use-figatellultimate/SKILL.md).
 
@@ -243,17 +243,78 @@ export default function Layout({ children }: LayoutProps<'/[locale]'>) {
 | `createNextSections`                                                     | `kit/sections` | paginated sections                                      |
 | `createNextBlog`                                                         | `kit/blog`     | blog, authors, series                                   |
 
+```ts
+// lib/routes.ts : no React, importable by `route.ts`, `sitemap.ts` and `robots.ts`
+import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
+import { createNextSectionBatches, createNextSiteCore } from '@figatellultimate/next16/kit/routes';
+import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
+import { getLocale, getTranslations } from 'next-intl/server';
+
+import { loadMessages } from '#figatellultimate/messages';
+import { siteManifest } from '#figatellultimate/site';
+import { site } from '@/lib/site';
+
+const { compiledFor } = createPrecompiled(loadMessages);
+
+export const siteCore = createNextSiteCore(siteManifest, {
+  site,
+  i18n: { getTranslations: (locale) => getTranslations({ locale }), getLocale, compileFor: compiledFor },
+  toMarkdown: llmsMarkdownOf, // pages' Markdown version for LLMs
+});
+
+// section cards, in batches of 4
+export const sectionBatches = createNextSectionBatches(siteCore, siteManifest.collections.pages, { batchSize: 4 });
+```
+
+```tsx
+// lib/site-kit.tsx
+import { MDXContent } from '@content-collections/mdx/react';
+import { createNextSite } from '@figatellultimate/next16/kit';
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
+
+import { siteCore } from '@/lib/routes';
+
+export const siteKit = createNextSite(siteCore, {
+  appearance: THEME_APPEARANCE, // layouts and palettes of the “Appearance” button
+  mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
+  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // search filters
+});
+```
+
+```ts
+// lib/sections.ts
+import { createNextSections } from '@figatellultimate/next16/kit/sections';
+
+import { sectionBatches } from '@/lib/routes';
+import { siteKit } from '@/lib/site-kit';
+
+export const sections = createNextSections(siteKit, sectionBatches, { base: '' });
+```
+
 ```tsx
 // app/[locale]/[[...url]]/page.tsx
-import { sections } from '@/lib/sections'; // createNextSections(siteKit, …), built on createNextSite and createNextSiteCore
+import { sections } from '@/lib/sections';
 
-// the pages route, in full
 export const dynamicParams = true;
 export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
 export default sections.pagesRoute.Page;
 ```
 
-The `kit/routes` factories do not import React, so they go in `route.ts`, `sitemap.ts` and `robots.ts`.
+```ts
+// app/[locale]/section-batches/[...slug]/route.ts : the batches, as static JSON
+import { sectionBatches } from '@/lib/routes';
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+export const { GET, generateStaticParams } = sectionBatches.sectionBatchesRoute;
+```
+
+```ts
+// app/sitemap.ts (likewise `robots.ts`, `llms.txt`…)
+import { siteCore } from '@/lib/routes';
+
+export default siteCore.sitemap;
+```
 
 Each slot also exists as a component (`NextSiteShell`, `NextEntryPage`, `NextSiteHeader`…), to replace one piece without rewriting the rest.
 

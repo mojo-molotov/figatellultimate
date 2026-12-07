@@ -7,8 +7,6 @@ order: 4
 
 # Rédaction du contenu
 
-Le chemin de chaque fichier MDX donne sa catégorie, sa langue et son URL.
-
 ## Fichiers et URL
 
 ```ts
@@ -35,7 +33,7 @@ Minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-n
 
 ## Langues
 
-Par défaut, un fichier hors d’un dossier de langue est dans la langue par défaut. En notation explicite, chaque langue a son dossier. `figatellultimate migrate notation explicit` passe de l’une à l’autre et écrit les redirections.
+Un fichier hors d’un dossier de langue est dans la langue par défaut (notation implicite, par défaut). En notation explicite, chaque langue a son dossier. `figatellultimate migrate notation explicit` passe de l’une à l’autre et écrit les redirections.
 
 Une page peut ne pas exister dans toutes les langues, et les types générés savent lesquelles.
 
@@ -61,7 +59,7 @@ Une traduction n’écrit que ce qui change.
 
 ```ts
 // figatellultimate.config.ts : champs repris de la langue par défaut
-blog: defineCollection({ …, shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
+blog: defineCollection({ /* … */ shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
 ```
 
 ```mdx
@@ -76,7 +74,7 @@ description: 'What the first version brings.'
 
 ## Brouillons et contenu de test
 
-Les entrées marquées par le champ de `draft` sont construites en développement et absentes en production. Les clés de `testOnly` aussi.
+Une entrée dont le champ nommé par `draft` vaut `true` existe en développement et manque en production, comme une clé de `testOnly`.
 
 ## Entrées réservées
 

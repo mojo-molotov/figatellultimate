@@ -29,11 +29,31 @@ export default defineConfig({
 });
 ```
 
+```sh npm
+# generates `.figatellultimate/` and checks the content
+npx figatellultimate build
+```
+
+```sh pnpm
+# generates `.figatellultimate/` and checks the content
+pnpm figatellultimate build
+```
+
+```sh yarn
+# generates `.figatellultimate/` and checks the content
+yarn figatellultimate build
+```
+
+```sh bun
+# generates `.figatellultimate/` and checks the content
+bunx figatellultimate build
+```
+
 ## Locales
 
 `defineLocales` lists the languages, their labels and, when needed, their writing direction. Once a language is added, the build reports every missing translation.
 
-### URLs
+## URLs
 
 ```ts
 defineConfig({
@@ -46,7 +66,7 @@ defineConfig({
 });
 ```
 
-### Files
+## Files
 
 Only `.mdx` files are read, unless `extensions` says otherwise. Two files at one URL, such as `launch.md` and `launch.mdx`, are an error.
 
@@ -54,7 +74,7 @@ Only `.mdx` files are read, unless `extensions` says otherwise. Two files at one
 defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 ```
 
-### Routes
+## Routes
 
 `splitRoutes` is required. With `false`, one route serves every page. With `true`, each base has its own route, and the build checks that every page is served by it.
 
@@ -70,13 +90,7 @@ They produce the same declarations as `defineCollection` and `defineTaxonomy`, a
 
 ```ts
 // figatellultimate.config.ts
-import {
-  blogPreset,
-  defineConfig,
-  defineLocales,
-  landingPagesCollection,
-  pagesCollection,
-} from '@figatellultimate/core';
+import { blogPreset, defineConfig, landingPagesCollection, pagesCollection } from '@figatellultimate/core';
 
 const blog = blogPreset({
   pagination: { root: 4, category: 2, subcategory: 6 }, // or a single size: `pagination: 12`
@@ -88,8 +102,7 @@ const blog = blogPreset({
 });
 
 export default defineConfig({
-  locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
-  splitRoutes: true,
+  /* locales, splitRoutes, source… */
   collections: {
     pages: pagesCollection({ llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' } }),
     ...blog.collections,
@@ -97,7 +110,6 @@ export default defineConfig({
   },
   taxonomies: { ...blog.taxonomies },
   navigation: [{ collection: 'pages', depth: 1, menus: false }, ...blog.navigation],
-  source,
 });
 ```
 
@@ -169,7 +181,7 @@ folderPages: {
 },
 ```
 
-The pages split by `perPage` are prerendered, translated and in the sitemap. `index` also publishes a file of every entry of a paginated listing, which the browser loads to filter and sort.
+The pages split by `perPage` are prerendered, translated and in the sitemap.
 
 A folder page has no frontmatter. Its meta description comes from the folder’s messages, and the configuration is refused when a level leaves that field out.
 
@@ -258,7 +270,7 @@ A post then has `series: type-discipline` and `seriesOrder: 2`. The build report
 `related` picks, at build time, the entries of the same collection and language sharing the most terms. The other parts of a series are left out, since the series already shows them. Among equals, the most recent comes first.
 
 ```ts
-blog: defineCollection({ ..., related: { weights: { tags: 2, authors: 1 }, limit: 3 } }),
+blog: defineCollection({ /* … */ related: { weights: { tags: 2, authors: 1 }, limit: 3 } }),
 ```
 
 ## Navigation

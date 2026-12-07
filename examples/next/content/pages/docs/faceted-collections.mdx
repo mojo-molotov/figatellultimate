@@ -10,19 +10,19 @@ order: 8
 Une liste filtrée, triée et paginée, dont tout l’état tient dans l’URL. Une vue filtrée se partage par un lien, et la vue par défaut est prérendue.
 
 ```sh npm
-npm install @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
+npm install @figatellultimate/facets react radix-ui cmdk
 ```
 
 ```sh pnpm
-pnpm add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
+pnpm add @figatellultimate/facets react radix-ui cmdk
 ```
 
 ```sh yarn
-yarn add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
+yarn add @figatellultimate/facets react radix-ui cmdk
 ```
 
 ```sh bun
-bun add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
+bun add @figatellultimate/facets react radix-ui cmdk
 ```
 
 ## Moteur
@@ -75,8 +75,6 @@ const binding = useFacetedCollection(engine, useNextUrl());
 <Pagination binding={binding} labels={labels.pagination} locale="en" />
 ```
 
-Les composants sont accessibles et sans style.
-
 | Composant        | Rôle                                                                                                      |
 | ---------------- | --------------------------------------------------------------------------------------------------------- |
 | `Pagination`     | Liens de page. Sur écran étroit, seuls précédent et suivant restent, avec `icons`.                        |
@@ -98,22 +96,6 @@ Une liste prérendue (`perPage` de `folderPages`) envoie chaque page avec ses se
 folderPages: { levels: ['category', 'subcategory'], perPage: { subcategory: 5 }, index: 'listing' },
 ```
 
-```tsx
-import { createIndexLoader, usePagedCollection } from '@figatellultimate/facets/react';
-import { useNextUrl } from '@figatellultimate/next16/facets';
-import { postsEngine } from '@figatellultimate/site/blog';
-
-// vérifié par le schéma, chargé une fois par liste
-const load = createIndexLoader((json) => v.parse(Index, json));
-const { binding, index, prefetch } = usePagedCollection({
-  engine: postsEngine,
-  items: slice, // les articles de la page, tant que l’index n’est pas chargé
-  paged: { page: folder.page, pages: folder.pages, total: folder.entries.length },
-  load: () => load(folder.index), // préchargé par `prefetch` au survol ou au focus d’un filtre
-  url: useNextUrl({ first: folder.first }),
-});
-```
-
 ```ts
 // app/[locale]/listing/[[...folder]]/route.ts : index, cartes et lots de pages d’une liste
 import { blogListingRoute } from '@figatellultimate/next16/listing-index';
@@ -130,7 +112,7 @@ export const { GET, generateStaticParams } = blogListingRoute({
 });
 ```
 
-Au-delà de 200 articles, l’index se scinde et les cartes arrivent par morceaux. Les pages voisines arrivent par lots de dix, et changer de page n’attend pas le serveur.
+`usePagedCollection` (`@figatellultimate/facets/react`) charge cet index au premier filtre, et le blog de `createNextBlog` l’utilise déjà. Un grand index se scinde, et ses cartes arrivent par morceaux. Les pages voisines arrivent par lots : changer de page n’attend pas le serveur.
 
 ### Listes à ordre fixe
 

@@ -11,7 +11,14 @@ metadescription: 'Reading content from the app, with types that refuse a page th
 
 ```ts
 // collection `blog`, entry `blogPost`
-import { blogIndex, findBlogPost, findBlogPostByUrl, getBlogPost, listBlog } from '#figatellultimate/blog';
+import {
+  blogIndex,
+  findBlogFolderByUrl,
+  findBlogPost,
+  findBlogPostByUrl,
+  getBlogPost,
+  listBlog,
+} from '#figatellultimate/blog';
 
 const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' });
 post.data.title; // typed by the collection's schema
@@ -31,7 +38,7 @@ An entry’s data and body load when it is read. A list of a thousand posts load
 ## URLs
 
 ```ts
-import { findByUrl, mountedUrls, pageAt, segmentsOf, urlOf } from '#figatellultimate/urls';
+import { findByUrl, mountedUrls, pageAt, routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 // found.kind: 'entry', 'folder' or 'term'

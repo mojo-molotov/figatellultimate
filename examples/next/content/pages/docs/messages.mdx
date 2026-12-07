@@ -79,13 +79,16 @@ Avec Next.js, les messages se compilent au build. Les pages n’embarquent alors
 ```ts
 // i18n/request.ts
 import { precompiledLoader } from '@figatellultimate/use-intl/precompile';
+import { getRequestConfig } from 'next-intl/server';
+
+import { loadMessages, type Messages } from '#figatellultimate/messages';
 
 // compilés une fois par processus (`precompileMessages` pour un seul arbre)
 const precompiled = precompiledLoader(loadMessages);
 
 export default getRequestConfig(async ({ locale }) => ({
   locale,
-  // next-intl type les messages sources : il reçoit ici leur forme compilée.
+  // next-intl type les messages sources, et reçoit ici leur forme compilée
   messages: (await precompiled(locale)) as unknown as Messages,
 }));
 ```
@@ -93,9 +96,10 @@ export default getRequestConfig(async ({ locale }) => ({
 ```ts
 // next.config.ts
 import { withPrecompiledMessages } from '@figatellultimate/next16/config';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 // moteur `format-only` de next-intl
-export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig));
+export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages({}));
 ```
 
 Les composants clients reçoivent leurs textes déjà formatés. Un texte qui dépend d’une valeur du navigateur, comme un nombre de résultats, voyage précompilé avec sa clé :
