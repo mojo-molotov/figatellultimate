@@ -11,6 +11,9 @@
  *     - Laid out as the page's own tables: the MDX registry's slots (`mdx-table`, `mdx-th`, `mdx-code`…), so that it
  *       looks like the article around it and every primitive of the body carries its slot (`verify.ts`).
  *     - No text of its own: its column headings come from the page (each locale's MDX), as every component's.
+ *     - Out of the search index (`data-pagefind-ignore="all"`), said where it is written: a list of names, never a
+ *       sentence to find nor an excerpt to show. `@figatellultimate/pagefind` leaves every table of code only out too;
+ *       the mark keeps this one out should a cell ever hold a word.
  */
 import { ScrollRegion } from '@figatellultimate/ui';
 import type { ReactNode } from 'react';
@@ -67,7 +70,7 @@ export function StylingReference({
   return (
     <>
       <ScrollRegion data-slot="mdx-table">
-        <table>
+        <table data-pagefind-ignore="all">
           <thead>
             <tr data-slot="mdx-tr">
               <th data-slot="mdx-th">{packageHeading}</th>
@@ -87,7 +90,7 @@ export function StylingReference({
         </table>
       </ScrollRegion>
       <ScrollRegion data-slot="mdx-table">
-        <table>
+        <table data-pagefind-ignore="all">
           <thead>
             <tr data-slot="mdx-tr">
               <th data-slot="mdx-th">{tokenHeading}</th>
