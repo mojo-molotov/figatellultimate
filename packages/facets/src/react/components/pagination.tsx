@@ -390,7 +390,7 @@ function Step({
   onFocus,
   ...props
 }: LinkProps & {
-  readonly stepSlot: string;
+  readonly stepSlot: 'pagination-previous' | 'pagination-next';
   readonly stepPage: number;
   readonly stepLabel: string;
   readonly stepIcon: ReactNode;

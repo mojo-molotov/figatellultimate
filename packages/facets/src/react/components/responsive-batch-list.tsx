@@ -17,6 +17,8 @@
  *       memory on phones.
  *     - Imports only `useResponsiveBatches` (no Radix UI), so desktop pagination controls (`BatchPagination`) can be
  *       lazy-loaded in a separate chunk by the caller.
+ *     - Its parts carry fixed `data-slot`s (`section-list`, `folder-list`), the names the design system styles: no
+ *       prop renames them, so every slot a page can hold is known from the code.
  *     - A batch that fails to load is told (`labels.unavailable`, an alert) with a button that fetches it again
  *       (`labels.retry`): never a blank list, nor a spinner turning forever. No text of its own.
  *
@@ -75,10 +77,6 @@ export interface ResponsiveBatchListProps<TItem> {
   readonly phoneMedia?: string | undefined;
   /** `IntersectionObserver` root margin for phone scroll-loading; default `'200px'`. */
   readonly rootMargin?: string | undefined;
-  /** `data-slot` on the outer wrapper; default `'section-list'`. */
-  readonly slot?: string | undefined;
-  /** `data-slot` on the `<ul>` element; default `'folder-list'`. */
-  readonly listSlot?: string | undefined;
 }
 
 /**
@@ -104,8 +102,6 @@ export function ResponsiveBatchList<TItem>({
   renderLayout,
   phoneMedia,
   rootMargin,
-  slot = 'section-list',
-  listSlot = 'folder-list',
 }: ResponsiveBatchListProps<TItem>): ReactNode {
   const {
     scrollMode,
@@ -139,7 +135,7 @@ export function ResponsiveBatchList<TItem>({
     });
 
   const list = (
-    <ul ref={listRef} data-slot={listSlot}>
+    <ul ref={listRef} data-slot="folder-list">
       {scrollMode || renderedPage === initialPage ? initial.map((item) => <li key={item.key}>{item.node}</li>) : null}
       {scrollMode ? loadedScrollBatches.flatMap((items) => renderBatch(items)) : null}
       {!scrollMode && renderedPage !== initialPage && activeDesktopBatch !== undefined
@@ -150,7 +146,7 @@ export function ResponsiveBatchList<TItem>({
   const controls = { onPageChange: selectPage, onPrefetchPage: prefetchPage, renderedPage };
 
   return (
-    <div data-slot={slot} data-scroll-batches={initialPage === 1 && batchUrls.length > 0 ? '' : undefined}>
+    <div data-slot="section-list" data-scroll-batches={initialPage === 1 && batchUrls.length > 0 ? '' : undefined}>
       {!scrollMode && renderLayout !== undefined ? renderLayout(list, controls) : list}
       {hasMoreScroll || (scrollMode && status === 'loading') ? (
         <BatchStatus
