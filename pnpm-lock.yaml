@@ -277,9 +277,6 @@ importers:
       '@figatellultimate/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@figatellultimate/effects':
-        specifier: workspace:*
-        version: link:../../packages/effects
       '@figatellultimate/facets':
         specifier: workspace:*
         version: link:../../packages/facets
@@ -304,6 +301,9 @@ importers:
       '@figatellultimate/use-intl':
         specifier: workspace:*
         version: link:../../packages/use-intl
+      '@figatellultimate/visual-effects':
+        specifier: workspace:*
+        version: link:../../packages/visual-effects
       '@heroicons/react':
         specifier: 2.2.0
         version: 2.2.0(react@19.3.1)
@@ -485,33 +485,6 @@ importers:
         specifier: 19.3.1
         version: 19.3.1
 
-  packages/effects:
-    devDependencies:
-      '@testing-library/dom':
-        specifier: 10.4.2
-        version: 10.4.2
-      '@testing-library/react':
-        specifier: 16.3.3
-        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/node':
-        specifier: 24.19.2
-        version: 24.19.2
-      '@types/react':
-        specifier: 19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      happy-dom:
-        specifier: 21.0.4
-        version: 21.0.4
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: 19.3.1
-        version: 19.3.1(react@19.3.1)
-
   packages/facets:
     dependencies:
       cmdk:
@@ -569,9 +542,6 @@ importers:
 
   packages/next16:
     dependencies:
-      '@figatellultimate/effects':
-        specifier: workspace:*
-        version: link:../effects
       '@figatellultimate/facets':
         specifier: workspace:*
         version: link:../facets
@@ -593,6 +563,9 @@ importers:
       '@figatellultimate/use-intl':
         specifier: workspace:*
         version: link:../use-intl
+      '@figatellultimate/visual-effects':
+        specifier: workspace:*
+        version: link:../visual-effects
       '@heroicons/react':
         specifier: 2.2.0
         version: 2.2.0(react@19.3.1)
@@ -764,6 +737,33 @@ importers:
       use-intl:
         specifier: 4.15.1
         version: 4.15.1(@types/react@19.3.0)(react@19.3.1)
+
+  packages/visual-effects:
+    devDependencies:
+      '@testing-library/dom':
+        specifier: 10.4.2
+        version: 10.4.2
+      '@testing-library/react':
+        specifier: 16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 21.0.4
+        version: 21.0.4
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
 
 packages:
 

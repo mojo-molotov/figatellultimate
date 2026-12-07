@@ -4,7 +4,7 @@
  * Interactive Next.js 16 blog views: wires `NextUrlBoundary`, `createPrecompiledFormatter`, Heroicons, `<Collector>`,
  * `<Whirl>`, `<NextPostCard>` and `next/link` into `BlogListingView` and `BlogFolderSectionsView`.
  */
-import { Collector, Whirl } from '@figatellultimate/effects';
+import { Collector, Whirl } from '@figatellultimate/visual-effects';
 import {
   formatPaginationLabels,
   type PaginationIcons,

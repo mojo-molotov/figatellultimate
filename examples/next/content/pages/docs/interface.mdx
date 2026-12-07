@@ -7,22 +7,22 @@ order: 10
 
 # Interface
 
-Trois couches, chacune facultative : `@figatellultimate/ui`, un design system minimal ; `@figatellultimate/effects`, des effets décoratifs ; `@figatellultimate/themes`, des thèmes par-dessus les deux. Leurs composants n’ont aucun texte à eux : chaque libellé vient de vos messages, dans la langue du lecteur.
+Trois couches, chacune facultative : `@figatellultimate/ui`, un design system minimal ; `@figatellultimate/visual-effects`, des effets décoratifs ; `@figatellultimate/themes`, des thèmes par-dessus les deux. Leurs composants n’ont aucun texte à eux : chaque libellé vient de vos messages, dans la langue du lecteur.
 
 ```sh npm
-npm install @figatellultimate/ui @figatellultimate/effects @figatellultimate/themes react radix-ui
+npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
 ```sh pnpm
-pnpm add @figatellultimate/ui @figatellultimate/effects @figatellultimate/themes react radix-ui
+pnpm add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
 ```sh yarn
-yarn add @figatellultimate/ui @figatellultimate/effects @figatellultimate/themes react radix-ui
+yarn add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
 ```sh bun
-bun add @figatellultimate/ui @figatellultimate/effects @figatellultimate/themes react radix-ui
+bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
 ## Le design system
@@ -63,8 +63,8 @@ Chaque token a une valeur sombre, sous `prefers-color-scheme: dark` et sous `dat
 `Effects` charge une lueur sous le curseur et des particules dans les marges, sur ordinateur seulement, jamais côté serveur ni sur téléphone ; `Collector` éclaire une carte sous la souris ; `Reveal` dévoile le pied de page sous la page. Chaque apparence est un token : `--fig-glow-color`, `--fig-sparkles-column`, `--fig-collector-color`.
 
 ```tsx
-import '@figatellultimate/effects/styles.css';
-import { Effects, Reveal } from '@figatellultimate/effects';
+import '@figatellultimate/visual-effects/styles.css';
+import { Effects, Reveal } from '@figatellultimate/visual-effects';
 
 <body>
   {children}
@@ -81,10 +81,10 @@ import { Effects, Reveal } from '@figatellultimate/effects';
 
 ```tsx
 import '@figatellultimate/ui/styles.css';
-import '@figatellultimate/effects/styles.css';
+import '@figatellultimate/visual-effects/styles.css';
 import '@figatellultimate/themes/base.css';
 import '@figatellultimate/themes/maquis.css';
 import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Plusieurs mises en page et palettes peuvent coexister : `<html data-site-theme="scandola" data-site-palette="calanque">` en choisit une de chaque. Sans ces attributs, celles chargées seules s’appliquent. Ce site charge **maquis** et sa palette par défaut, et sert les autres à la demande (`/themes/scandola.css`, `/themes/palette-calanque.css`, via `themeStylesheetRoute`). Le bouton « Apparence » de sa barre de navigation (`AppearancePicker`, `stylesheetBase="/themes/"`) ouvre une fenêtre de la mise en page, de la luminosité et de la palette : chaque choix s’applique aussitôt derrière elle, retenu et rejoué avant le premier affichage par `siteAppearanceScript`. Une mise en page change le temps d’un flou (`siteThemeTransition` de `@figatellultimate/effects`), une palette en fondu doux (`sitePaletteTransition`), le clair et le sombre au coucher ou au lever du soleil. Tailwind peut s’y ajouter, ses utilitaires branchés sur les tokens : voir [Tailwind](/docs/tailwind).
+Plusieurs mises en page et palettes peuvent coexister : `<html data-site-theme="scandola" data-site-palette="calanque">` en choisit une de chaque. Sans ces attributs, celles chargées seules s’appliquent. Ce site charge **maquis** et sa palette par défaut, et sert les autres à la demande (`/themes/scandola.css`, `/themes/palette-calanque.css`, via `themeStylesheetRoute`). Le bouton « Apparence » de sa barre de navigation (`AppearancePicker`, `stylesheetBase="/themes/"`) ouvre une fenêtre de la mise en page, de la luminosité et de la palette : chaque choix s’applique aussitôt derrière elle, retenu et rejoué avant le premier affichage par `siteAppearanceScript`. Une mise en page change le temps d’un flou (`siteThemeTransition` de `@figatellultimate/visual-effects`), une palette en fondu doux (`sitePaletteTransition`), le clair et le sombre au coucher ou au lever du soleil. Tailwind peut s’y ajouter, ses utilitaires branchés sur les tokens : voir [Tailwind](/docs/tailwind).

@@ -20,7 +20,7 @@
 
 @layer fig.palette {
   /*
- * The effects (`@figatellultimate/effects`, hidden by `base.css`): shown in the dark theme only; the sparkles on listing pages
+ * The effects (`@figatellultimate/visual-effects`, hidden by `base.css`): shown in the dark theme only; the sparkles on listing pages
  * only (a folder page, an author's page, a section's list of pages), with room for margins.
  */
 

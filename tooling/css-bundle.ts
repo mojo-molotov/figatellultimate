@@ -1,5 +1,5 @@
 /**
- * Shared Lightning CSS bundler for `@figatellultimate/*` stylesheet packages (`ui`, `effects`, `themes`).
+ * Shared Lightning CSS bundler for `@figatellultimate/*` stylesheet packages (`ui`, `visual-effects`, `themes`).
  *
  *     node ../../tooling/css-bundle.ts src/styles.css:dist/styles.css [copy:src/tailwind.css:dist/tailwind.css ...]
  *

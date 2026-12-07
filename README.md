@@ -30,7 +30,7 @@ Typed, filesystem-driven MDX content management, with an i18n layer whose schema
 | [`@figatellultimate/pagefind`](packages/pagefind) | Indexes built pages with Pagefind, one bundle per locale. | in progress |
 | [`@figatellultimate/search`](packages/search) | Local search over Pagefind bundles: headless client (`.`), React hook and accessible dialog/box (`/react`), and shortcut script (`/scripts`). | in progress |
 | [`@figatellultimate/ui`](packages/ui) | A minimal design system: navbar from the content, locale switcher, `AppearancePicker`, entry card, one stylesheet of tokens. | in progress |
-| [`@figatellultimate/effects`](packages/effects) | Decorative effects (cursor glow, sparkles, cards lit under the mouse), loaded on desktops only, every look a token. | in progress |
+| [`@figatellultimate/visual-effects`](packages/visual-effects) | Decorative effects (cursor glow, sparkles, cards lit under the mouse), loaded on desktops only, every look a token. | in progress |
 | [`@figatellultimate/themes`](packages/themes) | Themes over the design system and the effects, a layout and a palette each a stylesheet, any with any. Layouts: maquis, scandola. Palettes: maquis, calanque, scandola. | in progress |
 | [`@figatellultimate/cli`](packages/cli) | The `figatellultimate` command: build, check, watch, search, migrate. | in progress |
 

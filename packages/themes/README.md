@@ -1,14 +1,14 @@
 # @figatellultimate/themes
 
-Themes for figatellultimate apps, over `@figatellultimate/ui` and `@figatellultimate/effects`, on their tokens and slots: `base.css` lays out the page, the listings and the MDX typography; a layout sets the shapes, a palette the colors, any layout with any palette. Layouts: **maquis**, the design system's own shapes with dark glass over the previews and the code; **scandola**, a mobile-first panoramic editorial layout of full-width adaptive grids. Palettes: **maquis**, the design system's own colors, the effects in the dark theme; **calanque**, a deep ocean-navy bar, a grained light canvas, a navy night, no effect; **scandola**, alabaster and terracotta by day, obsidian and ember by night, the cursor glow in the dark theme.
+Themes for figatellultimate apps, over `@figatellultimate/ui` and `@figatellultimate/visual-effects`, on their tokens and slots: `base.css` lays out the page, the listings and the MDX typography; a layout sets the shapes, a palette the colors, any layout with any palette. Layouts: **maquis**, the design system's own shapes with dark glass over the previews and the code; **scandola**, a mobile-first panoramic editorial layout of full-width adaptive grids. Palettes: **maquis**, the design system's own colors, the effects in the dark theme; **calanque**, a deep ocean-navy bar, a grained light canvas, a navy night, no effect; **scandola**, alabaster and terracotta by day, obsidian and ember by night, the cursor glow in the dark theme.
 
 ```sh
-pnpm add @figatellultimate/themes @figatellultimate/ui @figatellultimate/effects
+pnpm add @figatellultimate/themes @figatellultimate/ui @figatellultimate/visual-effects
 ```
 
 ```tsx
 import '@figatellultimate/ui/styles.css';
-import '@figatellultimate/effects/styles.css';
+import '@figatellultimate/visual-effects/styles.css';
 import '@figatellultimate/themes/base.css';
 import '@figatellultimate/themes/maquis.css';
 import '@figatellultimate/themes/palette-calanque.css';

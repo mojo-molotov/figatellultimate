@@ -5,22 +5,22 @@ metadescription: 'A minimal design system generated from the content, decorative
 
 # Interface
 
-Three layers, each optional: `@figatellultimate/ui`, a minimal design system; `@figatellultimate/effects`, decorative effects; `@figatellultimate/themes`, themes over both. Their components have no text of their own: every label comes from your messages, in the reader’s language.
+Three layers, each optional: `@figatellultimate/ui`, a minimal design system; `@figatellultimate/visual-effects`, decorative effects; `@figatellultimate/themes`, themes over both. Their components have no text of their own: every label comes from your messages, in the reader’s language.
 
 ```sh npm
-npm install @figatellultimate/ui @figatellultimate/effects @figatellultimate/themes react radix-ui
+npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
 ```sh pnpm
-pnpm add @figatellultimate/ui @figatellultimate/effects @figatellultimate/themes react radix-ui
+pnpm add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
 ```sh yarn
-yarn add @figatellultimate/ui @figatellultimate/effects @figatellultimate/themes react radix-ui
+yarn add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
 ```sh bun
-bun add @figatellultimate/ui @figatellultimate/effects @figatellultimate/themes react radix-ui
+bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
 ## The design system
@@ -62,8 +62,8 @@ Every token has a dark value, under `prefers-color-scheme: dark` and under `data
 `Effects` loads a glow under the cursor and sparkles in the margins on desktops only, never on the server nor on a phone; `Collector` lights a card up under the mouse; `Reveal` reveals the footer from under the page. Every look is a token: `--fig-glow-color`, `--fig-sparkles-column`, `--fig-collector-color`.
 
 ```tsx
-import '@figatellultimate/effects/styles.css';
-import { Effects, Reveal } from '@figatellultimate/effects';
+import '@figatellultimate/visual-effects/styles.css';
+import { Effects, Reveal } from '@figatellultimate/visual-effects';
 
 <body>
   {children}
@@ -80,10 +80,10 @@ import { Effects, Reveal } from '@figatellultimate/effects';
 
 ```tsx
 import '@figatellultimate/ui/styles.css';
-import '@figatellultimate/effects/styles.css';
+import '@figatellultimate/visual-effects/styles.css';
 import '@figatellultimate/themes/base.css';
 import '@figatellultimate/themes/maquis.css';
 import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Several layouts and palettes can coexist: `<html data-site-theme="scandola" data-site-palette="calanque">` picks one of each. Without these attributes, those loaded alone apply. This site loads **maquis** and its palette by default and serves the others on demand (`/themes/scandola.css`, `/themes/palette-calanque.css`, via `themeStylesheetRoute`). The “Appearance” button of its navbar (`AppearancePicker`, `stylesheetBase="/themes/"`) opens a dialog of the layout, the brightness and the palette: each choice applies at once behind it, remembered and replayed before the first paint by `siteAppearanceScript`. A layout changes behind a blur (`siteThemeTransition` of `@figatellultimate/effects`), a palette as a soft fade (`sitePaletteTransition`), light and dark as a sunset or a sunrise. Tailwind can join in, its utilities bound to the tokens: see [Tailwind](/en/docs/tailwind).
+Several layouts and palettes can coexist: `<html data-site-theme="scandola" data-site-palette="calanque">` picks one of each. Without these attributes, those loaded alone apply. This site loads **maquis** and its palette by default and serves the others on demand (`/themes/scandola.css`, `/themes/palette-calanque.css`, via `themeStylesheetRoute`). The “Appearance” button of its navbar (`AppearancePicker`, `stylesheetBase="/themes/"`) opens a dialog of the layout, the brightness and the palette: each choice applies at once behind it, remembered and replayed before the first paint by `siteAppearanceScript`. A layout changes behind a blur (`siteThemeTransition` of `@figatellultimate/visual-effects`), a palette as a soft fade (`sitePaletteTransition`), light and dark as a sunset or a sunrise. Tailwind can join in, its utilities bound to the tokens: see [Tailwind](/en/docs/tailwind).

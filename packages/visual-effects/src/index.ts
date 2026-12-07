@@ -1,6 +1,6 @@
 /**
- * `@figatellultimate/effects`: decorative effects for figatellultimate apps, their mechanics in `styles.css`
- * (`@figatellultimate/effects/styles.css`), every look a token for a theme to set.
+ * `@figatellultimate/visual-effects`: decorative effects for figatellultimate apps, their mechanics in `styles.css`
+ * (`@figatellultimate/visual-effects/styles.css`), every look a token for a theme to set.
  *
  *     Effects ──┬─> CursorGlow  (a mouse)                         ┐ each a chunk of its own, fetched only
  *               └─> Sparkles    (a mouse and room for margins)    ┘ where it can show, never on the server

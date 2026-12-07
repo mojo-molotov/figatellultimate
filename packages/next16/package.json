@@ -178,7 +178,6 @@
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {
-    "@figatellultimate/effects": "workspace:*",
     "@figatellultimate/facets": "workspace:*",
     "@figatellultimate/search": "workspace:*",
     "@figatellultimate/site": "workspace:*",
@@ -186,6 +185,7 @@
     "@figatellultimate/toc": "workspace:*",
     "@figatellultimate/ui": "workspace:*",
     "@figatellultimate/use-intl": "workspace:*",
+    "@figatellultimate/visual-effects": "workspace:*",
     "@heroicons/react": "2.2.0"
   },
   "figatellultimate": {

@@ -178,7 +178,7 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
         'packages/search/src/react/**/*.ts',
         'packages/ui/**/*.ts',
         'packages/dismiss/**/*.ts',
-        'packages/effects/**/*.ts',
+        'packages/visual-effects/**/*.ts',
         'packages/next16/**/*.ts',
         'packages/use-intl/**/*.ts',
       ],

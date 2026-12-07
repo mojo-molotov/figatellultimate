@@ -24,8 +24,8 @@
  *       library (`brightness`, `onBrightnessChange`, e.g. next-themes). A change from light to dark, or back, plays
  *       the page's sunset or sunrise (`theme-switch.ts`), the palette's own sweep where it has one; a change that keeps
  *       the brightness shown (System to the same one) changes nothing on screen.
- *     - A layout goes through the app's `transition` (e.g. `siteThemeTransition` of `@figatellultimate/effects`, a
- *       blur, the shapes moving), a palette alone through its `paletteTransition` (e.g. `sitePaletteTransition`, a
+ *     - A layout goes through the app's `transition` (e.g. `siteThemeTransition` of `@figatellultimate/visual-effects`,
+ *       a blur, the shapes moving), a palette alone through its `paletteTransition` (e.g. `sitePaletteTransition`, a
  *       soft fade, the shapes holding still): a look is decorative, out of the design system.
  *     - Lazy stylesheets (`stylesheetBase`, as `siteAppearanceScript`): loaded on hover or focus, awaited before the
  *       switch, the page's attributes pinned first (`stylesheets.ts`). A choice is applied and remembered only once
@@ -127,10 +127,10 @@ export interface AppearancePickerProps<L extends string, P extends string> exten
    * alone. The design system knows no palette's colors: the app gives them, as its palettes set them.
    */
   readonly swatches?: Readonly<Record<P, AppearanceSwatch>> | undefined;
-  /** How a layout is applied, e.g. `siteThemeTransition` of `@figatellultimate/effects` (a blur); default at once. */
+  /** How a layout is applied, e.g. `siteThemeTransition` of `@figatellultimate/visual-effects` (a blur); default at once. */
   readonly transition?: ((apply: () => void) => void) | undefined;
   /**
-   * How a palette alone is applied, e.g. `sitePaletteTransition` of `@figatellultimate/effects` (a soft fade); default
+   * How a palette alone is applied, e.g. `sitePaletteTransition` of `@figatellultimate/visual-effects` (a soft fade); default
    * `transition`.
    */
   readonly paletteTransition?: ((apply: () => void) => void) | undefined;

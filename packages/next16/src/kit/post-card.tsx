@@ -1,5 +1,5 @@
 /** Post preview card combining `<Collector>` hover effects and `<EntryCard>`. */
-import { Collector } from '@figatellultimate/effects';
+import { Collector } from '@figatellultimate/visual-effects';
 import type { CardData } from '@figatellultimate/site/blog';
 import { EntryCard, type EntryCardHeadingLevel } from '@figatellultimate/ui';
 import type { ReactNode } from 'react';

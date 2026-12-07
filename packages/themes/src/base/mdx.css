@@ -1,4 +1,4 @@
-/* The effects (`@figatellultimate/effects`): hidden, unless a theme shows them. */
+/* The effects (`@figatellultimate/visual-effects`): hidden, unless a theme shows them. */
 [data-slot='sparkles'],
 [data-slot='cursor-glow'] {
   display: none;

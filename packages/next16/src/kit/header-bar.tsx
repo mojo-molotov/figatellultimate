@@ -5,7 +5,7 @@
  * Scandola desktop cover thumbnails), `LocaleSwitcher` (following paginated URLs via `usePagedLocaleLinks`), and
  * `AppearancePicker` (with `next-themes`, theme previews, swatches, and View Transitions).
  */
-import { sitePaletteTransition, siteThemeTransition } from '@figatellultimate/effects';
+import { sitePaletteTransition, siteThemeTransition } from '@figatellultimate/visual-effects';
 import { usePagedLocaleLinks } from '../facets.js';
 import { createSearch } from '@figatellultimate/search';
 import { formatSearchLabels, SearchDialog, type SerializedSearchLabels } from '@figatellultimate/search/react';

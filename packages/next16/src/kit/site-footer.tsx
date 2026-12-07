@@ -2,7 +2,7 @@
  * Turnkey site footer revealed from under the page (`<Reveal>`), building its top-level navigation links from the
  * generated navigation tree plus optional extra links (e.g. an archive page) and rendering `<Hearts />`.
  */
-import { Hearts, Reveal } from '@figatellultimate/effects';
+import { Hearts, Reveal } from '@figatellultimate/visual-effects';
 import type { NavigationNode } from '@figatellultimate/site';
 import type { ReactNode } from 'react';
 

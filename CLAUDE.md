@@ -42,7 +42,7 @@ There are no architecture, spec, roadmap or decision documents: **the code and t
 - **Validate what comes from outside.** The `define*` builders validate and freeze each part of the configuration where it is written; frontmatter is checked by the collection's schema (any Standard Schema: valibot, zod) before it is read; types are derived from what was validated.
 - **Silent libraries.** Packages print nothing by themselves: diagnostics are returned values, and only the CLI writes them.
 - **Injection seams for tests** (a content source, a URL adapter, the CLI's I/O) are explicit parameters, documented as such.
-- **Decorative looks stay out of `@figatellultimate/ui`**, a minimal design system (parts with `data-slot`, styled by tokens): decorative components live in `@figatellultimate/effects` (their mechanics, every look a token), and a theme of `@figatellultimate/themes` (one stylesheet) or the app decides where they show and how they look.
+- **Decorative looks stay out of `@figatellultimate/ui`**, a minimal design system (parts with `data-slot`, styled by tokens): decorative components live in `@figatellultimate/visual-effects` (their mechanics, every look a token), and a theme of `@figatellultimate/themes` (one stylesheet) or the app decides where they show and how they look.
 - **React reaches elements through refs**, never `querySelector`, `querySelectorAll` or `closest` (lint rule `figatellultimate/react-no-dom-queries`, tests excepted).
 
 ## Errors

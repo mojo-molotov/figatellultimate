@@ -9,7 +9,7 @@
 
 @import 'tailwindcss/theme.css' layer(theme);
 @import '@figatellultimate/ui/styles.css';
-@import '@figatellultimate/effects/styles.css';
+@import '@figatellultimate/visual-effects/styles.css';
 @import '@figatellultimate/themes/base.css';
 @import '@figatellultimate/themes/maquis.css';
 @import '@figatellultimate/themes/palette-maquis.css';

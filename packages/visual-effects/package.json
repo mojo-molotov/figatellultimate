@@ -1,5 +1,5 @@
 {
-  "name": "@figatellultimate/effects",
+  "name": "@figatellultimate/visual-effects",
   "version": "0.0.0",
   "description": "Decorative effects for figatellultimate apps: a cursor glow, sparkles in the margins, cards lighting up under the mouse, loaded on desktops only; every look a token, for a theme to set.",
   "license": "MIT",
@@ -10,14 +10,14 @@
     "effects",
     "view-transitions"
   ],
-  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/effects#readme",
+  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/visual-effects#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mojo-molotov/figatellultimate.git",
-    "directory": "packages/effects"
+    "directory": "packages/visual-effects"
   },
   "engines": {
     "node": ">=24"
@@ -56,7 +56,7 @@
   "scripts": {
     "build": "tsdown && node ../../tooling/css-bundle.ts src/styles.css:dist/styles.css",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --config ../../vitest.config.ts --project effects",
+    "test": "vitest run --config ../../vitest.config.ts --project visual-effects",
     "lint:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints ./styles.css"
   },
   "figatellultimate": {

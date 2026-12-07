@@ -78,7 +78,7 @@ export const BEHAVIORS = {
   // A popup's dismissal, pure, shared by the design system's selects (the page select, the search's sort).
   dismiss: { epic: DESIGN, severity: 'normal', layer: 'unit' },
   ui: { epic: DESIGN, severity: 'normal', layer: 'component' },
-  effects: { epic: DESIGN, severity: 'normal', layer: 'component' },
+  'visual-effects': { epic: DESIGN, severity: 'normal', layer: 'component' },
   themes: { epic: DESIGN, severity: 'normal', layer: 'integration' },
   tooling: { epic: 'Repository checks', severity: 'normal', layer: 'checks' },
 } as const satisfies Readonly<Record<string, Behavior>>;

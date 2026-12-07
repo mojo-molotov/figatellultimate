@@ -2,7 +2,7 @@
  * Server-rendered section page grid: splits section items into batches, emits desktop LCP card preloads via
  * `preloadDesktopCards`, and upgrades multi-batch sections to `<NextSectionList>`.
  */
-import { Collector } from '@figatellultimate/effects';
+import { Collector } from '@figatellultimate/visual-effects';
 import type {
   PaginationIcons,
   PaginationLabelsInput,

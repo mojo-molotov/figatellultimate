@@ -4,7 +4,7 @@
  * Paginated and scroll-loaded section list for Next.js 16: binds `ResponsiveBatchList`, `LazyBatchPagination`,
  * `NextUrlBoundary`, `Collector`, `EntryCard`, Heroicons arrows and `createPrecompiledFormatter`.
  */
-import { Collector } from '@figatellultimate/effects';
+import { Collector } from '@figatellultimate/visual-effects';
 import {
   formatPaginationLabels,
   LazyBatchPagination,

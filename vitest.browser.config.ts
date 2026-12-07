@@ -10,7 +10,7 @@ import { TEST_TIMEOUTS } from './tooling/timeouts.ts';
  * The component tests, replayed unchanged in real browsers: layout, focus and keyboard as users get them.
  * Run by `pnpm test:browser` and the weekly `Browsers` workflow; happy-dom runs the same files on every pull request.
  */
-const PACKAGES = ['effects', 'facets', 'search', 'ui'];
+const PACKAGES = ['visual-effects', 'facets', 'search', 'ui'];
 
 const config: ViteUserConfig = defineConfig({
   resolve: { conditions: ['@figatellultimate/source'] },

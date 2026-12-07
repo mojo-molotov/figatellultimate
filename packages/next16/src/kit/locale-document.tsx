@@ -3,7 +3,7 @@
  * TOC and appearance scripts, RSS/ARD discovery links, `<SkipLink>`, `next-themes`'s `ThemeProvider`,
  * `<NextUiProvider>`, desktop `<Effects>`, and `<BatchPaginationPreload>`.
  */
-import { Effects } from '@figatellultimate/effects';
+import { Effects } from '@figatellultimate/visual-effects';
 import { BatchPaginationPreload } from '@figatellultimate/facets/react';
 import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
 import { SkipLink } from '@figatellultimate/ui';
