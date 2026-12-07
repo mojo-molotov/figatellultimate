@@ -58,8 +58,7 @@
   border-color: var(--fig-border);
 }
 
-[data-slot='facet-options-trigger']:not([data-count='0']),
-[data-slot='archive-toggle'][aria-pressed='true'] {
+[data-slot='facet-options-trigger']:not([data-count='0']) {
   border-color: var(--fig-accent);
   color: var(--fig-accent);
 }
