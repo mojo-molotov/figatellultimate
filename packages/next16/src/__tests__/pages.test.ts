@@ -174,7 +174,7 @@ describe('sectionPage', () => {
       base: '',
       locales: ['fr'] as const,
       routeParamsOf: () => [{ locale: 'fr', url: ['archive'] }],
-      pageAt: async (params) => ((await params).url.join('/') === 'archive' ? archiveEntry : undefined),
+      pageAt: async (params) => (((await params).url ?? []).join('/') === 'archive' ? archiveEntry : undefined),
       matchEntry: (found) => found,
       navigationOf: () => [],
       segmentsOf: (url) => url.split('/').filter(Boolean),

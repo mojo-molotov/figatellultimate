@@ -201,7 +201,10 @@ const mdxProcessor = unified()
 function stringifyChildren(children: readonly MdNode[]): string {
   if (children.length === 0) return '';
 
-  const tree: MdNode = { type: 'root', children: [...children] };
+  const tree = mdxProcessor.parse('');
+  const root: MdNode = tree;
+
+  root.children = [...children];
 
   return mdxProcessor.stringify(tree).trimEnd();
 }

@@ -254,18 +254,19 @@ export function sectionPage<
       const pagedMeta = toNextMetadata(
         metadataOf({ ...entry, url: urlOfPage(entry.url, page), alternates }, metadataFields[found.collection], site),
       );
+      const pagedOg = pagedMeta.openGraph;
 
       return {
         ...baseMeta,
         alternates: pagedMeta.alternates,
-        ...(pagedMeta.openGraph === undefined
+        ...(pagedOg === undefined || pagedOg === null
           ? {}
           : {
               openGraph: {
                 ...baseMeta.openGraph,
-                url: pagedMeta.openGraph.url,
-                locale: pagedMeta.openGraph.locale,
-                alternateLocale: pagedMeta.openGraph.alternateLocale,
+                url: pagedOg.url,
+                locale: pagedOg.locale,
+                alternateLocale: pagedOg.alternateLocale,
               },
             }),
       };
