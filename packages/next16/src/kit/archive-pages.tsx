@@ -51,7 +51,7 @@ export interface NextArchivePagesProps<
  * @returns The rendered archive, or `null` when empty.
  *
  * @example
- * <NextArchivePages batches={batches} url="/archive" page={page} pageSegment="page" batchSize={50} batchUrl={(i) => `/archive-batches/${i}`} locale="fr" paginationLabels={paginationLabels} batchLabels={batchLabels} />
+ * <NextArchivePages batches={batches} url="/archive" page={page} pageSegment="page" batchSize={50} batchUrl={(i) => `/archive-batches/${i}`} locale="fr" paginationLabels={paginationLabels} batchLabels={batchLabels} toggleLabels={toggleLabels} />
  */
 export function NextArchivePages<
   KPage extends keyof RegisteredTable = keyof RegisteredTable,

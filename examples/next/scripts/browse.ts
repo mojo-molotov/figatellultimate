@@ -3134,6 +3134,47 @@ try {
       afterScroll.count >= 100 && afterScroll.uniqueHeadings === afterScroll.headings.length,
       `/archive on a phone: scroll batch failed or duplicated a year heading (${JSON.stringify(afterScroll)})`,
     );
+    // Mobile recovery after a failed scroll batch: abort the next batch once, verify the retry alert appears,
+    // click retry and confirm the next batch appends without duplicating year headings.
+    let failOnce = true;
+
+    await phone.route('**/archive-batches/**', async (route) => {
+      if (failOnce) {
+        failOnce = false;
+        await route.abort();
+
+        return;
+      }
+
+      await route.continue();
+    });
+    const beforeFailureCount = afterScroll.count;
+
+    await phone.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await phone.locator('[data-slot="section-list-failure"]').waitFor({ state: 'visible' });
+    await phone.locator('[data-slot="section-list-retry"]').click();
+    await phone.waitForFunction(
+      (previous) => document.querySelectorAll('[data-slot="archive-post"]').length >= previous + 50,
+      beforeFailureCount,
+    );
+    await phone.unroute('**/archive-batches/**');
+    const afterRetry = await phone.evaluate(() => {
+      const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
+
+      return {
+        count: document.querySelectorAll('[data-slot="archive-post"]').length,
+        headings,
+        uniqueHeadings: new Set(headings).size,
+        failureVisible: document.querySelectorAll('[data-slot="section-list-failure"]').length,
+      };
+    });
+
+    check(
+      afterRetry.count >= beforeFailureCount + 50 &&
+        afterRetry.uniqueHeadings === afterRetry.headings.length &&
+        afterRetry.failureVisible === 0,
+      `/archive on a phone: retry after batch failure did not recover (${JSON.stringify(afterRetry)})`,
+    );
     await phone.close();
 
     const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });

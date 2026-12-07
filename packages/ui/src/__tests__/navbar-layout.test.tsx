@@ -443,4 +443,103 @@ describe('Navbar layout with styles.css', () => {
       }
     },
   );
+
+  it.skipIf(!inBrowser)(
+    'keyboard (compact, triggered by layout): ←/→ traverse top bar, ↓ enters open menu, ↑ returns to origin, Enter opens submenu',
+    async () => {
+      const user = userEvent.setup();
+      const compactItems: readonly NavigationNode[] = [
+        { kind: 'entry', url: '/', title: 'Accueil', key: '' },
+        { kind: 'entry', url: '/about', title: 'À propos', key: 'about' },
+        {
+          kind: 'section',
+          label: 'Documentation',
+          url: '/docs',
+          children: [{ kind: 'entry', url: '/docs/setup', title: 'Installation', key: 'docs/setup' }],
+        },
+        {
+          kind: 'section',
+          label: 'Blog',
+          url: '/blog',
+          children: [{ kind: 'entry', url: '/blog/news', title: 'Actualités', key: 'blog/news' }],
+        },
+      ];
+
+      render(
+        <header style={{ width: '320px' }}>
+          <Navbar
+            items={compactItems}
+            t={(key) => key}
+            labels={{ nav: 'Navigation', menu: 'Menu' }}
+            menuEnd={<a href="/github">GitHub</a>}
+          >
+            <button type="button">Rechercher</button>
+            <button type="button">Apparence</button>
+          </Navbar>
+        </header>,
+      );
+
+      const navbar = document.querySelector('[data-slot="navbar"]');
+
+      if (!(navbar instanceof HTMLElement)) throw new Error('no navbar');
+
+      // Precondition: narrow container triggers compact mode naturally (not forced via setAttribute).
+      await waitFor(() => {
+        expect(navbar.hasAttribute('data-compact')).toBe(true);
+      });
+
+      const focused = (): HTMLElement | null =>
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+      // Top row: ←/→ move between the compact menu toggle and the extras.
+      const toggle = screen.getByRole('button', { name: 'Menu' });
+
+      toggle.focus();
+      await user.keyboard('{ArrowRight}');
+      expect(focused()?.textContent).toBe('Rechercher');
+      await user.keyboard('{ArrowRight}');
+      expect(focused()?.textContent).toBe('Apparence');
+      await user.keyboard('{Home}');
+      expect(focused()).toBe(toggle);
+
+      // Open the compact menu: ↓ from the toggle or any top-bar control enters the first menu item, and ↑ returns.
+      await user.click(toggle);
+      toggle.focus();
+      await user.keyboard('{ArrowDown}');
+      expect(focused()?.textContent).toBe('Accueil');
+      await user.keyboard('{ArrowUp}');
+      expect(focused()).toBe(toggle);
+
+      const searchButton = screen.getByRole('button', { name: 'Rechercher' });
+
+      searchButton.focus();
+      await user.keyboard('{ArrowDown}');
+      expect(focused()?.textContent).toBe('Accueil');
+      await user.keyboard('{ArrowUp}');
+      expect(focused()).toBe(searchButton);
+
+      const docsTrigger = screen.getByRole('button', { name: 'Documentation' });
+      const blogTrigger = screen.getByRole('button', { name: 'Blog' });
+
+      docsTrigger.focus();
+      await user.keyboard('{ArrowDown}');
+      expect(docsTrigger.getAttribute('aria-expanded')).toBe('false');
+      expect(focused()).toBe(blogTrigger);
+
+      // Pressing ↓ on the closed Blog trigger must not open its submenu; it moves down to menuEnd instead.
+      await user.keyboard('{ArrowDown}');
+      expect(blogTrigger.getAttribute('aria-expanded')).toBe('false');
+      expect(focused()?.textContent).toBe('GitHub');
+
+      // ↑ returns to Blog; Enter opens it, and ↓ on the open trigger enters its inline submenu.
+      await user.keyboard('{ArrowUp}');
+      expect(focused()).toBe(blogTrigger);
+      await user.keyboard('{Enter}');
+      await waitFor(() => {
+        expect(blogTrigger.getAttribute('aria-expanded')).toBe('true');
+      });
+      await user.keyboard('{ArrowDown}');
+      expect(focused()?.getAttribute('href')).toBe('/blog');
+    },
+  );
 });
