@@ -1,13 +1,14 @@
 name: Example app
 
 # The example app's real `next build`: every route and its metadata, by configuration only.
-# Runs `example:build` + `example:verify` on PRs touching `packages/next16` or `examples/next` (Ubuntu),
+# Runs `example:build` + `example:verify` on PRs touching packages, the example app, or the lockfile (Ubuntu),
 # and the full multi-OS + Playwright browse matrix weekly and on demand.
 on:
   pull_request:
     paths:
-      - 'packages/next16/**'
+      - 'packages/**'
       - 'examples/next/**'
+      - 'pnpm-lock.yaml'
   schedule:
     - cron: '0 5 * * 1'
   workflow_dispatch:
