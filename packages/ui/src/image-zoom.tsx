@@ -4,8 +4,9 @@
  * The image zoom: a content image enlarged in a modal, desktops only.
  *
  * Key design decisions:
- *     - Desktop only (`(hover: hover) and (pointer: fine) and (min-width: 64rem)`): on a phone the image already fills
- *       the width and pinch-zoom is the native gesture. The prerendered HTML is always the plain image.
+ *     - Pointer devices only (`(hover: hover) and (pointer: fine)`): on a touch screen the image already fills
+ *       the width and pinch-zoom is the native gesture, while keeping enlargement available at 200–400% zoom on
+ *       desktops (WCAG 1.4.10). The prerendered HTML is always the plain image.
  *     - An image without alternative text is decorative: nothing would name its button, so it is never zoomable.
  *     - Radix Dialog gives the role, the name, the focus trap and return, Escape and the scroll lock; the entrance is
  *       CSS (a 3D spring as `linear()`), a fade with reduced motion; no animation library.
@@ -60,7 +61,7 @@ export type ImageZoomLabels =
 /** The zoom's props: an `<img>`'s, plus the labels. */
 export type ImageZoomProps = ComponentProps<'img'> & {
   readonly labels: ImageZoomLabels;
-  /** Where the image zooms: a media query; default `IMAGE_ZOOM_MEDIA`, a mouse or a trackpad and a wide screen. */
+  /** Where the image zooms: a media query; default `IMAGE_ZOOM_MEDIA`, a mouse or a trackpad. */
   readonly media?: string | undefined;
 };
 

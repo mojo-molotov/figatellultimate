@@ -13,6 +13,7 @@ import { err, ok, type Result } from '../shared/result.js';
 import { suggest } from '../shared/suggest.js';
 import { analyze } from './analyze.js';
 import type { EntryDescriptor } from './descriptor.js';
+import { folderPagesOf } from './folders.js';
 import { createUrlBuilder, type UrlOptions } from './url.js';
 
 /** What a source path is made of: what `parseEntryPath` reads from it. */
@@ -234,9 +235,15 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
 
   // URLs only depend on an entry's locale and route, which a migration keeps: compare both strategies.
   const oldUrls = createUrlBuilder(locales, input.urls);
-  const used = new Set(
-    entries.filter((entry) => collections[entry.collection]?.mounted !== false).map((entry) => newUrls.url(entry)),
-  );
+  const oldFolders = folderPagesOf({ locales, collections, urls: oldUrls, entries });
+  const newFolders = folderPagesOf({ locales: migrated, collections, urls: newUrls, entries });
+  const folderIdOf = (page: (typeof oldFolders)[number]): string =>
+    `${page.collection}\u0000${page.locale}\u0000${page.level ?? ''}\u0000${page.route}\u0000${String(page.page)}`;
+  const newFolderUrlById = new Map(newFolders.map((page) => [folderIdOf(page), page.url]));
+  const used = new Set([
+    ...entries.filter((entry) => collections[entry.collection]?.mounted !== false).map((entry) => newUrls.url(entry)),
+    ...newFolders.map((page) => page.url),
+  ]);
   const redirects: MigrationRedirect[] = [];
   const reused = new Set<string>();
 
@@ -250,6 +257,15 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
 
     if (used.has(from)) reused.add(from);
     else redirects.push(Object.freeze({ from, to }));
+  }
+
+  for (const folder of oldFolders) {
+    const to = newFolderUrlById.get(folderIdOf(folder));
+
+    if (to === undefined || folder.url === to) continue;
+
+    if (used.has(folder.url)) reused.add(folder.url);
+    else redirects.push(Object.freeze({ from: folder.url, to }));
   }
 
   return ok(

@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "Pure core of figatellultimate: content model, diagnostics, results. No I/O.",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "content",
+    "i18n",
+    "routing",
+    "taxonomy",
+    "mdx"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/core#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

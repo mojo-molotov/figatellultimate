@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "description": "Code generator of figatellultimate: turns a validated assembly into typed modules (ts-morph, in memory).",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "codegen",
+    "typescript",
+    "mdx",
+    "i18n"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/codegen#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

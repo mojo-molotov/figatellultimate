@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "description": "Table of contents model of figatellultimate: the tree of headings and the active heading, pure.",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "toc",
+    "table-of-contents",
+    "scrollspy",
+    "headings"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/toc#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

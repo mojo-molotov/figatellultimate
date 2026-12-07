@@ -385,6 +385,8 @@ function validateRoute(entry: string, route: readonly RoutePart[], allowed: read
   }
 }
 
+const RESERVED_ENTRY_NAMES = new Set(['locale', 'urlItem', 'urlEntry', 'folderData']);
+
 /**
  * Validates the declaration and infers segment names. Throws `InvalidCollectionError` on an invalid declaration.
  *
@@ -413,7 +415,7 @@ export function defineCollection<const E extends string, const G extends readonl
 
   if (!IDENTIFIER.test(entry)) fail(entry, 'the entry name must be a camelCase identifier (e.g. "blogPost")');
 
-  if (entry === 'locale') fail(entry, 'the entry name "locale" is reserved by generated types');
+  if (RESERVED_ENTRY_NAMES.has(entry)) fail(entry, `the entry name "${entry}" is reserved by generated types`);
 
   if (base !== '' && !isValidKeyPath(base)) fail(entry, `invalid base "${base}"`);
 

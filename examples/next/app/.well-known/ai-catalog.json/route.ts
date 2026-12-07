@@ -1,7 +1,10 @@
 /** The same manifest at ARD's predecessor's path (AI Catalog) for tools not yet on ARD. */
-import { aiCatalogRoute } from '@figatellultimate/next16/routes';
-
-import { agentCatalog } from '../../../lib/agents';
+import { siteCore } from '../../../lib/routes';
 
 export const dynamic = 'force-static';
-export const { GET } = aiCatalogRoute(agentCatalog);
+
+const route = siteCore.ardRoutes?.aiCatalog;
+
+if (route === undefined) throw new Error('siteCore.ardRoutes is not configured.');
+
+export const { GET } = route;

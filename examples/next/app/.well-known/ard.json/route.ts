@@ -1,7 +1,10 @@
 /** The site's Agentic Resource Discovery manifest (ARD v0.91), where agents look for it: its agent skill. */
-import { ardRoute } from '@figatellultimate/next16/routes';
-
-import { agentCatalog } from '../../../lib/agents';
+import { siteCore } from '../../../lib/routes';
 
 export const dynamic = 'force-static';
-export const { GET } = ardRoute(agentCatalog);
+
+const route = siteCore.ardRoutes?.ard;
+
+if (route === undefined) throw new Error('siteCore.ardRoutes is not configured.');
+
+export const { GET } = route;

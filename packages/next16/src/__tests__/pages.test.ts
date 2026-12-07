@@ -158,4 +158,49 @@ describe('sectionPage', () => {
       route.Page({ params: Promise.resolve({ locale: 'fr', url: ['archive', 'page', '4'] }) }),
     ).rejects.toThrow('NEXT_NOT_FOUND');
   });
+
+  it('preserves custom entryMetadata fields on /page/2+ while updating canonical and Open Graph URLs', async () => {
+    const archiveEntry = {
+      kind: 'entry' as const,
+      collection: 'pages' as const,
+      entry: {
+        url: '/archive',
+        locale: 'fr' as const,
+        alternates: { fr: '/archive' },
+        data: { title: 'Archives' },
+      },
+    };
+    const route = sectionPage({
+      base: '',
+      locales: ['fr'] as const,
+      routeParamsOf: () => [{ locale: 'fr', url: ['archive'] }],
+      pageAt: async (params) => ((await params).url.join('/') === 'archive' ? archiveEntry : undefined),
+      matchEntry: (found) => found,
+      navigationOf: () => [],
+      segmentsOf: (url) => url.split('/').filter(Boolean),
+      metadataFields: { pages: { title: 'title' } },
+      pageSegment: 'page',
+      batchSize: 4,
+      site,
+      entryMetadata: () => ({
+        title: 'Custom Archive Title',
+        robots: 'index, follow',
+        other: { 'x-custom': 'kept' },
+        openGraph: { title: 'Custom OG Title', siteName: 'Demo' },
+      }),
+      extraPaged: () => [{ url: '/archive', batches: 3 }],
+      render: () => 'ok',
+    });
+
+    const page2Meta = await route.generateMetadata({
+      params: Promise.resolve({ locale: 'fr', url: ['archive', 'page', '2'] }),
+    });
+
+    expect(page2Meta.title).toBe('Custom Archive Title');
+    expect(page2Meta.robots).toBe('index, follow');
+    expect(page2Meta.other).toEqual({ 'x-custom': 'kept' });
+    expect(page2Meta.alternates?.canonical).toBe('https://example.dev/archive/page/2');
+    expect(page2Meta.openGraph?.url).toBe('https://example.dev/archive/page/2');
+    expect(page2Meta.openGraph?.title).toBe('Custom OG Title');
+  });
 });

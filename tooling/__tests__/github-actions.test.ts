@@ -34,9 +34,9 @@ describe('GitHub Actions', () => {
     expect(uses.length).toBeGreaterThan(1);
   });
 
-  it("pins every action not from GitHub's actions/ to a commit, its version in a comment (supply chain)", () => {
+  it('pins every external action to a commit, its version in a comment (supply chain)', () => {
     const loose = uses
-      .filter(({ action }) => !action.startsWith('actions/') && !action.startsWith('./'))
+      .filter(({ action }) => !action.startsWith('./'))
       .filter(({ action, rest }) => !PINNED.test(action) || !VERSION_COMMENT.test(rest))
       .map(({ at, action }) => `${at} ${action}`);
 

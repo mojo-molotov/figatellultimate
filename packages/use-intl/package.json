@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "use-intl adapter of figatellultimate: a translator typed by the generated messages (keys, ICU arguments, scopes).",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "use-intl",
+    "next-intl",
+    "icu",
+    "i18n",
+    "precompiled"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/use-intl#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

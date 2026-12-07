@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "description": "Local search of figatellultimate: headless client over Pagefind bundles, React hooks/components (`/react`), and shortcut script (`/scripts`).",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "search",
+    "pagefind",
+    "react",
+    "accessibility"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/search#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

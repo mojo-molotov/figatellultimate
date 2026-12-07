@@ -3,6 +3,15 @@
   "version": "0.0.0",
   "description": "Site helpers of figatellultimate: metadata, sitemap and static params, pure and framework-free.",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "seo",
+    "sitemap",
+    "rss",
+    "oembed",
+    "llms",
+    "ard"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/site#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

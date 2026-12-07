@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "description": "Faceted collections of figatellultimate: pure URL-driven engine (`.`) and accessible React bindings/components (`/react`).",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "facets",
+    "filtering",
+    "pagination",
+    "react"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/facets#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

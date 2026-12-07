@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "A minimal design system on top of figatellultimate: a navbar generated from the content, a locale switcher, and one stylesheet of tokens styling every figatellultimate component.",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "ui",
+    "react",
+    "design-system",
+    "accessibility",
+    "radix"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/ui#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

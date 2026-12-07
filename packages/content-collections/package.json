@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "description": "Content Collections adapter of figatellultimate: the ContentSource port backed by Content Collections.",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "content-collections",
+    "mdx",
+    "llms",
+    "rehype"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/content-collections#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

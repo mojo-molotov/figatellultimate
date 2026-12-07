@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "figatellultimate command line: build, check and watch a figatellultimate project.",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "cli",
+    "mdx",
+    "content",
+    "i18n",
+    "ssg"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/cli#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

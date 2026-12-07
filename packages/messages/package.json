@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "description": "Message analysis of figatellultimate: required keys, ICU syntax, plurals and arguments, as diagnostics.",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "i18n",
+    "icu",
+    "messages",
+    "translations"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/messages#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

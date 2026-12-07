@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { blog, landingPages, locales, pages } from '../../__tests__/scenarios/collections.js';
-import type { Collection } from '../../declarations/collection.js';
+import { defineCollection, type Collection } from '../../declarations/collection.js';
+import { locale, segment, slug } from '../../declarations/grammar.js';
 import { defineLocales, type Locales } from '../../declarations/locales.js';
 import { analyze, hasErrors, type SourceInput } from '../analyze.js';
 import type { EntryDescriptor } from '../descriptor.js';
@@ -310,5 +311,33 @@ describe('planMigration: redirect tables compose across migrations', () => {
     );
 
     expect(migration.table.map((r) => r.from)).not.toContain('/fr/about');
+  });
+
+  it('redirects folder pages whose URL changes and marks reused folder URLs', () => {
+    const blogWithFolders = defineCollection({
+      entry: 'post',
+      base: 'blog',
+      grammar: [segment('category'), locale({ optional: true }), slug()],
+      folderPages: { root: true, levels: ['category'] },
+    });
+    const declared = { blog: blogWithFolders };
+    const sources: readonly SourceInput[] = [
+      { collection: 'blog', sourcePath: 'news/post-fr.mdx' },
+      { collection: 'blog', sourcePath: 'guides/en/post-en.mdx' },
+    ];
+    const entries = analyze({ locales, collections: declared, sources, urls: createUrlBuilder(locales) }).entries;
+    const result = planMigration({
+      locales,
+      collections: declared,
+      entries,
+      target: { kind: 'default-locale', locale: 'en' },
+    });
+    const migration = value(result);
+
+    // `/blog` is now the English root folder; `/en/blog` moves to `/blog`, `/blog/news` (French-only) moves to `/fr/blog/news`.
+    expect(migration.reused).toContain('/blog');
+    expect(migration.redirects).toContainEqual({ from: '/en/blog', to: '/blog' });
+    expect(migration.redirects).toContainEqual({ from: '/blog/news', to: '/fr/blog/news' });
+    expect(migration.redirects).toContainEqual({ from: '/en/blog/guides', to: '/blog/guides' });
   });
 });

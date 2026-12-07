@@ -317,7 +317,7 @@
   }
 
   /*
-   * The sky along the horizon (`ThemeToggle` adds this layer while the page switches): the same arc, a band of light
+   * The sky along the horizon (`AppearancePicker` adds this layer while the page switches): the same arc, a band of light
    * following its edge, violet on the night's side, pink, then orange on the day's, as at dusk and dawn. Above the
    * pages (its own name), live (its new state only).
    */

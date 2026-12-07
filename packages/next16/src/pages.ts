@@ -238,8 +238,9 @@ export function sectionPage<
       if (resolved === undefined) return {};
 
       const { found, sectionPage: page } = resolved;
+      const baseMeta = await entryMetadata(found);
 
-      if (page === 1) return entryMetadata(found);
+      if (page === 1) return baseMeta;
 
       const { entry } = found;
       const alternates = pagedAlternatesOf(entry.alternates, page, {
@@ -250,10 +251,24 @@ export function sectionPage<
         },
         urlOfPage,
       });
-
-      return toNextMetadata(
+      const pagedMeta = toNextMetadata(
         metadataOf({ ...entry, url: urlOfPage(entry.url, page), alternates }, metadataFields[found.collection], site),
       );
+
+      return {
+        ...baseMeta,
+        alternates: pagedMeta.alternates,
+        ...(pagedMeta.openGraph === undefined
+          ? {}
+          : {
+              openGraph: {
+                ...baseMeta.openGraph,
+                url: pagedMeta.openGraph.url,
+                locale: pagedMeta.openGraph.locale,
+                alternateLocale: pagedMeta.openGraph.alternateLocale,
+              },
+            }),
+      };
     },
     Page: async (props) => {
       const resolved = await resolve(props);

@@ -36,6 +36,10 @@ describe('defineCollection', () => {
 
   it.each<[string, unknown]>([
     ['an entry name that is not camelCase', { ...valid, entry: 'blog-post' }],
+    ['a reserved entry name ("locale")', { ...valid, entry: 'locale' }],
+    ['a reserved entry name ("urlItem")', { ...valid, entry: 'urlItem' }],
+    ['a reserved entry name ("urlEntry")', { ...valid, entry: 'urlEntry' }],
+    ['a reserved entry name ("folderData")', { ...valid, entry: 'folderData' }],
     ['an invalid base', { ...valid, base: 'Blog' }],
     ['a grammar not ending with slug()', { ...valid, grammar: [slug(), segment('category')] }],
     ['two slug() parts', { ...valid, grammar: [slug(), slug()] }],

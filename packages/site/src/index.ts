@@ -43,7 +43,7 @@
  *     - Each URL gives one params object (`site.test.ts`).
  *     - The locale switcher never links a URL that is not mounted (`locale-links.test.ts`).
  *     - Breadcrumbs and sections as documented on each function (`breadcrumb.test.ts`, `section.test.ts`).
- *     - No framework, Node builtin, `process` or dependency (the `runtime` role's boundary rules).
+ *     - No framework, Node builtin, `process` or external dependency (the `runtime` role's boundary rules).
  *
  * Limitations:
  *     - Open Graph `locale` is the declared locale code (`en`), not a region form (`en_US`).

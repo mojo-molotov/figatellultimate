@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "Next.js 16 adapter and turnkey kit (`/kit`) of figatellultimate: metadata, sitemap, redirects, routes, pages, facets URL adapter, listing indexes, and site/blog/section composition roots.",
   "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "nextjs",
+    "next16",
+    "app-router",
+    "ssg",
+    "mdx"
+  ],
   "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/next16#readme",
   "bugs": {
     "url": "https://github.com/mojo-molotov/figatellultimate/issues"

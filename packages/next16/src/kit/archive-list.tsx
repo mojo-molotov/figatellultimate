@@ -31,6 +31,9 @@ const DEFAULT_PAGINATION_ICONS = {
   next: <ArrowRightIcon />,
 } as const satisfies PaginationIcons;
 
+/** Maximum concurrent batch fetches when expanding the full archive on desktop. */
+const LOAD_ALL_CONCURRENCY = 4;
+
 /** Labels of the desktop "Show all" / "Paginate" mode toggle on `NextArchiveList`. */
 export interface ArchiveToggleLabels {
   /** Label shown while paginated to switch into full-archive mode (e.g. `"Show all"`). */
@@ -145,14 +148,13 @@ export function NextArchiveList<
   const [showAll, setShowAll] = useState(false);
   const [allItems, setAllItems] = useState<readonly ArchiveBatchItem[] | undefined>(undefined);
   const [allStatus, setAllStatus] = useState<'idle' | 'loading' | 'error'>('idle');
-  const mountedRef = useRef(true);
+  const loadAllAbortRef = useRef<AbortController | null>(null);
   const archiveRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    mountedRef.current = true;
-
     return () => {
-      mountedRef.current = false;
+      loadAllAbortRef.current?.abort();
+      loadAllAbortRef.current = null;
     };
   }, []);
 
@@ -163,6 +165,8 @@ export function NextArchiveList<
     if (prevBatchIdentity.current === batchIdentity) return;
 
     prevBatchIdentity.current = batchIdentity;
+    loadAllAbortRef.current?.abort();
+    loadAllAbortRef.current = null;
     setShowAll(false);
     setAllItems(undefined);
     setAllStatus('idle');
@@ -178,20 +182,41 @@ export function NextArchiveList<
     }
 
     const allUrls = [firstBatchUrl, ...batchUrls];
+    const controller = new AbortController();
 
+    loadAllAbortRef.current?.abort();
+    loadAllAbortRef.current = controller;
     setAllStatus('loading');
-    void Promise.all(
-      allUrls.map((url, index) => (index === page - 1 ? Promise.resolve(initial) : loadArchiveBatch(url))),
-    ).then(
-      (loaded) => {
-        if (!mountedRef.current) return;
 
-        setAllItems(loaded.flat());
+    const results: (readonly ArchiveBatchItem[])[] = Array.from({ length: allUrls.length }, () => []);
+    let cursor = 0;
+
+    const worker = async (): Promise<void> => {
+      while (!controller.signal.aborted) {
+        const index = cursor;
+
+        cursor += 1;
+
+        const url = allUrls[index];
+
+        if (url === undefined) return;
+
+        results[index] = index === page - 1 ? initial : await loadArchiveBatch(url);
+      }
+    };
+
+    const workers = Array.from({ length: Math.min(LOAD_ALL_CONCURRENCY, allUrls.length) }, () => worker());
+
+    void Promise.all(workers).then(
+      () => {
+        if (controller.signal.aborted) return;
+
+        setAllItems(results.flat());
         setAllStatus('idle');
         setShowAll(true);
       },
       () => {
-        if (!mountedRef.current) return;
+        if (controller.signal.aborted) return;
 
         setAllStatus('error');
       },
@@ -201,6 +226,14 @@ export function NextArchiveList<
   const onToggleAll = (): void => {
     if (showAll) {
       setShowAll(false);
+
+      return;
+    }
+
+    if (allStatus === 'loading') {
+      loadAllAbortRef.current?.abort();
+      loadAllAbortRef.current = null;
+      setAllStatus('idle');
 
       return;
     }
