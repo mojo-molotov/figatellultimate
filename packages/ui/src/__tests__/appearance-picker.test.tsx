@@ -460,5 +460,11 @@ describe('AppearancePicker', () => {
     await user.click(trigger);
     await user.click(option(LABELS.layouts, NAMES.layouts.scandola));
     expect(root.dataset['siteTheme']).toBe('scandola');
+
+    const dark = option(LABELS.brightness, LABELS.dark);
+
+    await user.click(dark);
+    expect(root.dataset['theme']).toBe('dark');
+    expect(dark.getAttribute('aria-pressed')).toBe('true');
   });
 });

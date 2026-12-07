@@ -309,6 +309,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: var(--fig-pill-height);
+  box-sizing: border-box;
   padding-block: 0.2rem;
   padding-inline: 0.2rem 0.75rem;
   border-radius: var(--fig-pill-radius);

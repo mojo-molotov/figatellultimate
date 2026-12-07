@@ -56,7 +56,7 @@ describe('splitSectionBatches', () => {
     ];
     const batches = splitSectionBatches(items, 2);
 
-    expect(batches.map((batch) => batch.map((item) => item.id))).toEqual([['c1', 'c2', 'h1'], ['c3', 'c4'], ['c5']]);
+    expect(batches.map((batch) => batch.map((item) => item.id))).toEqual([['c1', 'c2'], ['h1', 'c3', 'c4'], ['c5']]);
     expect(Object.isFrozen(batches)).toBe(true);
     expect(batches.every((batch) => Object.isFrozen(batch))).toBe(true);
   });

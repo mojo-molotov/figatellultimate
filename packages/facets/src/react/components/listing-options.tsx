@@ -116,7 +116,13 @@ export function ListingOptions({
     if (event.target.parentElement !== panel) return;
 
     const items = [...panel.children].filter(
-      (child): child is HTMLElement => child instanceof HTMLElement && child.tabIndex >= 0 && !child.hidden,
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement &&
+        child.tabIndex >= 0 &&
+        !child.hidden &&
+        !child.inert &&
+        child.getAttribute('aria-hidden') !== 'true' &&
+        !('disabled' in child && child.disabled === true),
     );
     const index = items.indexOf(event.target);
 

@@ -306,13 +306,20 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
     perPage = options.pagination;
   }
 
+  const leafLevel = levels.at(-1);
+  const hasLeafPagination = perPage !== undefined && leafLevel !== undefined && Object.hasOwn(perPage, leafLevel);
   const folderPages: FolderPagesInput | undefined = hasFolderPages
     ? {
         root: true,
         levels,
         metadata: { description: 'description' },
         preview: options.preview ?? 2,
-        ...(perPage === undefined ? {} : { perPage, index: options.index ?? 'listing' }),
+        ...(perPage === undefined
+          ? {}
+          : {
+              perPage,
+              ...(hasLeafPagination || options.index !== undefined ? { index: options.index ?? 'listing' } : {}),
+            }),
         ...(options.images === undefined ? {} : { images: options.images }),
       }
     : undefined;
@@ -357,15 +364,14 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
       });
     }
 
-    const authorPerPage = options.authors.perPage;
+    const authorPerPage = options.authors.perPage ?? 12;
     const authorMessages = options.authors.messages ?? ['name', 'bio'];
     const authorOptions = {
       messages: authorMessages,
       pages: {
         base: options.authors.base ?? 'authors',
-        ...(authorPerPage === undefined
-          ? {}
-          : { perPage: authorPerPage, index: options.authors.index ?? 'author-listing' }),
+        perPage: authorPerPage,
+        index: options.authors.index ?? 'author-listing',
         ...(authorMessages.includes('bio') ? { metadata: { description: 'bio' } } : {}),
       },
       ...(bioCollection === undefined ? {} : { content: bioCollection }),

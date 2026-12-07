@@ -27,6 +27,8 @@ jobs:
       options: --ipc=host --user 1001
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
         with:
@@ -70,6 +72,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       # The page and the index are written by plain Node: no install.
       - uses: actions/setup-node@v7
         with:
@@ -81,7 +85,12 @@ jobs:
           path: load-report
         continue-on-error: true
       - id: report
-        run: echo "path=$(find load-report -name load-report.md | head -1)" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ -d load-report ]; then
+            echo "path=$(find load-report -name load-report.md | head -1)" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=" >> "$GITHUB_OUTPUT"
+          fi
       - if: steps.report.outputs.path != ''
         uses: ./.github/actions/reports-publish
         with:

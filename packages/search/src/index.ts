@@ -381,19 +381,39 @@ const empty = <C extends string>(status: SearchStatus): SearchPage<C> => ({
   more: undefined,
 });
 
-/** Waits `ms` with the platform's timer; no DOM or Node types needed (the package runs anywhere). */
-function delay(ms: number): Promise<void> {
-  // Every supported runtime (browsers, Node, workers, edge) has `setTimeout`; its type lives in DOM or Node typings.
-  const found: unknown = Reflect.get(globalThis, 'setTimeout');
-  const timer = isFunction(found)
-    ? (callback: () => void, wait: number): unknown => found.call(globalThis, callback, wait)
+/** Cancellable delay using the platform's timer; no DOM or Node types needed (the package runs anywhere). */
+function delay(ms: number): { readonly promise: Promise<void>; readonly cancel: () => void } {
+  const foundSet: unknown = Reflect.get(globalThis, 'setTimeout');
+  const foundClear: unknown = Reflect.get(globalThis, 'clearTimeout');
+  const setTimer = isFunction(foundSet)
+    ? (callback: () => void, wait: number): unknown => foundSet.call(globalThis, callback, wait)
     : undefined;
+  const clearTimer = isFunction(foundClear) ? (id: unknown): void => void foundClear.call(globalThis, id) : undefined;
 
-  return ms <= 0 || timer === undefined
-    ? Promise.resolve()
-    : new Promise((resolve) => {
-        timer(resolve, ms);
-      });
+  if (ms <= 0 || setTimer === undefined) return { promise: Promise.resolve(), cancel: () => undefined };
+
+  let finish: (() => void) | undefined;
+  let timerId: unknown;
+  const promise = new Promise<void>((resolve) => {
+    finish = resolve;
+    timerId = setTimer(() => {
+      finish = undefined;
+      resolve();
+    }, ms);
+  });
+
+  return {
+    promise,
+    cancel: () => {
+      if (finish === undefined) return;
+
+      clearTimer?.(timerId);
+      const resolve = finish;
+
+      finish = undefined;
+      resolve();
+    },
+  };
 }
 
 /** Imports a bundle by URL, untouched by bundlers: it exists only after `figatellultimate search`. */
@@ -488,16 +508,26 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
   };
 
   let generation = 0;
+  let cancelPending: (() => void) | undefined;
 
   return {
     minLength,
     async query(term, query) {
+      cancelPending?.();
+      cancelPending = undefined;
       const current = ++generation;
       const trimmed = term.trim();
 
       if (trimmed.length < minLength) return empty('too-short');
 
-      if (query?.immediate !== true) await delay(debounce);
+      if (query?.immediate !== true) {
+        const pending = delay(debounce);
+
+        cancelPending = pending.cancel;
+        await pending.promise;
+
+        if (cancelPending === pending.cancel) cancelPending = undefined;
+      }
 
       if (current !== generation) return null;
 

@@ -59,6 +59,19 @@ describe('breadcrumbOf', () => {
     // `/docsy` is not under `/docs`.
     expect(picture(breadcrumbOf(ITEMS, '/docsy', 'Docsy'))).toEqual(['Accueil → /', 'Docsy → /docsy (current)']);
   });
+
+  it('matches unlisted descendants when section URLs carry a trailing slash', () => {
+    const slashed = [
+      { kind: 'entry' as const, url: '/', title: 'Accueil', key: '' },
+      { kind: 'section' as const, label: 'nav.blog', url: '/blog/', children: [] },
+    ];
+
+    expect(picture(breadcrumbOf(slashed, '/blog/post-01/', 'Post 1'))).toEqual([
+      'Accueil → /',
+      'nav.blog → /blog/',
+      'Post 1 → /blog/post-01/ (current)',
+    ]);
+  });
 });
 
 describe('formatTrail and parseTrail', () => {

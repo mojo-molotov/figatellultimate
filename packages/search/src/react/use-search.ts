@@ -77,7 +77,11 @@ export function useSearch<C extends string>(
 
     previous.current = { trimmed, collections, sort };
 
-    if (trimmed === '') return undefined;
+    if (trimmed === '') {
+      if (prev !== undefined && prev.trimmed !== '') void search.query('', { immediate: true }).catch(() => undefined);
+
+      return undefined;
+    }
 
     void search.preload(trimmed, { collections: list }).catch(() => undefined);
     void search.query(trimmed, { collections: list, sort, ...(immediate ? { immediate } : {}) }).then(
@@ -95,7 +99,7 @@ export function useSearch<C extends string>(
   // Derived, never stored: idle without a term, searching until the current query is answered.
   const answered = answer !== undefined && answer.search === search && answer.key === key;
   const status: SearchBindingStatus = trimmed === '' ? 'idle' : answered ? answer.page.status : 'searching';
-  const page = trimmed === '' ? undefined : answer?.page;
+  const page = trimmed === '' || answer?.search !== search ? undefined : answer.page;
 
   const loadMore = answered ? answer.page.more : undefined;
   const more = useCallback(() => {

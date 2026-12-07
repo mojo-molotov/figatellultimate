@@ -117,7 +117,12 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
     // Where the framework wrote it: at the public URL, or under its locale's folder (`/about` → `fr/about.html`).
     const built =
       input.localeFolders === true ? builtFileOf(`/${descriptor.locale}${descriptor.route}`) : builtFileOf(url);
-    const paths = sites.map((site) => join(site, ...built.split('/')));
+    const indexFallback = built === 'index.html' ? undefined : `${built.slice(0, -'.html'.length)}/index.html`;
+    const paths = sites.flatMap((site) =>
+      indexFallback === undefined
+        ? [join(site, ...built.split('/'))]
+        : [join(site, ...built.split('/')), join(site, ...indexFallback.split('/'))],
+    );
     let html: string | undefined;
     let path = paths[0] ?? built;
 

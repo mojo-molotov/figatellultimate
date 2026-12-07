@@ -79,4 +79,15 @@ describe('presets', () => {
     expect(blog.taxonomies).toEqual({});
     expect(blog.navigation).toEqual([]);
   });
+
+  it('allows partial folder pagination without leaf level and defaults authors.perPage to 12', () => {
+    const blog = blogPreset({
+      pagination: { root: 4 },
+      authors: { terms: ['igor'] },
+    });
+
+    expect(blog.collections['blog']?.folderPages).toMatchObject({ perPage: { root: 4 } });
+    expect(blog.collections['blog']?.folderPages?.index).toBeUndefined();
+    expect(blog.taxonomies['authors']?.pages).toMatchObject({ perPage: 12, index: 'author-listing' });
+  });
 });

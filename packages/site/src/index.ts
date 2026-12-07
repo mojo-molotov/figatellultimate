@@ -146,9 +146,12 @@ export function formatTitle(title: string | undefined, site: Site): string | und
   return (site.titleTemplate ?? `%s · ${name}`).replaceAll('%s', () => title);
 }
 
+const isHomeUrl = (url: string, locale: string): boolean =>
+  url === '/' || url === `/${locale}` || url === `/${locale}/`;
+
 /** The page's title with the site's name: the name alone on a locale's home page or an untitled page. */
 function titleOf(title: string | undefined, entry: SiteEntry, site: Site): string | undefined {
-  if (entry.url === '/' || entry.url === `/${entry.locale}`) return site.name ?? title;
+  if (isHomeUrl(entry.url, entry.locale)) return site.name ?? title;
 
   return formatTitle(title, site);
 }
@@ -185,7 +188,7 @@ export function metadataOf(
   const title = text(read(fields.title));
   // A title for the metadata alone, as written: the page's own `title` stays its label (navigation, breadcrumb).
   const metaTitle = text(read(fields.metaTitle));
-  const home = entry.url === '/' || entry.url === `/${entry.locale}`;
+  const home = isHomeUrl(entry.url, entry.locale);
   // The meta description, read by search engines and link previews: the editorial typography stays on the page.
   const typeset = text(read(fields.description));
   const description = typeset === undefined ? undefined : plainSpaces(typeset);
@@ -602,19 +605,31 @@ export function splitSectionBatches<T extends { readonly card: boolean }>(
 
   const batches: (readonly T[])[] = [];
   let current: T[] = [];
+  let pending: T[] = [];
   let cards = 0;
 
   for (const item of items) {
-    if (item.card && cards >= batchSize) {
+    if (!item.card) {
+      pending.push(item);
+      continue;
+    }
+
+    if (cards >= batchSize) {
       batches.push(Object.freeze(current));
       current = [];
       cards = 0;
     }
 
-    current.push(item);
+    if (pending.length > 0) {
+      current.push(...pending);
+      pending = [];
+    }
 
-    if (item.card) cards += 1;
+    current.push(item);
+    cards += 1;
   }
+
+  if (pending.length > 0) current.push(...pending);
 
   if (current.length > 0) batches.push(Object.freeze(current));
 
@@ -1176,7 +1191,7 @@ export function breadcrumbOf<K extends string>(
       if (node.kind !== 'section') continue;
 
       const next = [...chain, node];
-      const prefix = node.url === undefined ? undefined : node.url === '/' ? '/' : `${node.url}/`;
+      const prefix = node.url === undefined ? undefined : node.url.endsWith('/') ? node.url : `${node.url}/`;
       const holds = prefix !== undefined && url.startsWith(prefix);
       const urlLength = node.url?.length ?? 0;
 

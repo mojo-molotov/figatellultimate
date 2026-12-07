@@ -25,10 +25,45 @@ export interface FacetsResetProps extends Omit<ComponentProps<'button'>, 'onClic
   readonly labels: FacetsResetLabels;
 }
 
-/** The nearest focusable element before this one among its siblings: where focus goes once the button is gone. */
+function isFocusable(element: Element): element is HTMLElement {
+  if (!(element instanceof HTMLElement)) return false;
+
+  if (element.hidden || element.inert || element.getAttribute('aria-hidden') === 'true') return false;
+
+  if ('disabled' in element && element.disabled === true) return false;
+
+  return element.tabIndex >= 0;
+}
+
+function lastFocusableIn(root: Element): HTMLElement | null {
+  for (let child = root.lastElementChild; child !== null; child = child.previousElementSibling) {
+    if (child instanceof HTMLElement && (child.hidden || child.inert || child.getAttribute('aria-hidden') === 'true'))
+      continue;
+
+    const nested = lastFocusableIn(child);
+
+    if (nested !== null) return nested;
+
+    if (isFocusable(child)) return child;
+  }
+
+  return null;
+}
+
+/** The nearest focusable element before this one among its siblings (or inside wrapper siblings): where focus goes once the button is gone. */
 function focusableBefore(element: Element): HTMLElement | null {
   for (let sibling = element.previousElementSibling; sibling !== null; sibling = sibling.previousElementSibling) {
-    if (sibling instanceof HTMLElement && sibling.tabIndex >= 0 && !sibling.hidden) return sibling;
+    if (isFocusable(sibling)) return sibling;
+
+    if (
+      sibling instanceof HTMLElement &&
+      (sibling.hidden || sibling.inert || sibling.getAttribute('aria-hidden') === 'true')
+    )
+      continue;
+
+    const nested = lastFocusableIn(sibling);
+
+    if (nested !== null) return nested;
   }
 
   return null;

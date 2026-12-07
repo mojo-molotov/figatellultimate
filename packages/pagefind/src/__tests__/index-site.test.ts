@@ -105,6 +105,26 @@ describe('indexSite, with the real Pagefind', () => {
       ['empty-search-content', '/empty'],
     ]);
     expect(result.locales['fr']?.pages).toBe(1);
+    expect(await folder.exists('unmarked/fr/pagefind.js')).toBe(false);
+  });
+
+  it('preserves an existing valid bundle on disk when a subsequent indexing run reports errors', async () => {
+    const out = join(folder.basePath, 'preserve');
+    const first = await indexSite({
+      outputDirectory: out,
+      pages: [page('/ok', 'fr', 'pages', 'Bien', 'Du contenu valide.')],
+    });
+
+    expect(first.problems).toEqual([]);
+    const before = await folder.contents('preserve/fr/pagefind-entry.json');
+
+    const failed = await indexSite({
+      outputDirectory: out,
+      pages: [page('/broken', 'fr', 'pages', 'Vide', '', false)],
+    });
+
+    expect(failed.problems).toHaveLength(1);
+    expect(await folder.contents('preserve/fr/pagefind-entry.json')).toBe(before);
   });
 });
 

@@ -25,17 +25,17 @@
  *     - A page with nothing to index fails the indexing: the safety net of static generation (a page rendered on the
  *       client only would have an empty body).
  *     - The only package importing Pagefind: the search runtime loads the built bundle instead.
- *     - The bundle is written here from Pagefind's in-memory files (`getFiles`), each write awaited. Rejected:
- *       Pagefind's own `writeFiles`, which answers before its last files reach the disk, while `close()` kills its
- *       process at once: the last locale's files were sometimes left empty. Like `writeFiles`, the folder is not
- *       emptied first.
+ *     - The bundle is written here from Pagefind's in-memory files (`getFiles`), each write awaited, staged into a
+ *       sibling directory and swapped in only when every locale succeeded without errors, so a failing run never
+ *       clobbers the last valid index and stale fragments from deleted pages are removed.
  *
  * Invariants: code blocks left out, a word in code only finding nothing and an excerpt never code
- * (`browser-bundle.test.ts`), a page of code only empty (`index-site.test.ts`); problems for empty pages, and every
- * bundle complete once `indexSite` returns, repeated against the timing race (`index-site.test.ts`); the written
- * bundles searched as a browser would, per locale, with filters, sorts and dates (`browser-bundle.test.ts`).
+ * (`browser-bundle.test.ts`), a page of code only empty (`index-site.test.ts`); problems for empty pages without
+ * overwriting existing bundles, and every bundle complete once `indexSite` returns, repeated against the timing race
+ * (`index-site.test.ts`); the written bundles searched as a browser would, per locale, with filters, sorts and dates
+ * (`browser-bundle.test.ts`).
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import * as pagefind from 'pagefind';
@@ -120,14 +120,27 @@ export function indexableText(html: string): string | undefined {
  * @returns Once every file is written.
  */
 async function writeBundle(
-  directory: string,
+  parentDirectory: string,
+  locale: string,
   files: readonly { readonly path: string; readonly content: Uint8Array }[],
 ): Promise<void> {
-  for (const file of files) {
-    const path = join(directory, ...file.path.split('/'));
+  await mkdir(parentDirectory, { recursive: true });
+  const target = join(parentDirectory, locale);
+  const staging = await mkdtemp(join(parentDirectory, `.${locale}-`));
 
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, file.content);
+  try {
+    for (const file of files) {
+      const path = join(staging, ...file.path.split('/'));
+
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, file.content);
+    }
+
+    await rm(target, { recursive: true, force: true });
+    await rename(staging, target);
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true });
+    throw error;
   }
 }
 
@@ -156,6 +169,11 @@ export async function indexSite(input: {
     if (bucket === undefined) byLocale.set(page.locale, [page]);
     else bucket.push(page);
   }
+
+  const ready: {
+    readonly locale: string;
+    readonly files: readonly { readonly path: string; readonly content: Uint8Array }[];
+  }[] = [];
 
   try {
     for (const [locale, pages] of [...byLocale].sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -195,10 +213,14 @@ export async function indexSite(input: {
 
       if (built.errors.length > 0)
         problems.push({ code: 'pagefind-error', url: '/', message: built.errors.join('; ') });
-      else await writeBundle(join(input.outputDirectory, locale), built.files);
+      else ready.push({ locale, files: built.files });
 
       await index.deleteIndex();
       locales[locale] = { pages: count, words };
+    }
+
+    if (problems.length === 0) {
+      for (const bundle of ready) await writeBundle(input.outputDirectory, bundle.locale, bundle.files);
     }
   } finally {
     await pagefind.close();

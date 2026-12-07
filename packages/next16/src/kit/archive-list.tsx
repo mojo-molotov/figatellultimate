@@ -306,11 +306,11 @@ export function NextArchiveList<
           )}
         </NextUrlBoundary>
       )}
-      {hasMoreScroll || effectiveStatus === 'loading' ? (
+      {hasMoreScroll || (scrollMode && status === 'loading') || allStatus === 'loading' ? (
         <BatchStatus
           ref={sentinelRef}
           status={effectiveStatus}
-          onMore={hasMoreScroll || status === 'loading' ? focus.onLoadMore : undefined}
+          onMore={hasMoreScroll || (scrollMode && status === 'loading') ? focus.onLoadMore : undefined}
           moreLabel={batchLabels.more}
           moreRef={focus.moreRef}
           onMoreFocus={focus.onMoreFocus}

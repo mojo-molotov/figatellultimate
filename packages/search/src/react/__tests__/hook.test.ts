@@ -251,4 +251,44 @@ describe('useSearch', () => {
     expect(view.binding().status).toBe('idle');
     expect(view.binding().results).toEqual([]);
   });
+
+  it('clears results immediately when the search instance switches (locale change)', async () => {
+    const firstLocale = controlledSearch();
+    const secondLocale = controlledSearch();
+    let currentBinding: ReturnType<typeof useSearch<Collection>> | undefined;
+    let switchSearch: (next: Search<Collection>) => void = () => undefined;
+
+    function Probe(): null {
+      const [instance, setInstance] = useState(firstLocale.search);
+
+      switchSearch = setInstance;
+      currentBinding = useSearch(instance, 'release');
+
+      return null;
+    }
+
+    const root = createRoot(document.createElement('div'));
+
+    act(() => {
+      root.render(createElement(Probe));
+    });
+    cleanups.push(() => {
+      act(() => {
+        root.unmount();
+      });
+    });
+
+    const [first] = firstLocale.pending;
+
+    if (first === undefined) throw new Error('no query');
+
+    await settle(first, pages(2, 5));
+    expect(currentBinding?.results).toHaveLength(2);
+
+    act(() => {
+      switchSearch(secondLocale.search);
+    });
+    expect(currentBinding?.status).toBe('searching');
+    expect(currentBinding?.results).toEqual([]);
+  });
 });

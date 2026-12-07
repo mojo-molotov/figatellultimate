@@ -181,11 +181,15 @@ const longTransitions: readonly AppearanceTransition[] = ['layout', 'brightness'
 const changing = (kinds: readonly AppearanceTransition[]): boolean =>
   kinds.some((kind) => document.documentElement.hasAttribute(transitionMarks[kind]));
 
-/** The brightness remembered on its own: the system's without a choice. */
+/** The brightness remembered on its own, falling back to `<html data-theme>` when storage is unavailable. */
 const ownBrightness = (): Brightness => {
   const remembered = stored(THEME_STORAGE_KEY);
 
-  return remembered === 'light' || remembered === 'dark' ? remembered : 'system';
+  if (remembered === 'light' || remembered === 'dark') return remembered;
+
+  const live = document.documentElement.dataset['theme'];
+
+  return live === 'light' || live === 'dark' ? live : 'system';
 };
 
 /** Shared subscribers so multiple `<AppearancePicker>` instances and browser tabs stay in sync on brightness. */
@@ -198,7 +202,11 @@ const notifyBrightness = (): void => {
 const subscribeBrightness = (onChange: () => void): (() => void) => {
   brightnessListeners.add(onChange);
   const onStorage = (event: StorageEvent): void => {
-    if (event.key === null || event.key === THEME_STORAGE_KEY) onChange();
+    if (event.key !== null && event.key !== THEME_STORAGE_KEY) return;
+
+    if (event.newValue === null) delete document.documentElement.dataset['theme'];
+
+    onChange();
   };
 
   window.addEventListener('storage', onStorage);

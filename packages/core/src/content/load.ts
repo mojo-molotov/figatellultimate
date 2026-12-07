@@ -406,7 +406,22 @@ async function completeDocument(
     return err(errors[0] ?? validated.errors[0], ...errors.slice(1));
   }
 
-  const added = Object.entries(document.data).filter(([field]) => !Object.hasOwn(written, field));
+  const merged: Record<string, unknown> = { ...document.data };
 
-  return ok({ ...document, data: Object.freeze({ ...Object.fromEntries(added), ...validated.value }) });
+  if (Object.hasOwn(written, INHERIT_FIELD) && !Object.hasOwn(validated.value, INHERIT_FIELD))
+    Reflect.deleteProperty(merged, INHERIT_FIELD);
+
+  for (const [field, value] of Object.entries(validated.value)) {
+    const preservedFromTransform =
+      document.written?.valid === true &&
+      Object.hasOwn(written, field) &&
+      Object.is(frontmatter[field], written[field]) &&
+      Object.hasOwn(document.data, field);
+    const addedByTransform =
+      value === undefined && !Object.hasOwn(frontmatter, field) && Object.hasOwn(document.data, field);
+
+    if (!preservedFromTransform && !addedByTransform) merged[field] = value;
+  }
+
+  return ok({ ...document, data: Object.freeze(merged) });
 }

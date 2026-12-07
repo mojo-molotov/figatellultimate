@@ -152,11 +152,11 @@ export function ResponsiveBatchList<TItem>({
   return (
     <div data-slot={slot} data-scroll-batches={initialPage === 1 && batchUrls.length > 0 ? '' : undefined}>
       {!scrollMode && renderLayout !== undefined ? renderLayout(list, controls) : list}
-      {hasMoreScroll || status === 'loading' ? (
+      {hasMoreScroll || (scrollMode && status === 'loading') ? (
         <BatchStatus
           ref={sentinelRef}
           status={status}
-          onMore={hasMoreScroll || status === 'loading' ? focus.onLoadMore : undefined}
+          onMore={focus.onLoadMore}
           moreLabel={labels.more}
           moreRef={focus.moreRef}
           onMoreFocus={focus.onMoreFocus}
