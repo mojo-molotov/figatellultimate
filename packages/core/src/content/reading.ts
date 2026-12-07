@@ -52,7 +52,12 @@ function segmenterFor(locale: string): Intl.Segmenter {
   let segmenter = segmenters.get(locale);
 
   if (segmenter === undefined) {
-    segmenter = new Intl.Segmenter(locale, { granularity: 'word' });
+    try {
+      segmenter = new Intl.Segmenter(locale, { granularity: 'word' });
+    } catch {
+      segmenter = new Intl.Segmenter('en', { granularity: 'word' });
+    }
+
     segmenters.set(locale, segmenter);
   }
 

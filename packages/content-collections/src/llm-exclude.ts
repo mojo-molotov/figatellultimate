@@ -1,7 +1,7 @@
 /**
  * `<llm-exclude>` in a page: what it holds is for its readers only, left out of what the site exposes to LLMs
- * (`llmsMarkdownOf` of `@figatellultimate/site` reads the source). A rehype plugin of the MDX compilation: the page
- * shows what the tag holds, never the tag.
+ * (`llmsMarkdownOf` of `@figatellultimate/content-collections/llms` reads the source). A rehype plugin of the MDX
+ * compilation: the page shows what the tag holds, never the tag.
  *
  *     <llm-exclude>          the page:  its content, unwrapped
  *       For humans only.      llms:      nothing (the source, read by `llmsMarkdownOf`)

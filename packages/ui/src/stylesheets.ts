@@ -21,14 +21,22 @@ const pending = new Map<string, { readonly link: HTMLLinkElement; readonly promi
 /** Waits for a `<link>` to load (`true`) or to fail (`false`, the link removed and forgotten). */
 function loaded(link: HTMLLinkElement, href: string): Promise<boolean> {
   return new Promise((resolve) => {
-    link.addEventListener('load', () => {
-      resolve(true);
-    });
-    link.addEventListener('error', () => {
-      pending.delete(href);
-      link.remove();
-      resolve(false);
-    });
+    link.addEventListener(
+      'load',
+      () => {
+        resolve(true);
+      },
+      { once: true },
+    );
+    link.addEventListener(
+      'error',
+      () => {
+        pending.delete(href);
+        link.remove();
+        resolve(false);
+      },
+      { once: true },
+    );
   });
 }
 

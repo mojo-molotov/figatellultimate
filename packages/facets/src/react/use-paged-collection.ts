@@ -149,6 +149,16 @@ export function usePagedCollection<
   // The batches at hand, by first page, and those on their way.
   const [batches, setBatches] = useState<ReadonlyMap<number, S>>(() => new Map());
   const asked = useRef(new Set<number>());
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const loadBatch = useCallback(
     (from: number): void => {
       if (batched === undefined || paged === undefined || from < 1 || from > paged.pages || asked.current.has(from))
@@ -157,9 +167,13 @@ export function usePagedCollection<
       asked.current.add(from);
       batched.load(from).then(
         (batch) => {
+          if (!mountedRef.current) return;
+
           setBatches((known) => new Map([...known, [from, batch]]));
         },
         () => {
+          if (!mountedRef.current) return;
+
           // Loaded again on the next approach: a failed batch leaves its pages to the server.
           asked.current.delete(from);
         },
@@ -184,13 +198,21 @@ export function usePagedCollection<
   // An action chosen before the index, applied once it is here.
   const pending = useRef<Action | undefined>(undefined);
   const loading = useRef(false);
+
   const prefetch = useCallback(() => {
     if (paged === undefined || load === undefined || index !== undefined || loading.current) return;
 
     loading.current = true;
     setError(undefined);
     load()
-      .then(setIndex, setError)
+      .then(
+        (loaded) => {
+          if (mountedRef.current) setIndex(loaded);
+        },
+        (reason: unknown) => {
+          if (mountedRef.current) setError(reason);
+        },
+      )
       .finally(() => {
         loading.current = false;
       });

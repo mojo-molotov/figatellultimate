@@ -875,7 +875,12 @@ summary[data-slot='callout-title']::after {
   [data-slot='listing-options-trigger'],
   [data-slot='page-select-trigger'],
   [data-slot='page-select-fallback'],
-  [data-slot='sort-select-trigger'] {
+  [data-slot='sort-select-trigger'],
+  [data-slot='archive-toggle'],
+  [data-slot='section-list-status'],
+  [data-slot='section-list-more'],
+  [data-slot='section-list-failure'],
+  [data-slot='entry-card-tags-more'] {
     display: none;
   }
 

@@ -42,9 +42,13 @@ function categoriesOf(locale: string, type: Intl.PluralRulesOptions['type']): re
 
   if (cached !== undefined) return cached;
 
-  const categories = new Intl.PluralRules(locale, { type })
-    .resolvedOptions()
-    .pluralCategories.filter((c) => c !== 'other');
+  let categories: readonly string[];
+
+  try {
+    categories = new Intl.PluralRules(locale, { type }).resolvedOptions().pluralCategories.filter((c) => c !== 'other');
+  } catch {
+    categories = [];
+  }
 
   pluralCategoriesCache.set(key, categories);
 

@@ -83,18 +83,15 @@
   overflow-y: auto;
 }
 
+/* A check mark drawn with the current color: readable on the item's own background, highlighted or not. */
 [data-slot='facet-options-indicator'] {
+  display: grid;
+  place-items: center;
   width: 1rem;
   height: 1rem;
   border: 1.5px solid currentColor;
   border-radius: 3px;
   flex: none;
-}
-
-/* A check mark drawn with the current color: readable on the item's own background, highlighted or not. */
-[data-slot='facet-options-indicator'] {
-  display: grid;
-  place-items: center;
 }
 
 [data-slot='facet-options-indicator'][data-state='checked']::after {

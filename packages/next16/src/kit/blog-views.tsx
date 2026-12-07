@@ -16,7 +16,7 @@ import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
 import { ArrowLeftIcon, ArrowRightIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { NextUrlBoundary } from '../facets.js';
 import { formatBlogListingLabels, type BlogListingLabelsInput } from './blog-labels.js';
@@ -99,6 +99,11 @@ export function NextBlogPosts<
   optionsIcon = DEFAULT_OPTIONS_ICON,
   paginationIcons = DEFAULT_PAGINATION_ICONS,
 }: NextBlogPostsProps<KCount, KPage, KPageOf, KRange>): ReactNode {
+  const formattedLabels = useMemo(
+    () => formatBlogListingLabels(labels, createPrecompiledFormatter(locale)),
+    [labels, locale],
+  );
+
   return (
     <NextUrlBoundary first={paged?.first} page={paged?.page} segment={paged?.segment}>
       {(url) => (
@@ -112,7 +117,7 @@ export function NextBlogPosts<
           heading={heading}
           optionsIcon={optionsIcon}
           paginationIcons={paginationIcons}
-          labels={formatBlogListingLabels(labels, createPrecompiledFormatter(locale))}
+          labels={formattedLabels}
           renderCard={(key, rank, data) =>
             cards[key] ?? (data === undefined ? null : <NextPostCard card={data} priority={rank < eagerCards} />)
           }
@@ -194,6 +199,11 @@ export function NextBlogFolderSections<
   eagerPosts = 1,
   paginationIcons = DEFAULT_PAGINATION_ICONS,
 }: NextBlogFolderSectionsProps<KPage, KPageOf, KRange>): ReactNode {
+  const formattedLabels = useMemo(
+    () => ({ ...formatPaginationLabels(labels, createPrecompiledFormatter(locale)), failure: failureLabels }),
+    [labels, locale, failureLabels],
+  );
+
   return (
     <NextUrlBoundary first={paged.first} page={paged.page} segment={paged.segment}>
       {(url) => (
@@ -207,7 +217,7 @@ export function NextBlogFolderSections<
           locale={locale}
           dir={dir}
           paginationIcons={paginationIcons}
-          labels={{ ...formatPaginationLabels(labels, createPrecompiledFormatter(locale)), failure: failureLabels }}
+          labels={formattedLabels}
           renderCategory={(section, index) => (
             <Collector>
               <EntryCard

@@ -17,10 +17,10 @@
  * `onPageChange` when the URL changes, calls `onPrefetchPage` when hovering/focusing a page `>= 2`, and renders both
  * `PageSelect` and `Pagination` (nothing for a single page).
  */
-import { defineFacetedCollection, type UrlAdapter } from '../../index.js';
+import { readPage, type Action, type UrlAdapter } from '../../index.js';
 import { useEffect, useMemo, type ReactNode } from 'react';
 
-import { useFacetedCollection, type FacetedCollectionBinding } from '../use-faceted-collection.js';
+import type { FacetedCollectionBinding } from '../use-faceted-collection.js';
 import { PageSelect, type PageSelectLabels } from './page-select.js';
 import { Pagination, type PaginationIcons, type PaginationLabels } from './pagination.js';
 
@@ -40,9 +40,14 @@ export interface BatchPaginationOptions {
   readonly param?: string | undefined;
 }
 
+const EMPTY_FACETS: Readonly<Record<string, readonly string[]>> = Object.freeze({});
+const EMPTY_COUNTS: Readonly<Record<string, Readonly<Record<string, number>>>> = Object.freeze({});
+const EMPTY_KEYS: readonly string[] = Object.freeze([]);
+const DEFAULT_SORTS: readonly string[] = Object.freeze(['given']);
+
 /**
- * Builds a `FacetedCollectionBinding` over a static batch count and syncs page changes and prefetches with a batch
- * loader (`useResponsiveBatches`).
+ * Builds a lightweight O(1) `FacetedCollectionBinding` over a static batch count and syncs page changes and prefetches
+ * with a batch loader (`useResponsiveBatches`).
  *
  * @param options - Total item count, batch size, URL adapter, page-change and prefetch callbacks.
  * @returns A binding ready to pass to `PageSelect` and `Pagination`.
@@ -52,39 +57,40 @@ export interface BatchPaginationOptions {
  */
 export function useBatchPagination(options: BatchPaginationOptions): FacetedCollectionBinding {
   const { totalItems, batchSize, url, onPageChange, onPrefetchPage, param = 'page' } = options;
-  const keys = useMemo(
-    () => Array.from({ length: Math.max(0, totalItems) }, (_, index) => String(index)),
-    [totalItems],
-  );
-  const engine = useMemo(
-    () =>
-      defineFacetedCollection<string>({
-        items: keys,
-        key: String,
-        facets: {},
-        sorts: { given: () => 0 },
-        perPage: batchSize,
-        params: { page: param },
-      }),
-    [keys, batchSize, param],
-  );
-  const adapter = useMemo<UrlAdapter>(
-    () => ({
-      ...url,
-      // Page switches are rendered locally from static JSON batches: move the address without a full route fetch.
-      navigate: (next, navOptions) => {
-        url.navigate(next, { ...navOptions, local: true });
-      },
-      prefetch: (search) => {
-        const page = Number(new URLSearchParams(search).get(param) ?? '1');
+  const total = Math.max(0, totalItems);
+  const pages = batchSize > 0 && total > 0 ? Math.ceil(total / batchSize) : 1;
+  const page = Math.min(Math.max(1, readPage(url.search, param)), pages);
 
-        if (Number.isInteger(page) && page >= 1) onPrefetchPage(page);
+  const binding = useMemo<FacetedCollectionBinding>(() => {
+    const clamp = (value: number): number => {
+      const normalized = Number.isFinite(value) ? Math.trunc(value) : 1;
+
+      return Math.min(Math.max(1, normalized), pages);
+    };
+    const searchOf = (target: number): string => (target <= 1 ? '' : `?${encodeURIComponent(param)}=${String(target)}`);
+    const targetOf = (action: Action): number => (action.type === 'page' ? clamp(action.page) : 1);
+
+    return {
+      state: { facets: EMPTY_FACETS, sort: 'given', page },
+      view: { keys: EMPTY_KEYS, total, pages, counts: EMPTY_COUNTS },
+      dispatch: (action) => {
+        const nextSearch = searchOf(targetOf(action));
+
+        url.navigate(nextSearch, { mode: 'push', local: true });
       },
-    }),
-    [url, param, onPrefetchPage],
-  );
-  const binding = useFacetedCollection(engine, adapter);
-  const page = binding.state.page;
+      hrefFor: (action) => {
+        const nextSearch = searchOf(targetOf(action));
+
+        return url.href === undefined ? (nextSearch === '' ? '?' : nextSearch) : url.href(nextSearch);
+      },
+      prefetchFor: (action) => {
+        const target = targetOf(action);
+
+        if (Number.isInteger(target) && target >= 1) onPrefetchPage(target);
+      },
+      sorts: DEFAULT_SORTS,
+    };
+  }, [page, total, pages, param, url, onPrefetchPage]);
 
   useEffect(() => {
     onPageChange(page);

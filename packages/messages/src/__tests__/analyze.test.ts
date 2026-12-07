@@ -214,4 +214,19 @@ describe('analyzeMessages', () => {
 
     expect(codes(diagnostics)).toEqual(['en.ts - invalid-message-module']);
   });
+
+  it('rejects message keys containing dots to avoid path collisions', () => {
+    const base = complete('Patch notes', '{count, plural, one {# post} other {# posts}}');
+    const dotted = {
+      ...base,
+      home: { ...group(base, 'home'), 'a.b': 'oops' },
+    };
+    const { diagnostics } = analyzeMessages({
+      locales,
+      tree: TREE,
+      modules: { ...VALID, 'en.ts': dotted },
+    });
+
+    expect(codes(diagnostics)).toEqual(['en.ts home.a.b invalid-message-module']);
+  });
 });

@@ -142,10 +142,14 @@ export function NextHeaderBar<
     () => createSearch({ locale, collections: searchable, batch: searchBatch }),
     [locale, searchable, searchBatch],
   );
-  const formattedSearch = formatSearchLabels(labels.search, {
-    minLength: search.minLength,
-    format: createPrecompiledFormatter(locale),
-  });
+  const formattedSearch = useMemo(
+    () =>
+      formatSearchLabels(labels.search, {
+        minLength: search.minLength,
+        format: createPrecompiledFormatter(locale),
+      }),
+    [labels.search, search.minLength, locale],
+  );
 
   return (
     <Navbar

@@ -24,7 +24,7 @@
  * mouse's hover (never a touch's), kept open by a click.
  */
 import { Popover, VisuallyHidden } from 'radix-ui';
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
 /** A tag: a taxonomy term and its translated label. */
 export interface EntryTag {
@@ -103,7 +103,7 @@ export function EntryCardTags({
   const count = shown ?? tags.length;
   const hidden = tags.slice(count);
   // `+2`, the sign and digits the locale's: no text of the card's own.
-  const plus = new Intl.NumberFormat(locale, { signDisplay: 'always' });
+  const plus = useMemo(() => new Intl.NumberFormat(locale, { signDisplay: 'always' }), [locale]);
 
   return (
     <ul

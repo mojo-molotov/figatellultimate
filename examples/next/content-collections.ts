@@ -61,7 +61,7 @@ const transform = async <D extends { content: string; _meta: Meta }>(
         headings,
         // Each local image's width and height, from its file in `public/`: `next/image` reserves its room. The
         // build runs from the example's folder (`figatellultimate build`), as Next serves `public/` from it.
-        [rehypeImageSizes, { publicDirectory: resolve('public') }],
+        [rehypeImageSizes, { publicDirectory: resolve(import.meta.dirname, 'public') }],
         // After the ids: each section heading links to itself, its text the link's name.
         [rehypeAutolinkHeadings, { behavior: 'wrap', test: ['h2', 'h3', 'h4'] }],
         // Code highlighted at build time, both themes as CSS variables picked by the stylesheet. GitHub's high-contrast

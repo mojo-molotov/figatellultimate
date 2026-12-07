@@ -682,20 +682,43 @@ export function SearchBox<C extends string>({
   return dir === undefined ? root : <Direction.Provider dir={dir}>{root}</Direction.Provider>;
 }
 
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function dateFormatterFor(locale: string): Intl.DateTimeFormat {
+  const cached = dateFormatters.get(locale);
+
+  if (cached !== undefined) return cached;
+
+  const created = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+
+  if (dateFormatters.size < 32) dateFormatters.set(locale, created);
+
+  return created;
+}
+
 /**
  * A date as a long date for a locale: a date alone, or a date and time without a time zone, read as UTC so
- * that it never shifts by a day; `undefined` when it is not a date.
+ * that it never shifts by a day; `undefined` when it is not a valid calendar date.
  */
 function formatDate(value: string, locale: string): string | undefined {
-  const match = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/i.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/i.exec(
+    value,
+  );
 
   if (match === null) return undefined;
 
-  const date = new Date(`${match[1] ?? ''}T${match[2] ?? '00:00'}${match[3] ?? 'Z'}`);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const calendar = new Date(Date.UTC(year, month - 1, day));
 
-  return Number.isNaN(date.getTime())
-    ? undefined
-    : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(date);
+  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day)
+    return undefined;
+
+  const iso = `${match[1] ?? ''}-${match[2] ?? ''}-${match[3] ?? ''}T${match[4] ?? '00:00'}${match[5] ?? 'Z'}`;
+  const date = new Date(iso);
+
+  return Number.isNaN(date.getTime()) ? undefined : dateFormatterFor(locale).format(date);
 }
 
 const hasModifier = (event: {

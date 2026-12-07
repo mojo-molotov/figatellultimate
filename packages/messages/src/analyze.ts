@@ -117,6 +117,11 @@ function readModule(
   const entries: [string, Raw][] = [];
 
   for (const [key, child] of Object.entries(value)) {
+    if (key.includes('.')) {
+      report(join([...path, key]), 'dotted key');
+      continue;
+    }
+
     const read = readModule(child, [...path, key], report);
 
     if (read !== undefined) entries.push([key, read]);

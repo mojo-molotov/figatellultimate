@@ -176,19 +176,30 @@ export function FacetOptions({
  * @param props - The Radix trigger's props; `children` replace the default text.
  * @returns A button carrying `data-slot="facet-options-trigger"` and `data-count`.
  */
-export function FacetOptionsTrigger({ children, ...props }: ComponentProps<typeof Popover.Trigger>): ReactNode {
+export function FacetOptionsTrigger({
+  children,
+  onPointerEnter,
+  onFocus,
+  ...props
+}: ComponentProps<typeof Popover.Trigger>): ReactNode {
   const context = use('FacetOptionsTrigger');
   const selected = selectedOf(context).length;
 
   return (
     <Popover.Trigger
       id={context.triggerId}
-      onPointerEnter={preload}
-      onFocus={preload}
       data-slot="facet-options-trigger"
       data-facet={context.facet}
       data-count={selected}
       {...props}
+      onPointerEnter={(event) => {
+        preload();
+        onPointerEnter?.(event);
+      }}
+      onFocus={(event) => {
+        preload();
+        onFocus?.(event);
+      }}
     >
       {children ?? context.labels.trigger(selected)}
     </Popover.Trigger>

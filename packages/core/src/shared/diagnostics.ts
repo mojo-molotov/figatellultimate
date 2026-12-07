@@ -222,7 +222,8 @@ export type UnknownTermContentDiagnostic = DiagnosticOf<
 >;
 /** A draft field that is not a boolean. */
 export type InvalidDraftFlagDiagnostic = DiagnosticOf<'invalid-draft-flag', 'error', { readonly field: string }>;
-type InvalidMetadataFieldDiagnostic = DiagnosticOf<
+/** A frontmatter field declared as metadata whose value does not match its expected type. */
+export type InvalidMetadataFieldDiagnostic = DiagnosticOf<
   'invalid-metadata-field',
   'error',
   /** A frontmatter field declared as metadata, and what it must hold. */

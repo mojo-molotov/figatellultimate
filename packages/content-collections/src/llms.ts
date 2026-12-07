@@ -190,22 +190,20 @@ function joined(children: readonly MdNode[], trimmed: boolean): MdNode[] {
 }
 
 const STRINGIFY_OPTIONS = { bullet: '-', fences: true, rule: '-', emphasis: '_' } as const;
+const mdxProcessor = unified()
+  .use(remarkParse)
+  .use(remarkMdx)
+  .use(remarkGfm)
+  .use(remarkStringify, STRINGIFY_OPTIONS)
+  .freeze();
 
 /** Serializes transformed mdast children directly without slicing raw source lines (avoiding blockquote `> ` leaks). */
 function stringifyChildren(children: readonly MdNode[]): string {
   if (children.length === 0) return '';
 
-  const written = unified()
-    .use(remarkParse)
-    .use(remarkMdx)
-    .use(remarkGfm)
-    .use(() => (tree: MdNode) => {
-      tree.children = [...children];
-    })
-    .use(remarkStringify, STRINGIFY_OPTIONS)
-    .processSync('');
+  const tree: MdNode = { type: 'root', children: [...children] };
 
-  return String(written).trimEnd();
+  return mdxProcessor.stringify(tree).trimEnd();
 }
 
 /**
@@ -254,13 +252,9 @@ function forLlms(components: Readonly<Record<string, LlmsComponent>>): (tree: Md
  * llmsMarkdownOf(entry.body, { components: { Callout: ({ type }, content) => `> **${String(type)}:** ${content}` } });
  */
 export function llmsMarkdownOf(source: string, options: LlmsMarkdownOptions = {}): string {
-  const written = unified()
-    .use(remarkParse)
-    .use(remarkMdx)
-    .use(remarkGfm)
-    .use(() => forLlms(options.components ?? {}))
-    .use(remarkStringify, STRINGIFY_OPTIONS)
-    .processSync(source);
+  const tree = mdxProcessor.parse(source);
 
-  return `${String(written).trimEnd()}\n`;
+  forLlms(options.components ?? {})(tree);
+
+  return `${mdxProcessor.stringify(tree).trimEnd()}\n`;
 }

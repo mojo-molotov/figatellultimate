@@ -20,7 +20,7 @@ import { groupArchiveItems, type ArchiveBatchItem } from '@figatellultimate/site
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
 import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { NextUrlBoundary } from '../facets.js';
 import { NextLink } from './next-interop.js';
@@ -156,6 +156,18 @@ export function NextArchiveList<
     };
   }, []);
 
+  const batchIdentity = `${firstBatchUrl}\u0000${batchUrls.join('\u0000')}`;
+  const prevBatchIdentity = useRef(batchIdentity);
+
+  useEffect(() => {
+    if (prevBatchIdentity.current === batchIdentity) return;
+
+    prevBatchIdentity.current = batchIdentity;
+    setShowAll(false);
+    setAllItems(undefined);
+    setAllStatus('idle');
+  }, [batchIdentity]);
+
   const loadAll = (): void => {
     if (allStatus === 'loading') return;
 
@@ -212,7 +224,10 @@ export function NextArchiveList<
     retry,
     itemAt: (index) => archiveItemAt(archiveRef.current, index),
   });
-  const { pageSelect, pagination } = formatPaginationLabels(paginationLabels, createPrecompiledFormatter(locale));
+  const { pageSelect, pagination } = useMemo(
+    () => formatPaginationLabels(paginationLabels, createPrecompiledFormatter(locale)),
+    [paginationLabels, locale],
+  );
   const groups = groupArchiveItems(visibleItems);
   const effectiveStatus = allStatus === 'loading' ? 'loading' : status;
   const effectiveError = allStatus === 'error' || status === 'error';

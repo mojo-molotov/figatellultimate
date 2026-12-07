@@ -18,7 +18,7 @@ import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
 import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { NextUrlBoundary } from '../facets.js';
 import { loadSectionBatch } from './section-batch-loader.js';
@@ -106,7 +106,10 @@ export function NextSectionList<
   batchLabels,
   paginationIcons = DEFAULT_PAGINATION_ICONS,
 }: NextSectionListProps<KPage, KPageOf, KRange>): ReactNode {
-  const { pageSelect, pagination } = formatPaginationLabels(paginationLabels, createPrecompiledFormatter(locale));
+  const { pageSelect, pagination } = useMemo(
+    () => formatPaginationLabels(paginationLabels, createPrecompiledFormatter(locale)),
+    [paginationLabels, locale],
+  );
 
   return (
     <ResponsiveBatchList

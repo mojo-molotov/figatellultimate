@@ -104,10 +104,31 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const requestId = useRef(0);
   const mountedRef = useRef(true);
   const batchesRef = useRef(batches);
+  const statusRef = useRef(status);
 
   useEffect(() => {
     batchesRef.current = batches;
   }, [batches]);
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
+
+  // Reset cached batches when the list identity changes on a reused component instance.
+  const urlsKey = `${String(initialPage)}\u0000${firstBatchUrl ?? ''}\u0000${batchUrls.join('\u0000')}`;
+  const prevUrlsKey = useRef(urlsKey);
+
+  useEffect(() => {
+    if (prevUrlsKey.current === urlsKey) return;
+
+    prevUrlsKey.current = urlsKey;
+    requestId.current += 1;
+    setBatches({});
+    setPage(initialPage);
+    setRenderedPage(initialPage);
+    setStatus('idle');
+    setFailed(undefined);
+  }, [urlsKey, initialPage]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -224,7 +245,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
+        if (!entries.some((entry) => entry.isIntersecting) || statusRef.current === 'loading') return;
 
         // Once per batch: a failure waits for `retry`, never asks again on its own.
         observer.disconnect();

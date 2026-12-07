@@ -67,6 +67,7 @@ export type {
   IndexForbiddenDiagnostic,
   InvalidDraftFlagDiagnostic,
   InvalidFrontmatterDiagnostic,
+  InvalidMetadataFieldDiagnostic,
   UnknownInheritLocaleDiagnostic,
   MissingInheritSourceDiagnostic,
   InheritCycleDiagnostic,

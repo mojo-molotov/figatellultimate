@@ -200,11 +200,33 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
     return { collection: entry.collection, sourcePath: to };
   });
 
+  const seenTargets = new Map<string, string>();
+  const pathCollisions: Diagnostic[] = [];
+
+  for (const [index, source] of sources.entries()) {
+    const id = `${source.collection}\u0000${source.sourcePath}`;
+    const first = seenTargets.get(id);
+    const original = entries[index];
+
+    if (first !== undefined && original !== undefined) {
+      pathCollisions.push({
+        code: 'key-collision',
+        severity: 'error',
+        collection: source.collection,
+        sourcePath: source.sourcePath,
+        data: { key: original.key, locale: original.locale, others: [first] },
+        suggestions: [],
+      });
+    } else if (original !== undefined) {
+      seenTargets.set(id, original.sourcePath);
+    }
+  }
+
   const newUrls = createUrlBuilder(migrated, input.urls);
   // The moved tree read with its own files' extensions (`.md` included, when the project reads them).
   const extensions = [...new Set(sources.map((source) => extensionOfPath(source.sourcePath)))];
   const analysis = analyze({ locales: migrated, collections, sources, urls: newUrls, extensions });
-  const errors = analysis.diagnostics.filter((d) => d.severity === 'error');
+  const errors = [...pathCollisions, ...analysis.diagnostics.filter((d) => d.severity === 'error')];
 
   if (errors.length > 0 || analysis.entries.length !== entries.length) {
     return err({ code: 'migration-conflict', severity: 'error', data: { diagnostics: errors }, suggestions: [] });

@@ -69,6 +69,8 @@ export function rehypeHeadings(options: { readonly into: Heading[] }): (tree: Ha
           } else {
             id = slugger.slug(text);
 
+            if (id === '') return;
+
             while (used.has(id)) id = slugger.slug(text);
 
             used.add(id);

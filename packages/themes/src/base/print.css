@@ -59,6 +59,7 @@
   }
 
   [data-slot='reveal']:has([data-slot='site-footer']),
+  [data-slot='site-footer'],
   [data-slot='listing-toolbar'],
   [data-slot='listing-controls'],
   [data-slot='listing-total'],

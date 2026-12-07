@@ -34,6 +34,9 @@ export function Collector({ children }: { readonly children: ReactNode }): React
   const follow = (event: PointerEvent<HTMLDivElement>): void => {
     if (event.pointerType !== 'mouse') return;
 
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+
     coords.current = { x: event.clientX, y: event.clientY };
 
     if (frame.current !== 0) return;

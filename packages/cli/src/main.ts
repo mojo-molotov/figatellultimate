@@ -558,7 +558,7 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
  * process.exitCode = await main(process.argv.slice(2));
  */
 export async function main(argv: readonly string[], io: MainIo = { stdout: process.stdout }): Promise<number> {
-  const fancy = io.fancy ?? (isTTY(io.stdout) && !isCI() && process.env['NO_COLOR'] === undefined);
+  const fancy = io.fancy ?? (isTTY(io.stdout) && !isCI() && (process.env['NO_COLOR'] ?? '') === '');
   const ui = fancy ? createFancyUi(io.stdout) : createPlainUi(io.stdout);
   const cwd = io.cwd ?? process.cwd();
   const parsed = parseCli(argv);

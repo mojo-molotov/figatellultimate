@@ -97,15 +97,14 @@ function returnedCallableOf(type: ts.Type, checker: ts.TypeChecker): ts.Type | u
   return unwrapped.getCallSignatures().length > 0 ? unwrapped : undefined;
 }
 
-/** Every namespace under which all the literals are keys: `''` when they are keys themselves. */
+/** Every namespace under which all the literals are keys: includes `''` when they are top-level keys themselves. */
 function namespacesOf(literals: readonly string[], keys: ReadonlySet<string>, bySuffix: ReadonlyMap<string, string[]>) {
-  if (literals.every((literal) => keys.has(literal))) return [''];
-
   const first = literals[0] ?? '';
-
-  return (bySuffix.get(first) ?? [])
+  const scoped = (bySuffix.get(first) ?? [])
     .map((key) => key.slice(0, key.length - first.length - 1))
     .filter((namespace) => literals.every((literal) => keys.has(`${namespace}.${literal}`)));
+
+  return literals.every((literal) => keys.has(literal)) ? ['', ...scoped] : scoped;
 }
 
 /** The dot path of an object property: the names of the properties around it, outermost first. */
@@ -241,13 +240,13 @@ export function scanKeyUsage(input: {
 
       node.arguments.forEach((arg, index) => {
         const parameter = signature?.parameters[index];
-        const declaredParam = declared[0]?.parameters[index];
-        const accepted = declared
+        const declaredParams = declared
           .map((candidate) => candidate.parameters[index])
-          .map((symbol) => (symbol === undefined ? undefined : literalsOf(checker.getTypeOfSymbol(symbol), checker)))
+          .filter((symbol): symbol is ts.Symbol => symbol !== undefined);
+        const accepted = declaredParams
+          .map((symbol) => literalsOf(checker.getTypeOfSymbol(symbol), checker))
           .find((literals) => literals !== undefined);
         const paramType = parameter === undefined ? undefined : checker.getTypeOfSymbol(parameter);
-        const declaredParamType = declaredParam === undefined ? undefined : checker.getTypeOfSymbol(declaredParam);
         const named = paramType === undefined ? undefined : literalsOf(paramType, checker);
 
         // Typed as any key it takes, it says nothing: its keys are counted where they are written.
@@ -255,8 +254,11 @@ export function scanKeyUsage(input: {
 
         const argType = checker.getTypeAtLocation(arg);
 
-        if (declaredParamType !== undefined) useCallable(argType, declaredParamType);
-        else if (paramType !== undefined) useCallable(argType, paramType);
+        if (declaredParams.length > 0) {
+          for (const symbol of declaredParams) useCallable(argType, checker.getTypeOfSymbol(symbol));
+        } else if (paramType !== undefined) {
+          useCallable(argType, paramType);
+        }
       });
     }
 

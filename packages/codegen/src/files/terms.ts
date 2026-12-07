@@ -64,17 +64,26 @@ export function termData(
   url: (entry: Entry) => string,
 ): readonly TermData[] {
   // A date's moment (`parseContentDate`), never its text: dates written with different zones compare as they are.
-  const momentOf = (entry: Entry): number => {
-    const field = config.collections[entry.descriptor.collection]?.metadata.publishedTime;
-    const value = field === undefined ? undefined : entry.data[field];
-    const date = typeof value === 'string' ? parseContentDate(value) : undefined;
+  const moments = new Map<Entry, number>(
+    entries.map((entry) => {
+      const field = config.collections[entry.descriptor.collection]?.metadata.publishedTime;
+      const value = field === undefined ? undefined : entry.data[field];
+      const date = typeof value === 'string' ? parseContentDate(value) : undefined;
 
-    return date?.getTime() ?? Number.NEGATIVE_INFINITY;
+      return [entry, date?.getTime() ?? Number.NEGATIVE_INFINITY];
+    }),
+  );
+  const momentOf = (entry: Entry): number => moments.get(entry) ?? Number.NEGATIVE_INFINITY;
+  const newestFirst = (a: Entry, b: Entry): number => {
+    const ma = momentOf(a);
+    const mb = momentOf(b);
+
+    return (
+      (ma === mb ? 0 : mb > ma ? 1 : -1) ||
+      compareText(a.descriptor.collection, b.descriptor.collection) ||
+      compareText(a.descriptor.key, b.descriptor.key)
+    );
   };
-  const newestFirst = (a: Entry, b: Entry): number =>
-    momentOf(b) - momentOf(a) ||
-    compareText(a.descriptor.collection, b.descriptor.collection) ||
-    compareText(a.descriptor.key, b.descriptor.key);
   const byOrder = (orderField: string) => {
     const rankOf = (entry: Entry): number => {
       const value = entry.data[orderField];
@@ -82,11 +91,17 @@ export function termData(
       return typeof value === 'number' && Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
     };
 
-    return (a: Entry, b: Entry): number =>
-      rankOf(a) - rankOf(b) ||
-      momentOf(a) - momentOf(b) ||
-      compareText(a.descriptor.collection, b.descriptor.collection) ||
-      compareText(a.descriptor.key, b.descriptor.key);
+    return (a: Entry, b: Entry): number => {
+      const ma = momentOf(a);
+      const mb = momentOf(b);
+
+      return (
+        rankOf(a) - rankOf(b) ||
+        (ma === mb ? 0 : ma < mb ? -1 : 1) ||
+        compareText(a.descriptor.collection, b.descriptor.collection) ||
+        compareText(a.descriptor.key, b.descriptor.key)
+      );
+    };
   };
   const entriesByTerm = new Map<string, Entry[]>();
 

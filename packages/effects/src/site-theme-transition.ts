@@ -37,7 +37,16 @@ function marked(mark: (typeof MARKS)[number]): (apply: () => void) => void {
     for (const candidate of MARKS) if (candidate !== mark) root.removeAttribute(candidate);
 
     root.setAttribute(mark, '');
-    const transition = document.startViewTransition(apply);
+    let transition: ViewTransition;
+
+    try {
+      transition = document.startViewTransition(apply);
+    } catch {
+      root.removeAttribute(mark);
+      apply();
+
+      return;
+    }
 
     latest = transition;
     void transition.finished

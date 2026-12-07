@@ -429,7 +429,7 @@
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-slot='search-dialog-content']:has([data-slot='search-box-result'])
-    :is([data-slot='search-dialog-body'], [data-slot='appearance-body']) {
+    [data-slot='search-dialog-body'] {
     max-height: 86vh;
     max-height: 86dvh;
   }

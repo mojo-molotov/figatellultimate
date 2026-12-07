@@ -110,10 +110,12 @@ interface PaginationContext {
 const { context: Context, use } = createPartContext<PaginationContext>('Pagination');
 
 /**
- * The page change made from a pagination, until the pagination showing its page lays out: that page's `href`, and
- * where the pagination stood on the screen. Kept by the module, so that it survives the remount a router may do.
+ * The page change made from a pagination, until the pagination showing its page lays out: that page's `href`,
+ * where the pagination stood on the screen, and when it was initiated so stale navigations expire. Kept by the module
+ * so that it survives the remount a router may do.
  */
-let pending: { readonly href: string; readonly top: number } | undefined;
+const PENDING_TTL_MS = 5000;
+let pending: { readonly href: string; readonly top: number; readonly at: number } | undefined;
 
 /** The pagination's props: a `<nav>`'s, plus the binding, the labels, the locale and how many pages to show. */
 export interface PaginationProps extends ComponentProps<'nav'> {
@@ -183,7 +185,7 @@ export function Pagination({
 
     if (taken === undefined) return;
 
-    if (taken.href !== href) {
+    if (taken.href !== href || Date.now() - taken.at > PENDING_TTL_MS) {
       pending = undefined;
       navigated.current = false;
 
@@ -225,6 +227,7 @@ export function Pagination({
       pending = {
         href: binding.hrefFor({ type: 'page', page: target }),
         top: nav.current?.getBoundingClientRect().top ?? 0,
+        at: Date.now(),
       };
       binding.dispatch({ type: 'page', page: target } satisfies Action);
     };
@@ -571,10 +574,17 @@ export function PaginationEllipsis({
   pages,
   narrowPages = pages,
   children,
+  ref,
   ...props
 }: PaginationEllipsisProps): ReactNode {
   const { labels, consumeNavigated } = use('PaginationEllipsis');
   const trigger = useRef<HTMLButtonElement>(null);
+  const setTrigger = (element: HTMLButtonElement | null): void => {
+    trigger.current = element;
+
+    if (typeof ref === 'function') ref(element);
+    else if (ref !== undefined && ref !== null) ref.current = element;
+  };
   // The layout the stylesheet shows, synced after mount and on resize so the closed trigger's `aria-label` also names
   // the sibling pages hidden beside it on narrow screens (WCAG 4.1.2).
   const [narrow, setNarrow] = useState(false);
@@ -599,7 +609,12 @@ export function PaginationEllipsis({
         if (open) syncNarrow();
       }}
     >
-      <DropdownMenu.Trigger ref={trigger} data-slot="pagination-ellipsis" aria-label={labels.more(listed)} {...props}>
+      <DropdownMenu.Trigger
+        ref={setTrigger}
+        data-slot="pagination-ellipsis"
+        aria-label={labels.more(listed)}
+        {...props}
+      >
         {children ?? <span aria-hidden>…</span>}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

@@ -10,7 +10,16 @@ import { fragments } from '../../tooling/boundaries/fragments.ts';
 
 const config: Linter.Config[] = [
   // Relative to where ESLint runs (the workspace's root, or here): at any depth.
-  { ignores: ['**/.next/**', '**/.figatellultimate/**', '**/public/**', '**/next-env.d.ts', '**/*.{js,mjs,cjs}'] },
+  {
+    ignores: [
+      '**/.next/**',
+      '**/.figatellultimate/**',
+      '**/.content-collections/**',
+      '**/public/**',
+      '**/next-env.d.ts',
+      '**/*.{js,mjs,cjs}',
+    ],
+  },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parser },
