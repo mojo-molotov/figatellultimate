@@ -131,10 +131,11 @@
 }
 
 /* Pager: the previous page at the start, the next at the end, each a box with its word and its title. */
+/* Three columns: the previous link, the place, the next link; each link keeps its column when the other is missing. */
 [data-slot='pager'] {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   gap: calc(var(--fig-space) * 2);
   margin-block-start: calc(var(--fig-space) * 4);
 }
@@ -156,9 +157,44 @@
   }
 }
 
+[data-slot='pager-link'][data-direction='previous'] {
+  grid-column: 1;
+  justify-self: start;
+}
+
 [data-slot='pager-link'][data-direction='next'] {
-  margin-inline-start: auto;
+  grid-column: 3;
+  justify-self: end;
   text-align: end;
+}
+
+[data-slot='pager-progress'] {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--fig-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* On a phone, the place above, the links side by side under it. */
+@media (max-width: 36rem) {
+  [data-slot='pager'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  [data-slot='pager-progress'] {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  [data-slot='pager-link'][data-direction] {
+    grid-row: 2;
+  }
+
+  [data-slot='pager-link'][data-direction='next'] {
+    grid-column: 2;
+  }
 }
 
 [data-slot='pager-label'] {

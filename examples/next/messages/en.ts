@@ -257,7 +257,7 @@ const ui = {
     scandola: 'Scandola',
   },
   footer: { nav: 'Site map', made: 'Made with', love: 'love' },
-  pager: { nav: 'Previous and next pages', previous: 'Previous', next: 'Next' },
+  pager: { nav: 'Previous and next pages', previous: 'Previous', next: 'Next', progress: '{position} / {total}' },
   series: {
     nav: 'Series: {title}',
     progress: 'Part {position} of {total}',

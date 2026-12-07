@@ -7,7 +7,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { createSearch, type SearchResult, type SearchSort } from '@figatellultimate/search';
-import { localeLinksOf, markdownUrlOf } from '@figatellultimate/site';
+import { localeLinksOf, markdownUrlOf, sectionOf } from '@figatellultimate/site';
 
 import { defaultLocale, locales } from '#figatellultimate/locales';
 import { navigationOf } from '#figatellultimate/navigation';
@@ -1277,7 +1277,7 @@ for (const url of ['/igor', '/en/igor', '/napoleon']) check(htmlOf(url) === unde
 for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
   check(/<div data-slot="mdx-table"[^>]*><table/.test(htmlOf(url) ?? ''), `${url}: a table left as text`);
 
-// The documentation in its reading order (`order`), and each page linking the previous and next ones.
+// The documentation in its reading order (`order`), and each page linking the previous and next ones, with its place.
 {
   const order = hrefsOf(htmlOf('/docs') ?? '', 'entry-card-link');
 
@@ -1292,6 +1292,12 @@ for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
     /href="\/docs\/quick-start"[^>]*rel="prev"|rel="prev"[^>]*href="\/docs\/quick-start"/.test(pager) &&
       /href="\/docs\/configuration"[^>]*rel="next"|rel="next"[^>]*href="\/docs\/configuration"/.test(pager),
     '/docs/installation: no previous and next pages',
+  );
+  const total = (sectionOf(navigationOf('fr'), '/docs')?.children ?? []).filter((node) => node.kind === 'entry').length;
+
+  check(
+    total > 2 && pager.includes(`>2 / ${String(total)}</span>`),
+    `/docs/installation: the pager does not show its place, 2 / ${String(total)}`,
   );
 }
 
@@ -1950,6 +1956,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, the share button on blog posts only, in their footer, the archive out of the navbar and in the footer, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
+    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the documentation's pages in reading order, each with its pager and its place (2 / 12), the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, the share button on blog posts only, in their footer, the archive out of the navbar and in the footer, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
   );
 }

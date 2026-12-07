@@ -170,6 +170,7 @@
     "pager-border": ["@figatellultimate/ui"],
     "pager-label": ["@figatellultimate/ui"],
     "pager-link": ["@figatellultimate/ui"],
+    "pager-progress": ["@figatellultimate/ui"],
     "pager-title": ["@figatellultimate/ui"],
     "pagination": ["@figatellultimate/facets"],
     "pagination-content": ["@figatellultimate/facets"],

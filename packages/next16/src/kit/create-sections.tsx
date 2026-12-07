@@ -1,6 +1,7 @@
 /**
  * High-level paged-section page factory (`createNextSections`) for Next.js 16: binds `sectionPage`,
- * `<NextSectionPages>`, optional `<NextArchivePages>`, and `<Pager>` to a `NextSiteKit` and pure
+ * `<NextSectionPages>`, optional `<NextArchivePages>`, and `<Pager>` (with the page's place in its section, the
+ * `ui.pager.progress` message) to a `NextSiteKit` and pure
  * `NextSectionBatchesKit` in its own entry point (`@figatellultimate/next16/kit/sections`) so non-section routes never
  * pull batch pagination JS.
  */
@@ -36,6 +37,7 @@ export type SectionsStaticLabelKey =
 /** Translator shape required by `createNextSections`. */
 export interface SectionsTranslator<K extends string = string> extends SiteTranslator<K> {
   (key: SectionsStaticLabelKey): string;
+  (key: 'ui.pager.progress', values: { readonly position: number; readonly total: number }): string;
 }
 
 /** Options of `createNextSections`. */
@@ -108,7 +110,7 @@ export function createNextSections<
     render: async ({ found, sectionPage: page, pageUrl, indexed }) => {
       const { entry } = found;
       const t = await i18n.getTranslations(entry.locale);
-      const { previous, next } = neighboursOf(navigationOf(entry.locale), entry.url);
+      const { previous, next, progress } = neighboursOf(navigationOf(entry.locale), entry.url);
       const isArchive = archive !== undefined && entry.url === archive.pageUrlOf(entry.locale);
       const batchLabels = {
         unavailable: t('ui.batches.unavailable'),
@@ -171,7 +173,12 @@ export function createNextSections<
             <Pager
               previous={previous}
               next={next}
-              labels={{ nav: t('ui.pager.nav'), previous: t('ui.pager.previous'), next: t('ui.pager.next') }}
+              labels={{
+                nav: t('ui.pager.nav'),
+                previous: t('ui.pager.previous'),
+                next: t('ui.pager.next'),
+                progress: progress === undefined ? undefined : t('ui.pager.progress', progress),
+              }}
             />
           }
         />

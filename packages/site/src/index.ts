@@ -1024,6 +1024,19 @@ export interface Neighbour {
   readonly title: string;
 }
 
+/** A page's place among its section's entries: its 1-based position and their number. */
+export interface SectionProgress {
+  readonly position: number;
+  readonly total: number;
+}
+
+/** The pages around a page in its section, and its place there; all `undefined` for a page the navigation omits. */
+export interface Neighbours {
+  readonly previous: Neighbour | undefined;
+  readonly next: Neighbour | undefined;
+  readonly progress: SectionProgress | undefined;
+}
+
 /** One entry in an ordered series, marked when it is the page currently being read. */
 export interface SeriesPart {
   readonly url: string;
@@ -1082,22 +1095,20 @@ export function seriesOf(
 }
 
 /**
- * The pages before and after a page in its section, in the navigation's order: a documentation's previous and next
- * links.
+ * The pages before and after a page in its section, in the navigation's order, and its place among them: a
+ * documentation's previous and next links, and its "4 / 12".
  *
  * @param items - The navigation tree of the page's locale.
  * @param url - The page's URL.
  * @returns The entries right before and after the page among its section's entries (subsections skipped), each
- *   `undefined` at an end; both `undefined` for a page the navigation does not list.
+ *   `undefined` at an end, and the page's 1-based position among those entries; all `undefined` for a page the
+ *   navigation does not list.
  *
  * @example
- * const { previous, next } = neighboursOf(navigationOf('fr'), '/docs/configuration');
- * // previous: { url: '/docs/installation', title: 'Installation' }
+ * const { previous, next, progress } = neighboursOf(navigationOf('fr'), '/docs/configuration');
+ * // previous: { url: '/docs/installation', title: 'Installation' }, progress: { position: 3, total: 12 }
  */
-export function neighboursOf<K extends string>(
-  items: readonly NavigationNode<K>[],
-  url: string,
-): { readonly previous: Neighbour | undefined; readonly next: Neighbour | undefined } {
+export function neighboursOf<K extends string>(items: readonly NavigationNode<K>[], url: string): Neighbours {
   const entries = items.filter((node) => node.kind === 'entry');
   const index = entries.findIndex((node) => node.url === url);
 
@@ -1105,7 +1116,11 @@ export function neighboursOf<K extends string>(
     const neighbour = (node: NavigationNode<K> | undefined): Neighbour | undefined =>
       node?.kind === 'entry' ? { url: node.url, title: node.title } : undefined;
 
-    return { previous: neighbour(entries[index - 1]), next: neighbour(entries[index + 1]) };
+    return {
+      previous: neighbour(entries[index - 1]),
+      next: neighbour(entries[index + 1]),
+      progress: { position: index + 1, total: entries.length },
+    };
   }
 
   for (const node of items) {
@@ -1113,12 +1128,10 @@ export function neighboursOf<K extends string>(
 
     const found = neighboursOf(node.children, url);
 
-    if (found.previous !== undefined || found.next !== undefined) return found;
-
-    if (node.children.some((child) => child.kind === 'entry' && child.url === url)) return found;
+    if (found.progress !== undefined) return found;
   }
 
-  return { previous: undefined, next: undefined };
+  return { previous: undefined, next: undefined, progress: undefined };
 }
 
 /** One step of a breadcrumb: a message key to translate (a section) or a title (an entry, the page itself). */

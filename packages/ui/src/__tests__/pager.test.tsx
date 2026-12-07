@@ -29,12 +29,23 @@ describe('Pager', () => {
     expect(results.violations).toEqual([]);
   });
 
+  it('shows the page’s place in its section between the two links, given as a label', () => {
+    render(<Pager previous={INSTALLATION} next={CONFIGURATION} labels={{ ...LABELS, progress: '«4 sur 12»' }} />);
+    const nav = screen.getByRole('navigation', { name: '«pages»' });
+
+    expect([...nav.children].map((child) => child.textContent)).toEqual([
+      '«précédent»Installation',
+      '«4 sur 12»',
+      '«suivant»Configuration',
+    ]);
+  });
+
   it('shows only the side that exists, and nothing without a page on either side', () => {
     const { rerender, container } = render(<Pager next={CONFIGURATION} labels={LABELS} />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/docs/configuration']);
 
-    rerender(<Pager labels={LABELS} />);
+    rerender(<Pager labels={{ ...LABELS, progress: '«1 sur 1»' }} />);
 
     expect(container.innerHTML).toBe('');
   });
