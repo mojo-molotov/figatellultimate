@@ -41,7 +41,6 @@ check(
   `${AUTHOR_LISTING}: its last page needs at least 3 posts to stay taller than the viewport`,
 );
 
-/** Where the page is scrolled, and where a slot's element sits on the screen. */
 /** A page as the build prerendered it, French unprefixed. */
 const htmlOf = (url: string): string | undefined => {
   try {
@@ -206,7 +205,6 @@ try {
   ).length;
   const filtered = await open(`${LISTING}?tags=harp`);
 
-  // Precondition: a few posts carry the term, fewer than a page.
   check(harp > 0 && harp <= perPage, `${LISTING}: ${String(harp)} posts with harp, the check needs 1 to a page`);
   await filtered.waitForTimeout(500);
   check(
@@ -331,7 +329,6 @@ try {
       .catch(() => undefined);
     const expected = cardsOn(htmlOf(`${LISTING}/page/2`) ?? '');
 
-    // Precondition: the prerendered page 2 has its cards to compare with.
     check(expected.length > 0, `${LISTING}/page/2: no card prerendered`);
     check(
       JSON.stringify(await shown()) === JSON.stringify(expected),
@@ -415,7 +412,6 @@ try {
       .catch(() => undefined);
     const expected = headings(htmlOf('/blog/maquis/page/2') ?? '');
 
-    // Precondition: the prerendered page 2 has its sections to compare with.
     check(expected.length > 0, '/blog/maquis/page/2: no section prerendered');
     check(
       JSON.stringify(await shown()) === JSON.stringify(expected),
@@ -461,7 +457,6 @@ try {
     const frames: unknown = await arrival.evaluate(() => Reflect.get(window, '__frames'));
     const shown = Array.isArray(frames) ? frames.filter((frame) => Array.isArray(frame) && frame[0] === target) : [];
 
-    // Precondition: frames were sampled on the listing.
     check(target !== '' && shown.length > 0, `/blog/maquis: no frame sampled on ${target}`);
     check(
       shown.every((frame) => Array.isArray(frame) && frame[1] === true),
@@ -540,7 +535,6 @@ try {
     );
     await keyboard.setViewportSize({ width: 390, height: 844 });
     await keyboard.waitForTimeout(300);
-    // Precondition: on a phone, something overflows (a table), so that both sides are checked.
     check((await overflowing()).some(Boolean), '/docs/configuration: nothing overflows on a phone');
     check(await consistent(), '/docs/configuration on a phone: an overflowing region without its Tab stop');
     await keyboard.close();
@@ -1313,7 +1307,6 @@ try {
     await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
     const first = await count();
 
-    // Two batches more, revealed by scrolling down.
     for (let batch = 0; batch < 2; batch += 1) {
       const before = await count();
 
@@ -1944,7 +1937,6 @@ try {
     }
 
     check(escaped.length === 0, `scandola navbar, detached: its appearance button out of it at ${escaped.join(', ')}`);
-    // Precondition: some widths are too narrow to detach it.
     check(cramped > 0, 'scandola navbar: never too narrow to detach between 900px and 640px');
     check(pinned.length === 0, `scandola navbar, too narrow to detach, still pinned at ${pinned.join(', ')}`);
     await narrow.close();
@@ -2485,7 +2477,6 @@ try {
         };
       });
 
-      // Precondition: axe ran its rules on the page.
       check(passed > 0, `${url}, ${site} ${scheme}: axe checked nothing`);
       check(violations.length === 0, `${url}, ${site} ${scheme}: ${violations.join('; ')}`);
       await page.close();
@@ -2551,7 +2542,6 @@ try {
             unmeasured.every((reason) => reason === 'bgGradient' || reason === 'shortTextContent'),
             `/docs/quick-start, scandola dark: code unmeasured for another reason than its glass: ${unmeasured.join(', ')}`,
           );
-        // Precondition: tokens were checked, not a page without code.
         else check(checked > 0, `/docs/quick-start: no code token checked for contrast (${site}, ${theme})`);
 
         check(

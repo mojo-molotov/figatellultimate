@@ -25,7 +25,6 @@ const PACKAGES = join(ROOT, 'packages');
 /** The generated modules every project has. */
 const GENERATED = ['urls', 'locales', 'navigation', 'taxonomies', 'terms', 'messages', 'site'];
 
-/** The CLI's commands. */
 const COMMANDS = ['build', 'check', 'watch', 'search', 'migrate'];
 
 /** A package's entries (`.`, `./scripts`…) and every name its sources export. */

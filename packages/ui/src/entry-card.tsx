@@ -80,7 +80,6 @@ export interface EntryCardProps extends Omit<ComponentProps<'article'>, 'title'>
  */
 export const ENTRY_CARD_IMAGE_SIZES = '(max-width: 36rem) 100vw, 12rem';
 
-/** Each heading level's element. */
 const HEADINGS = { 2: 'h2', 3: 'h3', 4: 'h4', 5: 'h5', 6: 'h6' } as const satisfies Record<
   EntryCardHeadingLevel,
   `h${EntryCardHeadingLevel}`

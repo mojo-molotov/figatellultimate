@@ -815,7 +815,6 @@ describe('base.css and the design system', () => {
     const docked = /@media (\(min-width: \d+rem\)) \{\s*(?:\/\*[\s\S]*?\*\/\s*)?\[data-slot='toc'\]/.exec(ui)?.[1];
     const laid = /@media (\(min-width: \d+rem\)) \{\s*\[data-layout='article'\] \{/.exec(sourceOf('base'))?.[1];
 
-    // Precondition: both read.
     expect(docked).toBeDefined();
     expect(laid).toBe(docked);
   });

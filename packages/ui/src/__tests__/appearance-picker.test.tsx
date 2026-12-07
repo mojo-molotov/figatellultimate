@@ -53,7 +53,6 @@ function renderPicker(props: Partial<AppearancePickerProps<Layout, Palette>> = {
   return { user, trigger: screen.getByRole('button', { name: LABELS.trigger }) };
 }
 
-/** The dialog, once open. */
 const dialog = (): HTMLElement => screen.getByRole('dialog', { name: LABELS.trigger });
 /** An option of a group (layouts and palettes share names: each found in its group). */
 const option = (group: string, name: string): HTMLElement =>

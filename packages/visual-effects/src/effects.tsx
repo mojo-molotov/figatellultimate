@@ -17,7 +17,6 @@ import { lazy, Suspense, useCallback, useSyncExternalStore, type ReactNode } fro
 
 import { DESKTOP_MEDIA } from './media.js';
 
-/** What a decoration whose chunk failed renders: nothing. */
 const Nothing = (): null => null;
 
 /** A chunk of its own (`React.lazy`), fetched only on a device that shows it; nothing when it fails to load. */

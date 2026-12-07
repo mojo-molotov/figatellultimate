@@ -237,7 +237,6 @@ const IDENTIFIER = /^[a-z][a-zA-Z0-9]*$/;
 const RESERVED_SEGMENT_NAMES: readonly string[] = ['slug', 'locale'];
 const DEFAULT_MAX_NAME_LENGTH = 80;
 
-/** Whether a value is a list, its items still unknown. */
 const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
 
 /** The `llms` option, validated and frozen: its patterns as `reserved`'s, its exclusion field a field name. */

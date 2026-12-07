@@ -156,7 +156,6 @@ export function LocaleSwitcher({
                 data-current={link.current ? '' : undefined}
                 data-kind={link.kind}
               >
-                {/* The name in its own language. */}
                 <span data-slot="locale-switcher-name" lang={link.locale}>
                   {names(link.locale)}
                 </span>

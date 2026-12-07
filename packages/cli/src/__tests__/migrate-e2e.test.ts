@@ -142,7 +142,6 @@ describe('figatellultimate migrate, end to end', () => {
     // The image is not an entry: it stays, reported, in the folder its page left.
     expect(migrated['content/pages/en/legal/diagram.png']).toBe('png');
     expect(there.output).toContain('content/pages/en/legal/diagram.png');
-    // The migrated project builds.
     const built = await run('build');
 
     expect(built.code).toBe(EXIT.ok);

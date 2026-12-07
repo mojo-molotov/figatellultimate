@@ -44,7 +44,6 @@ const entry = (
   draft: false,
 });
 
-/** The keys related to each entry. */
 const keysOf = (entries: readonly Entry[], forCollection = collection): Record<string, readonly string[]> => {
   const related = relatedOf({ entries, collection: forCollection, taxonomies });
 

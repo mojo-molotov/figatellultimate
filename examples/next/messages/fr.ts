@@ -1,7 +1,6 @@
 // The French messages, written against the schema and the reference for ICU arguments.
 import type { AppMessages } from './schema.ts';
 
-// Values used in more than one place, written once (`SHARED`).
 const SHARED = { blog: 'Blog' } as const;
 
 const nav = { blog: SHARED.blog } as const satisfies AppMessages['nav'];

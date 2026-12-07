@@ -17,8 +17,8 @@ const DOCUMENTS = Array.from({ length: 7 }, (_, i) => ({
   collection: i < 4 ? 'blog' : 'pages',
 }));
 
-/** Pagefind's browser module, simulated: the shape `@figatellultimate/search` reads. */
 const sorts: unknown[] = [];
+/** Pagefind's browser module, simulated: the shape `@figatellultimate/search` reads. */
 const pagefind = {
   search: (term: string, options?: { filters?: { collection?: { any?: readonly string[] } }; sort?: unknown }) => {
     sorts.push(options?.sort);
@@ -385,7 +385,6 @@ describe('SearchBox', () => {
     await user.keyboard('{/Meta}');
     await user.pointer({ keys: '[MouseMiddle]', target: third });
     expect(tabs).toEqual(['/doc/1', '/doc/1', '/doc/2', '/doc/2']);
-    // Nothing navigated in place.
     expect(opened).toEqual([]);
   });
 

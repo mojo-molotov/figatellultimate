@@ -45,7 +45,6 @@ const transform = async <D extends { content: string; _meta: Meta }>(
   ...document,
   ...(await compileWithHeadings(context, document, (cache, headings) =>
     compileMDX(cache, document, {
-      // GitHub's Markdown: tables, task lists, strikethrough, autolinks.
       remarkPlugins: [remarkGfm],
       rehypePlugins: [
         // Consecutive blocks marked npm, pnpm, yarn, bun: one block in tabs.

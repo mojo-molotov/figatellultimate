@@ -52,7 +52,6 @@ function addImports(file: ModuleBuilder, type: string): void {
   });
 }
 
-/** The index array and the single, untyped lookup behind `getX` and `findX` (no narrowing paid twice, §9). */
 /** Every entry's translations, URL by locale, in the declared locale order: built once. */
 function alternatesOf(
   model: CollectionModel,

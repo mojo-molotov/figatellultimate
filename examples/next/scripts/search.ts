@@ -20,7 +20,6 @@ const sites = [
 ];
 const out = join(import.meta.dirname, '..', 'public', 'pagefind');
 
-// Relative to the working directory, as the command line shows them.
 const shown = (path: string): string => relative(process.cwd(), path);
 const code = await main([
   'search',

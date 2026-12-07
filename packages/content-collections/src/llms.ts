@@ -159,7 +159,6 @@ function propsOf(node: MdNode): LlmsProps {
   return props;
 }
 
-/** A text node's text. */
 const textOf = (node: MdNode | undefined): string | undefined =>
   node?.type === 'text' && typeof node.value === 'string' ? node.value : undefined;
 

@@ -1,4 +1,3 @@
-// Conventional searchLabelsFrom + formatSearchLabels unit tests.
 import { describe, expect, it } from 'vitest';
 
 import { formatSearchLabels, searchLabelsFrom } from '../index.js';

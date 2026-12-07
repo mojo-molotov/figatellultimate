@@ -29,7 +29,6 @@ import { join } from 'node:path';
 
 import type { StylingSurface } from './slots.ts';
 
-/** A changeset's bump. */
 type Bump = 'major' | 'minor' | 'patch';
 
 const SURFACE = 'tooling/styling-surface.json';

@@ -1,7 +1,6 @@
 // The English messages, written against the schema.
 import type { AppMessages } from './schema.ts';
 
-// Values used in more than one place, written once (`SHARED`).
 const SHARED = { blog: 'Blog' } as const;
 
 const nav = { blog: SHARED.blog } as const satisfies AppMessages['nav'];

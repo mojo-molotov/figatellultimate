@@ -14,7 +14,6 @@ const ROOT = join(import.meta.dirname, '..', '..');
 const field = (value: unknown, key: string): unknown =>
   typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
 
-/** A label's values, by name. */
 const valuesOf = (labels: readonly { name: string; value: string }[], name: string): string[] =>
   labels.filter((label) => label.name === name).map((label) => label.value);
 

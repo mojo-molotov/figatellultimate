@@ -165,9 +165,7 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
         'no-warning-comments': ['error', { terms: COVERAGE_RANGE_IGNORES, location: 'start' }],
       },
     },
-    // Airy code: blank lines before a return, after declarations, around control flow.
     airy(['**/*.{ts,tsx}']),
-    // No fragment holding a single child.
     fragments(['**/*.tsx']),
     {
       // React's rules of hooks and compiler-backed checks, wherever React code lives.

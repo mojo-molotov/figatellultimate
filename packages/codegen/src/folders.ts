@@ -70,7 +70,6 @@ export interface FolderData {
 const keyOf = (collection: string, values: readonly string[], field: string): string =>
   ['content', collection, ...values, '$', field].join('.');
 
-/** The content message key of a folder's title. */
 const labelOf = (collection: string, values: readonly string[]): string => keyOf(collection, values, 'title');
 
 /**

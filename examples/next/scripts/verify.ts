@@ -249,7 +249,6 @@ check(
     Object.keys(field(read('registry', 'cards', `${String(chunk)}.body`), 'cards') ?? {}),
   ).flat();
 
-  // Precondition: the registry is large enough to be split.
   check(registry.length > 200, '/blog/empire/registry: too few posts to split its index');
   check(field(split, 'strategy') === 'split', '/listing/empire/registry: a large listing whose index is not split');
   check(
@@ -289,7 +288,6 @@ check(
     typeof first === 'object' && first !== null && 'keys' in first && Array.isArray(first.keys) ? first.keys : [];
   const pageOne = [...(htmlOf('/blog/empire/decrees') ?? '').matchAll(/data-key="([^"]+)"/g)].map((match) => match[1]);
 
-  // Precondition: the listing has pages to batch.
   check(pages > 0, '/blog/empire/decrees: no page');
   check(
     starts.every((from) => batchOf(from) !== undefined),
@@ -327,7 +325,6 @@ for (const url of ['/blog', '/blog/maquis']) {
   const page = (number: number): string => htmlOf(number === 1 ? url : `${url}/page/${String(number)}`) ?? '';
   const perPage = folder?.perPage ?? 1;
 
-  // Precondition: the folder has pages to batch.
   check((folder?.pages ?? 0) > 1, `${url}: a single page`);
   check(
     keys.length === folder?.subfolders.length || keys.length === perPage * 10,
@@ -395,7 +392,6 @@ for (const item of mountedUrls) {
   const html = htmlOf(item.url) ?? '';
 
   check(html.includes('data-slot="navbar"'), `${item.url}: no navbar`);
-  // The root layout knows the locale at last.
   check(html.includes(`<html lang="${item.locale}"`), `${item.url}: <html lang> is not ${item.locale}`);
   check(
     html.includes(`aria-label="${item.locale === 'fr' ? 'Navigation principale' : 'Main navigation'}"`),
@@ -480,7 +476,6 @@ for (const item of mountedUrls.filter((entry) => entry.kind === 'folder' || entr
 const subcategories = findBlogFolderByUrl('/blog/empire')?.subfolders.length ?? 0;
 const sectionPages = Math.ceil(subcategories / perSection);
 
-// Precondition: the category has more than one page.
 check(sectionPages > 1, '/blog/empire: a single page of subcategories, its pagination untested');
 check(
   sectionsOf('/blog/empire') === perSection && (htmlOf('/blog/empire') ?? '').includes('href="/blog/empire/page/2"'),
@@ -535,7 +530,6 @@ for (const category of readdirSync(blogDir)) {
     .filter((file) => !file.includes(join('empire', 'registry')))
     .flatMap(imagesOf);
 
-  // Precondition: the category's posts have images.
   check(images.length > 0, `${category}: no image`);
   check(new Set(images).size === images.length, `${category}: an image shown twice`);
 

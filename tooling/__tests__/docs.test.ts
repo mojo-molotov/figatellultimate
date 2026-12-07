@@ -149,7 +149,6 @@ const tagsOf = (doc: ts.JSDoc, name: string): readonly ts.JSDocTag[] =>
 const returnsNothing = (signature: ts.SignatureDeclaration): boolean =>
   signature.type !== undefined && /^(void|never|Promise<void>)$/.test(signature.type.getText());
 
-/** A module's opening header comment. */
 function headerOf(file: string): string | undefined {
   const afterDirectives = sourceOf(file)
     .text.replace(/^#!.*\n/, '')

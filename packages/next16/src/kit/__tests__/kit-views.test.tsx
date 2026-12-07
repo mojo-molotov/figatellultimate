@@ -236,7 +236,6 @@ describe('@figatellultimate/next16/kit views and blog routes', () => {
     expect(screen.getByText('/blog/css-1')).toBeTruthy();
     expect(screen.queryByText('/blog/ts-1')).toBeNull();
 
-    // Navigating to page 2 shows the remaining item.
     fireEvent.click(screen.getByRole('link', { name: 'Page 2' }));
     expect(screen.getByText('/blog/ts-1')).toBeTruthy();
     expect(screen.queryByText('/blog/ts-2')).toBeNull();
@@ -249,7 +248,6 @@ describe('@figatellultimate/next16/kit views and blog routes', () => {
     expect(screen.getByText('/blog/ts-1')).toBeTruthy();
     expect(screen.queryByText('/blog/css-1')).toBeNull();
 
-    // Opening the options popover exposes the Reset filters button.
     fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
     expect(screen.getByText('3 posts')).toBeTruthy();

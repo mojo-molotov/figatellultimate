@@ -327,7 +327,6 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
   }
 }
 
-/** Where a diagnostic is, for humans: the collection directory + source path when known. */
 /** How each kind of metadata field is described to the author. */
 const METADATA_EXPECTATIONS = {
   text: 'a text',
