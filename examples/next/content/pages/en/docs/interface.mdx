@@ -55,7 +55,13 @@ One stylesheet styles them all, through `data-slot` attributes and tokens:
 }
 ```
 
-Every token has a dark value, under `prefers-color-scheme: dark` and under `data-theme="dark"`. On paper, every page prints in black on white, without the navigation.
+Every color token has a dark value, under `prefers-color-scheme: dark` and under `data-theme="dark"`. On paper, every page prints in black on white, without the navigation.
+
+### What you can target
+
+Every slot a component sets and every token a stylesheet declares or a component sets, by package. The list comes from the code, and a test keeps it so; taking a slot or a token away from a released package needs a major version (a minor one before 1.0).
+
+<StylingReference packageHeading="Package" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Packages" />
 
 ## Effects
 

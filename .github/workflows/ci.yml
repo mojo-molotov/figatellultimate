@@ -56,6 +56,13 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: pnpm changeset status --since="origin/$BASE_REF"
+      # A slot or a token taken away from a released package's styling API needs a changeset bumping it as a break does
+      # (tooling/styling-breaks.ts); none for a package never released.
+      - name: Styling API breaks
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm styling:breaks "origin/$BASE_REF"
       - name: Conventional commits
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         env:

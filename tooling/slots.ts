@@ -26,12 +26,19 @@
  *     - A token is set by a stylesheet's declaration or by the code (an inline style's key, `setProperty`, CSS text
  *       in a string); it is read by `var()` (a fallback included: it would hide a misspelled name) or by the code
  *       reading it by name.
+ *     - Every color token a stylesheet sets for the light look, it sets for the dark one too (`prefers-color-scheme:
+ *       dark`, `[data-theme='dark']`), or the dark look shows the light color; paper (`@media print`) is neither. A
+ *       color set for the dark look alone is a look of its own (a glow shown at night), never a finding. That both
+ *       dark forms agree is the design system's and the themes' own tests'.
+ *     - The packages' styling surface (each slot and token, with the packages setting it; the example's left out) is
+ *       kept in `styling-surface.json`, one line each, so that a name taken away shows in a review; the release's
+ *       check of such a break is `styling-breaks.ts`, and the example's Interface page lists it.
  *     - Rejected: a hand-written list of every slot and its owner, a second truth to keep in step before any reader
  *       needs a stability promise; constants shared by the packages, which `core` could hold but which do not belong
  *       to the content engine and which no stylesheet can import.
  *
  * Invariants (`__tests__/slots.test.ts`): the repository's code and stylesheets hold no finding; each kind of
- * finding is raised by a tree that has it.
+ * finding is raised by a tree that has it; `styling-surface.json` is the surface the code and stylesheets hold.
  *
  * Limitations: a slot set by a spread of an untyped object, or built in a string the code injects as HTML, is not
  * seen; a selector built at run time in the code is not either.
@@ -39,7 +46,7 @@
 import { readdirSync, readFileSync, type Dirent } from 'node:fs';
 import { join, sep } from 'node:path';
 
-import { transform } from 'lightningcss';
+import { transform, type Rule } from 'lightningcss';
 import ts from 'typescript';
 
 /** Folders left out of the walk: dependencies, builds, generated code, tests and the example's scripts. */
@@ -93,6 +100,7 @@ interface Contract {
   readonly targeted: (Place & { readonly slot: string; readonly prefix: boolean })[];
   readonly tokensSet: Map<string, Place[]>;
   readonly tokensRead: Map<string, Place[]>;
+  readonly lightOnly: (Place & { readonly token: string })[];
 }
 
 /** A folder's entries, none when it does not exist (a tree without an example). */
@@ -284,8 +292,75 @@ function slotSelectors(value: unknown, found: { slot: string; prefix: boolean }[
   for (const child of Object.values(value)) slotSelectors(child, found);
 }
 
+/** Whether a selector names the dark look: `[data-theme='dark']`, outside a `:not()`. */
+function namesDark(value: unknown, negated = false): boolean {
+  if (Array.isArray(value)) return value.some((item) => namesDark(item, negated));
+
+  if (typeof value !== 'object' || value === null) return false;
+
+  if (!negated && 'type' in value && value.type === 'attribute' && 'name' in value && value.name === 'data-theme') {
+    const operation = 'operation' in value ? value.operation : undefined;
+
+    if (typeof operation === 'object' && operation !== null && 'value' in operation && operation.value === 'dark')
+      return true;
+  }
+
+  const negates = 'kind' in value && value.kind === 'not';
+
+  return Object.values(value).some((child) => namesDark(child, negated || negates));
+}
+
+/**
+ * The color tokens a stylesheet sets for each look: dark under `prefers-color-scheme: dark` or a selector naming
+ * `[data-theme='dark']`, light otherwise; paper (`@media print`) is neither.
+ */
+function colorsByLook(
+  rules: readonly Rule[] | undefined,
+  dark: boolean,
+  looks: { readonly light: Map<string, number>; readonly dark: Set<string> },
+): void {
+  for (const rule of rules ?? []) {
+    if (rule.type === 'media') {
+      const queries = rule.value.query.mediaQueries;
+
+      if (queries.some((query) => query.mediaType === 'print')) continue;
+
+      const prefersDark = queries.some((query) => {
+        const condition = JSON.stringify(query.condition);
+
+        return condition.includes('"prefers-color-scheme"') && condition.includes('"dark"');
+      });
+
+      colorsByLook(rule.value.rules, dark || prefersDark, looks);
+    } else if (rule.type === 'style') {
+      const inDark = dark || namesDark(rule.value.selectors);
+
+      for (const declaration of rule.value.declarations?.declarations ?? []) {
+        if (declaration.property !== 'custom' || !declaration.value.name.startsWith('--fig-')) continue;
+
+        // A color among its tokens (a shadow's included): a value the look's colors decide.
+        if (!JSON.stringify(declaration.value.value).includes('"type":"color"')) continue;
+
+        if (inDark) looks.dark.add(declaration.value.name);
+        else if (!looks.light.has(declaration.value.name))
+          looks.light.set(declaration.value.name, rule.value.loc.line + 1);
+      }
+
+      colorsByLook(rule.value.rules, inDark, looks);
+    } else if (
+      rule.type === 'layer-block' ||
+      rule.type === 'supports' ||
+      rule.type === 'container' ||
+      rule.type === 'scope' ||
+      rule.type === 'starting-style'
+    ) {
+      colorsByLook(rule.value.rules, dark, looks);
+    }
+  }
+}
+
 function scanStyles(root: string, files: readonly string[], contract: Contract): void {
-  const { targeted, tokensSet, tokensRead } = contract;
+  const { targeted, tokensSet, tokensRead, lightOnly } = contract;
 
   for (const file of files) {
     const path = file.split(sep).join('/');
@@ -294,6 +369,14 @@ function scanStyles(root: string, files: readonly string[], contract: Contract):
       filename: path,
       code: readFileSync(join(root, file)),
       visitor: {
+        StyleSheet(sheet) {
+          const looks = { light: new Map<string, number>(), dark: new Set<string>() };
+
+          colorsByLook(sheet.rules, false, looks);
+
+          for (const [token, line] of looks.light)
+            if (!looks.dark.has(token)) lightOnly.push({ token, file: path, line });
+        },
         Rule: {
           style(rule) {
             const found: { slot: string; prefix: boolean }[] = [];
@@ -322,17 +405,8 @@ function at(place: Place): string {
   return place.line > 0 ? `${place.file}:${String(place.line)}` : place.file;
 }
 
-/**
- * Reads the code and the stylesheets of a repository laid out as this one (`packages/<name>/src`, `examples/next`)
- * and reports every break in the styling contract between them.
- *
- * @param root - The repository's root.
- * @returns One message per finding, each saying where, why and how to fix it; none when the contract holds.
- *
- * @example
- * expect(slotContractFindings(ROOT)).toEqual([]);
- */
-export function slotContractFindings(root: string): string[] {
+/** Reads both sides of the contract in a repository laid out as this one. */
+function scan(root: string): Contract {
   const folders = sourceFolders(root);
   const contract: Contract = {
     set: new Map(),
@@ -340,6 +414,7 @@ export function slotContractFindings(root: string): string[] {
     targeted: [],
     tokensSet: new Map(),
     tokensRead: new Map(),
+    lightOnly: [],
   };
 
   scanCode(
@@ -352,6 +427,22 @@ export function slotContractFindings(root: string): string[] {
     folders.flatMap((folder) => walk(root, folder, ['.css'])),
     contract,
   );
+
+  return contract;
+}
+
+/**
+ * Reads the code and the stylesheets of a repository laid out as this one (`packages/<name>/src`, `examples/next`)
+ * and reports every break in the styling contract between them.
+ *
+ * @param root - The repository's root.
+ * @returns One message per finding, each saying where, why and how to fix it; none when the contract holds.
+ *
+ * @example
+ * expect(slotContractFindings(ROOT)).toEqual([]);
+ */
+export function slotContractFindings(root: string): string[] {
+  const contract = scan(root);
 
   const slots = [...contract.set.keys()];
 
@@ -383,7 +474,87 @@ export function slotContractFindings(root: string): string[] {
           `${[...new Set(places.map((place) => at(place)))].join(', ')}: sets the token \`${token}\`, which nothing reads: ` +
           'read it where it belongs, or remove it.',
       ),
+    ...contract.lightOnly.map(
+      ({ token, ...place }) =>
+        `${at(place)}: colors the token \`${token}\` for the light look and not for the dark one, which shows the ` +
+        "light color: give it its dark value, under `prefers-color-scheme: dark` and `[data-theme='dark']`.",
+    ),
   ];
 
   return [...new Set(findings)];
+}
+
+/** The styling surface of the packages: each slot and each token, with the packages that set it. */
+export interface StylingSurface {
+  readonly slots: Readonly<Record<string, readonly string[]>>;
+  readonly tokens: Readonly<Record<string, readonly string[]>>;
+}
+
+/** The npm name of the package a file belongs to, none for the example's. */
+function packageOf(root: string, file: string, names: Map<string, string | undefined>): string | undefined {
+  const [top, folder] = file.split('/');
+
+  if (top !== 'packages' || folder === undefined) return undefined;
+
+  if (!names.has(folder)) {
+    const manifest: unknown = JSON.parse(readFileSync(join(root, 'packages', folder, 'package.json'), 'utf8'));
+    const name: unknown = typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'name') : undefined;
+
+    names.set(folder, typeof name === 'string' ? name : undefined);
+  }
+
+  return names.get(folder);
+}
+
+function ownersOf(root: string, places: ReadonlyMap<string, readonly Place[]>): Record<string, string[]> {
+  const names = new Map<string, string | undefined>();
+  const entries = [...places].flatMap(([name, at]): [string, string[]][] => {
+    const owners = [...new Set(at.flatMap((place) => packageOf(root, place.file, names) ?? []))].sort(byCodePoint);
+
+    return owners.length === 0 ? [] : [[name, owners]];
+  });
+
+  return Object.fromEntries(entries.sort(([a], [b]) => byCodePoint(a, b)));
+}
+
+/** Code point order: the same on every machine, whatever its locale. */
+function byCodePoint(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * The styling surface of a repository laid out as this one: the slots its packages set and the tokens they declare or
+ * set, each with its packages; the example's own left out. The packages' styling API, kept in `styling-surface.json`.
+ *
+ * @param root - The repository's root.
+ * @returns Each slot and token, sorted, with the packages setting it, sorted.
+ *
+ * @example
+ * stylingSurface(ROOT).slots['archive']; // ['@figatellultimate/next16', '@figatellultimate/ui']
+ */
+export function stylingSurface(root: string): StylingSurface {
+  const contract = scan(root);
+
+  return { slots: ownersOf(root, contract.set), tokens: ownersOf(root, contract.tokensSet) };
+}
+
+/**
+ * Writes a styling surface as `styling-surface.json` holds it: one line per slot or token, so that a change reads as
+ * the lines it adds or removes.
+ *
+ * @param surface - The surface.
+ * @returns Its JSON text, as Prettier formats it.
+ *
+ * @example
+ * writeFileSync('tooling/styling-surface.json', formatStylingSurface(stylingSurface(ROOT)));
+ */
+export function formatStylingSurface(surface: StylingSurface): string {
+  const block = (entries: Readonly<Record<string, readonly string[]>>): string =>
+    Object.entries(entries)
+      .map(
+        ([name, owners]) => `    ${JSON.stringify(name)}: [${owners.map((owner) => JSON.stringify(owner)).join(', ')}]`,
+      )
+      .join(',\n');
+
+  return `{\n  "slots": {\n${block(surface.slots)}\n  },\n  "tokens": {\n${block(surface.tokens)}\n  }\n}\n`;
 }

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { FileSystem } from '@japa/file-system';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { slotContractFindings } from '../slots.ts';
+import { formatStylingSurface, slotContractFindings, stylingSurface } from '../slots.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 
@@ -23,6 +23,7 @@ const HOLDING = {
     export const renderLink = (render: (slot: 'more' | 'title') => unknown) => render('more');
     export const Link = () => renderLink((slot) => <a data-slot={slot} />);
     export const figure = { type: 'element', properties: { dataSlot: 'figure' } };
+    export const caption = { type: 'element', properties: { dataSlot: 'figure-caption' } };
     export function horizon(node: HTMLElement): void {
       node.dataset['slot'] = 'horizon';
       node.setAttribute('data-slot', 'mdx-h2');
@@ -33,10 +34,15 @@ const HOLDING = {
     export const script = "document.querySelectorAll('[data-slot=\\"card\\"]')";
   `,
   'packages/kit/src/styles.css': `
-    :root { --fig-gap: 1rem; --fig-layout: wide; }
+    :root { --fig-gap: 1rem; --fig-layout: wide; --fig-ink: #111; }
+    :root[data-theme='dark'] { --fig-ink: #eee; }
+    :root:not([data-theme='dark']) { --fig-ink: #222; }
+    @media print { :root { --fig-paper: white; } }
+    @media (prefers-color-scheme: dark) { :root { --fig-glow: #fff; } }
     [data-slot='card'], [data-slot='card-wide']:is(:hover) { margin: var(--fig-gap); }
     [data-slot='backdrop'] > [data-slot='more'], [data-slot='title'] { height: var(--fig-height); }
-    [data-slot='figure'] { aspect-ratio: var(--fig-ratio); }
+    [data-slot='figure'] { aspect-ratio: var(--fig-ratio); color: var(--fig-ink); background: var(--fig-paper); }
+    [data-slot='figure-caption'] { color: var(--fig-glow); }
     :root [data-slot='horizon'] { & [data-slot^='mdx-'] { color: red; } }
   `,
 } as const;
@@ -79,16 +85,52 @@ describe('the styling contract between the code and the stylesheets', () => {
       'packages/kit/src/more.css: reads the token `--fig-colour`, which no stylesheet declares and no code sets',
     ],
     [
+      'a color set for the light look and not for the dark one',
+      { 'packages/kit/src/more.css': ':root { --fig-tint: #ffeeaa; }\n[data-slot="card"] { color: var(--fig-tint); }' },
+      'packages/kit/src/more.css:1: colors the token `--fig-tint` for the light look and not for the dark one',
+    ],
+    [
       'a token declared that nothing reads',
       { 'examples/next/app/globals.css': ':root { --fig-unused: 1px; }' },
       'examples/next/app/globals.css: sets the token `--fig-unused`, which nothing reads',
     ],
-  ])('reports %s, and nothing else in a tree holding the contract', async (_, broken, finding) => {
+  ] as const)('reports %s, and nothing else in a tree holding the contract', async (_, broken, finding) => {
     for (const [path, text] of Object.entries({ ...HOLDING, ...broken })) await disposable.create(path, text);
 
     const found = slotContractFindings(disposable.basePath);
 
     expect(found).toHaveLength(1);
     expect(found[0]).toContain(finding);
+  });
+
+  it("keeps the packages' styling surface in styling-surface.json: a slot or a token gone shows in a review", async () => {
+    const surface = stylingSurface(ROOT);
+
+    // Precondition: both sides were read.
+    expect(Object.keys(surface.slots).length).toBeGreaterThan(100);
+    expect(Object.keys(surface.tokens).length).toBeGreaterThan(20);
+
+    await expect(formatStylingSurface(surface)).toMatchFileSnapshot('../styling-surface.json');
+  });
+
+  it("lists each slot and token with the packages setting it, the example's own left out", async () => {
+    for (const [path, text] of Object.entries({
+      ...HOLDING,
+      'packages/kit/package.json': '{ "name": "@scope/kit" }',
+      'packages/kit/src/frame.tsx': 'export const Frame = () => <i data-slot="card" />;',
+      'packages/kin/package.json': '{ "name": "@scope/kin" }',
+      'packages/kin/src/frame.tsx': 'export const Frame = () => <i data-slot="card" />;',
+      'examples/next/app/page.tsx': 'export const Page = () => <i data-slot="page-only" />;',
+    }))
+      await disposable.create(path, text);
+
+    const surface = stylingSurface(disposable.basePath);
+
+    expect(surface.slots['card']).toEqual(['@scope/kin', '@scope/kit']);
+    expect(surface.slots['page-only']).toBeUndefined();
+    expect(surface.tokens['--fig-ink']).toEqual(['@scope/kit']);
+    expect(formatStylingSurface({ slots: { card: ['@scope/kit'] }, tokens: { '--fig-ink': ['@scope/kit'] } })).toBe(
+      '{\n  "slots": {\n    "card": ["@scope/kit"]\n  },\n  "tokens": {\n    "--fig-ink": ["@scope/kit"]\n  }\n}\n',
+    );
   });
 });

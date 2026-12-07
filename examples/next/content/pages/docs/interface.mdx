@@ -56,7 +56,13 @@ Une seule feuille de styles les met tous en forme, par des attributs `data-slot`
 }
 ```
 
-Chaque token a une valeur sombre, sous `prefers-color-scheme: dark` et sous `data-theme="dark"`. Sur papier, chaque page s’imprime en noir sur blanc, sans la navigation.
+Chaque token de couleur a une valeur sombre, sous `prefers-color-scheme: dark` et sous `data-theme="dark"`. Sur papier, chaque page s’imprime en noir sur blanc, sans la navigation.
+
+### Ce qu’on peut cibler
+
+Chaque slot qu’un composant pose et chaque token qu’une feuille de styles déclare ou qu’un composant fixe, par paquet. La liste vient du code, qu’un test tient à jour ; retirer un slot ou un token d’un paquet publié demande une version majeure (mineure avant la 1.0).
+
+<StylingReference packageHeading="Paquet" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Paquets" />
 
 ## Les effets
 
