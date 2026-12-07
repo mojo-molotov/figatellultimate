@@ -514,9 +514,6 @@ importers:
 
   packages/facets:
     dependencies:
-      '@figatellultimate/dismiss':
-        specifier: workspace:*
-        version: link:../dismiss
       cmdk:
         specifier: 1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -524,6 +521,9 @@ importers:
         specifier: 1.8.1
         version: 1.8.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
+      '@figatellultimate/dismiss':
+        specifier: workspace:*
+        version: link:../dismiss
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2
@@ -640,9 +640,6 @@ importers:
 
   packages/search:
     dependencies:
-      '@figatellultimate/dismiss':
-        specifier: workspace:*
-        version: link:../dismiss
       cmdk:
         specifier: 1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -650,6 +647,9 @@ importers:
         specifier: 1.8.1
         version: 1.8.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
+      '@figatellultimate/dismiss':
+        specifier: workspace:*
+        version: link:../dismiss
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2

@@ -8,6 +8,10 @@ const config: UserConfig = defineConfig({
   dts: true,
   // One file per module: each keeps its own 'use client', so that an app ships only the client parts it renders.
   unbundle: true,
+  // Inline the internal private dismissal helper so consumers never install a separate micro-package.
+  deps: {
+    alwaysBundle: [/^@figatellultimate\/dismiss(?:\/|$)/],
+  },
   fixedExtension: false,
 });
 

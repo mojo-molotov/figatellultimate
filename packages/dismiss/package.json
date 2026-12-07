@@ -1,7 +1,8 @@
 {
   "name": "@figatellultimate/dismiss",
   "version": "0.0.0",
-  "description": "Dismissal model of figatellultimate: a popup closed by a tap on its own trigger stays closed, pure, with its React side.",
+  "private": true,
+  "description": "Internal dismissal model of figatellultimate: a popup closed by a tap on its own trigger stays closed, pure, with its React side (inlined at build time).",
   "license": "MIT",
   "keywords": [
     "figatellultimate",
@@ -57,8 +58,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/react",
-    "test": "vitest run --config ../../vitest.config.ts --project dismiss",
-    "lint:package": "publint --strict && attw --pack . --profile esm-only"
+    "test": "vitest run --config ../../vitest.config.ts --project dismiss"
   },
   "dependencies": {},
   "figatellultimate": {
