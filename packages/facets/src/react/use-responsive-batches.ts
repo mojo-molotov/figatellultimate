@@ -16,13 +16,36 @@
  *     - A batch that fails is a status (`'error'`), never a silent blank: the page shown or the batches appended stay,
  *       and `retry` fetches the failed one again. Never retried on its own, which would loop while the network is
  *       gone; on a phone the observer is rebuilt with the next batch, so scrolling on resumes once it has loaded.
+ *     - Back to a scroll-loaded list, the reader finds it as they left it: the batches it had loaded and the place
+ *       they were, remembered by its address as the list unmounts, given back only when the history brought them
+ *       back (a `popstate` for that address). A list reached anew by a link starts afresh. Without it, the list came
+ *       back with its first batch alone, too short for the browser to restore the place, the reader far above it.
+ *       Remembered in memory, for the document's life: a client navigation's back; a page the browser reloads or
+ *       keeps whole (its back-forward cache) needs none.
  *
  * Invariants (`use-responsive-batches.test.tsx`): observer inactive on desktop; `selectPage(2)` loads batch 0 and
  * exposes it as `activeDesktopBatch`; `prefetchPage(2)` caches batch 0 without changing `page`; on phone viewports
  * intersecting the sentinel appends batches sequentially until `hasMoreScroll` turns `false`; a failed batch, on a
- * desktop or a phone, is `'error'` until `retry` loads it.
+ * desktop or a phone, is `'error'` until `retry` loads it; back to a phone's list, its batches and place restored,
+ * reached anew by a link, afresh.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+
+/** What a scroll-loaded list left as the reader went on: how many batches it had loaded, and the page's place. */
+interface Left {
+  readonly loaded: number;
+  readonly scrollY: number;
+}
+
+/** The scroll-loaded lists left, by address and list (this document's life). */
+const lefts = new Map<string, Left>();
+/** The address the history last brought the reader back to (`popstate`), until a list there takes its place back. */
+let returnedTo: string | undefined;
+
+if (typeof window !== 'undefined')
+  window.addEventListener('popstate', () => {
+    returnedTo = window.location.pathname + window.location.search;
+  });
 
 /** Default phone breakpoint matching `@figatellultimate/themes/base.css`. */
 export const DEFAULT_PHONE_MEDIA = '(max-width: 36rem)';
@@ -105,6 +128,12 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const mountedRef = useRef(true);
   const batchesRef = useRef(batches);
   const statusRef = useRef(status);
+  // Back to this list through the history: what it had left, given back once scroll mode is known.
+  const restoring = useRef<Left | undefined>(undefined);
+  // What it holds now, remembered as it unmounts.
+  const holding = useRef<Left>({ loaded: 0, scrollY: 0 });
+  // While its batches come back: the place to give back once they are laid out, the sentinel holding still.
+  const placing = useRef<Left | undefined>(undefined);
 
   useEffect(() => {
     batchesRef.current = batches;
@@ -231,9 +260,84 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const scrollMode = phone && initialPage === 1 && batchUrls.length > 0;
   const nextScrollIndex = batchUrls.findIndex((_, index) => batches[index + 2] === undefined);
   const hasMoreScroll = scrollMode && nextScrollIndex !== -1;
+  const loadedCount = nextScrollIndex === -1 ? batchUrls.length : nextScrollIndex;
+
+  // The list's own address and batches: what it leaves is given back to it alone.
+  useEffect(() => {
+    const key = `${window.location.pathname}${window.location.search}\u0000${urlsKey}`;
+    const back = returnedTo === window.location.pathname + window.location.search;
+    const left = lefts.get(key);
+
+    lefts.delete(key);
+
+    if (back) returnedTo = undefined;
+
+    if (back && left !== undefined && left.loaded > 0) restoring.current = left;
+
+    const follow = (): void => {
+      holding.current = { loaded: holding.current.loaded, scrollY: window.scrollY };
+    };
+
+    window.addEventListener('scroll', follow, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', follow);
+
+      if (holding.current.loaded > 0) lefts.set(key, holding.current);
+    };
+  }, [urlsKey]);
+
+  useEffect(() => {
+    holding.current = { loaded: scrollMode ? loadedCount : 0, scrollY: window.scrollY };
+  }, [scrollMode, loadedCount]);
+
+  // Back on a phone: the batches it had loaded, from the loader's cache, then the place the reader was.
+  useEffect(() => {
+    const left = restoring.current;
+
+    if (!scrollMode || left === undefined) return;
+
+    restoring.current = undefined;
+    placing.current = left;
+    const pages = batchUrls.slice(0, left.loaded);
+    const id = ++requestId.current;
+
+    setStatus('loading');
+    void Promise.all(pages.map((url) => load(url))).then(
+      (loaded) => {
+        if (!mountedRef.current || id !== requestId.current) return;
+
+        setBatches((previous) => {
+          const next: Record<number, T> = { ...previous };
+
+          loaded.forEach((items, index) => {
+            next[index + 2] = items;
+          });
+
+          return next;
+        });
+        setStatus('idle');
+      },
+      () => {
+        placing.current = undefined;
+
+        if (mountedRef.current && id === requestId.current) setStatus('idle');
+      },
+    );
+  }, [scrollMode, batchUrls, load]);
+
+  // The batches given back, laid out: the reader's place.
+  useEffect(() => {
+    const left = placing.current;
+
+    if (left === undefined || loadedCount < left.loaded) return;
+
+    placing.current = undefined;
+    window.scrollTo(0, left.scrollY);
+  }, [loadedCount]);
 
   const loadMore = useCallback((): void => {
-    if (hasMoreScroll && status !== 'loading') fetchPage(nextScrollIndex + 2);
+    if (hasMoreScroll && status !== 'loading' && placing.current === undefined) fetchPage(nextScrollIndex + 2);
   }, [hasMoreScroll, status, nextScrollIndex, fetchPage]);
 
   useEffect(() => {
@@ -245,7 +349,12 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting) || statusRef.current === 'loading') return;
+        if (
+          !entries.some((entry) => entry.isIntersecting) ||
+          statusRef.current === 'loading' ||
+          placing.current !== undefined
+        )
+          return;
 
         // Once per batch: a failure waits for `retry`, never asks again on its own.
         observer.disconnect();
@@ -262,14 +371,12 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   }, [hasMoreScroll, nextScrollIndex, fetchPage, rootMargin]);
 
   const loadedScrollBatches = useMemo(() => {
-    const count = nextScrollIndex === -1 ? batchUrls.length : nextScrollIndex;
-
-    return batchUrls.slice(0, count).flatMap((_, index) => {
+    return batchUrls.slice(0, loadedCount).flatMap((_, index) => {
       const items = batches[index + 2];
 
       return items === undefined ? [] : [items];
     });
-  }, [batchUrls, batches, nextScrollIndex]);
+  }, [batchUrls, batches, loadedCount]);
   const activeDesktopBatch = renderedPage === initialPage ? undefined : batches[renderedPage];
 
   return {

@@ -1300,6 +1300,56 @@ try {
     await context.close();
   }
 
+  // A phone's scroll-loaded lists, left by their last link and back: the page opened at its top with a clean address,
+  // then the list as the reader left it, its batches and their place.
+  for (const [url, item, link] of [
+    ['/archive', '[data-slot="archive-post"]', '[data-slot="archive-link"]'],
+    ['/docs', '[data-slot="folder-list"] > li', '[data-slot="folder-list"] [data-slot="entry-card-link"]'],
+    ['/blog/maquis', '[data-slot="folder-section"]', '[data-slot="folder-section"] h2 a'],
+  ] as const) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const count = (): Promise<number> => page.evaluate((selector) => document.querySelectorAll(selector).length, item);
+
+    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+    const first = await count();
+
+    // Two batches more, revealed by scrolling down.
+    for (let batch = 0; batch < 2; batch += 1) {
+      const before = await count();
+
+      await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+      await page.waitForFunction(([selector, previous]) => document.querySelectorAll(selector).length > previous, [
+        item,
+        before,
+      ] as const);
+    }
+
+    const last = page.locator(link).last();
+
+    await last.scrollIntoViewIfNeeded();
+    const left = { count: await count(), y: await page.evaluate(() => Math.round(window.scrollY)) };
+
+    await last.tap();
+    await page.waitForURL((address) => address.pathname !== url);
+    await page.waitForFunction(() => window.location.hash === '');
+    const opened = await page.evaluate(() => Math.round(window.scrollY));
+
+    await page.goBack();
+    await page.waitForFunction(([selector, expected]) => document.querySelectorAll(selector).length >= expected, [
+      item,
+      left.count,
+    ] as const);
+    await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 2, left.y);
+
+    check(
+      left.count > first && opened === 0,
+      `${url} on a phone: ${String(left.count)} items after scrolling (from ${String(first)}), the page opened at ${String(opened)}`,
+    );
+    await page.close();
+  }
+
   // A listing's gear, wrapped by its whirl: drawn at its size, never collapsed to nothing.
   {
     const page = await open(LISTING);

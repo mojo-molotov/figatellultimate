@@ -4,6 +4,12 @@
  * Paginated and scroll-loaded chronological archive for Next.js 16: reveals further static JSON batches on scroll on
  * phones (merging consecutive items of the same year so a year spanning two batches never duplicates its heading) and
  * switches batches through desktop pagination controls on wider screens, with a desktop "Show all" / "Paginate" toggle.
+ *
+ * Key design decisions:
+ *     - On a phone, each entry's link carries `#top`: Safari on iOS opened an article reached from deep in the
+ *       scroll-loaded list at the place the list was, Next's own scroll to the new page left undone there; the fragment
+ *       has the browser take it to the top. `NextUiProvider` drops it from the address once there.
+ *     - Back to the list, its batches and the reader's place are given back (`useResponsiveBatches`).
  */
 import {
   BatchFailure,

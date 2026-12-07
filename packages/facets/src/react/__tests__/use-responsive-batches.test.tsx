@@ -174,3 +174,84 @@ describe('useResponsiveBatches', () => {
     });
   });
 });
+
+describe('useResponsiveBatches, back to a scroll-loaded list', () => {
+  /** A phone's list: its loaded items, and a button loading the next batch. */
+  function List({ batchUrls }: { readonly batchUrls: readonly string[] }) {
+    const { loadedScrollBatches, loadMore, hasMoreScroll, sentinelRef } = useResponsiveBatches({
+      batchUrls,
+      load: (url) => Promise.resolve([`${url}:a`, `${url}:b`]),
+    });
+
+    return (
+      <div>
+        <span data-testid="items">{loadedScrollBatches.flat().join(',')}</span>
+        <button type="button" onClick={loadMore}>
+          more
+        </button>
+        {hasMoreScroll ? <div ref={sentinelRef} /> : null}
+      </div>
+    );
+  }
+
+  /** A phone, its observer silent: batches load by the button alone. */
+  function phone(): void {
+    stubMatchMedia(true);
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+  }
+
+  /** The reader loads two batches, stands at `y`, then goes on (the list unmounts). */
+  async function leave(batchUrls: readonly string[], y: number): Promise<void> {
+    const { unmount } = render(<List batchUrls={batchUrls} />);
+
+    for (const expected of [1, 2]) {
+      act(() => {
+        screen.getByRole('button', { name: 'more' }).click();
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('items').textContent.split(',').length).toBe(expected * 2);
+      });
+    }
+
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+    window.dispatchEvent(new Event('scroll'));
+    unmount();
+  }
+
+  it('gives back the batches it had loaded and the place, once the history brings the reader back', async () => {
+    phone();
+    const urls = ['/back/1', '/back/2', '/back/3'];
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    await leave(urls, 1234);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    render(<List batchUrls={urls} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('items').textContent).toBe('/back/1:a,/back/1:b,/back/2:a,/back/2:b');
+    });
+    await waitFor(() => {
+      expect(scrollTo).toHaveBeenCalledWith(0, 1234);
+    });
+  });
+
+  it('starts afresh when a link reaches it anew, never with what it left', async () => {
+    phone();
+    const urls = ['/anew/1', '/anew/2', '/anew/3'];
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    await leave(urls, 987);
+    render(<List batchUrls={urls} />);
+    // Precondition: had it been given back, its batches would be here by now.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByTestId('items').textContent).toBe('');
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 987);
+  });
+});

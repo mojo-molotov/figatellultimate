@@ -44,6 +44,29 @@ describe('@figatellultimate/next16/kit', () => {
     message: '',
   });
 
+  it.each([
+    ['#top', ''],
+    ['#configurer', '#configurer'],
+  ])('drops a %s fragment from the address once there, keeping its history state, and no other', async (hash, kept) => {
+    window.history.replaceState({ next: 'own' }, '', `/blog/post${hash}`);
+    render(
+      <NextUiProvider>
+        <p>«Contenu»</p>
+      </NextUiProvider>,
+    );
+
+    await vi.waitFor(
+      () => {
+        expect([window.location.pathname, window.location.hash, window.history.state]).toEqual([
+          '/blog/post',
+          kept,
+          { next: 'own' },
+        ]);
+      },
+      { timeout: 30_000 },
+    );
+  });
+
   it('renders NextPostCard inside NextUiProvider', () => {
     const { container } = render(
       <NextUiProvider>
