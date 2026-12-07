@@ -3107,7 +3107,7 @@ try {
   // The blog's archive: scroll-loaded in batches on a phone (merging consecutive batches of the same year without
   // duplicating headings) and paginated on a desktop.
   {
-    const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
     await phone.goto(`${base}/archive`, { waitUntil: 'networkidle' });
     const initialCount = await phone.locator('[data-slot="archive-post"]').count();
@@ -3175,6 +3175,29 @@ try {
         afterRetry.failureVisible === 0,
       `/archive on a phone: retry after batch failure did not recover (${JSON.stringify(afterRetry)})`,
     );
+    const deepLink = phone.locator('[data-slot="archive-link"]').nth(beforeFailureCount + 49);
+    const articleUrl = await deepLink.getAttribute('href');
+
+    if (articleUrl === null) throw new Error('/archive on a phone: archive link has no destination');
+
+    await deepLink.scrollIntoViewIfNeeded();
+    check(
+      await phone.evaluate(() => window.scrollY > window.innerHeight),
+      '/archive on a phone: link is too near the top',
+    );
+    const destination = new URL(articleUrl, base).href;
+    const archiveDocument = await phone.evaluate(() => performance.timeOrigin);
+
+    await deepLink.tap();
+    await phone.waitForURL(destination, { waitUntil: 'networkidle' });
+    await phone.locator('[data-layout="article"] main').waitFor();
+    const articleScroll = await phone.evaluate(() => window.scrollY);
+
+    check(
+      (await phone.evaluate(() => performance.timeOrigin)) === archiveDocument,
+      '/archive on a phone: opening the article reloaded the document',
+    );
+    check(articleScroll === 0, `/archive on a phone: the article opened at scrollY=${String(articleScroll)}`);
     await phone.close();
 
     const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });

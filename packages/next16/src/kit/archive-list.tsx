@@ -282,7 +282,10 @@ export function NextArchiveList<
                     {entry.formattedDate}
                   </time>
                   <span>
-                    <NextLink data-slot="archive-link" href={entry.url}>
+                    <NextLink
+                      data-slot="archive-link"
+                      href={scrollMode && !entry.url.includes('#') ? `${entry.url}#top` : entry.url}
+                    >
                       {entry.title}
                     </NextLink>
                   </span>
