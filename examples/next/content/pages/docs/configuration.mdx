@@ -9,6 +9,8 @@ order: 3
 
 ```ts
 // figatellultimate.config.ts
+import { join } from 'node:path';
+
 import { createContentCollectionsSource } from '@figatellultimate/content-collections';
 import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
 
@@ -22,7 +24,10 @@ export default defineConfig({
   // une seule route pour toutes les pages
   splitRoutes: false,
   // lecture des fichiers MDX
-  source: createContentCollectionsSource({ configPath: 'content-collections.ts', projectRoot: import.meta.dirname }),
+  source: createContentCollectionsSource({
+    configPath: join(import.meta.dirname, 'content-collections.ts'),
+    projectRoot: import.meta.dirname,
+  }),
 });
 ```
 
@@ -53,7 +58,7 @@ defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 
 ### Routes
 
-`splitRoutes` est obligatoire. Avec `false`, une seule route sert toutes les pages. Avec `true`, chaque base a sa route, et le build vérifie que chaque page est servie par la sienne. [Next.js](/docs/nextjs#routes) compare les deux.
+`splitRoutes` est obligatoire. Avec `false`, une seule route sert toutes les pages. Avec `true`, chaque base a sa route, et le build vérifie que chaque page est servie par la sienne.
 
 ## Préréglages
 
@@ -115,30 +120,30 @@ const blog = defineCollection({
 
 ### Grammaire
 
-| Partie                          | Sens                                                    |
-| ------------------------------- | ------------------------------------------------------- |
-| `segment('name')`               | Un dossier, dont la valeur reçoit ce nom.               |
-| `rest('name')`                  | Un nombre libre de dossiers, pour une documentation.    |
-| `locale({ optional: true })`    | Le dossier de langue, facultatif pour celle par défaut. |
-| `slug()`                        | Le nom du fichier, toujours en dernier.                 |
-| `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.       |
+| Partie                          | Sens                                                                |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `segment('category')`           | Un dossier, sa valeur dans ce champ : `news/` → `category: 'news'`. |
+| `rest('name')`                  | Un nombre libre de dossiers, pour une documentation.                |
+| `locale({ optional: true })`    | Le dossier de langue, facultatif pour celle par défaut.             |
+| `slug()`                        | Le nom du fichier, toujours en dernier.                             |
+| `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                   |
 
 ### Options
 
 | Option                                        | Effet                                                                                                    |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `route`                                       | Composition de l’URL à partir de la grammaire.                                                           |
-| `reserved`                                    | Clés servies par une route dédiée.                                                                       |
+| `reserved`                                    | Clés d’entrées servies par une route dédiée.                                                             |
 | `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                          |
 | `draft`                                       | Champ booléen des brouillons, absents en production.                                                     |
-| `testOnly`                                    | Clés du contenu de test, absent en production.                                                           |
+| `testOnly`                                    | Clés d’entrées de test, absentes en production.                                                          |
 | `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                           |
 | `references`                                  | Champs qui renvoient à une taxonomie.                                                                    |
 | `metadata`                                    | Champs du titre, de la description, de l’image, des dates, des robots, de l’URL canonique et de l’ordre. |
 | `llms`                                        | Pages publiées pour les LLM.                                                                             |
 | `searchable`                                  | Indexation par la recherche locale (`true` par défaut).                                                  |
 | `folderPages`                                 | Dossiers qui ont leur propre page.                                                                       |
-| `mounted`                                     | `false` : aucune page, contenu lu par les getters seulement.                                             |
+| `mounted`                                     | `false` : aucune page, contenu lu par les fonctions générées seulement.                                  |
 | `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                  |
 
 ### Métadonnées
@@ -154,24 +159,24 @@ metadata: { title: 'title', description: 'description', image: 'cover', publishe
 
 ### Pages de dossier
 
-`folderPages` donne une page aux dossiers de certains niveaux. Le blog liste ainsi ses catégories, et chaque catégorie ses sous-catégories avec leurs derniers billets.
+`folderPages` donne une page aux dossiers de certains niveaux. Le blog liste ainsi ses catégories, et chaque catégorie ses sous-catégories avec leurs derniers articles.
 
 ```ts
 folderPages: {
   root: true,
   levels: ['category', 'subcategory'],
-  preview: 2, // billets montrés par sous-catégorie
+  preview: 2, // articles montrés par sous-catégorie
   images: { news: '/covers/news.jpeg' },
   perPage: { root: 6, subcategory: 5 }, // pages suivantes à `…/page/N`
 },
 ```
 
-Les pages découpées par `perPage` sont prérendues, traduite et présente dans le sitemap. `index` publie en plus un fichier de toutes les entrées d’une liste paginée, que le navigateur charge pour filtrer et trier ([Collections à facettes](/docs/faceted-collections)).
+Les pages découpées par `perPage` sont prérendues, traduites et présentes dans le sitemap. `index` publie en plus un fichier de toutes les entrées d’une liste paginée, que le navigateur charge pour filtrer et trier.
 
 Une page de dossier n’a pas de frontmatter. Sa meta description vient des messages du dossier, et la configuration est refusée si un niveau ne déclare pas ce champ.
 
 ```ts
-// `$root` : la page de la collection, à `content.blog.$`
+// `$root` : la page du blog elle-même
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
 folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
 ```
@@ -202,7 +207,7 @@ llmExclude: true # toute la page
 ```mdx
 <llm-exclude>
 
-Le gestionnaire choisi dans un onglet vaut pour toute la documentation.
+Ce bloc suit le bouton « Apparence » de la barre de navigation.
 
 </llm-exclude>
 ```
@@ -216,8 +221,6 @@ llmsMarkdownOf(entry.body, {
   },
 });
 ```
-
-L’application sert ces fichiers par ses routes ([Next.js](/docs/nextjs#llmstxt)).
 
 ## Taxonomies
 
@@ -246,7 +249,7 @@ series: defineTaxonomy(['type-discipline'], {
 }),
 ```
 
-Un billet porte alors `series: type-discipline` et `seriesOrder: 2`. Le build signale :
+Un article porte alors `series: type-discipline` et `seriesOrder: 2`. Le build signale :
 
 - un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`) ;
 - un ordre sans série (`orphan-taxonomy-order`) ;

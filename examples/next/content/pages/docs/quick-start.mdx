@@ -1,6 +1,6 @@
 ---
 title: 'Démarrage rapide'
-metadescription: 'Un premier site multilingue en quelques fichiers, dont le build signale chaque page manquante.'
+metadescription: 'Monter un premier site Next.js à partir de quelques fichiers MDX.'
 featuredPictureUrl: /covers/placeholder-69.jpeg
 order: 1
 ---
@@ -53,11 +53,11 @@ bun add @content-collections/mdx valibot
 
 ## 3. Configuration du projet
 
-```jsonc
+```json
 // package.json
 {
   "type": "module",
-  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" },
+  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" }
 }
 ```
 
@@ -96,7 +96,7 @@ import { createContentCollectionsSource } from '@figatellultimate/content-collec
 import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
 
 export default defineConfig({
-  locales: defineLocales({ list: ['en'], default: 'en' }),
+  locales: defineLocales({ list: ['fr'], default: 'fr' }),
   collections: {
     pages: defineCollection({
       entry: 'page',
@@ -150,7 +150,7 @@ export function generateStaticParams() {
 
 export default async function Page(props: PageProps<'/[[...url]]'>) {
   const { url } = await props.params;
-  const found = await findByUrl(urlOf('en', url));
+  const found = await findByUrl(urlOf('fr', url));
 
   if (found?.kind !== 'entry') notFound();
 

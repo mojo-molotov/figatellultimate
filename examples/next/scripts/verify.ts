@@ -1180,17 +1180,18 @@ for (const locale of locales) {
 // `<llm-exclude>`: shown in the page without its tag, gone from the Markdown; an exposed page links its Markdown and
 // its locale's llms.txt (the proposal's discovery), a page left out links neither.
 const installation = htmlOf('/docs/installation') ?? '';
-const installationMarkdown = readBody(join(app, 'fr', 'llms', 'docs', 'installation.body'));
+const tailwind = htmlOf('/docs/tailwind') ?? '';
+const tailwindMarkdown = readBody(join(app, 'fr', 'llms', 'docs', 'tailwind.body'));
 
 check(
-  !installation.includes('llm-exclude') && installation.includes('vaut pour toute la documentation'),
-  '/docs/installation: <llm-exclude> left in the page, or its content gone from it',
+  !tailwind.includes('llm-exclude') && tailwind.includes('n’est fait que d’utilitaires'),
+  '/docs/tailwind: <llm-exclude> left in the page, or its content gone from it',
 );
 check(
-  installationMarkdown.includes('## Installation des paquets') &&
-    !installationMarkdown.includes('vaut pour toute la documentation') &&
-    !installationMarkdown.includes('llm-exclude'),
-  '/docs/installation.md: what <llm-exclude> holds is exposed',
+  tailwindMarkdown.includes('## Installation') &&
+    !tailwindMarkdown.includes('n’est fait que d’utilitaires') &&
+    !tailwindMarkdown.includes('llm-exclude'),
+  '/docs/tailwind.md: what <llm-exclude> holds is exposed',
 );
 check(
   installation.includes('<link rel="alternate" type="text/markdown" href="/docs/installation.md"/>') &&

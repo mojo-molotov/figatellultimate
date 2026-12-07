@@ -62,9 +62,13 @@ Un seul fichier sert tout, et une page peut se trouver n’importe où. En contr
 
 ```tsx
 // app/[locale]/lp/[...url]/page.tsx
+import { MDXContent } from '@content-collections/mdx/react';
+import { toNextMetadata } from '@figatellultimate/next16';
 import { contentPage } from '@figatellultimate/next16/pages';
+import { metadataOf } from '@figatellultimate/site';
 
-import { pageAt, routeParamsOf } from '#figatellultimate/urls';
+import { metadataFields, pageAt, routeParamsOf } from '#figatellultimate/urls';
+import { site } from '@/lib/site';
 
 export const dynamicParams = true;
 
@@ -73,8 +77,8 @@ const route = contentPage({
   routeParamsOf, // les pages de cette base
   pageAt,
   match: (found) => (found.kind === 'entry' ? found : undefined), // sinon 404
-  metadata: (found) => entryMetadata(found),
-  render: (found) => <EntryPage found={found} />,
+  metadata: (found) => toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site)),
+  render: (found) => <MDXContent code={found.entry.data.mdx} />,
 });
 
 export const { generateStaticParams, generateMetadata } = route;
@@ -96,15 +100,26 @@ En contrepartie, une page ne peut pas vivre sous la base d’une autre route : 
 ## Métadonnées
 
 ```ts
+// lib/site.ts
+// nom ajouté après chaque titre : `Blog · Mon site` (`titleTemplate: '%s | Mon site'` pour une autre forme)
+export const site = { origin: 'https://example.com', name: 'Mon site', defaultLocale: 'fr' };
+```
+
+```ts
+// app/[locale]/[[...url]]/page.tsx
 import { toNextMetadata } from '@figatellultimate/next16';
 import { metadataOf } from '@figatellultimate/site';
-import { metadataFields } from '#figatellultimate/urls';
 
-// nom ajouté après chaque titre : `Blog · Mon site` (`titleTemplate: '%s | Mon site'` pour une autre forme)
-const site = { origin: 'https://example.com', name: 'Mon site', defaultLocale: 'fr' };
+import { isLocale } from '#figatellultimate/locales';
+import { findByUrl, metadataFields, urlOf } from '#figatellultimate/urls';
+import { site } from '@/lib/site';
 
-export async function generateMetadata(props) {
-  const found = await findByUrl(/* … */);
+export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>) {
+  const { locale, url } = await props.params;
+
+  if (!isLocale(locale)) return {};
+
+  const found = await findByUrl(urlOf(locale, url));
 
   // titre, description, image, canonique, hreflang, robots, Open Graph
   return found?.kind === 'entry' ? toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site)) : {};
@@ -117,11 +132,23 @@ export async function generateMetadata(props) {
 
 ```ts
 // app/sitemap.ts
+import { toNextSitemap } from '@figatellultimate/next16';
+import { sitemapOf } from '@figatellultimate/site';
+
+import { mountedUrls } from '#figatellultimate/urls';
+import { site } from '@/lib/site';
+
 export default function sitemap() {
   return toNextSitemap(sitemapOf(mountedUrls, site)); // pages indexables, traductions, dates
 }
+```
 
+```ts
 // app/robots.ts
+import { toNextRobots } from '@figatellultimate/next16';
+
+import { site } from '@/lib/site';
+
 export default function robots() {
   return toNextRobots(site);
 }
@@ -137,7 +164,7 @@ export default function robots() {
 | `jsonLd`                                         | Contenu d’un `<script type="application/ld+json">`.              |
 | `rssOf`, `blogRssOf`                             | Flux RSS d’une collection, par langue.                           |
 | `oEmbedOf`                                       | Réponse oEmbed d’une entrée, avec ses auteurs (lus par Discord). |
-| `seriesOf`, `blogSeriesOf`                       | Place d’un billet dans sa série, pour `Series` et `Pager`.       |
+| `seriesOf`, `blogSeriesOf`                       | Place d’un article dans sa série, pour `Series` et `Pager`.      |
 | `formatDate`                                     | Date du frontmatter, formatée pour une langue et lue en UTC.     |
 | `archiveOf`, `blogArchiveOf`                     | Entrées groupées par année, pour une page d’archive.             |
 
@@ -170,6 +197,10 @@ Ce site y liste sa skill, [use-figatellultimate](/skills/use-figatellultimate/SK
 
 ```ts
 // next.config.ts
+import { readFile } from 'node:fs/promises';
+
+import { toNextRedirects } from '@figatellultimate/next16';
+
 export default {
   // redirections permanentes
   redirects: async () => toNextRedirects(JSON.parse(await readFile('redirects.json', 'utf8'))),
@@ -180,14 +211,18 @@ export default {
 
 ```tsx
 // app/[locale]/layout.tsx
+import { UiProvider } from '@figatellultimate/ui';
 import NextImage from 'next/image';
 import NextLink from 'next/link';
-import { UiProvider } from '@figatellultimate/ui';
 
-// navigation côté client, images redimensionnées par Next
-<UiProvider link={NextLink} image={NextImage}>
-  {children}
-</UiProvider>;
+export default function Layout({ children }: LayoutProps<'/[locale]'>) {
+  // navigation côté client, images redimensionnées par Next
+  return (
+    <UiProvider link={NextLink} image={NextImage}>
+      {children}
+    </UiProvider>
+  );
+}
 ```
 
 `LinkProvider` et `ImageProvider` les fournissent séparément.
@@ -210,16 +245,19 @@ import { UiProvider } from '@figatellultimate/ui';
 | `createNextSections`                                                     | `kit/sections` | sections paginées                                        |
 | `createNextBlog`                                                         | `kit/blog`     | blog, auteurs, séries                                    |
 
-Celles de `kit/routes` n’importent pas React, et vont donc dans `route.ts`, `sitemap.ts` et `robots.ts`.
+```tsx
+// app/[locale]/[[...url]]/page.tsx
+import { sections } from '@/lib/sections'; // createNextSections(siteKit, …), construit sur createNextSite et createNextSiteCore
 
-Chaque emplacement existe aussi en composant :
+// la route des pages, au complet
+export const dynamicParams = true;
+export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
+export default sections.pagesRoute.Page;
+```
 
-| Module       | Composants                                                                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `kit`        | `NextLocaleDocument`, `NextUiProvider`, `NextSiteShell`, `NextSiteFooter`, `NextEntryPage`, `NextPostCard`, `NextSectionPages`                                                 |
-| `kit/blog`   | `NextBlogPosts`, `NextBlogFolderSections`, `NextBlogFolderPage`, `NextAuthorPage`, `NextSeriesPage`, `NextPostMeta`, `NextPostFooter`, `NextPostSeries`, `NextPostSeriesPager` |
-| `kit/mdx`    | `createNextMdxComponents`                                                                                                                                                      |
-| `kit/header` | `NextSiteHeader`, `NextHeaderBar`                                                                                                                                              |
+Les fabriques de `kit/routes` n’importent pas React, et vont donc dans `route.ts`, `sitemap.ts` et `robots.ts`.
+
+Chaque emplacement existe aussi en composant (`NextSiteShell`, `NextEntryPage`, `NextSiteHeader`…), pour remplacer une pièce sans tout réécrire.
 
 ## Thèmes à la demande
 
@@ -227,4 +265,4 @@ Chaque emplacement existe aussi en composant :
 
 ## Messages
 
-`withPrecompiledMessages` (`@figatellultimate/next16/config`) configure next-intl pour des messages précompilés. Les pages n’embarquent ni l’analyseur ICU ni le catalogue. Détails dans [Messages](/docs/messages).
+`withPrecompiledMessages` (`@figatellultimate/next16/config`) configure next-intl pour des messages précompilés. Les pages n’embarquent ni l’analyseur ICU ni le catalogue.

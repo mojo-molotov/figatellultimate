@@ -28,7 +28,7 @@ post.data.title; // typé par le schéma de la collection
 | `listBlog(filter)`         | Les entrées d’une langue, d’une catégorie, d’une sous-catégorie.                                           |
 | `findBlogFolderByUrl(url)` | Une page de dossier, avec `folderPages`.                                                                   |
 
-Les données et le corps d’une entrée se chargent à sa lecture. Une liste de mille billets ne charge que l’index.
+Les données et le corps d’une entrée se chargent à sa lecture. Une liste de mille articles ne charge que l’index.
 
 ## URL
 
@@ -54,4 +54,4 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 | `#figatellultimate/navigation` | `navigationOf(locale)`, l’arbre de la barre de navigation.                                       |
 | `#figatellultimate/taxonomies` | Les termes et les données de chaque taxonomie.                                                   |
 | `#figatellultimate/terms`      | Les pages de termes (`findAuthorsTermByUrl`, `authorsTermUrl`), avec le contenu de chaque terme. |
-| `#figatellultimate/messages`   | Le squelette, les types et le chargeur des messages.                                             |
+| `#figatellultimate/messages`   | Les clés du contenu (`skeleton`), les types et le chargeur des messages.                         |

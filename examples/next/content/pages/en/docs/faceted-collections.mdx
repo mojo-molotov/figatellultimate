@@ -91,116 +91,47 @@ A text read aloud can differ from the text shown:
 
 ### Paginated listings
 
-A prerendered listing (`perPage` of `folderPages`) sends each page with its own posts only: `/blog/news/page/2` holds five, whatever the blog’s size. A filter or a sort (`/blog/news?tags=bot`) needs the whole listing, which the browser then loads from a static JSON index.
+A prerendered listing (`perPage` of `folderPages`) sends each page with its own posts only: `/blog/news/page/2` holds five, whatever the blog’s size. A filter or a sort (`/blog/news?tags=bot`) needs the whole listing, which the browser then loads from a static index.
 
 ```ts
-// figatellultimate.config.ts: one index per paginated listing
+// figatellultimate.config.ts: one index per paginated listing (also in a taxonomy's `pages`)
 folderPages: { levels: ['category', 'subcategory'], perPage: { subcategory: 5 }, index: 'listing' },
 ```
 
 ```tsx
+import { createIndexLoader, usePagedCollection } from '@figatellultimate/facets/react';
+import { useNextUrl } from '@figatellultimate/next16/facets';
+import { postsEngine } from '@figatellultimate/site/blog';
+
 // checked by the schema, loaded once per listing
 const load = createIndexLoader((json) => v.parse(Index, json));
 const { binding, index, prefetch } = usePagedCollection({
   engine: postsEngine,
   items: slice, // the page's posts, until the index is loaded
   paged: { page: folder.page, pages: folder.pages, total: folder.entries.length },
-  load: () => load(indexUrl), // prefetched by `prefetch` on a filter's hover or focus
+  load: () => load(folder.index), // prefetched by `prefetch` on a filter's hover or focus
   url: useNextUrl({ first: folder.first }),
 });
 ```
 
-A taxonomy’s `pages` take `index` too. Each page carries its index’s URL (`folder.index`, `page.index`), and the generated code lists the listings to index (`blogListingIndexes()`, `authorsListingIndexes()`).
-
 ```ts
-// app/[locale]/listing/[[...folder]]/route.ts: /listing/news/bot, /en/listing/news/bot
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-export const { GET, generateStaticParams } = listingIndexRoute({
-  listings: blogListingIndexes,
-  params: (folder) => ({ locale: folder.locale, folder: Object.values(folder.segments) }),
-  build, // each post's filterable item and card data
-});
-```
-
-The example has two index routes: `listing/[[...folder]]` per subcategory, `author-listing/[...term]` per author.
-
-### Large listings
-
-Beyond `SPLIT_INDEX_AT` posts (200), the index is split (`indexStrategyOf`). It then holds only term numbers (`termsOf`) and sort ranks computed at build time (`ranksOf`). The cards come separately, in chunks of `CARD_CHUNK` (24).
-
-| Index | Gzip weight per post                |
-| ----- | ----------------------------------- |
-| whole | about 80 bytes                      |
-| split | a dozen bytes, plus 1.5 kB per view |
-
-The example’s registry, `/blog/empire/registry` and its 480 posts, uses a split index.
-
-```ts
-// beside a split index, its cards in chunks: /listing/empire/registry/cards/3
-chunks: {
-  count: (folder) => (indexStrategyOf(folder.entries.length) === 'split' ? Math.ceil(folder.entries.length / CARD_CHUNK) : 0),
-  params: (folder, chunk) => ({ locale: folder.locale, folder: [...Object.values(folder.segments), ...chunkPath(chunk)] }),
-  // only the chunk's own posts: folder.entries.slice(chunk * CARD_CHUNK, (chunk + 1) * CARD_CHUNK)
-  build: (folder, chunk) => chunkOf(folder, chunk),
-},
-// in the listing: the view's chunks at once, the next page's on idle
-const { chunks } = useIndexChunks({ load: loadChunk, needed: chunksOf(positions(view.keys)), ahead: chunksOf(positions(next)) });
-```
-
-### Page batches
-
-A listing also publishes its pages in batches of ten (`batchesOf`), at `<index>/pages/<first page>`. A page already in its batch shows without going through the server. A batch weighs about 2 kB gzip, and the load test measures a click on “next” under 50 ms, against 360 ms through a 300 ms server.
-
-```ts
-// the current page's batch on idle, then the neighbor near the edges
-usePagedCollection({ …, batches: { load: (from) => loadBatch(`${index}/${batchPath(from).join('/')}`) } });
-```
-
-| Helper                                    | Role                                                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `pageItems`, `batchItems`                 | A page’s and a batch’s items, for the route’s `build`.                                     |
-| `NextUrlBoundary`                         | Renders the listing from its landing page, then from the URL, with real links in the HTML. |
-| `usePagedLocaleLinks`, `listingLocalesOf` | The language switcher follows the page shown.                                              |
-| `blogFolderBatches()`, `folder.batches`   | Folder pages’ batches, with no index (`load` left out).                                    |
-| `pagedHref`, `pagedSearch`                | Converting between view and URL, outside Next.                                             |
-
-With a page segment other than `page`, `useNextUrl`, `NextUrlBoundary` and `usePagedLocaleLinks` take `segment` (the `pageSegment` of `#figatellultimate/urls`) and `param`.
-
-### Fixed-order listings
-
-A listing without filters or sorts, such as `/docs`, scrolls in batches on phones and paginates on desktop, with the same cache and the same prerendered HTML.
-
-| Building block                                                                         | Package                                                    |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `sectionBatchItemsOf`, `splitSectionBatches`, `pagedSectionsOf`                        | `@figatellultimate/site`                                   |
-| `sectionBatchesRoute`                                                                  | `@figatellultimate/next16/listing-index`                   |
-| `loadSectionBatch`                                                                     | `@figatellultimate/next16/kit/sections`                    |
-| `ResponsiveBatchList`, `BatchPagination`, `useResponsiveBatches`, `useBatchPagination` | `@figatellultimate/facets/react`                           |
-| `LazyBatchPagination`, `BatchPaginationPreload`                                        | on-demand loading, `part="select"` and `part="pagination"` |
-
-A filterable listing keeps `usePagedCollection` on every screen, for its shareable URLs.
-
-### Blog
-
-Three modules assemble all of this for a blog:
-
-| Module                                   | Contents                                                                                                                                                                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@figatellultimate/site/blog`            | `blogCardsOf`, `blogSectionsOf`, `blogArchiveOf`, `blogRssOf`, `blogSeriesOf`, `blogSeriesBadgeOf`, `authorPillOf`, `defineBlogListing`, `pagedListingOf`, `pagedFolderOf`, `postsEngine`, `listingFacets`, `subfolderKey` |
-| `@figatellultimate/next16/kit/blog`      | `loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`, `formatBlogListingLabels`, `formatPaginationLabels`, `BlogListingView`, `BlogFolderSectionsView`                                            |
-| `@figatellultimate/next16/listing-index` | `blogListingRoute`: indexes, card chunks, page batches and folder sections in one route                                                                                                                                    |
-
-```ts
-// app/[locale]/author-listing/[...term]/route.ts
+// app/[locale]/listing/[[...folder]]/route.ts: a listing's index, cards and page batches
 import { blogListingRoute } from '@figatellultimate/next16/listing-index';
-import { authorsListingIndexes } from '#figatellultimate/terms';
+
+import { blogListingIndexes } from '#figatellultimate/blog';
+import { blogListing } from '@/lib/blog'; // defineBlogListing(…)
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
 export const { GET, generateStaticParams } = blogListingRoute({
-  listings: authorsListingIndexes,
+  listings: blogListingIndexes,
   listing: blogListing,
-  segment: 'term',
+  segment: 'folder', // the [[...folder]] catch-all
 });
 ```
+
+Beyond 200 posts, the index splits and the cards come in chunks. Neighboring pages come in batches of ten, so changing pages does not wait for the server.
+
+### Fixed-order listings
+
+A listing without filters or sorts, such as `/docs`, scrolls in batches on phones and paginates on desktop, with `ResponsiveBatchList` and `BatchPagination` (`@figatellultimate/facets/react`).

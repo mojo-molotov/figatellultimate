@@ -7,6 +7,8 @@ metadescription: 'A site’s languages, sections and menu, declared in one check
 
 ```ts
 // figatellultimate.config.ts
+import { join } from 'node:path';
+
 import { createContentCollectionsSource } from '@figatellultimate/content-collections';
 import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
 
@@ -20,7 +22,10 @@ export default defineConfig({
   // one route for every page
   splitRoutes: false,
   // reads the MDX files
-  source: createContentCollectionsSource({ configPath: 'content-collections.ts', projectRoot: import.meta.dirname }),
+  source: createContentCollectionsSource({
+    configPath: join(import.meta.dirname, 'content-collections.ts'),
+    projectRoot: import.meta.dirname,
+  }),
 });
 ```
 
@@ -51,7 +56,7 @@ defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 
 ### Routes
 
-`splitRoutes` is required. With `false`, one route serves every page. With `true`, each base has its own route, and the build checks that every page is served by it. [Next.js](/en/docs/nextjs#routes) compares the two.
+`splitRoutes` is required. With `false`, one route serves every page. With `true`, each base has its own route, and the build checks that every page is served by it.
 
 ## Presets
 
@@ -113,30 +118,30 @@ const blog = defineCollection({
 
 ### Grammar
 
-| Part                            | Meaning                                            |
-| ------------------------------- | -------------------------------------------------- |
-| `segment('name')`               | One folder, its value given that name.             |
-| `rest('name')`                  | Any number of folders, for documentation.          |
-| `locale({ optional: true })`    | The language folder, optional for the default one. |
-| `slug()`                        | The file name, always last.                        |
-| `join('-', 'category', 'slug')` | In `route`, two parts joined into one segment.     |
+| Part                            | Meaning                                                            |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `segment('category')`           | One folder, its value in this field: `news/` → `category: 'news'`. |
+| `rest('name')`                  | Any number of folders, for documentation.                          |
+| `locale({ optional: true })`    | The language folder, optional for the default one.                 |
+| `slug()`                        | The file name, always last.                                        |
+| `join('-', 'category', 'slug')` | In `route`, two parts joined into one segment.                     |
 
 ### Options
 
 | Option                                        | Effect                                                                            |
 | --------------------------------------------- | --------------------------------------------------------------------------------- |
 | `route`                                       | How the URL is built from the grammar.                                            |
-| `reserved`                                    | Keys served by a dedicated route.                                                 |
+| `reserved`                                    | Keys of entries served by a dedicated route.                                      |
 | `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                              |
 | `draft`                                       | Boolean field marking drafts, left out of production.                             |
-| `testOnly`                                    | Keys of test content, left out of production.                                     |
+| `testOnly`                                    | Keys of test entries, left out of production.                                     |
 | `shared`                                      | Fields translations take from the default language.                               |
 | `references`                                  | Fields pointing to a taxonomy.                                                    |
 | `metadata`                                    | Fields for the title, description, image, dates, robots, canonical URL and order. |
 | `llms`                                        | Pages published for LLMs.                                                         |
 | `searchable`                                  | Whether the local search indexes the collection (`true` by default).              |
 | `folderPages`                                 | Folders with a page of their own.                                                 |
-| `mounted`                                     | `false`: no page, content read through the getters only.                          |
+| `mounted`                                     | `false`: no page, content read through the generated functions only.              |
 | `messages`                                    | Fields each folder must have in the messages.                                     |
 
 ### Metadata
@@ -164,12 +169,12 @@ folderPages: {
 },
 ```
 
-The pages split by `perPage` are prerendered, translated and in the sitemap. `index` also publishes a file of every entry of a paginated listing, which the browser loads to filter and sort ([Faceted collections](/en/docs/faceted-collections)).
+The pages split by `perPage` are prerendered, translated and in the sitemap. `index` also publishes a file of every entry of a paginated listing, which the browser loads to filter and sort.
 
 A folder page has no frontmatter. Its meta description comes from the folder’s messages, and the configuration is refused when a level leaves that field out.
 
 ```ts
-// `$root`: the collection's own page, at `content.blog.$`
+// `$root`: the blog's own page
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
 folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
 ```
@@ -200,7 +205,7 @@ llmExclude: true # the whole page
 ```mdx
 <llm-exclude>
 
-The package manager picked in a tab holds for the whole documentation.
+This block follows the navbar’s “Appearance” button.
 
 </llm-exclude>
 ```
@@ -214,8 +219,6 @@ llmsMarkdownOf(entry.body, {
   },
 });
 ```
-
-The app serves these files through its routes ([Next.js](/en/docs/nextjs#llmstxt)).
 
 ## Taxonomies
 

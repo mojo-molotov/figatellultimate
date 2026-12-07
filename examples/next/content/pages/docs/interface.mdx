@@ -34,9 +34,9 @@ Trois paquets, chacun facultatif : les composants, les effets décoratifs et le
 | `AppearancePicker`                       | Mise en page, luminosité et palette, chaque choix appliqué aussitôt.                                  |
 | `Breadcrumb`                             | Le fil d’Ariane, d’après la navigation.                                                               |
 | `TableOfContents`, `LazyTableOfContents` | Le sommaire, le titre en cours de lecture surligné. La version `Lazy` se charge à la demande.         |
-| `Series`                                 | La place d’un billet dans sa série (« Partie 2 sur 4 ») et ses autres parties, dans un dépliant.      |
-| `EntryCard`                              | L’aperçu d’un billet : image, titre, date, temps de lecture, tags, auteurs, série.                    |
-| `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un billet, son pied (tags, auteurs, partage) et ses articles liés.                        |
+| `Series`                                 | La place d’un article dans sa série (« Partie 2 sur 4 ») et ses autres parties, dans un dépliant.     |
+| `EntryCard`                              | L’aperçu d’un article : image, titre, date, temps de lecture, tags, auteurs, série.                   |
+| `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un article, son pied (tags, auteurs, partage) et ses articles liés.                       |
 | `Callout`                                | Un encadré, repliable (`fold`), écrit `> [!NOTE]` dans le MDX.                                        |
 | `ShareButton`                            | La feuille de partage sur écran tactile, ailleurs la copie du lien.                                   |
 | `CodeBlock`, `CodeTabs`                  | Un bloc de code avec bouton de copie, et ses variantes en onglets, le choix retenu sous `storageKey`. |
@@ -88,11 +88,16 @@ import { Effects, Reveal } from '@figatellultimate/visual-effects';
 
 `base.css` met le site en page : colonne de texte, article et sommaire, listes, typographie, impression. Une mise en page règle ensuite les formes, et une palette les couleurs. Toute mise en page va avec toute palette.
 
-| Thème        | Mise en page                                                  | Palette                                                       |
-| ------------ | ------------------------------------------------------------- | ------------------------------------------------------------- |
-| **maquis**   | Les formes du design system, du verre sombre sur les aperçus. | Les couleurs du design system, lueur et étincelles la nuit.   |
-| **scandola** | Éditoriale et panoramique, grilles pleine largeur.            | Albâtre et terre cuite le jour, obsidienne et braise la nuit. |
-| **calanque** |                                                               | Bleu marine profond, fond clair au grain léger, sans effet.   |
+| Mise en page | Fichier        | Allure                                                        |
+| ------------ | -------------- | ------------------------------------------------------------- |
+| **maquis**   | `maquis.css`   | Les formes du design system, du verre sombre sur les aperçus. |
+| **scandola** | `scandola.css` | Éditoriale et panoramique, grilles pleine largeur.            |
+
+| Palette      | Fichier                | Couleurs                                                      |
+| ------------ | ---------------------- | ------------------------------------------------------------- |
+| **maquis**   | `palette-maquis.css`   | Celles du design system, lueur et étincelles la nuit.         |
+| **scandola** | `palette-scandola.css` | Albâtre et terre cuite le jour, obsidienne et braise la nuit. |
+| **calanque** | `palette-calanque.css` | Bleu marine profond, fond clair au grain léger, sans effet.   |
 
 ```tsx
 import '@figatellultimate/ui/styles.css';
@@ -104,6 +109,6 @@ import '@figatellultimate/themes/palette-calanque.css';
 
 Plusieurs thèmes chargés cohabitent, et `<html data-site-theme="scandola" data-site-palette="calanque">` en choisit un de chaque.
 
-Ce site charge **maquis** par défaut et sert les autres à la demande ([Next.js](/docs/nextjs#thèmes-à-la-demande)). Son bouton « Apparence » retient le choix et le rejoue avant le premier affichage (`siteAppearanceScript`). Une mise en page change dans un flou (`siteThemeTransition`), une palette en fondu (`sitePaletteTransition`).
+Ce site charge **maquis** par défaut et sert les autres à la demande. Son bouton « Apparence » retient le choix et le rejoue avant le premier affichage (`siteAppearanceScript`). Une mise en page change dans un flou (`siteThemeTransition`), une palette en fondu (`sitePaletteTransition`).
 
 Les utilitaires de [Tailwind](/docs/tailwind) peuvent suivre les mêmes tokens.

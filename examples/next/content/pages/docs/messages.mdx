@@ -9,9 +9,9 @@ order: 6
 
 Les textes de l’interface vivent dans un fichier de messages par langue. Un dossier ou un tag ajouté au contenu exige sa traduction dans chacun.
 
-## Squelette
+## Clés du contenu
 
-Les champs que déclarent les dossiers et les termes de taxonomie forment un squelette généré : `content.blog.news.$.title`, `taxonomies.tags.release.label`. Le `$` sépare les champs d’un dossier de ses sous-dossiers.
+Le build génère les clés qu’exige le contenu : `content.blog.news.$.title` pour le titre du dossier `news`, `taxonomies.tags.release.label` pour le libellé du tag `release`. Le `$` désigne le dossier lui-même.
 
 ## Schéma
 
@@ -57,7 +57,7 @@ Chaque message est analysé au build. Chaque langue doit avoir ses catégories d
 
 ```ts
 // `count` est un nombre requis : l’oublier ne compile pas
-folder: { more: '{count, plural, one {Voir le billet} other {Voir les # billets}}' },
+folder: { more: '{count, plural, one {Voir l’article} other {Voir les # articles}}' },
 ```
 
 ## Traducteurs

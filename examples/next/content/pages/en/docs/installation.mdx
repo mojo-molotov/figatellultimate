@@ -5,10 +5,12 @@ metadescription: 'Adding figatellultimate to a Next.js project that already publ
 
 # Installation
 
+For an existing project. A new project starts from the [Quick start](/en/docs/quick-start).
+
 ## Requirements
 
-- Node 24 or later
-- npm, pnpm, Yarn or Bun
+- Node.js ≥ 24
+- ESM only (`"type": "module"`)
 
 ## Packages
 
@@ -20,17 +22,11 @@ metadescription: 'Adding figatellultimate to a Next.js project that already publ
 | `@figatellultimate/use-intl`                                                           | Typed translations                                          |
 | `@figatellultimate/site`                                                               | Metadata, sitemap, feeds, breadcrumbs, llms.txt             |
 | `@figatellultimate/next16`                                                             | Next.js 16 integration                                      |
-| `@figatellultimate/facets`, `@figatellultimate/facets/react`                           | Faceted collections                                         |
-| `@figatellultimate/search`, `@figatellultimate/search/react`                           | Local search with Pagefind                                  |
+| `@figatellultimate/facets`                                                             | Faceted collections                                         |
+| `@figatellultimate/search`                                                             | Local search with Pagefind                                  |
 | `@figatellultimate/ui`, `@figatellultimate/visual-effects`, `@figatellultimate/themes` | Components, effects, themes                                 |
 
 ## Package installation
-
-<llm-exclude>
-
-The package manager picked in a tab applies to the whole documentation.
-
-</llm-exclude>
 
 ```sh npm
 npm install -D @figatellultimate/cli @figatellultimate/core
@@ -54,11 +50,11 @@ bun add -d @figatellultimate/content-collections @content-collections/core
 
 ## Project configuration
 
-```jsonc
+```json
 // package.json
 {
   "type": "module",
-  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" },
+  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" }
 }
 ```
 
@@ -66,13 +62,6 @@ bun add -d @figatellultimate/content-collections @content-collections/core
 # .gitignore
 .figatellultimate/
 ```
-
-```ts
-import { getBlogPost } from '#figatellultimate/blog'; // a collection
-import { findByUrl } from '#figatellultimate/urls'; // a page by its URL
-```
-
-Details in [Generated code](/en/docs/generated-code).
 
 ## First build
 
@@ -91,5 +80,3 @@ yarn figatellultimate build
 ```sh bun
 bunx figatellultimate build
 ```
-
-`figatellultimate watch` rebuilds on every change, and `figatellultimate check` checks without writing ([Command line](/en/docs/cli)).

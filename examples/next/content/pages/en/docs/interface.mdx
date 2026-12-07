@@ -86,11 +86,16 @@ import { Effects, Reveal } from '@figatellultimate/visual-effects';
 
 `base.css` lays the site out: text column, article and table of contents, lists, typography, print. A layout then sets the shapes, and a palette the colors. Any layout goes with any palette.
 
-| Theme        | Layout                                              | Palette                                                       |
-| ------------ | --------------------------------------------------- | ------------------------------------------------------------- |
-| **maquis**   | The design system’s shapes, dark glass on previews. | The design system’s colors, glow and sparkles at night.       |
-| **scandola** | Editorial and panoramic, full-width grids.          | Alabaster and terracotta by day, obsidian and ember by night. |
-| **calanque** |                                                     | Deep navy, a light grained background, no effects.            |
+| Layout       | File           | Look                                                |
+| ------------ | -------------- | --------------------------------------------------- |
+| **maquis**   | `maquis.css`   | The design system’s shapes, dark glass on previews. |
+| **scandola** | `scandola.css` | Editorial and panoramic, full-width grids.          |
+
+| Palette      | File                   | Colors                                                        |
+| ------------ | ---------------------- | ------------------------------------------------------------- |
+| **maquis**   | `palette-maquis.css`   | The design system’s, glow and sparkles at night.              |
+| **scandola** | `palette-scandola.css` | Alabaster and terracotta by day, obsidian and ember by night. |
+| **calanque** | `palette-calanque.css` | Deep navy, a light grained background, no effects.            |
 
 ```tsx
 import '@figatellultimate/ui/styles.css';
@@ -102,6 +107,6 @@ import '@figatellultimate/themes/palette-calanque.css';
 
 Several loaded themes live side by side, and `<html data-site-theme="scandola" data-site-palette="calanque">` picks one of each.
 
-This site loads **maquis** by default and serves the others on demand ([Next.js](/en/docs/nextjs#themes-on-demand)). Its “Appearance” button keeps the choice and replays it before the first paint (`siteAppearanceScript`). A layout changes through a blur (`siteThemeTransition`), a palette through a fade (`sitePaletteTransition`).
+This site loads **maquis** by default and serves the others on demand. Its “Appearance” button keeps the choice and replays it before the first paint (`siteAppearanceScript`). A layout changes through a blur (`siteThemeTransition`), a palette through a fade (`sitePaletteTransition`).
 
 [Tailwind](/en/docs/tailwind) utilities can follow the same tokens.

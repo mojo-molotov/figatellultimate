@@ -7,9 +7,9 @@ metadescription: 'Translating buttons, menus and labels, without missing a langu
 
 The interface texts live in one messages file per language. A folder or a tag added to the content requires its translation in each.
 
-## Skeleton
+## Content keys
 
-The fields declared by folders and taxonomy terms form a generated skeleton: `content.blog.news.$.title`, `taxonomies.tags.release.label`. The `$` separates a folder’s fields from its subfolders.
+The build generates the keys the content requires: `content.blog.news.$.title` for the `news` folder’s title, `taxonomies.tags.release.label` for the `release` tag’s label. The `$` stands for the folder itself.
 
 ## Schema
 

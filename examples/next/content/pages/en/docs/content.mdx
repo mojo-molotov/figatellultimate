@@ -21,6 +21,8 @@ Each file gives its URL:
 
 These two files are one entry in two languages, linked by the language switcher, the `hreflang` tags and the sitemap.
 
+An entry’s key is this path without the language or the extension: `news/launch`. `reserved`, `testOnly` and `llms` name entries by their key, or by a prefix such as `docs/*`.
+
 ### Names
 
 Lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad-name.mdx`. Two names differing only by case are an error too, since Windows sees one file.
@@ -97,23 +99,16 @@ content/blog/news/Bad Name.mdx
 
 ## Callouts
 
-```mdx
-> [!WARNING]- Before you migrate
-> Back up the content, then run `figatellultimate build` to see every diagnostic.
-```
+GitHub’s syntax: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, followed by an optional title. `-` folds the callout, `+` makes it foldable and open.
 
 > [!WARNING]- Before you migrate
 > Back up the content, then run `figatellultimate build` to see every diagnostic.
-
-The kinds are GitHub’s: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`. The title is optional. `-` folds the callout, `+` makes it foldable and open.
 
 > [!TIP]
 > Without a title, a callout takes the messages’ one, in the reader’s language.
 
 ## Figures
 
-```mdx
-![A sample cover](/covers/placeholder-1.jpeg 'A caption under the image')
-```
+An image alone in its paragraph becomes a figure, captioned by its title (`![Text](/image.jpeg 'Caption')`).
 
 ![A sample cover](/covers/placeholder-1.jpeg 'A caption under the image')

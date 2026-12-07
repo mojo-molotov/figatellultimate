@@ -23,6 +23,8 @@ Chaque fichier donne son URL :
 
 Ces deux fichiers sont une même entrée en deux langues, reliée par le sélecteur de langue, les balises `hreflang` et le sitemap.
 
+La clé d’une entrée est ce chemin sans la langue ni l’extension : `news/launch`. `reserved`, `testOnly` et `llms` désignent les entrées par leur clé, ou par un préfixe comme `docs/*`.
+
 ### Noms
 
 Minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-name.mdx`. Deux noms qui ne diffèrent que par la casse sont aussi une erreur, car Windows n’y voit qu’un fichier.
@@ -99,23 +101,16 @@ content/blog/news/Bad Name.mdx
 
 ## Encadrés
 
-```mdx
-> [!WARNING]- Avant de migrer
-> Sauvegarder le contenu, puis lancer `figatellultimate build` pour voir tous les diagnostics.
-```
+Syntaxe de GitHub : `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`, suivi d’un titre facultatif. `-` replie l’encadré, `+` le rend repliable et ouvert.
 
 > [!WARNING]- Avant de migrer
 > Sauvegarder le contenu, puis lancer `figatellultimate build` pour voir tous les diagnostics.
-
-Les sortes sont celles de GitHub : `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`. Le titre est facultatif. `-` replie l’encadré, `+` le rend repliable et ouvert.
 
 > [!TIP]
 > Sans titre, un encadré prend celui des messages, dans la langue du lecteur.
 
 ## Figures
 
-```mdx
-![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')
-```
+Une image seule dans son paragraphe devient une figure, légendée par son titre (`![Texte](/image.jpeg 'Légende')`).
 
 ![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')

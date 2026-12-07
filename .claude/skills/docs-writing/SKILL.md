@@ -49,7 +49,12 @@ These are the faults found most often in generated documentation, this project's
 - an opening line that restates the title or the meta description (« Un site Next.js dont chaque page est un fichier MDX, vérifié au build. » under « Démarrage rapide »); a page may open on its first heading or snippet;
 - what the tool prints by itself (« Le site est servi sur `http://localhost:3000`. »);
 - reassurance about errors at the end of a step (« Une erreur de contenu arrête le build, avec son fichier et sa correction. »): diagnostics have their own page, and the reader meets them on screen;
-- a sentence another page already says, unless the reader needs it here to act.
+- a sentence another page already says, unless the reader needs it here to act;
+- a pointer to a distant page: a parenthetical link (« … ([Next.js](/docs/nextjs#routes)) »), « Le détail est dans [X] », « Détails dans [X] », a teaser snippet of what another page covers (two `import` lines from generated modules on the installation page), a line listing other commands « (Ligne de commande) ». A reader who does not yet know the term learns nothing from it. Link only where a word of the sentence is the natural link (« Les utilitaires de [Tailwind] peuvent suivre les mêmes tokens. »), or for the one onward step a page leads to; when cutting the link leaves an empty sentence, cut the sentence;
+- a line about the site's own interface (« Le gestionnaire choisi dans un onglet vaut pour toute la documentation. »): content describes the tool, not the tabs it is shown in;
+- an internal constant or benchmark (thresholds, chunk sizes, timings) unless the reader sets it.
+
+An index page such as `/docs` stays a title and its list of links: too much text kills the text.
 
 What stays is what changes what the reader types or decides.
 
@@ -57,7 +62,7 @@ What stays is what changes what the reader types or decides.
 
 **Code explains itself in its comments.** A sentence above a snippet that lists what the snippet declares (« Tout se déclare dans `x.ts` : les langues, les collections… ») is cut. The snippet opens with its file path as a comment (`// figatellultimate.config.ts`) and carries very short comments on the lines that need one (`// une seule route pour toutes les pages`). Prose around it keeps only what the code cannot show: a consequence, an error, a link.
 
-**Snippets that show, not sentences that tell.** Each file the reader edits gets its own snippet whose first line is a comment naming the file (`// package.json` in a `jsonc` block, `# .gitignore` in an `sh` block, the conventional fence for files the highlighter has no grammar for), never a sentence such as « Alias dans `package.json`, et `.figatellultimate/` dans `.gitignore` : ». A correspondence (a path and its URL, an input and its output) is written with arrows (`content/pages/index.mdx` → `/`), never « est », as a plain list under the snippet it illustrates, introduced by one sentence (and a subheading when it deserves one, « Montage automatique des URLs des documents »). Not a callout: a callout is for a warning or a tip, not for content.
+**Snippets that show, not sentences that tell.** Each file the reader edits gets its own snippet whose first line is a comment naming the file (`// package.json` in a `json` block, since Prettier adds to `jsonc` a trailing comma that `package.json` rejects; `# .gitignore` in an `sh` block, the conventional fence for files the highlighter has no grammar for), never a sentence such as « Alias dans `package.json`, et `.figatellultimate/` dans `.gitignore` : ». A correspondence (a path and its URL, an input and its output) is written with arrows (`content/pages/index.mdx` → `/`), never « est », as a plain list under the snippet it illustrates, introduced by one sentence (and a subheading when it deserves one, « Montage automatique des URLs des documents »). Not a callout: a callout is for a warning or a tip, not for content.
 
 **Prose names only what the snippets show.** A function or module named in a sentence of a tutorial or guide appears in a snippet on the page, imported, where the reader meets it naturally. An optional extra that no snippet uses (« `compileWithHeadings` extrait aussi les titres ») is cut from a tutorial; it belongs on the reference page that shows it in code. Internal plumbing stays out of user documentation altogether.
 
@@ -65,7 +70,13 @@ What stays is what changes what the reader types or decides.
 
 **Every snippet is checked against the code.** Before publishing a snippet, compare it with the real API (the generated types, the package's exports) and with what the scaffold the page starts from creates: a `create-next-app` project ships an `app/page.tsx` that a root catch-all route conflicts with, so the route's snippet says it replaces it, on its first line.
 
-**Lists where the reader scans.** Prerequisites, supported versions and requirements are a short bullet list, never a paragraph.
+**Lists where the reader scans.** Prerequisites, supported versions and requirements are a short bullet list, never a paragraph. A version is written as a constraint, « Node.js ≥ 24 », never « Node 24 ou plus récent ». Only what could stop the reader is listed: a hard constraint they may not meet (« ESM uniquement (`"type": "module"`) »), never the obvious (« npm, pnpm, Yarn ou Bun »).
+
+**Snippets paste and run.** Every identifier a snippet uses is imported or defined in it, or in an earlier snippet of the page shown with its file path (`// lib/site.ts`); a reader copying it gets no undefined name. A reference table of component or function names alone is replaced by one snippet that uses them, plus a sentence naming the others.
+
+**Jargon defined once.** A term the project uses with a precise meaning (an entry's « clé ») is defined in one sentence by example, where the reader first needs it, and other pages use it as defined. An internal API name (`skeleton`) is not a heading or a concept in prose: the heading names what the reader sees (« Clés du contenu »), and the API name appears in code.
+
+**One word per thing.** A thing keeps the same name across pages and languages (« article », never « billet » on one page and « article » on the next).
 
 ## Headings
 

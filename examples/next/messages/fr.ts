@@ -222,7 +222,7 @@ const ui = {
   folder: {
     more: '{count, plural, one {Voir le billet} many {Voir les # billets} other {Voir les # billets}}',
   },
-  batches: { unavailable: 'Les pages suivantes n’ont pas pu se charger.', retry: 'Réessayer', more: 'Charger plus' },
+  batches: { unavailable: 'Les pages suivantes n’ont pas pu être chargées.', retry: 'Réessayer', more: 'Charger plus' },
   archive: { showAll: 'Tout afficher', paginate: 'Paginer' },
   skip: 'Aller au contenu',
   breadcrumb: { nav: 'Fil d’Ariane' },
@@ -311,7 +311,7 @@ const ui = {
       clear: 'Réinitialiser les auteurs',
     },
     unit: '{count, plural, one {article} many {articles} other {articles}}',
-    unavailable: 'Les filtres n’ont pas pu se charger.',
+    unavailable: 'Les filtres n’ont pas pu être chargés.',
   },
   listing: { total: '{count, plural, =0 {Aucun article} one {# article} many {# articles} other {# articles}}' },
   reset: 'Réinitialiser les filtres',
