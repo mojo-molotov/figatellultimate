@@ -611,6 +611,12 @@ importers:
         specifier: workspace:*
         version: link:../search
 
+  packages/scaffold:
+    dependencies:
+      '@figatellultimate/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/search:
     dependencies:
       cmdk:

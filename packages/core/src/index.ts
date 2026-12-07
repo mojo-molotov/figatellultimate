@@ -124,6 +124,7 @@ export {
 export {
   defineLocales,
   InvalidLocalesError,
+  isLocaleCode,
   type LocaleInfo,
   type LocaleInfoInput,
   type LocaleNotation,

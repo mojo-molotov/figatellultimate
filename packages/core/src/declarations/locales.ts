@@ -60,6 +60,21 @@ export interface Locales<L extends string = string, D extends L = L> {
 
 const LOCALE_CODE = /^[a-z]{2,3}(-[a-z0-9]+)*$/;
 
+/**
+ * Whether a string is a locale code figatellultimate accepts: lowercase, a two- or three-letter language, then optional
+ * subtags (`fr`, `pt-br`, `zh-hant`).
+ *
+ * @param code - The candidate code.
+ * @returns `true` for an accepted code.
+ *
+ * @example
+ * isLocaleCode('pt-br'); // true
+ * isLocaleCode('FR'); // false
+ */
+export function isLocaleCode(code: string): boolean {
+  return LOCALE_CODE.test(code);
+}
+
 /** Languages written right to left, and scripts that are (ISO 639 and ISO 15924 subtags, lowercase). */
 const RTL_LANGUAGES: readonly string[] = [
   'ar',

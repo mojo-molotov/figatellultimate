@@ -69,6 +69,8 @@ export const BEHAVIORS = {
   messages: { epic: MESSAGES, severity: 'normal', layer: 'unit' },
   'use-intl': { epic: MESSAGES, severity: 'normal', layer: 'integration' },
   cli: { epic: CLI, severity: 'critical', layer: 'integration' },
+  // The engine behind `npm create figatellultimate` and `figatellultimate add`: features and plan, pure.
+  scaffold: { epic: CLI, severity: 'critical', layer: 'unit' },
   site: { epic: SITE, severity: 'normal', layer: 'unit' },
   toc: { epic: SITE, severity: 'normal', layer: 'unit' },
   next16: { epic: SITE, severity: 'normal', layer: 'integration' },

@@ -1,0 +1,60 @@
+{
+  "name": "@figatellultimate/scaffold",
+  "version": "0.0.0",
+  "description": "Scaffolding engine of figatellultimate: the features a project is made of, resolved into a plan of files and dependencies.",
+  "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "scaffold",
+    "create",
+    "generator",
+    "nextjs"
+  ],
+  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/scaffold#readme",
+  "bugs": {
+    "url": "https://github.com/mojo-molotov/figatellultimate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mojo-molotov/figatellultimate.git",
+    "directory": "packages/scaffold"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@figatellultimate/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config ../../vitest.config.ts --project scaffold",
+    "lint:package": "publint --strict && attw --pack . --profile esm-only"
+  },
+  "dependencies": {
+    "@figatellultimate/core": "workspace:*"
+  },
+  "figatellultimate": {
+    "role": "tooling"
+  },
+  "devDependencies": {}
+}

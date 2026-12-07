@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineLocales, InvalidLocalesError } from '../locales.js';
+import { defineLocales, InvalidLocalesError, isLocaleCode } from '../locales.js';
 
 describe('defineLocales', () => {
   it('returns a frozen declaration with the implicit notation by default', () => {
@@ -76,5 +76,19 @@ describe('locale metadata', () => {
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
       defineLocales(input),
     ).toThrow(InvalidLocalesError);
+  });
+});
+
+describe('isLocaleCode', () => {
+  it.each([
+    ['fr', true],
+    ['pt-br', true],
+    ['zh-hant', true],
+    ['FR', false],
+    ['f', false],
+    ['fr_FR', false],
+    ['', false],
+  ])('answers %j: %s, the rule defineLocales applies', (code, expected) => {
+    expect(isLocaleCode(code)).toBe(expected);
   });
 });
