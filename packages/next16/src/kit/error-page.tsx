@@ -4,6 +4,15 @@
  * Localized runtime error boundary page (`NextErrorPage`) and its lightweight context (`NextErrorProvider`), populated
  * server-side by `NextLocaleDocument` / `siteKit.LocaleLayout` so `app/[locale]/error.tsx` uses the app's i18n
  * messages without shipping any locale catalog or hardcoded copy to the client bundle.
+ *
+ * Key design decision: the page never fails on its own. An error page renders only when an error happens, so no build
+ * ever renders it: a missing label could only show there, in production, at the worst moment. Its labels are
+ * required by `NextLocaleDocument` (by type); rendered without them all the same (outside that document), it hands
+ * the error it caught on to the next boundary up (`global-error.tsx`, which Next always has) rather than raising an
+ * error of its own.
+ *
+ * Invariants (`kit.test.tsx`): the page with its labels, from the document or its props; without them, the caught
+ * error handed on unchanged, never another one.
  */
 import { createContext, useContext, type ReactNode } from 'react';
 
@@ -65,6 +74,7 @@ export interface NextErrorPageProps {
  *
  * @param props - Next.js's `error` and `reset` props, plus optional explicit `labels` and `homeUrl`.
  * @returns An accessible `<main id="content" data-page="error">` recovery view with retry and home controls.
+ * @throws The `error` it was given, unchanged, when no labels reach it: the next boundary up shows it instead.
  *
  * @example
  * 'use client';
@@ -74,6 +84,7 @@ export interface NextErrorPageProps {
  * }
  */
 export function NextErrorPage({
+  error,
   reset,
   labels: explicitLabels,
   homeUrl: explicitHomeUrl,
@@ -82,10 +93,8 @@ export function NextErrorPage({
   const labels = explicitLabels ?? context?.labels;
   const homeUrl = explicitHomeUrl ?? context?.homeUrl;
 
-  if (labels === undefined || homeUrl === undefined)
-    throw new Error(
-      '<NextErrorPage> must be rendered inside <NextLocaleDocument> / <NextUiProvider error={…}> or given explicit `labels` and `homeUrl`.',
-    );
+  // No labels: this boundary cannot speak, the next one up (`global-error.tsx`) shows the very error it caught.
+  if (labels === undefined || homeUrl === undefined) throw error;
 
   return (
     <main id="content" data-page="error">

@@ -1333,8 +1333,12 @@ try {
 
     await last.tap();
     await page.waitForURL((address) => address.pathname !== url);
-    await page.waitForFunction(() => window.location.hash === '');
+    await page.waitForLoadState('networkidle');
     const opened = await page.evaluate(() => Math.round(window.scrollY));
+
+    // The reader's first touch drops a `#top` the link carried from the address.
+    await page.dispatchEvent('html', 'pointerdown');
+    await page.waitForFunction(() => window.location.hash === '');
 
     await page.goBack();
     await page.waitForFunction(([selector, expected]) => document.querySelectorAll(selector).length >= expected, [

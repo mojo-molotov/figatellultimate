@@ -3,8 +3,5 @@ import { siteCore } from '../../../lib/routes';
 
 export const dynamic = 'force-static';
 
-const route = siteCore.ardRoutes?.ard;
-
-if (route === undefined) throw new Error('siteCore.ardRoutes is not configured.');
-
-export const { GET } = route;
+// There by type: the site core is given its `agents`, so this route needs no check.
+export const { GET } = siteCore.ardRoutes.ard;

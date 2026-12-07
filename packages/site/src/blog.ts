@@ -294,6 +294,33 @@ export const subfolderKey = (subfolder: { readonly segments: Readonly<Record<str
   Object.values(subfolder.segments).join('/');
 
 /**
+ * The paginated listings of entries without their listing index (`index` of `folderPages`, or of a taxonomy's
+ * `pages`): those whose filters and sorts have nothing to read across their pages, found all at once where a kit is
+ * made rather than as each page is rendered. A listing that is not paginated holds every entry: it needs none.
+ *
+ * @param listings - Folder or term pages: each one's `subfolders` (none for a listing of entries), page size and
+ *   `index`.
+ * @returns The URLs of the paginated listings without an index, in the order given; none when each has its own.
+ *
+ * @example
+ * paginatedListingsWithoutIndex(blogFolders); // ['/blog/news'] when it is paginated with no `index`
+ */
+export function paginatedListingsWithoutIndex(
+  listings: readonly {
+    readonly url: string;
+    readonly subfolders?: readonly unknown[] | undefined;
+    readonly perPage?: number | undefined;
+    readonly index?: string | undefined;
+  }[],
+): string[] {
+  return listings.flatMap((listing) =>
+    (listing.subfolders?.length ?? 0) === 0 && listing.perPage !== undefined && listing.index === undefined
+      ? [listing.url]
+      : [],
+  );
+}
+
+/**
  * Builds the `PagedListing` props from a generated folder or term page descriptor.
  *
  * @param page - A generated folder or term page carrying `index`.

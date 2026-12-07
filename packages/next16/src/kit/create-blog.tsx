@@ -2,10 +2,23 @@
  * High-level blog page composition factory (`createNextBlog`) for Next.js 16: binds `blogRoute`, `authorsRoute` and
  * `seriesRoute` to a `NextSiteKit` and pure `NextBlogRoutesKit` in `@figatellultimate/next16/kit/blog` so non-blog
  * routes stay strictly isolated.
+ *
+ * Key design decision: every paginated listing of the blog (a folder's, an author's) has its listing index, which its
+ * filters and sorts read across its pages: checked once, as the kit is made (`next build` loading the route), every
+ * listing at once, the message naming each one. Rejected: each listing page failing on its own as it is rendered,
+ * the build stopping at the first one it happened to prerender. A listing that is not paginated holds every post and
+ * needs none.
  */
 import { pageItems } from '@figatellultimate/facets';
 import { listingLocalesOf, type ListingLocales } from '@figatellultimate/site';
-import { itemsOf, listingFacets, pagedFolderOf, pagedListingOf, subfolderKey } from '@figatellultimate/site/blog';
+import {
+  itemsOf,
+  listingFacets,
+  paginatedListingsWithoutIndex,
+  pagedFolderOf,
+  pagedListingOf,
+  subfolderKey,
+} from '@figatellultimate/site/blog';
 import { entryCardLabelsFrom, type EntryCardLabelKey } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 
@@ -78,6 +91,8 @@ export interface NextBlogKit {
  * @param siteKit - Bound React site kit returned by `createNextSite`.
  * @param blogRoutes - Pure server blog routes and data helpers returned by `createNextBlogRoutes`.
  * @returns Ready-to-export App Router page handlers for posts, folders, authors and series.
+ * @throws {Error} When a paginated listing of the blog has no listing index (`folderPages.index`, or its authors'
+ *   `pages.index`): an invalid configuration, raised as the kit is made, at build.
  *
  * @example
  * const blog = createNextBlog(siteKit, blogRoutes);
@@ -116,6 +131,24 @@ export function createNextBlog<
   const { base: seriesBase } = series;
   const { fields: blogFields, postsOf, authorsOf, cardDataOf, sectionDataOf, seriesOfPost } = blogRoutes;
   const { site, locales, urls, navigationOf, i18n, Body, SiteHeader, EntryPage, entryMetadata } = siteKit;
+  const unindexed = paginatedListingsWithoutIndex(
+    urls.mounted.flatMap((item) => {
+      const listing =
+        item.kind === 'folder' && item.collection === collection
+          ? findFolderByUrl(item.url)
+          : item.kind === 'term'
+            ? authors.findByUrl(item.url)
+            : undefined;
+
+      return listing === undefined ? [] : [listing];
+    }),
+  );
+
+  if (unindexed.length > 0)
+    throw new Error(
+      `createNextBlog: ${unindexed.join(', ')} paginate${unindexed.length === 1 ? 's' : ''} posts with no listing ` +
+        `index: declare \`index\` in the \`${collection}\` collection's folderPages, or in its authors' pages.`,
+    );
 
   async function listingLabels(locale: L) {
     const [t, compile] = await Promise.all([i18n.getTranslations(locale), i18n.compileFor(locale)]);
@@ -214,7 +247,8 @@ export function createNextBlog<
                 items: itemsOf(posts, locale, blogFields),
                 cards: await cardDataOf(posts, locale),
                 facets: listingFacets(folder.facets),
-                paged: pagedListingOf(folder, urls.pageSegment),
+                // Not paginated: every post at hand, no index to read.
+                paged: folder.index === undefined ? undefined : pagedListingOf(folder, urls.pageSegment),
                 labels,
               }}
             />
@@ -380,7 +414,7 @@ export function createNextBlog<
           cards={await cardDataOf(posts, locale, term)}
           labels={labels}
           facets={listingFacets(page.facets)}
-          paged={pagedListingOf(page, urls.pageSegment)}
+          paged={page.index === undefined ? undefined : pagedListingOf(page, urls.pageSegment)}
         />
       );
     },

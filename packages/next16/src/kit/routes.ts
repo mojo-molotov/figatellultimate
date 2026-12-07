@@ -139,6 +139,17 @@ export interface NextSiteManifest<
   readonly navigationOf: (locale: L) => readonly NavigationNode<K>[];
 }
 
+/** The ARD / AI Catalog an app offers agents (`agents` of `createNextSiteCore`). */
+export interface NextSiteAgents {
+  readonly catalog: () => AgentCatalog;
+}
+
+/** The static ARD and AI Catalog routes, ready to export from `.well-known/ard.json` and `.well-known/ai-catalog.json`. */
+export interface NextArdRoutes {
+  readonly ard: StaticGetRoute;
+  readonly aiCatalog: StaticGetRoute;
+}
+
 /** Application-owned runtime options of `createNextSiteCore`. */
 export interface CreateNextSiteCoreOptions<L extends string, T, Compiler> {
   /** Site origin, name and default locale. */
@@ -152,10 +163,13 @@ export interface CreateNextSiteCoreOptions<L extends string, T, Compiler> {
   /** Converts raw MDX body to clean Markdown for LLMs (`llmsMarkdownOf`). */
   readonly toMarkdown: (body: string) => string;
   /** Optional ARD / AI Catalog builder. */
-  readonly agents?: { readonly catalog: () => AgentCatalog } | undefined;
+  readonly agents?: NextSiteAgents | undefined;
 }
 
-/** Pure server core returned by `createNextSiteCore` (safe in App Route Handlers, `sitemap.ts`, `robots.ts`). */
+/**
+ * Pure server core returned by `createNextSiteCore` (safe in App Route Handlers, `sitemap.ts`, `robots.ts`). `A` is
+ * whether the app gave `agents`: its ARD routes are then there, by type, and never a value a route must check.
+ */
 export interface NextSiteCore<
   L extends string,
   Base extends string,
@@ -164,6 +178,7 @@ export interface NextSiteCore<
   Found extends NextSiteLookupResult<L, C>,
   T extends SiteCoreTranslator<K>,
   Compiler,
+  A extends NextSiteAgents | undefined = NextSiteAgents | undefined,
 > {
   readonly site: Site;
   readonly locales: {
@@ -181,7 +196,7 @@ export interface NextSiteCore<
   };
   readonly llms: LlmsHelpers;
   /** Whether ARD / AI Catalog routes are configured. */
-  readonly hasAgents: boolean;
+  readonly hasAgents: A extends NextSiteAgents ? true : false;
   /** Type guard narrowing any `findByUrl` / `pageAt` result to a mounted entry. */
   readonly isEntry: (found: Found) => found is Found & NextSiteFoundEntry<L, C>;
   /** Ready-to-export static LLM routes (`llms.txt`, `llms-full.txt`, `llms/[[...url]]`). */
@@ -190,8 +205,8 @@ export interface NextSiteCore<
     readonly full: LocaleTextRoute<L>;
     readonly markdown: LlmsMarkdownRoute<L>;
   };
-  /** Ready-to-export static ARD and AI Catalog routes when `agents.catalog` is configured. */
-  readonly ardRoutes: { readonly ard: StaticGetRoute; readonly aiCatalog: StaticGetRoute } | undefined;
+  /** Ready-to-export static ARD and AI Catalog routes: there when `agents` is given, by type; `undefined` otherwise. */
+  readonly ardRoutes: A extends NextSiteAgents ? NextArdRoutes : undefined;
   /** Ready-to-export `app/sitemap.ts` default function. */
   readonly sitemap: () => MetadataRoute.Sitemap;
   /** Ready-to-export `app/robots.ts` default function. */
@@ -208,8 +223,33 @@ export interface NextSiteCore<
  * @returns Pure server core and static protocol routes.
  *
  * @example
- * const siteCore = createNextSiteCore(siteManifest, { site, i18n, toMarkdown: llmsMarkdownOf });
+ * const siteCore = createNextSiteCore(siteManifest, { site, i18n, toMarkdown: llmsMarkdownOf, agents });
+ * export const { GET } = siteCore.ardRoutes.ard; // `.well-known/ard.json/route.ts`: no check, `agents` given
  */
+export function createNextSiteCore<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends SiteCoreTranslator<K>,
+  Compiler,
+>(
+  manifest: NextSiteManifest<L, Base, C, K, Found>,
+  options: CreateNextSiteCoreOptions<L, T, Compiler> & { readonly agents: NextSiteAgents },
+): NextSiteCore<L, Base, C, K, Found, T, Compiler, NextSiteAgents>;
+export function createNextSiteCore<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends SiteCoreTranslator<K>,
+  Compiler,
+>(
+  manifest: NextSiteManifest<L, Base, C, K, Found>,
+  options: CreateNextSiteCoreOptions<L, T, Compiler> & { readonly agents?: undefined },
+): NextSiteCore<L, Base, C, K, Found, T, Compiler, undefined>;
 export function createNextSiteCore<
   L extends string,
   Base extends string,

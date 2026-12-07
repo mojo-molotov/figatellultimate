@@ -47,25 +47,45 @@ describe('@figatellultimate/next16/kit', () => {
   it.each([
     ['#top', ''],
     ['#configurer', '#configurer'],
-  ])('drops a %s fragment from the address once there, keeping its history state, and no other', async (hash, kept) => {
-    window.history.replaceState({ next: 'own' }, '', `/blog/post${hash}`);
-    render(
-      <NextUiProvider>
-        <p>«Contenu»</p>
-      </NextUiProvider>,
-    );
+  ])(
+    'drops a %s fragment once the reader touches the page, keeping its history state, and no other',
+    async (hash, kept) => {
+      window.history.replaceState({ next: 'own' }, '', `/blog/post${hash}`);
+      render(
+        <NextUiProvider>
+          <p>«Contenu»</p>
+        </NextUiProvider>,
+      );
 
-    await vi.waitFor(
-      () => {
-        expect([window.location.pathname, window.location.hash, window.history.state]).toEqual([
-          '/blog/post',
-          kept,
-          { next: 'own' },
-        ]);
-      },
-      { timeout: 30_000 },
-    );
-  });
+      // Frames on, the reader still idle: the browser may still take the page to its fragment.
+      await act(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                  resolve();
+                }),
+              ),
+            );
+          }),
+      );
+      expect(window.location.hash).toBe(hash);
+
+      fireEvent.pointerDown(window);
+
+      await vi.waitFor(
+        () => {
+          expect([window.location.pathname, window.location.hash, window.history.state]).toEqual([
+            '/blog/post',
+            kept,
+            { next: 'own' },
+          ]);
+        },
+        { timeout: 30_000 },
+      );
+    },
+  );
 
   it('renders NextPostCard inside NextUiProvider', () => {
     const { container } = render(
@@ -441,12 +461,18 @@ describe('@figatellultimate/next16/kit', () => {
     expect(retried).toBe(true);
   });
 
-  it('throws a clear error when NextErrorPage is rendered outside NextErrorProvider', () => {
+  it('hands the caught error on unchanged when no labels reach NextErrorPage, never another one', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const caught = new Error('«la page a échoué»');
+    let thrown: unknown;
 
-    expect(() => render(<NextErrorPage error={new Error('boom')} reset={() => undefined} />)).toThrow(
-      /NextErrorProvider|NextUiProvider/,
-    );
+    try {
+      render(<NextErrorPage error={caught} reset={() => undefined} />);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(caught);
     spy.mockRestore();
   });
 

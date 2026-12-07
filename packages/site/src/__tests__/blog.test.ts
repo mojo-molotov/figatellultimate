@@ -12,9 +12,24 @@ import {
   itemsOf,
   listingFacets,
   pagedFolderOf,
+  paginatedListingsWithoutIndex,
   pagedListingOf,
   splitBlogIndex,
 } from '../blog.js';
+
+describe('paginatedListingsWithoutIndex', () => {
+  it('finds every paginated listing without its index, never one unpaginated nor a folder of folders', () => {
+    expect(
+      paginatedListingsWithoutIndex([
+        { url: '/blog', subfolders: [{}], perPage: 4 },
+        { url: '/blog/news', subfolders: [], perPage: 6 },
+        { url: '/blog/guides', subfolders: [], perPage: 6, index: '/listing/guides' },
+        { url: '/blog/all', subfolders: [] },
+        { url: '/authors/igor', perPage: 12 },
+      ]),
+    ).toEqual(['/blog/news', '/authors/igor']);
+  });
+});
 
 describe('@figatellultimate/site/blog', () => {
   it('suppresses bio and href in authorPillOf on the current author page', () => {

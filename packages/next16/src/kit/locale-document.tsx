@@ -38,8 +38,11 @@ export interface NextLocaleDocumentProps {
   readonly preloadBatchPagination?: boolean | undefined;
   /** Optional trailing elements inside `<body>` (e.g. analytics scripts). */
   readonly bodyEnd?: ReactNode;
-  /** Optional server-translated error labels and home URL forwarded to `<NextErrorPage>`. */
-  readonly error?: NextErrorContextValue | undefined;
+  /**
+   * The server-translated error labels and home URL `<NextErrorPage>` reads: required, since an error page renders
+   * only when an error happens, where no build would have seen them missing.
+   */
+  readonly error: NextErrorContextValue;
   readonly children: ReactNode;
 }
 
