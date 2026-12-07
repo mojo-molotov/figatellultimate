@@ -6,10 +6,8 @@
  * switches batches through desktop pagination controls on wider screens, with a desktop "Show all" / "Paginate" toggle.
  *
  * Key design decisions:
- *     - On a phone, each entry's link carries `#top`: Safari on iOS opened an article reached from deep in the
- *       scroll-loaded list at the place the list was, Next's own scroll to the new page left undone there; the fragment
- *       has the browser take it to the top. `NextUiProvider` drops it from the address at the reader's first touch.
- *     - Back to the list, its batches and the reader's place are given back (`useResponsiveBatches`).
+ *     - On a phone, an article opened from deep in the scroll-loaded list opens at its top, and back to the list its
+ *       batches and the reader's place are given back (`useResponsiveBatches`): its links are the entries' own URLs.
  */
 import {
   BatchFailure,
@@ -288,10 +286,7 @@ export function NextArchiveList<
                     {entry.formattedDate}
                   </time>
                   <span>
-                    <NextLink
-                      data-slot="archive-link"
-                      href={scrollMode && !entry.url.includes('#') ? `${entry.url}#top` : entry.url}
-                    >
+                    <NextLink data-slot="archive-link" href={entry.url}>
                       {entry.title}
                     </NextLink>
                   </span>

@@ -44,49 +44,6 @@ describe('@figatellultimate/next16/kit', () => {
     message: '',
   });
 
-  it.each([
-    ['#top', ''],
-    ['#configurer', '#configurer'],
-  ])(
-    'drops a %s fragment once the reader touches the page, keeping its history state, and no other',
-    async (hash, kept) => {
-      window.history.replaceState({ next: 'own' }, '', `/blog/post${hash}`);
-      render(
-        <NextUiProvider>
-          <p>«Contenu»</p>
-        </NextUiProvider>,
-      );
-
-      // Frames on, the reader still idle: the browser may still take the page to its fragment.
-      await act(
-        () =>
-          new Promise<void>((resolve) => {
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() => {
-                  resolve();
-                }),
-              ),
-            );
-          }),
-      );
-      expect(window.location.hash).toBe(hash);
-
-      fireEvent.pointerDown(window);
-
-      await vi.waitFor(
-        () => {
-          expect([window.location.pathname, window.location.hash, window.history.state]).toEqual([
-            '/blog/post',
-            kept,
-            { next: 'own' },
-          ]);
-        },
-        { timeout: 30_000 },
-      );
-    },
-  );
-
   it('renders NextPostCard inside NextUiProvider', () => {
     const { container } = render(
       <NextUiProvider>

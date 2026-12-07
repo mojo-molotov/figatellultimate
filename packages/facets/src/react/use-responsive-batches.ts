@@ -22,12 +22,19 @@
  *       back with its first batch alone, too short for the browser to restore the place, the reader far above it.
  *       Remembered in memory, for the document's life: a client navigation's back; a page the browser reloads or
  *       keeps whole (its back-forward cache) needs none.
+ *     - Left by a link on a phone (one of its own, the navbar's, the footer's), the next page opens at its top, a
+ *       frame after it is laid out, whatever the router did. A phone's list grows far longer than the page a link
+ *       leads to: WebKit on iOS, the page shrinking under the reader in the very frame the router scrolled it to its
+ *       top, lost that scroll in some browsers (Brave) and left the new page at the list's place, its footer. Never
+ *       for a link to a fragment, which has its own place, nor for the history's back and forward, which restore
+ *       theirs. Rejected: a `#top` fragment on the list's links, which Safari honored but not every browser, and which
+ *       had to be taken back out of the address.
  *
  * Invariants (`use-responsive-batches.test.tsx`): observer inactive on desktop; `selectPage(2)` loads batch 0 and
  * exposes it as `activeDesktopBatch`; `prefetchPage(2)` caches batch 0 without changing `page`; on phone viewports
  * intersecting the sentinel appends batches sequentially until `hasMoreScroll` turns `false`; a failed batch, on a
  * desktop or a phone, is `'error'` until `retry` loads it; back to a phone's list, its batches and place restored,
- * reached anew by a link, afresh.
+ * reached anew by a link, afresh; left by a link, the next page at its top, never on a traversal nor for a fragment.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
@@ -261,6 +268,40 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const nextScrollIndex = batchUrls.findIndex((_, index) => batches[index + 2] === undefined);
   const hasMoreScroll = scrollMode && nextScrollIndex !== -1;
   const loadedCount = nextScrollIndex === -1 ? batchUrls.length : nextScrollIndex;
+
+  // Left by a link on a phone: the next page opens at its top, a frame after it is laid out.
+  useEffect(() => {
+    if (!scrollMode) return;
+
+    const from = window.location.pathname;
+    let leaving = false;
+    const click = (event: MouseEvent): void => {
+      leaving =
+        event.button === 0 &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.composedPath().some((target) => target instanceof HTMLAnchorElement && target.hasAttribute('href'));
+    };
+    const traverse = (): void => {
+      leaving = false;
+    };
+
+    document.addEventListener('click', click, true);
+    window.addEventListener('popstate', traverse);
+
+    return () => {
+      document.removeEventListener('click', click, true);
+      window.removeEventListener('popstate', traverse);
+
+      if (!leaving) return;
+
+      requestAnimationFrame(() => {
+        if (window.location.pathname !== from && window.location.hash === '') window.scrollTo(0, 0);
+      });
+    };
+  }, [scrollMode]);
 
   // The list's own address and batches: what it leaves is given back to it alone.
   useEffect(() => {

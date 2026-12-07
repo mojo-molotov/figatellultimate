@@ -241,6 +241,50 @@ describe('useResponsiveBatches, back to a scroll-loaded list', () => {
     });
   });
 
+  it.each([
+    ['opens the page a link leads to at its top', 'link', '/leave/article', true],
+    ['leaves a page reached by a link to a fragment at its fragment', 'link', '/leave/article#part', false],
+    ['leaves a page the history went back to at its own place', 'back', '/leave/before', false],
+  ] as const)('%s, once a phone’s list is left', async (_, how, address, top) => {
+    phone();
+    window.history.replaceState(null, '', '/leave');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const { unmount } = render(
+      <div>
+        <List batchUrls={['/leave/1', '/leave/2']} />
+        <a
+          href="/leave/article"
+          onClick={(event) => {
+            event.preventDefault();
+          }}
+        >
+          article
+        </a>
+      </div>,
+    );
+
+    if (how === 'link') screen.getByRole('link', { name: 'article' }).click();
+
+    window.history.pushState(null, '', address);
+
+    if (how === 'back') window.dispatchEvent(new PopStateEvent('popstate'));
+
+    unmount();
+    // A frame on, past the new page's layout.
+    await act(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              resolve();
+            });
+          });
+        }),
+    );
+
+    expect(scrollTo.mock.calls.some(([x, y]) => x === 0 && y === 0)).toBe(top);
+  });
+
   it('starts afresh when a link reaches it anew, never with what it left', async () => {
     phone();
     const urls = ['/anew/1', '/anew/2', '/anew/3'];
