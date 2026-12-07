@@ -20,6 +20,10 @@ It does not cover code comments and JSDoc: in a repository with a `CLAUDE.md`, t
 
 ## The rules that matter most
 
+**Cut.** This is the master rule; every other one serves it. Write the fact in the fewest words that carry it, then cut again: articles at the start of headings, introductions that restate the title, sentences that explain what the reader did not ask. A page half as long that says the same is better.
+
+**Write for the user, not about the architecture.** Documentation says what a user writes, runs and gets. How the library is built inside (a "pure core", adapters handing work to each other, layers) stays out unless the user acts on it: name the package they install, the function they call, the file they write.
+
 These are the faults found most often in generated documentation, this project's included. The full catalogue, in French and English, with before/after examples, is `references/anti-slop.md`.
 
 **Say what a thing is and does, positively.** Defining by negation ("no server, no external service", "never a command", « jamais », « sans », « aucun », « rien ne ») is the commonest tic of dense technical prose. A negative is worth writing only when a reader would otherwise assume the opposite, and then once, with its reason, in its own sentence.
@@ -36,11 +40,19 @@ These are the faults found most often in generated documentation, this project's
 
 **Plain verbs and the copula.** "is", "has", "uses", "returns" rather than "serves as", "boasts", "leverages", "empowers", « permet de » chains.
 
-**Address the reader directly where they act.** Procedures in the imperative ("Run", « Lancez »), descriptions in the present indicative. No "simply", "just", "easily", « il suffit de », « facilement »: they are false for the reader who is stuck.
+**Never address the reader.** No « vous », « votre », « vos », no "you", "your", and no imperative aimed at someone (« Installez », "Install"). Documentation describes: the subject of a sentence is the tool, the file or the thing described. French procedures use the infinitive (« Installer la CLI : »), English ones a neutral form ("The CLI is installed with:", "Installation:"). No "simply", "just", "easily", « il suffit de », « facilement » either: they are false for the reader who is stuck.
+
+**One useful fact, then stop.** A run of short sentences of the same shape, each restating something obvious ("X is added to an existing project. It reads your folders. Your framework keeps its configuration."), is filler however clean each sentence is. Keep the one sentence that tells the reader something they did not know, and write it densely.
+
+**Meta descriptions speak to a person.** At most 160 characters, and as few words as carry it. Underneath, they answer who the page is for, what bothers them and how the page settles it; that structure stays invisible. No visible template ("For X: …", « Problème : … ») and no shape repeated from page to page: « Ajouter figatellultimate à un projet Next.js qui publie déjà du contenu. », « Pages orphelines, traductions oubliées : figatellultimate les repère avant la mise en ligne d’un site multilingue. » No feature list, no step count (« en sept étapes »), no "typed and checked", no clause stating the obvious ("…that give the site its look").
+
+**Code explains itself in its comments.** A sentence above a snippet that lists what the snippet declares (« Tout se déclare dans `x.ts` : les langues, les collections… ») is cut. The snippet opens with its file path as a comment (`// figatellultimate.config.ts`) and carries very short comments on the lines that need one (`// une seule route pour toutes les pages`). Prose around it keeps only what the code cannot show: a consequence, an error, a link.
+
+**Lists where the reader scans.** Prerequisites, supported versions and requirements are a short bullet list, never a paragraph.
 
 ## Headings
 
-Short, in sentence case, naming the section's subject. Tasks take an imperative or infinitive ("Install the CLI", « Installer la CLI »); concepts take a noun phrase ("Search index", « L’index de recherche »). Never an explainer heading ("How it works", "What you get", "Where the page lands", « Comment ça marche »), a question, a count ("Five reasons"), a conclusion, an emoji, or a gerund at the start of an English heading. Details and examples from Google's guide, Vite, Next.js, React, Tailwind and Stripe are in `references/structure.md`.
+Short, in sentence case, naming the section's subject. Tasks take an infinitive in French (« Installer la CLI ») and a neutral noun phrase or bare verb phrase in English ("CLI installation", "Install the CLI" only as a heading); concepts take a noun phrase ("Search index", « L’index de recherche »). Never an explainer heading ("How it works", "What you get", "Where the page lands", « Comment ça marche »), a question, a count ("Five reasons"), a conclusion, an emoji, or a gerund at the start of an English heading. Details and examples from Google's guide, Vite, Next.js, React, Tailwind and Stripe are in `references/structure.md`.
 
 ## Editorial pages
 

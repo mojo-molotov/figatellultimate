@@ -1,17 +1,17 @@
 ---
 featuredPictureUrl: /covers/placeholder-258.jpeg
 title: 'Tailwind'
-metadescription: 'Le pont entre Tailwind CSS v4 et les tokens de figatellultimate, et un bloc en utilitaires qui suit la mise en page et la palette choisies.'
+metadescription: 'Des utilitaires Tailwind qui suivent le thème et le mode sombre du site.'
 order: 11
 ---
 
 # Tailwind
 
-Tailwind est facultatif. `@figatellultimate/themes/tailwind.css` relie Tailwind CSS v4 aux tokens du design system : ses utilitaires suivent alors la mise en page, la palette et la luminosité choisies, comme les composants. Une app qui ne l’importe pas ne paie rien.
+`@figatellultimate/themes/tailwind.css` branche Tailwind CSS v4 sur les tokens du design system. Ses utilitaires suivent alors la mise en page, la palette et la luminosité choisies.
 
 ## Démonstration
 
-Ce bloc n’est fait que d’utilitaires. Changez la mise en page, la palette ou la luminosité avec le bouton « Apparence » de la barre : il suit.
+Ce bloc n’est fait que d’utilitaires, et suit le bouton « Apparence » de la barre de navigation.
 
 <TailwindDemo
   title="Un bloc en utilitaires"
@@ -23,14 +23,14 @@ Ce bloc n’est fait que d’utilitaires. Changez la mise en page, la palette ou
   mark="bg-mark-bg"
 />
 
-## Brancher le pont
-
-Les feuilles de figatellultimate vivent dans des couches CSS nommées, de `fig.ui` à `fig.palette`. Le pont déclare leur ordre, avec celles de Tailwind autour : les utilitaires passent au-dessus de toutes, sans `!important`. Preflight est laissé de côté, pour que le MDX et les titres natifs gardent leur style.
+## Installation
 
 ```css
 /* app/globals.css */
+/* ordre des couches : les utilitaires passent au-dessus de tout, sans `!important` */
 @layer theme, base, fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette, components, utilities;
 
+/* sans Preflight, pour garder le style du MDX */
 @import 'tailwindcss/theme.css' layer(theme);
 @import '@figatellultimate/ui/styles.css';
 @import '@figatellultimate/visual-effects/styles.css';
@@ -41,18 +41,21 @@ Les feuilles de figatellultimate vivent dans des couches CSS nommées, de `fig.u
 @import 'tailwindcss/utilities.css' layer(utilities);
 ```
 
-Côté build, le plugin PostCSS de Tailwind (`@tailwindcss/postcss`) suffit.
+Au build, le plugin PostCSS de Tailwind (`@tailwindcss/postcss`) suffit.
 
-## Ce qui suit les tokens
+## Utilitaires liés aux tokens
 
-- Les couleurs : `bg-surface`, `bg-bg`, `text-fg`, `text-muted`, `border-border`, `bg-accent`, `text-accent-fg`, `bg-mark-bg`, ainsi que les couleurs des encadrés.
-- La police, l’arrondi et l’ombre : `font-sans`, `font-heading`, `rounded-fig`, `shadow-fig`.
-- L’espacement : l’unité de Tailwind vaut la moitié de `--fig-space`, si bien que `p-4` reste 1 rem par défaut et suit une mise en page ou une app qui change `--fig-space`.
-- La largeur de lecture : `max-w-narrow`, celle de `--fig-narrow`.
-- La variante `dark:`, qui suit le sombre choisi comme celui du système.
+| Utilitaires                                                                                                  | Token                                       |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `bg-surface`, `bg-bg`, `text-fg`, `text-muted`, `border-border`, `bg-accent`, `text-accent-fg`, `bg-mark-bg` | couleurs, encadrés compris                  |
+| `font-sans`, `font-heading`                                                                                  | polices                                     |
+| `rounded-fig`, `shadow-fig`                                                                                  | arrondi, ombre                              |
+| `p-4`, `gap-2`…                                                                                              | `--fig-space` (`p-4` vaut 1 rem par défaut) |
+| `max-w-narrow`                                                                                               | `--fig-narrow`                              |
+| `dark:`                                                                                                      | sombre choisi ou système                    |
 
-L’échelle typographique, les points de rupture et le reste du thème de Tailwind restent les siens.
+L’échelle typographique, les points de rupture et le reste du thème restent ceux de Tailwind.
 
-## Ce qui passe au-dessus
+## Priorité
 
-Un utilitaire l’emporte sur toutes les couches de figatellultimate, mises en page et palettes comprises : posé sur un élément qu’une mise en page ou une palette stylent, il tient quel que soit le choix du lecteur. C’est le rôle d’un utilitaire, et la raison de prendre ses couleurs dans les tokens. Une couleur brute (`bg-sky-500`) reste la même sous toutes les palettes.
+Un utilitaire l’emporte sur les mises en page et les palettes, quel que soit le choix du lecteur. Une couleur brute comme `bg-sky-500` reste donc la même sous toutes les palettes, et une couleur de token les suit.

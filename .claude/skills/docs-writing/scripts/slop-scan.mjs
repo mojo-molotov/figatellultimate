@@ -249,6 +249,18 @@ const RULES = [
     re: words(['fait office de', 'constitue', 'se veut', 'met à (?:votre )?disposition', 'vous permet de']),
     hint: 'est, a, donne, sert à',
   },
+  {
+    name: 'direct-address',
+    lang: 'fr',
+    re: /(?<![\p{L}])(?:vous|votre|vos)(?![\p{L}])|(?:^|[.!?:]\s+)[A-ZÉ]\p{Ll}+ez(?![\p{L}])/gu,
+    hint: 'tournure neutre : l’outil ou la chose décrite pour sujet, l’infinitif pour une étape',
+  },
+  {
+    name: 'direct-address',
+    lang: 'en',
+    re: words(['you', 'your', 'yours', 'yourself']),
+    hint: 'neutral phrasing: the tool or the thing described as the subject',
+  },
   { name: 'em-dash', lang: '*', re: /\s?—\s?/gu, hint: 'a colon, a comma pair, parentheses or a period' },
   { name: 'exclamation', lang: '*', re: /\p{L}[\s\u00a0\u202f]?!(?!\[)/gu, hint: 'none in documentation' },
 ];
@@ -264,6 +276,7 @@ const HEADING_RULES = [
     re: /^(?:comment|ce que|ce qu’|où |pourquoi|quand )/iu,
     hint: 'un groupe nominal pour un concept, un infinitif pour une tâche',
   },
+  { name: 'heading-article', re: /^(?:(?:le|la|les)\s|l[’'])\p{L}/iu, hint: 'pas d’article en tête de titre' },
   { name: 'heading-question', re: /\?\s*$/u, hint: 'name the subject' },
   { name: 'heading-punctuation', re: /[.:!;]\s*$/u, hint: 'no trailing punctuation' },
   { name: 'heading-count', re: /^\d+\s+\p{L}+.*\b(?:ways|reasons|things|façons|raisons|choses)\b/iu, hint: 'no count' },

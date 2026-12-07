@@ -1,11 +1,11 @@
 ---
 title: 'Quick start'
-metadescription: 'A Next.js site whose pages are MDX files, typed and checked, in seven steps.'
+metadescription: 'A first multilingual site in a few files, its build reporting every missing page.'
 ---
 
 # Quick start
 
-In a few minutes: a Next.js site whose pages are MDX files in a folder, every page checked at build time and served by one route.
+A Next.js site where each page is an MDX file, checked at build time.
 
 ## 1. Create the project
 
@@ -31,7 +31,7 @@ cd my-site
 
 ## 2. Install figatellultimate
 
-The CLI, the core and the adapter of Content Collections, which reads the frontmatter and compiles the MDX:
+figatellultimate, with Content Collections to read the MDX:
 
 ```sh npm
 npm install -D @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections @content-collections/core
@@ -55,8 +55,6 @@ bun add @content-collections/mdx valibot
 
 ## 3. Describe the content
 
-Content Collections reads and validates the files:
-
 ```ts
 // content-collections.ts
 import { defineCollection, defineConfig } from '@content-collections/core';
@@ -69,7 +67,7 @@ const pages = withFigatellultimate(
     name: 'pages',
     directory: 'content/pages',
     include: '**/*.mdx',
-    schema: v.object({ title: v.string(), content: v.string() }),
+    schema: v.object({ title: v.string(), content: v.string() }), // frontmatter
     transform: async (document, context) => ({ ...document, mdx: await compileMDX(context, document) }),
   }),
 );
@@ -77,9 +75,7 @@ const pages = withFigatellultimate(
 export default defineConfig({ content: [pages] });
 ```
 
-For a table of contents and tabbed code blocks, `compileWithHeadings` of `@figatellultimate/content-collections/config` compiles the MDX with its headings, cached together, and `rehypeCodeGroups` groups the blocks marked `npm`, `pnpm`, `yarn` or `bun` as tabs (`CodeTabs`).
-
-figatellultimate says what the folders mean:
+`compileWithHeadings` (`@figatellultimate/content-collections/config`) also extracts the headings, for a table of contents. `rehypeCodeGroups` puts `npm`, `pnpm`, `yarn` and `bun` blocks in tabs.
 
 ```ts
 // figatellultimate.config.ts
@@ -94,7 +90,7 @@ export default defineConfig({
     pages: defineCollection({
       entry: 'page',
       base: '',
-      grammar: [locale({ optional: true }), rest('path'), slug()],
+      grammar: [locale({ optional: true }), rest('path'), slug()], // what the folders mean
       metadata: { title: 'title' },
     }),
   },
@@ -109,7 +105,7 @@ export default defineConfig({
 
 ## 4. Write a page
 
-`content/pages/index.mdx` is the home page, `content/pages/guide/setup.mdx` would be `/guide/setup`:
+A file’s path gives its URL: `content/pages/index.mdx` is `/`, `content/pages/guide/setup.mdx` is `/guide/setup`.
 
 ```mdx
 ---
@@ -123,7 +119,7 @@ My first page, written in MDX.
 
 ## 5. Import the generated code
 
-In `package.json`, the alias of the generated code; add `.figatellultimate/` to `.gitignore`:
+An alias in `package.json`, and `.figatellultimate/` in `.gitignore`:
 
 ```json
 {
@@ -132,7 +128,7 @@ In `package.json`, the alias of the generated code; add `.figatellultimate/` to 
 }
 ```
 
-## 6. One route for every page
+## 6. Serve the pages
 
 ```tsx
 // app/[[...url]]/page.tsx
@@ -179,4 +175,4 @@ bunx figatellultimate build
 bunx next dev
 ```
 
-`figatellultimate build` checks every file and writes `.figatellultimate/`; a page asked for that does not exist does not compile. To rebuild on every change, run `figatellultimate watch` next to the dev server.
+Asking for a page that does not exist is a compile error. `figatellultimate watch` rebuilds on every change.

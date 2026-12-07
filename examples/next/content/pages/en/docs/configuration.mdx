@@ -1,41 +1,51 @@
 ---
 title: 'Configuration'
-metadescription: 'Locales, collections and their grammar, taxonomies and navigation, declared once in figatellultimate.config.ts.'
+metadescription: 'A site’s languages, sections and menu, declared in one checked file.'
 ---
 
 # Configuration
 
-Everything is declared once, in `figatellultimate.config.ts`: the locales, the collections and their path grammar, the taxonomies, the navigation and the content source. The configuration is data: every `define…` function validates its part where it is written, and an invalid declaration fails at once, saying what to fix.
-
 ```ts
+// figatellultimate.config.ts
 import { createContentCollectionsSource } from '@figatellultimate/content-collections';
 import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
 
 export default defineConfig({
+  // the site's languages, and the default one
   locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
+  // one collection per path shape
   collections: {
     pages: defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] }),
   },
+  // one route for every page
   splitRoutes: false,
+  // reads the MDX files
   source: createContentCollectionsSource({ configPath: 'content-collections.ts', projectRoot: import.meta.dirname }),
 });
 ```
 
+An invalid declaration fails on load and says what to fix.
+
 ## Locales
 
-`defineLocales` lists the site’s languages, with their label and, when needed, their writing direction, and names the default one. Adding a language is one more line here, then following the diagnostics: every missing translation is reported.
+`defineLocales` lists the languages, their labels and, when needed, their writing direction. Once a language is added, the build reports every missing translation.
 
 ### URLs
 
-`urls` sets the URL strategy, used everywhere: the default language unprefixed (`implicit`, the default) or prefixed like the others (`explicit`), trailing slashes, and the segment a paginated listing’s pages carry (`page` by default: `/blog/news/page/2`), one name in every language.
-
 ```ts
-defineConfig({ /* … */ urls: { defaultLocale: 'explicit', trailingSlash: false, page: 'p' } });
+defineConfig({
+  /* … */
+  urls: {
+    defaultLocale: 'explicit', // prefixes the default language too (`implicit` by default)
+    trailingSlash: false,
+    page: 'p', // `/blog/news/p/2` (`page` by default)
+  },
+});
 ```
 
 ### Files
 
-figatellultimate reads `.mdx` files. `extensions` adds Markdown: `.md` files are then entries too, and two files at one URL (`launch.md` and `launch.mdx`) are an error naming both.
+Only `.mdx` files are read, unless `extensions` says otherwise. Two files at one URL, such as `launch.md` and `launch.mdx`, are an error.
 
 ```ts
 defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
@@ -43,13 +53,20 @@ defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 
 ### Routes
 
-`splitRoutes` is required: `false` when one route serves every page, `true` for a route per base, each page then checked to be served by its own. [Next.js](/en/docs/nextjs#routes-one-or-one-per-base) compares the two.
+`splitRoutes` is required. With `false`, one route serves every page. With `true`, each base has its own route, and the build checks that every page is served by it. [Next.js](/en/docs/nextjs#routes) compares the two.
 
-## Business presets
+## Presets
 
-For standard site sections — root pages, a full blog (categories, subcategories, pagination, tags, authors with long bios, series and related posts), flat landing pages — three presets from `@figatellultimate/core` spare you hand-assembling grammars, `folderPages` and taxonomies: `pagesCollection`, `blogPreset` and `landingPagesCollection`. They compile to the exact same validated structures as `defineCollection` and `defineTaxonomy`, stay fully overrideable and mix freely with them in the same config.
+Three presets from `@figatellultimate/core` cover the usual sections:
+
+- `pagesCollection`, free-form pages at the root;
+- `blogPreset`, a blog with categories, pagination, tags, authors, series and related posts;
+- `landingPagesCollection`, flat landing pages.
+
+They produce the same declarations as `defineCollection` and `defineTaxonomy`, and every option can be overridden.
 
 ```ts
+// figatellultimate.config.ts
 import {
   blogPreset,
   defineConfig,
@@ -59,8 +76,9 @@ import {
 } from '@figatellultimate/core';
 
 const blog = blogPreset({
-  pagination: { root: 4, category: 2, subcategory: 6 },
+  pagination: { root: 4, category: 2, subcategory: 6 }, // or a single size: `pagination: 12`
   tags: ['release', 'guide'],
+  // `bios: true` adds the `authorBios` collection
   authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
   series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
   navLabel: 'nav.blog',
@@ -80,97 +98,99 @@ export default defineConfig({
 });
 ```
 
-`blogPreset` also accepts a single page size (`pagination: 12`, applied to the root and every level), custom folder `levels` or `folderPages: false`; `authors.bios: true` automatically registers the unmounted `authorBios` collection.
-
 ## Collections
 
-A collection gathers documents sharing a path shape. Its `entry` names the generated API (`blogPost` gives `getBlogPost`), its `base` prefixes its URLs, and its grammar says what each folder means:
+A collection groups documents with the same path shape.
 
 ```ts
 const blog = defineCollection({
-  entry: 'blogPost',
-  base: 'blog',
+  entry: 'blogPost', // gives `getBlogPost`
+  base: 'blog', // URL prefix
+  // what each folder means
   grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
 });
 ```
 
-From `news/releases/first.mdx`, figatellultimate infers the category, the subcategory, the language and the URL `/blog/news/releases/first`. One folder too many, an invalid name or two files at one URL are errors naming the file at fault.
+`news/releases/first.mdx` gives the category `news`, the subcategory `releases` and the URL `/blog/news/releases/first`. A folder too many, an invalid name or two files at one URL are errors naming the file.
 
-### The grammar
+### Grammar
 
-| Part                            | Meaning                                                          |
-| ------------------------------- | ---------------------------------------------------------------- |
-| `segment('name')`               | One folder, its value named.                                     |
-| `rest('name')`                  | Any depth of folders, for free-form trees such as documentation. |
-| `locale({ optional: true })`    | The language folder; optional: the default language may omit it. |
-| `slug()`                        | The file name, always last.                                      |
-| `join('-', 'category', 'slug')` | In `route`: two parts joined into one URL segment.               |
+| Part                            | Meaning                                            |
+| ------------------------------- | -------------------------------------------------- |
+| `segment('name')`               | One folder, its value given that name.             |
+| `rest('name')`                  | Any number of folders, for documentation.          |
+| `locale({ optional: true })`    | The language folder, optional for the default one. |
+| `slug()`                        | The file name, always last.                        |
+| `join('-', 'category', 'slug')` | In `route`, two parts joined into one segment.     |
 
 ### Options
 
-| Option                                        | Effect                                                                                              |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `route`                                       | How the URL is composed from the grammar’s parts.                                                   |
-| `reserved`                                    | Keys served by a dedicated route instead of the shared one: still typed and readable.               |
-| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                                                |
-| `draft`                                       | The boolean field marking drafts, left out of production builds.                                    |
-| `testOnly`                                    | Keys of test content, left out of production builds.                                                |
-| `shared`                                      | Fields translations take from the default language when they leave them out.                        |
-| `references`                                  | Frontmatter fields referencing a taxonomy.                                                          |
-| `metadata`                                    | The fields holding the title, description, image, dates, robots, canonical URL and order.           |
-| `llms`                                        | What it exposes to LLMs: its keys, as `reserved`, and the boolean field leaving a page out (below). |
-| `searchable`                                  | Whether the local search indexes the collection (default `true`).                                   |
-| `folderPages`                                 | Folders with a page of their own (below).                                                           |
-| `mounted`                                     | `false`: no page at all, read through its getters only (a taxonomy’s content).                      |
-| `messages`                                    | Fields each folder must have in every language’s messages.                                          |
+| Option                                        | Effect                                                                            |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `route`                                       | How the URL is built from the grammar.                                            |
+| `reserved`                                    | Keys served by a dedicated route.                                                 |
+| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                              |
+| `draft`                                       | Boolean field marking drafts, left out of production.                             |
+| `testOnly`                                    | Keys of test content, left out of production.                                     |
+| `shared`                                      | Fields translations take from the default language.                               |
+| `references`                                  | Fields pointing to a taxonomy.                                                    |
+| `metadata`                                    | Fields for the title, description, image, dates, robots, canonical URL and order. |
+| `llms`                                        | Pages published for LLMs.                                                         |
+| `searchable`                                  | Whether the local search indexes the collection (`true` by default).              |
+| `folderPages`                                 | Folders with a page of their own.                                                 |
+| `mounted`                                     | `false`: no page, content read through the getters only.                          |
+| `messages`                                    | Fields each folder must have in the messages.                                     |
 
 ### Metadata
 
-The collection names its frontmatter fields: metadata, sitemap, feeds and sorts read them with no code of the collection’s own. `order` places a page among its siblings, lower first, in the navigation, its section’s list and the previous and next links; pages without one come after, by title.
-
 ```ts
+// frontmatter fields read by the metadata, the sitemap, the feeds and the sorts
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
 
-`title` is also a page’s label in the navigation and the breadcrumb. `metaTitle` titles the metadata alone (the tab’s and the link previews’), as written, without the site’s name after it. Without one, a home page takes the site’s name: its own title is the navigation’s “Home” label.
+`title` is also the label in the navigation and the breadcrumb. `metaTitle` replaces it in the tab and link previews, without the site’s name. A home page without `metaTitle` takes the site’s name.
+
+`order` ranks a page among its siblings, lowest first. Pages without one follow, by title.
 
 ### Folder pages
 
-`folderPages` gives the folders of some levels a page, mounted like an entry: a blog lists its categories, a category its subcategories with their latest posts, with no hand-written route.
+`folderPages` gives the folders of some levels a page. The blog lists its categories this way, and each category its subcategories with their latest posts.
 
 ```ts
-folderPages: { root: true, levels: ['category', 'subcategory'], preview: 2, images: { news: '/covers/news.jpeg' } },
+folderPages: {
+  root: true,
+  levels: ['category', 'subcategory'],
+  preview: 2, // posts shown per subcategory
+  images: { news: '/covers/news.jpeg' },
+  perPage: { root: 6, subcategory: 5 }, // further pages at `…/page/N`
+},
 ```
 
-`perPage` splits a level’s folder pages, or the root’s, into pages of that many items: subfolders, or entries for a level with no subfolder. Each further page is a page of its own, at `…/page/N`, prerendered with its slice, in the sitemap and translated; a locale with fewer entries has fewer pages.
+Each further page is prerendered, translated and in the sitemap. `index` also publishes a file of every entry of a paginated listing, which the browser loads to filter and sort ([Faceted collections](/en/docs/faceted-collections)).
+
+A folder page has no frontmatter. Its meta description comes from the folder’s messages, and the configuration is refused when a level leaves that field out.
 
 ```ts
-folderPages: { root: true, levels: ['category', 'subcategory'], perPage: { root: 6, subcategory: 5 } },
-```
-
-`index` gives each paginated listing of entries an index, at `/<index>/<its segments>` in each language: every entry a filter or a sort needs, fetched by the browser instead of the page (see the faceted collections). A taxonomy’s `pages` take it too, for its terms; both need a page size.
-
-A folder page has no frontmatter: its SEO is declared like an entry’s `metadata`, but naming a field of the folder’s messages. `metadata.description` gives every folder page its meta description; each level with pages must declare that field in its `messages`, or the config is refused. The collection’s own page declares its fields in `messages.$root`, at `content.blog.$`, and follows the same rule: with `folderPages.root`, it must declare that field too.
-
-```ts
+// `$root`: the collection's own page, at `content.blog.$`
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
 folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
 ```
 
-### Exposing to LLMs
+### Pages for LLMs
 
-`llms` says what a collection exposes to LLMs, after the [llms.txt](https://llmstxt.org) convention: an `llms.txt` file per language listing its pages, and each page as Markdown, at its URL followed by `.md`. Its keys are named as `reserved`’s, a key or `prefix/*` for its descendants; `exclude` names the boolean frontmatter field leaving a page out.
+`llms` publishes a collection’s pages after the [llms.txt](https://llmstxt.org) convention: one `llms.txt` per language, and each page as Markdown at its URL followed by `.md`.
 
 ```ts
 pages: defineCollection({
   entry: 'page',
   base: '',
   grammar: [locale({ optional: true }), rest('path'), slug()],
+  // keys as in `reserved`; `exclude` names the field that leaves a page out
   llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
 }),
 ```
 
-A whole page leaves itself out by its frontmatter:
+A whole page is left out by its frontmatter:
 
 ```mdx
 ---
@@ -179,17 +199,17 @@ llmExclude: true
 ---
 ```
 
-A passage leaves itself out with the `<llm-exclude>` tag: the page shows it, without the tag, and its Markdown version leaves it out. A blank line around its content, so that it stays Markdown:
+A passage is left out with the `<llm-exclude>` tag, surrounded by blank lines. The page shows it, the Markdown version omits it.
 
 ```mdx
 <llm-exclude>
 
-The package manager you pick in a tab holds for the whole documentation.
+The package manager picked in a tab holds for the whole documentation.
 
 </llm-exclude>
 ```
 
-MDX becomes Markdown: its imports, exports and expressions are gone, comments included, and a component is reduced to its content. The app can write a component as Markdown, as it renders it with React, from its props (their literal values) and its content, already converted:
+The conversion drops imports, exports, expressions and comments. A component is reduced to its content, unless it has a Markdown version of its own:
 
 ```ts
 llmsMarkdownOf(entry.body, {
@@ -199,66 +219,66 @@ llmsMarkdownOf(entry.body, {
 });
 ```
 
-The generated code marks every exposed URL (`llms` in `mountedUrls`); the app serves the files through its routes ([Next.js](/en/docs/nextjs#llmstxt)).
+The app serves these files through its routes ([Next.js](/en/docs/nextjs#llmstxt)).
 
 ## Taxonomies
 
-Tags and authors are closed lists, declared once with `defineTaxonomy`. The frontmatter references them by key, and an unknown key is an error suggesting the closest one. A term may carry pure data (an avatar), require message fields (a name, a bio), have a page listing its entries, and a long text of its own:
+Tags, authors and series are closed lists. The frontmatter points to them by key, and an unknown key is an error suggesting the closest one.
 
 ```ts
 authors: defineTaxonomy(
-  { ada: { avatar: '/authors/ada.svg' } },
-  { messages: ['name', 'bio'], pages: { base: 'authors' }, content: 'authorBios' },
+  { ada: { avatar: '/authors/ada.svg' } }, // each term's data
+  {
+    messages: ['name', 'bio'], // translated fields
+    pages: { base: 'authors', metadata: { description: 'bio' } }, // a page per author
+    content: 'authorBios', // optional long text: `content/authors/ada.mdx`
+  },
 ),
 ```
 
-`content` names an unmounted collection whose entries are keyed by term: `content/authors/ada.mdx` is Ada’s long bio, shown on her page. It is optional, per term and per language.
-
-Likewise, `pages.metadata.description` names the messages field that describes each term page for its SEO, e.g. an author’s bio: `pages: { base: 'authors', metadata: { description: 'bio' } }`. That field must be one of its `messages`.
-
 ### Series
 
-A series is an ordered taxonomy: `ordered` names the frontmatter field holding each entry’s place in its term. An entry then belongs to at most one series, and its term page lists the series’ parts in reading order rather than newest first.
+A series is an ordered taxonomy. An entry belongs to one series at most, and the series page lists its parts in reading order.
 
 ```ts
 series: defineTaxonomy(['type-discipline'], {
   messages: ['title', 'description'],
   pages: { base: 'series', metadata: { description: 'description' } },
-  ordered: 'seriesOrder',
+  ordered: 'seriesOrder', // field holding each entry's place
 }),
 ```
 
-A post then writes `series: type-discipline` and `seriesOrder: 2`; shared by its translations (`shared`), they are written once. The build reports an order that is not a positive whole number (`invalid-taxonomy-order`), an order on an entry in no series (`orphan-taxonomy-order`) and two parts of one series at the same place in one language (`duplicate-taxonomy-order`).
+A post then has `series: type-discipline` and `seriesOrder: 2`. The build reports:
+
+- an order that is not a positive whole number (`invalid-taxonomy-order`);
+- an order without a series (`orphan-taxonomy-order`);
+- two parts at the same place in one language (`duplicate-taxonomy-order`).
 
 ## Related entries
 
-`related` gives each entry its related entries, computed at build time: those of its collection and language sharing the most of its terms, each reference field weighing what it says of the subject. The other parts of its series are never among them (its series shows them already), nor a reserved entry, nor one sharing nothing; among equals, the most recent first. The generated index carries their URLs (`related`), three at most by default (`limit`).
+`related` picks, at build time, the entries of the same collection and language sharing the most terms. The other parts of a series are left out, since the series already shows them. Among equals, the most recent comes first.
 
 ```ts
-blog: defineCollection({ ..., related: { weights: { tags: 2, authors: 1 } } }),
+blog: defineCollection({ ..., related: { weights: { tags: 2, authors: 1 }, limit: 3 } }),
 ```
 
 ## Navigation
 
-`navigation` says which collections appear in the navbar, in which order and how many levels deep. A folder added to the content appears by itself, in every language.
+A folder added to the content appears in the navigation, in every language.
 
 ```ts
 navigation: [
-  { collection: 'pages', depth: 1, menus: false },
+  { collection: 'pages', depth: 1, menus: false, exclude: ['legal/*'] }, // out of the menu, still published
   { collection: 'blog', depth: 2, label: 'nav.blog' },
 ],
 ```
 
-`exclude` leaves entries out of the navigation, by key or key prefix (`'legal/*'`), as `reserved` takes them: they stay mounted, in the sitemap and the search, and the app links them where it wants (a footer).
-
-```ts
-{ collection: 'pages', depth: 1, menus: false, exclude: ['archive'] },
-```
-
 ## Images
 
-The build checks every local image of the content: an entry’s metadata image, the folders’ (`folderPages.images`) and those of its text. An image missing from the public folder is an error, `missing-image`, naming the file and its field and suggesting the closest file: nothing is written, no page shows a broken image. `publicDirectory` names that folder, `public` by default. A folder shown with an image that declares none in `folderPages.images` shows its newest entry’s: the build lists each one, as an info.
+The build checks every local image: the metadata’s, the folders’ and the text’s. A missing image is an error, `missing-image`, suggesting the closest file.
+
+A folder with no image in `folderPages.images` takes its latest entry’s, and the build reports it.
 
 ```ts
-export default defineConfig({ publicDirectory: 'static', locales, collections, source });
+export default defineConfig({ publicDirectory: 'static', locales, collections, source }); // `public` by default
 ```

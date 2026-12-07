@@ -1,63 +1,64 @@
 ---
 title: 'Messages'
-metadescription: 'Interface texts in one file per language, part of them required by the content itself, every key and argument typed.'
+metadescription: 'Translating buttons, menus and labels, without missing a language or keeping dead text.'
 ---
 
 # Messages
 
-The interface’s texts live in message files, one per language. figatellultimate derives part of them from the content itself: a folder or a tag added requires its translation everywhere.
+The interface texts live in one messages file per language. A folder or a tag added to the content requires its translation in each.
 
-## The generated skeleton
+## Skeleton
 
-Every folder declares its fields, such as a `title`, and every taxonomy term its own, such as a `label`. figatellultimate gathers them into a skeleton: `content.blog.news.$.title`, `taxonomies.tags.release.label`. The `$` separates a folder’s fields from its subfolders.
+The fields declared by folders and taxonomy terms form a generated skeleton: `content.blog.news.$.title`, `taxonomies.tags.release.label`. The `$` separates a folder’s fields from its subfolders.
 
-## The application’s schema
-
-`messages.schema` names a module that spreads the skeleton, then adds your own keys, left empty:
+## Schema
 
 ```ts
+// messages/schema.ts, named by `messages.schema` in the configuration
 import { skeleton, type MessageSchema } from '#figatellultimate/messages';
 
 const _ = '';
 
 export const schema = {
-  ...skeleton,
-  ui: { toc: { title: _ } },
+  ...skeleton, // content keys
+  ui: { toc: { title: _ } }, // the app's keys, left empty
 } as const satisfies MessageSchema;
 ```
 
-The schema is written once; every language derives its type from it.
+## Language files
 
-## One language per file
-
-`messages/fr.ts` and `messages/en.ts` fill that schema, and each must satisfy it exactly. A forgotten key, or an extra one, does not compile, and `figatellultimate check` names the key and the file to complete.
+`messages/fr.ts` and `messages/en.ts` fill this schema, exactly. A missing or extra key does not compile, and `figatellultimate check` names the key and the file.
 
 ## Unused keys
 
-`figatellultimate build` and `check` warn each key of your schema that no code uses any more, so that a dead text stops being translated in every language. A key counts as used where you write it, a literal or a template, in a place typed as message keys: `t('ui.toc.title')`, ``t(`ui.sort.${sort}`)``, a scoped translator, or your own typed helper. The content’s keys are never warned: they follow the folders.
+`figatellultimate build` and `check` report every schema key the code no longer uses. A key counts as used when it is written where a message key is typed:
 
-To keep a key nothing in the application reads, say why above it in the schema; the comment keeps a whole group too:
+- `t('ui.toc.title')`;
+- ``t(`ui.sort.${sort}`)``;
+- a translator narrowed to a subtree;
+- an app function typed by the keys.
+
+Content keys follow the folders and are not reported.
 
 ```ts
 ui: {
-  // figatellultimate-keep: read by the e-mail templates
-  legacy: { title: _ },
+  // figatellultimate-keep: read by the email templates
+  legacy: { title: _ }, // kept, with the whole group
 },
 ```
 
-`check` reads the application’s types, so it needs `.figatellultimate/` up to date; otherwise it says it skipped the check (run `figatellultimate build`). Both need a `tsconfig.json` beside the config. The check compiles the application, the longest part of a build: `--no-unused` skips it.
+`check` reads the app’s types from `.figatellultimate/`, generated first by `figatellultimate build`. Both commands need a `tsconfig.json` next to the configuration. This check is the longest step of the build, and `--no-unused` skips it.
 
-## ICU messages
+## ICU
 
-Messages follow ICU. figatellultimate parses every one, requires for each language the plural categories it needs (`few` in Polish, `other` everywhere), and types the arguments: a message with `{count, plural, …}` takes a number, and forgetting it does not compile. Every language must take the same arguments as the default one.
+Every message is parsed at build time. Each language must have its plural categories (`few` in Polish, `other` everywhere) and the same arguments as the default language.
 
 ```ts
+// `count` is a required number: leaving it out does not compile
 folder: { more: '{count, plural, one {See the post} other {See the # posts}}' },
 ```
 
-## At runtime
-
-figatellultimate formats nothing itself. `@figatellultimate/use-intl` gives translators typed by the generated messages:
+## Translators
 
 ```ts
 import { createTranslator } from '@figatellultimate/use-intl';
@@ -67,19 +68,17 @@ const t = createTranslator({ locale: 'en', messages: await loadMessages('en') })
 t('ui.folder.more', { count: 3 });
 ```
 
-In a Next.js application, next-intl reads the same messages, typed by the same declarations.
+In a Next.js app, next-intl reads the same messages with the same types.
 
 ## Precompiled messages
 
-In a Next.js application, every message can be compiled once, at build time: no page then ships the ICU parser, nor the catalog of messages. Keys are typed with `runtime: 'use-intl'` in the config’s `messages`.
-
-On the server, `precompiledLoader` compiles each language’s messages once per process (`precompileMessages` for a single tree), and next-intl reads them with its `format-only` runtime, which `withPrecompiledMessages` gives it:
+With Next.js, messages are compiled at build time. Pages then ship neither the ICU parser nor the catalog. The configuration declares `runtime: 'use-intl'` in `messages`.
 
 ```ts
 // i18n/request.ts
 import { precompiledLoader } from '@figatellultimate/use-intl/precompile';
 
-// Each language's messages, compiled once per process.
+// compiled once per process (`precompileMessages` for a single tree)
 const precompiled = precompiledLoader(loadMessages);
 
 export default getRequestConfig(async ({ locale }) => ({
@@ -93,17 +92,23 @@ export default getRequestConfig(async ({ locale }) => ({
 // next.config.ts
 import { withPrecompiledMessages } from '@figatellultimate/next16/config';
 
+// next-intl's `format-only` engine
 export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig));
 ```
 
-Client components receive their texts from the server, already formatted. Those that depend on a value only the browser knows, such as a count of results, travel precompiled with their key:
+Client components receive their texts already formatted. A text depending on a value only the browser knows, such as a result count, travels precompiled with its key:
 
 ```tsx
-// A server component
+// server component
 <SearchStatus found={precompiled(tree, 'ui.search.found')} />;
 
-// The client component
+// client component; leaving out `count` does not compile
 formatPrecompiled(found, locale, { count: results.length });
 ```
 
-The key types the arguments: leaving out `count` does not compile. On the server, `precompiledFor(tree)` binds the tree once and pairs with the conventional `ui.*` label builders (`appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`), whose required keys are tracked by unused-message analysis. On the client, when a component formats several messages (such as listing or search labels), `createPrecompiledFormatter(locale)` binds the locale once and can be passed directly to `formatSearchLabels`, `formatPaginationLabels` or `formatBlogListingLabels`. A date shows in the browser’s time zone; on the server, a named date style (`{day, date, long}`) is declared in next-intl’s `formats`.
+| Helper                               | Side   | Role                                                                                                                                                              |
+| ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `precompiledFor(tree)`               | server | Binds the tree once, for `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
+| `createPrecompiledFormatter(locale)` | client | Binds the language once, for `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                           |
+
+A date shows in the browser’s time zone. On the server, a named date style (`{day, date, long}`) is declared in next-intl’s `formats`.

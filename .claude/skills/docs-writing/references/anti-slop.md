@@ -57,6 +57,36 @@ Sentences about the text instead of its subject: "In this guide, we will...", "T
 
 Do instead: delete the announcement and keep the statement. A page's purpose belongs in its title and first sentence, stated as what the reader will do ("Add search to a Next.js site"), not as what the page will do.
 
+### Direct address *(scanner)*
+
+« vous », « votre », « vos », "you", "your", and imperatives aimed at the reader (« Créez », « Lancez », "Run", "Create") in the body of documentation. Documentation describes a tool; it does not talk to someone. Addressing the reader adds a salesperson's warmth that reads as generated and, in French, a register that grates.
+
+Do instead: make the tool, the file or the step the subject. « La CLI se lance à la racine du projet : », « Ajouter `.figatellultimate/` au `.gitignore`. », "The CLI runs at the project's root:", "`.figatellultimate/` belongs in `.gitignore`." Procedures in French use the infinitive.
+
+### Filler runs
+
+Short sentences of the same shape in a row, each stating something obvious: « figatellultimate s’ajoute à un projet existant. Il lit vos dossiers de contenu et génère le code que votre application importe. Votre framework garde sa propre configuration. » Every sentence is correct and the paragraph says almost nothing; the last one exists to close the triplet.
+
+Do instead: find the one fact the reader needs and write it in one sentence: « La CLI lit les dossiers de contenu d’un projet et écrit dans `.figatellultimate/` le code qu’importe l’application. »
+
+### Prose where a list belongs
+
+Prerequisites, supported versions, required settings written as a paragraph (« figatellultimate demande Node 24 ou plus récent. Node y exécute… Le projet doit être… npm, pnpm, Yarn et Bun conviennent tous. »). The reader scans for "do I have this?".
+
+Do instead: a bullet list, one requirement per item, a reason only where the requirement is surprising.
+
+### Architecture in user documentation
+
+Explaining how the library is built inside: « Le cœur pur », « l’adaptateur confie à Content Collections… puis transmet le résultat au cœur », "the core reads no file". A user installing or configuring the tool does not act on that and cannot follow it.
+
+Do instead: say what the user installs, writes, runs and gets. Internal design belongs in the code's own comments.
+
+### Technical meta descriptions
+
+« Un site Next.js dont les pages sont des fichiers MDX, typés et vérifiés, en sept étapes. » A meta description is read in search results by someone deciding whether to click. A list of technologies and qualities, or a step count, briefs nobody.
+
+Do instead: one plain sentence on what the page lets the reader do: « Créer un premier site avec figatellultimate. »
+
 ### Rule of three
 
 Adjectives, nouns or clauses grouped in threes because three sounds complete: "typed, translated and verified", "fast, flexible and fun". Sometimes all three are true and needed; often one is padding.
@@ -178,3 +208,7 @@ After: "figatellultimate turns folders of MDX files into a typed site. The build
 **Staged contrast.**
 Before: "It's not just a search box, it's a complete search experience."
 After: "The search box shows results as you type, with filters by collection and sorting by date."
+
+**Prose that narrates the snippet below it.**
+Before: « Tout se déclare une fois, dans `figatellultimate.config.ts` : les langues, les collections et leur grammaire de chemins, les taxonomies, la navigation et la source du contenu. » followed by the config.
+After: no sentence; the snippet opens with `// figatellultimate.config.ts` and comments its lines briefly (`// langues du site, et celle par défaut`).

@@ -745,7 +745,7 @@ for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
     .length;
   // A table is the registry's own wrapper's child (`mdx-table`, which scrolls it): bare there, by design.
   const bare = body
-    .replaceAll(/(<div data-slot="mdx-table"[^>]*>)<table>/g, '$1')
+    .replaceAll(/(<div data-slot="mdx-table"[^>]*>)<table\b[^>]*>/g, '$1')
     .match(/<(h[1-6]|p|ul|ol|li|blockquote|table|hr)(?=[\s>])(?![^>]*data-slot=)[^>]*>/);
 
   check(bare === null, `${item.url}: a bare <${bare?.[1] ?? ''}> in the body, outside the MDX registry`);
@@ -1187,7 +1187,7 @@ check(
   '/docs/installation: <llm-exclude> left in the page, or its content gone from it',
 );
 check(
-  installationMarkdown.includes('Ajoutez la CLI') &&
+  installationMarkdown.includes('## Installer') &&
     !installationMarkdown.includes('vaut pour toute la documentation') &&
     !installationMarkdown.includes('llm-exclude'),
   '/docs/installation.md: what <llm-exclude> holds is exposed',
@@ -1205,9 +1205,7 @@ const configuration = readBody(join(app, 'fr', 'llms', 'docs', 'configuration.bo
 const nextjs = readBody(join(app, 'en', 'llms', 'docs', 'nextjs.body'));
 
 check(
-  configuration.includes('<llm-exclude>') &&
-    configuration.includes('## Les taxonomies') &&
-    nextjs.includes('## Redirects'),
+  configuration.includes('<llm-exclude>') && configuration.includes('## Taxonomies') && nextjs.includes('## Redirects'),
   '/docs/configuration.md, /en/docs/nextjs.md: a tag in code applied, the page after it lost',
 );
 

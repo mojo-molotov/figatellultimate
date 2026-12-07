@@ -1,39 +1,36 @@
 ---
 featuredPictureUrl: /covers/placeholder-64.jpeg
-title: 'Le code généré'
-metadescription: 'Les modules typés que figatellultimate écrit dans .figatellultimate/ : getters, index, URL, langues, navigation, messages.'
+title: 'Code généré'
+metadescription: 'Lire le contenu depuis l’application, avec des types qui refusent une page inexistante.'
 order: 5
 ---
 
-# Le code généré
+# Code généré
 
-`figatellultimate build` écrit des modules typés dans `.figatellultimate/`, importés par l’alias `#figatellultimate/*`. Ils contiennent ce que le build a trouvé : une page qui n’existe pas n’a pas de getter, donc la demander ne compile pas.
+`figatellultimate build` écrit dans `.figatellultimate/` des modules typés, importés par l’alias `#figatellultimate/*`. Demander une page qui n’existe pas ne compile pas.
 
-## Le module d’une collection
-
-Chaque collection a son module, à son nom. Pour une collection `blog` dont l’entrée est `blogPost` :
+## Collections
 
 ```ts
+// collection `blog`, entrée `blogPost`
 import { blogIndex, findBlogPost, findBlogPostByUrl, getBlogPost, listBlog } from '#figatellultimate/blog';
 
 const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' });
 post.data.title; // typé par le schéma de la collection
 ```
 
-| Export                     | Donne                                                                                                                                                                                                                                  |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getBlogPost(query)`       | Une entrée dont l’existence est connue : la requête est vérifiée par les types, segment par segment et langue par langue.                                                                                                              |
-| `findBlogPost(query)`      | La même chose pour une requête non vérifiée, ou `undefined`.                                                                                                                                                                           |
-| `findBlogPostByUrl(url)`   | L’entrée à une URL, telle que le build l’a produite.                                                                                                                                                                                   |
-| `blogIndex`                | L’index léger : l’URL, la langue, les traductions et les termes de chaque entrée, son temps de lecture (`reading`, ses mots de prose et ses minutes) et ses entrées liées (`related`) ; ses données et son corps chargés à la demande. |
-| `listBlog(filter)`         | Les entrées de l’index d’une langue, d’une catégorie, d’une sous-catégorie.                                                                                                                                                            |
-| `findBlogFolderByUrl(url)` | Une page de dossier, quand la collection déclare `folderPages`.                                                                                                                                                                        |
+| Export                     | Résultat                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `getBlogPost(query)`       | Une entrée, la requête vérifiée par les types segment par segment.                                 |
+| `findBlogPost(query)`      | Une entrée pour une requête non vérifiée, ou `undefined`.                                          |
+| `findBlogPostByUrl(url)`   | L’entrée à une URL.                                                                                |
+| `blogIndex`                | Chaque entrée : URL, langue, traductions, termes, temps de lecture (`reading`), liées (`related`). |
+| `listBlog(filter)`         | Les entrées d’une langue, d’une catégorie, d’une sous-catégorie.                                   |
+| `findBlogFolderByUrl(url)` | Une page de dossier, avec `folderPages`.                                                           |
 
-Les données et les corps sont des modules à part, chargés seulement quand une entrée est lue : lister mille billets ne charge jamais mille corps.
+Les données et le corps d’une entrée se chargent à sa lecture. Une liste de mille billets ne charge que l’index.
 
-## Les URL
-
-`#figatellultimate/urls` sert toutes les pages, depuis une seule route ou une route par base :
+## URL
 
 ```ts
 import { findByUrl, mountedUrls, pageAt, segmentsOf, urlOf } from '#figatellultimate/urls';
@@ -42,18 +39,23 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 // found.kind : 'entry', 'folder' ou 'term'
 ```
 
-`mountedUrls` liste chaque page une fois, entrées, pages de dossier et pages de termes, avec ses traductions et la base de sa route (`routeBase`) : la source des paramètres statiques, du sitemap et de l’index de recherche. `routeParamsOf(base)` donne les paramètres statiques d’une route quand les routes sont séparées (`splitRoutes`), et `pageAt(params, base)` résout directement les paramètres Next.js (`Promise<{ locale: string; url?: string[] }>`) sous une base en vérifiant la langue avant d’appeler `findByUrl`. `urlOf` et `segmentsOf` écrivent et lisent les URL selon la stratégie du projet.
+| Export                 | Résultat                                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `mountedUrls`          | Chaque page une fois, avec ses traductions et sa route : paramètres statiques, sitemap, recherche. |
+| `routeParamsOf(base)`  | Les paramètres statiques d’une route, avec `splitRoutes: true`.                                    |
+| `pageAt(params, base)` | La page des paramètres Next.js d’une route, langue vérifiée.                                       |
+| `urlOf`, `segmentsOf`  | L’écriture et la lecture des URL.                                                                  |
 
 ## Langues, navigation, taxonomies
 
-| Module                         | Donne                                                                                            |
+| Module                         | Résultat                                                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ |
 | `#figatellultimate/locales`    | `locales`, `defaultLocale`, `localeInfo` (libellé, sens d’écriture), le type `Locale`.           |
-| `#figatellultimate/navigation` | `navigationOf(locale)` : l’arbre de la barre de navigation, tiré du contenu.                     |
+| `#figatellultimate/navigation` | `navigationOf(locale)`, l’arbre de la barre de navigation.                                       |
 | `#figatellultimate/taxonomies` | Les termes et les données de chaque taxonomie.                                                   |
 | `#figatellultimate/terms`      | Les pages de termes (`findAuthorsTermByUrl`, `authorsTermUrl`), avec le contenu de chaque terme. |
 | `#figatellultimate/messages`   | Le squelette, les types et le chargeur des messages.                                             |
 
-## Jamais commité
+## Gitignore
 
-Le dossier est régénéré à chaque build, et seuls les fichiers qui changent sont réécrits : un bundler qui le surveille ne recharge que ce qui a changé. Ajoutez `.figatellultimate/` au `.gitignore`.
+Chaque build régénère le dossier et ne réécrit que les fichiers modifiés, pour que le bundler ne recharge que ceux-là. `.figatellultimate/` va dans `.gitignore`.

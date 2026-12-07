@@ -1,7 +1,8 @@
 /**
  * The example's documentation (the `docs` folders of `examples/next/content/pages`, in every language), true to the
  * code it describes: every package, entry, export, generated module and command it names exists (`namedApi`,
- * `tooling/named-api.ts`, as for the agent skills).
+ * `tooling/named-api.ts`, as for the agent skills), and every meta description at most 160 characters, the length
+ * search engines show before cutting it.
  *
  * Limitations: what the prose says of an option or a behavior is not checked; the names alone are.
  */
@@ -36,6 +37,13 @@ describe("the example's documentation", () => {
     expect(pages.filter((page) => page.path.startsWith('docs/')).length).toBeGreaterThan(5);
     expect(pages.filter((page) => page.path.startsWith('en/docs/')).length).toBeGreaterThan(5);
     expect(collections).toContain('blog');
+  });
+
+  it.each(pages)('$path: its meta description fits in 160 characters', ({ text }) => {
+    const description = /^metadescription: '(.*)'$/m.exec(text)?.[1];
+
+    expect(description).toBeDefined();
+    expect((description ?? '').length).toBeLessThanOrEqual(160);
   });
 
   it.each(pages)('$path: every package, entry, export, generated module and command it names exists', ({ text }) => {

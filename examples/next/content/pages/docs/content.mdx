@@ -1,15 +1,15 @@
 ---
 featuredPictureUrl: /covers/placeholder-196.jpeg
 title: 'Écrire le contenu'
-metadescription: 'Dossiers, noms de fichiers, langues, frontmatter, brouillons, et les diagnostics qui gardent le contenu juste.'
+metadescription: 'Où ranger les pages, comment les traduire, et ce que le build signale quand il en manque une.'
 order: 4
 ---
 
 # Écrire le contenu
 
-Le contenu, ce sont des fichiers MDX dans des dossiers. Le chemin d’un fichier est sa structure : aucun frontmatter ne dit à quelle catégorie ou à quelle langue il appartient, donc rien ne peut contredire les dossiers.
+Des fichiers MDX dans des dossiers. Le chemin d’un fichier donne sa catégorie et sa langue, que le frontmatter ne répète pas.
 
-## Un fichier et son URL
+## Fichiers et URL
 
 Avec la grammaire `[segment('category'), locale({ optional: true }), slug()]` sous la base `blog` :
 
@@ -18,25 +18,25 @@ Avec la grammaire `[segment('category'), locale({ optional: true }), slug()]` so
 | `content/blog/news/launch.mdx`    | par défaut | `/blog/news/launch`    |
 | `content/blog/news/en/launch.mdx` | `en`       | `/en/blog/news/launch` |
 
-Les deux fichiers sont la même entrée en deux langues : chacun renvoie à l’autre, pour le sélecteur de langue, les alternatives `hreflang` et le sitemap.
+Ces deux fichiers sont la même entrée en deux langues, reliées pour le sélecteur de langue, les balises `hreflang` et le sitemap.
 
-### Les noms
+### Noms
 
-Les noms de dossiers et de fichiers s’écrivent en minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-name.mdx`. Deux fichiers qui ne diffèrent que par la casse sont aussi une erreur : un système de fichiers insensible à la casse, comme celui de Windows, n’y voit qu’un seul fichier.
+Minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-name.mdx`. Deux noms qui ne diffèrent que par la casse sont une erreur : Windows n’y voit qu’un fichier.
 
 ### index.mdx
 
-Un `index.mdx` est la page de son dossier : `content/pages/docs/index.mdx` est `/docs`. Une collection peut l’interdire là où une page de dossier est générée à sa place.
+`content/pages/docs/index.mdx` est la page de `/docs`. Une collection qui génère ses pages de dossier peut interdire les `index.mdx`.
 
-## Les langues
+## Langues
 
-Dans la notation implicite, celle par défaut, un fichier sans dossier de langue est dans la langue par défaut. Dans la notation explicite, chaque langue a son dossier. `figatellultimate migrate notation explicit` déplace chaque fichier de l’une à l’autre, et écrit les redirections des URL qui changent.
+En notation implicite (par défaut), un fichier hors d’un dossier de langue est dans la langue par défaut. En notation explicite, chaque langue a son dossier. `figatellultimate migrate notation explicit` passe de l’une à l’autre et écrit les redirections.
 
-Une traduction manquante n’est pas une erreur : la page existe dans les langues où elle a été écrite, et les types générés savent lesquelles.
+Une traduction peut manquer : les types générés savent dans quelles langues une page existe.
 
-## Le frontmatter
+## Frontmatter
 
-Le frontmatter est vérifié par le schéma de la collection, dans l’outil de contenu : n’importe quelle bibliothèque Standard Schema, comme valibot ou zod. Un champ manquant ou invalide est signalé sur son fichier, avec le message du schéma.
+Le schéma de la collection (valibot, zod ou toute bibliothèque Standard Schema) valide le frontmatter. Un champ manquant ou invalide est signalé sur son fichier, avec le message du schéma.
 
 ```mdx
 ---
@@ -49,9 +49,9 @@ tags: [release]
 # Lancement
 ```
 
-### Les traductions
+### Traductions
 
-Une traduction n’écrit que ce qui diffère de l’autre version. La collection liste les champs que ses traductions partagent, `shared` : une traduction qui en omet un prend la valeur de la langue par défaut, et celui qu’elle écrit est le sien. Un fichier peut aussi prendre chaque champ qu’il omet d’une autre langue, avec `inherit:`.
+Une traduction n’écrit que ce qui change. Les champs de `shared` qu’elle omet viennent de la langue par défaut, et `inherit:` prend tous les champs omis d’une autre langue.
 
 ```ts
 blog: defineCollection({ …, shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
@@ -64,23 +64,23 @@ description: 'What the first version brings.'
 ---
 ```
 
-Le frontmatter complété est vérifié par le schéma, comme celui d’un fichier : un champ partagé requis sans version dans la langue par défaut où le prendre est une erreur, tout comme un `inherit:` qui nomme une langue sans version de la page.
+Le frontmatter complété est validé à son tour. Un champ partagé requis absent de la langue par défaut est une erreur, de même qu’un `inherit:` vers une langue où la page n’existe pas.
 
 ## Brouillons et contenu de test
 
-Une collection qui déclare `draft: 'draft'` lit ce champ booléen : les brouillons sont construits en développement, exclus de la production. `testOnly` fait de même par clé, pour du contenu dont seuls les tests ont besoin.
+`draft: 'draft'` désigne le champ booléen des brouillons, construits en développement et absents en production. `testOnly` fait de même pour le contenu réservé aux tests.
 
-## Les entrées réservées
+## Entrées réservées
 
-`reserved: ['pricing']` sort une entrée de la route commune : une page de l’application la sert, et la lit toujours, typée, par son getter.
+`reserved: ['pricing']` sort une entrée de la route commune. Une page dédiée la sert et la lit par son getter typé.
 
-## Les références aux taxonomies
+## Références aux taxonomies
 
-Un champ déclaré dans `references` contient des termes d’une taxonomie : `tags: [release]`. Un terme inconnu est une erreur qui propose le plus proche ; un terme répété dans un champ est aussi une erreur.
+Un champ de `references` contient des termes d’une taxonomie (`tags: [release]`). Un terme inconnu est une erreur qui suggère le plus proche, un terme répété aussi.
 
-## Les diagnostics
+## Diagnostics
 
-Chaque problème dit où il est, pourquoi, et comment le corriger, et `figatellultimate build` les liste tous d’un coup, jamais seulement le premier :
+Chaque problème donne son emplacement, sa cause et sa correction. `figatellultimate build` les liste tous :
 
 ```text
 content/blog/news/Bad Name.mdx
@@ -88,18 +88,18 @@ content/blog/news/Bad Name.mdx
     → rename it to "bad-name"
 ```
 
-Une erreur arrête le build en laissant le dernier code généré valide en place ; un avertissement, comme une réservation qui ne correspond à aucune entrée, ne l’arrête pas. Une information dit seulement ce que le build a choisi de lui-même, comme un dossier qui montre l’image de sa dernière entrée.
+Une erreur arrête le build et laisse en place le dernier code valide. Un avertissement, comme une réservation sans entrée, ne l’arrête pas. Une information signale un choix du build, comme l’image d’un dossier prise à sa dernière entrée.
 
-## Les encadrés et les légendes
+## Encadrés et légendes
 
-Un encadré s’écrit comme sur GitHub, une citation ouverte par sa sorte : `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`. Un titre à lui suit la sorte, et un `-` ou un `+` le replie, fermé ou ouvert.
+Syntaxe de GitHub : une citation ouverte par `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`, et un titre facultatif. `-` rend l’encadré repliable et fermé, `+` repliable et ouvert.
 
 > [!TIP]
 > Le titre par défaut d’un encadré vient des messages de l’application, dans la langue du lecteur.
 
 > [!WARNING]- Avant de migrer
-> Sauvegardez le contenu, puis lancez `figatellultimate build` pour voir tous les diagnostics d’un coup.
+> Sauvegarder le contenu, puis lancer `figatellultimate build` pour voir tous les diagnostics.
 
-Une image seule dans son paragraphe, avec un titre, devient une figure : son titre est sa légende.
+Une image seule dans son paragraphe, avec un titre, devient une figure légendée par ce titre.
 
 ![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')

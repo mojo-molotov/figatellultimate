@@ -1,39 +1,37 @@
 ---
 title: 'Installation'
-metadescription: 'Add figatellultimate to a project, wire the generated code and run the first build.'
+metadescription: 'Adding figatellultimate to a Next.js project that already publishes content.'
 ---
 
 # Installation
 
-figatellultimate joins an existing project: it reads your content folders, then generates the code your application imports. Nothing changes in your framework.
-
-## The packages
-
-| Package                                                                                | Role                                                                                |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `@figatellultimate/core`                                                               | The pure core: configuration, path grammars, URLs, diagnostics.                     |
-| `@figatellultimate/cli`                                                                | The `figatellultimate` command: build, check, watch, search, migrate.               |
-| `@figatellultimate/content-collections`                                                | The adapter of Content Collections, and each page’s Markdown for LLMs.              |
-| `@figatellultimate/use-intl`                                                           | Translators typed by the generated messages, and precompiled messages.              |
-| `@figatellultimate/site`                                                               | Metadata, sitemap, feeds, breadcrumbs, structured data, llms.txt and agent catalog. |
-| `@figatellultimate/next16`                                                             | The Next.js 16 adapter.                                                             |
-| `@figatellultimate/facets`, `@figatellultimate/facets/react`                           | Faceted collections, and their React components.                                    |
-| `@figatellultimate/search`, `@figatellultimate/search/react`                           | Local search over Pagefind, and its React components.                               |
-| `@figatellultimate/ui`, `@figatellultimate/visual-effects`, `@figatellultimate/themes` | A minimal design system, decorative effects, themes.                                |
+The CLI reads the content folders and generates the code the application imports.
 
 ## Requirements
 
-You need Node 24 or later: figatellultimate loads its TypeScript config with no build tool, through Node’s type stripping. The project must use ES modules (`"type": "module"` in `package.json`).
+- Node 24 or later
+- A project using ES modules (`"type": "module"` in `package.json`)
+- npm, pnpm, Yarn or Bun
 
-Any package manager works.
+## Packages
 
-## Install the packages
+| Package                                                                                | Role                                                        |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `@figatellultimate/core`                                                               | Configuration: locales, collections, URLs                   |
+| `@figatellultimate/cli`                                                                | The `figatellultimate` command                              |
+| `@figatellultimate/content-collections`                                                | Content reading with Content Collections, Markdown for LLMs |
+| `@figatellultimate/use-intl`                                                           | Typed translations                                          |
+| `@figatellultimate/site`                                                               | Metadata, sitemap, feeds, breadcrumbs, llms.txt             |
+| `@figatellultimate/next16`                                                             | Next.js 16 integration                                      |
+| `@figatellultimate/facets`, `@figatellultimate/facets/react`                           | Faceted collections                                         |
+| `@figatellultimate/search`, `@figatellultimate/search/react`                           | Local search with Pagefind                                  |
+| `@figatellultimate/ui`, `@figatellultimate/visual-effects`, `@figatellultimate/themes` | Components, effects, themes                                 |
 
-Add the CLI, the core and the adapter of your content tool:
+## Install
 
 <llm-exclude>
 
-The package manager you pick in a tab holds for the whole documentation: every other block follows it.
+The package manager picked in a tab applies to the whole documentation.
 
 </llm-exclude>
 
@@ -57,11 +55,9 @@ bun add -d @figatellultimate/cli @figatellultimate/core
 bun add -d @figatellultimate/content-collections @content-collections/core
 ```
 
-The core reads no file: the adapter hands the frontmatter, its validation and the MDX to Content Collections. Another tool can replace it without touching your content.
-
 ## Wire the generated code
 
-figatellultimate writes its code to `.figatellultimate/`, at the project’s root. Your application imports it through an alias, declared once in `package.json`:
+The generated code is imported through an alias in `package.json`:
 
 ```json
 {
@@ -71,15 +67,11 @@ figatellultimate writes its code to `.figatellultimate/`, at the project’s roo
 }
 ```
 
-The folder is regenerated on every build: add it to `.gitignore`.
+`.figatellultimate/` is regenerated on every build and goes in `.gitignore`.
 
-### What you import
-
-Each collection has its module, named after it: `#figatellultimate/blog` gives `getBlogPost`, `findBlogPostByUrl` and the posts’ light index. `#figatellultimate/urls` finds any page by its URL, for a single route serving them all.
+Each collection has its module: `#figatellultimate/blog` exports `getBlogPost`, `findBlogPostByUrl` and the posts’ index. `#figatellultimate/urls` finds a page by its URL.
 
 ## First build
-
-Run the CLI at the project’s root:
 
 ```sh npm
 npx figatellultimate build
@@ -97,12 +89,6 @@ yarn figatellultimate build
 bunx figatellultimate build
 ```
 
-It lists your files, infers the structure from their paths, validates every document, then writes the generated code. Every problem comes with its file, its cause and how to fix it.
+Each error gives its file, its cause and its fix.
 
-### Continuously
-
-`figatellultimate watch` rebuilds on every change and keeps the last valid state: an error in one file never empties the rest.
-
-### Check without writing
-
-`figatellultimate check` does all the work and writes nothing: the command to run in continuous integration.
+`figatellultimate watch` rebuilds on every change and keeps the last valid code when there is an error. `figatellultimate check` checks without writing, for continuous integration.

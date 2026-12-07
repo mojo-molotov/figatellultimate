@@ -1,57 +1,74 @@
 ---
 featuredPictureUrl: /covers/placeholder-154.jpeg
 title: 'Configuration'
-metadescription: 'Les langues, les collections et leur grammaire, les taxonomies et la navigation, déclarées une fois dans figatellultimate.config.ts.'
+metadescription: 'Langues, sections et menu d’un site, déclarés dans un seul fichier vérifié.'
 order: 3
 ---
 
 # Configuration
 
-Tout se déclare une fois, dans `figatellultimate.config.ts` : les langues, les collections et leur grammaire de chemins, les taxonomies, la navigation et la source du contenu. La configuration est une donnée : chaque fonction `define…` valide sa partie là où elle est écrite, et une déclaration invalide échoue aussitôt, en disant quoi corriger.
-
 ```ts
+// figatellultimate.config.ts
 import { createContentCollectionsSource } from '@figatellultimate/content-collections';
 import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
 
 export default defineConfig({
+  // langues du site, et celle par défaut
   locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
+  // une collection par forme de chemin
   collections: {
     pages: defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] }),
   },
+  // une seule route pour toutes les pages
   splitRoutes: false,
+  // lecture des fichiers MDX
   source: createContentCollectionsSource({ configPath: 'content-collections.ts', projectRoot: import.meta.dirname }),
 });
 ```
 
-## Les langues
+Une déclaration invalide échoue au chargement et dit quoi corriger.
 
-`defineLocales` liste les langues du site, avec leur libellé et, au besoin, leur sens d’écriture, et désigne la langue par défaut. Ajouter une langue, c’est une ligne de plus ici, puis suivre les diagnostics : chaque traduction manquante est signalée.
+## Langues
 
-### Les URL
+`defineLocales` liste les langues, leur libellé et, au besoin, leur sens d’écriture. Après l’ajout d’une langue, le build signale chaque traduction manquante.
 
-`urls` fixe la stratégie d’URL, utilisée partout : la langue par défaut sans préfixe (`implicit`, par défaut) ou préfixée comme les autres (`explicit`), la barre oblique finale, et le segment que portent les pages d’une liste paginée (`page` par défaut : `/blog/news/page/2`), un seul nom dans toutes les langues.
+### URL
 
 ```ts
-defineConfig({ /* … */ urls: { defaultLocale: 'explicit', trailingSlash: false, page: 'p' } });
+defineConfig({
+  /* … */
+  urls: {
+    defaultLocale: 'explicit', // préfixe aussi la langue par défaut (`implicit` par défaut)
+    trailingSlash: false,
+    page: 'p', // `/blog/news/p/2` (`page` par défaut)
+  },
+});
 ```
 
-### Les fichiers
+### Fichiers
 
-figatellultimate lit les fichiers `.mdx`. `extensions` ajoute le Markdown : les fichiers `.md` deviennent aussi des entrées, et deux fichiers à une même URL (`launch.md` et `launch.mdx`) sont une erreur qui les nomme tous deux.
+Seuls les fichiers `.mdx` sont lus, sauf avec `extensions`. Deux fichiers à la même URL, comme `launch.md` et `launch.mdx`, sont une erreur.
 
 ```ts
 defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 ```
 
-### Les routes
+### Routes
 
-`splitRoutes` est obligatoire : `false` quand une seule route sert toutes les pages, `true` pour une route par base, chaque page étant alors vérifiée servie par la sienne. [Next.js](/docs/nextjs#les-routes--une-ou-une-par-base) compare les deux.
+`splitRoutes` est obligatoire. Avec `false`, une seule route sert toutes les pages. Avec `true`, chaque base a sa route, et le build vérifie que chaque page est servie par la sienne. [Next.js](/docs/nextjs#routes) compare les deux.
 
-## Les préréglages métier
+## Préréglages
 
-Pour les usages courants — pages racine, blog complet (catégories, sous-catégories, pagination, tags, auteurs avec bios longues, séries et articles liés), landing pages à plat —, trois préréglages de `@figatellultimate/core` évitent d’assembler les grammaires, `folderPages` et taxonomies à la main : `pagesCollection`, `blogPreset` et `landingPagesCollection`. Ils produisent exactement les mêmes structures validées que `defineCollection` et `defineTaxonomy`, restent entièrement surchargeables et cohabitent avec elles dans une même configuration.
+Trois préréglages de `@figatellultimate/core` couvrent les sections courantes :
+
+- `pagesCollection`, des pages libres à la racine ;
+- `blogPreset`, un blog avec catégories, pagination, tags, auteurs, séries et articles liés ;
+- `landingPagesCollection`, des landing pages à plat.
+
+Ils produisent les mêmes déclarations que `defineCollection` et `defineTaxonomy`, et chaque option se surcharge.
 
 ```ts
+// figatellultimate.config.ts
 import {
   blogPreset,
   defineConfig,
@@ -61,8 +78,9 @@ import {
 } from '@figatellultimate/core';
 
 const blog = blogPreset({
-  pagination: { root: 4, category: 2, subcategory: 6 },
+  pagination: { root: 4, category: 2, subcategory: 6 }, // ou une seule taille : `pagination: 12`
   tags: ['release', 'guide'],
+  // `bios: true` ajoute la collection `authorBios`
   authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
   series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
   navLabel: 'nav.blog',
@@ -82,97 +100,99 @@ export default defineConfig({
 });
 ```
 
-`blogPreset` accepte aussi une taille de page unique (`pagination: 12`, appliquée à la racine et à chaque niveau), des niveaux personnalisés (`levels`) ou `folderPages: false` ; `authors.bios: true` crée automatiquement la collection non montée `authorBios`.
+## Collections
 
-## Les collections
-
-Une collection regroupe des documents qui partagent une forme de chemin. Son `entry` nomme l’API générée (`blogPost` donne `getBlogPost`), sa `base` préfixe ses URL, et sa grammaire dit ce que signifie chaque dossier :
+Une collection regroupe des documents de même forme de chemin.
 
 ```ts
 const blog = defineCollection({
-  entry: 'blogPost',
-  base: 'blog',
+  entry: 'blogPost', // donne `getBlogPost`
+  base: 'blog', // préfixe des URL
+  // sens de chaque dossier
   grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
 });
 ```
 
-De `news/releases/first.mdx`, figatellultimate déduit la catégorie, la sous-catégorie, la langue et l’URL `/blog/news/releases/first`. Un dossier de trop, un nom invalide ou deux fichiers à la même URL sont des erreurs qui nomment le fichier fautif.
+`news/releases/first.mdx` donne la catégorie `news`, la sous-catégorie `releases` et l’URL `/blog/news/releases/first`. Un dossier de trop, un nom invalide ou deux fichiers à la même URL sont des erreurs qui nomment le fichier.
 
-### La grammaire
+### Grammaire
 
-| Partie                          | Sens                                                                              |
-| ------------------------------- | --------------------------------------------------------------------------------- |
-| `segment('name')`               | Un dossier, sa valeur nommée.                                                     |
-| `rest('name')`                  | Une profondeur libre de dossiers, pour des arbres libres comme une documentation. |
-| `locale({ optional: true })`    | Le dossier de langue ; facultatif : la langue par défaut peut s’en passer.        |
-| `slug()`                        | Le nom du fichier, toujours en dernier.                                           |
-| `join('-', 'category', 'slug')` | Dans `route` : deux parties réunies en un segment d’URL.                          |
+| Partie                          | Sens                                                    |
+| ------------------------------- | ------------------------------------------------------- |
+| `segment('name')`               | Un dossier, dont la valeur reçoit ce nom.               |
+| `rest('name')`                  | Un nombre libre de dossiers, pour une documentation.    |
+| `locale({ optional: true })`    | Le dossier de langue, facultatif pour celle par défaut. |
+| `slug()`                        | Le nom du fichier, toujours en dernier.                 |
+| `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.       |
 
-### Les options
+### Options
 
-| Option                                        | Effet                                                                                                                   |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `route`                                       | Comment l’URL se compose des parties de la grammaire.                                                                   |
-| `reserved`                                    | Des clés servies par une route dédiée plutôt que la route commune : toujours typées et lisibles.                        |
-| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                                         |
-| `draft`                                       | Le champ booléen des brouillons, exclus des builds de production.                                                       |
-| `testOnly`                                    | Les clés du contenu de test, exclu des builds de production.                                                            |
-| `shared`                                      | Les champs que les traductions prennent de la langue par défaut quand elles les omettent.                               |
-| `references`                                  | Les champs du frontmatter qui référencent une taxonomie.                                                                |
-| `metadata`                                    | Les champs du titre, de la description, de l’image, des dates, des directives robots, de l’URL canonique et de l’ordre. |
-| `llms`                                        | Ce qu’elle expose aux LLM : ses clés, comme `reserved`, et le champ booléen qui en écarte une page (ci-dessous).        |
-| `searchable`                                  | Si la recherche locale indexe la collection (`true` par défaut).                                                        |
-| `folderPages`                                 | Des dossiers qui ont leur propre page (ci-dessous).                                                                     |
-| `mounted`                                     | `false` : aucune page, lue par ses getters seulement (le contenu d’une taxonomie).                                      |
-| `messages`                                    | Les champs que chaque dossier doit avoir dans les messages de chaque langue.                                            |
+| Option                                        | Effet                                                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `route`                                       | Composition de l’URL à partir de la grammaire.                                                   |
+| `reserved`                                    | Clés servies par une route dédiée.                                                               |
+| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                  |
+| `draft`                                       | Champ booléen des brouillons, absents en production.                                             |
+| `testOnly`                                    | Clés du contenu de test, absent en production.                                                   |
+| `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                   |
+| `references`                                  | Champs qui renvoient à une taxonomie.                                                            |
+| `metadata`                                    | Champs du titre, de la description, de l’image, des dates, des robots, du canonique, de l’ordre. |
+| `llms`                                        | Pages publiées pour les LLM.                                                                     |
+| `searchable`                                  | Indexation par la recherche locale (`true` par défaut).                                          |
+| `folderPages`                                 | Dossiers qui ont leur propre page.                                                               |
+| `mounted`                                     | `false` : aucune page, contenu lu par les getters seulement.                                     |
+| `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                          |
 
-### Les métadonnées
-
-La collection nomme ses champs de frontmatter : métadonnées, sitemap, flux et tris les lisent sans code propre à la collection. `order` place une page parmi ses voisines, la plus petite valeur d’abord, dans la navigation, la liste de sa section et les liens précédent et suivant ; les pages sans ordre viennent après, par titre.
+### Métadonnées
 
 ```ts
+// champs du frontmatter lus par les métadonnées, le sitemap, les flux et les tris
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
 
-`title` est aussi le libellé d’une page dans la navigation et le fil d’Ariane. `metaTitle` donne un titre aux seules métadonnées (celui de l’onglet et des aperçus de lien), tel qu’écrit, sans le nom du site après lui. Sans lui, une page d’accueil prend le nom du site : son propre titre est le libellé « Accueil » de la navigation.
+`title` sert aussi de libellé dans la navigation et le fil d’Ariane. `metaTitle` le remplace dans l’onglet et les aperçus de lien, sans le nom du site. Une page d’accueil sans `metaTitle` prend le nom du site.
 
-### Les pages de dossier
+`order` classe une page parmi ses voisines, la plus petite valeur d’abord. Les pages sans ordre suivent, par titre.
 
-`folderPages` donne une page aux dossiers de certains niveaux, montée comme une entrée : un blog liste ses catégories, une catégorie ses sous-catégories avec leurs derniers billets, sans route écrite à la main.
+### Pages de dossier
+
+`folderPages` donne une page aux dossiers de certains niveaux. Le blog liste ainsi ses catégories, et chaque catégorie ses sous-catégories avec leurs derniers billets.
 
 ```ts
-folderPages: { root: true, levels: ['category', 'subcategory'], preview: 2, images: { news: '/covers/news.jpeg' } },
+folderPages: {
+  root: true,
+  levels: ['category', 'subcategory'],
+  preview: 2, // billets montrés par sous-catégorie
+  images: { news: '/covers/news.jpeg' },
+  perPage: { root: 6, subcategory: 5 }, // pages suivantes à `…/page/N`
+},
 ```
 
-`perPage` découpe les pages de dossier d’un niveau, ou celle de la racine, en pages de ce nombre d’éléments : les sous-dossiers, ou les entrées pour un niveau sans sous-dossier. Chaque page suivante est une page à part entière, à `…/page/N`, prérendue avec sa tranche, dans le plan du site et traduite ; une langue qui a moins d’entrées a moins de pages.
+Chaque page suivante est prérendue, traduite et présente dans le sitemap. `index` publie en plus un fichier de toutes les entrées d’une liste paginée, que le navigateur charge pour filtrer et trier ([Collections à facettes](/docs/faceted-collections)).
+
+Une page de dossier n’a pas de frontmatter. Sa meta description vient des messages du dossier, et la configuration est refusée si un niveau ne déclare pas ce champ.
 
 ```ts
-folderPages: { root: true, levels: ['category', 'subcategory'], perPage: { root: 6, subcategory: 5 } },
-```
-
-`index` donne à chaque liste paginée d’entrées un index, à `/<index>/<ses segments>` dans chaque langue : toutes les entrées dont un filtre ou un tri a besoin, chargées par le navigateur au lieu de la page (voir les collections à facettes). Les `pages` d’une taxonomie le prennent aussi, pour ses termes ; les deux ont besoin d’une taille de page.
-
-Une page de dossier n’a pas de frontmatter : son SEO se déclare comme le `metadata` d’une entrée, mais en nommant un champ des messages du dossier. `metadata.description` donne à chaque page de dossier sa meta description ; chaque niveau qui a des pages doit déclarer ce champ dans ses `messages`, sinon la config est refusée. La page de la collection elle-même déclare ses champs dans `messages.$root`, à `content.blog.$`, et suit la même règle : avec `folderPages.root`, elle doit déclarer ce champ elle aussi.
-
-```ts
+// `$root` : la page de la collection, à `content.blog.$`
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
 folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
 ```
 
-### Exposer aux LLM
+### Pages pour les LLM
 
-`llms` dit ce qu’une collection expose aux LLM, d’après la convention [llms.txt](https://llmstxt.org) : un fichier `llms.txt` par langue qui liste ses pages, et chaque page en Markdown, à son URL suivie de `.md`. Ses clés se désignent comme celles de `reserved`, une clé ou `préfixe/*` pour ses descendants ; `exclude` nomme le champ booléen du frontmatter qui en écarte une page.
+`llms` publie les pages d’une collection selon la convention [llms.txt](https://llmstxt.org) : un `llms.txt` par langue, et chaque page en Markdown à son URL suivie de `.md`.
 
 ```ts
 pages: defineCollection({
   entry: 'page',
   base: '',
   grammar: [locale({ optional: true }), rest('path'), slug()],
+  // clés comme `reserved` ; `exclude` nomme le champ qui écarte une page
   llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
 }),
 ```
 
-Une page s’écarte entière par son frontmatter :
+Pour écarter une page entière :
 
 ```mdx
 ---
@@ -181,7 +201,7 @@ llmExclude: true
 ---
 ```
 
-Un passage s’écarte par la balise `<llm-exclude>` : la page le montre, sans la balise, et sa version Markdown le laisse de côté. Une ligne vide autour de son contenu, pour qu’il reste du Markdown :
+Pour écarter un passage, la balise `<llm-exclude>`, entourée de lignes vides. La page l’affiche, la version Markdown l’omet.
 
 ```mdx
 <llm-exclude>
@@ -191,7 +211,7 @@ Le gestionnaire choisi dans un onglet vaut pour toute la documentation.
 </llm-exclude>
 ```
 
-Le MDX devient du Markdown : ses imports, exports et expressions disparaissent, commentaires compris, et un composant se réduit à son contenu. L’application peut écrire un composant en Markdown, comme elle le rend en React, d’après ses propriétés (leurs valeurs littérales) et son contenu, déjà converti :
+La conversion retire imports, exports, expressions et commentaires. Un composant se réduit à son contenu, sauf s’il a sa propre version Markdown :
 
 ```ts
 llmsMarkdownOf(entry.body, {
@@ -201,66 +221,66 @@ llmsMarkdownOf(entry.body, {
 });
 ```
 
-Le code généré marque chaque URL exposée (`llms` dans `mountedUrls`) ; l’application sert les fichiers par ses routes ([Next.js](/docs/nextjs#llmstxt)).
+L’application sert ces fichiers par ses routes ([Next.js](/docs/nextjs#llmstxt)).
 
-## Les taxonomies
+## Taxonomies
 
-Les tags et les auteurs sont des listes fermées, déclarées une fois avec `defineTaxonomy`. Le frontmatter les référence par leur clé, et une clé inconnue est une erreur qui propose la plus proche. Un terme peut porter des données pures (un avatar), exiger des champs de messages (un nom, une bio), avoir une page qui liste ses entrées, et un long texte à lui :
+Tags, auteurs et séries sont des listes fermées. Le frontmatter y renvoie par clé, et une clé inconnue est une erreur qui propose la plus proche.
 
 ```ts
 authors: defineTaxonomy(
-  { ada: { avatar: '/authors/ada.svg' } },
-  { messages: ['name', 'bio'], pages: { base: 'authors' }, content: 'authorBios' },
+  { ada: { avatar: '/authors/ada.svg' } }, // données de chaque terme
+  {
+    messages: ['name', 'bio'], // champs traduits
+    pages: { base: 'authors', metadata: { description: 'bio' } }, // une page par auteur
+    content: 'authorBios', // texte long facultatif : `content/authors/ada.mdx`
+  },
 ),
 ```
 
-`content` nomme une collection non montée dont les entrées portent le nom d’un terme : `content/authors/ada.mdx` est la longue bio d’Ada, affichée sur sa page. Elle est facultative, par terme et par langue.
+### Séries
 
-De même, `pages.metadata.description` nomme le champ des messages qui décrit chaque page de terme pour le SEO, par exemple la bio d’un auteur : `pages: { base: 'authors', metadata: { description: 'bio' } }`. Ce champ doit être l’un de ses `messages`.
-
-### Les séries
-
-Une série est une taxonomie ordonnée : `ordered` nomme le champ du frontmatter qui porte la place de chaque entrée dans son terme. Une entrée appartient alors à une série au plus, et la page de son terme liste les parties de la série dans l’ordre de lecture plutôt que de la plus récente à la plus ancienne.
+Une série est une taxonomie ordonnée. Une entrée appartient à une série au plus, et la page de la série liste ses parties dans l’ordre de lecture.
 
 ```ts
 series: defineTaxonomy(['type-discipline'], {
   messages: ['title', 'description'],
   pages: { base: 'series', metadata: { description: 'description' } },
-  ordered: 'seriesOrder',
+  ordered: 'seriesOrder', // champ qui porte la place de chaque entrée
 }),
 ```
 
-Un billet écrit alors `series: type-discipline` et `seriesOrder: 2` ; partagés par ses traductions (`shared`), ils sont écrits une seule fois. Le build signale un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`), un ordre sur une entrée d’aucune série (`orphan-taxonomy-order`) et deux parties d’une même série à la même place dans une même langue (`duplicate-taxonomy-order`).
+Un billet porte alors `series: type-discipline` et `seriesOrder: 2`. Le build signale :
 
-## Les entrées liées
+- un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`) ;
+- un ordre sans série (`orphan-taxonomy-order`) ;
+- deux parties à la même place dans une langue (`duplicate-taxonomy-order`).
 
-`related` donne à chaque entrée ses entrées liées, calculées au build : celles de sa collection et de sa langue qui partagent le plus de ses termes, chaque champ de référence pesant ce qu’il dit du sujet. Les autres parties de sa série n’y sont jamais (sa série les montre déjà), ni une entrée réservée, ni une entrée qui ne partage rien ; à égalité, la plus récente d’abord. L’index généré porte leurs URL (`related`), trois au plus par défaut (`limit`).
+## Entrées liées
+
+`related` choisit au build les entrées de même collection et de même langue qui partagent le plus de termes. Les autres parties d’une série en sont exclues, puisque la série les montre déjà. À égalité, la plus récente passe d’abord.
 
 ```ts
-blog: defineCollection({ ..., related: { weights: { tags: 2, authors: 1 } } }),
+blog: defineCollection({ ..., related: { weights: { tags: 2, authors: 1 }, limit: 3 } }),
 ```
 
-## La navigation
+## Navigation
 
-`navigation` dit quelles collections apparaissent dans la barre de navigation, dans quel ordre et sur combien de niveaux. Un dossier ajouté au contenu y apparaît de lui-même, dans chaque langue.
+Un dossier ajouté au contenu apparaît dans la navigation, dans chaque langue.
 
 ```ts
 navigation: [
-  { collection: 'pages', depth: 1, menus: false },
+  { collection: 'pages', depth: 1, menus: false, exclude: ['legal/*'] }, // exclues du menu, toujours publiées
   { collection: 'blog', depth: 2, label: 'nav.blog' },
 ],
 ```
 
-`exclude` laisse des entrées hors de la navigation, par clé ou par préfixe (`'legal/*'`), comme `reserved` : elles restent montées, dans le sitemap et la recherche, et l’application les lie où elle veut (un pied de page).
+## Images
+
+Le build vérifie chaque image locale : celle des métadonnées, celles des dossiers et celles du texte. Une image absente est une erreur, `missing-image`, qui propose le fichier le plus proche.
+
+Un dossier sans image dans `folderPages.images` prend celle de sa dernière entrée, et le build le signale.
 
 ```ts
-{ collection: 'pages', depth: 1, menus: false, exclude: ['archive'] },
-```
-
-## Les images
-
-Le build vérifie chaque image locale du contenu : l’image de métadonnées d’une entrée, celles des dossiers (`folderPages.images`) et celles de son texte. Une image absente du dossier public est une erreur, `missing-image`, qui nomme le fichier et son champ, et propose le fichier le plus proche : rien n’est écrit, aucune page ne montre d’image cassée. `publicDirectory` nomme ce dossier, `public` par défaut. Un dossier montré avec une image qui n’en déclare aucune dans `folderPages.images` montre celle de sa dernière entrée : le build liste chacun, comme une information.
-
-```ts
-export default defineConfig({ publicDirectory: 'static', locales, collections, source });
+export default defineConfig({ publicDirectory: 'static', locales, collections, source }); // `public` par défaut
 ```

@@ -1,18 +1,18 @@
 ---
 title: 'Command line'
-metadescription: 'figatellultimate build, check, watch, search and migrate: options, exit codes and migrations.'
+metadescription: 'Building, checking, indexing and migrating a site from the terminal.'
 ---
 
 # Command line
 
-`@figatellultimate/cli` installs the `figatellultimate` command. Run it at the project’s root, where `figatellultimate.config.ts` lives.
+`@figatellultimate/cli` installs the `figatellultimate` command, run at the project’s root, next to `figatellultimate.config.ts`.
 
 ## Commands
 
 | Command                    | Does                                                                              |
 | -------------------------- | --------------------------------------------------------------------------------- |
 | `figatellultimate build`   | Analyzes the content and writes the generated code to `.figatellultimate/`.       |
-| `figatellultimate check`   | The same analysis, writing nothing: for continuous integration.                   |
+| `figatellultimate check`   | The same analysis, writing nothing, for continuous integration.                   |
 | `figatellultimate watch`   | Builds, then rebuilds on every change of the content, the config or the messages. |
 | `figatellultimate search`  | Indexes the built site with Pagefind, one bundle per language.                    |
 | `figatellultimate migrate` | Moves the content to another default language or notation.                        |
@@ -41,32 +41,32 @@ bunx figatellultimate watch
 
 | Option                  | Effect                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `-c`, `--config <path>` | The config file (default `figatellultimate.config.ts`).                                                                      |
+| `-c`, `--config <path>` | Configuration file (default `figatellultimate.config.ts`).                                                                   |
 | `-m`, `--mode <mode>`   | `production` (default for build and check) leaves drafts and test content out; `development` (default for watch) keeps them. |
-| `--site <path>`         | search: the built HTML; repeated, a folder per route, each page read from the first holding it.                              |
+| `--site <path>`         | search: the built HTML. Repeated, one folder per route.                                                                      |
 | `--out <path>`          | search: where to write the bundles (default `public/pagefind`).                                                              |
-| `--locale-folders`      | search: every language is built in its own folder, the default one included.                                                 |
-| `--no-unused`           | build, check: skip the scan of the messages no code uses, which compiles the application.                                    |
-| `--write`               | migrate: apply the plan.                                                                                                     |
-| `-h`, `--help`          | Show the help.                                                                                                               |
-| `-v`, `--version`       | Show the version.                                                                                                            |
+| `--locale-folders`      | search: one folder per language, the default one included.                                                                   |
+| `--no-unused`           | build, check: skips the scan for unused messages.                                                                            |
+| `--write`               | migrate: applies the plan.                                                                                                   |
+| `-h`, `--help`          | Prints the help.                                                                                                             |
+| `-v`, `--version`       | Prints the version.                                                                                                          |
 
 ## Exit codes
 
-| Code | Meaning                                                                 |
-| ---- | ----------------------------------------------------------------------- |
-| `0`  | No error.                                                               |
-| `1`  | Content errors, each reported with its file.                            |
-| `2`  | An invalid config or a usage error, the help printed after the problem. |
-| `3`  | An unexpected failure.                                                  |
+| Code | Meaning                                                     |
+| ---- | ----------------------------------------------------------- |
+| `0`  | Success.                                                    |
+| `1`  | Content errors, each reported with its file.                |
+| `2`  | Invalid configuration or usage error, followed by the help. |
+| `3`  | An unexpected failure.                                      |
 
-## Watching
+## Watch mode
 
-`watch` serializes its runs: a change during a build cancels it and starts a fresh one, and the last valid generated code stays in place until the new one succeeds. It stops cleanly on Ctrl+C or SIGTERM.
+`watch` runs one build at a time. A change during a build cancels it and starts another, and the last valid generated code stays in place until the next one succeeds. Ctrl+C or SIGTERM stop it.
 
 ## Migrations
 
-`migrate` changes the default language, or the notation (implicit or explicit language folders). Without `--write`, it prints its plan; with it, it moves every file, edits the config and writes `redirects.json`, all or nothing:
+`migrate` changes the default language, or the notation of language folders (implicit or explicit). Without `--write`, it prints its plan. With it, it moves the files, edits the configuration and writes `redirects.json`, all or nothing.
 
 ```sh npm
 npx figatellultimate migrate default-locale en
@@ -88,4 +88,4 @@ bunx figatellultimate migrate default-locale en
 bunx figatellultimate migrate default-locale en --write
 ```
 
-The redirects are composed with the previous ones: an old link reaches its page in one hop, whatever the number of migrations.
+Each migration composes its redirects with the previous ones, so an old link reaches its page in one hop.

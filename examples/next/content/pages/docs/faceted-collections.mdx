@@ -1,13 +1,13 @@
 ---
 featuredPictureUrl: /covers/placeholder-227.jpeg
 title: 'Collections à facettes'
-metadescription: 'Des filtres sur plusieurs facettes, des tris et une pagination, tout l’état dans une URL partageable, prérendu.'
+metadescription: 'Filtrer et trier une longue liste d’articles, chaque vue partageable par un lien.'
 order: 8
 ---
 
 # Collections à facettes
 
-Une collection à facettes filtre une liste sur plusieurs facettes, la trie et la pagine, avec tout son état dans l’URL : une vue filtrée est un lien que n’importe qui peut partager, et la vue par défaut est prérendue.
+Une liste filtrée, triée et paginée, dont tout l’état tient dans l’URL. Une vue filtrée se partage par un lien, et la vue par défaut est prérendue.
 
 ```sh npm
 npm install @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
@@ -25,9 +25,7 @@ yarn add @figatellultimate/facets @figatellultimate/facets/react react radix-ui 
 bun add @figatellultimate/facets @figatellultimate/facets/react react radix-ui cmdk
 ```
 
-## Le moteur
-
-`defineFacetedCollection` déclare les éléments, leurs facettes et leurs tris, et la taille des pages. Le moteur est pur : il lit une URL, calcule une vue et écrit l’URL suivante.
+## Moteur
 
 ```ts
 import { defineFacetedCollection } from '@figatellultimate/facets';
@@ -35,134 +33,165 @@ import { defineFacetedCollection } from '@figatellultimate/facets';
 const engine = defineFacetedCollection({
   items: posts,
   key: (post) => post.url,
-  facets: { tags: { values: (post) => post.tags }, authors: { values: (post) => post.authors, mode: 'all' } },
+  facets: {
+    tags: { values: (post) => post.tags }, // `any` : l’une des valeurs cochées
+    authors: { values: (post) => post.authors, mode: 'all' }, // toutes les valeurs cochées
+  },
   sorts: {
     'date-desc': (one, other) => other.date.localeCompare(one.date),
     'title-asc': (one, other) => one.title.localeCompare(other.title),
   },
   perPage: 5,
+  // params: { page: 'p', sort: 'order' } pour renommer `page` et `sort`
 });
 
 const state = engine.read('?tags=release&sort=title-asc&page=2');
 const { keys, total, pages, counts } = engine.view(state);
 ```
 
-| Pièce                       | Rôle                                                                                                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `read(search)`              | L’état de n’importe quelle URL : une valeur inconnue, une page hors limites ou un lien cassé donnent un état valide, jamais une erreur. |
-| `view(state)`               | Les clés visibles, le total, les pages, et le compte de chaque valeur.                                                                  |
-| `transition(state, action)` | L’état suivant et son URL, pour `toggle`, `clear`, `sort` ou `page`.                                                                    |
-| `write(state)`              | L’URL canonique d’un état.                                                                                                              |
+Les facettes se combinent en ET.
 
-La page et le tri se lisent dans `page` et `sort` de la requête ; `params: { page: 'p', sort: 'order' }` les nomme autrement, jamais comme une facette.
+| Méthode                     | Résultat                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `read(search)`              | L’état d’une URL. Une valeur inconnue ou une page hors limites donne un état valide. |
+| `view(state)`               | Les clés visibles, le total, les pages et le compte de chaque valeur.                |
+| `transition(state, action)` | L’état suivant et son URL, pour `toggle`, `clear`, `sort` ou `page`.                 |
+| `write(state)`              | L’URL canonique d’un état.                                                           |
 
-Une facette en mode `any` garde un élément qui porte l’une des valeurs cochées ; en mode `all`, toutes. Les facettes se combinent en ET.
+### Page après un filtre
 
-### Où atterrit la page
+Par défaut (`keepReadingPosition`), un filtre garde la page du premier billet que le lecteur regardait, ou du suivant s’il disparaît. Retirer le dernier filtre ramène à la page d’avant le premier. Un changement de tri ou l’effacement de tous les filtres repart de la page 1, comme tout changement avec `backToFirstPage`.
 
-Changer un filtre garde la place du lecteur par défaut (`keepReadingPosition`) : la page qui contient le premier billet qu’il regardait, ou, si le filtre l’écarte, le suivant qui reste, et retirer le dernier filtre ramène à la page où il était avant le premier. Changer le tri, ou effacer tous les filtres d’un coup, repart de la page 1. `backToFirstPage` revient toujours à la page 1.
-
-## En React
-
-`useFacetedCollection` relie le moteur à l’URL ; les composants sont sans style et accessibles :
+## React
 
 ```tsx
 import { FacetOptions, FacetsReset, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
 import { useNextUrl } from '@figatellultimate/next16/facets';
 
+// History API, sans requête serveur ; `useHistoryUrl` hors de Next
 const binding = useFacetedCollection(engine, useNextUrl());
 
 <FacetOptions binding={binding} facet="tags" labels={labels.tags} locale="en" />
 <SortSelect binding={binding} labels={labels.sort} />
-{binding.view.keys.map((key) => cards[key])}
+{binding.view.keys.map((key) => cards[key])} // cartes rendues côté serveur, filtrées par clé
 <Pagination binding={binding} labels={labels.pagination} locale="en" />
 ```
 
-`PageSelect` est une pagination compacte, les pages en liste déroulante, pour une barre d’outils ; la `Pagination` complète garde les liens. Chacune prend `icons` pour les liens précédent et suivant, seules affichées sur un écran étroit.
+Les composants sont accessibles et sans style.
 
-`ListingOptions` range les facettes derrière un seul bouton, l’icône de l’application (une roue crantée) et le nombre de termes choisis : son panneau garde les widgets tels quels, ↑ et ↓ passant de l’un à l’autre, pour que les contrôles d’une liste tiennent sur une ligne sur tout écran, le tri à côté de la roue. Une seule facette s’affiche à la place de la roue : un panneau ne contenant qu’une liste serait un clic pour rien.
+| Composant        | Rôle                                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------------------- |
+| `Pagination`     | Liens de page. Sur écran étroit, seuls précédent et suivant restent, avec `icons`.                        |
+| `PageSelect`     | Pagination compacte en liste déroulante, pour une barre d’outils.                                         |
+| `ListingOptions` | Les facettes derrière un bouton, avec le nombre de termes choisis. Une facette seule s’affiche en direct. |
 
-Chaque texte lu à voix haute peut différer de celui qu’on voit, quand celui-ci se lit mal : `spoken` de `SortSelect` lit « Ordre alphabétique » pour `A → Z` (la liste ouverte l’affiche aussi, le nom d’une option contenant son texte visible), `spoken` de `PageSelect` lit « Page 3 sur 10 » pour `3 / 10`, et `unit` de `FacetOptions` fait entendre « Harpe 17 articles » sous « Harpe 17 ».
+Un texte lu à voix haute peut différer du texte affiché :
 
-`useNextUrl` change l’URL par l’API History, intégrée par le routeur de Next : aucune requête serveur par filtre. Hors de Next, `useHistoryUrl` fait de même.
+- `spoken` de `SortSelect` lit « Ordre alphabétique » pour `A → Z` ;
+- `spoken` de `PageSelect` lit « Page 3 sur 10 » pour `3 / 10` ;
+- `unit` de `FacetOptions` lit « Harpe 17 articles » pour « Harpe 17 ».
 
-Le hook ne donne que des clés : l’application rend ses cartes une fois, côté serveur, et montre celles que la vue contient.
+### Listes paginées
 
-### Les listes paginées
+Une liste prérendue (`perPage` de `folderPages`) envoie chaque page avec ses seuls articles : `/blog/news/page/2` en contient cinq, quelle que soit la taille du blog. Un filtre ou un tri (`/blog/news?tags=bot`) a besoin de toute la liste, et le navigateur la charge alors depuis un index JSON statique.
 
-Une liste dont les pages sont prérendues (`perPage` de `folderPages`) envoie chaque page avec sa seule tranche : `/blog/news/page/2` contient ses cinq articles, quelle que soit la taille du blog. Ses pages par défaut vivent dans le chemin, atteintes par le routeur. Un filtre ou un tri reste dans la requête (`/blog/news?tags=bot`) et a besoin de tous les articles de la liste, de n’importe quelle page : le navigateur le calcule à partir de l’index de la liste, un JSON statique chargé au premier filtre ou tri, jamais avec la page.
-
-`usePagedCollection` passe l’URL de la première page de la liste et orchestre le tout : la tranche de la page tant que l’index n’est pas nécessaire, ses pages par défaut atteintes par la seule URL, l’index préchargé quand le lecteur se dirige vers un filtre (`prefetch`, au pointeur ou au focus), un filtre choisi tôt appliqué dès qu’il arrive. `createIndexLoader` vérifie l’index par votre schéma avant de le lire, et ne le charge qu’une fois par liste.
+```ts
+// figatellultimate.config.ts : un index par liste paginée
+folderPages: { levels: ['category', 'subcategory'], perPage: { subcategory: 5 }, index: 'listing' },
+```
 
 ```tsx
+// vérifié par le schéma, chargé une fois par liste
 const load = createIndexLoader((json) => v.parse(Index, json));
 const { binding, index, prefetch } = usePagedCollection({
   engine: postsEngine,
-  items: slice,
+  items: slice, // les articles de la page, tant que l’index n’est pas chargé
   paged: { page: folder.page, pages: folder.pages, total: folder.entries.length },
-  load: () => load(indexUrl),
+  load: () => load(indexUrl), // préchargé par `prefetch` au survol ou au focus d’un filtre
   url: useNextUrl({ first: folder.first }),
 });
 ```
 
-La configuration déclare où vivent les index : `index` dans `folderPages` pour les listes d’une collection, dans les `pages` d’une taxonomie pour ses termes. Chaque page d’une liste paginée porte alors l’URL de son index (`folder.index`, `page.index`), la même sur toutes ses pages, et le code généré liste les listes à indexer (`blogListingIndexes()`, `authorsListingIndexes()`).
+Les `pages` d’une taxonomie acceptent aussi `index`. Chaque page porte l’URL de son index (`folder.index`, `page.index`), et le code généré liste les listes à indexer (`blogListingIndexes()`, `authorsListingIndexes()`).
 
 ```ts
-folderPages: { levels: ['category', 'subcategory'], perPage: { subcategory: 5 }, index: 'listing' },
-```
-
-L’index est une route statique par liste et par langue, produite par `listingIndexRoute` de `@figatellultimate/next16/listing-index`, qui prend ces listes, les paramètres de route de chacune, et `build`, son contenu : l’élément de chaque article, ce que le moteur filtre et trie, et les données de sa carte, pour que le navigateur dessine les cartes des pages qu’il n’a pas. Seul `build` revient à l’application.
-
-```ts
-// app/[locale]/listing/[[...folder]]/route.ts: /listing/news/bot, /en/listing/news/bot
+// app/[locale]/listing/[[...folder]]/route.ts : /listing/news/bot, /en/listing/news/bot
 export const dynamic = 'force-static';
 export const dynamicParams = false;
 export const { GET, generateStaticParams } = listingIndexRoute({
   listings: blogListingIndexes,
   params: (folder) => ({ locale: folder.locale, folder: Object.values(folder.segments) }),
-  build,
+  build, // élément filtrable et données de carte de chaque article
 });
 ```
 
-L’exemple en a deux : `listing/[[...folder]]` pour les articles d’une sous-catégorie, `author-listing/[...term]` pour ceux d’un auteur, toutes sous-catégories confondues.
+L’exemple a deux routes d’index : `listing/[[...folder]]` par sous-catégorie, `author-listing/[...term]` par auteur.
 
-L’index s’adapte au volume de la liste, choisi au build, où la taille de chaque liste est connue : jusqu’à `SPLIT_INDEX_AT` articles (200), il est entier, chaque élément et sa carte dans un seul fichier ; au-delà, il est scindé (`indexStrategyOf` de `@figatellultimate/facets`). Un index scindé ne porte que des nombres : les termes de chaque article par leur numéro dans un dictionnaire envoyé une fois (`termsOf`), chaque tri par un rang calculé au build (`ranksOf`), si bien que le navigateur trie exactement dans l’ordre du build, sans qu’aucun titre ni aucune date ne voyage. Ses cartes vivent à côté, par morceaux de `CARD_CHUNK` (24) dans l’ordre par défaut, à `<index>/cards/<n>` (`chunkPath`), produits par la même route (son option `chunks`), chacun construit de ses seuls articles (charger toute la liste pour chaque morceau rendrait le build quadratique) ; `useIndexChunks` de `@figatellultimate/facets/react` charge aussitôt ceux de la vue (`chunksOf`), et ceux de la page suivante au repos. Un index entier coûte environ quatre-vingts octets gzip par article, un index scindé une douzaine, plus un morceau d’un kilo-octet et demi par vue (le test de charge le mesure). Le grand registre de l’exemple, `/blog/empire/registry` et ses 480 articles, est scindé.
+### Grandes listes
+
+Au-delà de `SPLIT_INDEX_AT` articles (200), l’index est scindé (`indexStrategyOf`). Il ne contient plus que des numéros de termes (`termsOf`) et des rangs de tri calculés au build (`ranksOf`). Les cartes arrivent à part, par morceaux de `CARD_CHUNK` (24).
+
+| Index  | Poids gzip par article                     |
+| ------ | ------------------------------------------ |
+| entier | environ 80 octets                          |
+| scindé | une douzaine d’octets, plus 1,5 ko par vue |
+
+Le registre de l’exemple, `/blog/empire/registry` et ses 480 articles, utilise un index scindé.
 
 ```ts
-// Beside a split index, its cards in chunks: /listing/empire/registry/cards/3
+// à côté d’un index scindé, ses cartes par morceaux : /listing/empire/registry/cards/3
 chunks: {
   count: (folder) => (indexStrategyOf(folder.entries.length) === 'split' ? Math.ceil(folder.entries.length / CARD_CHUNK) : 0),
   params: (folder, chunk) => ({ locale: folder.locale, folder: [...Object.values(folder.segments), ...chunkPath(chunk)] }),
-  // Only the chunk's own posts: folder.entries.slice(chunk * CARD_CHUNK, (chunk + 1) * CARD_CHUNK).
+  // les seuls articles du morceau : folder.entries.slice(chunk * CARD_CHUNK, (chunk + 1) * CARD_CHUNK)
   build: (folder, chunk) => chunkOf(folder, chunk),
 },
-// In the listing: the view's chunks at once, the next page's on idle.
+// dans la liste : les morceaux de la vue aussitôt, ceux de la page suivante au repos
 const { chunks } = useIndexChunks({ load: loadChunk, needed: chunksOf(positions(view.keys)), ahead: chunksOf(positions(next)) });
 ```
 
-À côté de son index, une liste a des lots de pages : les pages de sa vue par défaut, dix par dix (`batchesOf`), chacun un petit fichier statique à `<index>/pages/<première page>`, produit par la même route (son option `pages`). `usePagedCollection` charge le lot de la page courante dès que la page est au repos, puis le suivant ou le précédent près de ses bords ; une page que son lot contient s’affiche aussitôt, seule l’adresse bougeant, et toute autre passe par le serveur. Le coût par visite reste celui d’un lot, environ deux kilo-octets gzip, quelle que soit la longueur de la liste : le test de charge mesure un clic sur suivant sous les 50 ms avec un serveur à 300 ms, contre 360 ms par le serveur.
+### Lots de pages
+
+Une liste publie aussi ses pages par lots de dix (`batchesOf`), à `<index>/pages/<première page>`. Une page déjà dans son lot s’affiche sans passer par le serveur. Un lot pèse environ 2 ko gzip, et le test de charge mesure un clic sur « suivant » sous 50 ms, contre 360 ms par un serveur à 300 ms.
 
 ```ts
+// lot de la page courante au repos, puis le voisin près des bords
 usePagedCollection({ …, batches: { load: (from) => loadBatch(`${index}/${batchPath(from).join('/')}`) } });
 ```
 
-`pageItems` et `batchItems` de `@figatellultimate/facets` donnent les éléments d’une page et ceux d’un lot, pour son `build`. Dans une page prérendue, `NextUrlBoundary` de `@figatellultimate/next16/facets` rend la liste depuis sa page d’arrivée tant que l’adresse n’est pas lue, puis depuis l’adresse : les liens de pagination sont réels dans le HTML. Le sélecteur de langue suit la page affichée par un lot : `usePagedLocaleLinks`, avec la liste dans chaque langue (`listingLocalesOf` de `@figatellultimate/site`).
+| Aide                                      | Rôle                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `pageItems`, `batchItems`                 | Les éléments d’une page et d’un lot, pour le `build` de la route.                            |
+| `NextUrlBoundary`                         | Rend la liste depuis sa page d’arrivée, puis depuis l’URL, avec de vrais liens dans le HTML. |
+| `usePagedLocaleLinks`, `listingLocalesOf` | Le sélecteur de langue suit la page affichée.                                                |
+| `blogFolderBatches()`, `folder.batches`   | Les lots des pages de dossier, sans index (`load` absent).                                   |
+| `pagedHref`, `pagedSearch`                | La conversion entre vue et URL, hors de Next.                                                |
 
-Les pages de dossiers ont leurs lots elles aussi : le blog et une catégorie, leurs sections de sous-dossiers dix pages par dix. Chaque dossier paginé porte l’URL de ses lots sous le même préfixe que les index (`folder.batches` : `/listing`, `/listing/news`), le code généré liste ces dossiers (`blogFolderBatches()`), et la route les sert par `pages.listings` ; d’où le catch-all facultatif, pour `/listing/pages/1`. Un dossier n’a rien à filtrer : `usePagedCollection` s’y passe d’index (`load` absent).
+Avec un segment de page autre que `page`, `useNextUrl`, `NextUrlBoundary` et `usePagedLocaleLinks` prennent `segment` (le `pageSegment` de `#figatellultimate/urls`) et `param`.
 
-Hors de Next, `pagedHref` et `pagedSearch` de `@figatellultimate/facets` font passer une vue à cet emplacement et inversement. Avec un segment de page autre que `page` (`urls.page`) ou un paramètre de page propre au moteur (`params.page`), `useNextUrl`, `NextUrlBoundary` et `usePagedLocaleLinks` les prennent en `segment` et `param` : le `pageSegment` généré de `#figatellultimate/urls` donne le premier.
+### Listes à ordre fixe
 
-### Lots de sections adaptatifs
+Une liste sans filtre ni tri, comme `/docs`, défile par lots sur téléphone et se pagine sur ordinateur, avec le même cache et le même HTML prérendu.
 
-Pour une liste statique **sans filtres ni tri** (comme `/docs`, `/blog` ou une page de catégorie, à ordre fixe), les cartes ou sections peuvent être projetées et découpées en lots JSON statiques (`sectionBatchItemsOf`, `splitSectionBatches` et `pagedSectionsOf` de `@figatellultimate/site`, servis clé en main par `sectionBatchesRoute` de `@figatellultimate/next16/listing-index`, ou les lots `folder.batches` servis par `blogListingRoute`), puis chargées sans dépendance de schéma (`loadSectionBatch` de `@figatellultimate/next16/kit/sections`) et affichées avec `ResponsiveBatchList` et `BatchPagination` (ou les hooks `useResponsiveBatches` et `useBatchPagination`) de `@figatellultimate/facets/react` : défilement progressif (`IntersectionObserver`) sur téléphone et pagination classique (`PageSelect` + `Pagination`) sur ordinateur, en partageant le même cache de lots et le même HTML prérendu. Lorsque `BatchPagination` est chargé paresseusement (`LazyBatchPagination` et son préchargeur au repos `BatchPaginationPreload`, bâtis sur `lazyResilient` et `IdlePreload`), `part="select"` et `part="pagination"` permettent d’encadrer la liste sans la dupliquer dans le HTML SSR. Les listes filtrables ou triables gardent quant à elles `usePagedCollection` et la pagination sur tous les écrans, afin de préserver les URL partageables et la position de lecture.
+| Brique                                                                                 | Paquet                                                          |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `sectionBatchItemsOf`, `splitSectionBatches`, `pagedSectionsOf`                        | `@figatellultimate/site`                                        |
+| `sectionBatchesRoute`                                                                  | `@figatellultimate/next16/listing-index`                        |
+| `loadSectionBatch`                                                                     | `@figatellultimate/next16/kit/sections`                         |
+| `ResponsiveBatchList`, `BatchPagination`, `useResponsiveBatches`, `useBatchPagination` | `@figatellultimate/facets/react`                                |
+| `LazyBatchPagination`, `BatchPaginationPreload`                                        | chargement à la demande, `part="select"` et `part="pagination"` |
 
-### Briques blog clé en main
+Une liste filtrable garde `usePagedCollection` sur tous les écrans, pour ses URL partageables.
 
-Plutôt que de recâbler manuellement le moteur, les parseurs d’index, les morceaux de cartes, les lots et les routes pour un blog standard, trois modules assemblent l’ensemble de bout en bout :
+### Blog
 
-- **`@figatellultimate/site/blog`** fournit les projections neutres et agnostiques des champs frontmatter (pilotées par `metadataFields`) : `blogCardsOf`, `blogSectionsOf`, `blogArchiveOf`, `blogRssOf`, `blogSeriesOf`, `blogSeriesBadgeOf`, `authorPillOf`, `defineBlogListing`, `pagedListingOf`, `pagedFolderOf`, `postsEngine`, `listingFacets` et `subfolderKey`.
-- **`@figatellultimate/next16/kit/blog`** fournit les chargeurs zéro-dépendance (`loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`), les formateurs de libellés (`formatBlogListingLabels`, `formatPaginationLabels`, compatibles directement avec `createPrecompiledFormatter` de `@figatellultimate/use-intl/format`) et deux vues prêtes à l’emploi : `BlogListingView` (liste filtrable et triable avec index entier ou scindé, chunks et lots) et `BlogFolderSectionsView` (pages de dossiers et de catégories avec lots adaptatifs desktop/mobile).
-- **`@figatellultimate/next16/listing-index`** fournit `blogListingRoute`, qui expose en un appel les index, les chunks de cartes, les lots de pages et les sections de dossiers.
+Trois modules assemblent tout cela pour un blog :
+
+| Module                                   | Contenu                                                                                                                                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@figatellultimate/site/blog`            | `blogCardsOf`, `blogSectionsOf`, `blogArchiveOf`, `blogRssOf`, `blogSeriesOf`, `blogSeriesBadgeOf`, `authorPillOf`, `defineBlogListing`, `pagedListingOf`, `pagedFolderOf`, `postsEngine`, `listingFacets`, `subfolderKey` |
+| `@figatellultimate/next16/kit/blog`      | `loadListingIndex`, `loadListingChunk`, `loadListingBatch`, `loadFolderBatch`, `formatBlogListingLabels`, `formatPaginationLabels`, `BlogListingView`, `BlogFolderSectionsView`                                            |
+| `@figatellultimate/next16/listing-index` | `blogListingRoute` : index, morceaux de cartes, lots de pages et sections de dossiers en une route                                                                                                                         |
 
 ```ts
 // app/[locale]/author-listing/[...term]/route.ts

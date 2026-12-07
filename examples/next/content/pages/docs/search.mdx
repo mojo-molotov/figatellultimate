@@ -1,17 +1,15 @@
 ---
 featuredPictureUrl: /covers/placeholder-94.jpeg
 title: 'Recherche'
-metadescription: 'Une recherche locale sur le site construit avec Pagefind : un index par langue, la racinisation, des filtres et des tris.'
+metadescription: 'Une recherche dans la langue du lecteur, sans serveur à maintenir.'
 order: 9
 ---
 
 # Recherche
 
-La recherche tourne dans le navigateur du lecteur, sur un index construit depuis le HTML de votre site avec Pagefind : ni serveur, ni service externe. Chaque langue a son propre index, avec sa propre racinisation.
+La recherche tourne dans le navigateur, sur un index Pagefind construit à partir du HTML du site. Chaque langue a son index et sa racinisation.
 
-## L’indexation
-
-Après le build du framework, `figatellultimate search` indexe le HTML construit de chaque entrée montée et cherchable :
+## Index
 
 ```sh npm
 npx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
@@ -29,32 +27,41 @@ yarn figatellultimate search --site .next/server/app --out public/pagefind --loc
 bunx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
 
-`--locale-folders` sert aux builds qui écrivent chaque langue dans son propre dossier, celle par défaut comprise, comme next-intl. Une collection qui déclare `searchable: false` est exclue. Le texte indexé est l’élément marqué `data-pagefind-body` (posé côté serveur par `SearchableContent` de `@figatellultimate/search/react`, avec le fil d’Ariane `trail` et l’image `cover` en métadonnées) : la navigation, le pied de page et les listes de pages restent hors des résultats. Ses blocs de code en sont exclus, et les noms des onglets de code avec eux : un extrait est le texte de la page, jamais une commande.
+La commande se lance après le build du framework. `--locale-folders` correspond aux builds qui écrivent chaque langue dans son dossier, comme next-intl. Une collection en `searchable: false` reste hors de l’index.
 
-Avec un adaptateur de déploiement (celui de Vercel), Next écrit les pages prérendues ailleurs, sous un dossier haché par route : `prerenderedPages` de `@figatellultimate/next16/build` donne le dossier qui contient les pages d’une route, avec ou sans adaptateur, et `copyIntoOutput` copie l’index dans la sortie de l’adaptateur, que le déploiement sert. Avec une route par base (`splitRoutes`), chaque route a son propre dossier sous un adaptateur : passez le dossier de chaque route indexée, `--site` répété, et chaque page est lue dans le premier qui la contient.
+Seul l’élément `data-pagefind-body` est indexé, posé par `SearchableContent` (`@figatellultimate/search/react`) avec le fil d’Ariane et l’image en métadonnées. Les blocs de code et les noms des onglets de code en sont retirés, pour que chaque extrait soit une phrase de la page.
 
-## Le client
+### Vercel
 
-`createSearch` interroge l’index d’une langue, paresseusement : rien ne se charge avant la première requête.
+Avec un adaptateur de déploiement, Next écrit les pages prérendues dans un dossier par route. `@figatellultimate/next16/build` fournit :
+
+- `prerenderedPages`, le dossier des pages d’une route, avec ou sans adaptateur ;
+- `copyIntoOutput`, qui copie l’index dans la sortie de l’adaptateur.
+
+Avec une route par base, `--site` se répète, une fois par route indexée.
+
+## Client
 
 ```ts
 import { createSearch } from '@figatellultimate/search';
 
+// rien ne se charge avant la première requête
 const search = createSearch({ locale: 'en', collections: ['pages', 'blog'] });
 const page = await search.query('locale', { sort: 'date-desc' });
 
+// résultats par lots : URL, titre, extrait, collection, date
 if (page?.status === 'done') console.log(page.results, await page.more?.());
 ```
 
-Les résultats arrivent par lots (`more`), chacun avec son URL, son titre, son extrait, sa collection et sa date. Une requête plus courte que la longueur minimale répond `too-short`, sans rien charger.
+Une requête trop courte répond `too-short`.
 
-### Les tris
+### Tris
 
-`relevance` (par défaut), `title-asc`, `title-desc`, `date-desc` et `date-asc` ; les pages sans date viennent après celles qui en ont, dans les deux sens.
+`relevance` (par défaut), `title-asc`, `title-desc`, `date-desc` et `date-asc`. Les pages sans date passent après les autres, dans les deux sens.
 
-## Le champ de recherche
+## Fenêtre de recherche
 
-`@figatellultimate/search/react` donne un champ et une fenêtre de recherche, sans style et accessibles, ouverts depuis la barre de navigation ou avec ⌘K / Ctrl+K :
+`@figatellultimate/search/react` fournit un champ et une fenêtre accessibles et sans style, ouverts depuis la barre de navigation ou par ⌘K / Ctrl+K.
 
 ```tsx
 import { SearchDialog } from '@figatellultimate/search/react';
@@ -68,6 +75,14 @@ import { SearchDialog } from '@figatellultimate/search/react';
 />;
 ```
 
-Chaque résultat est nommé par son titre, son emplacement et sa date, courts à entendre d’une flèche à l’autre ; son extrait est sa description, lue après une pause. `trail` donne l’emplacement : une liste d’étapes, dessinées avec des chevrons qu’un lecteur d’écran ne dit pas, ou un texte tel quel. `pause` est ce qu’on entend entre ces parties sans le voir, une virgule par exemple, et `spoken` les noms lus des tris, comme pour `SortSelect`.
+| Libellé              | Rôle                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `trail`              | Emplacement d’un résultat : des étapes séparées par des chevrons muets, ou un texte.       |
+| `pause`              | Ce qu’entend un lecteur d’écran entre titre, emplacement et date, une virgule par exemple. |
+| `spoken`             | Noms lus des tris, comme pour `SortSelect`.                                                |
+| `shortcut`           | Raccourci affiché après le libellé du bouton, ⌘K sur Apple et Ctrl K ailleurs.             |
+| `spoken.placeholder` | Texte lu à la place du placeholder.                                                        |
 
-Dans le champ, ↓ sur le dernier résultat atteint « Voir plus », ↑ depuis lui revient au dernier, et ↑ sur le premier rend le champ seul. `labels.shortcut` montre le raccourci après le libellé du bouton, les touches du lecteur (⌘K sur un appareil Apple, Ctrl K ailleurs), marquées avant le premier affichage par `searchShortcutScript` de `@figatellultimate/search/scripts` ; `labels.spoken.placeholder` donne au champ un texte lu à la place de son placeholder, que des points de suspension rendent mal à l’oreille.
+`searchShortcutScript` (`@figatellultimate/search/scripts`) choisit le raccourci avant le premier affichage.
+
+Au clavier, ↓ sur le dernier résultat atteint « Voir plus », et ↑ sur le premier revient au champ.

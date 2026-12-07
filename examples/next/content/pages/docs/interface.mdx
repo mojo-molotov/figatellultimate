@@ -1,13 +1,11 @@
 ---
 featuredPictureUrl: /covers/placeholder-101.jpeg
 title: 'Interface'
-metadescription: 'Un design system minimal généré depuis le contenu, des effets décoratifs, et des thèmes par-dessus.'
+metadescription: 'Des composants accessibles, des thèmes et des effets, à prendre un par un.'
 order: 10
 ---
 
 # Interface
-
-Trois couches, chacune facultative : `@figatellultimate/ui`, un design system minimal ; `@figatellultimate/visual-effects`, des effets décoratifs ; `@figatellultimate/themes`, des thèmes par-dessus les deux. Leurs composants n’ont aucun texte à eux : chaque libellé vient de vos messages, dans la langue du lecteur.
 
 ```sh npm
 npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
@@ -25,48 +23,53 @@ yarn add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate
 bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
-## Le design system
+Trois paquets, chacun facultatif : les composants, les effets décoratifs et les thèmes. Chaque libellé vient des messages, dans la langue du lecteur.
 
-| Composant                                | Rôle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Navbar`                                 | La navigation générée depuis le contenu (`navigationOf(locale)`), avec ses menus ; compacte, derrière un bouton, dès que ses liens ne tiennent plus sur une ligne (`navbarScript` avant le premier affichage) ; `data-scrolled` une fois la page défilée, pour qu’un thème la détache, et `data-cramped` là où ses liens ne tiendraient pas dans la barre détachée, pour que le thème la laisse dans la page, qui défile avec elle comme sur un téléphone ; sa hauteur publiée (`--fig-navbar-height`) pour ce qui se place dessous, comme la poignée du sommaire.                                      |
-| `LocaleSwitcher`                         | La page dans les autres langues, jamais un lien vers une traduction manquante ; avec `codes`, le code de la langue (« FR ») là où la place manque, sur un téléphone, son nom gardé pour les lecteurs d’écran.                                                                                                                                                                                                                                                                                                                                                                                           |
-| `AppearancePicker`                       | L’apparence du site dans une seule fenêtre : la mise en page, la luminosité (système, clair, sombre ; `brightness` accepte directement la valeur d’une bibliothèque de thème sans hydratation manuelle) et la palette, chaque option montrant ce qu’elle donne (l’aperçu d’une mise en page, la pastille d’une palette, que l’application fournit par `previews` et `swatches`), chaque choix appliqué aussitôt derrière elle, qui reste ouverte ; `siteAppearanceScript` les applique avant le premier affichage, `stylesheetBase` charge à la demande les feuilles qui ne sont pas celles par défaut. |
-| `Breadcrumb`                             | Où se situe la page, d’après la navigation (`formatTrail` et `parseTrail` de `@figatellultimate/site` la résument pour la recherche).                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `TableOfContents`, `LazyTableOfContents` | Les titres de la page, celui qu’on lit en surbrillance, ancrée dans la marge à partir de `TOC_WIDE_MEDIA` ; son bouton peut avoir son propre nom (`toggle`) ; `LazyTableOfContents` charge le sommaire à la demande sans planter la page si le chunk est indisponible.                                                                                                                                                                                                                                                                                                                                  |
-| `Series`                                 | La série d’un billet : sa place (« Partie 2 sur 4 »), chaque partie dans l’ordre de lecture, l’actuelle marquée, dans un dépliant fermé par défaut (`defaultOpen`).                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `EntryCard`                              | L’aperçu d’un billet : image, titre, date et temps de lecture (`reading`), tags, auteurs, le badge de sa série (`series`) ; son titre au niveau que la page lui donne (`headingLevel`, h2 par défaut).                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `PostMeta`, `PostFooter`, `RelatedPosts` | Les métadonnées d’un billet (date, mise à jour, temps de lecture), son pied (tags, signature d’auteurs, articles liés, partage) et sa liste de liens associés, rendus côté serveur.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `Callout`                                | Un encadré (une remarque, une astuce, un avertissement), replié ou non (`fold`) : ce que `rehypeCallouts` lit de `> [!NOTE]`, son titre celui du contenu ou le libellé de sa sorte.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `ShareButton`                            | Le partage d’une page : la feuille de partage de l’appareil sur un écran tactile, ailleurs une copie de son lien, montrée et annoncée.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `CodeBlock`, `CodeTabs`                  | Un bloc de code avec son bouton de copie ; les variantes d’un même bloc en onglets, le choix du lecteur retenu sous `storageKey`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `ImageZoom`                              | Une image agrandie dans une fenêtre sur ordinateur (`media`, `IMAGE_ZOOM_MEDIA` par défaut), avec `open` ou `openLabel` (sérialisable depuis un composant serveur).                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `ScrollRegion`                           | Une zone qui défile seule (un tableau large), dans l’ordre de tabulation tant qu’elle déborde seulement.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `PrintMargins`                           | Pose `--fig-print-title` et `--fig-print-url` sur `:root` pour les boîtes de marge `@page` à l’impression.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `UiProvider`                             | Fournit en une fois les composants de lien et d’image du framework (`LinkProvider` et `ImageProvider`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+## Composants
 
-Une seule feuille de styles les met tous en forme, par des attributs `data-slot` et des tokens :
+| Composant                                | Rôle                                                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `Navbar`                                 | La navigation tirée du contenu, avec ses menus. Passe derrière un bouton quand ses liens débordent.   |
+| `LocaleSwitcher`                         | La page dans les autres langues traduites. `codes` affiche « FR » sur téléphone.                      |
+| `AppearancePicker`                       | Mise en page, luminosité et palette, chaque choix appliqué aussitôt.                                  |
+| `Breadcrumb`                             | Le fil d’Ariane, d’après la navigation.                                                               |
+| `TableOfContents`, `LazyTableOfContents` | Le sommaire, le titre en cours de lecture surligné. La version `Lazy` se charge à la demande.         |
+| `Series`                                 | La place d’un billet dans sa série (« Partie 2 sur 4 ») et ses autres parties, dans un dépliant.      |
+| `EntryCard`                              | L’aperçu d’un billet : image, titre, date, temps de lecture, tags, auteurs, série.                    |
+| `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un billet, son pied (tags, auteurs, partage) et ses articles liés.                        |
+| `Callout`                                | Un encadré, repliable (`fold`), écrit `> [!NOTE]` dans le MDX.                                        |
+| `ShareButton`                            | La feuille de partage sur écran tactile, ailleurs la copie du lien.                                   |
+| `CodeBlock`, `CodeTabs`                  | Un bloc de code avec bouton de copie, et ses variantes en onglets, le choix retenu sous `storageKey`. |
+| `ImageZoom`                              | Une image agrandie dans une fenêtre, sur ordinateur.                                                  |
+| `ScrollRegion`                           | Une zone qui défile seule, comme un tableau large.                                                    |
+| `PrintMargins`                           | Le titre et l’URL de la page dans les marges imprimées.                                               |
+| `UiProvider`                             | Les composants de lien et d’image du framework.                                                       |
 
 ```css
 @import '@figatellultimate/ui/styles.css';
 
+/* chaque composant se règle par ses tokens */
 :root {
   --fig-accent: #0f766e;
   --fig-radius: 4px;
 }
 ```
 
-Chaque token de couleur a une valeur sombre, sous `prefers-color-scheme: dark` et sous `data-theme="dark"`. Sur papier, chaque page s’imprime en noir sur blanc, sans la navigation.
+Chaque token de couleur a une valeur sombre, sous `prefers-color-scheme: dark` comme sous `data-theme="dark"`. À l’impression, la page sort en noir sur blanc, sans la navigation.
 
-### Ce qu’on peut cibler
+### Slots et tokens
 
-Chaque slot qu’un composant pose et chaque token qu’une feuille de styles déclare ou qu’un composant fixe, par paquet. La liste vient du code, qu’un test tient à jour ; retirer un slot ou un token d’un paquet publié demande une version majeure (mineure avant la 1.0).
+Les attributs `data-slot` et les tokens de chaque paquet, tirés du code. En retirer un d’un paquet publié demande une version majeure.
 
 <StylingReference packageHeading="Paquet" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Paquets" />
 
-## Les effets
+## Effets
 
-`Effects` charge une lueur sous le curseur et des particules dans les marges, sur ordinateur seulement, jamais côté serveur ni sur téléphone ; `Collector` éclaire une carte sous la souris ; `Reveal` dévoile le pied de page sous la page. Chaque apparence est un token : `--fig-glow-color`, `--fig-sparkles-column`, `--fig-collector-color`.
+| Composant   | Effet                                                                        | Token                                       |
+| ----------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
+| `Effects`   | Une lueur sous le curseur et des étincelles dans les marges, sur ordinateur. | `--fig-glow-color`, `--fig-sparkles-column` |
+| `Collector` | Une carte éclairée sous la souris.                                           | `--fig-collector-color`                     |
+| `Reveal`    | Le pied de page dévoilé sous la page.                                        |                                             |
 
 ```tsx
 import '@figatellultimate/visual-effects/styles.css';
@@ -81,9 +84,15 @@ import { Effects, Reveal } from '@figatellultimate/visual-effects';
 </body>;
 ```
 
-## Les thèmes
+## Thèmes
 
-`base.css` met en page le site : la colonne du texte, l’article et son sommaire, les listes, la typographie du MDX, l’impression. Par-dessus, une **mise en page** règle les formes et une **palette** les couleurs, n’importe quelle mise en page avec n’importe quelle palette. Les mises en page : **maquis**, les formes du design system, avec du verre sombre sur les aperçus, le code et les tableaux ; **scandola**, une mise en page éditoriale panoramique aux grilles adaptatives pleine largeur. Les palettes : **maquis**, les couleurs du design system, avec la lueur du curseur et les étincelles en thème sombre ; **calanque**, une barre bleu marine profond, un fond clair au grain léger et une nuit bleu marine, sans aucun effet ; **scandola**, albâtre et terre cuite le jour, obsidienne et braise la nuit, avec la lueur du curseur en thème sombre.
+`base.css` met le site en page : colonne de texte, article et sommaire, listes, typographie, impression. Une mise en page règle ensuite les formes, et une palette les couleurs. Toute mise en page va avec toute palette.
+
+| Thème        | Mise en page                                                  | Palette                                                       |
+| ------------ | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| **maquis**   | Les formes du design system, du verre sombre sur les aperçus. | Les couleurs du design system, lueur et étincelles la nuit.   |
+| **scandola** | Éditoriale et panoramique, grilles pleine largeur.            | Albâtre et terre cuite le jour, obsidienne et braise la nuit. |
+| **calanque** |                                                               | Bleu marine profond, fond clair au grain léger, sans effet.   |
 
 ```tsx
 import '@figatellultimate/ui/styles.css';
@@ -93,4 +102,8 @@ import '@figatellultimate/themes/maquis.css';
 import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Plusieurs mises en page et palettes peuvent coexister : `<html data-site-theme="scandola" data-site-palette="calanque">` en choisit une de chaque. Sans ces attributs, celles chargées seules s’appliquent. Ce site charge **maquis** et sa palette par défaut, et sert les autres à la demande (`/themes/scandola.css`, `/themes/palette-calanque.css`, via `themeStylesheetRoute`). Le bouton « Apparence » de sa barre de navigation (`AppearancePicker`, `stylesheetBase="/themes/"`) ouvre une fenêtre de la mise en page, de la luminosité et de la palette : chaque choix s’applique aussitôt derrière elle, retenu et rejoué avant le premier affichage par `siteAppearanceScript`. Une mise en page change le temps d’un flou (`siteThemeTransition` de `@figatellultimate/visual-effects`), une palette en fondu doux (`sitePaletteTransition`), le clair et le sombre au coucher ou au lever du soleil. Tailwind peut s’y ajouter, ses utilitaires branchés sur les tokens : voir [Tailwind](/docs/tailwind).
+Plusieurs thèmes chargés cohabitent, et `<html data-site-theme="scandola" data-site-palette="calanque">` en choisit un de chaque.
+
+Ce site charge **maquis** par défaut et sert les autres à la demande ([Next.js](/docs/nextjs#thèmes-à-la-demande)). Son bouton « Apparence » retient le choix et le rejoue avant le premier affichage (`siteAppearanceScript`). Une mise en page change dans un flou (`siteThemeTransition`), une palette en fondu (`sitePaletteTransition`).
+
+Les utilitaires de [Tailwind](/docs/tailwind) peuvent suivre les mêmes tokens.

@@ -1,13 +1,11 @@
 ---
 featuredPictureUrl: /covers/placeholder-82.jpeg
 title: 'Next.js'
-metadescription: 'Une route pour toutes les pages, la génération statique, les métadonnées, le sitemap, robots, les flux et les redirections avec l’App Router.'
+metadescription: 'Publier le site avec Next.js, référencement et flux RSS compris.'
 order: 7
 ---
 
 # Next.js
-
-`@figatellultimate/next16` traduit les données neutres de figatellultimate pour l’App Router de Next.js 16 ; `@figatellultimate/site` les calcule, sans framework. La version majeure de Next est dans le nom du paquet : une nouvelle majeure aura son propre adaptateur.
 
 ```sh npm
 npm install @figatellultimate/next16 @figatellultimate/site
@@ -25,13 +23,13 @@ yarn add @figatellultimate/next16 @figatellultimate/site
 bun add @figatellultimate/next16 @figatellultimate/site
 ```
 
-## Les routes : une, ou une par base
+`@figatellultimate/next16` vise l’App Router de Next.js 16. Une nouvelle version majeure de Next aura son propre paquet.
 
-La configuration dit comment l’application route ses pages, `splitRoutes`, un choix obligatoire : chaque façon a un coût que l’autre évite.
+## Routes
+
+`splitRoutes`, dans la configuration, choisit entre une route pour toutes les pages et une route par base.
 
 ### Une route pour toutes les pages
-
-`splitRoutes: false`. Un catch-all facultatif par langue sert chaque entrée, page de dossier et page de terme, toutes prérendues :
 
 ```tsx
 // app/[locale]/[[...url]]/page.tsx
@@ -40,7 +38,7 @@ import { notFound } from 'next/navigation';
 import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false;
+export const dynamicParams = false; // URL inconnue : 404
 
 export function generateStaticParams() {
   return mountedUrls.map((item) => ({ locale: item.locale, url: segmentsOf(item.url, item.locale) }));
@@ -58,13 +56,9 @@ export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
 }
 ```
 
-Avec `dynamicParams = false`, une URL inconnue est une vraie 404, jamais rendue à la demande.
-
-Un seul fichier, et n’importe quelle disposition du contenu : une page peut se trouver n’importe où, `/blog/about` compris. Le coût : Next ne peut pas savoir quel type de page la route rend, alors chaque page charge le code client de tous les types. Une page de documentation charge la pagination du blog, son tri et ses cartes.
+Un seul fichier sert tout, et une page peut se trouver n’importe où. En contrepartie, chaque page charge le code client de tous les types de page : une page de documentation charge aussi la pagination du blog.
 
 ### Une route par base
-
-`splitRoutes: true`. Une route par base d’une collection ou des pages d’une taxonomie, la route racine servant les collections de base `''`. `routeParamsOf` donne à chaque route ses pages, leur chemin sous sa base :
 
 ```tsx
 // app/[locale]/lp/[...url]/page.tsx
@@ -76,9 +70,9 @@ export const dynamicParams = true;
 
 const route = contentPage({
   base: 'lp',
-  routeParamsOf,
+  routeParamsOf, // les pages de cette base
   pageAt,
-  match: (found) => (found.kind === 'entry' ? found : undefined),
+  match: (found) => (found.kind === 'entry' ? found : undefined), // sinon 404
   metadata: (found) => entryMetadata(found),
   render: (found) => <EntryPage found={found} />,
 });
@@ -87,38 +81,44 @@ export const { generateStaticParams, generateMetadata } = route;
 export default route.Page;
 ```
 
-`@figatellultimate/next16/pages` fournit deux fabriques de pages App Router : `contentPage` (pour toute route de contenu basée sur `routeParamsOf` et `pageAt`, avec `notFound()` automatique) et `sectionPage` (qui ajoute les tranches `/page/2+` et leurs métadonnées paginées pour les sections multi-pages comme `/docs`). Pour les pages de dossier et de taxonomie, `toNextPageMetadata` de `@figatellultimate/next16` traduit directement `metadata.description` avant d’appeler `pageMetadataOf`.
+Chaque page ne charge que son propre code client. Sur ce site, une page de documentation pèse ainsi 13 ko gzip de moins.
 
-`@figatellultimate/next16/routes` regroupe les fabriques de routes protocole : `blogFeedRoute` (`feed.xml`), `llmsTxtRoute` (`llms.txt`), `llmsFullRoute` (`llms-full.txt`), `llmsMarkdownRoute`, `oembedRoute` (et `oembedUrlOf`), `localeTextRoute`, `createMarkdownProxy` et `createPageResolver`. Pour les routes JSON statiques de listes et de lots, `@figatellultimate/next16/listing-index` expose `blogListingRoute`, `sectionBatchesRoute` et la primitive générique `listingIndexRoute`.
+En contrepartie, une page ne peut pas vivre sous la base d’une autre route : `content/pages/blog/about.mdx` répondrait 404 à `/blog/about`, servie par la route du blog. Le build signale ces pages (`route-shadowed`).
 
-Chaque page ne charge que le code client de son propre type : sur ce site, une page de documentation pèse 13 ko gzip de moins qu’avec une seule route. Les coûts : un fichier par base, et une contrainte sur le contenu. Next répond à un chemin par sa route la plus précise, alors une page sous le préfixe d’une autre route, comme une page `content/pages/blog/about.mdx` à `/blog/about`, recevrait la réponse de la route du blog, qui ne la connaît pas : une 404. `figatellultimate build` signale chacune de ces pages (`route-shadowed`), avec ses deux issues : la déplacer, ou donner une autre base à sa collection.
+### Fabriques
 
-Chaque URL montée porte la base de sa route (`routeBase` dans `mountedUrls`). Des collections qui partagent une base partagent une route.
+| Module                                   | Fabriques                                                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@figatellultimate/next16/pages`         | `contentPage`, `sectionPage` (avec `/page/2` et suivantes)                                                                                                          |
+| `@figatellultimate/next16/routes`        | `blogFeedRoute`, `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `localeTextRoute`, `createMarkdownProxy`, `createPageResolver` |
+| `@figatellultimate/next16/listing-index` | `blogListingRoute`, `sectionBatchesRoute`, `listingIndexRoute`                                                                                                      |
 
-## Les métadonnées
-
-`metadataOf` lit les champs que la collection a déclarés : titre, description, image, URL canonique, alternatives `hreflang` avec `x-default`, directives robots, Open Graph :
+## Métadonnées
 
 ```ts
 import { toNextMetadata } from '@figatellultimate/next16';
 import { metadataOf } from '@figatellultimate/site';
 import { metadataFields } from '#figatellultimate/urls';
 
+// nom ajouté après chaque titre : `Blog · Mon site` (`titleTemplate: '%s | Mon site'` pour une autre forme)
+const site = { origin: 'https://example.com', name: 'Mon site', defaultLocale: 'fr' };
+
 export async function generateMetadata(props) {
   const found = await findByUrl(/* … */);
 
+  // titre, description, image, canonique, hreflang, robots, Open Graph
   return found?.kind === 'entry' ? toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site)) : {};
 }
 ```
 
-`site` contient l’origine et le nom du site : `{ origin: 'https://example.com', name: 'Mon site', defaultLocale: 'fr' }`. Le nom suit le titre de chaque page (`Blog · Mon site`), et la page d’accueil de chaque langue porte le nom seul ; `titleTemplate` en change la forme, `%s` y tenant la place du titre (`'%s | Mon site'`).
+`toNextPageMetadata` fait de même pour les pages de dossier et de terme. La page d’accueil de chaque langue porte le nom du site seul.
 
 ## Sitemap et robots
 
 ```ts
 // app/sitemap.ts
 export default function sitemap() {
-  return toNextSitemap(sitemapOf(mountedUrls, site));
+  return toNextSitemap(sitemapOf(mountedUrls, site)); // pages indexables, traductions, dates
 }
 
 // app/robots.ts
@@ -127,65 +127,104 @@ export default function robots() {
 }
 ```
 
-Le sitemap liste chaque page indexable avec ses traductions et sa date de modification ; une page marquée `noindex` en est exclue.
-
 ## Données structurées et flux
 
-`structuredDataOf` donne les données schema.org d’une entrée (un `BlogPosting` avec ses auteurs et sa série, `isPartOf`, une `WebPage`), `breadcrumbListOf` (ou `translatedBreadcrumbListOf` directement depuis la navigation) son fil d’Ariane, `creativeWorkSeriesOf` la page d’une série ; `jsonLd` les sérialise pour un `<script type="application/ld+json">`. `rssOf` (ou `blogRssOf` de `@figatellultimate/site/blog`, servi par `blogFeedRoute`) écrit le flux RSS d’une collection, par langue. `oEmbedOf` écrit la réponse oEmbed d’une entrée, où Discord lit ses auteurs : chaque auteur nommé dans la langue de l’entrée, lié à la page du premier ; `oembedRoute` de `@figatellultimate/next16/routes` génère la route statique correspondante, annoncée avec `<link rel="alternate" type="application/json+oembed">` (URL calculée par `oembedUrlOf`). `seriesOf` (et `blogSeriesOf` de `@figatellultimate/site/blog`) situe un billet dans sa série, à partir de la page de son terme : chaque partie, l’actuelle marquée, sa position, et ses parties précédente et suivante, pour `Series` et `Pager`.
+| Fonction                                         | Résultat                                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| `structuredDataOf`                               | Données schema.org d’une entrée (`BlogPosting`, `WebPage`).      |
+| `breadcrumbListOf`, `translatedBreadcrumbListOf` | Fil d’Ariane.                                                    |
+| `creativeWorkSeriesOf`                           | Données de la page d’une série.                                  |
+| `jsonLd`                                         | Contenu d’un `<script type="application/ld+json">`.              |
+| `rssOf`, `blogRssOf`                             | Flux RSS d’une collection, par langue.                           |
+| `oEmbedOf`                                       | Réponse oEmbed d’une entrée, avec ses auteurs (lus par Discord). |
+| `seriesOf`, `blogSeriesOf`                       | Place d’un billet dans sa série, pour `Series` et `Pager`.       |
+| `formatDate`                                     | Date du frontmatter, formatée pour une langue et lue en UTC.     |
+| `archiveOf`, `blogArchiveOf`                     | Entrées groupées par année, pour une page d’archive.             |
 
-`formatDate` formate une date du frontmatter pour une langue, lue comme toutes les aides la lisent (un jour sans fuseau en UTC) : jamais décalée d’un jour. `archiveOf` (et `blogArchiveOf` de `@figatellultimate/site/blog`, piloté par `metadataFields`) groupe des entrées par année, la plus récente d’abord, pour une page d’archive.
+Les fonctions `blog…` viennent de `@figatellultimate/site/blog`, les autres de `@figatellultimate/site`.
 
 ## llms.txt
 
-Ce qu’une collection expose aux LLM ([la configuration](/docs/configuration#exposer-aux-llm)) se sert par trois routes, comme le flux : `llms.txt` par langue, `llms-full.txt`, toutes les pages dans un fichier (un ajout à la convention, que beaucoup d’outils lisent), et la version Markdown de chaque page. `mountedUrls` marque les URL exposées (`llms`) ; `@figatellultimate/site` écrit les fichiers, et l’adaptateur de l’outil de contenu le Markdown de chaque page.
+Trois routes servent les [pages pour les LLM](/docs/configuration#pages-pour-les-llm) : `llms.txt` par langue, `llms-full.txt` avec toutes les pages, et la version Markdown de chaque page.
 
-| Fonction            | Ce qu’elle écrit                                                                                                                                                                                                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `llmsTxtOf`         | Le fichier `llms.txt`, d’après la convention : un titre, un résumé, des listes de liens.                                                                                                                                                                 |
-| `llmsMarkdownOf`    | Le Markdown d’une page, depuis son MDX (`@figatellultimate/content-collections/llms`) : sans ce que tient `<llm-exclude>`, ni les imports, exports et expressions du MDX, chaque composant écrit en Markdown par l’application, ou réduit à son contenu. |
-| `llmsFullOf`        | Le fichier `llms-full.txt`.                                                                                                                                                                                                                              |
-| `markdownUrlOf`     | L’URL de la version Markdown d’une page : la sienne suivie de `.md`.                                                                                                                                                                                     |
-| `pageUrlOfMarkdown` | La page d’une version Markdown : `markdownUrlOf` défait, pour la route qui la sert.                                                                                                                                                                      |
-| `exposedPagesOf`    | Collecte et trie par `order` puis titre les pages exposées d’une langue (`isLlmsExposed` teste une URL dans `mountedUrls`).                                                                                                                              |
+| Fonction            | Résultat                                                               |
+| ------------------- | ---------------------------------------------------------------------- |
+| `llmsTxtOf`         | Le fichier `llms.txt`.                                                 |
+| `llmsFullOf`        | Le fichier `llms-full.txt`.                                            |
+| `llmsMarkdownOf`    | Le Markdown d’une page (`@figatellultimate/content-collections/llms`). |
+| `markdownUrlOf`     | L’URL Markdown d’une page, la sienne suivie de `.md`.                  |
+| `pageUrlOfMarkdown` | La page d’une URL Markdown.                                            |
+| `exposedPagesOf`    | Les pages publiées d’une langue, triées par `order` puis par titre.    |
 
-Une route ne peut pas partager le segment de la route commune : le proxy réécrit `/docs/cli.md` vers une route dédiée, dans la langue de la page (`app/[locale]/llms/[[...url]]`). Chaque page exposée renvoie à sa version Markdown et au `llms.txt` de sa langue, par `<link rel="alternate" type="text/markdown">` et `<link rel="describedby">`.
+Le proxy réécrit `/docs/cli.md` vers la route `app/[locale]/llms/[[...url]]`. Chaque page publiée renvoie à sa version Markdown et au `llms.txt` de sa langue par des balises `<link>`.
 
-## Les agents (ARD)
+## Agents (ARD)
 
-Ce qu’un site offre aux agents IA se déclare d’après [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/) : un manifeste `ard.json`, à l’adresse que la convention réserve aux agents, liste ses ressources, une skill d’agent, un serveur MCP. `agentCatalogOf` de `@figatellultimate/site` l’écrit, chaque identifiant ancré au domaine du site (`urn:air:<domaine>:<nom>`). Le même document se lit aussi comme son prédécesseur, AI Catalog ; l’exemple le sert donc aux deux chemins, `ard.json` et `ai-catalog.json`, et chaque page y renvoie par `<link rel="ard">`.
+`agentCatalogOf` écrit le manifeste `ard.json` de la convention [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/), qui liste ce que le site offre aux agents IA. L’exemple le sert aussi à `ai-catalog.json`, l’ancien nom du format.
 
-Ce site y liste sa skill, `use-figatellultimate`, qui apprend à un agent à se servir de figatellultimate : [/skills/use-figatellultimate/SKILL.md](/skills/use-figatellultimate/SKILL.md). llms.txt n’y figure pas : c’est de la documentation, pas une ressource qu’un agent appelle.
+Ce site y liste sa skill, [use-figatellultimate](/skills/use-figatellultimate/SKILL.md).
 
-## Les redirections
+## Redirections
 
-`figatellultimate migrate` écrit `redirects.json` quand des URL changent. Next les sert en redirections permanentes :
+`figatellultimate migrate` écrit `redirects.json` quand des URL changent.
 
 ```ts
 // next.config.ts
 export default {
+  // redirections permanentes
   redirects: async () => toNextRedirects(JSON.parse(await readFile('redirects.json', 'utf8'))),
 };
 ```
 
-## Les liens et les images
+## Liens et images
 
-Les composants de `@figatellultimate/ui` lient les pages et affichent les images par les composants de l’application : enveloppez la mise en page dans `UiProvider` (`link={NextLink}`, `image={NextImage}`), ou séparément dans `LinkProvider` et `ImageProvider`. Les navigations restent côté client, et les couvertures des cartes, les avatars des auteurs et les images du contenu sont redimensionnés et servis aux formats modernes. Pour un fond décoratif en plein cadre côté serveur sans composant client dédié, `SiteBackdrop` de `@figatellultimate/next16/images` rend directement le `data-slot="backdrop"` avec les attributs responsifs de `next/image`.
+```tsx
+// app/[locale]/layout.tsx
+import NextImage from 'next/image';
+import NextLink from 'next/link';
+import { UiProvider } from '@figatellultimate/ui';
 
-Une image du contenu doit connaître sa taille : `rehypeImageSizes`, de `@figatellultimate/content-collections/images`, lit au build la largeur et la hauteur de chaque image locale du dossier `public/`. Une image distante ou non mesurée reste une `<img>` ordinaire.
+// navigation côté client, images redimensionnées par Next
+<UiProvider link={NextLink} image={NextImage}>
+  {children}
+</UiProvider>;
+```
 
-Pour optimiser le LCP sur ordinateur sans alourdir le premier affichage mobile ni recourir au rendu dynamique, `cardImagePriority` et `preloadDesktopCards` de `@figatellultimate/next16/images` gardent les cartes au-delà du quota mobile en chargement paresseux tout en émettant un `<link rel="preload" media>` réservé aux écrans larges, avec le `srcSet` et les `sizes` exacts de `next/image`.
+`LinkProvider` et `ImageProvider` les fournissent séparément.
 
-## Le kit Next.js 16
+`rehypeImageSizes` (`@figatellultimate/content-collections/images`) mesure au build chaque image locale de `public/`. Une image distante reste une `<img>`.
 
-`@figatellultimate/next16/kit` compose les adaptateurs, le design system, les thèmes et les effets à deux niveaux, sans casser l’isolation des bundles de `splitRoutes: true` :
+`@figatellultimate/next16/images` fournit aussi :
 
-- **Des fabriques de domaine en deux couches** pour relier l’application une seule fois depuis `siteManifest` (`#figatellultimate/site`) et réduire chaque route App Router à quelques lignes : les fabriques pures sans React `@figatellultimate/next16/kit/routes` (`createNextSiteCore`, `createNextSectionBatches`, `createNextBlogRoutes`, sûres dans `route.ts`, `sitemap.ts` et `robots.ts` pour LLMs, ARD, sitemap, robots, `section-batches`, RSS, oEmbed et listes JSON statiques) couplées aux trois fabriques de pages React `createNextSite` (`@figatellultimate/next16/kit`, layout, 404, en-tête/pied de page, MDX et entrées), `createNextSections` (`@figatellultimate/next16/kit/sections`, sections paginées) et `createNextBlog` (`@figatellultimate/next16/kit/blog`, blog, auteurs et séries).
-- **Les blocs unitaires** pour garder la main emplacement par emplacement : `NextLocaleDocument`, `NextUiProvider`, `NextSiteShell`, `NextSiteFooter`, `NextEntryPage`, `NextPostCard` et `NextSectionPages` (`@figatellultimate/next16/kit`), `NextBlogPosts`, `NextBlogFolderSections`, `NextBlogFolderPage`, `NextAuthorPage`, `NextSeriesPage`, `NextPostMeta`, `NextPostFooter`, `NextPostSeries` et `NextPostSeriesPager` (`@figatellultimate/next16/kit/blog`), `createNextMdxComponents` (`@figatellultimate/next16/kit/mdx`), et `NextSiteHeader` / `NextHeaderBar` (`@figatellultimate/next16/kit/header`). Les applications qui veulent une pile différente peuvent aussi importer les paquets d’adaptateur et de design system individuellement.
+- `SiteBackdrop`, un fond plein cadre rendu côté serveur ;
+- `cardImagePriority` et `preloadDesktopCards`, qui préchargent les images des cartes sur grand écran seulement.
 
-## Les thèmes paresseux
+## Kit Next.js 16
 
-Pour ne pas embarquer dans le CSS initial les mises en page et les palettes qui ne sont pas celles par défaut, `themeStylesheetRoute` de `@figatellultimate/next16/themes` sert chacune de leurs feuilles en route statique immuable (`/themes/<nom>.css`), en binôme avec `stylesheetBase` de `siteAppearanceScript` et `AppearancePicker`.
+`@figatellultimate/next16/kit` réduit chaque route à quelques lignes, à partir de `siteManifest` (`#figatellultimate/site`).
 
-## Les messages
+| Fabrique                                                                 | Module         | Sert                                                     |
+| ------------------------------------------------------------------------ | -------------- | -------------------------------------------------------- |
+| `createNextSiteCore`, `createNextSectionBatches`, `createNextBlogRoutes` | `kit/routes`   | llms.txt, ARD, sitemap, robots, RSS, oEmbed, listes JSON |
+| `createNextSite`                                                         | `kit`          | layout, 404, en-tête, pied de page, entrées              |
+| `createNextSections`                                                     | `kit/sections` | sections paginées                                        |
+| `createNextBlog`                                                         | `kit/blog`     | blog, auteurs, séries                                    |
 
-next-intl formate les messages côté serveur, précompilés : `withPrecompiledMessages` de `@figatellultimate/next16/config` lui donne son moteur `format-only`, et les composants clients reçoivent leurs textes déjà formatés. Aucune page n’embarque l’analyseur ICU ni le catalogue des messages ; le détail est dans [Messages](/docs/messages).
+Les fabriques de `kit/routes` n’importent pas React, pour `route.ts`, `sitemap.ts` et `robots.ts`.
+
+Chaque emplacement existe aussi en composant :
+
+| Module       | Composants                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kit`        | `NextLocaleDocument`, `NextUiProvider`, `NextSiteShell`, `NextSiteFooter`, `NextEntryPage`, `NextPostCard`, `NextSectionPages`                                                 |
+| `kit/blog`   | `NextBlogPosts`, `NextBlogFolderSections`, `NextBlogFolderPage`, `NextAuthorPage`, `NextSeriesPage`, `NextPostMeta`, `NextPostFooter`, `NextPostSeries`, `NextPostSeriesPager` |
+| `kit/mdx`    | `createNextMdxComponents`                                                                                                                                                      |
+| `kit/header` | `NextSiteHeader`, `NextHeaderBar`                                                                                                                                              |
+
+## Thèmes à la demande
+
+`themeStylesheetRoute` (`@figatellultimate/next16/themes`) sert chaque thème autre que celui par défaut en feuille statique, `/themes/<nom>.css`, chargée quand le lecteur le choisit. Elle s’utilise avec `stylesheetBase` de `siteAppearanceScript` et `AppearancePicker`.
+
+## Messages
+
+`withPrecompiledMessages` (`@figatellultimate/next16/config`) configure next-intl pour des messages précompilés. Les pages n’embarquent ni l’analyseur ICU ni le catalogue. Détails dans [Messages](/docs/messages).

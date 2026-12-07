@@ -1,65 +1,66 @@
 ---
 featuredPictureUrl: /covers/placeholder-136.jpeg
 title: 'Messages'
-metadescription: 'Les textes de l’interface, un fichier par langue, une partie exigée par le contenu lui-même, chaque clé et argument typés.'
+metadescription: 'Traduire boutons, menus et libellés, sans oublier de langue ni garder de texte mort.'
 order: 6
 ---
 
 # Messages
 
-Les textes de l’interface vivent dans des fichiers de messages, un par langue. figatellultimate en déduit une partie du contenu lui-même : un dossier ou un tag ajouté exige sa traduction partout.
+Les textes de l’interface vivent dans un fichier de messages par langue. Un dossier ou un tag ajouté au contenu exige sa traduction dans chacun.
 
-## Le squelette généré
+## Squelette
 
-Chaque dossier déclare ses champs, comme un `title`, et chaque terme de taxonomie les siens, comme un `label`. figatellultimate les rassemble en un squelette : `content.blog.news.$.title`, `taxonomies.tags.release.label`. Le `$` sépare les champs d’un dossier de ses sous-dossiers.
+Les champs que déclarent les dossiers et les termes de taxonomie forment un squelette généré : `content.blog.news.$.title`, `taxonomies.tags.release.label`. Le `$` sépare les champs d’un dossier de ses sous-dossiers.
 
-## Le schéma de l’application
-
-`messages.schema` nomme un module qui étale le squelette, puis ajoute vos propres clés, laissées vides :
+## Schéma
 
 ```ts
+// messages/schema.ts, nommé par `messages.schema` dans la configuration
 import { skeleton, type MessageSchema } from '#figatellultimate/messages';
 
 const _ = '';
 
 export const schema = {
-  ...skeleton,
-  ui: { toc: { title: _ } },
+  ...skeleton, // clés du contenu
+  ui: { toc: { title: _ } }, // clés de l’application, laissées vides
 } as const satisfies MessageSchema;
 ```
 
-Le schéma s’écrit une fois ; chaque langue en tire son type.
+## Fichiers de langue
 
-## Une langue par fichier
+`messages/fr.ts` et `messages/en.ts` remplissent ce schéma, exactement. Une clé oubliée ou en trop ne compile pas, et `figatellultimate check` nomme la clé et le fichier.
 
-`messages/fr.ts` et `messages/en.ts` remplissent ce schéma, et chacun doit le satisfaire exactement. Une clé oubliée, ou une clé de trop, ne compile pas, et `figatellultimate check` nomme la clé et le fichier à compléter.
+## Clés inutilisées
 
-## Les clés inutilisées
+`figatellultimate build` et `check` signalent chaque clé du schéma que le code n’utilise plus. Une clé compte comme utilisée quand elle est écrite à un endroit typé comme clé de message :
 
-`figatellultimate build` et `check` signalent chaque clé de votre schéma qu’aucun code n’utilise plus, pour qu’un texte mort cesse d’être traduit dans chaque langue. Une clé compte comme utilisée là où vous l’écrivez, en littéral ou en gabarit, à un endroit typé comme clé de message : `t('ui.toc.title')`, ``t(`ui.sort.${sort}`)``, un traducteur restreint à un sous-arbre, ou votre propre fonction typée. Les clés du contenu ne sont jamais signalées : elles suivent les dossiers.
+- `t('ui.toc.title')` ;
+- ``t(`ui.sort.${sort}`)`` ;
+- un traducteur restreint à un sous-arbre ;
+- une fonction de l’application typée par les clés.
 
-Pour garder une clé que rien ne lit dans l’application, dites pourquoi au-dessus d’elle dans le schéma ; le commentaire garde aussi un groupe entier :
+Les clés du contenu suivent les dossiers et ne sont pas signalées.
 
 ```ts
 ui: {
   // figatellultimate-keep: lu par les modèles d’e-mail
-  legacy: { title: _ },
+  legacy: { title: _ }, // gardé, avec le groupe entier
 },
 ```
 
-`check` lit les types de l’application : il lui faut un `.figatellultimate/` à jour, sinon il indique qu’il n’a pas vérifié (lancez `figatellultimate build`). Les deux ont besoin d’un `tsconfig.json` à côté de la configuration. La vérification compile l’application, la plus longue étape d’un build : `--no-unused` la saute.
+`check` lit les types de l’application dans `.figatellultimate/`, à générer d’abord avec `figatellultimate build`. Les deux commandes demandent un `tsconfig.json` à côté de la configuration. Cette vérification est l’étape la plus longue du build, et `--no-unused` la saute.
 
-## Les messages ICU
+## ICU
 
-Les messages suivent ICU. figatellultimate les analyse tous, exige pour chaque langue les catégories de pluriel dont elle a besoin (`few` en polonais, `other` partout), et type les arguments : un message avec `{count, plural, …}` prend un nombre, et l’oublier ne compile pas. Chaque langue doit prendre les mêmes arguments que la langue par défaut.
+Chaque message est analysé au build. Chaque langue doit avoir ses catégories de pluriel (`few` en polonais, `other` partout) et les mêmes arguments que la langue par défaut.
 
 ```ts
+// `count` est un nombre requis : l’oublier ne compile pas
 folder: { more: '{count, plural, one {Voir le billet} other {Voir les # billets}}' },
 ```
 
-## À l’exécution
-
-figatellultimate ne formate rien lui-même. `@figatellultimate/use-intl` donne des traducteurs typés par les messages générés :
+## Traducteurs
 
 ```ts
 import { createTranslator } from '@figatellultimate/use-intl';
@@ -69,19 +70,17 @@ const t = createTranslator({ locale: 'fr', messages: await loadMessages('fr') })
 t('ui.folder.more', { count: 3 });
 ```
 
-Dans une application Next.js, next-intl lit les mêmes messages, typés par les mêmes déclarations.
+Dans une application Next.js, next-intl lit les mêmes messages avec les mêmes types.
 
 ## Messages précompilés
 
-Dans une application Next.js, chaque message peut être compilé une fois, au build : aucune page n’embarque alors l’analyseur ICU, ni le catalogue des messages. Les clés se typent avec `runtime: 'use-intl'` dans `messages` de la config.
-
-Côté serveur, `precompiledLoader` compile les messages de chaque langue une fois par processus (`precompileMessages` pour un seul arbre), et next-intl les lit avec son moteur `format-only`, que `withPrecompiledMessages` lui donne :
+Avec Next.js, les messages se compilent au build. Les pages n’embarquent alors ni l’analyseur ICU ni le catalogue. La configuration déclare `runtime: 'use-intl'` dans `messages`.
 
 ```ts
 // i18n/request.ts
 import { precompiledLoader } from '@figatellultimate/use-intl/precompile';
 
-// Les messages de chaque langue, compilés une fois par processus.
+// compilés une fois par processus (`precompileMessages` pour un seul arbre)
 const precompiled = precompiledLoader(loadMessages);
 
 export default getRequestConfig(async ({ locale }) => ({
@@ -95,17 +94,23 @@ export default getRequestConfig(async ({ locale }) => ({
 // next.config.ts
 import { withPrecompiledMessages } from '@figatellultimate/next16/config';
 
+// moteur `format-only` de next-intl
 export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig));
 ```
 
-Les composants clients reçoivent leurs textes du serveur, déjà formatés. Ceux qui dépendent d’une valeur que seul le navigateur connaît, comme un nombre de résultats, voyagent précompilés avec leur clé :
+Les composants clients reçoivent leurs textes déjà formatés. Un texte qui dépend d’une valeur du navigateur, comme un nombre de résultats, voyage précompilé avec sa clé :
 
 ```tsx
-// Un composant serveur
+// composant serveur
 <SearchStatus found={precompiled(tree, 'ui.search.found')} />;
 
-// Le composant client
+// composant client ; oublier `count` ne compile pas
 formatPrecompiled(found, locale, { count: results.length });
 ```
 
-La clé type les arguments : oublier `count` ne compile pas. Côté serveur, `precompiledFor(tree)` lie l’arbre une seule fois et s’associe aux constructeurs de libellés conventionnels `ui.*` (`appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`), dont chaque clé requise est suivie par l’analyse des messages inutilisés. Côté client, quand un composant formate plusieurs messages (comme les libellés d’une liste ou de la recherche), `createPrecompiledFormatter(locale)` lie la langue une seule fois et se passe directement à `formatSearchLabels`, `formatPaginationLabels` ou `formatBlogListingLabels`. Une date s’affiche dans le fuseau du navigateur ; côté serveur, un style de date nommé (`{day, date, long}`) se déclare dans les `formats` de next-intl.
+| Aide                                 | Côté    | Rôle                                                                                                                                                                |
+| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `precompiledFor(tree)`               | serveur | Lie l’arbre une fois, pour `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
+| `createPrecompiledFormatter(locale)` | client  | Lie la langue une fois, pour `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                             |
+
+Une date s’affiche dans le fuseau du navigateur. Côté serveur, un style de date nommé (`{day, date, long}`) se déclare dans les `formats` de next-intl.

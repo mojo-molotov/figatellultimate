@@ -1,37 +1,34 @@
 ---
 title: 'Generated code'
-metadescription: 'The typed modules figatellultimate writes to .figatellultimate/: getters, indexes, URLs, locales, navigation, messages.'
+metadescription: 'Reading content from the app, with types that refuse a page that does not exist.'
 ---
 
 # Generated code
 
-`figatellultimate build` writes typed modules to `.figatellultimate/`, imported through the `#figatellultimate/*` alias. They hold what the build found: a page that does not exist has no getter, so asking for it does not compile.
+`figatellultimate build` writes typed modules to `.figatellultimate/`, imported through the `#figatellultimate/*` alias. Asking for a page that does not exist does not compile.
 
-## A collection’s module
-
-Each collection has its module, named after it. For a collection `blog` with the entry `blogPost`:
+## Collections
 
 ```ts
+// collection `blog`, entry `blogPost`
 import { blogIndex, findBlogPost, findBlogPostByUrl, getBlogPost, listBlog } from '#figatellultimate/blog';
 
 const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' });
 post.data.title; // typed by the collection's schema
 ```
 
-| Export                     | Gives                                                                                                                                                                                                       |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getBlogPost(query)`       | An entry known to exist: the query is checked by the types, segment by segment and language by language.                                                                                                    |
-| `findBlogPost(query)`      | The same for an untrusted query, or `undefined`.                                                                                                                                                            |
-| `findBlogPostByUrl(url)`   | The entry at a URL, as the build produced it.                                                                                                                                                               |
-| `blogIndex`                | The light index: every entry’s URL, language, translations and terms, its reading time (`reading`, its words of prose and minutes) and its related entries (`related`); its data and body loaded on demand. |
-| `listBlog(filter)`         | The index entries of a language, a category, a subcategory.                                                                                                                                                 |
-| `findBlogFolderByUrl(url)` | A folder page, when the collection declares `folderPages`.                                                                                                                                                  |
+| Export                     | Result                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `getBlogPost(query)`       | An entry, the query checked by the types segment by segment.                                   |
+| `findBlogPost(query)`      | An entry for an unchecked query, or `undefined`.                                               |
+| `findBlogPostByUrl(url)`   | The entry at a URL.                                                                            |
+| `blogIndex`                | Each entry: URL, language, translations, terms, reading time (`reading`), related (`related`). |
+| `listBlog(filter)`         | The entries of a language, a category, a subcategory.                                          |
+| `findBlogFolderByUrl(url)` | A folder page, with `folderPages`.                                                             |
 
-Data and bodies are separate modules, loaded only when an entry is read: listing a thousand posts never loads a thousand bodies.
+An entry’s data and body load when it is read. A list of a thousand posts loads only the index.
 
 ## URLs
-
-`#figatellultimate/urls` serves every page, from one route or a route per base:
 
 ```ts
 import { findByUrl, mountedUrls, pageAt, segmentsOf, urlOf } from '#figatellultimate/urls';
@@ -40,18 +37,23 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 // found.kind: 'entry', 'folder' or 'term'
 ```
 
-`mountedUrls` lists every page once, entries, folder pages and term pages, with its translations and its route’s base (`routeBase`): the source of static params, the sitemap and the search index. `routeParamsOf(base)` gives a route’s static params when the routes are split (`splitRoutes`), and `pageAt(params, base)` resolves Next.js route params (`Promise<{ locale: string; url?: string[] }>`) directly under a base, checking the locale before calling `findByUrl`. `urlOf` and `segmentsOf` write and read URLs with the project’s strategy.
+| Export                 | Result                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `mountedUrls`          | Every page once, with its translations and route: static params, sitemap, search. |
+| `routeParamsOf(base)`  | A route’s static params, with `splitRoutes: true`.                                |
+| `pageAt(params, base)` | The page for a route’s Next.js params, language checked.                          |
+| `urlOf`, `segmentsOf`  | Writing and reading URLs.                                                         |
 
 ## Locales, navigation, taxonomies
 
-| Module                         | Gives                                                                            |
-| ------------------------------ | -------------------------------------------------------------------------------- |
-| `#figatellultimate/locales`    | `locales`, `defaultLocale`, `localeInfo` (label, direction), the `Locale` type.  |
-| `#figatellultimate/navigation` | `navigationOf(locale)`: the navbar’s tree, from the content.                     |
-| `#figatellultimate/taxonomies` | Each taxonomy’s terms and data.                                                  |
-| `#figatellultimate/terms`      | Term pages (`findAuthorsTermByUrl`, `authorsTermUrl`), with each term’s content. |
-| `#figatellultimate/messages`   | The messages’ skeleton, types and loader.                                        |
+| Module                         | Result                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------- |
+| `#figatellultimate/locales`    | `locales`, `defaultLocale`, `localeInfo` (label, writing direction), the `Locale` type. |
+| `#figatellultimate/navigation` | `navigationOf(locale)`, the navbar’s tree.                                              |
+| `#figatellultimate/taxonomies` | Each taxonomy’s terms and data.                                                         |
+| `#figatellultimate/terms`      | Term pages (`findAuthorsTermByUrl`, `authorsTermUrl`), with each term’s content.        |
+| `#figatellultimate/messages`   | The messages’ skeleton, types and loader.                                               |
 
-## Never committed
+## Gitignore
 
-The folder is regenerated on every build, and only the files that change are rewritten: a bundler watching it reloads what changed, nothing else. Add `.figatellultimate/` to `.gitignore`.
+Each build regenerates the folder and rewrites only the changed files, so the bundler reloads only those. `.figatellultimate/` goes in `.gitignore`.

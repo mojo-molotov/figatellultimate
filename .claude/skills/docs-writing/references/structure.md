@@ -15,8 +15,8 @@ Diátaxis sorts documentation by what the reader is doing. A page serves one of 
 
 | Type | The reader | The page | Voice |
 |---|---|---|---|
-| Tutorial | is learning, follows along | a complete path to a working result, every step shown, a visible check after each | "we" or imperative; no options, no detours |
-| How-to guide | has a goal, knows the basics | the steps to reach one goal, with the variations that matter | imperative; title says the goal ("Add search to a Next.js site") |
+| Tutorial | is learning, follows along | a complete path to a working result, every step shown, a visible check after each | neutral; steps in the infinitive (French) or as neutral statements (English); no options, no detours |
+| How-to guide | has a goal, knows the basics | the steps to reach one goal, with the variations that matter | neutral; title says the goal (« Ajouter la recherche à un site Next.js ») |
 | Reference | looks something up | every option, type, default and error, in a consistent order, usually a table | neutral, present tense, no advice |
 | Explanation | wants to understand | the design, its reasons, the alternatives rejected, the limits | discursive prose, no procedure |
 | Editorial page | arrives, decides whether to stay | what the project is, for whom, a proof, a way in | see `landing-pages.md` |
@@ -33,7 +33,7 @@ Rules, from Google's developer documentation style guide unless noted:
 
 - **Sentence case** in English ("Search index", not "Search Index"). French uses sentence case anyway.
 - **Tasks**: an imperative or a bare infinitive. English "Install the CLI", "Configure the plugin" (Tailwind's and Google's style); French « Installer la CLI », « Configurer le plugin » (Stripe's French docs use infinitives throughout). Google rejects "Installing the CLI"; Next.js uses gerunds ("Creating a page"). Whatever the project uses, use one form per kind across the whole site.
-- **Concepts and reference sections**: a noun phrase. English "Search index", "Precedence", "Options"; French « L’index de recherche », « La priorité », « Les options ». French documentation often keeps the article (« Le client », « Les tris »); keep whatever the site already does, consistently.
+- **Concepts and reference sections**: a noun phrase without a leading article. English "Search index", "Precedence", "Options"; French « Index de recherche », « Priorité », « Options », never « Les options » or « Le client ».
 - **Short**: one to five words for most sections. Vite's and Rust's headings rarely pass four.
 - **Not** a question ("Why Rust?" works on a home page, not in a guide), an explainer ("How it works", "What you import", "Where the page lands"), a count ("Three ways to..."), a claim ("Search just works"), an emoji, a link, or trailing punctuation.
 - **Code in headings** only with a noun that says what it is: "The `searchable` option", not "`searchable`". Google's guide asks to avoid code in headings when possible.
@@ -63,7 +63,7 @@ The h1 says what the page is about; the first sentence says what the subject is 
 
 Avoid the meta opening ("This page will guide you through...", which Next.js and React use and which adds nothing the title did not say), the welcome ("Welcome to..."), the history ("Since its first release..."), and the promise ("In a few minutes you will..."; say what the reader will have instead).
 
-The first paragraph is two or three sentences. Prerequisites, if any, come right after it as a short list.
+The first paragraph is one to three sentences, each carrying a fact. Prerequisites, if any, come right after it as a bullet list, one requirement per item. The reader is never addressed (no « vous », no "you"): see `anti-slop.md`.
 
 ## 4. Paragraphs, examples, lists and tables
 

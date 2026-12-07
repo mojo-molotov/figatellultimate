@@ -1,13 +1,13 @@
 ---
-title: 'Writing content'
-metadescription: 'Folders, file names, languages, frontmatter, drafts and the diagnostics that keep the content right.'
+title: 'Content authoring'
+metadescription: 'Where pages go, how to translate them, and what the build reports when one is missing.'
 ---
 
-# Writing content
+# Content authoring
 
-Content is MDX files in folders. The path of a file is its structure: no frontmatter says which category or language it belongs to, so nothing can contradict the folders.
+MDX files in folders. A file’s path gives its category and its language, which the frontmatter does not repeat.
 
-## A file and its URL
+## Files and URLs
 
 With the grammar `[segment('category'), locale({ optional: true }), slug()]` under the base `blog`:
 
@@ -16,25 +16,25 @@ With the grammar `[segment('category'), locale({ optional: true }), slug()]` und
 | `content/blog/news/launch.mdx`    | default  | `/blog/news/launch`    |
 | `content/blog/news/en/launch.mdx` | `en`     | `/en/blog/news/launch` |
 
-The two files are the same entry in two languages: each links the other, for the language switcher, the `hreflang` alternates and the sitemap.
+These two files are the same entry in two languages, linked for the language switcher, the `hreflang` alternates and the sitemap.
 
 ### Names
 
-Folder and file names are lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad-name.mdx`. Two files differing only by case are an error too: a case-insensitive file system, as Windows’, sees them as one.
+Lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad-name.mdx`. Two names differing only by case are an error: Windows sees one file.
 
 ### index.mdx
 
-An `index.mdx` is its folder’s page: `content/pages/docs/index.mdx` is `/docs`. A collection may forbid it where a folder page is generated instead.
+`content/pages/docs/index.mdx` is the page of `/docs`. A collection that generates its folder pages can forbid `index.mdx` files.
 
 ## Languages
 
-In the implicit notation, the default, a file without a language folder is in the default language. In the explicit notation, every language has its folder. `figatellultimate migrate notation explicit` moves every file from one to the other, and writes the redirects of the URLs that change.
+In the implicit notation (the default), a file outside a language folder is in the default language. In the explicit notation, every language has its folder. `figatellultimate migrate notation explicit` switches from one to the other and writes the redirects.
 
-A missing translation is not an error: the page exists in the languages it was written in, and the generated types know which ones.
+A translation can be missing: the generated types know which languages a page exists in.
 
 ## Frontmatter
 
-The frontmatter is checked by the collection’s schema, in the content tool: any Standard Schema library, such as valibot or zod. A missing or invalid field is reported on its file, the schema’s message included.
+The collection’s schema (valibot, zod or any Standard Schema library) validates the frontmatter. A missing or invalid field is reported on its file, with the schema’s message.
 
 ```mdx
 ---
@@ -49,7 +49,7 @@ tags: [release]
 
 ### Translations
 
-A translation writes only what differs from the other version. The collection lists the fields its translations share, `shared`: a translation that leaves one of them out takes the default language’s value, and one it writes is its own. A file can also take every field it leaves out from another language, with `inherit:`.
+A translation writes only what changes. The `shared` fields it leaves out come from the default language, and `inherit:` takes every omitted field from another language.
 
 ```ts
 blog: defineCollection({ …, shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
@@ -62,23 +62,23 @@ description: 'What the first version brings.'
 ---
 ```
 
-The completed frontmatter is checked by the schema, as a file’s: a required shared field with no version in the default language to take it from is an error, as is an `inherit:` naming a language with no version of the page.
+The completed frontmatter is validated in turn. A required shared field missing from the default language is an error, and so is an `inherit:` naming a language where the page does not exist.
 
 ## Drafts and test content
 
-A collection declaring `draft: 'draft'` reads that boolean field: drafts are built in development, left out of production. `testOnly` does the same by key, for content that only tests need.
+`draft: 'draft'` names the boolean field of drafts, built in development and absent from production. `testOnly` does the same for test-only content.
 
 ## Reserved entries
 
-`reserved: ['pricing']` leaves an entry out of the shared route: an application page serves it, and still reads it, typed, through its getter.
+`reserved: ['pricing']` takes an entry out of the shared route. A dedicated page serves it and reads it through its typed getter.
 
 ## Taxonomy references
 
-A field declared in `references` holds terms of a taxonomy: `tags: [release]`. An unknown term is an error suggesting the closest one; a term repeated in a field is an error too.
+A field of `references` holds terms of a taxonomy (`tags: [release]`). An unknown term is an error suggesting the closest one, and so is a repeated term.
 
 ## Diagnostics
 
-Every problem says where it is, why, and how to fix it, and `figatellultimate build` lists them all at once, never only the first:
+Every problem gives its location, its cause and its fix. `figatellultimate build` lists them all:
 
 ```text
 content/blog/news/Bad Name.mdx
@@ -86,18 +86,18 @@ content/blog/news/Bad Name.mdx
     → rename it to "bad-name"
 ```
 
-An error stops the build, leaving the last valid generated code in place; a warning, such as a reservation matching no entry, does not. An info only tells what the build chose on its own, such as a folder showing its newest entry’s image.
+An error stops the build and leaves the last valid code in place. A warning, such as a reservation without an entry, does not stop it. An info reports a choice the build made, such as a folder’s image taken from its newest entry.
 
 ## Callouts and captions
 
-A callout is written as on GitHub, a quotation opened by its kind: `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`. A title of its own follows the kind, and a `-` or a `+` folds it, closed or open.
+GitHub’s syntax: a quotation opened by `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, and an optional title. `-` makes the callout collapsible and closed, `+` collapsible and open.
 
 > [!TIP]
 > A callout’s default title comes from the application’s messages, in the reader’s language.
 
 > [!WARNING]- Before you migrate
-> Back up the content, then run `figatellultimate build` to see every diagnostic at once.
+> Back up the content, then run `figatellultimate build` to see every diagnostic.
 
-An image alone in its paragraph, with a title, becomes a figure: its title is its caption.
+An image alone in its paragraph, with a title, becomes a figure captioned by that title.
 
 ![A sample cover](/covers/placeholder-1.jpeg 'A caption under the image')
