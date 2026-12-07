@@ -14,7 +14,11 @@ import type { BatchPaginationProps } from './batch-pagination.js';
 
 const loadBatchPagination = () => import('./batch-pagination.js');
 
-const Lazy = lazyResilient(loadBatchPagination, (module) => module.BatchPagination);
+const Lazy = lazyResilient(
+  loadBatchPagination,
+  (module) => module.BatchPagination,
+  ({ part, children }) => (part === undefined ? (children ?? null) : null),
+);
 
 function selectFallback(props: BatchPaginationProps, pages: number): ReactNode {
   const page = Math.min(Math.max(1, readPage(props.url.search, props.param)), pages);
@@ -30,7 +34,7 @@ function selectFallback(props: BatchPaginationProps, pages: number): ReactNode {
 function paginationFallback(props: BatchPaginationProps): ReactNode {
   const pages = props.batchSize > 0 ? Math.ceil(props.totalItems / props.batchSize) : 0;
 
-  if (pages <= 1) return null;
+  if (pages <= 1) return props.part === undefined ? (props.children ?? null) : null;
 
   if (props.part === 'select') return selectFallback(props, pages);
 

@@ -98,10 +98,10 @@ export interface NamedApi {
  * namedApi(readFileSync('examples/next/public/skills/use-figatellultimate/SKILL.md', 'utf8'), ['<collection>']).missing; // []
  */
 export function namedApi(text: string, modules: readonly string[] = []): NamedApi {
-  const named = [...text.matchAll(/@figatellultimate\/([a-z0-9-]+)(\/[a-z0-9.-]+)?/g)];
+  const named = [...text.matchAll(/@figatellultimate\/([a-z0-9-]+)((?:\/[a-z0-9.-]+)+)?/g)];
   const imports = [
     ...text.matchAll(
-      /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(['"])(@figatellultimate\/[a-z0-9-]+)(?:\/[a-z0-9.-]+)?\2/g,
+      /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(['"])(@figatellultimate\/[a-z0-9-]+)(?:\/[a-z0-9.-]+)*\2/g,
     ),
   ];
   const generated = [...text.matchAll(/#figatellultimate\/([*<>a-zA-Z-]+)/g)].map(([, module]) => module ?? '');

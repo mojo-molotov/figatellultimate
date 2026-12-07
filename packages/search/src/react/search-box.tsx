@@ -127,9 +127,68 @@ interface SearchBoxContext {
   readonly dir: 'ltr' | 'rtl' | undefined;
 }
 
-/** A result's navigation URL: with its best matching section's anchor when Pagefind found one. */
-const hrefOf = (result: SearchResult<string>): string =>
-  result.anchor === undefined ? result.url : `${result.url}#${result.anchor}`;
+/** Same-origin relative path: rejects `javascript:`, `data:`, external origins and protocol-relative `//` URLs. */
+const SAFE_RELATIVE_URL = /^\/(?!\/)/;
+
+/** A result's navigation URL: with its best matching section's anchor when Pagefind found one, or `undefined` if unsafe. */
+const safeHrefOf = (result: SearchResult<string>): string | undefined => {
+  if (!SAFE_RELATIVE_URL.test(result.url)) return undefined;
+
+  return result.anchor === undefined ? result.url : `${result.url}#${result.anchor}`;
+};
+
+const NAMED_HTML_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+};
+
+/** Decodes HTML entities Pagefind emits in escaped excerpts without invoking an HTML parser. */
+function decodeHtmlEntities(text: string): string {
+  return text.replace(
+    /&(?:#x([0-9a-fA-F]+)|#(\d+)|([a-zA-Z]+));/g,
+    (raw, hex: string | undefined, dec: string | undefined, name: string | undefined) => {
+      if (hex !== undefined) {
+        const code = Number.parseInt(hex, 16);
+
+        return code > 0 && code <= 0x10_ffff ? String.fromCodePoint(code) : raw;
+      }
+
+      if (dec !== undefined) {
+        const code = Number.parseInt(dec, 10);
+
+        return code > 0 && code <= 0x10_ffff ? String.fromCodePoint(code) : raw;
+      }
+
+      return name !== undefined ? (NAMED_HTML_ENTITIES[name] ?? raw) : raw;
+    },
+  );
+}
+
+/**
+ * Splits a Pagefind excerpt around `<mark>...</mark>` into plain React text and `<mark>` nodes, eliminating
+ * `dangerouslySetInnerHTML` so any unexpected HTML tag in an excerpt stays inert text.
+ */
+function renderExcerpt(excerpt: string): ReactNode {
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+
+  for (const match of excerpt.matchAll(/<mark>([\s\S]*?)<\/mark>/g)) {
+    const index = match.index;
+
+    if (index > cursor) parts.push(decodeHtmlEntities(excerpt.slice(cursor, index)));
+
+    parts.push(<mark key={index}>{decodeHtmlEntities(match[1] ?? '')}</mark>);
+    cursor = index + match[0].length;
+  }
+
+  if (cursor < excerpt.length) parts.push(decodeHtmlEntities(excerpt.slice(cursor)));
+
+  return parts;
+}
 
 const Context = createContext<SearchBoxContext | null>(null);
 
@@ -555,7 +614,7 @@ export function SearchBox<C extends string>({
     activeHref: (() => {
       const match = inputFocused ? binding.results.find((result) => result.url === value) : undefined;
 
-      return match === undefined ? '' : hrefOf(match);
+      return match === undefined ? '' : (safeHrefOf(match) ?? '');
     })(),
     field,
     input,
@@ -992,7 +1051,7 @@ export function SearchBoxResult({
   const cover = mediaOf(result.url);
   const date = result.date === undefined ? undefined : dateOf(result.date);
   const here = result.url === current;
-  const href = hrefOf(result);
+  const href = safeHrefOf(result);
 
   return (
     <Command.Item
@@ -1002,7 +1061,7 @@ export function SearchBoxResult({
       }}
       value={result.url}
       onSelect={() => {
-        navigate(href);
+        if (href !== undefined) navigate(href);
       }}
       onPointerMoveCapture={(event) => {
         onPointerMoveCapture?.(event);
@@ -1019,13 +1078,15 @@ export function SearchBoxResult({
         // Before cmdk's own click: a modified click opens a new tab, not the result in place.
         event.preventDefault();
         event.stopPropagation();
-        openInNewTab(href);
+
+        if (href !== undefined) openInNewTab(href);
       }}
       onAuxClick={(event) => {
         if (event.button !== 1) return;
 
         event.preventDefault();
-        openInNewTab(href);
+
+        if (href !== undefined) openInNewTab(href);
       }}
       data-slot="search-box-result"
       data-collection={result.collection}
@@ -1077,14 +1138,11 @@ export function SearchBoxResult({
               </>
             )}
           </span>
-          {/* Pagefind escapes the page's text and only adds <mark> around the matches. Out of the name, which stays
-              short: its description, heard after a pause, which moving on cuts. */}
-          <span
-            id={excerptId}
-            data-slot="search-box-result-excerpt"
-            aria-hidden
-            dangerouslySetInnerHTML={{ __html: result.excerpt }}
-          />
+          {/* Only `<mark>` highlights are rendered as elements; every other tag stays inert text (no dangerouslySetInnerHTML).
+              Out of the name, which stays short: its description, heard after a pause, which moving on cuts. */}
+          <span id={excerptId} data-slot="search-box-result-excerpt" aria-hidden>
+            {renderExcerpt(result.excerpt)}
+          </span>
         </>
       )}
     </Command.Item>

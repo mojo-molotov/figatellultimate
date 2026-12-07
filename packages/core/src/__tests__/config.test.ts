@@ -263,4 +263,8 @@ describe("defineConfig: a taxonomy's content", () => {
   ])('throws InvalidConfigError on %s, with what to do', (_, collections, problem) => {
     expect(() => parseConfig({ ...valid, collections, taxonomies: { authors } })).toThrow(problem);
   });
+
+  it('rejects reserved collection name "site" that collides with generated site/index', () => {
+    expect(() => parseConfig({ ...valid, collections: { site: pages } })).toThrow(/reserved/i);
+  });
 });

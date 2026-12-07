@@ -1177,4 +1177,60 @@ describe('SearchBox', () => {
     await user.keyboard('{ArrowRight}');
     expect(active()).toBe('/blog/post-0');
   });
+
+  it('renders <mark> highlights and HTML entities safely without interpreting arbitrary HTML or unsafe URLs', async () => {
+    const navigate = vi.fn();
+    const customSearch: Search<Collection> = {
+      minLength: 1,
+      preload: () => Promise.resolve(),
+      query: () =>
+        Promise.resolve({
+          status: 'done',
+          total: 2,
+          results: [
+            {
+              url: '/docs/safe',
+              title: 'Safe',
+              excerpt: 'Q&amp;A <mark>alert</mark> &lt;tag&gt; <img src="x" onerror="boom()">',
+              collection: 'pages',
+              meta: {},
+            },
+            {
+              url: 'javascript:alert(1)',
+              title: 'Unsafe',
+              excerpt: 'blocked',
+              collection: 'pages',
+              meta: {},
+            },
+          ],
+          more: undefined,
+        }),
+    };
+    const user = userEvent.setup();
+    const { container } = render(<SearchBox search={customSearch} labels={LABELS} onNavigate={navigate} />);
+
+    await user.type(screen.getByRole('combobox'), 'xss');
+    await waitFor(() => {
+      expect(options()).toHaveLength(2);
+    });
+
+    const excerpt = container.querySelector('[data-slot="search-box-result-excerpt"]');
+
+    expect(excerpt?.querySelector('mark')?.textContent).toBe('alert');
+    expect(excerpt?.querySelector('img')).toBeNull();
+    expect(excerpt?.textContent).toBe('Q&A alert <tag> <img src="x" onerror="boom()">');
+
+    const [safeOption, unsafeOption] = options();
+
+    expect(safeOption).toBeDefined();
+    expect(unsafeOption).toBeDefined();
+
+    if (unsafeOption !== undefined) await user.click(unsafeOption);
+
+    expect(navigate).not.toHaveBeenCalled();
+
+    if (safeOption !== undefined) await user.click(safeOption);
+
+    expect(navigate).toHaveBeenCalledWith('/docs/safe');
+  });
 });

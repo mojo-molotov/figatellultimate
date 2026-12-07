@@ -106,7 +106,7 @@ function readModule(
   path: readonly string[],
   report: (key: string | null, found: string) => void,
 ): Raw | undefined {
-  if (typeof value === 'string') return value;
+  if (path.length > 0 && typeof value === 'string') return value;
 
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     report(path.length === 0 ? null : join(path), describe(value));

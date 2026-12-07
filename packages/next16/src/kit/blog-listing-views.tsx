@@ -142,12 +142,13 @@ export function BlogListingView({
           keys.flatMap((key) => positions.get(key) ?? []),
           size,
         );
+  const nextEngine = useMemo(() => (index === undefined ? undefined : engine(index.items)), [index, engine]);
   const next = useMemo(
     () =>
-      index === undefined || size === undefined
+      nextEngine === undefined || size === undefined
         ? []
-        : engine(index.items).view({ ...binding.state, page: binding.state.page + 1 }).keys,
-    [index, size, engine, binding.state],
+        : nextEngine.view({ ...binding.state, page: binding.state.page + 1 }).keys,
+    [nextEngine, size, binding.state],
   );
   const loadChunk = useMemo(
     () =>

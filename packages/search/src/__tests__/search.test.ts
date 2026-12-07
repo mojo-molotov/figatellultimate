@@ -199,6 +199,28 @@ describe('createSearch', () => {
         Promise.resolve({
           results: [
             { data: () => Promise.resolve({ url: '/ok', excerpt: 'x', meta: {}, filters: { collection: ['blog'] } }) },
+            {
+              data: () =>
+                Promise.resolve({
+                  url: 'javascript:alert(1)',
+                  excerpt: 'x',
+                  meta: {},
+                  filters: { collection: ['blog'] },
+                }),
+            },
+            {
+              data: () =>
+                Promise.resolve({ url: '//evil.example/x', excerpt: 'x', meta: {}, filters: { collection: ['blog'] } }),
+            },
+            {
+              data: () =>
+                Promise.resolve({
+                  url: 'https://evil.example/x',
+                  excerpt: 'x',
+                  meta: {},
+                  filters: { collection: ['blog'] },
+                }),
+            },
             { data: () => Promise.resolve({ excerpt: 'no url' }) },
             { data: () => Promise.reject(new Error('fragment')) },
           ],

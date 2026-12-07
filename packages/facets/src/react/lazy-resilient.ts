@@ -8,11 +8,13 @@
 import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 
 /**
- * Wraps a named dynamic import in `React.lazy`, degrading gracefully to rendering nothing if the chunk fails to load.
+ * Wraps a named dynamic import in `React.lazy`, degrading gracefully to `fallback` (or rendering nothing) if the chunk
+ * fails to load.
  *
  * @param load - Dynamic import callback (e.g. `() => import('./section-pagination')`).
  * @param pick - Selects the component export from the loaded module.
- * @returns A `React.lazy` component that renders `null` when `load` rejects.
+ * @param fallback - Optional component rendered if `load` rejects; defaults to returning `null`.
+ * @returns A `React.lazy` component that renders `fallback` (or `null`) when `load` rejects.
  *
  * @example
  * const SectionPagination = lazyResilient(
@@ -23,8 +25,9 @@ import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } fr
 export function lazyResilient<TModule, TProps extends object>(
   load: () => Promise<TModule>,
   pick: (module: TModule) => ComponentType<TProps>,
+  fallback?: ComponentType<TProps>,
 ): LazyExoticComponent<ComponentType<TProps>> {
-  const Empty = (): ReactNode => null;
+  const Empty: ComponentType<TProps> = fallback ?? ((): ReactNode => null);
 
   return lazy(async (): Promise<{ default: ComponentType<TProps> }> => ({
     default: await load().then(pick, () => Empty),

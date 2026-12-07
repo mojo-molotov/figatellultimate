@@ -220,7 +220,8 @@ function baseOf(urls: readonly string[]): string {
   const [first = '', ...others] = urls;
   let base = first.slice(0, first.lastIndexOf('/') + 1);
 
-  while (!others.every((url) => url.startsWith(base))) base = base.slice(0, base.lastIndexOf('/', base.length - 2) + 1);
+  while (base.length > 0 && !others.every((url) => url.startsWith(base)))
+    base = base.length < 2 ? '' : base.slice(0, base.lastIndexOf('/', base.length - 2) + 1);
 
   return base;
 }

@@ -380,4 +380,20 @@ describe('total, whatever it is given', () => {
       ),
     );
   });
+
+  it('marks reading done when scroll direction opposes candidate so rAF never loops', () => {
+    const reading = activeHeading({
+      tops: [-200, 300, 800],
+      zone: 100,
+      viewport: 800,
+      maxScroll: 1200,
+      scroll: 200,
+      phase: 'scroll',
+      direction: 'down',
+      previous: 2,
+    });
+
+    expect(reading.active).toBe(2);
+    expect(reading.done).toBe(true);
+  });
 });

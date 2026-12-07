@@ -59,6 +59,7 @@
   }
 }
 
+[data-slot='breadcrumb-current'],
 [data-slot='breadcrumb-link'][aria-current='page'] {
   color: var(--fig-fg);
 }

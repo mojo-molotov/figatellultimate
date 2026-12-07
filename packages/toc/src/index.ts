@@ -391,7 +391,13 @@ export function activeHeading(state: ReadingState): Reading {
       ? Math.min(previous + 1, Math.max(previous, candidate))
       : Math.max(previous - 1, Math.min(previous, candidate));
 
-  return { active: step, target: undefined, baseline: undefined, anchor, done: step === candidate };
+  return {
+    active: step,
+    target: undefined,
+    baseline: undefined,
+    anchor,
+    done: step === candidate || step === previous,
+  };
 }
 
 /** What a component measured to tell which sections show (pixels, relative to the viewport's top). */

@@ -288,4 +288,14 @@ describe('@figatellultimate/site/blog', () => {
       more: { href: '/blog/news/releases', text: 'See 5' },
     });
   });
+
+  it('terminates with an empty base when splitBlogIndex receives mixed slash and non-slash URLs', () => {
+    const split = splitBlogIndex([
+      { url: '/blog/a', tags: [], authors: [], byDate: 0, byTitle: 0 },
+      { url: 'relative-b', tags: [], authors: [], byDate: 1, byTitle: 1 },
+    ]);
+
+    expect(split.base).toBe('');
+    expect(split.items.map(([slug]) => slug)).toEqual(['/blog/a', 'relative-b']);
+  });
 });

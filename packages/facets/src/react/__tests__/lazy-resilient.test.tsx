@@ -42,4 +42,21 @@ describe('lazyResilient', () => {
       expect(container.innerHTML).toBe('');
     });
   });
+
+  it('renders the custom fallback component when the dynamic import rejects', async () => {
+    const Broken = lazyResilient(
+      () => Promise.reject(new Error('ChunkLoadError')),
+      () =>
+        ({ label }: { readonly label: string }) => <p>unreachable {label}</p>,
+      ({ label }) => <p>kept {label}</p>,
+    );
+
+    render(
+      <Suspense fallback={<span>loading</span>}>
+        <Broken label="list" />
+      </Suspense>,
+    );
+
+    expect(await screen.findByText('kept list')).toBeDefined();
+  });
 });

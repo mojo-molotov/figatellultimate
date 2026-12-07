@@ -8,7 +8,7 @@
  *       framework (its `tsconfig.json` has no DOM library and leaves this folder out; this one's adds it).
  *     - Radix's outside `pointerdown` read by its position on the trigger: its target is the document.
  *
- * Invariant (`components.test.tsx` of facets-react, `search-box.test.tsx` of search-react): a tap on the trigger of
+ * Invariant (`components.test.tsx` in `facets`, `search-box.test.tsx` in `search`): a tap on the trigger of
  * an open list closes it, and it stays closed.
  */
 import { useMemo, useRef, type MouseEvent, type RefObject } from 'react';

@@ -816,7 +816,7 @@ summary[data-slot='callout-title']::after {
   }
 }
 
-@media (forced-colors: active) and (max-width: 36rem) {
+@media (forced-colors: active) and (max-width: 24rem) {
   [data-slot='search-box-sort-icon']::after {
     forced-color-adjust: none;
     background: ButtonText;

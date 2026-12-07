@@ -204,4 +204,14 @@ describe('analyzeMessages', () => {
       },
     });
   });
+
+  it('rejects a top-level string default export as an invalid message module', () => {
+    const { diagnostics } = analyzeMessages({
+      locales,
+      tree: TREE,
+      modules: { ...VALID, 'en.ts': 'oops' },
+    });
+
+    expect(codes(diagnostics)).toEqual(['en.ts - invalid-message-module']);
+  });
 });

@@ -37,7 +37,7 @@
         "package.json",
         "vitest.browser.config.ts",
         "vitest.lab.config.ts",
-        "skills/**",
+        "examples/next/public/skills/**",
         "tooling/**",
         "packages/*/package.json",
         "packages/*/tsconfig.json",

@@ -400,7 +400,7 @@
   }
 }
 
-@media screen and (hover: hover) and (pointer: fine) and (min-width: 64rem) {
+@media screen and (hover: hover) and (pointer: fine) and (min-width: 64rem) and (width < 80rem) {
   /* Medium desktop (64rem–79.99rem): when the overlay TOC drawer opens, shift the floating bar cleanly left of it. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'][data-open='true'])
