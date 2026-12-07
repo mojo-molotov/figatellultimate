@@ -148,6 +148,22 @@ describe('indexableText', () => {
     expect(indexableText('<main data-pagefind-body><pre><code>du code</code></pre></main>')).toBe('');
   });
 
+  it.each([
+    [
+      'a table of code only as nothing, its headings included',
+      '<table><tr><th>Paquet</th></tr><tr><td><code>a</code>, <code>b</code></td></tr></table>',
+      'Un texte',
+    ],
+    [
+      'a table mixing code and words whole',
+      '<table><tr><td><code>a</code></td><td>des mots</td></tr></table>',
+      'Un texte a des mots',
+    ],
+    ['a table of words whole', '<table><tr><td>des mots</td></tr></table>', 'Un texte des mots'],
+  ])('reads %s', (_, table, text) => {
+    expect(indexableText(`<main data-pagefind-body><p>Un texte</p>${table}</main>`)).toBe(text);
+  });
+
   it('is undefined without a marked element, and empty for an empty one', () => {
     expect(indexableText('<html><body><main>Texte</main></body></html>')).toBeUndefined();
     expect(indexableText('<html><body><main data-pagefind-body><h1></h1></main></body></html>')).toBe('');

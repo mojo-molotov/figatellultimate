@@ -19,6 +19,10 @@
  *       is the page's text, never a command, and a block in tabs (one command per package manager, the hidden ones
  *       included) never counts its words several times. Every `<pre>`, whatever the app's components: preformatted text
  *       is code. The cost: a word found in a code block only finds nothing; inline code in a sentence stays.
+ *     - A table of code only goes out the same way, its headings with it: every body cell inline code and punctuation
+ *       at most (a reference of slots, tokens, paths). Its excerpt would be a list of names, never a sentence. A table
+ *       with a word of its own in a cell stays whole. Tables are read flat: a table nested in another is not told
+ *       apart, which tables written in MDX never are.
  *     - Markers are hidden, ignored elements added at the end of the body: the collection as a filter, the sort keys
  *       (a title lowercased without accents, the date twice so that undated pages come last both ways), the date as
  *       metadata for the results.
@@ -29,8 +33,8 @@
  *       sibling directory and swapped in only when every locale succeeded without errors, so a failing run never
  *       clobbers the last valid index and stale fragments from deleted pages are removed.
  *
- * Invariants: code blocks left out, a word in code only finding nothing and an excerpt never code
- * (`browser-bundle.test.ts`), a page of code only empty (`index-site.test.ts`); problems for empty pages without
+ * Invariants: code blocks and tables of code only left out, a word in code only finding nothing and an excerpt never
+ * code (`browser-bundle.test.ts`), a page of code only empty (`index-site.test.ts`); problems for empty pages without
  * overwriting existing bundles, and every bundle complete once `indexSite` returns, repeated against the timing race
  * (`index-site.test.ts`); the written bundles searched as a browser would, per locale, with filters, sorts and dates
  * (`browser-bundle.test.ts`).
@@ -63,20 +67,51 @@ const BODY = /<([a-zA-Z][\w-]*)\b[^>]*\sdata-pagefind-body(?=[\s=>]|\/>)[^>]*>/;
 /** Every raw `<script>`/`<style>` block (skipped verbatim) or `<pre>` opening tag. */
 const CODE = /<(script|style)\b[\s\S]*?<\/\1>|<pre(?:\s[^>]*?)?>/gi;
 
-/** The page's HTML, its code blocks out of the index (`data-pagefind-ignore`). */
-const withoutCode = (html: string): string =>
-  html.replace(CODE, (match, rawTag?: string) => {
-    if (rawTag !== undefined || /\sdata-pagefind-ignore(?=[\s=>]|\/>)/i.test(match)) return match;
+/** Every table, its opening tag captured. */
+const TABLE = /(<table\b[^>]*>)[\s\S]*?<\/table>/gi;
 
-    return `<pre data-pagefind-ignore${match.slice('<pre'.length)}`;
-  });
+/** A body cell's content. */
+const CELL = /<td\b[^>]*>([\s\S]*?)<\/td>/gi;
+
+/** Whether a table holds code only: at least one `<code>`, and no body cell with a word beside its code. */
+function codeOnly(table: string): boolean {
+  if (!/<code\b/i.test(table)) return false;
+
+  const cells = [...table.matchAll(CELL)].map((match) => match[1] ?? '');
+
+  return (
+    cells.length > 0 &&
+    cells.every((cell) =>
+      /^[\s\p{P}]*$/u.test(
+        cell
+          .replace(/<code\b[\s\S]*?<\/code>/gi, '')
+          .replace(/<[^>]*>/g, '')
+          .replace(/&[#\w]+;/g, ' '),
+      ),
+    )
+  );
+}
+
+const ignored = (tag: string): boolean => /\sdata-pagefind-ignore(?=[\s=>]|\/>)/i.test(tag);
+
+/** The page's HTML, its code blocks and tables of code only out of the index (`data-pagefind-ignore`). */
+const withoutCode = (html: string): string =>
+  html
+    .replace(CODE, (match, rawTag?: string) => {
+      if (rawTag !== undefined || ignored(match)) return match;
+
+      return `<pre data-pagefind-ignore${match.slice('<pre'.length)}`;
+    })
+    .replace(TABLE, (table, open: string) =>
+      ignored(open) || !codeOnly(table) ? table : `<table data-pagefind-ignore="all"${table.slice('<table'.length)}`,
+    );
 
 /**
  * The text Pagefind would index in a built page.
  *
  * @param html - The page's full HTML.
  * @returns The text of its first `data-pagefind-body` element (tags balanced by name, then scripts, styles, code
- *   blocks and tags removed), `undefined` when it has none. Needed because Pagefind's own word count cannot tell an empty page (it
+ *   blocks, tables of code only and tags removed), `undefined` when it has none. Needed because Pagefind's own word count cannot tell an empty page (it
  *   counts 1).
  *
  * @example
@@ -84,7 +119,10 @@ const withoutCode = (html: string): string =>
  */
 export function indexableText(html: string): string | undefined {
   // Strip raw-text blocks before comments so `<!--` / `-->` inside `<script>` or `<pre>` never swallow the body.
-  const stripped = html.replace(/<(script|style|pre)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
+  const stripped = html
+    .replace(/<(script|style|pre)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(TABLE, (table) => (codeOnly(table) ? ' ' : table));
   const open = BODY.exec(stripped);
 
   if (open === null) return undefined;

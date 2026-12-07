@@ -57,6 +57,15 @@ beforeAll(async () => {
         'Une jument broute au pré.',
         '<pre class="shiki"><code><span>jument</span> <span>jument</span> <span>jument</span> galopin</code></pre>',
       ),
+      // A table of code only, its heading words included, and a table mixing code and words.
+      built(
+        '/docs/tableaux',
+        'fr',
+        'pages',
+        'Des tableaux de référence.',
+        '<table><thead><tr><th>Châtaigne</th></tr></thead><tbody><tr><td><code>maquisard</code>, <code>figatellu</code></td></tr></tbody></table>' +
+          '<table><tbody><tr><td><code>storageKey</code></td><td>Où le sanglier est retenu</td></tr></tbody></table>',
+      ),
       // A page with an h1 intro and a headed section: a passing mention under h1 must not beat the dedicated section.
       built(
         '/docs/sections',
@@ -113,6 +122,17 @@ describe('code blocks, left out of the index', () => {
     expect(result).toBeDefined();
     expect(result?.excerpt).toContain('broute');
     expect(result?.excerpt).not.toContain('galopin');
+  });
+});
+
+describe('tables of code only, left out of the index as code blocks are', () => {
+  it('finds nothing for a word of a code-only table, its headings included', async () => {
+    expect(urls(await searchIn('fr').query('maquisard'))).toEqual([]);
+    expect(urls(await searchIn('fr').query('châtaigne'))).toEqual([]);
+  });
+
+  it('keeps a table mixing code and words', async () => {
+    expect(urls(await searchIn('fr').query('sanglier'))).toEqual(['/docs/tableaux']);
   });
 });
 
