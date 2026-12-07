@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
     // and move `256`/`384` into `deviceSizes` so `sizes` rules containing `100vw` for phones still serve compact
     // `256w`/`384w` thumbnails on desktop instead of falling back to the default `640w` floor.
     imageSizes: [16, 32, 48, 64, 96, 128],
-    deviceSizes: [256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+    deviceSizes: [256, 384, 640, 750, 828, 1080, 1200, 1920],
   },
   experimental: {
     agentUpgrade: 'security',
