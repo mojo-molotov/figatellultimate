@@ -2,20 +2,22 @@
  * A Corsicamon in a page (`<Corsicamon>` in the MDX): a mascot that asks the question a reader has at that point, the
  * paragraph after it answering, or shows how a passage feels, with one of its sprites (`public/corsicamojis`).
  *
- *     mini   centered above the answer:   [face] ◁ question bubble
- *            the face 72 pixels wide, on the bubble's inline start (its left, in a left-to-right page)
+ *     mini   above the answer, aligned with its text:   [face] ◁ question bubble
+ *            the face 72 pixels wide, on the bubble's inline start (its left, in a left-to-right page);
+ *            `CorsicamonAsks` alone, the same face and bubble, in a frequently asked question (`faq.tsx`)
  *     big    centered across the page, 14 to 18rem high, an optional bubble above it
  *
  * Key design decisions:
  *     - A mini's face is shown at 72 pixels, never less: below that, its expression can no longer be read. It casts a
  *       light shadow toward the bottom and the inline end, so that it stands on the page.
- *     - The question stands on its own line, the answer below it, at every width: the reader meets the question
- *       first, as in a comic strip, and a paragraph never wraps around it.
+ *     - The question stands on its own line, the answer below it, at every width, both starting at the text's edge:
+ *       the reader meets the question first, as in a comic strip, and reads on down one straight margin.
  *     - Each sprite is shown in a box of a fixed size (`next/image`'s `fill`, `object-contain`), so that no table of
  *       its dimensions has to follow the files; `corsicamons.test.ts` checks that each sprite a page names exists.
  *     - The sprite says nothing a reader needs (`alt=""`): the bubble carries the words, the face the tone.
  *     - The bubble is a block, not a paragraph: Prettier puts its words on their own line in the MDX, which MDX then
- *       wraps in a paragraph of their own, kept without margins.
+ *       wraps in a paragraph of their own, kept without margins. Inside a button (a question of `faq.tsx`), the
+ *       face and the bubble are spans, as a button's content must be.
  *     - Its looks come from the theme's tokens (surface, border, radius, shadow), through Tailwind's utilities, so that
  *       it follows the palette, light and dark, as the page does.
  *     - On a computer, a sprite wobbles like jelly each time the pointer comes over it (`gelatine.tsx`), a touch of
@@ -47,6 +49,53 @@ export interface CorsicamonProps {
 
 /** The bubble's tail: a square turned 45°, two of its sides bordered, over the bubble's own border. */
 const TAIL = 'absolute size-3 rotate-45 border-border bg-surface';
+
+/** What a `<CorsicamonAsks>` receives. */
+export interface CorsicamonAsksProps {
+  readonly who: CorsicamonName;
+  /** The mini sprite's file name, without `.png`. */
+  readonly mood: string;
+  /** The question, in the bubble. */
+  readonly children: ReactNode;
+  /** `span` inside a button, whose content is phrasing only; `div` (the default) where the words are paragraphs. */
+  readonly as?: 'div' | 'span' | undefined;
+}
+
+/**
+ * A mini Corsicamon's face and its bubble, side by side: the reader's question.
+ *
+ * @param props - Who, its mood, the question, and the elements to render.
+ * @returns The face, then the bubble pointing at it.
+ *
+ * @example
+ * <CorsicamonAsks who="pietra" mood="thinking" as="span">Will visitors be able to search the site?</CorsicamonAsks>
+ */
+export function CorsicamonAsks({ who, mood, children, as: Element = 'div' }: CorsicamonAsksProps): ReactNode {
+  return (
+    <Element className="flex max-w-full items-center gap-4">
+      <Gelatine className="relative block size-[72px] shrink-0">
+        <Image
+          data-slot="corsicamon-sprite"
+          src={`/corsicamojis/${who}/mini/${mood}.png`}
+          alt=""
+          fill
+          sizes="72px"
+          className="object-contain drop-shadow-[2px_3px_2px_rgb(0_0_0/0.3)] rtl:drop-shadow-[-2px_3px_2px_rgb(0_0_0/0.3)]"
+        />
+      </Gelatine>
+      <Element
+        data-slot="corsicamon-bubble"
+        className="relative m-0 block rounded-fig border border-border bg-surface px-4 py-2 text-fg shadow-fig [&_p]:m-0"
+      >
+        {children}
+        <span
+          aria-hidden="true"
+          className={`${TAIL} top-1/2 -start-[7px] -mt-1.5 border-b border-l rtl:border-t rtl:border-r rtl:border-b-0 rtl:border-l-0`}
+        />
+      </Element>
+    </Element>
+  );
+}
 
 /**
  * A Corsicamon, small above the paragraph answering its question, or big across the page.
@@ -92,27 +141,10 @@ export function Corsicamon({ who, size, mood, children }: CorsicamonProps): Reac
   }
 
   return (
-    <div data-corsicamon="mini" className="mx-auto mt-8 mb-4 flex w-fit max-w-full items-center gap-4">
-      <Gelatine className="relative block size-[72px] shrink-0">
-        <Image
-          data-slot="corsicamon-sprite"
-          src={src}
-          alt=""
-          fill
-          sizes="72px"
-          className="object-contain drop-shadow-[2px_3px_2px_rgb(0_0_0/0.3)] rtl:drop-shadow-[-2px_3px_2px_rgb(0_0_0/0.3)]"
-        />
-      </Gelatine>
-      <div
-        data-slot="corsicamon-bubble"
-        className="relative m-0 rounded-fig border border-border bg-surface px-4 py-2 text-fg shadow-fig [&_p]:m-0"
-      >
+    <div data-corsicamon="mini" className="mt-8 mb-4">
+      <CorsicamonAsks who={who} mood={mood}>
         {children}
-        <span
-          aria-hidden="true"
-          className={`${TAIL} top-1/2 -start-[7px] -mt-1.5 border-b border-l rtl:border-t rtl:border-r rtl:border-b-0 rtl:border-l-0`}
-        />
-      </div>
+      </CorsicamonAsks>
     </div>
   );
 }

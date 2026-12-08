@@ -15,3 +15,28 @@
 @import '@figatellultimate/themes/palette-maquis.css';
 @import '@figatellultimate/themes/tailwind.css';
 @import 'tailwindcss/utilities.css' layer(utilities);
+
+/* The light turning around a call to action's outline (`components/content/call-to-action.tsx`): a conic gradient
+   whose angle is animated, a quarter turn a second; still for a reader who asked for less motion. */
+@property --call-to-action-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes call-to-action-orbit {
+  to {
+    --call-to-action-angle: 360deg;
+  }
+}
+
+[data-slot='call-to-action-orbit'] {
+  background: conic-gradient(from var(--call-to-action-angle), transparent 0deg, white 40deg, transparent 100deg);
+  animation: call-to-action-orbit 4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='call-to-action-orbit'] {
+    animation: none;
+  }
+}

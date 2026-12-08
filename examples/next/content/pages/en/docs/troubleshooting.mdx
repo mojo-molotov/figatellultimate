@@ -18,10 +18,10 @@ Cannot find module '#figatellultimate/pages' or its corresponding type declarati
 ```
 
 <Corsicamon who="casu-martzu" size="mini" mood="confused">
-  Is the package not installed?
+  Did I forget to install the package?
 </Corsicamon>
 
-Yes, it is. The `#figatellultimate/*` alias leads to `.figatellultimate/`, the generated code, which git ignores. The first build creates it:
+No, it is installed. The `#figatellultimate/*` alias leads to `.figatellultimate/`, the generated code, which git ignores. The first build creates it:
 
 ```sh
 npx figatellultimate build
@@ -38,7 +38,7 @@ npx figatellultimate build
 An edited page keeps its old version.
 
 <Corsicamon who="casu-martzu" size="mini" mood="surprised">
-  Has the watch stopped?
+  Has my watch stopped?
 </Corsicamon>
 
 No, it is still running. A failed build keeps the last valid generated code, so that the site stays usable, and the terminal lists the error. The page changes as soon as it is fixed.

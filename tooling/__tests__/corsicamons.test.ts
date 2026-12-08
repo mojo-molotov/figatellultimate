@@ -2,15 +2,15 @@
  * The example's Corsicamons (`examples/next/components/content/corsicamon.tsx`): the sprites a page names exist, and
  * the content shows them sparingly, each mini a reader's question answered by the paragraph under it.
  *
- *     content/**.mdx  ──> every <Corsicamon …>  ──> a file of public/corsicamojis/<who>/<size>/<mood>.png
+ *     content/**.mdx  ──> every <Corsicamon …> and <FaqItem …>  ──> a file of public/corsicamojis/<who>/<size>/<mood>.png
  *                                                └─> placed and worded by the rules below
  *
  * The rules, from the docs-writing skill's `references/mascots.md`:
- *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page; a
- *       section of frequently asked questions holds one mini per question;
+ *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page; the
+ *       questions of a `<Faq>` (`<FaqItem>`, one mini each) aside;
  *     - a mini asks one question, in one paragraph ending with "?";
- *     - the paragraph right under it answers, opening as an answer does ("Oui", "Non", "En effet", "Yes", …): never a
- *       heading, a code block, a table or another component;
+ *     - its answer, the paragraph right under it or the `<FaqItem>`'s children, opens as an answer does ("Oui", "Non",
+ *       "En effet", "Yes", …), and is prose: never a heading, a code block, a table or another component;
  *     - a page and its translation show the same Corsicamons, in the same order.
  *
  * Key design decision: the MDX is read as text, as the other content checks do: the rules are about where a
@@ -27,12 +27,14 @@ const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
 const SPRITES = join(EXAMPLE, 'public', 'corsicamojis');
 const CONTENT = join(EXAMPLE, 'content');
 
-/** One `<Corsicamon>` of a page: its attributes, its words, and its first and last lines (from 0). */
+/** One `<Corsicamon>` or `<FaqItem>` of a page: its attributes, its words, and its first and last lines (from 0). */
 interface Placement {
   readonly who: string;
   readonly size: string;
   readonly mood: string;
   readonly says: string;
+  /** A `<FaqItem>`'s answer, its children; empty for a `<Corsicamon>`, whose answer is the paragraph after it. */
+  readonly answer: string;
   readonly line: number;
   readonly endLine: number;
 }
@@ -44,16 +46,20 @@ interface Placement {
  * @returns Each one with its attributes, its words, and its first and last lines.
  */
 function placementsOf(text: string): Placement[] {
-  return [...text.matchAll(/<Corsicamon\b([^>]*?)(?:\/>|>([^]*?)<\/Corsicamon>)/g)].map((match) => {
+  const pattern = /<(Corsicamon|FaqItem)\b([^>]*?)(?:\/>|>([^]*?)<\/\1>)/g;
+
+  return [...text.matchAll(pattern)].map((match) => {
     const attributes = Object.fromEntries(
-      [...(match[1] ?? '').matchAll(/(\w+)="([^"]*)"/g)].map(([, name = '', value = '']) => [name, value]),
+      [...(match[2] ?? '').matchAll(/(\w+)="([^"]*)"/g)].map(([, name = '', value = '']) => [name, value]),
     );
+    const faq = match[1] === 'FaqItem';
 
     return {
       who: attributes['who'] ?? '',
-      size: attributes['size'] ?? '',
+      size: faq ? 'mini' : (attributes['size'] ?? ''),
       mood: attributes['mood'] ?? '',
-      says: (match[2] ?? '').trim(),
+      says: faq ? (attributes['question'] ?? '') : (match[3] ?? '').trim(),
+      answer: faq ? (match[3] ?? '').trim() : '',
       line: text.slice(0, match.index).split('\n').length - 1,
       endLine: text.slice(0, match.index + match[0].length).split('\n').length - 1,
     };
@@ -64,10 +70,8 @@ function placementsOf(text: string): Placement[] {
 const NOT_AFTER = /^(?:#|```|\||<)/;
 
 /** How an answer opens, in French or English: a yes, a no, or their nuances. */
-const ANSWER = /^(?:Oui|Non|Si|En effet|Bien sûr|Pas du tout|Tout à fait|Yes|No|Indeed|Of course|Not at all)\b/u;
-
-/** The headings of a section of frequently asked questions, where each question has its mini. */
-const FAQ = /^## (?:Questions fréquentes|Frequently asked questions)$/;
+const ANSWER =
+  /^(?:Oui|Non|Si|Rien|En effet|Bien sûr|Pas du tout|Tout à fait|Yes|No|Nothing|Indeed|Of course|Not at all)\b/u;
 
 const sprites = readdirSync(SPRITES, { recursive: true, encoding: 'utf8' })
   .map((path) => path.split('\\').join('/'))
@@ -111,20 +115,20 @@ describe("the example's Corsicamons", () => {
           .slice(0, line)
           .reverse()
           .find((row) => row.startsWith('## ')) ?? '';
-      const sections = placements.map(({ line }) => headingOf(line)).filter((heading) => !FAQ.test(heading));
+      const sections = placements.filter(({ answer }) => answer === '').map(({ line }) => headingOf(line));
 
       expect(new Set(sections).size).toBe(sections.length);
       expect(placements.filter(({ size }) => size === 'big').length).toBeLessThanOrEqual(1);
     },
   );
 
-  it.each(shown)('$path: answers each mini in the paragraph under it', ({ text, placements }) => {
+  it.each(shown)('$path: answers each mini, under it or in its FAQ item', ({ text, placements }) => {
     const lines = text.split('\n');
 
-    for (const { who, mood, endLine } of placements.filter((placement) => placement.size === 'mini')) {
-      const after = (lines.slice(endLine + 1).find((row) => row.trim() !== '') ?? '#').trim();
+    for (const { who, mood, endLine, answer } of placements.filter((placement) => placement.size === 'mini')) {
+      const after = (answer || (lines.slice(endLine + 1).find((row) => row.trim() !== '') ?? '#')).trim();
 
-      expect(NOT_AFTER.test(after), `${who} ${mood}: followed by "${after}"`).toBe(false);
+      expect(NOT_AFTER.test(after), `${who} ${mood}: answered by "${after}"`).toBe(false);
       expect(after, `${who} ${mood}: answered`).toMatch(ANSWER);
     }
   });

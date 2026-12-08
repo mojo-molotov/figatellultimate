@@ -33,10 +33,26 @@ $ figatellultimate build
 Un fichier hors d’un dossier de langue est dans la langue par défaut. C’est la notation implicite, celle par défaut&nbsp;; en notation explicite, chaque langue a son dossier.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
-  Une page doit-elle exister dans toutes les langues&nbsp;?
+  Est-ce que chaque page doit exister dans toutes mes langues&nbsp;?
 </Corsicamon>
 
-Non. Une page reste publiée dans les langues où elle existe, et le sélecteur de langue mène à la section traduite la plus proche.
+Non, sauf en mode strict. Une page écrite seulement en français est publiée en français. Sur cette page, le lien «&nbsp;English&nbsp;» du sélecteur de langue mène à la rubrique parente qui existe en anglais. Sans rubrique traduite, il mène à l’accueil anglais.
+
+Le mode strict exige chaque entrée dans chaque langue. Il s’active dans la déclaration des langues&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+locales: defineLocales({ list: ['fr', 'en'], default: 'fr', strict: true }),
+```
+
+Une collection peut s’en écarter avec sa propre option `strict: false`, par exemple un blog dont certains articles restent en français. Chaque traduction manquante arrête le build, et le message nomme le fichier à écrire&nbsp;:
+
+```text
+$ figatellultimate build
+  content/blog/news/launch.mdx
+    ✖ this entry has no "en" version, and translations are strict  [missing-translation]
+      → write news/en/launch.mdx, or set `strict: false` on the collection
+```
 
 Les types générés savent dans quelles langues chaque page existe.
 

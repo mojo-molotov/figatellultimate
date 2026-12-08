@@ -1,14 +1,15 @@
 /**
- * A page's call to action (`<CallToAction>` in the MDX): one button toward where a reader starts, and an optional
- * lighter link beside it, as the home page shows under its lead and at its end.
+ * A page's call to action (`<CallToAction>` in the MDX): one button, centered, toward where a reader starts.
  *
- *     [ Créer un premier site ]   Parcourir la documentation
- *       primary: the theme's accent    secondary: a plain link
+ *     ( Créer mon premier site )    a pill whose 1-pixel outline carries a light turning around it;
+ *                                   hovered, the outline glows in the theme's accent
  *
  * Key design decisions:
- *     - One button: a page gives one way in, and the secondary link stays visibly lighter, never a second button.
+ *     - One button and nothing beside it: a page gives one way in.
+ *     - The light turns in CSS alone (a conic gradient whose angle is animated, `app/globals.css`), with no script and
+ *       no animation library; a reader asking for less motion sees it still.
+ *     - Its colors are the theme's tokens (surface, text, accent), so that it follows the palette, light and dark.
  *     - Next's `<Link>`, so that the destination is prefetched and reached without reloading the page.
- *     - Its looks come from the theme's tokens (accent, radius), through Tailwind's utilities, light and dark alike.
  *     - Prettier puts the button's words on their own line in the MDX, which MDX then wraps in a paragraph, kept
  *       without margins.
  *
@@ -21,35 +22,34 @@ import type { ReactNode } from 'react';
 export interface CallToActionProps {
   /** Where the button leads: a URL of the site, in the page's language. */
   readonly href: string;
-  /** The button's words: what happens there (« Créer un premier site »), never « En savoir plus ». */
+  /** The button's words, in the reader's voice: what happens there (« Créer mon premier site »). */
   readonly children: ReactNode;
-  /** A lighter link beside the button, toward a second destination. */
-  readonly secondary?: { readonly href: string; readonly label: string } | undefined;
 }
 
 /**
- * A call to action: a button, and an optional lighter link beside it.
+ * A call to action: a centered button whose outline carries a turning light.
  *
- * @param props - The button's destination and words, and the optional secondary link.
+ * @param props - The button's destination and words.
  * @returns The block, `data-slot="call-to-action"`.
  *
  * @example
- * <CallToAction href="/docs/installation">Créer un premier site</CallToAction>
+ * <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
  */
-export function CallToAction({ href, children, secondary }: CallToActionProps): ReactNode {
+export function CallToAction({ href, children }: CallToActionProps): ReactNode {
   return (
-    <div data-slot="call-to-action" className="my-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div data-slot="call-to-action" className="my-10 flex justify-center">
       <Link
         href={href}
-        className="inline-flex items-center rounded-fig bg-accent px-5 py-2.5 font-semibold text-accent-fg no-underline shadow-fig hover:opacity-90 [&_p]:m-0"
+        data-slot="call-to-action-button"
+        className="group relative isolate inline-flex overflow-hidden rounded-full border border-border bg-fg/20 p-px no-underline transition-colors duration-500 hover:bg-fg/10"
       >
-        {children}
+        <span aria-hidden="true" data-slot="call-to-action-orbit" className="absolute inset-0 -z-10 blur-[2px]" />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(75%_181.2%_at_50%_50%,var(--fig-accent)_0%,transparent_100%)] opacity-0 blur-[2px] transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100"
+        />
+        <span className="rounded-full bg-surface px-5 py-2.5 font-semibold text-fg [&_p]:m-0">{children}</span>
       </Link>
-      {secondary === undefined ? null : (
-        <Link href={secondary.href} className="font-semibold">
-          {secondary.label}
-        </Link>
-      )}
     </div>
   );
 }

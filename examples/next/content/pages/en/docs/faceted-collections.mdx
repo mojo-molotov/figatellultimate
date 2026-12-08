@@ -88,7 +88,7 @@ const binding = useFacetedCollection(engine, useNextUrl());
 A prerendered listing (`perPage` of `folderPages`) sends each page with its own posts only: `/blog/news/page/2` holds five, whatever the blog’s size.
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
-  And when a visitor filters, does the listing stay fast?
+  When my visitors filter, does the listing stay fast?
 </Corsicamon>
 
 Yes. For a filter or a sort (`/blog/news?tags=bot`), the browser loads the listing’s static index, then filters and sorts it itself.

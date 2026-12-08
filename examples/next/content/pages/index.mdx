@@ -9,21 +9,13 @@ featuredPictureUrl: /og/home.jpeg
 
 figatellultimate sert aux équipes qui écrivent leur documentation ou leur blog en MDX, en une ou plusieurs langues. Une image introuvable, un tag mal orthographié ou un libellé resté sans traduction arrête la publication, et le message nomme le fichier à corriger.
 
-<CallToAction href="/docs/installation" secondary={{ href: '/docs', label: 'Parcourir la documentation' }}>
-  Créer un premier site
-</CallToAction>
+<CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
 
 ## Problèmes réglés
 
-figatellultimate est né d’agacements accumulés sur des sites de contenu, où chaque erreur se découvrait une fois en ligne.
+figatellultimate est né d’agacements accumulés sur des sites de contenu, où chaque erreur se découvrait une fois en ligne. Un tag mal orthographié créait en silence une page de tag de plus, avec un seul article dedans. Le build refuse maintenant tout tag qui n’est pas déclaré. Il propose aussi le tag déclaré le plus proche. Une image de couverture renommée laissait un cadre vide. Chaque image introuvable est désormais signalée avant la publication. Deux pages qui se disputent la même adresse le sont aussi.
 
-Un tag mal orthographié créait en silence une page de tag de plus, avec un seul article dedans. Le build refuse maintenant tout tag qui n’est pas déclaré, et propose le plus proche.
-
-Une image de couverture renommée laissait un cadre vide. Chaque image introuvable est signalée avant la publication, comme deux pages qui se disputeraient la même adresse.
-
-Sur un site en plusieurs langues, un bouton oublié restait en anglais sur la version française. Le build liste chaque libellé manquant, langue par langue.
-
-Enfin, les gabarits s’écrivaient dans un langage à part, sans aide de l’éditeur. Ce sont des composants React, et un article peut en appeler au milieu de son texte.
+Sur un site en plusieurs langues, un bouton oublié restait en anglais sur la version française. Le build liste maintenant chaque libellé manquant, langue par langue. Les gabarits, enfin, s’écrivaient dans un langage à part, sans aide de l’éditeur. Ce sont désormais des composants React. Un article peut en appeler un au milieu de son texte.
 
 ## Public visé
 
@@ -33,50 +25,48 @@ figatellultimate ne convient pas à un site rédigé depuis une interface d’ad
 
 ## Questions fréquentes
 
-<Corsicamon who="donkey" size="mini" mood="confused">
-  Je viens de Hugo, je vais retrouver mes repères&nbsp;?
-</Corsicamon>
+<Faq>
+  <FaqItem who="donkey" mood="confused" question="Je viens de Hugo, est-ce que je vais retrouver mes repères&nbsp;?">
+    Oui. Les dossiers de contenu, le frontmatter, les catégories et les tags gardent leur rôle, et les gabarits
+    deviennent des composants React.
+  </FaqItem>
+  <FaqItem who="castagnu" mood="thinking" question="Est-ce que je dois connaître React pour écrire mes articles&nbsp;?">
+    Non. Un article est un fichier Markdown, qui s’écrit comme un texte. React ne concerne que la construction du site.
+  </FaqItem>
+  <FaqItem
+    who="coppa"
+    mood="scared"
+    question="Est-ce que chaque article de mon site doit exister dans toutes mes langues&nbsp;?"
+  >
+    Non. Un article écrit seulement en français est publié en français. Son lien «&nbsp;English&nbsp;» mène alors à la
+    rubrique anglaise la plus proche, ou à l’accueil anglais. Un mode strict, à activer, exige au contraire chaque
+    article dans chaque langue.
+  </FaqItem>
+  <FaqItem
+    who="prisuttu"
+    mood="suspicious"
+    question="Avec mille articles, est-ce que mon site tiendra la charge&nbsp;?"
+  >
+    Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu, d’une page à des milliers.
+  </FaqItem>
+  <FaqItem
+    who="pietra"
+    mood="thinking"
+    question="Est-ce que mes visiteurs peuvent chercher facilement ce qu’ils veulent sur mon site&nbsp;?"
+  >
+    Oui, dans chaque langue, et les résultats s’affichent pendant la frappe.
+  </FaqItem>
+  <FaqItem who="fiadone" mood="smiling" question="Est-ce que je peux donner à mon site sa propre apparence&nbsp;?">
+    Oui. Thèmes, palettes de couleurs et mode sombre sont fournis, et Tailwind permet d’aller plus loin.
+  </FaqItem>
+  <FaqItem who="figatellu" mood="surprised" question="Combien ça va me coûter&nbsp;?">
+    Rien. figatellultimate est open source, sous licence MIT, et ne demande rien. Seul l’hébergement du site reste à sa
+    charge, selon l’hébergeur choisi.
+  </FaqItem>
+</Faq>
 
-Oui. Les dossiers de contenu, le frontmatter, les catégories et les tags gardent leur rôle, et les gabarits deviennent des composants React.
+## Je me lance&nbsp;!
 
-<Corsicamon who="castagnu" size="mini" mood="thinking">
-  Faut-il connaître React pour écrire un article&nbsp;?
-</Corsicamon>
+Le guide d’installation mène d’un dossier vide à un premier site.
 
-Non. Un article est un fichier Markdown, qui s’écrit comme un texte. React ne concerne que la construction du site.
-
-<Corsicamon who="coppa" size="mini" mood="scared">
-  Chaque article doit-il exister dans toutes les langues&nbsp;?
-</Corsicamon>
-
-Non. Un article est publié dans les langues où il est écrit, et le sélecteur de langue mène à la traduction la plus proche.
-
-<Corsicamon who="prisuttu" size="mini" mood="suspicious">
-  Et avec mille articles, figatellultimate tient la charge&nbsp;?
-</Corsicamon>
-
-Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu, d’une page à des milliers.
-
-<Corsicamon who="pietra" size="mini" mood="thinking">
-  Les visiteurs pourront chercher dans le site&nbsp;?
-</Corsicamon>
-
-Oui, dans chaque langue, et les résultats s’affichent pendant la frappe.
-
-<Corsicamon who="fiadone" size="mini" mood="smiling">
-  Et le site peut avoir sa propre apparence&nbsp;?
-</Corsicamon>
-
-Oui. Thèmes, palettes de couleurs et mode sombre sont fournis, et Tailwind permet d’aller plus loin.
-
-<Corsicamon who="figatellu" size="mini" mood="surprised">
-  C’est gratuit&nbsp;?
-</Corsicamon>
-
-Oui. figatellultimate est open source, sous licence MIT.
-
-## Premier site
-
-Le guide d’installation part d’un dossier vide et mène jusqu’au premier site, servi en local.
-
-<CallToAction href="/docs/installation">Créer un premier site</CallToAction>
+<CallToAction href="/docs/installation">Créer mon premier site</CallToAction>

@@ -9,21 +9,13 @@ featuredPictureUrl: /og/home-en.jpeg
 
 figatellultimate is for teams who write their documentation or their blog in MDX, in one language or several. A missing image, a misspelled tag or a label left untranslated stops the release, and the message names the file to fix.
 
-<CallToAction href="/en/docs/installation" secondary={{ href: '/en/docs', label: 'Browse the documentation' }}>
-  Create a first site
-</CallToAction>
+<CallToAction href="/en/docs/installation">Create my first site</CallToAction>
 
 ## Problems it settles
 
-figatellultimate grew out of irritations piled up on content sites, where every mistake was found once it was online.
+figatellultimate grew out of irritations piled up on content sites, where every mistake was found once it was online. A misspelled tag silently made one more tag page, with a single post in it. The build now refuses any tag that is not declared. It also suggests the closest declared tag. A renamed cover image left an empty frame. Every missing image is now reported before the release. So are two pages fighting over the same address.
 
-A misspelled tag silently made one more tag page, with a single post in it. The build now refuses any tag that is not declared, and suggests the closest one.
-
-A renamed cover image left an empty frame. Every missing image is reported before the release, as are two pages fighting over the same address.
-
-On a site in several languages, a forgotten button stayed in English on the French version. The build lists every missing label, language by language.
-
-Last, templates were written in a language of their own, with no help from the editor. They are React components, and a post can call one in the middle of its text.
+On a site in several languages, a forgotten button stayed in English on the French version. The build now lists every missing label, language by language. Templates, last, were written in a language of their own, with no help from the editor. They are now React components. A post can call one in the middle of its text.
 
 ## Audience
 
@@ -33,50 +25,34 @@ figatellultimate does not suit a site written from an online administration inte
 
 ## Frequently asked questions
 
-<Corsicamon who="donkey" size="mini" mood="confused">
-  I come from Hugo, will I find my way around?
-</Corsicamon>
+<Faq>
+  <FaqItem who="donkey" mood="confused" question="I come from Hugo, will I find my way around?">
+    Yes. Content folders, frontmatter, categories and tags keep their role, and templates become React components.
+  </FaqItem>
+  <FaqItem who="castagnu" mood="thinking" question="Do I need to know React to write my posts?">
+    No. A post is a Markdown file, written like any text. React only concerns building the site.
+  </FaqItem>
+  <FaqItem who="coppa" mood="scared" question="Does every post on my site have to exist in all my languages?">
+    No. A post written only in French is published in French. Its “English” link then leads to the nearest English
+    section, or to the English home page. A strict mode, once turned on, requires every post in every language.
+  </FaqItem>
+  <FaqItem who="prisuttu" mood="suspicious" question="With a thousand posts, will my site keep up?">
+    Yes, figatellultimate was designed to adapt to the size of the content, from one page to thousands.
+  </FaqItem>
+  <FaqItem who="pietra" mood="thinking" question="Can my visitors easily find what they want on my site?">
+    Yes, in every language, with results that appear as they type.
+  </FaqItem>
+  <FaqItem who="fiadone" mood="smiling" question="Can I give my site a look of its own?">
+    Yes. Themes, color palettes and a dark mode come with it, and Tailwind takes it further.
+  </FaqItem>
+  <FaqItem who="figatellu" mood="surprised" question="How much will it cost me?">
+    Nothing. figatellultimate is open source, under the MIT license, and asks for nothing. Only the site’s hosting
+    remains its own cost, depending on the host chosen.
+  </FaqItem>
+</Faq>
 
-Yes. Content folders, frontmatter, categories and tags keep their role, and templates become React components.
+## I’m diving in!
 
-<Corsicamon who="castagnu" size="mini" mood="thinking">
-  Do I need to know React to write a post?
-</Corsicamon>
+The installation guide leads from an empty folder to a first site.
 
-No. A post is a Markdown file, written like any text. React only concerns building the site.
-
-<Corsicamon who="coppa" size="mini" mood="scared">
-  Must every post exist in every language?
-</Corsicamon>
-
-No. A post is published in the languages it is written in, and the language switcher leads to the closest translation.
-
-<Corsicamon who="prisuttu" size="mini" mood="suspicious">
-  And with a thousand posts, can figatellultimate keep up?
-</Corsicamon>
-
-Yes, figatellultimate was designed to adapt to the size of the content, from one page to thousands.
-
-<Corsicamon who="pietra" size="mini" mood="thinking">
-  Will visitors be able to search the site?
-</Corsicamon>
-
-Yes, in every language, with results that appear as they type.
-
-<Corsicamon who="fiadone" size="mini" mood="smiling">
-  And can the site have a look of its own?
-</Corsicamon>
-
-Yes. Themes, color palettes and a dark mode come with it, and Tailwind takes it further.
-
-<Corsicamon who="figatellu" size="mini" mood="surprised">
-  Is it free?
-</Corsicamon>
-
-Yes. figatellultimate is open source, under the MIT license.
-
-## First site
-
-The installation guide starts from an empty folder and leads to a first site, served locally.
-
-<CallToAction href="/en/docs/installation">Create a first site</CallToAction>
+<CallToAction href="/en/docs/installation">Create my first site</CallToAction>

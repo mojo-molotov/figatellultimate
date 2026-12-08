@@ -31,10 +31,26 @@ $ figatellultimate build
 A file outside a language folder is in the default language. This is the implicit notation, the default; in the explicit notation, every language has its folder.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
-  Must a page exist in every language?
+  Does every page have to exist in all my languages?
 </Corsicamon>
 
-No. A page stays published in the languages it exists in, and the language switcher leads to the nearest translated section.
+No, except in strict mode. A page written only in French is published in French. On that page, the language switcher’s “English” link leads to the parent section that exists in English. Without a translated section, it leads to the English home page.
+
+Strict mode requires every entry in every language. It is turned on in the locales’ declaration:
+
+```ts
+// figatellultimate.config.ts
+locales: defineLocales({ list: ['fr', 'en'], default: 'fr', strict: true }),
+```
+
+A collection can opt out with its own `strict: false`, for instance a blog where some posts stay in French. Every missing translation stops the build, and the message names the file to write:
+
+```text
+$ figatellultimate build
+  content/blog/news/launch.mdx
+    ✖ this entry has no "en" version, and translations are strict  [missing-translation]
+      → write news/en/launch.mdx, or set `strict: false` on the collection
+```
 
 The generated types know which languages each page exists in.
 

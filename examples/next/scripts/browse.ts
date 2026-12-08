@@ -1172,18 +1172,13 @@ try {
     check(unbound.length === 0, `/docs/tailwind: the utilities not bound to the tokens: ${unbound.join('; ')}`);
   }
 
-  // The Corsicamons (`components/content/corsicamon.tsx`): a mini is centered above its answer at every width, its
-  // face 72 pixels, never less, before its bubble; a big one is centered. Every sprite loads, resized by next/image.
+  // The Corsicamons (`components/content/corsicamon.tsx`, `faq.tsx`): a mini stands above its answer, both starting
+  // at the text's edge, its face 72 pixels, never less, before its bubble, at every width; the home page's questions
+  // open as an accordion, every answer in the page and hidden until its question is pressed. Every sprite loads,
+  // resized by next/image, and on a computer each pointer entry replays a face's wobble from its start.
   {
     const misplaced: string[] = [];
-
-    for (const [device, width] of [
-      ['desktop', 1280],
-      ['phone', 390],
-    ] as const) {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
-
-      await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const facesLoaded = async (page: Page): Promise<void> => {
       // Lazy sprites load as they come into view.
       await page.evaluate(async () => {
         for (const sprite of document.querySelectorAll('[data-slot="corsicamon-sprite"]')) {
@@ -1196,30 +1191,98 @@ try {
           (sprite) => sprite instanceof HTMLImageElement && sprite.complete,
         ),
       );
-      const seen = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-corsicamon]')].map((element) => {
-          const sprite = element.querySelector('[data-slot="corsicamon-sprite"]');
+    };
+    const facesOf = async (page: Page): Promise<string[]> =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].flatMap((sprite, index) => {
+          const { width, height } = sprite.getBoundingClientRect();
+          const size = `${String(Math.round(width))}x${String(Math.round(height))}`;
+          const resized =
+            sprite instanceof HTMLImageElement &&
+            sprite.naturalWidth > 0 &&
+            sprite.currentSrc.includes('/_next/image?url=');
+
+          return [
+            ...(size === '72x72' ? [] : [`face #${String(index + 1)} ${size}`]),
+            ...(resized ? [] : [`face #${String(index + 1)} not loaded through next/image`]),
+          ];
+        }),
+      );
+
+    for (const [device, width] of [
+      ['desktop', 1280],
+      ['phone', 390],
+    ] as const) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+
+      await page.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
+      await facesLoaded(page);
+      const minis = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-corsicamon="mini"]')].map((element) => {
           const box = element.getBoundingClientRect();
-          const parent = element.parentElement?.getBoundingClientRect();
-          const next = element.nextElementSibling?.getBoundingClientRect();
-          const face = sprite?.getBoundingClientRect();
+          const answer = element.nextElementSibling?.getBoundingClientRect();
+          const face = element.querySelector('[data-slot="corsicamon-face"]')?.getBoundingClientRect();
           const bubble = element.querySelector('[data-slot="corsicamon-bubble"]')?.getBoundingClientRect();
 
           return {
-            size: element.getAttribute('data-corsicamon'),
-            face: [Math.round(face?.width ?? 0), Math.round(face?.height ?? 0)],
-            loaded: sprite instanceof HTMLImageElement && sprite.naturalWidth > 0,
-            resized: sprite instanceof HTMLImageElement && sprite.currentSrc.includes('/_next/image?url='),
-            centered: Math.abs(box.left - (parent?.left ?? 0) - ((parent?.right ?? 0) - box.right)) <= 2,
-            aboveAnswer: (next?.top ?? -Infinity) >= box.bottom - 1,
+            aligned: Math.abs((face?.left ?? Infinity) - (answer?.left ?? -Infinity)) <= 1,
+            above: (answer?.top ?? -Infinity) >= box.bottom - 1,
             faceFirst: (face?.right ?? Infinity) <= (bubble?.left ?? -Infinity),
           };
         }),
       );
 
-      // On a computer, each pointer entry replays the wobble from its start, even while one plays.
+      check(minis.length > 0, `/docs/installation (${device}): no mini Corsicamon to check`);
+
+      for (const [index, mini] of minis.entries()) {
+        const name = `/docs/installation ${device} mini #${String(index + 1)}`;
+
+        if (!mini.aligned) misplaced.push(`${name}: not aligned with its answer`);
+
+        if (!mini.above) misplaced.push(`${name}: not above its answer`);
+
+        if (!mini.faceFirst) misplaced.push(`${name}: its face not before its bubble`);
+      }
+
+      misplaced.push(...(await facesOf(page)).map((fault) => `/docs/installation ${device}: ${fault}`));
+
+      await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+      await facesLoaded(page);
+      const question = page.locator('[data-slot="faq-question"]').first();
+      const answer = page.locator('[data-slot="faq-answer"]').first();
+      const before = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-slot="faq-answer"]')].map((element) => ({
+          hidden: element.getBoundingClientRect().height === 0,
+          words: (element.textContent ?? '').trim().length > 0,
+        })),
+      );
+
+      check(
+        before.length >= 5,
+        `/ (${device}): ${String(before.length)} frequently asked questions, expected 5 or more`,
+      );
+
+      if (!before.every(({ hidden, words }) => hidden && words))
+        misplaced.push(`/ ${device}: an answer shown before its question is pressed, or missing from the page`);
+
+      await question.click();
+
+      if ((await question.getAttribute('aria-expanded')) !== 'true' || !(await answer.isVisible()))
+        misplaced.push(`/ ${device}: pressing a question does not open its answer`);
+
+      const edges = await page.evaluate(() => {
+        const trigger = document.querySelector('[data-slot="faq-question"]')?.getBoundingClientRect();
+        const opened = document.querySelector('[data-slot="faq-answer"] > *')?.getBoundingClientRect();
+
+        return Math.abs((trigger?.left ?? Infinity) - (opened?.left ?? -Infinity));
+      });
+
+      if (edges > 1) misplaced.push(`/ ${device}: an opened answer not aligned with its question`);
+
+      misplaced.push(...(await facesOf(page)).map((fault) => `/ ${device}: ${fault}`));
+
       if (device === 'desktop') {
-        const face = page.locator('[data-slot="corsicamon-face"]').first();
+        const face = page.locator('[data-slot="corsicamon-face"]').nth(1);
         const playing = async (): Promise<number> =>
           face.evaluate((element) => {
             const time = element.getAnimations().find((animation) => animation.playState === 'running')?.currentTime;
@@ -1236,31 +1299,10 @@ try {
           misplaced.push(`desktop: a hovered face does not replay its wobble (${String(replayed)})`);
       }
 
-      for (const [index, corsicamon] of seen.entries()) {
-        const name = `${device} ${corsicamon.size ?? '?'} #${String(index + 1)}`;
-
-        if (!corsicamon.loaded || !corsicamon.resized)
-          misplaced.push(`${name}: its sprite not loaded through next/image`);
-
-        if (!corsicamon.centered) misplaced.push(`${name}: not centered`);
-
-        if (corsicamon.size === 'mini') {
-          if (corsicamon.face.join('x') !== '72x72') misplaced.push(`${name}: its face ${corsicamon.face.join('x')}`);
-
-          if (!corsicamon.aboveAnswer) misplaced.push(`${name}: not above its answer`);
-
-          if (!corsicamon.faceFirst) misplaced.push(`${name}: its face not before its bubble`);
-        }
-      }
-
-      check(
-        seen.some(({ size }) => size === 'mini'),
-        `/ (${device}): no mini Corsicamon to check`,
-      );
       await page.close();
     }
 
-    check(misplaced.length === 0, `/: Corsicamons misplaced: ${misplaced.join('; ')}`);
+    check(misplaced.length === 0, `Corsicamons misplaced: ${misplaced.join('; ')}`);
   }
 
   // At the end of a page, the appearance changed from its dialog: the wide table of contents (sticky) stays on screen
