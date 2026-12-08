@@ -49,6 +49,11 @@ export interface LocalesInput<L extends string, D extends L> {
   readonly default: D;
   /** Locale folder notation. Default: `'implicit'`. */
   readonly notation?: LocaleNotation;
+  /**
+   * Whether every entry must exist in every locale (`missing-translation` fails the build otherwise); a collection's
+   * own `strict` overrides it. Default: `false`.
+   */
+  readonly strict?: boolean;
 }
 
 /** The single declaration of the project's locales, as pure data. */
@@ -56,6 +61,8 @@ export interface Locales<L extends string = string, D extends L = L> {
   readonly list: readonly L[];
   readonly default: D;
   readonly notation: LocaleNotation;
+  /** Whether every entry must exist in every locale, unless its collection says otherwise. */
+  readonly strict: boolean;
   /** Label and writing direction of every locale. */
   readonly info: Readonly<Record<L, LocaleInfo>>;
 }
@@ -153,7 +160,7 @@ function codesOf<L extends string>(record: { readonly [K in L]: unknown }): L[] 
  * @returns The frozen declaration, each locale's label (default: its own name) and direction (inferred from the
  *   language or script, deterministic).
  * @throws {InvalidLocalesError} On an invalid declaration: no locale, a duplicate, an invalid code, invalid metadata
- *   (an empty label, an unknown direction), a default that is not declared.
+ *   (an empty label, an unknown direction), a default that is not declared, a `strict` that is not a boolean.
  *
  * @example
  * defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' });
@@ -184,12 +191,17 @@ export function defineLocales<const L extends string, const D extends L>(input: 
     throw new InvalidLocalesError(`The default locale "${input.default}" is not in the list (${list.join(', ')}).`);
   }
 
+  const strict: unknown = input.strict ?? false;
+
+  if (typeof strict !== 'boolean') throw new InvalidLocalesError('strict must be a boolean.');
+
   const info = recordFrom(list, (code) => localeInfo(code, record[code] ?? {}));
 
   return Object.freeze({
     list: Object.freeze([...list]),
     default: input.default,
     notation: input.notation ?? 'implicit',
+    strict,
     info,
   });
 }

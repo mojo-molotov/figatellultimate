@@ -12,6 +12,16 @@ const stubSource = {
 };
 
 describe('presets', () => {
+  it.each([
+    ['pagesCollection', (strict: boolean) => pagesCollection({ strict })],
+    ['landingPagesCollection', (strict: boolean) => landingPagesCollection({ strict })],
+    ['blogPreset', (strict: boolean) => blogPreset({ strict }).collections['blog']],
+  ])('%s passes strict to its collection, and follows the locales without it', (_, declare) => {
+    expect(declare(false)?.strict).toBe(false);
+    expect(declare(true)?.strict).toBe(true);
+    expect(pagesCollection().strict).toBeNull();
+  });
+
   it('builds a complete blog preset with collections, taxonomies, authorBios and navigation', () => {
     const blog = blogPreset({
       metadata: {

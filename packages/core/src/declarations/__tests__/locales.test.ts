@@ -11,6 +11,11 @@ describe('defineLocales', () => {
     expect(Object.isFrozen(locales.list)).toBe(true);
   });
 
+  it('is lenient about translations by default, and strict when asked', () => {
+    expect(defineLocales({ list: ['en'], default: 'en' }).strict).toBe(false);
+    expect(defineLocales({ list: ['en'], default: 'en', strict: true }).strict).toBe(true);
+  });
+
   it('keeps the explicit notation when asked', () => {
     expect(defineLocales({ list: ['en'], default: 'en', notation: 'explicit' }).notation).toBe('explicit');
   });
@@ -21,6 +26,7 @@ describe('defineLocales', () => {
     ['a default outside the list', { list: ['fr', 'en'], default: 'de' }],
     ['an uppercase code', { list: ['FR'], default: 'FR' }],
     ['a non-code name', { list: ['english'], default: 'english' }],
+    ['a non-boolean strict', { list: ['fr'], default: 'fr', strict: 'yes' }],
   ])('throws InvalidLocalesError on %s', (_, input) => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.

@@ -87,6 +87,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `the default locale ${quote(d.data.locale)} has two versions of this entry`,
         hint: `keep only one of this file and ${d.data.others.join(', ')}`,
       };
+    case 'missing-translation':
+      return {
+        message: `this entry has no ${quote(d.data.locale)} version, and translations are strict`,
+        hint: `write ${d.data.expected}, or set \`strict: false\` on the collection`,
+      };
     case 'key-collision':
       return {
         message: `this file and ${d.data.others.join(', ')} are the same entry`,

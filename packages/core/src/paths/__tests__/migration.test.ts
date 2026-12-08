@@ -6,7 +6,8 @@ import { locale, segment, slug } from '../../declarations/grammar.js';
 import { defineLocales, type Locales } from '../../declarations/locales.js';
 import { analyze, hasErrors, type SourceInput } from '../analyze.js';
 import type { EntryDescriptor } from '../descriptor.js';
-import { entryPathOf, planMigration, type MigrationPlan, type MigrationTarget } from '../migration.js';
+import { entryPathOf } from '../entry-path.js';
+import { planMigration, type MigrationPlan, type MigrationTarget } from '../migration.js';
 import { parseEntryPath } from '../parse.js';
 import { createUrlBuilder, type UrlOptions } from '../url.js';
 

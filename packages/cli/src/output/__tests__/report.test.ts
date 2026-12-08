@@ -53,6 +53,20 @@ describe('report', () => {
     );
   });
 
+  it('explains a missing translation: the locale missing, the file to write, and how to opt out', () => {
+    expect(
+      explain({
+        ...base,
+        code: 'missing-translation',
+        sourcePath: 'tech/ts/intro.mdx',
+        data: { key: 'tech/ts/intro', locale: 'en', expected: 'tech/ts/en/intro.mdx' },
+      }),
+    ).toEqual({
+      message: 'this entry has no "en" version, and translations are strict',
+      hint: 'write tech/ts/en/intro.mdx, or set `strict: false` on the collection',
+    });
+  });
+
   it('summarizes a problem repeated in many files once, and groups the others by file', () => {
     const diagnostics: Diagnostic[] = [
       missingTitle('a.mdx'),

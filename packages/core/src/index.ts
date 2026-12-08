@@ -80,6 +80,7 @@ export type {
   MissingDocumentDiagnostic,
   MissingFrontmatterFieldDiagnostic,
   MissingLocaleDiagnostic,
+  MissingTranslationDiagnostic,
   NameTooLongDiagnostic,
   OrphanTaxonomyOrderDiagnostic,
   TermPageCollisionDiagnostic,
@@ -137,10 +138,9 @@ export { folderPagesOf, type FolderPage, type FolderPagesInput } from './paths/f
 export { termPagesOf, type TermPage, type TermPagesInput, type TermsOf } from './content/term-pages.js';
 export { routeShadowings, routesOf, type Route, type RouteShadowingsInput } from './content/routes.js';
 export { parseEntryPath } from './paths/parse.js';
+export { entryPathOf, type EntryPathParts } from './paths/entry-path.js';
 export {
-  entryPathOf,
   planMigration,
-  type EntryPathParts,
   type MigrationDiagnostic,
   type MigrationInput,
   type MigrationMove,

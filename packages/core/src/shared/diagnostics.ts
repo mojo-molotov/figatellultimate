@@ -256,6 +256,16 @@ export type MissingImageDiagnostic = DiagnosticOf<
 /** A `testOnly` pattern matching no entry. */
 export type UnusedTestOnlyDiagnostic = DiagnosticOf<'unused-test-only', 'warning', { readonly pattern: string }, null>;
 
+/**
+ * An entry missing in a locale of a strict collection, reported on its version in the default locale (or its first
+ * version in the locales' order), with the path the translation is expected at.
+ */
+export type MissingTranslationDiagnostic = DiagnosticOf<
+  'missing-translation',
+  'error',
+  { readonly key: string; readonly locale: string; readonly expected: string }
+>;
+
 /** Every diagnostic that fails a build. */
 export type ErrorDiagnostic =
   | InvalidNameDiagnostic
@@ -265,6 +275,7 @@ export type ErrorDiagnostic =
   | MissingLocaleDiagnostic
   | IndexForbiddenDiagnostic
   | DuplicateDefaultLocaleDiagnostic
+  | MissingTranslationDiagnostic
   | KeyCollisionDiagnostic
   | UrlCollisionDiagnostic
   | FolderPageCollisionDiagnostic

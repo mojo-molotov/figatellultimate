@@ -119,6 +119,11 @@ export interface CollectionInput<E extends string, G extends readonly GrammarPar
   /** Whether the local search indexes this collection. Default: `true`. */
   readonly searchable?: boolean;
   /**
+   * Whether each of its entries must exist in every locale (`missing-translation` otherwise). Default: the locales'
+   * `strict`.
+   */
+  readonly strict?: boolean | null;
+  /**
    * What it exposes to LLMs: its entries whose key matches `include` (a key, or `prefix/*` for the prefix's
    * descendants, as `reserved`), except those whose boolean frontmatter field `exclude` is `true`. Nothing when absent.
    */
@@ -224,6 +229,8 @@ export interface Collection<E extends string = string, G extends readonly Gramma
   readonly messages: CollectionMessages<SegmentNames<G>>;
   readonly metadata: MetadataFields;
   readonly searchable: boolean;
+  /** `null` to follow the locales' `strict`. */
+  readonly strict: boolean | null;
   /** What it exposes to LLMs; `null` for nothing. */
   readonly llms: { readonly include: readonly string[]; readonly exclude: string | null } | null;
   /** `false` when its entries have no page: read through their getters only. */
@@ -508,6 +515,10 @@ export function defineCollection<const E extends string, const G extends readonl
 
   if (typeof searchable !== 'boolean') fail(entry, 'searchable must be a boolean');
 
+  const strict: unknown = input.strict ?? null;
+
+  if (strict !== null && typeof strict !== 'boolean') fail(entry, 'strict must be a boolean');
+
   const draft = input.draft ?? null;
 
   if (draft === '') fail(entry, 'the draft field must be a non-empty frontmatter field name');
@@ -543,6 +554,7 @@ export function defineCollection<const E extends string, const G extends readonl
     shared: Object.freeze([...shared]),
     metadata: Object.freeze({ ...(input.metadata ?? {}) }),
     searchable,
+    strict,
     llms,
     mounted,
     folderPages,

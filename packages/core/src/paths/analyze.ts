@@ -7,10 +7,14 @@
  *     - Paths and descriptors stay in memory (the global checks need them all, and they are small); heavy documents
  *       stream elsewhere.
  *     - Deterministic: code-unit sorting, no locale-sensitive comparison.
+ *     - Strict translations (`strict` on the locales, overridden per collection) are checked here, from the paths
+ *       alone: an entry missing in a locale is an error on the version that exists, naming the file expected. Its
+ *       existing versions stay valid entries: the build fails on the error, and every other check still runs.
  *
  * Invariants, checked by `analyze.test.ts`:
  *     - Successes are never lost, and permuted inputs give the same analysis.
  *     - URLs survive a round trip; collisions and twins are reported.
+ *     - A strict collection reports each missing (entry, locale) once; a lenient one reports none.
  */
 import { matchesReservation, type Collection } from '../declarations/collection.js';
 import {
@@ -24,6 +28,7 @@ import {
 } from '../shared/diagnostics.js';
 import type { Locales } from '../declarations/locales.js';
 import type { EntryDescriptor } from './descriptor.js';
+import { entryPathOf } from './entry-path.js';
 import { parseEntryPath } from './parse.js';
 import { DEFAULT_EXTENSIONS, extensionOf } from './parse/context.js';
 import { suggest } from '../shared/suggest.js';
@@ -115,6 +120,45 @@ function keyCollisions(entries: readonly EntryDescriptor[]): FileErrorDiagnostic
           : diagnostic({ code: 'key-collision', ...base });
       }),
     );
+}
+
+/** Each entry of a strict collection missing in a locale, reported on its default-locale (or first) version. */
+function missingTranslations(
+  entries: readonly EntryDescriptor[],
+  collections: Readonly<Record<string, Collection>>,
+  locales: Locales,
+): FileErrorDiagnostic[] {
+  const order = (entry: EntryDescriptor): number => {
+    const index = locales.list.indexOf(entry.locale);
+
+    return entry.locale === locales.default ? -1 : index;
+  };
+
+  return groupBy(entries, (e) => `${e.collection}\u0000${e.key}`).flatMap((group) => {
+    const [first] = [...group].sort((a, b) => order(a) - order(b));
+    const collection = first === undefined ? undefined : collections[first.collection];
+
+    if (first === undefined || collection === undefined || !(collection.strict ?? locales.strict)) return [];
+
+    const present = new Set(group.map((entry) => entry.locale));
+
+    return locales.list
+      .filter((locale) => !present.has(locale))
+      .map((locale) =>
+        diagnostic({
+          code: 'missing-translation',
+          severity: 'error',
+          collection: first.collection,
+          sourcePath: first.sourcePath,
+          data: {
+            key: first.key,
+            locale,
+            expected: entryPathOf(collection, locales, { ...first, locale }),
+          },
+          suggestions: [],
+        }),
+      );
+  });
 }
 
 /** Same URL across all collections; pairs already reported as key collisions are skipped. */
@@ -316,7 +360,7 @@ function compareEntries(a: EntryDescriptor, b: EntryDescriptor): number {
  *   strategy (default: `createUrlBuilder(locales)`), and the extensions of a content file (default `.mdx`).
  * @returns Every valid entry descriptor and every diagnostic: each path's, then the global checks (URL and key
  *   collisions across collections, an implicit and explicit twin of a default-locale entry, case collisions, ugly
- *   index, unused reservations). A failing source never removes another valid entry. Sorted and frozen, whatever
+ *   index, unused reservations, missing translations of a strict collection). A failing source never removes another valid entry. Sorted and frozen, whatever
  *   the input's order.
  * @throws {TypeError} When a source names an undeclared collection: a broken caller contract.
  *
@@ -374,6 +418,7 @@ export function analyze(input: AnalyzeInput): Analysis {
 
   diagnostics.push(
     ...globalErrors,
+    ...missingTranslations(parsed, collections, locales),
     ...uglyIndexes(entries, sources, extensions),
     ...unusedReservations(collections, parsed),
     ...unusedFolderImages(collections, parsed),

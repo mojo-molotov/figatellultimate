@@ -190,6 +190,54 @@ describe('analyze', () => {
     expect(() => run(src('nope', 'x.mdx'))).toThrow(TypeError);
   });
 
+  describe('strict translations', () => {
+    const strictLocales = defineLocales({ list: ['fr', 'en'], default: 'fr', strict: true });
+    const strictRun = (sources: readonly SourceInput[], collections = focused) =>
+      analyze({ locales: strictLocales, collections, sources }).diagnostics.map((d) => [d.sourcePath, d.code, d.data]);
+
+    it('reports each entry missing in a locale, on its default-locale version, with the file expected', () => {
+      expect(
+        strictRun([
+          ...src('pages', 'index.mdx', 'en/index.mdx', 'guide/setup.md', 'en/only.mdx'),
+          ...src('blog', 'patch-notes/bot/post-01.mdx'),
+        ]),
+      ).toEqual([
+        [
+          'patch-notes/bot/post-01.mdx',
+          'missing-translation',
+          { key: 'patch-notes/bot/post-01', locale: 'en', expected: 'patch-notes/bot/en/post-01.mdx' },
+        ],
+        ['en/only.mdx', 'missing-translation', { key: 'only', locale: 'fr', expected: 'only.mdx' }],
+      ]);
+    });
+
+    it('keeps the versions that exist as entries', () => {
+      const analysis = analyze({ locales: strictLocales, collections: focused, sources: src('pages', 'a.mdx') });
+
+      expect(analysis.entries.map((e) => e.sourcePath)).toEqual(['a.mdx']);
+      expect(hasErrors(analysis)).toBe(true);
+    });
+
+    it.each([
+      ['lenient locales', locales, focused],
+      [
+        'a collection opting out',
+        strictLocales,
+        { ...focused, pages: defineCollection({ ...pages, reserved: [], strict: false }) },
+      ],
+    ])('reports nothing with %s', (_, declared, collections) => {
+      expect(analyze({ locales: declared, collections, sources: src('pages', 'a.mdx') }).diagnostics).toEqual([]);
+    });
+
+    it('a collection opting in is strict under lenient locales', () => {
+      const collections = { ...focused, pages: defineCollection({ ...pages, reserved: [], strict: true }) };
+
+      expect(run(src('pages', 'a.mdx'), undefined, collections).diagnostics.map((d) => d.code)).toEqual([
+        'missing-translation',
+      ]);
+    });
+  });
+
   it('returns frozen data', () => {
     const analysis = runReserving([...demoContent, ...src('pages', 'foo.mdx', 'foo/bar.mdx')]);
 

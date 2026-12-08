@@ -57,6 +57,8 @@ export interface PagesCollectionOptions {
   readonly llms?: CollectionInput<string, readonly GrammarPart[]>['llms'] | undefined;
   /** Whether local search indexes this collection; default `true`. */
   readonly searchable?: boolean | undefined;
+  /** Whether each entry must exist in every locale; default: the locales' `strict`. */
+  readonly strict?: boolean | undefined;
 }
 
 /**
@@ -81,6 +83,7 @@ export function pagesCollection(options: PagesCollectionOptions = {}): Collectio
     ...(options.testOnly === undefined ? {} : { testOnly: options.testOnly }),
     ...(options.llms === undefined ? {} : { llms: options.llms }),
     ...(options.searchable === undefined ? {} : { searchable: options.searchable }),
+    ...(options.strict === undefined ? {} : { strict: options.strict }),
   });
 }
 
@@ -101,6 +104,8 @@ export interface LandingPagesCollectionOptions {
   readonly shared?: readonly string[] | undefined;
   /** Whether local search indexes landing pages; default `false`. */
   readonly searchable?: boolean | undefined;
+  /** Whether each entry must exist in every locale; default: the locales' `strict`. */
+  readonly strict?: boolean | undefined;
   /** Keys or prefixes excluded from automatic mounting. */
   readonly reserved?: readonly string[] | undefined;
   /** Keys or prefixes excluded in production builds. */
@@ -133,6 +138,7 @@ export function landingPagesCollection(options: LandingPagesCollectionOptions = 
     ...(options.shared === undefined ? {} : { shared: options.shared }),
     ...(options.reserved === undefined ? {} : { reserved: options.reserved }),
     ...(options.testOnly === undefined ? {} : { testOnly: options.testOnly }),
+    ...(options.strict === undefined ? {} : { strict: options.strict }),
   });
 }
 
@@ -197,6 +203,8 @@ export interface BlogPresetOptions {
   readonly draft?: string | null | undefined;
   /** Frontmatter fields inherited from the default locale by translations. */
   readonly shared?: readonly string[] | undefined;
+  /** Whether each entry must exist in every locale; default: the locales' `strict`. */
+  readonly strict?: boolean | undefined;
   /** Folder pagination sizes (per level and optional `root`); enables paginated folder pages and static listing indexes. */
   readonly pagination?: number | Readonly<Record<string, number>> | undefined;
   /** Number of latest posts previewed per subfolder on intermediate folder pages; default `2`. */
@@ -334,6 +342,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
       draft: options.draft === undefined ? 'draft' : options.draft,
       metadata,
       ...(options.shared === undefined ? {} : { shared: options.shared }),
+      ...(options.strict === undefined ? {} : { strict: options.strict }),
       ...(related === undefined ? {} : { related }),
       ...(folderPages === undefined ? {} : { folderPages }),
     }),

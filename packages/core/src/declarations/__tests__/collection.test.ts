@@ -195,6 +195,27 @@ describe('defineCollection: searchable', () => {
   });
 });
 
+describe('defineCollection: strict', () => {
+  const grammar = [locale({ optional: true }), rest('path'), slug()] as const;
+
+  it.each([
+    [undefined, null],
+    [true, true],
+    [false, false],
+  ])('given %s, keeps %s (null follows the locales)', (strict, expected) => {
+    expect(
+      defineCollection({ entry: 'page', base: '', grammar, ...(strict === undefined ? {} : { strict }) }).strict,
+    ).toBe(expected);
+  });
+
+  it('throws on a non-boolean', () => {
+    expect(() =>
+      // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
+      defineCollection({ entry: 'page', base: '', grammar, strict: 'yes' }),
+    ).toThrow(InvalidCollectionError);
+  });
+});
+
 describe('defineCollection: llms', () => {
   const grammar = [locale({ optional: true }), rest('path'), slug()] as const;
 
