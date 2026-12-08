@@ -32,7 +32,7 @@ Establish, and report in a short table:
 | Package manager and version | `packageManager` field, lockfile; `npm -v` must be ≥ 11.5.1 for OIDC (≥ 11.15.0 for staged publishing) and Node ≥ 22.14 |
 | Release tool | `.changeset/`, `release-please-config.json`, `.releaserc*`, `release-it` config, scripts |
 | Public packages | every package.json without `"private": true`; their `name`, `version`, `publishConfig` |
-| Already on npm? | `npm view <name> version` (404 = never published: needs the first-publish path, Step 6) |
+| Already on npm? | `npm view <name> version` (404 = never published: needs the first-publish path, Step 7) |
 | Repository URL | `repository.url` must exactly match the GitHub repo or trusted publishing fails |
 | CI | `.github/workflows/*.yml`: existing release workflow, token secrets (`NPM_TOKEN`), `registry-url` in setup-node, permissions |
 | Existing package checks | publint, `@arethetypeswrong/cli` (attw), knip, size-limit, type tests |
@@ -46,13 +46,23 @@ Check, and fix with the user's agreement:
 - `name`, `version`, `description`, `license`, `repository` (with `directory` in a monorepo), `homepage`, `bugs`, `keywords`, `engines`.
 - `exports` as the single source of entry points (with `types` conditions first in each entry), `type: "module"` for ESM, `sideEffects` when true.
 - `files` (an allowlist, usually `["dist"]`). npm always adds `package.json`, `README*`, `LICENSE*` from the package's own folder. In a monorepo, **pnpm** copies the workspace root's LICENSE into a package that has none; **npm and Yarn don't**, so a root-only LICENSE ships in no tarball there, which breaks the MIT/Apache requirement to include the notice. Check the packed tarball rather than assuming.
-- A README per package: what it does, install, one example — it is the npm page.
+- A README per package: what it does, install, one example — it is the npm page. Its shape and checks are the readme-writing skill's (Step 3).
 - Workspace-only conditions (e.g. a `source` export condition) must be replaced at pack time (`publishConfig.exports` with pnpm) or removed.
 - No dependency on a private workspace package (pnpm refuses: `ERR_PNPM_PRIVATE_WORKSPACE_DEPENDENCY`); bundle it or publish it.
 
 Run the static checkers on each package: `publint`, `attw --pack .` (or `--profile esm-only` for ESM-only packages), and knip for unlisted dependencies. Wire them into CI if they aren't.
 
-## Step 3 — Verify the tarballs
+## Step 3 — Comments and READMEs (before every release)
+
+Every release of this repository starts with a pass of the two documentation skills, on every package the release changes: what ships is read by users, and it drifts between releases. The JSDoc becomes their editor's tooltips, and the README becomes the npm page, frozen until the next version.
+
+1. **code-comments**: run its scanner over the changed packages (`node .claude/skills/code-comments/scripts/comment-scan.mjs packages/<name> --summary`), then its judgment passes on the modules changed since the last release (`git diff --stat <last-tag>..HEAD`; every module at the first release). The JSDoc of every export must match what the code does now.
+2. **readme-writing**: check every published package's README and `description` against its manifest and its code, then compile the examples (`node .claude/skills/readme-writing/scripts/readme-examples.mjs`). `tooling/__tests__/readmes.test.ts` must pass.
+3. Commit the fixes before the version PR, so that the tarballs verified in Step 4 hold them.
+
+A release does not start with this pass skipped: if it finds nothing, say so in the summary to the user.
+
+## Step 4 — Verify the tarballs
 
 This is where most "published but broken" releases are caught. Pack every public package the way the release will (same package manager: `pnpm pack`/`npm pack` rewrite `workspace:` ranges and apply `publishConfig`), into a directory outside the repo, then:
 
@@ -62,7 +72,7 @@ This is where most "published but broken" releases are caught. Pack every public
 
 Make this repeatable: the release workflow's `verify` job runs both on every OS × Node major the packages support, and `publish` depends on it. Before the first release, rehearse the whole path locally without uploading (`references/ci-workflows.md`, section 7).
 
-## Step 4 — Versions and changelogs
+## Step 5 — Versions and changelogs
 
 With changesets (`@changesets/cli` 3, Node `^22.11 || ^24 || >=26`):
 
@@ -72,7 +82,7 @@ With changesets (`@changesets/cli` 3, Node `^22.11 || ^24 || >=26`):
 - Prereleases: `changeset pre enter next` → versions like `1.2.0-next.0`, published under the `next` dist-tag; `changeset pre exit` before the stable release. Never let a prerelease land on `latest`.
 - Changelogs are generated per package from the changesets; write changesets for users ("Adds `foo()`", "Fixes …"), not commit noise. `@changesets/changelog-github` links each entry to its PR and author (needs `GITHUB_TOKEN` in the version job); the GitHub release of each package reuses that changelog.
 
-## Step 5 — The CI release workflow
+## Step 6 — The CI release workflow
 
 Use `references/ci-workflows.md`. The state of the art with changesets/action v2:
 
@@ -91,9 +101,9 @@ Rules that matter:
 - Node 24 on the runner (bundles npm 11); upgrade npm if the image's is older than needed.
 - `concurrency` on the release workflow so two publishes never race; don't put `[skip ci]` in version commits.
 - Repository setting "Allow GitHub Actions to create and approve pull requests" for the version PR; a GitHub App token if that PR must trigger CI.
-- Provenance is automatic with trusted publishing from a **public repo, public package, cloud-hosted runner**; private repos get none. If the package manager's native publish path is in doubt (some pnpm 12 releases were reported publishing without an attestation), verify after the first publish (Step 7) and fall back to `npm publish` of the packed tarballs if needed.
+- Provenance is automatic with trusted publishing from a **public repo, public package, cloud-hosted runner**; private repos get none. If the package manager's native publish path is in doubt (some pnpm 12 releases were reported publishing without an attestation), verify after the first publish (Step 8) and fall back to `npm publish` of the packed tarballs if needed.
 
-## Step 6 — npm registry setup (the user does these; give them the exact list)
+## Step 7 — npm registry setup (the user does these; give them the exact list)
 
 Read `references/npm-setup.md` and turn it into a checklist for the user. In short:
 
@@ -102,14 +112,14 @@ Read `references/npm-setup.md` and turn it into a checklist for the user. In sho
 - **Lock down**: package setting "Require two-factor authentication and disallow tokens"; revoke old automation tokens; 2FA on every maintainer account. 2FA-bypass tokens lose direct publishing (planned around January 2027) — anything still using one must move to OIDC or stage-only.
 - **Staged publishing** (`npm stage publish`, approval with 2FA via `npm stage approve <id>` or the website, batch approval up to 100) is the strongest human gate. changesets has `changeset publish --stage` (CLI 3.1) but its own guide still says staged publishing doesn't work with it in CI — check the current state before relying on it; a GitHub environment with required reviewers is the dependable gate meanwhile.
 
-## Step 7 — Release day and after
+## Step 8 — Release day and after
 
-Before: `pnpm check`-equivalent green on the release commit; tarball verification green; `changeset status` shows the expected bumps; the user has done Step 6.
+Before: the comment and README pass of Step 3 done and committed; `pnpm check`-equivalent green on the release commit; tarball verification green; `changeset status` shows the expected bumps; the user has done Step 7.
 
 After the publish job:
 
 - `npm view <pkg>@<version> dist.attestations --json` (or the npmjs.com page) shows provenance for each package; `npm audit signatures` in a fresh consumer passes.
-- Install from the real registry into a clean directory and run the same smoke import as Step 3.
+- Install from the real registry into a clean directory and run the same smoke import as Step 4.
 - Git tags and GitHub releases exist for each package; dormant checks that depended on "first release" (e.g. breaking-change gates keyed on `0.0.0`) are now active — tell the user.
 
 ## When something goes wrong
