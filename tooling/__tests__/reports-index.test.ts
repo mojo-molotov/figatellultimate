@@ -223,10 +223,12 @@ describe('renderMarkdownPage', () => {
   });
 
   it('lists the previous runs below the report, newest first: each linked, dated, with its budgets', () => {
-    const html = renderMarkdownPage('Load test', '# Load test', '../', [
-      { name: '17', published: '2026-11-17T06:00:00Z', counts: { passed: 4 } },
-      { name: '16', published: '2026-11-10T06:00:00Z', counts: { passed: 3, failed: 1 } },
-    ]);
+    const html = renderMarkdownPage('Load test', '# Load test', '../', {
+      previous: [
+        { name: '17', published: '2026-11-17T06:00:00Z', counts: { passed: 4 } },
+        { name: '16', published: '2026-11-10T06:00:00Z', counts: { passed: 3, failed: 1 } },
+      ],
+    });
     const previous = html.slice(html.indexOf('<h2>Previous runs</h2>'));
 
     expect(previous).toContain('<a href="runs/17/">#17/</a>');
@@ -234,6 +236,14 @@ describe('renderMarkdownPage', () => {
       ['#17/', '2026-11-17 06:00 UTC', '4'],
       ['#16/', '2026-11-10 06:00 UTC', '3|1'],
     ]);
+  });
+
+  it('numbers the report’s title and the tab’s with its run, so that each run’s page reads as its own', () => {
+    const html = renderMarkdownPage('Load test', '# Load test: 2500 posts\n\n## Times', '../../', { run: '17' });
+
+    expect(html).toContain('<h1>#17 Load test: 2500 posts</h1>');
+    expect(html).toContain('<title>#17 Load test</title>');
+    expect(html).toContain('<h2>Times</h2>');
   });
 
   it('lists no previous run when there is none', () => {

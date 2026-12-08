@@ -32,6 +32,8 @@
  *     - The load test keeps its last five runs, as Allure keeps five reports of history: each run its own page
  *       (`runs/<run number>/`), the newest at `load/` with the previous ones listed below it, linked, dated, with
  *       their budgets; an older run is deleted. Rejected: one page of every run, which grows without end.
+ *     - A run's page titles its report and its tab with the run's number (`#17 Load test: …`): going from a previous
+ *       run's page back to the newest, through `../`, changes the title the reader sees.
  *     - The pages are signed in a `<footer>`: an `<address>` holds contact details, which the signature is not.
  *
  * Invariants (`__tests__/reports-index.test.ts`): every text is escaped; families sorted by name; a family without
@@ -372,25 +374,27 @@ ${runs
  * @param title - The page's title.
  * @param markdown - The report.
  * @param back - The index's URL, linked as the parent directory.
- * @param previous - The previous runs, newest first, listed below the report (the newest run's page only).
+ * @param options - The run's number, written before the report's title and the tab's, and the previous runs,
+ *   newest first, listed below the report (the newest run's page only).
  * @returns The page.
  *
  * @example
- * renderMarkdownPage('Load test', '# Load test\n\n- next build: 38 s\n', '../');
+ * renderMarkdownPage('Load test', '# Load test\n\n- next build: 38 s\n', '../', { run: '17' });
  */
 export function renderMarkdownPage(
   title: string,
   markdown: string,
   back: string,
-  previous: readonly PreviousRun[] = [],
+  { run, previous = [] }: { readonly run?: string | undefined; readonly previous?: readonly PreviousRun[] } = {},
 ): string {
+  const numbered = (text: string): string => (run === undefined ? text : `#${run} ${text}`);
   const html: string[] = [];
   const lines = markdown.split('\n');
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
 
-    if (line.startsWith('# ')) html.push(`<h1>${inline(line.slice(2))}</h1>`);
+    if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
     else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
     else if (line.startsWith('- ')) {
       const items: string[] = [];
@@ -424,7 +428,7 @@ export function renderMarkdownPage(
   }
 
   return page(
-    title,
+    numbered(title),
     `<p><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}`,
     escape(FOOTER),
   );
@@ -566,11 +570,12 @@ if (import.meta.main) {
       const title = values.title ?? '';
       const markdown = readFileSync(values.markdown ?? '', 'utf8');
       const runs = join(dir, 'runs');
-      const own = join(runs, process.env['GITHUB_RUN_NUMBER'] ?? '0');
+      const run = process.env['GITHUB_RUN_NUMBER'] ?? '0';
+      const own = join(runs, run);
 
       mkdirSync(own, { recursive: true });
       writeFileSync(join(own, 'report.md'), markdown);
-      writeFileSync(join(own, 'index.html'), renderMarkdownPage(title, markdown, '../../'));
+      writeFileSync(join(own, 'index.html'), renderMarkdownPage(title, markdown, '../../', { run }));
       writeFileSync(
         join(own, 'meta.json'),
         `${JSON.stringify(markdownMeta({ family: 'run', title, markdown, env: process.env, now }), null, 2)}\n`,
@@ -590,7 +595,10 @@ if (import.meta.main) {
 
       writeFileSync(
         join(dir, 'index.html'),
-        renderMarkdownPage(title, readFileSync(join(runs, newest, 'report.md'), 'utf8'), '../', previous),
+        renderMarkdownPage(title, readFileSync(join(runs, newest, 'report.md'), 'utf8'), '../', {
+          run: newest,
+          previous,
+        }),
       );
       break;
     }
