@@ -2,6 +2,9 @@
  * High-level React UI site composition root (`createNextSite`) for Next.js 16: binds appearance, MDX, header/footer,
  * locale layout, 404 and entry pages over a pure `NextSiteCore` (from `@figatellultimate/next16/kit/routes`)
  * without pulling blog or section-batch client code into unrelated pages.
+ *
+ * Key design decision: a locale's home page takes the plain layout, without a table of contents, unless its route asks
+ * otherwise: it is the site's front, whose headings are its parts, not a reading order.
  */
 import { toNextMetadata } from '../index.js';
 import { SiteBackdrop } from '../images.js';
@@ -137,6 +140,7 @@ export interface BoundSiteHeaderProps<L extends string> {
 /** Props of `siteKit.EntryPage`. */
 export interface BoundEntryPageProps<F> {
   readonly found: F;
+  /** The layout: `true` the article's, `false` the plain one; left out, from the headings (a home page: plain). */
   readonly article?: boolean | undefined;
   readonly authors?: readonly Person[] | undefined;
   readonly section?: ReactNode;
@@ -431,7 +435,7 @@ export function createNextSite<
         tocLabels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }}
         breadcrumbLabel={t('ui.breadcrumb.nav')}
         body={<Body code={entry.data.mdx ?? ''} />}
-        article={article}
+        article={article ?? (entry.url === urls.urlOf(entry.locale, []) ? false : undefined)}
         authors={authors}
         series={series}
         llmsExposed={llms.isExposed(entry.url)}

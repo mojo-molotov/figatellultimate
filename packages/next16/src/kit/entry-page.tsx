@@ -2,6 +2,10 @@
  * Turnkey server entry page for Next.js 16: wires `<SearchableContent>` (Pagefind trail & cover metadata), LLM and
  * oEmbed discovery `<link>` tags, schema.org `structuredDataOf` + `translatedBreadcrumbListOf`, automatic article vs.
  * plain layout detection (`keptHeadings` + `sectionOf`), and `<NextSiteShell>`.
+ *
+ * Key design decision: `article` decides the layout when given, `true` the article's two columns and table of
+ * contents, `false` the plain one whatever the headings (a home page, whose headings are its parts, not a reading
+ * order); left out, a page with headings that is not a section's is an article.
  */
 import { SearchableContent } from '@figatellultimate/search/react';
 import {
@@ -65,7 +69,7 @@ export interface NextEntryPageProps<K extends string = string> {
   readonly breadcrumbLabel: string;
   /** Rendered entry body (wrapped inside `<SearchableContent>`). */
   readonly body: ReactNode;
-  /** Force the two-column article layout regardless of heading count (e.g. blog posts). */
+  /** The layout: `true` the article's (e.g. blog posts), `false` the plain one; left out, from the headings. */
   readonly article?: boolean | undefined;
   /** Authors for schema.org structured data. */
   readonly authors?: readonly Person[] | undefined;
@@ -131,7 +135,7 @@ export function NextEntryPage<K extends string = string>({
   tocLabels,
   breadcrumbLabel,
   body,
-  article = false,
+  article,
   authors = [],
   series,
   llmsExposed = false,
@@ -148,7 +152,7 @@ export function NextEntryPage<K extends string = string>({
   const currentUrl = pageUrl ?? entry.url;
   const trail = formatTrail(breadcrumbOf(navigation, entry.url), translate, dir);
   const isSection = sectionOf(navigation, entry.url) !== undefined;
-  const useArticle = article || (!isSection && keptHeadings(headings).length > 0);
+  const useArticle = article ?? (!isSection && keptHeadings(headings).length > 0);
   const resolvedUrl = useArticle ? entry.url : currentUrl;
   const resolvedListing = useArticle ? undefined : listing;
   const head = (

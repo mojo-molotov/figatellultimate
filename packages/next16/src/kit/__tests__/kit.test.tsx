@@ -218,6 +218,40 @@ describe('@figatellultimate/next16/kit', () => {
     expect(document.head.querySelector('link[rel="describedby"]')?.getAttribute('href')).toBe('/en/llms.txt');
   });
 
+  it.each([
+    [undefined, true],
+    [true, true],
+    [false, false],
+  ])('lays out a page with headings as an article when article is %s: %s', async (article, expected) => {
+    const navigation = [{ kind: 'entry' as const, url: '/', title: 'Home', key: '' }];
+    let container: HTMLElement | undefined;
+
+    await act(async () => {
+      container = render(
+        <Suspense fallback={null}>
+          <NextEntryPage
+            site={{ name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' }}
+            collection="pages"
+            entry={{ url: '/about', locale: 'en', alternates: {}, data: { title: 'About' } }}
+            fields={{ title: 'title' }}
+            title="About"
+            headings={[{ id: 'team', text: 'Team', depth: 2 }]}
+            navigation={navigation}
+            translate={(key) => key}
+            renderHeader={() => <header>Header</header>}
+            tocLabels={{ title: 'On this page', toggle: 'Table of contents' }}
+            breadcrumbLabel="Breadcrumb"
+            body={<h2 id="team">Team</h2>}
+            {...(article === undefined ? {} : { article })}
+          />
+        </Suspense>,
+      ).container;
+      await Promise.resolve();
+    });
+
+    expect(container?.querySelector('[data-layout="article"]') !== null).toBe(expected);
+  });
+
   it('renders NextSeriesPage and post chrome components', () => {
     const site = { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' };
     const card = {
