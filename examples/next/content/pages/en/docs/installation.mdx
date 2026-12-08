@@ -28,7 +28,7 @@ yarn create figatellultimate my-site
 bun create figatellultimate my-site
 ```
 
-The command asks for the site’s sections (blog, landing pages), its languages, its theme and the features to include, then creates the `my-site` folder and installs the packages.
+The command asks for the site’s sections (blog, landing pages), its languages, its theme, and whether it includes Tailwind CSS, the search feature and llms.txt. It then creates the `my-site` folder and installs the packages.
 
 ```text
 my-site/
@@ -71,7 +71,7 @@ Each question has its option, and `--yes` keeps the defaults: a full site, in Fr
 
 The folder must be empty or absent. Outside an interactive terminal, the options or `--yes` replace the questions.
 
-A section, a feature or a language left out is added later with `figatellultimate add`.
+Anything not chosen is added later with `figatellultimate add`.
 
 ## Existing Next.js project
 

@@ -18,7 +18,7 @@ order: 11
 | `figatellultimate watch`   | Construit, puis reconstruit à chaque changement du contenu, de la config ou des messages. |
 | `figatellultimate search`  | Indexe le site construit avec Pagefind, un index par langue.                              |
 | `figatellultimate migrate` | Déplace le contenu vers une autre langue par défaut ou une autre notation.                |
-| `figatellultimate add`     | Ajoute une section, une brique ou une langue.                                             |
+| `figatellultimate add`     | Ajoute une section, une langue, Tailwind CSS, la fonctionnalité de recherche ou llms.txt. |
 
 `watch` garde le dernier code généré valide tant que le build suivant échoue.
 
@@ -80,7 +80,7 @@ Les redirections d’une migration se composent avec celles des précédentes :
 
 ## Ajouts
 
-`add` ajoute une section (`blog`, `landing`), une brique (`search`, `llms`, `tailwind`) ou, avec `add locale <code>`, une langue. Il écrit les fichiers, les entrées de configuration, les messages, les scripts et les dépendances de `package.json`. Sans argument, il propose ce qui manque.
+`add` ajoute une section (`blog`, `landing`), Tailwind CSS (`tailwind`), la fonctionnalité de recherche (`search`), llms.txt (`llms`) ou, avec `add locale <code>`, une langue. Il écrit les fichiers, les entrées de configuration, les messages, les scripts et les dépendances de `package.json`. Sans argument, il propose ce qui manque.
 
 ```sh npm
 npx figatellultimate add blog search

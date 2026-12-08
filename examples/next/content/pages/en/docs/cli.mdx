@@ -16,7 +16,7 @@ metadescription: 'Building, checking in CI, changing the default language or add
 | `figatellultimate watch`   | Builds, then rebuilds on every change to the content, the config or the messages. |
 | `figatellultimate search`  | Indexes the built site with Pagefind, one index per language.                     |
 | `figatellultimate migrate` | Moves the content to another default language or another notation.                |
-| `figatellultimate add`     | Adds a section, a feature or a language.                                          |
+| `figatellultimate add`     | Adds a section, a language, Tailwind CSS, the search feature or llms.txt.         |
 
 `watch` keeps the last valid generated code while the next build fails.
 
@@ -78,7 +78,7 @@ A migration’s redirects compose with the earlier ones’, so an old link reach
 
 ## Additions
 
-`add` adds a section (`blog`, `landing`), a feature (`search`, `llms`, `tailwind`) or, with `add locale <code>`, a language. It writes the files, the configuration entries, the messages, the scripts and the dependencies of `package.json`. Without an argument, it offers what is missing.
+`add` adds a section (`blog`, `landing`), Tailwind CSS (`tailwind`), the search feature (`search`), llms.txt (`llms`) or, with `add locale <code>`, a language. It writes the files, the configuration entries, the messages, the scripts and the dependencies of `package.json`. Without an argument, it offers what is missing.
 
 ```sh npm
 npx figatellultimate add blog search
