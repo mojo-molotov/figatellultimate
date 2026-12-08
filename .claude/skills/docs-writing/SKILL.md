@@ -11,12 +11,13 @@ It does not cover code comments and JSDoc: in a repository with a `CLAUDE.md`, t
 
 ## Work in this order
 
-1. **Read before writing.** Read the page, its sibling pages and its other-language mirror. Note the vocabulary the project already uses for its concepts and reuse it; a doc that renames things confuses more than a clumsy one.
-2. **Name the reader and the page type.** Who arrives here, knowing what, wanting what? Then pick one type (`references/structure.md`): tutorial, how-to guide, reference, explanation, or editorial page (home, landing). One page, one type. A page that teaches, lists every option and argues design choices at once is three pages, or one page with three clearly separated parts.
-3. **Write the skeleton first**: the h1, the opening sentence, the headings alone. Read the headings in sequence with no body: they must name the subjects of the page, in one grammar per kind (`references/structure.md`). Fix them before writing a paragraph.
-4. **Write the body.** One idea per sentence, one topic per paragraph, the example right after the claim it shows. Prefer the project's real code and commands to invented ones.
-5. **Run the scanner**, then do the judgment passes below. The scanner finds words and shapes; only reading finds a page that says nothing.
-6. **Check the project's own rules** (typography tests, link checks, builds) and the other-language mirror: the same facts, the same headings, each written naturally in its language, never translated word for word.
+1. **Read before writing.** Read the page, every other page of its section and its other-language mirror. Note the vocabulary the project already uses for its concepts and reuse it; a doc that renames things confuses more than a clumsy one.
+2. **Map the facts across the section** before touching one page (see « Across the documentation »): which page holds each command, each file, each option, each snippet. A fact found on two pages is a decision to make, never two texts to polish.
+3. **Name the reader and the page type.** Who arrives here, knowing what, wanting what? Then pick one type (`references/structure.md`): tutorial, how-to guide, reference, explanation, or editorial page (home, landing). One page, one type. A page that teaches, lists every option and argues design choices at once is three pages, or one page with three clearly separated parts.
+4. **Write the skeleton first**: the h1, the opening sentence, the headings alone. For a page that builds something, the headings follow the arc of `references/human-tone.md`. Read the headings in sequence with no body: they must name the subjects of the page, in one grammar per kind (`references/structure.md`). Fix them before writing a paragraph.
+5. **Write the body.** One idea per sentence, one topic per paragraph, the example right after the claim it shows. Prefer the project's real code and commands to invented ones.
+6. **Run the scanner**, then do the judgment passes below. The scanner finds words and shapes; only reading finds a page that says nothing.
+7. **Check the project's own rules** (typography tests, link checks, builds) and the other-language mirror: the same facts, the same headings, each written naturally in its language, never translated word for word.
 
 ## The rules that matter most
 
@@ -50,7 +51,7 @@ These are the faults found most often in generated documentation, this project's
 
 **Every sentence earns its place by what the reader does with it.** Before keeping a sentence, ask whether the reader, following the page, would miss it. Cut, without asking:
 
-- an opening line that restates the title or the meta description (« Un site Next.js dont chaque page est un fichier MDX, vérifié au build. » under « Démarrage rapide »); a page may open on its first heading or snippet;
+- an opening line that restates the title or the meta description (« Un site Next.js dont chaque page est un fichier MDX, vérifié au build. » under « Installation »); a page may open on its first heading or snippet;
 - what the tool prints by itself (« Le site est servi sur `http://localhost:3000`. »);
 - reassurance about errors at the end of a step (« Une erreur de contenu arrête le build, avec son fichier et sa correction. »): diagnostics have their own page, and the reader meets them on screen;
 - a sentence another page already says, unless the reader needs it here to act;
@@ -81,6 +82,24 @@ What stays is what changes what the reader types or decides. An index page such 
 
 **One word per thing.** A thing keeps the same name across pages and languages (« article », never « billet » on one page and « article » on the next).
 
+## Across the documentation
+
+A section of pages is read as a whole: a reader who meets the same commands, the same configuration file and the same options on three pages stops trusting any of them, and cannot tell which page is the one to follow. Most of the confusion in a documentation comes from its structure, before any sentence.
+
+**One fact, one page.** Each command, file, option table and snippet lives on the page where a reader first looks for it; the other pages assume it. Installing and running the site belong to the installation page; the CLI page is a reference of commands, options and exit codes, and does not retell how to create or start a site; the configuration page does not open by reprinting the configuration file the installation already wrote; a page about the framework does not restate what the messages page says about messages. When a page needs a fact from elsewhere to act, it keeps one sentence, never the section.
+
+**Pages that serve the same moment merge.** Two pages a newcomer reads one after the other to get started (a quick start and an installation) are one page with one section per path (a new site, an existing project) and their shared steps once (running in development and in production). Before adding a page, ask whether a reader would ever read it without the one next to it.
+
+**A snippet shown twice shows the difference.** When a later page builds on an earlier snippet (the single-language route becoming a route with a language), it says what changes in one sentence and shows the new code, not the whole file again with a different comment.
+
+**Steps in one block.** Commands a reader runs together sit in one block (`npm run dev` and `npm run watch`); one block per step, not one per command. Package-manager tabs multiply every block by four, so every block cut is four cut.
+
+**Document what a developer writes or decides, never what a user sees.** Behavior a reader notices by using the site stays out: keyboard moves inside a widget (« ↓ sur le dernier résultat atteint « Voir plus » »), what a screen reader announces, what collapses on a phone, an animation or transition, what a component hides when space runs out, the order of untied results. It works, and that is noticed by using it. A prop or a label stays only when the developer must pass it; then it is named, without describing its effect on screen.
+
+**Callouts shown whole.** A callout is short and meant to be read: it is never folded (`> [!WARNING]-`) to save space. Folding is for a long, secondary passage, and even then rarely.
+
+**Human, not telegraphic.** A sentence before a snippet says why the reader writes it (« Une route attrape toutes les URL et rend la page qui leur correspond. »), in plain words a person would say aloud; the snippet then shows how. Cutting hard removes repetition and filler, never the one sentence of context that turns a list of files into a path the reader can follow. A page that builds something follows one arc: the goal shown first, the obstacle that makes the tool necessary, the principle and its outline, the pieces it takes, the assembly, then variations. Examples grow from minimal to complete, how-to content is cut by the reader's situation, a reference follows the shape of the thing it documents, and a costly pitfall gets its own heading where the reader meets it. All of it, with examples, is in `references/human-tone.md`.
+
 ## Headings
 
 Short, in sentence case, naming the section's subject with a noun. Tasks and tutorial steps take an action noun, never a verb: « 1. Initialisation », « 2. Installation », « 3. Configuration du projet », « Création d’une page », "Project configuration", "Page creation"; never « Créer le projet », « Installer figatellultimate », "Install the CLI". Concepts take a noun phrase without a leading article ("Search index", « Index de recherche »). Never an explainer heading ("How it works", "What you get", "Where the page lands", « Comment ça marche »), a question, a count ("Five reasons"), a conclusion, an emoji, or a gerund at the start of an English heading. Details and examples from Google's guide, Vite, Next.js, React, Tailwind and Stripe are in `references/structure.md`.
@@ -101,8 +120,8 @@ node .claude/skills/docs-writing/scripts/slop-scan.mjs page.mdx --strict   # exi
 
 A finding is a question, not a verdict: "never" is right where a reader would expect the opposite, a colon is right before a list. Justify each one you keep. A page with no findings can still be empty; the judgment passes decide.
 
-
 The scanner stays primitive on purpose: a few patterns, no ambition to catch everything. The real filter is the judgment passes below, done without mercy: every page, every sentence, every heading and every table cell is read as if it had to justify its place. A page that passes the scanner is not done; it is done when a reread finds nothing left to cut, clarify or show instead of tell.
+
 ## Judgment passes
 
 Read the whole page once for each, fixing as you go:
@@ -114,6 +133,7 @@ Read the whole page once for each, fixing as you go:
 5. **Claims**: every adjective of quality ("fast", "simple", "accessible") is either backed by a fact in the same sentence or removed.
 6. **Aloud**: triplets, staged contrasts and colon chains are easy to hear.
 7. **Against the mirror**: the other language says the same things, with the same headings, in its own idiom.
+8. **Across the section**: every command, file, option and snippet of the page appears on no other page, and no paragraph describes what a user only sees on screen.
 
 When a passage still reads as generated and no rule names why, describe the fault in one sentence and add it to `references/anti-slop.md`.
 
