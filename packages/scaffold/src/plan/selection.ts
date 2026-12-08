@@ -5,7 +5,8 @@
  *     SelectionInput ──> name     ─┐
  *                        features ─┤
  *                        locales  ─┼─ combine ──> Selection | ScaffoldDiagnostic[]
- *                        origin   ─┘
+ *                        origin   ─┤
+ *                        theme    ─┘ (and its palette)
  *
  * Key design decisions:
  *     - Every problem is reported in one pass (`combine`): a user fixes their command once, not once per error.
@@ -19,6 +20,8 @@
  *       tell the user to change it before publishing; one person in a hurry should not need a domain to try the kit.
  *       A given origin is kept in its bare form (`https://my-site.dev`), and one without its scheme gets `https://`
  *       as a suggestion.
+ *     - The theme and its palette are those `@figatellultimate/themes` ships, listed here so the engine stays free of
+ *       it (`themes.test.ts` checks the lists against it); without a palette, a theme shows its own.
  *
  * Invariants (`selection.test.ts`): any input gives a selection or diagnostics, never a throw; a selection has a
  * valid name, at least one locale, its default among them, at least one section, no duplicate, and a bare origin.
@@ -38,7 +41,22 @@ export interface SelectionInput {
   readonly defaultLocale?: string | undefined;
   /** `PLACEHOLDER_ORIGIN` when absent. */
   readonly origin?: string | undefined;
+  /** The first of `THEMES` when absent. */
+  readonly theme?: string | undefined;
+  /** The theme's own (`OWN_PALETTE`) when absent. */
+  readonly palette?: string | undefined;
 }
+
+const DEFAULT_THEME = 'maquis';
+
+/** The themes `@figatellultimate/themes` ships, the default first. */
+export const THEMES: readonly string[] = [DEFAULT_THEME, 'scandola'];
+
+/** The palettes `@figatellultimate/themes` ships, the default first. */
+export const PALETTES: readonly string[] = ['maquis', 'calanque', 'scandola'];
+
+/** Each theme's own palette, shown while the visitor has chosen none. */
+export const OWN_PALETTE: Readonly<Record<string, string>> = { maquis: 'maquis', scandola: 'scandola' };
 
 /** The origin of a project whose user has not given theirs yet. */
 export const PLACEHOLDER_ORIGIN = 'https://example.com';
@@ -65,13 +83,22 @@ export function readSelection<Id extends string>(
   const features = readFeatures(registry, input.features);
   const locales = readLocales(input.locales, input.defaultLocale);
   const origin = readOrigin(input.origin ?? PLACEHOLDER_ORIGIN);
-  const all = combine([name, features, locales, origin] as const);
+  const appearance = readAppearance(input.theme, input.palette);
+  const all = combine([name, features, locales, origin, appearance] as const);
 
   if (!all.ok) return all;
 
-  const [checkedName, checkedFeatures, checkedLocales, checkedOrigin] = all.value;
+  const [checkedName, checkedFeatures, checkedLocales, checkedOrigin, checkedAppearance] = all.value;
 
-  return ok(Object.freeze({ name: checkedName, features: checkedFeatures, ...checkedLocales, origin: checkedOrigin }));
+  return ok(
+    Object.freeze({
+      name: checkedName,
+      features: checkedFeatures,
+      ...checkedLocales,
+      origin: checkedOrigin,
+      ...checkedAppearance,
+    }),
+  );
 }
 
 function readName(name: string): Result<string, ScaffoldDiagnostic> {
@@ -156,6 +183,37 @@ function readOrigin(origin: string): Result<string, ScaffoldDiagnostic> {
   const prefixed = origin.includes('://') ? undefined : bareOrigin(`https://${origin}`);
 
   return err({ code: 'invalid-origin', data: { origin }, suggestions: prefixed === undefined ? [] : [prefixed] });
+}
+
+function readAppearance(
+  theme: string | undefined,
+  palette: string | undefined,
+): Result<{ readonly theme: string; readonly palette: string }, ScaffoldDiagnostic> {
+  const chosen = theme ?? DEFAULT_THEME;
+  const errors: ScaffoldDiagnostic[] = [];
+
+  if (!THEMES.includes(chosen)) {
+    errors.push({
+      code: 'unknown-theme',
+      data: { theme: chosen, known: THEMES },
+      suggestions: suggest(chosen, THEMES),
+    });
+  }
+
+  // An unknown theme has no palette of its own: the default's stands in, its theme already reported.
+  const shown = palette ?? OWN_PALETTE[chosen] ?? DEFAULT_THEME;
+
+  if (!PALETTES.includes(shown)) {
+    errors.push({
+      code: 'unknown-palette',
+      data: { palette: shown, known: PALETTES },
+      suggestions: suggest(shown, PALETTES),
+    });
+  }
+
+  const [first, ...more] = errors;
+
+  return first === undefined ? ok({ theme: chosen, palette: shown }) : err(first, ...more);
 }
 
 /** An `http` or `https` URL without path, query or fragment, as its origin; `undefined` for anything else. */

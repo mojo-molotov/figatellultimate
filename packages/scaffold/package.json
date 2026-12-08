@@ -57,5 +57,7 @@
   "figatellultimate": {
     "role": "tooling"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@figatellultimate/themes": "workspace:*"
+  }
 }

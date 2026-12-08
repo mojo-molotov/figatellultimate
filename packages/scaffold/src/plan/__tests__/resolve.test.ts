@@ -49,6 +49,8 @@ describe('resolve', () => {
         locales: ['fr', 'en'],
         defaultLocale: 'fr',
         origin: 'https://example.com',
+        theme: 'maquis',
+        palette: 'maquis',
       },
       features: ['messages', 'blog', 'search'],
       implied: [{ feature: 'messages', by: 'blog' }],

@@ -19,6 +19,8 @@
  *       and `taxonomies` appear once the content has folders or terms, which `figatellultimate build` then asks for.
  *     - The proxy is the Markdown one (`createMarkdownProxy`) from the start: it serves a page's `<page>.md` only
  *       where the matcher lets it, so the llms brick adds paths to the matcher and rewrites no code.
+ *     - The chosen theme and palette are imported upfront and listed first in the site's appearance; the others stay
+ *       offered by the appearance menu, served lazily (`app/themes`).
  *     - The site's name comes from the project's (`my-site` → `My site`), to be rewritten in `site.ts`.
  *     - No analytics, no formatter, no linter: a project starts with what figatellultimate needs, and its owner adds
  *       their own tools.
@@ -27,7 +29,7 @@
  * to an empty folder; the weekly scaffolding workflow builds and typechecks the result.
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
-import { PLACEHOLDER_ORIGIN } from '../plan/selection.js';
+import { OWN_PALETTE, PALETTES, PLACEHOLDER_ORIGIN, THEMES } from '../plan/selection.js';
 
 import { printValue } from './code.js';
 import { localeLabel } from './locales.js';
@@ -67,7 +69,7 @@ export const base: Feature<'base'> = defineFeature({
     { path: 'next.config.ts', content: NEXT_CONFIG },
     { path: 'proxy.ts', content: PROXY },
     { path: 'site-origin.ts', content: siteOrigin(selection.origin) },
-    { path: 'site.ts', content: site(selection.name) },
+    { path: 'site.ts', content: site(selection) },
     { path: 'figatellultimate.config.ts', content: config(selection) },
     { path: 'content-collections.ts', content: CONTENT_COLLECTIONS },
     { path: 'i18n/routing.ts', content: ROUTING },
@@ -75,7 +77,7 @@ export const base: Feature<'base'> = defineFeature({
     { path: 'i18n/labels.ts', content: LABELS },
     { path: 'lib/routes.ts', content: ROUTES },
     { path: 'lib/site.tsx', content: SITE_KIT },
-    { path: 'app/globals.css', content: GLOBALS_CSS },
+    { path: 'app/globals.css', content: globalsCss(selection) },
     { path: 'app/[locale]/layout.tsx', content: LAYOUT },
     { path: 'app/[locale]/error.tsx', content: ERROR },
     { path: 'app/[locale]/not-found.tsx', content: NOT_FOUND },
@@ -287,8 +289,27 @@ export default createMarkdownProxy({
 export const config = { matcher: ['/((?!_next|.*\\\\..*).*)'] };
 `;
 
-function site(name: string): string {
-  return SITE.replace("name: 'My site'", `name: ${printValue(siteName(name))}`);
+function globalsCss({ theme, palette }: Selection): string {
+  return GLOBALS_CSS.replace('THEME', theme).replace('PALETTE', palette);
+}
+
+/** The site, named after the project, and its appearance: the chosen theme and palette first, loaded upfront. */
+function site({ name, theme, palette }: Selection): string {
+  const named = SITE.replace("name: 'My site'", `name: ${printValue(siteName(name))}`);
+
+  if (theme === THEMES[0] && palette === OWN_PALETTE[theme]) return named;
+
+  const first = (chosen: string, all: readonly string[]): string =>
+    printValue([chosen, ...all.filter((other) => other !== chosen)]);
+  const own =
+    palette === OWN_PALETTE[theme] ? '' : `\n  ownPalette: { ...THEME_OWN_PALETTE, ${theme}: ${printValue(palette)} },`;
+
+  return named
+    .replace('import { THEME_APPEARANCE,', `import { THEME_APPEARANCE,${own === '' ? '' : ' THEME_OWN_PALETTE,'}`)
+    .replace(
+      '  ...THEME_APPEARANCE,\n',
+      `  ...THEME_APPEARANCE,\n  layouts: ${first(theme, THEMES)},\n  palettes: ${first(palette, PALETTES)},${own}\n`,
+    );
 }
 
 /** A site's name from its package's: without the scope, words apart, capitalized (`@acme/my-site` → `My site`). */
@@ -450,8 +471,8 @@ const GLOBALS_CSS = `@layer base, fig.reset, fig.ui, fig.effects, fig.base, fig.
 @import '@figatellultimate/ui/styles.css';
 @import '@figatellultimate/visual-effects/styles.css';
 @import '@figatellultimate/themes/base.css';
-@import '@figatellultimate/themes/maquis.css';
-@import '@figatellultimate/themes/palette-maquis.css';
+@import '@figatellultimate/themes/THEME.css';
+@import '@figatellultimate/themes/palette-PALETTE.css';
 `;
 
 const LAYOUT = `import type { ReactNode } from 'react';

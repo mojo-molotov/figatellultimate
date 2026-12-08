@@ -59,6 +59,15 @@ export type {
   ScaffoldDiagnostic,
   UnknownDefaultLocaleDiagnostic,
   UnknownFeatureDiagnostic,
+  UnknownPaletteDiagnostic,
+  UnknownThemeDiagnostic,
 } from './plan/diagnostics.js';
 export { InvalidPlanError, resolve, type Plan, type PlanEdit, type PlanFile, type PlanScript } from './plan/resolve.js';
-export { PLACEHOLDER_ORIGIN, readSelection, type SelectionInput } from './plan/selection.js';
+export {
+  OWN_PALETTE,
+  PALETTES,
+  PLACEHOLDER_ORIGIN,
+  readSelection,
+  THEMES,
+  type SelectionInput,
+} from './plan/selection.js';

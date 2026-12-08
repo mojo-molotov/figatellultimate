@@ -59,4 +59,6 @@ const SELECTION = {
   locales: ['fr'],
   defaultLocale: 'fr',
   origin: 'https://example.com',
+  theme: 'maquis',
+  palette: 'maquis',
 };

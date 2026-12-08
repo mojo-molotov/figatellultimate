@@ -126,4 +126,29 @@ describe('the catalog', () => {
 
     expect(files.contents.get('scripts/search.ts')?.includes("'/[locale]/blog/[[...url]]/page'")).toBe(blog);
   });
+
+  it.each([
+    [{}, ['maquis', 'palette-maquis'], undefined],
+    [
+      { theme: 'scandola', palette: 'calanque' },
+      ['scandola', 'palette-calanque'],
+      "layouts: ['scandola', 'maquis'],\n  palettes: ['calanque', 'maquis', 'scandola'],\n  ownPalette: { ...THEME_OWN_PALETTE, scandola: 'calanque' },",
+    ],
+  ])('loads the chosen theme and palette first (%j)', async (appearance, stylesheets, order) => {
+    const plan = resolve(catalog, { name: 'site', features: ['pages'], locales: ['en'], ...appearance }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    const css = files.contents.get('app/globals.css') ?? '';
+    const site = files.contents.get('site.ts') ?? '';
+
+    expect([...css.matchAll(/@figatellultimate\/themes\/(?!base)([\w-]+)\.css/g)].map(([, name]) => name)).toEqual(
+      stylesheets,
+    );
+    expect(order === undefined ? site.includes('layouts:') : site.includes(order)).toBe(order !== undefined);
+  });
 });

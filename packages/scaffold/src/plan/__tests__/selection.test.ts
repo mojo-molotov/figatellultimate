@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { defineFeature, defineFeatures } from '../../features/define.js';
-import { PLACEHOLDER_ORIGIN, readSelection, type SelectionInput } from '../selection.js';
+import { PALETTES, PLACEHOLDER_ORIGIN, readSelection, THEMES, type SelectionInput } from '../selection.js';
 
 const REGISTRY = defineFeatures([
   defineFeature({ id: 'pages', kind: 'section', summary: 'Free pages' }),
@@ -28,6 +28,8 @@ describe('readSelection', () => {
         locales: ['fr', 'en'],
         defaultLocale: 'fr',
         origin: PLACEHOLDER_ORIGIN,
+        theme: 'maquis',
+        palette: 'maquis',
       },
       warnings: [],
     });
@@ -40,6 +42,8 @@ describe('readSelection', () => {
       locales: ['fr', 'EN'],
       defaultLocale: 'fe',
       origin: 'my-site.dev',
+      theme: 'scandol',
+      palette: 'calanques',
     });
 
     expect(result.ok).toBe(false);
@@ -49,6 +53,8 @@ describe('readSelection', () => {
       { code: 'invalid-locale', data: { locale: 'EN' }, suggestions: ['en'] },
       { code: 'unknown-default-locale', data: { locale: 'fe', locales: ['fr', 'EN'] }, suggestions: ['fr'] },
       { code: 'invalid-origin', data: { origin: 'my-site.dev' }, suggestions: ['https://my-site.dev'] },
+      { code: 'unknown-theme', data: { theme: 'scandol', known: THEMES }, suggestions: ['scandola'] },
+      { code: 'unknown-palette', data: { palette: 'calanques', known: PALETTES }, suggestions: ['calanque'] },
     ]);
   });
 
@@ -63,6 +69,12 @@ describe('readSelection', () => {
     const result = readSelection(REGISTRY, input);
 
     expect(result.ok ? [] : result.errors.map((error) => error.code)).toEqual([code]);
+  });
+
+  it('takes the theme’s own palette when none is given', () => {
+    const result = readSelection(REGISTRY, { ...VALID, theme: 'scandola' });
+
+    expect(result.ok ? [result.value.theme, result.value.palette] : []).toEqual(['scandola', 'scandola']);
   });
 
   it('keeps an origin as its bare form, without the trailing slash', () => {
@@ -84,6 +96,8 @@ describe('readSelection', () => {
           locales: fc.array(fc.oneof(fc.constantFrom('fr', 'en', 'pt-br'), fc.string())),
           defaultLocale: fc.option(fc.string(), { nil: undefined }),
           origin: fc.option(fc.oneof(fc.webUrl(), fc.string()), { nil: undefined }),
+          theme: fc.option(fc.oneof(fc.constantFrom(...THEMES), fc.string()), { nil: undefined }),
+          palette: fc.option(fc.oneof(fc.constantFrom(...PALETTES), fc.string()), { nil: undefined }),
         }),
         (input) => {
           const result = readSelection(REGISTRY, input);
@@ -97,11 +111,27 @@ describe('readSelection', () => {
             value.locales.includes(value.defaultLocale) &&
             value.features.some((id) => id === 'pages' || id === 'blog') &&
             new Set(value.features).size === value.features.length &&
-            new URL(value.origin).origin === value.origin
+            new URL(value.origin).origin === value.origin &&
+            THEMES.includes(value.theme) &&
+            PALETTES.includes(value.palette)
           );
         },
       ),
-      { examples: [[{ name: '', features: [], locales: [], defaultLocale: undefined, origin: undefined }]] },
+      {
+        examples: [
+          [
+            {
+              name: '',
+              features: [],
+              locales: [],
+              defaultLocale: undefined,
+              origin: undefined,
+              theme: undefined,
+              palette: undefined,
+            },
+          ],
+        ],
+      },
     );
   });
 });

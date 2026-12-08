@@ -49,7 +49,21 @@ export type ScaffoldDiagnostic =
   | NoLocaleDiagnostic
   | InvalidLocaleDiagnostic
   | UnknownDefaultLocaleDiagnostic
-  | InvalidOriginDiagnostic;
+  | InvalidOriginDiagnostic
+  | UnknownThemeDiagnostic
+  | UnknownPaletteDiagnostic;
 
 /** A site origin that is not a bare `http` or `https` origin (no path, query or fragment). */
 export type InvalidOriginDiagnostic = DiagnosticOf<'invalid-origin', { readonly origin: string }>;
+
+/** A theme `@figatellultimate/themes` does not ship. */
+export type UnknownThemeDiagnostic = DiagnosticOf<
+  'unknown-theme',
+  { readonly theme: string; readonly known: readonly string[] }
+>;
+
+/** A palette `@figatellultimate/themes` does not ship. */
+export type UnknownPaletteDiagnostic = DiagnosticOf<
+  'unknown-palette',
+  { readonly palette: string; readonly known: readonly string[] }
+>;

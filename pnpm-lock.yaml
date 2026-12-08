@@ -622,6 +622,10 @@ importers:
       ts-morph:
         specifier: 28.0.0
         version: 28.0.0
+    devDependencies:
+      '@figatellultimate/themes':
+        specifier: workspace:*
+        version: link:../themes
 
   packages/search:
     dependencies:
