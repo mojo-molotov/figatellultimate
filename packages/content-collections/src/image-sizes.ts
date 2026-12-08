@@ -1,7 +1,7 @@
 /**
- * The size of every local image of an entry, measured in its MDX compilation: an app's image component (`next/image`,
- * given to `@figatellultimate/ui`'s `ImageProvider`) needs each image's width and height to reserve its room (no
- * layout shift) and to serve it resized.
+ * The size of every local image of an entry, measured during its MDX compilation. An app's image component
+ * (`next/image`, given to `@figatellultimate/ui`'s `ImageProvider`) needs each image's width and height to reserve its
+ * room and to serve it resized.
  *
  *     ![Map](/covers/map.png) ──> <img src="/covers/map.png" width="640" height="480"> ──> ImageZoom ──> next/image
  *                                  └─ read from public/covers/map.png's header (image-size)

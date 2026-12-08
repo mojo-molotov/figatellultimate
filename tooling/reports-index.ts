@@ -36,9 +36,10 @@
  *       run's page back to the newest, through `../`, changes the title the reader sees.
  *     - The pages are signed in a `<footer>`: an `<address>` holds contact details, which the signature is not.
  *
- * Invariants (`__tests__/reports-index.test.ts`): every text is escaped; families sorted by name; a family without
- * metadata still listed; a report's counts from its summary, the load test's from its budgets; a metadata file
- * read field by field, its older phrased results too; the newest runs kept by number, the previous ones listed.
+ * Invariants, checked by `__tests__/reports-index.test.ts`:
+ *     - Every text is escaped.
+ *     - A family without metadata is still listed.
+ *     - A metadata file is read field by field, older phrasings included.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -269,8 +270,8 @@ function countsCell(counts: Counts | undefined, coverage: ReportMeta['coverage']
  * The index of every published report.
  *
  * @param reports - Each family's metadata (or its name alone, for a family that recorded none).
- * @returns The page: `Index of /figatellultimate/`, one row per family sorted by name: its date, its counts by kind,
- *   its coverage last among them (the CI's), its commit, its run's number and its frequency.
+ * @returns The page `Index of /figatellultimate/`, with one row per family, sorted by name. A row gives its date, its
+ *   counts by kind, its coverage last among them (the CI's), its commit, its run's number and its frequency.
  *
  * @example
  * renderIndex([{ family: 'ci', title: 'CI', frequency: 'push', counts: { passed: 8512 } }]);

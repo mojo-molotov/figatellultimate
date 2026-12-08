@@ -12,8 +12,9 @@
  *     - The server renders the first heart, the client starts changing it after `every`: no hydration mismatch.
  *     - The fade is CSS (`styles.css`): instant with `prefers-reduced-motion`.
  *
- * Invariants (`hearts.test.tsx`): `nextHeart` always gives another heart of the list; the shown heart changes every
- * `every` milliseconds, never to itself; one heart shown at a time; the timer stops on unmount.
+ * Invariants, checked by `hearts.test.tsx`:
+ *     - The shown heart changes every `every` milliseconds, never to itself.
+ *     - The timer stops on unmount.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -23,7 +24,7 @@ import { REDUCED_MOTION_MEDIA } from './media.js';
 export const HEARTS: readonly string[] = ['❤️', '🧡', '💛', '💚', '💙', '💜', '💕', '💓', '💗', '💖'];
 
 /**
- * The next heart: one of `values`, never `current`.
+ * The next heart: one of `values` other than `current`, so that each pick visibly changes the heart.
  *
  * @param values - The hearts to pick from.
  * @param current - The heart shown.

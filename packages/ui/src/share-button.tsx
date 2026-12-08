@@ -19,9 +19,9 @@
  *       copy.
  *     - The copy confirmed by its state and announced (a polite live region), as the code block's.
  *
- * Invariants (`share-button.test.tsx`): the copy without the Web Share API, or with it off a touch screen, shown and
- * announced, then idle; a share on a touch screen offering it, its title and URL; a dismissed share does nothing, a
- * refused one copies; no text of its own.
+ * Invariants, checked by `share-button.test.tsx`:
+ *     - The Web Share API is used on a touch screen only; elsewhere the button copies the URL.
+ *     - A dismissed share does nothing, and a refused one falls back to copying.
  */
 import { LinkIcon, ShareIcon } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';

@@ -1058,8 +1058,8 @@ for (const url of ['/docs/cli', '/en/blog/empire/chronicles', '/'])
 
 // The default layout and palette load by default via `:not([data-site-theme])` and `:not([data-site-palette])` until
 // the visitor's choice (`lib/site-themes.ts`); `<html>` must hardcode neither, otherwise switching locales re-renders
-// `[locale]/layout.tsx` and resets the visitor's appearance. The appearance button sits in the header, the footer no
-// longer offers a picker.
+// `[locale]/layout.tsx` and resets the visitor's appearance. The appearance button sits in the header, not in the
+// footer.
 for (const url of ['/', '/en/docs/cli']) {
   const html = htmlOf(url) ?? '';
 

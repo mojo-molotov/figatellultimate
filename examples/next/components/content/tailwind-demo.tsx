@@ -8,10 +8,9 @@
  *     its tiles       bg-bg · bg-accent text-accent-fg · bg-mark-bg text-mark-fg
  *     its paragraph   max-w-narrow                       the reading column's width
  *
- * Key design decision: no text of its own, its labels from the page (each locale's MDX), as every component's; its
- * paragraphs carry slots of their own (every primitive of a body does, `verify.ts`), which no stylesheet styles, so
- * that what it shows is the utilities' work alone. Checked by `browse.ts`: its colors are
- * the palette's, light and dark.
+ * Key design decision: the demo has no text of its own; its labels come from the page (each locale's MDX). Its
+ * paragraphs carry slots of their own (`verify.ts`) that no stylesheet styles, so that what it shows is the utilities'
+ * work alone. `browse.ts` checks that its colors follow the palette, light and dark.
  */
 import type { ReactNode } from 'react';
 

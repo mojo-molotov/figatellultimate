@@ -14,9 +14,9 @@
  *     - An unknown kind (`[!DANGER]`) is a plain quotation: nothing guessed, nothing lost.
  *     - Structural hast types, as `rehypeCodeGroups`: no dependency for the user's config to load.
  *
- * Invariants (`callouts.test.ts`): each kind, any case; its own title and its fold read from the marker's line; the
- * marker's line out of the body, an emptied first paragraph removed; an unknown kind, a marker not first, or a
- * quotation without one left as written; callouts inside any element.
+ * Invariants, checked by `callouts.test.ts`:
+ *     - An unknown kind, a marker not first, or a quotation without one is left as written.
+ *     - The marker's line leaves the body, and a first paragraph it empties is removed.
  */
 
 /** The kinds of callout, GitHub's. */

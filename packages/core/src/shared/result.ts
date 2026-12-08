@@ -58,7 +58,7 @@ export function ok<T, W = never>(value: T, warnings: readonly W[] = []): Ok<T, W
  *
  * @param error - The first error.
  * @param more - Any other errors.
- * @returns A frozen failure, never without an error.
+ * @returns A frozen failure holding at least one error.
  *
  * @example
  * err({ code: 'unknown-locale', … });

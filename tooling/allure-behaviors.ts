@@ -28,9 +28,9 @@
  *     - Severity per package: `critical` for the pipeline every site depends on (core, codegen, the command line),
  *       `normal` otherwise. Rejected: a severity on each test, which nothing could deduce.
  *
- * Invariants (`__tests__/allure.test.ts`): the table covers every workspace package and names no other; every package
- * is in a layer of the pyramid, the repository's checks alone outside it; the layer, story, severity and tags of each
- * kind of test.
+ * Invariants, checked by `__tests__/allure.test.ts`:
+ *     - The table covers every workspace package and names no other.
+ *     - Every package sits in a layer of the pyramid; only the repository's checks stay outside it.
  *
  * Limitation: no tag tells a fast-check property from an example test of the same file: only the test's code knows.
  */

@@ -15,9 +15,9 @@
  *       build gives the same order.
  *     - At build time, pure: the generated index carries each entry's related URLs; nothing is computed on a page.
  *
- * Invariants (`related.test.ts`): ranked by the weight of shared terms; the limit kept, the most recent first among
- * equals, deterministic; never itself, an entry sharing nothing, another language, a reserved entry or a part of its
- * series; nothing without a declaration.
+ * Invariants, checked by `related.test.ts`:
+ *     - Ranking is deterministic: shared terms' weight, then the most recent among equals, within the limit.
+ *     - An entry never lists itself, another language, a reserved entry or a part of its own series.
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';

@@ -1,7 +1,7 @@
 /**
- * `@figatellultimate/search/scripts`: the inline script a page puts right after its search dialog's trigger, run
- * before the first paint, so that the trigger's shortcut shows the reader's keys (⌘ on an Apple device, Ctrl
- * elsewhere) from the start, never switching once the page is hydrated.
+ * `@figatellultimate/search/scripts`: the inline script a page puts right after its search dialog's trigger. It runs
+ * before the first paint, so the trigger's shortcut shows the reader's keys from the start (⌘ on an Apple device, Ctrl
+ * elsewhere) instead of switching once the page is hydrated.
  *
  *     the server's trigger ──> searchShortcutScript (before the first paint) ──> <kbd data-platform="mac" | "other">
  *                              SearchDialog, once hydrated (a layout effect)  ──>            the same

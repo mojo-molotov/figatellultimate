@@ -9,9 +9,10 @@
  *       reuses the preloaded response instead of downloading the image twice.
  *     - Injection seams (`seams`) let unit tests verify every branch without mocking `next/image` or `react-dom`.
  *
- * Invariants (`images.test.ts`): returns `true` for ranks `< mobile` without preloading; preloads with exact `srcSet`
- * and `sizes` for `mobile <= rank < desktop` when `src` is present and returns `false`; skips preloading when `src` is
- * absent or `rank >= desktop`.
+ * Invariants, checked by `images.test.ts`:
+ *     - Ranks below `mobile` are eager and preload nothing.
+ *     - Ranks from `mobile` to `desktop` preload with the exact `srcSet` and `sizes`; nothing is preloaded without
+ *       `src`.
  */
 import { getImageProps } from 'next/image.js';
 import { createElement, type ReactElement } from 'react';

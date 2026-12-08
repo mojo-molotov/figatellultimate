@@ -25,13 +25,10 @@ export interface NextArchivePagesProps<
   readonly page?: number | undefined;
   /** URL segment used for paginated pages (`pageSegment`). */
   readonly pageSegment: string;
-  /** Number of entries per batch. */
   readonly batchSize: number;
   /** Resolves the static JSON batch URL for a 0-based batch index. */
   readonly batchUrl: (batchIndex: number) => string;
-  /** Active locale code. */
   readonly locale: string;
-  /** Writing direction of the locale. */
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Serializable precompiled pagination labels (e.g. from `paginationLabelsFrom`). */
   readonly paginationLabels: PaginationLabelsInput<Precompiled<KPage>, Precompiled<KPageOf>, Precompiled<KRange>>;
@@ -39,7 +36,6 @@ export interface NextArchivePagesProps<
   readonly batchLabels: ResponsiveBatchListLabels;
   /** Desktop "Show all" / "Paginate" mode toggle labels. */
   readonly toggleLabels: ArchiveToggleLabels;
-  /** Optional custom previous/next pagination icons. */
   readonly paginationIcons?: PaginationIcons | undefined;
 }
 

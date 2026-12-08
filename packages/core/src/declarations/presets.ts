@@ -96,7 +96,6 @@ export interface LandingPagesCollectionOptions {
   readonly separator?: string | undefined;
   /** Boolean frontmatter field marking drafts (`null` to disable); default `'draft'`. */
   readonly draft?: string | null | undefined;
-  /** Frontmatter metadata field mapping. */
   readonly metadata?: MetadataFields | undefined;
   /** Fields inherited from the default locale by translations. */
   readonly shared?: readonly string[] | undefined;

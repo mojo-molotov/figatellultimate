@@ -1,7 +1,7 @@
 /**
  * `@figatellultimate/use-intl/format`: a precompiled message formatted in the browser, with values only the browser
- * knows (a count of results, a page number). A few hundred bytes (`icu-minify`'s formatter): no ICU parser, no use-intl
- * runtime, no catalog of messages on the page.
+ * knows (a count of results, a page number). It weighs a few hundred bytes (`icu-minify`'s formatter) and ships no ICU
+ * parser, no use-intl runtime and no catalog of messages.
  *
  *     server: precompiled(messages, 'ui.found') ──> { key, message }
  *         ──props──> client: formatPrecompiled(it, locale, { count })

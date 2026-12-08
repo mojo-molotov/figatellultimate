@@ -50,9 +50,9 @@ export type LeavesOf<T, Prefix extends string = ''> = {
 export type ScopedKeys<N extends string> = LeavesOf<MessagesAt<RegisteredMessages, N>>;
 
 /**
- * The arguments of a message: none, or its ICU values, read from the table by indexed access; optional when
- * they may be absent (without generated messages, every key may or may not take values). Never a distributive
- * conditional over the keys: the check types are `Table[F]` and `undefined`, so large tables stay cheap.
+ * The arguments of a message: none, or its ICU values, read from the table by indexed access. They are optional when
+ * they may be absent; without generated messages, any key may take values. The check types are `Table[F]` and
+ * `undefined` rather than a distributive conditional over the keys, so that large tables stay cheap to check.
  */
 export type ArgsOf<F extends keyof Table> = Table[F] extends undefined
   ? []

@@ -132,7 +132,6 @@ export type UnusedReservationDiagnostic = DiagnosticOf<
   null
 >;
 
-// Delegated content source, taxonomies, drafts.
 /** A frontmatter field the collection requires, absent. */
 export type MissingFrontmatterFieldDiagnostic = DiagnosticOf<
   'missing-frontmatter-field',

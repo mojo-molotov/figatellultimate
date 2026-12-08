@@ -8,8 +8,9 @@
  *       stream elsewhere.
  *     - Deterministic: code-unit sorting, no locale-sensitive comparison.
  *
- * Invariants (`analyze.test.ts`): successes never lost; permuted inputs give the same analysis; the URL round trip;
- * collisions and twins reported.
+ * Invariants, checked by `analyze.test.ts`:
+ *     - Successes are never lost, and permuted inputs give the same analysis.
+ *     - URLs survive a round trip; collisions and twins are reported.
  */
 import { matchesReservation, type Collection } from '../declarations/collection.js';
 import {

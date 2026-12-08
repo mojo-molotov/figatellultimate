@@ -19,9 +19,9 @@
  *     - The base's surface missing (the file's first pull request) is an empty one: nothing taken away.
  *     - Expected failures are returned; only the entry point prints them and sets the exit code.
  *
- * Invariants (`__tests__/styling-breaks.test.ts`): nothing for an addition nor for a package never released; a name
- * gone requires minor before 1.0.0 and major from it, a lower bump refused; a name another package still sets is no
- * break; changesets' front matter read in every quoting.
+ * Invariants, checked by `__tests__/styling-breaks.test.ts`:
+ *     - A removed name requires a minor bump before 1.0.0 and a major one after; a lower bump is refused.
+ *     - A name another package still sets is no break.
  */
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -87,7 +87,6 @@ export interface StylingChange {
   readonly before: StylingSurface;
   /** The surface now. */
   readonly after: StylingSurface;
-  /** Each package's version. */
   readonly versions: Readonly<Record<string, string>>;
   /** The bumps pending changesets give each package. */
   readonly bumps: Readonly<Record<string, readonly Bump[]>>;

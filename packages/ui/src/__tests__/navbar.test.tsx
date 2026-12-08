@@ -49,9 +49,9 @@ function renderNavbar(current?: string, dir?: 'ltr' | 'rtl') {
 }
 
 /**
- * axe-core on the document. An open section has Radix NavigationMenu's focus proxy after its trigger (an
- * `aria-hidden` span with `tabindex="0"` that moves Tab into the content), reported by `aria-hidden-focus`: Radix's
- * behavior, accepted like its focus guards; that one element is excluded, the rest is checked.
+ * axe-core on the document. An open section has Radix NavigationMenu's focus proxy after its trigger, an `aria-hidden`
+ * span with `tabindex="0"` that moves Tab into the content, and `aria-hidden-focus` reports it. This is Radix's
+ * behavior, accepted like its focus guards, so that one element is excluded and the rest is checked.
  */
 async function violations(): Promise<string[]> {
   const result = await axe.run(

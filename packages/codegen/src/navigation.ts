@@ -3,10 +3,10 @@
  * grouped in sections labelled by content message keys.
  *
  * Key design decision: an entry the item excludes (`exclude`, by key or key prefix, as `reserved`) is left out of the
- * tree only: still mounted, in the sitemap and the search, linked by the app where it wants (a footer).
+ * tree only. It stays mounted, in the sitemap and in the search, and the app links it where it wants (a footer).
  *
- * Invariants (`navigation.test.ts`): root entries, then sections to the depth; menus as declared; the locale's own
- * entries only, never a reserved or an excluded one.
+ * Invariants, checked by `navigation.test.ts`:
+ *     - Each locale's tree holds its own entries only, never a reserved or an excluded one.
  */
 import {
   createUrlBuilder,
@@ -111,7 +111,6 @@ export function navigationTrees(input: NavigationInput): Readonly<Record<string,
       };
       const routeOf = (folders: readonly string[]): string =>
         `/${[...(collection.base === '' ? [] : [collection.base]), ...folders].join('/')}`;
-      // A folder's page, by its route in this locale.
       const pages = new Map(
         (input.folders ?? [])
           .filter((page) => page.collection === item.collection && page.locale === locale)

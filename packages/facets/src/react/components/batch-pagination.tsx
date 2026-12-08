@@ -13,9 +13,9 @@
  *     - Separate module (`unbundle: true`, `sideEffects: false`): apps can lazy-load `BatchPagination` independently
  *       from `ResponsiveBatchList` so Radix Select/DropdownMenu stay out of initial chunks.
  *
- * Invariants (`responsive-batch-list.test.tsx`): computes pages from `totalItems` / `batchSize`, notifies
- * `onPageChange` when the URL changes, calls `onPrefetchPage` when hovering/focusing a page `>= 2`, and renders both
- * `PageSelect` and `Pagination` (nothing for a single page).
+ * Invariants, checked by `responsive-batch-list.test.tsx`:
+ *     - A single page renders nothing.
+ *     - Hovering or focusing a page from 2 prefetches it.
  */
 import { readPage, type Action, type UrlAdapter } from '../../index.js';
 import { useEffect, useMemo, type ReactNode } from 'react';
@@ -101,7 +101,6 @@ export function useBatchPagination(options: BatchPaginationOptions): FacetedColl
 
 /** Props of `BatchPagination`. */
 export interface BatchPaginationProps extends BatchPaginationOptions {
-  /** Locale used to format page numbers. */
   readonly locale: string;
   /** Reading direction (`'ltr'` or `'rtl'`). */
   readonly dir?: 'ltr' | 'rtl' | undefined;

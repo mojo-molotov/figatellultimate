@@ -34,23 +34,18 @@ export interface NextSectionPagesProps<
   readonly page?: number | undefined;
   /** URL segment used for paginated pages (`pageSegment`). */
   readonly pageSegment: string;
-  /** Number of cards per batch. */
   readonly batchSize: number;
   /** Resolves the static JSON batch URL for a 0-based batch index. */
   readonly batchUrl: (batchIndex: number) => string;
-  /** Active locale code. */
   readonly locale: string;
-  /** Writing direction of the locale. */
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Card accessibility labels (e.g. from `entryCardLabelsFrom`). */
   readonly cardLabels: EntryCardLabels;
   /** Serializable precompiled pagination labels (e.g. from `paginationLabelsFrom`). */
   readonly paginationLabels: PaginationLabelsInput<Precompiled<KPage>, Precompiled<KPageOf>, Precompiled<KRange>>;
-  /** Batch loading / retry status labels. */
   readonly batchLabels: ResponsiveBatchListLabels;
   /** Mobile eager and desktop preload card counts (defaults to `{ mobile: 1, desktop: 2 }`). */
   readonly priorityCount?: { readonly mobile: number; readonly desktop: number } | undefined;
-  /** Optional custom previous/next pagination icons. */
   readonly paginationIcons?: PaginationIcons | undefined;
 }
 

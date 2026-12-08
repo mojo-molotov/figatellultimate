@@ -1,10 +1,10 @@
 /**
- * `urls/index`: every mounted page, for one catch-all route serving them all (`findByUrl`) or a route per base
- * (`routeParamsOf`, `splitRoutes`); `mountedUrls` (entries, folder pages, term pages; reserved entries out), each with
- * its route's base (`routeBase`); `metadataFields`; `urlOf` / `segmentsOf`, the project's URL strategy written once
- * so that an app never rewrites it; and `pageSegment`, the segment of a further page. Each URL tells whether it is
- * searchable, indexed, and exposed to LLMs (`llms`: an entry its collection's `llms` takes, its exclusion field not
- * set, and indexed; never a folder or term page).
+ * `urls/index`: every mounted page, for one catch-all route (`findByUrl`) or a route per base (`routeParamsOf`,
+ * `splitRoutes`). `mountedUrls` lists entries, folder pages and term pages, reserved entries left out, each with its
+ * route's base (`routeBase`) and whether it is searchable, indexed and exposed to LLMs. `metadataFields` carries each
+ * collection's metadata fields. `urlOf` and `segmentsOf` hold the project's URL strategy, written once so that an app
+ * never rewrites it, and `pageSegment` is the segment of a further page. An entry is exposed to LLMs (`llms`) when its
+ * collection's `llms` takes it, its exclusion field is not set and it is indexed; a folder or term page never is.
  */
 import {
   exposedToLlms,

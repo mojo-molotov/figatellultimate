@@ -11,8 +11,9 @@
  *     - An undated entry left out: an archive places each entry in time.
  *     - Pure, on any item: the app says where its date is (`dateOf`), and renders the groups as it wishes.
  *
- * Invariants (`archive.test.ts`): every dated entry once, in its year; years and entries newest first, equal dates
- * in their given order; undated entries left out; frozen.
+ * Invariants, checked by `archive.test.ts`:
+ *     - Every dated entry appears once, in its year, newest first; equal dates keep their given order.
+ *     - Undated entries are left out.
  */
 import { formatDate } from './dates.js';
 import { parseDate } from './shared.js';

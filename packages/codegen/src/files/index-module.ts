@@ -367,7 +367,6 @@ function addFolders(
     ...new Set(Object.values(collection.messages).flatMap((fields: readonly string[] | undefined) => fields ?? [])),
   ].sort();
   const messagesType = `Readonly<Partial<Record<${declaredFields.map(literal).join(' | ') || 'never'}, ${key}>>>`;
-  // A listing's facets: the collection's reference fields.
   const facetsType = `readonly (${Object.keys(collection.references).map(literal).join(' | ') || 'never'})[]`;
 
   if (messageKeys)

@@ -121,7 +121,6 @@ export interface SectionPageOptions<
 > {
   /** Route base segment (typically `''`). */
   readonly base: Base;
-  /** Declared locales of the site. */
   readonly locales: readonly L[];
   /** Generated `routeParamsOf(base)`. */
   readonly routeParamsOf: (base: Base) => { locale: string; url: string[] }[];

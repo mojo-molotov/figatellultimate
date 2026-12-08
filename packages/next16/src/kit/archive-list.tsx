@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * Paginated and scroll-loaded chronological archive for Next.js 16: reveals further static JSON batches on scroll on
- * phones (merging consecutive items of the same year so a year spanning two batches never duplicates its heading) and
- * switches batches through desktop pagination controls on wider screens, with a desktop "Show all" / "Paginate" toggle.
+ * A paginated, scroll-loaded chronological archive for Next.js 16. On phones it reveals further static JSON batches on
+ * scroll, and merges consecutive items of the same year so that a year spanning two batches keeps a single heading. On
+ * wider screens it switches batches through pagination controls, with a "Show all" / "Paginate" toggle.
  *
  * Key design decisions:
  *     - The desktop's "Show all" or "Paginate" choice is remembered (`localStorage`, `storageKey`), as the table of
@@ -96,23 +96,17 @@ export interface NextArchiveListProps<
   readonly firstBatchUrl: string;
   /** Static JSON URLs of pages 2..N. */
   readonly batchUrls: readonly string[];
-  /** Total number of entries across all batches. */
   readonly totalItems: number;
-  /** Number of entries per batch. */
   readonly batchSize: number;
-  /** Active locale code. */
   readonly locale: string;
-  /** Writing direction of the locale. */
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Optional prefix for year heading `id`s (default `'archive-'`). */
   readonly idPrefix?: string | undefined;
   /** Serializable precompiled pagination labels from `paginationLabelsFrom`. */
   readonly paginationLabels: PaginationLabelsInput<Precompiled<KPage>, Precompiled<KPageOf>, Precompiled<KRange>>;
-  /** Batch loading / retry / load-more labels. */
   readonly batchLabels: ResponsiveBatchListLabels;
   /** Desktop "Show all" / "Paginate" toggle labels. */
   readonly toggleLabels: ArchiveToggleLabels;
-  /** Optional custom previous/next pagination icons. */
   readonly paginationIcons?: PaginationIcons | undefined;
   /** Where the desktop's "Show all" or "Paginate" choice is remembered (default `ARCHIVE_VIEW_STORAGE_KEY`). */
   readonly storageKey?: string | undefined;

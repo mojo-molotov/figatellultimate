@@ -44,9 +44,9 @@ export type CodeBlockProps = ComponentProps<'pre'> & { readonly labels: CodeBloc
  * A code block with a copy button: the app's MDX `pre`.
  *
  * @param props - The labels, and the `<pre>`'s props, forwarded as is (Shiki's classes and styles included).
- * @returns The block and its button: the button copies the block's exact text; a copy is confirmed by its state
- *   (`data-state="copied"`, a check drawn by the stylesheet) and announced by a polite live region; a failed copy
- *   (no clipboard permission) announces nothing.
+ * @returns The block and a button that copies its exact text. A copy is confirmed by the button's state
+ *   (`data-state="copied"`, a check drawn by the stylesheet) and announced by a polite live region. A failed copy (no
+ *   clipboard permission) announces nothing.
  *
  * @example
  * const components = { pre: (props) => <CodeBlock {...props} labels={{ copy: 'Copier le code', copied: 'Code copié' }} /> };

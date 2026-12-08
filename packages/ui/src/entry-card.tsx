@@ -11,10 +11,10 @@
  *     - Its image is lazy, unless the page says the card is among the first in view (`priority`): only the page knows,
  *       and the first card's image is often its largest contentful paint, which lazy loading delays until layout.
  *
- * Invariants (`entry-card.test.tsx` and `entry-card-layout.test.tsx` in real browsers): the title links the entry,
- * at the heading level given, looking the same at every level; the date in the locale, the lists named by the
- * labels, the author preview on hover and focus, axe; the image lazy, or eager with a high priority, at the sizes an
- * app's preload repeats (`ENTRY_CARD_IMAGE_SIZES`); a level 1 rejected by the types (`entry-card.test-d.tsx`).
+ * Invariants, checked by `entry-card.test.tsx` and, in real browsers, `entry-card-layout.test.tsx`:
+ *     - The title looks the same at every heading level; a level 1 is rejected by the types (`entry-card.test-d.tsx`).
+ *     - The image is lazy, or eager with a high priority, at the sizes an app's preload repeats
+ *       (`ENTRY_CARD_IMAGE_SIZES`).
  */
 import { formatDate } from '@figatellultimate/site';
 import type { ComponentProps, ReactNode } from 'react';
@@ -91,9 +91,9 @@ const HEADINGS = { 2: 'h2', 3: 'h3', 4: 'h4', 5: 'h5', 6: 'h6' } as const satisf
  * @param props - The entry's URL and title, optionally its image, date (`2026-11-12` or ISO), description, tags and
  *   authors, the locale (for the date), the labels, the title's heading level (2 by default), and an `<article>`'s
  *   props.
- * @returns The card: the image and the title link to the entry (through the app's link component), the title a
- *   heading at the level given, looking the same at every level; the date in the locale, a date alone never shifted
- *   by a day; the description clamped by the stylesheet.
+ * @returns The card. The image and the title link to the entry through the app's link component. The title is a heading
+ *   at the level given and looks the same at every level. The date is in the locale, a date alone never shifted by a
+ *   day, and the stylesheet clamps the description.
  *
  * @example
  * <EntryCard href={post.url} title={post.title} image={post.cover} date={post.date} locale="fr"

@@ -166,11 +166,11 @@ function titleOf(title: string | undefined, entry: SiteEntry, site: Site): strin
  * @param site - The site's origin, name and default locale.
  * @param extra - Optional authors (translated names and profile URLs) and localized preview label (e.g. `"Written by"`
  *   for WordPress-style `twitter:label1` / `twitter:data1` link previews).
- * @returns Frozen metadata with absolute URLs: the title followed by the site's name (the name alone on a locale's
- *   home page), the canonical (the declared one when the entry has one, else its own
- *   URL, unprefixed for the default locale), the existing translations, `x-default` only when the default locale's
- *   translation exists, authors when given, and Open Graph (an article's dates, authors and tags when the collection's
- *   type is `article`).
+ * @returns Frozen metadata with absolute URLs. The title is followed by the site's name, except on a locale's home
+ *   page, which shows the name alone. The canonical is the entry's declared one, or else its own URL, unprefixed for
+ *   the default locale. The alternates list the existing translations, with `x-default` only when the default locale's
+ *   translation exists. Authors are added when given, and Open Graph carries an article's dates, authors and tags when
+ *   the collection's type is `article`.
  *
  * @example
  * const metadata = metadataOf(found.entry, metadataFields[found.collection], site);
@@ -961,7 +961,6 @@ export function sectionPageParamsOf<L extends string>(options: {
 
 /** Options of `createSectionBatches`. */
 export interface CreateSectionBatchesOptions<L extends string, K extends string> {
-  /** Declared locales of the site. */
   readonly locales: readonly L[];
   /** Generated `navigationOf(locale)`. */
   readonly navigationOf: (locale: L) => readonly NavigationNode<K>[];
@@ -981,7 +980,6 @@ export interface CreateSectionBatchesOptions<L extends string, K extends string>
 
 /** Bound section batch helpers returned by `createSectionBatches`. */
 export interface SectionBatchHelpers<L extends string, K extends string> {
-  /** Configured batch size. */
   readonly batchSize: number;
   /** Public JSON URL for a section's 0-based batch index. */
   readonly batchUrl: (locale: L, url: string, batchIndex: number) => string;
@@ -1220,9 +1218,9 @@ function chainTo<K extends string>(
  * @param items - The navigation tree of the page's locale.
  * @param url - The page's URL.
  * @param title - The page's title, for a page the navigation does not list (e.g. a blog post).
- * @returns The home first (the root entry of key `''`), then the sections down to the page; a page the navigation
- *   does not list hangs from the deepest section whose URL prefixes its own (never a mere prefix of a name), then its
- *   title. The current step is marked; nothing more for the home alone.
+ * @returns The home first (the root entry of key `''`), then the sections down to the page. A page the navigation does
+ *   not list hangs from the deepest section whose URL prefixes its own as whole segments, then comes its title. The
+ *   current step is marked. The home alone gives nothing more.
  *
  * @example
  * breadcrumbOf(navigationOf('fr'), '/blog/news/launch', 'Launch');

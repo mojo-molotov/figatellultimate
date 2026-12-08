@@ -105,12 +105,10 @@ export interface CreateNextSiteOptions<L extends string, T> {
     /** Localized collection names shown on search results (e.g. `(t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') })`). */
     readonly collections: (t: T) => Readonly<Partial<Record<string, string>>>;
   };
-  /** Optional header customization. */
   readonly header?: {
     /** Trailing element inside the navbar menu (e.g. a GitHub link). */
     readonly end?: ReactNode;
   };
-  /** Optional footer customization. */
   readonly footer?: {
     /** Trailing element inside the site footer. */
     readonly end?: ReactNode;

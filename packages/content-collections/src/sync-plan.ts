@@ -2,8 +2,9 @@
  * The watch's sync plan, pure: from what Content Collections holds, what the disk holds and what the watcher
  * reported, the operations that bring Content Collections in line, or one full rescan.
  *
- * Invariants (`sync-plan.test.ts`): never deletes a file Content Collections does not hold; never empties a
- * collection whose listing failed; skipped files are not retried unless they change.
+ * Invariants, checked by `sync-plan.test.ts`:
+ *     - It never deletes a file Content Collections does not hold, nor empties a collection whose listing failed.
+ *     - Skipped files are retried only once they change.
  */
 /** A file of a collection, by its collection-relative POSIX path. */
 export interface CollectionFile {
@@ -46,9 +47,9 @@ const EMPTY: ReadonlySet<string> = new Set();
  *
  * @param input - What Content Collections holds and skipped, the disk's listing per collection, the files the watcher
  *   reported, and the rescan threshold.
- * @returns A rescan above the threshold, else the operations: reported changes applied from the disk's state (a
- *   create then a delete is nothing), files the listing shows the watcher missed, and never a delete of a file
- *   Content Collections does not hold (its `sync('delete')` would remove another one) nor of a collection whose
+ * @returns A rescan above the threshold, else the operations: reported changes applied from the disk's state (a create
+ *   then a delete is nothing), and the files the watcher missed but the listing shows. It never deletes a file Content
+ *   Collections does not hold (its `sync('delete')` would remove another one), nor anything from a collection whose
  *   listing failed.
  *
  * @example

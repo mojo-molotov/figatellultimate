@@ -1,7 +1,7 @@
 /**
  * The styling contract between the code and the stylesheets: the `data-slot` names the components set and the CSS
- * targets, and the `--fig-*` tokens the stylesheets declare and read. Neither side imports the other (a theme is plain
- * CSS), so a name renamed on one side alone breaks a look without a single error: this module reads both sides and
+ * targets, and the `--fig-*` tokens the stylesheets declare and read. Neither side imports the other, since a theme is
+ * plain CSS, so a name renamed on one side alone breaks a look without any error. This module reads both sides and
  * reports every name one side holds that the other lacks.
  *
  *     packages/<name>/src, examples/next ─┬─ .ts, .tsx ──> TypeScript's checker ──> slots set, unknown slots,
@@ -37,8 +37,10 @@
  *       needs a stability promise; constants shared by the packages, which `core` could hold but which do not belong
  *       to the content engine and which no stylesheet can import.
  *
- * Invariants (`__tests__/slots.test.ts`): the repository's code and stylesheets hold no finding; each kind of
- * finding is raised by a tree that has it; `styling-surface.json` is the surface the code and stylesheets hold.
+ * Invariants, checked by `__tests__/slots.test.ts`:
+ *     - The repository's code and stylesheets hold no finding, and each kind of finding is raised by a tree that has
+ *       it.
+ *     - `styling-surface.json` is the surface the code and stylesheets hold.
  *
  * Limitations: a slot set by a spread of an untyped object, or built in a string the code injects as HTML, is not
  * seen; a selector built at run time in the code is not either.

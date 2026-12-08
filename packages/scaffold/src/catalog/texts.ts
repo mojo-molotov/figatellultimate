@@ -83,7 +83,6 @@ const FR: Texts = {
     found: '{count, plural, =0 {Aucun résultat} one {# résultat} many {# de résultats} other {# résultats}}',
     sort: { trigger: 'Trier les résultats', relevance: 'Pertinence' },
   },
-  // The orders the search offers besides relevance.
   sort: {
     'date-desc': 'Plus récents',
     'date-asc': 'Plus anciens',

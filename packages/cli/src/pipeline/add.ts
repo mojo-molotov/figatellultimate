@@ -16,8 +16,9 @@
  *     - What the engine leaves to the user is said in the next steps: installing the new packages, the search's
  *       script after `next build`, Tailwind's lines in the global stylesheet.
  *
- * Invariants (`add-e2e.test.ts`): a feature added writes its files and its trace; one present, a dry run and a
- * conflict write nothing; the missing features are named outside a terminal.
+ * Invariants, checked by `add-e2e.test.ts`:
+ *     - A feature already present, a dry run and a conflict write nothing.
+ *     - Outside a terminal, the missing features are named.
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';

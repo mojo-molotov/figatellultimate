@@ -1,7 +1,7 @@
 /**
  * A minimal design system on top of figatellultimate: a navbar generated from the content, a locale switcher that never
- * leads to a 404, a theme toggle, entry cards, a breadcrumb, a table of contents, code blocks, an image zoom, and one
- * stylesheet of tokens (`@figatellultimate/ui/styles.css`) styling every figatellultimate component via `data-slot`.
+ * leads to a 404, a theme toggle, entry cards, a breadcrumb, a table of contents, code blocks and an image zoom. One
+ * stylesheet of tokens (`@figatellultimate/ui/styles.css`) styles every figatellultimate component through `data-slot`.
  *
  * Entries:
  *     @figatellultimate/ui              the components: client ones marked in their own module, the others (Breadcrumb,

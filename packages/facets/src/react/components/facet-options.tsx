@@ -16,9 +16,9 @@
  *       deploy that replaced it, a network gone) says so in the popover (`labels.unavailable`), and is fetched again
  *       on the next opening.
  *
- * Invariants (`components.test.tsx`, in happy-dom and in real browsers): axe, keyboard (Enter opens and focuses the
- * filter, arrows move, Enter toggles, Escape closes back to the trigger), no text of its own, slots and props.
- * `facet-options-unavailable.test.tsx`: a chunk that fails says so in the popover, never a rejection left unhandled.
+ * Invariants, checked by `components.test.tsx` and `facet-options-unavailable.test.tsx`:
+ *     - Enter opens the popover with focus in the filter; Escape closes it, focus back on the trigger.
+ *     - A chunk that fails is reported in the popover, never left as an unhandled rejection.
  */
 import { Direction, Popover } from 'radix-ui';
 import { useEffect, useId, useMemo, useState, type ComponentProps, type ReactNode } from 'react';

@@ -17,8 +17,8 @@
  *       (`s-maxage=31536000`).
  *     - Strict allow-list: any name outside `<theme>.css` returns 404 without calling `read`.
  *
- * Invariants (`themes.test.ts`): one `{ name: '<theme>.css' }` per theme; known theme returns 200 with `text/css`
- * and cache header; unknown name returns 404 without invoking `read`.
+ * Invariants, checked by `themes.test.ts`:
+ *     - An unknown name answers 404 without reading anything.
  */
 
 /** Options of `themeStylesheetRoute`. */

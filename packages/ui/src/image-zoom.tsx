@@ -184,9 +184,10 @@ function originOf(event: PointerEvent<HTMLElement>): { readonly x: number; reado
 }
 
 /**
- * The enlarged image in its frame: holding the left mouse button zooms it around the pressed point, moving
- * the mouse explores it, releasing returns it from where it was, the last point kept until it is whole again;
- * the stylesheet scales and animates. Mouse only: the image is whole without it, so the keyboard loses nothing.
+ * The enlarged image in its frame. Holding the left mouse button zooms it around the pressed point, and moving the
+ * mouse explores it. Releasing returns it from where it was, keeping the last point until it is whole again. The
+ * stylesheet scales and animates. The zoom is mouse-only: the image is already whole without it, so the keyboard loses
+ * nothing.
  */
 function ImageZoomLens({
   src,
@@ -235,8 +236,8 @@ function ImageZoomLens({
         setOrigin(originOf(event));
         setZoomed(true);
 
-        // The pointer stays ours until released, even outside the frame. A comfort, never a condition: a browser
-        // refuses to capture a pointer it no longer counts as active (Firefox throws), and the zoom does not need it.
+        // Keeps the pointer until it is released, even outside the frame. The zoom works without it: a browser refuses
+        // to capture a pointer it no longer counts as active (Firefox throws), so a failure is ignored.
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {

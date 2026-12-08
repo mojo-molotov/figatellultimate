@@ -21,7 +21,6 @@ import type { ReactNode } from 'react';
 export interface NextPostMetaProps {
   /** ISO publication date (`YYYY-MM-DD`). */
   readonly date: string;
-  /** Active locale code. */
   readonly locale: string;
   /** Optional ISO modification date (`YYYY-MM-DD`). */
   readonly updated?: string | undefined;
@@ -59,7 +58,6 @@ export interface NextPostFooterProps {
   readonly title: string;
   /** ISO publication date. */
   readonly date: string;
-  /** Active locale code. */
   readonly locale: string;
   /** Localized post tags. */
   readonly tags: PostFooterProps['tags'];

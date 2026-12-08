@@ -180,11 +180,11 @@ export interface FolderPagesInput<N extends string = string> {
    */
   readonly metadata?: { readonly description?: string };
   /**
-   * The URL segment of the listings' indexes, e.g. `'listing'`: each paginated folder listing entries gets one, at
-   * `/<index>/<its segments>` in each locale (`/listing/news/bot`), every entry a filter or a sort needs, which the
-   * browser fetches instead of the page; and, under the same prefix, each paginated folder's batches
-   * (`<its URL there>/pages/<n>`: `/listing`, `/listing/news`), the runs of pages the browser shows itself. Its route
-   * is the app's (`listingIndexRoute`). None without it.
+   * The URL segment of the listings' indexes, e.g. `'listing'`. Each paginated folder listing entries gets an index at
+   * `/<index>/<its segments>` in each locale (`/listing/news/bot`): every entry a filter or a sort needs, which the
+   * browser fetches instead of the page. Under the same prefix, each paginated folder gets its batches (`<its URL
+   * there>/pages/<n>`), the runs of pages the browser shows itself. The app routes them (`listingIndexRoute`); without
+   * this segment, there are none.
    */
   readonly index?: string;
 }
@@ -723,8 +723,8 @@ function validateFolderPages<E extends string, G extends readonly GrammarPart[]>
 }
 
 /**
- * `folderPages.index`: a URL segment, for a level listing entries (the grammar's last named segment) that has pages
- * and a page size: an index is the entries a filter or a sort needs beyond the page's slice.
+ * `folderPages.index`: a URL segment for a level that lists entries (the grammar's last named segment) and has pages
+ * and a page size. The index holds the entries a filter or a sort needs beyond the page's slice.
  */
 function validateFolderIndex(
   entry: string,

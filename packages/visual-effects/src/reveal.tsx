@@ -31,11 +31,10 @@
  *     - Progressive: without scroll-driven animations, or with `prefers-reduced-motion`, the footer scrolls in as any
  *       content.
  *
- * Invariants (`reveal.test.tsx`; `reveal-layout.test.tsx`, in real browsers): revealed only when it starts below the
- * screen, in its place otherwise (a short page, a page scrolling less than its height); while revealed, the
- * content's bottom stays on the screen's bottom; once in full, it sits in its place; the focus entering it reveals it
- * in full; it comes above a docked panel; resizes re-measure immediately, never after unmount;
- * never a scroll anchor (the example's `scripts/browse.ts`, on Next's real navigation).
+ * Invariants, checked by `reveal.test.tsx` and, in real browsers, `reveal-layout.test.tsx`:
+ *     - The content is revealed only when it starts below the screen; otherwise it stays in its place.
+ *     - While revealed, its bottom stays on the screen's bottom, and focus entering it reveals it in full.
+ *     - It is never a scroll anchor (the example's `scripts/browse.ts`, on Next's real navigation).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 

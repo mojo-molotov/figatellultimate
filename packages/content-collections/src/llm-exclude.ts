@@ -20,7 +20,6 @@
 /** The part of a hast node this plugin reads and writes: structural, so that no hast types are required. */
 export interface LlmExcludeNode {
   readonly type: string;
-  /** An element's tag. */
   readonly tagName?: string | undefined;
   /** An MDX JSX element's name. */
   readonly name?: string | null | undefined;

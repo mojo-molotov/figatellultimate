@@ -92,8 +92,8 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * app's schema owns its dates' representation; they are only read here.
  *
  * @param value - `2026-11-04`, or a date and time (`2019-08-14 21:00`, ISO with or without a time zone).
- * @returns The date, a date and time without a time zone read as UTC so that the output never depends on the
- *   machine; `undefined` when it is not a real date (`2026-02-31` included).
+ * @returns The date, a date and time without a time zone being read as UTC so that the output never depends on the
+ *   machine. `undefined` when it is not a real date, `2026-02-31` included.
  *
  * @example
  * parseDate('2019-08-14 21:00')?.toISOString(); // '2019-08-14T21:00:00.000Z'

@@ -13,8 +13,9 @@
  *     - A link (`type: 'link'`): the entry has no player nor picture of its own to embed; its image is Open Graph's.
  *     - Plain spaces and absolute URLs, as everything a machine reads (Open Graph's, the structured data's).
  *
- * Invariants (`oembed.test.ts`): a link of the oEmbed version 1.0; every author named in the entry's language, the
- * first one's page linked; no author field without one; plain spaces; frozen.
+ * Invariants, checked by `oembed.test.ts`:
+ *     - Every author is named in the entry's language, the first one's page linked.
+ *     - Descriptions have plain spaces, and the result is frozen.
  */
 import { absoluteOn, plainSpaces } from './shared.js';
 import type { Site } from './types.js';

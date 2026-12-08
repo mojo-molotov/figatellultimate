@@ -13,8 +13,9 @@
  *       on-screen prose, and a page always takes some time.
  *     - From the source, pure, at build time: no compiled HTML, no I/O; the generated index carries the result.
  *
- * Invariants (`reading.test.ts`): the prose's words counted, the minutes at the pace, a minute at least; code, ESM,
- * frontmatter, images, addresses and tags never counted; words segmented by language.
+ * Invariants, checked by `reading.test.ts`:
+ *     - Code, ESM, frontmatter, images, addresses and tags are never counted.
+ *     - Words are segmented by language, and the time is a minute at least.
  *
  * Limitations: a component's own text (a chart's labels, written in its code) is not seen; an MDX expression's
  * text (`{'text'}`) is counted as prose.

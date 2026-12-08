@@ -15,8 +15,9 @@
  *     - Its look a token (`--fig-whirl-turn`, `--fig-whirl-duration`, `--fig-whirl-easing`): a turn the icon's
  *       symmetry ends on (a six-toothed gear: a multiple of 60deg), never a jump at its end.
  *
- * Invariants (`whirl.test.tsx`): whirling as its host is hovered with a mouse, never a touch; still whirling once the
- * pointer leaves, until its animation ends; whirling again on the next hover.
+ * Invariants, checked by `whirl.test.tsx`:
+ *     - Only a mouse's hover starts it, never a touch.
+ *     - Once started, it runs to the end of its animation after the pointer leaves.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 

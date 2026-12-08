@@ -43,14 +43,11 @@
  *       its body, its close button, and no animation of its own, so that the two dialogs never drift apart.
  *     - Storage wrapped: without it, the choices last the visit.
  *
- * Invariants (`appearance-picker.test.tsx`): the button named, its dialog with the shown choices pressed (axe); each
- * option's figure hidden, its name its accessible name; a layout applied with its own palette, remembered, the dialog
- * left open; a palette applied, remembered, kept across layouts; a palette alone through its own transition, a layout
- * through its own; Escape closing the dialog, the focus back on the button, a click while the page changes never, nor
- * one landing on the page's root; the brightness on its own and controlled; the sunset's way on the root while it
- * plays, none with reduced motion; lazy stylesheets loaded on hover, never twice, awaited; a failure changing nothing,
- * remembering nothing, and loaded again on the next try; the latest of two quick choices kept; the remembered
- * appearance restored on remount; no storage needed.
+ * Invariants, checked by `appearance-picker.test.tsx`:
+ *     - A choice is applied and remembered only once its stylesheets have loaded; a failure changes nothing.
+ *     - Of two quick choices, the latest wins.
+ *     - The dialog stays open while choices are made, and a click during the page's transition never closes it.
+ *     - The remembered appearance is restored on remount, and the picker works without storage.
  */
 import { ComputerDesktopIcon, MoonIcon, SunIcon, SwatchIcon } from '@heroicons/react/24/outline';
 import { Dialog } from 'radix-ui';
@@ -123,8 +120,9 @@ export interface AppearancePickerProps<L extends string, P extends string> exten
   /** Each layout's preview, drawn by the app (e.g. a small SVG of its shapes, in `currentColor`); none: its name alone. */
   readonly previews?: Readonly<Record<L, ReactNode>> | undefined;
   /**
-   * Each palette's swatch: its page by day and by night, and its accent (`#rrggbb` or any CSS color); none: its name
-   * alone. The design system knows no palette's colors: the app gives them, as its palettes set them.
+   * Each palette's swatch: its page by day and by night, and its accent (`#rrggbb` or any CSS color). A palette without
+   * one shows its name alone. The design system knows no palette's colors, so the app gives them, as its palettes set
+   * them.
    */
   readonly swatches?: Readonly<Record<P, AppearanceSwatch>> | undefined;
   /** How a layout is applied, e.g. `siteThemeTransition` of `@figatellultimate/visual-effects` (a blur); default at once. */

@@ -11,23 +11,24 @@
  *
  * Key design decisions:
  *     - figatellultimate drives: it lists paths, analyzes structure, joins the delegated tool's documents, emits and
- * writes; the content source watches its own files.
- *     - Watch runs are serialized: a change aborts the stale run and starts one fresh run, which keeps the last
- * valid output until it succeeds.
- *     - Messages in English only, one template per diagnostic code, with where, why and how to fix; a polished UI
- * in a terminal, plain lines in CI, pipes and with `NO_COLOR`.
- *     - The config is loaded by Node's native type stripping (erasable TypeScript only), validated, and reloaded
- * fresh by one-shot commands.
+ *       writes; the content source watches its own files.
+ *     - Watch runs are serialized: a change aborts the stale run and starts one fresh run, which keeps the last valid
+ *       output until it succeeds.
+ *     - Messages in English only, one template per diagnostic code, with where, why and how to fix; a polished UI in a
+ *       terminal, plain lines in CI, pipes and with `NO_COLOR`.
+ *     - The config is loaded by Node's native type stripping (erasable TypeScript only), validated, and reloaded fresh
+ *       by one-shot commands.
  *     - Exit codes: 0 no error, 1 content errors, 2 invalid config or usage, 3 unexpected failure.
  *     - The unused messages are scanned by default in build and check, skipped by `--no-unused`: the scan compiles
  *       the app, about half a build, and a project may run it in CI only. Opt-out rather than opt-in, so that a dead
  *       message is warned unless the project chose otherwise.
  *
- * Invariants: the surface a user meets (help, usage errors, exit codes, each command's output, `watch` stopped by a
- * signal) against the built binary in real processes (`surface.cli.test.ts`); the generated output, the messages, the
- * search, the migrations and the unused messages in process (`e2e.test.ts`, `messages-e2e.test.ts`,
- * `search-e2e.test.ts`, `migrate-e2e.test.ts`, `unused-e2e.test.ts` with `--no-unused`, disposable projects); the watch
- * against a build from scratch after bursts of changes, on every OS (`watch.lab.test.ts`, run weekly).
+ * Invariants:
+ *     - The surface a user meets (help, usage errors, exit codes, each command's output, `watch` stopped by a signal)
+ *       is checked against the built binary in real processes (`surface.cli.test.ts`).
+ *     - Each command's effects are checked in process on disposable projects (`e2e.test.ts`, `messages-e2e.test.ts`,
+ *       `search-e2e.test.ts`, `migrate-e2e.test.ts`, `unused-e2e.test.ts`).
+ *     - The watch matches a build from scratch after bursts of changes, on every OS (`watch.lab.test.ts`, weekly).
  */
 import { watch as watchFile } from 'node:fs';
 import { basename, dirname, join } from 'node:path';

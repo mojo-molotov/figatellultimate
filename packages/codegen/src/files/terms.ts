@@ -1,11 +1,12 @@
 /**
- * `terms/index`: term pages (`XTermPage`, `findXTermByUrl`, `xTermUrl`), their entries resolved from the light indexes,
- * and each term's own content when its taxonomy declares one (`content`: an entry of an unmounted collection, keyed by
- * term, in the page's locale). A module of its own: `#figatellultimate/taxonomies` stays pure data for the client.
+ * `terms/index`: term pages (`XTermPage`, `findXTermByUrl`, `xTermUrl`), with their entries resolved from the light
+ * indexes, and each term's own content when its taxonomy declares one (`content`: an entry of an unmounted collection,
+ * keyed by term, in the page's locale). It is a module of its own so that `#figatellultimate/taxonomies` stays pure
+ * data for the client.
  *
- * Key design decision: a term's data is written once, on its first page; its further pages (`…/page/N`, by its
- * taxonomy's `perPage`) are listed with their own URLs and translations, and found as the term with their number,
- * every entry listed, the app slicing them: as a folder's. A page's translations are the same page elsewhere.
+ * Key design decision: a term's data is written once, on its first page. Its further pages (`…/page/N`, by its
+ * taxonomy's `perPage`) are listed with their own URLs and translations, and found as the term with their number; the
+ * app slices the entries, as for a folder. A page's translations are the same page in other locales.
  */
 import { parseContentDate, type Entry, type FigatellultimateConfig, type TermPage } from '@figatellultimate/core';
 import { VariableDeclarationKind, type Project } from 'ts-morph';
@@ -233,7 +234,6 @@ export function termsFile(
   messageKeys = false,
 ): GeneratedFile[] {
   const taxonomies = termTaxonomies(config);
-  // A term page's description key, typed by the generated `MessageKey` when the project declares messages.
   const key = messageKeys ? 'MessageKey' : 'string';
 
   if (taxonomies.length === 0) return [];

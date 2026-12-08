@@ -2,19 +2,19 @@
  * Folder pages: a collection's folders mounted like entries (a category, a subcategory), each in the locales where
  * it holds content. Their data is neutral; the app renders them.
  *
- * Key design decision: a folder holding more items than its level's page size (`folderPages.perPage`) is mounted
- * once per slice, its first page at its own URL, the next ones at `…/page/2`, `…/page/3`: each one prerendered with
- * its slice only, rather than every item in one page. Its items are its entries when no named segment lies below it,
- * else its subfolders. A page is one more folder page: mounted, in the sitemap, translated, checked for collisions.
+ * Key design decision: a folder holding more items than its level's page size (`folderPages.perPage`) is mounted once
+ * per slice: its first page at its own URL, the next ones at `…/page/2`, `…/page/3`, each prerendered with its slice
+ * only. Its items are its entries when no named segment lies below it, else its subfolders. Each page is one more
+ * folder page: mounted, in the sitemap, translated and checked for collisions.
  *
  * Key design decision: every folder its level paginates gets batches under the index's prefix
  * (`folderPages.index`), no option of its own: a listing's at its index, a folder of folders' at its own place there.
  * The one URL they can share, a listing's index with a batch two levels up (a category named `pages`, a subcategory
  * named by a page's number), is an error on the listing's entries (`listing-index-collision`).
  *
- * Invariants (`folders.test.ts`): only where an entry is kept; each URL once; an entry at a folder page's URL is a
- * collision, a slice's included; a folder's pages by its page size; batches for every paginated folder, an index for
- * a listing of entries; a listing's index at a batch's URL is a collision.
+ * Invariants, checked by `folders.test.ts`:
+ *     - A folder page exists only where an entry is kept, and each URL once.
+ *     - An entry or a listing's index at a folder page's URL is a collision.
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Locales } from '../declarations/locales.js';

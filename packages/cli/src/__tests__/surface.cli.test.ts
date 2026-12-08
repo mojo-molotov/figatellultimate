@@ -18,8 +18,8 @@
  *     - The help is not compared whole: a change of wording would fail it for nothing. Each command must be listed,
  *       and a usage error must print its problem first, then the help.
  *
- * Limitations: the fancy terminal UI (colors, spinners) is not covered, only the plain output of a non-TTY; stopping
- * `watch` by a signal is not checked on Windows, which has no POSIX signals.
+ * Limitations: only the plain output of a non-TTY is covered, not the terminal UI (colors, spinners). Stopping `watch`
+ * by a signal is not checked on Windows, which has no POSIX signals.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

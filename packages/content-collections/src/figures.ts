@@ -14,9 +14,8 @@
  *     - `data-slot`s on the figure and its caption, styled by the design system like every MDX element.
  *     - Structural hast types, as `rehypeCodeGroups`: no dependency for the user's config to load.
  *
- * Invariants (`figures.test.ts`): an image alone in its paragraph, with a title, becomes a figure captioned by it,
- * the title off the image; an image without a title, one within a sentence, or two in a paragraph left as written;
- * figures inside any element.
+ * Invariants, checked by `figures.test.ts`:
+ *     - Only an image alone in its paragraph, with a title, becomes a figure; every other image is left as written.
  */
 
 /** The part of a hast node this plugin reads and writes: structural, so that no hast types are required. */

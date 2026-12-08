@@ -1,8 +1,8 @@
 /**
- * `@figatellultimate/next16/listing-index`: the route of the listings' indexes, a server entry. A listing paginated in
- * its path holds its slice only; its index (every item, and whatever else its page needs, such as its cards) is one
- * static JSON, which the browser loads on the first selection or sort (`usePagedCollection` and `createIndexLoader` of
- * `@figatellultimate/facets/react`).
+ * `@figatellultimate/next16/listing-index`, a server entry: the route of the listings' indexes. A listing paginated in
+ * its path holds its slice only. Its index (every item, and whatever else its page needs, such as its cards) is one
+ * static JSON file, which the browser loads on the first selection or sort (`usePagedCollection` and
+ * `createIndexLoader` of `@figatellultimate/facets/react`).
  *
  *     app/[locale]/listing/[...folder]/route.ts
  *       export const dynamic = 'force-static';           ← written in the route: Next reads them as literals
@@ -20,10 +20,9 @@
  *     - A split index's cards in chunks (`chunks`), under the same route: the app says how many each listing has, 0 for
  *       a whole index, so that the strategy stays the app's, chosen by volume at build time.
  *
- * Invariants (`listing-index.test.ts`): one index per listing, at its params, then the batches when `pages` is given,
- * each built from its own range, of other listings when `pages.listings` says so, without an index; then the chunks
- * of each split index, from 0, none for a whole one, each built from its number; a listing's index
- * built from it alone, as JSON; a 404 for unknown params, nothing built.
+ * Invariants, checked by `listing-index.test.ts`:
+ *     - Each index and each batch is built from its own range only.
+ *     - Unknown params answer 404 and build nothing.
  */
 import { PAGES_PER_BATCH, batchesOf, batchItems, batchPath, chunkPath } from '@figatellultimate/facets';
 import { splitSectionBatches } from '@figatellultimate/site';

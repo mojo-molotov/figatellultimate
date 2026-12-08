@@ -1,7 +1,7 @@
 /**
- * Folder pages' data, pure: each folder's subfolders (entry count, latest entries by date, image, message keys),
- * direct entries and translations, once per folder; its further pages (`…/page/N`, by its level's page size) listed
- * with their own URLs and translations, the app slicing the folder's items for each.
+ * Folder pages' data, pure. Each folder lists its subfolders (entry count, latest entries by date, image, message
+ * keys), its direct entries and its translations, once. Its further pages (`…/page/N`, by its level's page size) are
+ * listed with their own URLs and translations; the app slices the folder's items for each.
  *
  * Key design decisions:
  *     - A listing's facets (`facets`): the reference fields at least one of its entries carries a term of, read over
@@ -73,9 +73,9 @@ const keyOf = (collection: string, values: readonly string[], field: string): st
 const labelOf = (collection: string, values: readonly string[]): string => keyOf(collection, values, 'title');
 
 /**
- * Every folder page's data of one collection: its subfolders (the next named segment), each with its
- * entry count, its latest entries by date and its own page when its level has one; its direct entries when no named
- * segment lies below it; its translations. Pure and deterministic.
+ * Every folder page's data of one collection, pure and deterministic. A folder lists its subfolders (the next named
+ * segment), each with its entry count, its latest entries by date and its own page when its level has one; its direct
+ * entries when no named segment lies below it; and its translations.
  *
  * @param name - The collection's name.
  * @param collection - Its declaration (folder pages, messages, date and image fields).
@@ -96,7 +96,6 @@ export function folderData(
   if (declared === null) return [];
 
   const images = declared.images;
-  // Each declared field of a level, as the folder's message keys.
   const fields: Readonly<Record<string, readonly string[] | undefined>> = collection.messages;
   // The collection's own page reads `messages.$root`, its keys under the collection's `$`.
   const messagesOf = (level: string | null, values: readonly string[]): Record<string, string> => {

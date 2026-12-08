@@ -16,8 +16,9 @@
  *     - The prompts are a port (`Prompts`, `@clack/prompts` in the command line), so the questions are tested with
  *       scripted answers.
  *
- * Invariants (`questions.test.ts`): a flag is never asked again; outside a terminal the missing flags are named;
- * `--yes` takes every default; a cancelled question stops the run.
+ * Invariants, checked by `questions.test.ts`:
+ *     - A flag is never asked again, and `--yes` takes every default.
+ *     - Outside a terminal, the missing flags are named; a cancelled question stops the run.
  */
 import { basename } from 'node:path';
 

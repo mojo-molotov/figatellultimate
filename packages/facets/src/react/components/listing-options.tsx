@@ -27,11 +27,10 @@
  *       once every item fits on one page, the filters stay out of the way; a selection that narrows a multi-page list
  *       down to one page keeps the control so the reader can change or clear it.
  *
- * Invariants (`components.test.tsx`): axe closed and open; nothing for a single unfiltered page, kept when a filter
- * narrows to one page; a single facet in place of the gear, without the reset; the
- * count of selected terms, absent without any, in the name; a widget's list opened inside never closes the panel; ↑ ↓
- * Home End between its widgets, a widget's own keys left to it; Escape closes it, focus back on the gear; no text of
- * its own.
+ * Invariants, checked by `components.test.tsx`:
+ *     - A single unfiltered page shows nothing; a single facet replaces the gear.
+ *     - A widget's own list opened inside never closes the panel, and keeps its own keys.
+ *     - Escape closes the panel and gives focus back to the gear.
  */
 import { Direction, Popover } from 'radix-ui';
 import {

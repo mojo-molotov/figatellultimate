@@ -31,11 +31,11 @@
  *       (`pagination-step-icon`, `aria-hidden`; `pagination-step-label`), so that a stylesheet can show the icon alone
  *       on a narrow screen while the label stays the link's accessible name.
  *
- * Invariants (`components.test.tsx`): axe with an ellipsis menu open, keyboard, disabled ends, no pagination for a
- * single page, three pages on each side and the hovered or focused page loaded ahead, never past an end, a modified
- * click left to the browser, the locale's digits, the app's icons beside the steps' names; its place on the screen
- * across a page change that changes the page's height, in a real browser (`pagination-layout.test.tsx`), and across
- * Next's remount on the example (`examples/next/scripts/browse.ts`).
+ * Invariants, checked by `components.test.tsx`, `pagination-layout.test.tsx` (a real browser) and the example's
+ * `scripts/browse.ts`:
+ *     - Three pages on each side, and the hovered or focused one, load ahead, never past an end.
+ *     - A modified click is left to the browser.
+ *     - The pagination keeps its place on the screen across a page change that changes the page's height.
  *
  * Limitation: with two paginations of one listing on a page (above and below it), after a remount the first one
  * mounted takes the place, whichever was clicked.
@@ -203,9 +203,8 @@ export function Pagination({
     currentLink.current?.focus({ preventScroll: true });
   }, [href, ready]);
 
-  // The pages around this one loaded ahead once it shows, nearest first: a reader moving through the list, even
-  // clicking next as fast as the pages come, never waits for the network, even on the first visit after a
-  // deployment, when a page takes a third of a second to arrive (a cold cache).
+  // The pages around this one load ahead once it shows, nearest first, so that a reader clicking "next" never waits for
+  // the network, even on a cold cache after a deployment.
   const pages = binding.view.pages;
   const { prefetchFor } = binding;
 

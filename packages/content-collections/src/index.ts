@@ -38,10 +38,10 @@
  *       reports it, as `missing-document`, since it lists paths itself.
  *     - Its validation messages render Standard Schema paths as `[object Object]`, hence the mapping of the issues.
  *
- * Invariants: documents through `withFigatellultimate`, directories relative to the project, structured schema
- * diagnostics with valibot and zod, a translation completed and validated by the user's schema with both, no absolute
- * path in documents or diagnostics (`*.test.ts`); the sync plan (`sync-plan.test.ts`); the watch against a build from
- * scratch, on every OS (the CLI's watch lab).
+ * Invariants:
+ *     - A translation is completed and validated by the user's schema, with valibot and zod (`*.test.ts`).
+ *     - No document or diagnostic holds an absolute path (`*.test.ts`).
+ *     - The watch matches a build from scratch on every OS (the CLI's watch lab).
  */
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 

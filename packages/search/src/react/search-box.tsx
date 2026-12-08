@@ -23,10 +23,10 @@
  *       reader reads after the name, VoiceOver its ellipsis too), and the field described by the spoken text.
  *       Rejected: an `aria-placeholder`, which a native input's placeholder overrides.
  *
- * Invariants (`search-box.test.tsx`, in happy-dom and in real browsers): axe empty and with results, the keyboard flow
- * (past the results' ends included), new tabs, the sort (chosen with Enter as with Space, never opening a result), its
- * spoken names, dates, the highlight announced once per change, no text of its own; a result named by its title,
- * place and date, its excerpt its description, a trail's chevrons not heard.
+ * Invariants, checked by `search-box.test.tsx`, in happy-dom and in real browsers:
+ *     - The keyboard flow holds past the results' ends, and Enter in the sort list never opens a result.
+ *     - The highlight is announced once per change.
+ *     - A result is named by its title, place and date, and described by its excerpt.
  */
 import type { Search, SearchResult, SearchSort } from '../index.js';
 import { Command } from 'cmdk';
@@ -698,8 +698,8 @@ function dateFormatterFor(locale: string): Intl.DateTimeFormat {
 }
 
 /**
- * A date as a long date for a locale: a date alone, or a date and time without a time zone, read as UTC so
- * that it never shifts by a day; `undefined` when it is not a valid calendar date.
+ * A date as a long date for a locale. A date alone, or a date and time without a time zone, is read as UTC so that it
+ * never shifts by a day. `undefined` when it is not a valid calendar date.
  */
 function formatDate(value: string, locale: string): string | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/i.exec(

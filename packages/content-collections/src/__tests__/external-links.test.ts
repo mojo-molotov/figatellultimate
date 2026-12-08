@@ -114,7 +114,6 @@ describe('rehypeExternalLinks', () => {
     expect(trusted?.properties?.['target']).toBe('_blank');
     expect(untrusted?.properties?.['rel']).toBe('nofollow noopener');
     expect(untrusted?.properties?.['target']).toBe('_blank');
-    // An explicit target on the link is preserved.
     expect(withTarget?.properties?.['target']).toBe('_self');
 
     const [byFn, other] = run([link('https://sub.trusted.org/a'), link('https://untrusted.org/b')], {

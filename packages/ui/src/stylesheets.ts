@@ -12,8 +12,9 @@
  *       (a failed `<link>` left in `<head>` would be found again and awaited forever). The caller keeps the page as it
  *       is rather than switching to an unstyled look.
  *
- * Invariants (`appearance-picker.test.tsx`): a stylesheet loaded on hover, awaited before the switch, never twice;
- * the page's attribute pinned before it loads; a failed load requested again on the next choice.
+ * Invariants, checked by `appearance-picker.test.tsx`:
+ *     - A stylesheet is loaded once, and awaited before the switch, the page's attribute pinned first.
+ *     - A failed load is requested again on the next choice.
  */
 
 const pending = new Map<string, { readonly link: HTMLLinkElement; readonly promise: Promise<boolean> }>();

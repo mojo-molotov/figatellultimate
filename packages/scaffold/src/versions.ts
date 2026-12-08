@@ -2,8 +2,8 @@
  * The versions a scaffolded project installs, as the package was built with them (`dist/versions.json`, written by
  * the repository's `tooling/scaffold-versions.ts`).
  *
- * Key design decision: read at run time from a file next to the built module, never bundled into the code, so the
- * table is the one of the release that built it and a test passes its own table to `resolve`.
+ * Key design decision: the table is read at run time from a file next to the built module instead of being bundled into
+ * the code. It is then the table of the release that built it, and a test can pass its own table to `resolve`.
  *
  * Invariants (`versions.test.ts`): a missing table is an error naming the file.
  */

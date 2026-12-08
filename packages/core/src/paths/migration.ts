@@ -2,9 +2,9 @@
  * Migrations, pure: an entry's path under another locale declaration, and the plan of a migration (moves, URLs that
  * change, redirects). The CLI applies a plan.
  *
- * Invariants (`migration.test.ts`): `entryPathOf` is `parseEntryPath`'s inverse under any default locale and
- * notation; a migration there and back gives the original paths; the plan never loses or merges an entry; redirect
- * tables compose in one hop.
+ * Invariants, checked by `migration.test.ts`:
+ *     - `entryPathOf` is the inverse of `parseEntryPath` under any default locale and notation.
+ *     - A plan never loses or merges an entry, and redirect tables compose in one hop.
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Locales, LocaleNotation } from '../declarations/locales.js';

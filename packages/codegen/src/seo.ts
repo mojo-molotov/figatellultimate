@@ -1,8 +1,8 @@
 /**
- * Each mounted page's date and indexing: an entry's modification date, else its publication date, and whether its
- * robots allow indexing; a folder or term page dated by its newest indexed entry, newest as a moment
- * (`parseContentDate`), never as a text, which would put `2026-01-15 01:00+09:00` after `2026-01-15`. `noindex` pages
- * stay mounted but leave the sitemap, the feeds and the search.
+ * Each mounted page's date and indexing. An entry is dated by its modification date, else its publication date, and
+ * indexed unless its robots say otherwise. A folder or term page is dated by its newest indexed entry, compared as a
+ * moment (`parseContentDate`) and not as text, which would put `2026-01-15 01:00+09:00` after `2026-01-15`. `noindex`
+ * pages stay mounted but leave the sitemap, the feeds and the search.
  */
 import {
   forbidsIndexing,

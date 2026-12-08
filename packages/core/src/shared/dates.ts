@@ -9,8 +9,9 @@
  *     - The calendar checked on the date as written: `2026-02-31`, which `Date` would roll over to the 3rd of March,
  *       is no date. Rejected: `Date.parse` alone, which takes it, and reads a date without a time zone as local time.
  *
- * Invariants (`dates.test.ts`): every day of the calendar, with or without a time and a zone, read back as written;
- * a day past its month's end, a month past 12 or an hour past 23 no date; whatever else, no date.
+ * Invariants, checked by `dates.test.ts`:
+ *     - Every day of the calendar reads back as written, with or without a time and a zone.
+ *     - A day past its month's end, a month past 12 or an hour past 23 is no date.
  */
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;

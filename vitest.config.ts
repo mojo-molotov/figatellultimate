@@ -49,7 +49,7 @@ const config: ViteUserConfig = defineConfig({
     // other families (the CLI's surface, real browsers, the example's build), ports have no runtime logic. Entry
     // points are measured: some hold a whole package (`toc`, `search`), and one that only re-exports has nothing to
     // measure (checked by `tooling/__tests__/coverage-config.test.ts`).
-    // A report, never a threshold: a number to read, not a target to game.
+    // A report without a threshold, so that no test is written only to raise the number.
     coverage: {
       provider: 'v8',
       include: ['packages/{core,facets,site,toc,dismiss,messages,codegen,search,scaffold}/src/**'],

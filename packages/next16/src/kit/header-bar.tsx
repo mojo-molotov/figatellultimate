@@ -60,9 +60,7 @@ export interface NextHeaderBarProps<
   KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
   KFound extends keyof RegisteredTable = keyof RegisteredTable,
 > {
-  /** Active locale code. */
   readonly locale: string;
-  /** Writing direction of the active locale. */
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Current page URL (active navbar item and dimmed search result). */
   readonly url: string;

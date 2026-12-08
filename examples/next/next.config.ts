@@ -1,10 +1,10 @@
 /**
  * Next's configuration: static generation, the security headers of every response, and next-intl's plugin.
  *
- * Key design decision: the security headers (no sniffing, no framing, the referrer's origin only, no device API,
- * HTTPS only, and a Content-Security-Policy locked to same-origin plus Vercel Analytics/Speed Insights and inline
- * pre-paint scripts/styles), written for every response, the static files included. Checked on a page, a 404 and a
- * static file by `scripts/browse.ts`.
+ * Key design decision: every response, the static files included, carries the security headers: no sniffing, no
+ * framing, the referrer's origin only, no device API, HTTPS only, and a Content-Security-Policy limited to the site
+ * itself, Vercel Analytics and Speed Insights, and the inline scripts and styles that run before the first paint.
+ * `scripts/browse.ts` checks them on a page, a 404 and a static file.
  */
 import { withPrecompiledMessages } from '@figatellultimate/next16/config';
 import type { NextConfig } from 'next';

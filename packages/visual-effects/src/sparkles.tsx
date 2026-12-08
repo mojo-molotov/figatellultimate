@@ -3,8 +3,9 @@
 /**
  * Twinkling particles in the margins, drawn on a canvas; placed and masked by `styles.css`.
  *
- * Invariants (`sparkles.test.tsx`): decorative (hidden, never catching a click); nothing drawn without a 2D
- * context; resizes update the canvas immediately; every frame and listener released on unmount.
+ * Invariants, checked by `sparkles.test.tsx`:
+ *     - The canvas is hidden from assistive technologies and never catches a click.
+ *     - Every frame and listener is released on unmount.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 

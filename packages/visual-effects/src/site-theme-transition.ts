@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * The site's appearance changing, the page following: a new layout as a blur (the page blurs, changes, then comes back
- * sharp), a new palette as a soft fade from the old colors to the new ones; a view transition each, the page marked
- * while it plays (`<html data-site-theme-switch>`, `data-site-palette-switch`), the motion
+ * The page following a change of the site's appearance, each through a view transition. A new layout plays as a blur:
+ * the page blurs, changes, then comes back sharp. A new palette fades softly from the old colors to the new ones. The
+ * page is marked while it plays (`<html data-site-theme-switch>`, `data-site-palette-switch`), and the motion is
  * `@figatellultimate/themes/base.css`'s.
  *
  * Key design decisions:

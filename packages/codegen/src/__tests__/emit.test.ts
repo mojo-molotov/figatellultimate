@@ -292,7 +292,7 @@ describe('generated getters at scale', () => {
       environment: { drafts: 'include', testContent: 'include' },
     });
 
-    // Precondition: the scenario really is big.
+    // Precondition: the scenario is big.
     expect(big.entries).toHaveLength(3999);
     const project = new Project({
       useInMemoryFileSystem: true,

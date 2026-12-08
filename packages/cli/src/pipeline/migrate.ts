@@ -3,18 +3,19 @@
  * plan, then with `--write` the moves, the config edit and the redirect table.
  *
  * Key design decisions:
- *     - A plan first: without `--write`, nothing is written; the author sees the moves, the config change and the
- * URLs that change.
+ *     - A plan first: without `--write`, nothing is written; the author sees the moves, the config change and the URLs
+ *       that change.
  *     - All or nothing: every file is renamed to a temporary name, then to its target (swaps and chains never
- * overwrite); any failure puts every file back.
+ *       overwrite); any failure puts every file back.
  *     - The config is edited through its AST (only the literal located, the text spliced, every other byte kept); a
- * value that is not a literal is left to the author.
- *     - `redirects.json` composes with the earlier table: an old link reaches its page in one hop, never a chain or
- * a loop.
+ *       value that is not a literal is left to the author.
+ *     - `redirects.json` composes with the earlier table: an old link reaches its page in one hop, never a chain or a
+ *       loop.
  *     - The app's route folders named after a locale are pointed out, never touched.
  *
- * Invariants (`migrate.test.ts` with injected failures, `migrate-e2e.test.ts`): nothing written without `--write`;
- * a failed rename restores the tree; there and back gives the original files byte for byte.
+ * Invariants, checked by `migrate.test.ts` (with injected failures) and `migrate-e2e.test.ts`:
+ *     - Nothing is written without `--write`, and a failed rename restores the tree.
+ *     - There and back gives the original files byte for byte.
  */
 import * as nodeFs from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';

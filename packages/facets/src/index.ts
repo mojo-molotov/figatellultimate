@@ -255,15 +255,10 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
     const sorted = order(state);
     const pages = pagesOf(sorted.length);
     const page = clampPage(state.page, pages);
-    // Per value, what the view would hold with that value checked too, which is how a reader reads a count ("what do I
-    // get if I click"): the other facets applied, this facet's selection with the value added (a union for `any`, an
-    // intersection for `all`); a checked value gives the current total.
-    //
-    // One pass over those items, each one adding to its own values (items × their values, not items × every value). With
-    // P the items already passing this facet's selection: `any`, an item passes with a value when it passes or has it,
-    // so a value counts P and the items outside P that have it; `all`, an item passes when it passes and has it, so a
-    // value counts the items of P that have it. With nothing selected, P is empty for `any` (a value counts its items)
-    // and every item for `all` (the same).
+    // Per value, what the view would hold with that value checked too ("what do I get if I click"): the other facets
+    // applied, and this facet's selection with the value added. One pass over the items, each adding to its own values.
+    // With P the items passing this facet's selection, `any` counts P plus the items outside P that have the value;
+    // `all` counts the items of P that have it.
     const counts = Object.fromEntries(
       facetNames.map((facet) => {
         const selected = state.facets[facet] ?? [];

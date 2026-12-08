@@ -720,7 +720,6 @@ export interface NextBlogRoutesKit<
 > {
   /** Bound generated blog source reused by `createNextBlog`. */
   readonly source: NextBlogSource<L, Base, C, K, Tag, Author, Series, Post, Folder, AuthorPage, SeriesPage>;
-  /** Collection metadata fields. */
   readonly fields: MetadataFields;
   /** Loads full posts from lightweight generated references. */
   readonly postsOf: (references: readonly BlogReference[]) => Promise<Post[]>;

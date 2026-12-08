@@ -72,9 +72,7 @@ export interface NextBlogFolderPageProps<
 > {
   /** Site descriptor used for print URLs and breadcrumb JSON-LD. */
   readonly site: Site;
-  /** Active locale code. */
   readonly locale: string;
-  /** Writing direction of the active locale. */
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Folder page URL (e.g. `/blog/maquis/page/2`). */
   readonly url: string;
@@ -82,7 +80,6 @@ export interface NextBlogFolderPageProps<
   readonly first: string;
   /** Localized folder heading. */
   readonly title: string;
-  /** Rendered header element. */
   readonly header: ReactNode;
   /** Locale's navigation tree for schema.org `BreadcrumbList`. */
   readonly navigation: readonly NavigationNode<K>[];
@@ -221,9 +218,7 @@ export interface NextAuthorPageProps<
 > {
   /** Site descriptor used for print URLs and schema.org `Person`. */
   readonly site: Site;
-  /** Active locale code. */
   readonly locale: string;
-  /** Writing direction of the active locale. */
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Rendered page URL (may be `/page/N`). */
   readonly url: string;
@@ -233,11 +228,9 @@ export interface NextAuthorPageProps<
   readonly name: string;
   /** Author's localized short bio. */
   readonly bio: string;
-  /** Author avatar image URL. */
   readonly avatar: string;
   /** Optional long-form biography rendered under the header (e.g. `<Body code={bio.data.mdx} />`). */
   readonly bioContent?: ReactNode;
-  /** Rendered header element. */
   readonly header: ReactNode;
   /** Post items on the current page. */
   readonly items: readonly PostItem[];
@@ -331,7 +324,6 @@ export interface NextSeriesPartItem {
 export interface NextSeriesPageProps {
   /** Site descriptor used for print URLs and schema.org `CreativeWorkSeries`. */
   readonly site: Site;
-  /** Active locale code. */
   readonly locale: string;
   /** Series page URL. */
   readonly url: string;
@@ -339,7 +331,6 @@ export interface NextSeriesPageProps {
   readonly title: string;
   /** Localized series description. */
   readonly description: string;
-  /** Rendered header element. */
   readonly header: ReactNode;
   /** Ordered posts belonging to the series. */
   readonly parts: readonly NextSeriesPartItem[];

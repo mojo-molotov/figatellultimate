@@ -16,7 +16,6 @@ import { ShareButton, type ShareButtonLabels } from './share-button.js';
 export interface PostMetaProps {
   /** Publication date (ISO string formatted with `formatDate`). */
   readonly date: string;
-  /** Locale used to format the publication date. */
   readonly locale: string;
   /** Optional modification date; omitted when absent or equal to `date`. */
   readonly updated?: string | undefined;
@@ -131,15 +130,12 @@ export interface PostFooterShare {
 export interface PostFooterProps {
   /** Publication date (ISO string formatted with `formatDate`). */
   readonly date: string;
-  /** Locale used to format dates. */
   readonly locale: string;
-  /** Optional list of translated tag pills. */
   readonly tags?: readonly PostFooterTag[] | undefined;
   /** Optional list of author pills rendered via `EntryCardAuthor`. */
   readonly authors?: readonly EntryAuthor[] | undefined;
   /** Optional list of related posts rendered via `RelatedPosts`. */
   readonly related?: readonly RelatedPostItem[] | undefined;
-  /** Optional share button configuration. */
   readonly share?: PostFooterShare | undefined;
   /** Localized accessible labels. */
   readonly labels: PostFooterLabels;

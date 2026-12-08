@@ -3,8 +3,9 @@
 /**
  * The React binding of the headless search: rendering stays the app's, or the search box's.
  *
- * Invariants (`hook.test.ts`): idle without a term; preload then search; a late answer never replaces a newer one;
- * results kept while searching; `more()` appends; options alone search at once.
+ * Invariants, checked by `hook.test.ts`:
+ *     - A late answer never replaces a newer one.
+ *     - Results stay shown while a new search runs.
  */
 import type { QueryOptions, Search, SearchPage, SearchResult } from '../index.js';
 import { useCallback, useEffect, useRef, useState } from 'react';

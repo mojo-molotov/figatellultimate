@@ -15,8 +15,9 @@
  *       every system, as Turbopack needs.
  *     - The resolution is an injection seam (`resolve`, `cwd`), for tests only: not an API to configure.
  *
- * Invariants (`config.test.ts`): the alias points at the app's `format-only`; the config's own aliases and options
- * are kept; a clear error without next-intl.
+ * Invariants, checked by `config.test.ts`:
+ *     - The config's own aliases and options are kept.
+ *     - Without next-intl, the error says so.
  *
  * Limitations: Turbopack only (Next 16's bundler), not webpack. `format-only` resolves a named date or time style
  * (`{day, date, long}`) from the app's `formats` only: declare them in next-intl's request configuration.

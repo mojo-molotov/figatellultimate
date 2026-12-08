@@ -15,8 +15,9 @@
  *       user runs otherwise is a conflict, and the trace of installed features (`figatellultimate.features`) gains
  *       the plan's, so `figatellultimate add` knows them.
  *
- * Invariants (`apply.test.ts`): a conflict leaves the folder untouched; a second application writes nothing; the
- * features already installed are skipped; the user's versions are kept; a dry run writes nothing.
+ * Invariants, checked by `apply.test.ts`:
+ *     - A conflict leaves the folder untouched, and a dry run writes nothing.
+ *     - A second application writes nothing, and the user's versions are kept.
  */
 import { err, ok, type Result } from '@figatellultimate/core';
 import type { SourceFile } from 'ts-morph';

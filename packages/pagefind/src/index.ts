@@ -33,11 +33,10 @@
  *       sibling directory and swapped in only when every locale succeeded without errors, so a failing run never
  *       clobbers the last valid index and stale fragments from deleted pages are removed.
  *
- * Invariants: code blocks and tables of code only left out, a word in code only finding nothing and an excerpt never
- * code (`browser-bundle.test.ts`), a page of code only empty (`index-site.test.ts`); problems for empty pages without
- * overwriting existing bundles, and every bundle complete once `indexSite` returns, repeated against the timing race
- * (`index-site.test.ts`); the written bundles searched as a browser would, per locale, with filters, sorts and dates
- * (`browser-bundle.test.ts`).
+ * Invariants:
+ *     - Code blocks and tables of code are left out of the index and of excerpts (`browser-bundle.test.ts`).
+ *     - Every bundle is complete once `indexSite` returns, repeated against a timing race (`index-site.test.ts`).
+ *     - Empty pages are reported without overwriting existing bundles (`index-site.test.ts`).
  */
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -186,9 +185,9 @@ async function writeBundle(
  * Indexes built pages with Pagefind's Node API.
  *
  * @param input - The pages (URL, locale, collection, HTML, sort keys) and the output folder.
- * @returns Per locale, the pages and unique words indexed, written to `<outputDirectory>/<locale>/` with the
- *   locale's language forced (its stemming); and every problem: a page without a `data-pagefind-body` element or
- *   without indexed words is reported, never silently skipped.
+ * @returns Per locale, the pages and unique words indexed, written to `<outputDirectory>/<locale>/` with the locale's
+ *   language forced for its stemming. Every problem is returned too: a page without a `data-pagefind-body` element or
+ *   without indexed words is reported, never skipped silently.
  *
  * @example
  * const { locales, problems } = await indexSite({ pages, outputDirectory: 'public/pagefind' });

@@ -22,9 +22,9 @@
  *     - A batch that fails to load is told (`labels.unavailable`, an alert) with a button that fetches it again
  *       (`labels.retry`): never a blank list, nor a spinner turning forever. No text of its own.
  *
- * Invariants (`responsive-batch-list.test.tsx`): renders initial items immediately on every viewport; appends batches
- * on scroll on phones without mounting pagination; mounts pagination and swaps pages on desktop without mounting the
- * scroll sentinel; a failed batch told on either, its button loading it.
+ * Invariants, checked by `responsive-batch-list.test.tsx`:
+ *     - A phone appends batches on scroll without mounting the pagination; a desktop does the reverse.
+ *     - A failed batch is reported on both, with a button that loads it again.
  */
 import { useRef, type ReactNode } from 'react';
 

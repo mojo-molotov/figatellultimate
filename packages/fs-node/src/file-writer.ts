@@ -111,8 +111,8 @@ async function removeEmptyFolders(directory: string, removedFiles: readonly stri
  *
  * @param outputDirectory - The absolute folder to write.
  * @returns A writer whose `commit(files)` writes a file only when its contents change, atomically (a temporary file,
- *   then a rename), removes the generated files no longer produced with their empty folders, and gives what it
- *   did; a file system failure is `err({ reason })` with its code only.
+ *   then a rename). It removes the generated files no longer produced, with their empty folders, and returns what it
+ *   did. A file system failure is `err({ reason })`, with its code only.
  * @throws {TypeError} From `commit`, for a path that is not relative, POSIX and inside the output: a broken
  *   contract of the code generator.
  *

@@ -57,9 +57,9 @@ describe('indexSite, with the real Pagefind', () => {
   });
 
   it('every bundle is complete once it returns, the last locale too: Pagefind, closed once done, never cuts a write short', async () => {
-    // Pagefind once answered before its last files reached the disk, and closing it then left them empty
-    // (about one indexing in a hundred and fifty, four pages a locale): a timing race, so the indexing is repeated
-    // two hundred times, which catches it about three runs in four.
+    // Pagefind once answered before its last files reached the disk, and closing it then left them empty, about once in
+    // a hundred and fifty indexings of four pages a locale. The race is timing-dependent, so the indexing runs two
+    // hundred times, which catches it in about three runs out of four.
     const pages = [0, 1, 2, 3].flatMap((n) => [
       page(
         `/docs/${String(n)}`,

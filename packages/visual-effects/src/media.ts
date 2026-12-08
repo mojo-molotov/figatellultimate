@@ -1,9 +1,9 @@
 /**
  * The media queries the effects share, internal to the package: what a desktop is, and when motion plays.
  *
- * Key design decision: one definition of a desktop with motion allowed (`animates`), the same as the design system's
- * theme toggle reads, so that the glow, the sparkles and the site theme's blur never disagree on what a touch screen
- * or reduced motion turns off.
+ * Key design decision: `animates` is the one definition of a desktop with motion allowed, the same one the design
+ * system's theme toggle reads. The glow, the sparkles and the site theme's blur then agree on what a touch screen or
+ * reduced motion turns off.
  *
  * Invariants: the effects loaded with a mouse only (`effects.test.tsx`); the site theme changed at once on a touch
  * screen or with reduced motion (`site-theme-transition.test.ts`).

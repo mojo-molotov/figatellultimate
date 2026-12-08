@@ -16,9 +16,9 @@
  *       needs the chunks of its page's items (`chunksOf`), computed alike by the route and the browser.
  *     - Pure: no I/O; the app's route writes the files, its page reads them.
  *
- * Invariants (`index-strategy.test.ts`): whole up to the threshold, split beyond it; ranks sorting as the comparison
- * does, equals sharing one (a property); each position in its chunk, a view's chunks once each and in order (a
- * property); every term once, each item's as numbers reading back to them.
+ * Invariants, checked by `index-strategy.test.ts`:
+ *     - Ranks sort as the comparison does, equal items sharing one (a property).
+ *     - A view reads each of its chunks once, in order (a property).
  */
 
 /** Items a listing holds before its index is split: up to it, one file of every item and card is the cheapest. */

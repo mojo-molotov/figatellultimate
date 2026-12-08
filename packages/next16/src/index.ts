@@ -10,8 +10,9 @@
  *     - figatellultimate does no routing: locale routing belongs to the app or its i18n library (e.g. next-intl,
  *       configured to match figatellultimate's URL strategy).
  *
- * Invariants (`next.test.ts`, and the example's real build): Next's own types are returned; `x-default` in the
- * languages; redirects matching their own URL only.
+ * Invariants, checked by `next.test.ts` and the example's real build:
+ *     - Next's own types are returned, `x-default` included in the languages.
+ *     - A redirect matches its own URL only.
  */
 import { absoluteUrl, pageMetadataOf, type EntryMetadata, type Site, type SitemapEntry } from '@figatellultimate/site';
 import type { Metadata, MetadataRoute, NextConfig } from 'next';

@@ -2,12 +2,13 @@
  * Term pages: a taxonomy's terms mounted like entries (an author's page), each in the locales where it is used.
  *
  * Key design decision: a term referenced by more entries than its taxonomy's page size (`pages.perPage`) is mounted
- * once per slice, its first page at its own URL, the next ones at `…/page/2`, `…/page/3`, as a folder is: each one
- * prerendered with its slice only, rather than every entry in one page (an author of thousands of posts once weighed
- * megabytes of HTML). A page is one more term page: mounted, in the sitemap, translated, checked for collisions.
+ * once per slice, as a folder is: its first page at its own URL, the next ones at `…/page/2`, `…/page/3`. Each page is
+ * prerendered with its slice only; an author of thousands of posts once weighed megabytes of HTML in a single page.
+ * Each page is one more term page: mounted, in the sitemap, translated and checked for collisions.
  *
- * Invariants (`term-pages.test.ts`): only where a kept entry references the term; each URL once; collisions
- * reported; a term's pages by its page size.
+ * Invariants, checked by `term-pages.test.ts`:
+ *     - A term page exists only where a kept entry references the term, and each URL once.
+ *     - Collisions are reported.
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Locales } from '../declarations/locales.js';

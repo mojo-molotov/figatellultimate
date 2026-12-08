@@ -23,8 +23,9 @@
  *       `ui.search.found`). Two prefixes possible: both count.
  *     - Markers live in the schema, the one place the app's keys are written; a reason is required.
  *
- * Invariants (`__tests__/unused-e2e.test.ts`): a literal, a template, a scope and a typed variable reach their keys;
- * a marker keeps its group, only with a reason; only the message nothing reaches is warned.
+ * Invariants, checked by `__tests__/unused-e2e.test.ts`:
+ *     - A literal, a template, a scope and a typed variable all reach their keys.
+ *     - A marker keeps its group only with a reason, and only messages nothing reaches are warned.
  *
  * Limitations: an app that does not compile may hide uses (an unresolved call has no types); a key written where
  * nothing types it as a key (a plain `string` constant, later cast) is not seen, and is reported.

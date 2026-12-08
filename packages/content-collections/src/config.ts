@@ -49,9 +49,9 @@ const isStandardSchema = (value: unknown): value is StandardSchema =>
   typeof value['~standard'].validate === 'function';
 
 /**
- * The user's schema, deferring its verdict: a file that fails it (a translation leaving out what it inherits) still
+ * The user's schema, its verdict deferred. A file that fails it (a translation leaving out what it inherits) still
  * reaches figatellultimate, flagged, with its frontmatter as written; figatellultimate completes it from the other
- * versions and validates it with the user's schema then. Its types are the user's schema's.
+ * versions, then validates it with the user's schema. Its types are the user's schema's.
  */
 function deferring(schema: StandardSchema): StandardSchema {
   const standard = schema['~standard'];
@@ -138,9 +138,9 @@ interface WrappableCollection {
 }
 
 /**
- * Wraps a Content Collections collection, so that the adapter receives its directory and documents, and so that a
- * translation can leave out what it inherits from another version: its schema's verdict is deferred to the adapter,
- * which validates the completed frontmatter.
+ * Wraps a Content Collections collection so that the adapter receives its directory and documents. Its schema's verdict
+ * is deferred to the adapter, which validates the frontmatter once completed: a translation can then leave out what it
+ * inherits from another version.
  *
  * @param collection - A collection from Content Collections' `defineCollection`.
  * @returns The same collection, whose transform also hands each document to the running adapter build, its schema

@@ -13,8 +13,8 @@
  *     - A traced id no feature has any more is ignored: a project outlives the features of the version that made it.
  *     - A feature without probes is never detected: only a trace says it is there.
  *
- * Invariants (`apply.test.ts`): the trace wins over detection; detection finds the features whose probes hold; an
- * empty folder has none.
+ * Invariants, checked by `apply.test.ts`:
+ *     - The trace wins over detection.
  */
 import type { FeatureRegistry, Feature } from '../features/define.js';
 import type { Probe } from '../features/edits.js';

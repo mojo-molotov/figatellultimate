@@ -3,12 +3,13 @@
  * messages, then the code generation
  * and the atomic writes when everything is valid; with `unused`, the app's messages no code uses, as warnings.
  *
- * Key design decision: the unused messages are read from the app's types, which import `.figatellultimate/`: `build`
- * reads them once it has written; `check`, which writes nothing, only when the output on disk is what this run would
- * write, and otherwise says it skipped (stale types would report keys the app does use).
+ * Key design decision: the unused messages are read from the app's types, which import `.figatellultimate/`. `build`
+ * reads them after writing. `check` writes nothing, so it reads them only when the output on disk is what this run
+ * would write, and otherwise says it skipped: stale types would report keys the app does use.
  *
- * Invariants (`e2e.test.ts`): a run with errors or an aborted run writes nothing; a second run with no change
- * rewrites nothing; no absolute path in the output. The unused messages (`unused-e2e.test.ts`).
+ * Invariants, checked by `e2e.test.ts` and `unused-e2e.test.ts`:
+ *     - A run with errors, or an aborted run, writes nothing.
+ *     - A second run without changes rewrites nothing, and the output holds no absolute path.
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';

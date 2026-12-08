@@ -1,7 +1,7 @@
 /**
- * `@figatellultimate/ui/scripts`: the inline scripts a page puts in its `<head>`, run before the first paint, so that a
- * remembered choice (the brightness, the site's layout and palette, a closed table of contents) never flashes on load,
- * and a navbar that does not fit is compact from the first paint.
+ * `@figatellultimate/ui/scripts`: the inline scripts a page puts in its `<head>`. They run before the first paint, so
+ * that a remembered choice (the brightness, the site's layout and palette, a closed table of contents) does not flash
+ * on load and a navbar that does not fit is compact from the start.
  *
  * Key design decisions:
  *     - An entry of its own, without `'use client'`: a server component (a root layout) calls these, which it cannot do
@@ -46,8 +46,9 @@ export function tocScript(storageKey: string = TOC_STORAGE_KEY): string {
 
 /**
  * The inline script that makes a navbar compact before the first paint when its links do not fit on one line, so that
- * the page never shows it on two lines, nor switches its layout once hydrated. `Navbar` measures the same way after,
- * as its room changes. It publishes the bar's height on the page too (`--fig-navbar-height`), for what sits under it.
+ * the page never shows it on two lines or switches its layout once hydrated. `Navbar` measures the same way afterwards,
+ * as its room changes. The script also publishes the bar's height on the page (`--fig-navbar-height`) for what sits
+ * under it.
  *
  * Put it right after the navbar (a `<script>` in the header): it measures the navbars already in the page, their
  * stylesheet loaded (a parser's script waits for it).

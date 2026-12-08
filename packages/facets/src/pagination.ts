@@ -2,14 +2,15 @@
  * The pagination model: which page links and gaps a pagination shows, as data. Pure, so that the component only
  * renders it, and so that it is tested exhaustively over small inputs (`pagination.test.ts`).
  *
- * Key design decision: a constant length. Both ends, the current page and its siblings, and two gaps always take the
- * same number of items, whichever page is current: near an end, the siblings' window slides inward and shows more
- * pages (`[1] 2 3 4 5 … 12`) rather than fewer, so the row keeps its width and nothing beside it shifts when the page
- * changes. A pagination that grew and shrank with the current page made every click jump.
+ * Key design decision: a constant length. Both ends, the current page with its siblings, and two gaps always take the
+ * same number of items, whichever page is current. Near an end, the siblings' window slides inward and shows more pages
+ * (`[1] 2 3 4 5 … 12`), so that the row keeps its width and nothing beside it shifts when the page changes. A
+ * pagination that grew and shrank with the current page made every click jump.
  *
- * Invariants (`pagination.test.ts`): every page exactly once, in order, the current one included; gaps of two pages
- * or more; as many items whichever page is current; any input gives a valid list. Its responsive form gives each
- * layout exactly its own items, the narrow one without siblings, so that a phone's pagination fits one line.
+ * Invariants, checked by `pagination.test.ts`:
+ *     - Every page appears once, in order, and the list keeps its length whichever page is current.
+ *     - Any input gives a valid list.
+ *     - Each responsive layout gets exactly its own items, so that a phone's pagination fits one line.
  */
 /** One item of a pagination: a page link, or a gap of hidden pages (an ellipsis, e.g. opening a menu of them). */
 export type PaginationItem =
@@ -99,8 +100,8 @@ export type ResponsivePaginationItem =
  * the narrow one without (`siblings: 0`), each marked, for a stylesheet to show the one the screen has room for.
  * No script picks the layout, so nothing shifts once a page is hydrated.
  *
- * The narrow layout shows a subset of the wide one's pages, and each wide gap lies inside a narrow one: a gap is one
- * element in both, its menu listing, on a narrow screen, the siblings hidden beside it; only where the wide layout
+ * The narrow layout shows a subset of the wide one's pages, and each wide gap lies inside a narrow one. A gap is then
+ * one element in both, whose menu lists, on a narrow screen, the siblings hidden beside it. Only where the wide layout
  * shows every page (`1 … 7`) does the narrow one add a gap of its own.
  *
  * @param input - The current page, the number of pages, and the siblings and boundaries of the wide layout.

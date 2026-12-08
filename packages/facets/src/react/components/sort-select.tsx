@@ -4,8 +4,9 @@
  * The sort select: the sort registry as a Radix Select (a select-only combobox), every name from the labels.
  *
  * Key design decision: the trigger shows the current sort's name from its first render, prerendered included
- * (`labels.sort`), never filled by Radix a render later: its width never changes as it mounts, and a toolbar that
- * wraps on a narrow screen never moves the page below it (the pagination keeps its place across a page change).
+ * (`labels.sort`), rather than letting Radix fill it a render later. Its width then never changes as it mounts, so a
+ * toolbar that wraps on a narrow screen never moves the page below it, and the pagination keeps its place across a page
+ * change.
  *
  * Key design decision: a sort may have a spoken name (`labels.spoken`) apart from its display
  * name. The closed trigger shows it short (`A → Z`) and reads it whole ("alphabetical order"): a toolbar keeps its
@@ -13,9 +14,9 @@
  * a voice control saying what it sees). Rejected: the short text in the list too, named otherwise (axe's
  * `label-content-name-mismatch`).
  *
- * Invariants (`components.test.tsx`): axe open and closed; Enter opens on the current sort, arrows and Enter choose,
- * focus back to the trigger; Escape closes without changing the sort; the current sort's name in the first render;
- * the trigger showing a sort's display name and reading its spoken one, its list showing the spoken name.
+ * Invariants, checked by `components.test.tsx`:
+ *     - Escape closes the list without changing the sort.
+ *     - The current sort's name is in the first render, so that the trigger never resizes.
  */
 import { useTapToClose } from '@figatellultimate/dismiss/react';
 import { Select, VisuallyHidden } from 'radix-ui';

@@ -13,11 +13,10 @@
  *       replaced, once read, by the view's own: the address shows what the page shows, and a default page gets its
  *       slice from the server.
  *
- * Invariants (`facets.test.ts`): the History API for any view in the query, never the router; with `first`, the
- * router for a default page, its number read from the path, its links in the path, a default page loaded ahead
- * through the router and nothing for a view in the query; a location it never writes corrected, the others left
- * alone; a locale switcher's links following the listing's page in the address (`usePagedLocaleLinks`), the server's
- * outside it; the landed page's adapter while the search is unknown, the address's once known (`NextUrlBoundary`).
+ * Invariants, checked by `facets.test.ts`:
+ *     - A view in the query goes through the History API, never the router.
+ *     - With `first`, a default page goes through the router, its number read from the path.
+ *     - A location the listing never writes is corrected; any other is left alone.
  */
 'use client';
 
@@ -56,7 +55,6 @@ export function useNextUrl(options: NextUrlOptions = {}): UrlAdapter {
   const { first, segment, param } = options;
 
   const adapter = useMemo((): UrlAdapter => {
-    // The project's names: its page segment (the generated `pageSegment`) and its engine's page parameter.
     const names: PagedNames = { segment, param };
 
     const history = (href: string, mode: 'replace' | 'push'): void => {

@@ -254,7 +254,6 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     if (entry !== undefined) yield { kind: 'entry', entry };
   }
 
-  // The documents completing their frontmatter from another version, now that every version is known.
   for (const { descriptor, document } of waiting) {
     signal?.throwIfAborted();
     const collection = collections[descriptor.collection];

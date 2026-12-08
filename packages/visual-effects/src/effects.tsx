@@ -5,13 +5,14 @@
  * room for margins. Neither is rendered on the server nor fetched on a phone; a theme's stylesheet still decides
  * where they show (e.g. the dark theme only).
  *
- * Key design decision: a chunk that fails to load (a deploy that replaced it, a network gone) renders nothing, as
- * the effect would on a phone: a decoration never takes the page down with it, which a rejected `React.lazy` would
- * through the nearest error boundary (the whole page, in an app without one).
+ * Key design decision: a chunk that fails to load (a deploy replaced it, the network is gone) renders nothing, as the
+ * effect does on a phone. A rejected `React.lazy` would instead take down everything up to the nearest error boundary,
+ * the whole page in an app without one.
  *
- * Invariants (`effects.test.tsx`): nothing rendered without a mouse; the glow with one; the sparkles only when the
- * screen is wide too; each follows the media query's changes. `effects-unavailable.test.tsx`: a chunk that fails
- * renders nothing, the other effect and the page kept.
+ * Invariants, checked by `effects.test.tsx` and `effects-unavailable.test.tsx`:
+ *     - Nothing renders without a mouse, and the sparkles only on a wide screen; each follows the media query's
+ *       changes.
+ *     - A chunk that fails renders nothing and leaves the other effect and the page in place.
  */
 import { lazy, Suspense, useCallback, useSyncExternalStore, type ReactNode } from 'react';
 

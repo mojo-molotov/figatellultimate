@@ -7,8 +7,9 @@
  *     - Shown in UTC: a post of the 31st of December shows the 31st everywhere, a time zone never moving its day.
  *     - A long date by default (`12 novembre 2026`), any `Intl.DateTimeFormat` option otherwise.
  *
- * Invariants (`dates.test.ts`): a day never shifted, whatever the time zone; a date and time without a time zone read
- * as UTC; the options followed; `undefined` for anything that is not a date.
+ * Invariants, checked by `dates.test.ts`:
+ *     - A day never shifts, whatever the time zone; a date and time without a zone is read as UTC.
+ *     - Anything that is not a date gives `undefined`.
  */
 import { parseDate } from './shared.js';
 

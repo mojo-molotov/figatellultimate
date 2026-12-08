@@ -206,9 +206,9 @@ function usableAnchor(anchor: Anchor | undefined, count: number, maxScroll: numb
  * Where each heading becomes current, as a scroll position: when its top reaches the reading line, which sweeps down
  * to the bottom of the screen over the last screen of scroll (`turns`). A slow scroll gives each its turn.
  *
- * Once a followed heading landed (the anchor: a hash, a click), the headings after it become current when they reach
- * where it landed, the top dead zone, instead of the reading line: opened on `#section`, the page reads from there,
- * each following heading taking its turn as it reaches the top, never several at the first scroll.
+ * Once a followed heading landed (the anchor: a hash or a click), the headings after it become current when they reach
+ * the top dead zone, where it landed, instead of the reading line. A page opened on `#section` reads from there, and
+ * each following heading takes its turn as it reaches the top, rather than several at the first scroll.
  */
 function activations({ tops, zone, viewport, scroll, maxScroll, anchor }: Page): number[] {
   const atLine = turns(tops, scroll, maxScroll, Math.max(zone, viewport * READING_LINE), viewport);
@@ -224,10 +224,10 @@ function activations({ tops, zone, viewport, scroll, maxScroll, anchor }: Page):
 }
 
 /**
- * The turns once a followed heading landed (the anchor): the headings before it keep theirs; its own has come where
- * it landed; each one after it comes when its top reaches the top dead zone, where the anchor landed, and those that
- * never can (the page ends first) share the rest of the page evenly from the anchor (or the last one after it that
- * can), the last one at the very bottom.
+ * The turns once a followed heading landed (the anchor). The headings before it keep their turns, and its own turn has
+ * come where it landed. Each heading after it takes its turn when its top reaches the top dead zone, where the anchor
+ * landed. Those that never can, because the page ends first, share the rest of the page evenly from the anchor (or from
+ * the last heading after it that can), the last one at the very bottom.
  */
 function anchored(atLine: readonly number[], atZone: readonly number[], anchor: Anchor, maxScroll: number): number[] {
   const after = (index: number): boolean => index > anchor.index;
@@ -252,9 +252,9 @@ function anchored(atLine: readonly number[], atZone: readonly number[], anchor: 
 }
 
 /**
- * Where each heading's turn comes when its top reaches the line (pixels from the viewport's top): `line`, then, over
- * the last stretch of scroll, a line sweeping down to the bottom of the screen, so that every heading of the last
- * screen reaches it before the page ends.
+ * Where each heading's turn comes, in pixels from the viewport's top, when its top reaches the line. The line is
+ * `line`, then sweeps down to the bottom of the screen over the last stretch of scroll, so that every heading of the
+ * last screen reaches it before the page ends.
  *
  *     the sweep starts at `from` (the bottom of the page less the distance from the line to the screen's bottom);
  *     from there the line goes down by `slope` px per px of scroll: a heading whose top is `at` px of scroll below
@@ -287,9 +287,9 @@ function reading(page: Page): number {
 }
 
 /**
- * Where a click on a heading scrolls: its top at the top dead zone; a heading that can never get there (the page ends
- * first), to the scroll where its turn comes; never past the next heading's turn, so that where it lands the reading
- * gives that very heading.
+ * Where a click on a heading scrolls: its top at the top dead zone. A heading that can never get there because the page
+ * ends first scrolls to where its turn comes. The scroll never goes past the next heading's turn, so that the reading
+ * where it lands gives that very heading.
  *
  * @param page - The headings' tops, the dead zone, the viewport, the scroll and its largest value.
  * @param index - The heading clicked, an index of the kept headings.
@@ -385,7 +385,7 @@ export function activeHeading(state: ReadingState): Reading {
   if (phase !== 'scroll' || previous === undefined)
     return { active: candidate, target: pending, baseline: undefined, anchor, done: true };
 
-  // One heading at a time, only in the direction of the scroll: never a jump, never against the reader's intent.
+  // One heading at a time, only in the direction of the scroll, so that the highlight follows the reader without jumps.
   const step =
     direction === 'down'
       ? Math.min(previous + 1, Math.max(previous, candidate))

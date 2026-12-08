@@ -12,9 +12,10 @@
  *       number formatted for the locale.
  *     - Nothing for a single page, as the pagination.
  *
- * Invariants (`components.test.tsx`): axe open and closed; the current page shown; Enter opens on it, arrows and
- * Enter go to another, focus back to the trigger; Escape changes nothing; none for a single page; the locale's digits;
- * the current page read by its spoken text when given one; each page of the list named by its label when given one.
+ * Invariants, checked by `components.test.tsx`:
+ *     - A single page shows no select.
+ *     - Escape changes nothing, and focus returns to the trigger after a choice.
+ *     - Pages use the locale's digits, and their spoken labels when given.
  */
 import { Select, VisuallyHidden } from 'radix-ui';
 import { useMemo, type ComponentProps, type ReactNode } from 'react';

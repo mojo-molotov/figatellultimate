@@ -13,8 +13,9 @@
  *     - The names are the project's (`PagedNames`): the page segment of its URLs (`urls.page`, the generated
  *       `pageSegment`) and the page parameter of its engine (`params.page`); `page` for both by default.
  *
- * Invariants (`paged.test.ts`): a round trip for every state (written, then read back); a default page in the path,
- * never in the query; a mixed location on its first page; a default view told from the query alone.
+ * Invariants, checked by `paged.test.ts`:
+ *     - Every state survives a write and a read (a round trip).
+ *     - A default page lives in the path, never in the query, and a default view is told from the query alone.
  */
 import type { Search } from './codec.js';
 

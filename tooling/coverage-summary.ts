@@ -12,8 +12,8 @@
  *     - Written here rather than by a third-party action: vitest's own summary, read with Node alone, checked by a test.
  *     - The summary is validated before it is read; a broken one is a returned error, printed by the entry point.
  *
- * Invariants (`__tests__/coverage-summary.test.ts`): sums per package and the total; an empty metric is a dash; a
- * malformed summary is refused, saying what was expected.
+ * Invariants, checked by `__tests__/coverage-summary.test.ts`:
+ *     - A malformed summary is refused, saying what was expected.
  */
 import { readFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';

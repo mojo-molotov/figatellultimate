@@ -14,9 +14,9 @@
  *       path prefix of a page's route is the one serving it; any other than its own is a shadowing.
  *     - Prefixes by whole segments: `/blogging` is under the root route, not the blog's.
  *
- * Invariants (`routes.test.ts`, `load.test.ts`): one route per base, unmounted collections and taxonomies without
- * pages left out; every entry, folder page and term page checked, a reserved entry left to its dedicated route;
- * checked only when the routes are split.
+ * Invariants, checked by `routes.test.ts` and `load.test.ts`:
+ *     - Every entry, folder page and term page is checked against the routes, a reserved entry left to its own route.
+ *     - Routes are checked only when they are split.
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';

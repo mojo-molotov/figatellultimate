@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * Code-split, failure-resilient wrapper around `BatchPagination` and its desktop-only idle preloader: keeps Radix
- * Select and Pagination out of initial client chunks while allowing desktop clients to warm the chunk on idle and
- * reserving pagination geometry while the chunk loads so hydration causes zero layout shift.
+ * A code-split wrapper around `BatchPagination` and its desktop-only idle preloader. It keeps Radix Select and
+ * Pagination out of the initial client chunks, lets a desktop warm the chunk when idle, and reserves the pagination's
+ * room while the chunk loads, so that hydration shifts no layout. A chunk that fails to load is survived.
  */
 import { readPage } from '../../index.js';
 import { Suspense, type ReactNode } from 'react';

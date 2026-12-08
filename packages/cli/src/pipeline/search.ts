@@ -3,9 +3,9 @@
  * from the built site and indexed per locale by `@figatellultimate/pagefind`, each with its title and date as sort
  * keys.
  *
- * Invariants (`search-e2e.test.ts`, real Pagefind): only mounted, searchable entries; each page read from the first
- * built folder holding it (a route per base, each writing its own under an adapter); a missing page or one without
- * `data-pagefind-body` content fails, without absolute paths.
+ * Invariants, checked against real Pagefind by `search-e2e.test.ts`:
+ *     - Only mounted, searchable entries are indexed, each read from the first built folder holding it.
+ *     - A missing page, or one without `data-pagefind-body` content, fails without showing an absolute path.
  */
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';

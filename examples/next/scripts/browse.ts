@@ -1298,8 +1298,8 @@ try {
     await context.close();
   }
 
-  // A phone's scroll-loaded lists, left by their last link and back: the page opened at its top with a clean address,
-  // then the list as the reader left it, its batches and their place.
+  // A phone's scroll-loaded lists, left by their last link and back: the next page opened at its top, then the list as
+  // the reader left it, its batches and their place.
   for (const [url, item, link] of [
     ['/archive', '[data-slot="archive-post"]', '[data-slot="archive-link"]'],
     ['/docs', '[data-slot="folder-list"] > li', '[data-slot="folder-list"] [data-slot="entry-card-link"]'],
@@ -2329,7 +2329,7 @@ try {
       `/blog/maquis/corsicamon on scandola: fluid balanced grid or dark card pill contrast failed (${JSON.stringify(scandolaLayout)})`,
     );
     // On an article in Scandola, the table of contents docks on the right edge beside the full-width article and
-    // collapses cleanly without horizontal overflow.
+    // collapses without horizontal overflow.
     await dialog.goto(`${base}/blog/maquis/chestnut-grove/harvest-that-delayed-work`, { waitUntil: 'networkidle' });
     const scandolaArticleOpen = await dialog.evaluate(() => {
       const main = document.querySelector('[data-layout="article"] > main')?.getBoundingClientRect();
@@ -2536,7 +2536,7 @@ try {
           };
         }, theme);
 
-        // Scandola's dark code blocks are frosted glass over the page's gradient, its cursor glow showing through: a
+        // Scandola's dark code blocks are blurred glass over the page's gradient, its cursor glow showing through: a
         // background axe cannot measure, kept for its look. Their contrast goes unchecked there; anything else axe
         // cannot measure, or a token below AA, still fails.
         const glass = site === 'scandola' && theme === 'dark';
@@ -3094,8 +3094,8 @@ try {
       expectedTop > 0 && Object.values(headingTops).every((top) => Math.abs(top - expectedTop) <= 1),
       `hub/listing pages do not align their top <h1> at the same height (${JSON.stringify(headingTops)})`,
     );
-    // A tall table of contents on a long article stops its scrolling panel cleanly above the revealed footer so its
-    // last links and scrollbar are never covered by the footer on a desktop.
+    // A tall table of contents on a long article stops its scrolling panel above the revealed footer so its last links
+    // and scrollbar are never covered by the footer on a desktop.
     await desktop.goto(`${base}/blog/maquis/kitchen/serving-myrtle-liqueur-in-production`, {
       waitUntil: 'networkidle',
     });

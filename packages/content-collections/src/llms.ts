@@ -19,9 +19,9 @@
  *     - Here, in the adapter of the MDX tool, never in `@figatellultimate/site`, whose helpers have no dependency.
  *     - The rest as the author wrote it, through remark: GitHub's tables, code blocks and their meta, the typography.
  *
- * Invariants (`llms.test.ts`): `<llm-exclude>`, ESM, expressions and comments left out; code kept as written; an
- * unmapped component its content, a mapped one its Markdown, its literal props read, nested ones converted first;
- * tables, meta and typography kept.
+ * Invariants, checked by `llms.test.ts`:
+ *     - `<llm-exclude>`, ESM, expressions and comments are left out; code, tables and typography stay as written.
+ *     - An unmapped component gives its content; a mapped one its Markdown, nested ones converted first.
  *
  * Limitations: a prop whose value is not a literal (a variable, a call, a spread) is left out of `props`.
  */

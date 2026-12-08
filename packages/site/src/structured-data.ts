@@ -29,10 +29,10 @@ const defined = (properties: Readonly<Record<string, unknown>>): Record<string, 
  * @param fields - The frontmatter fields its collection declares, its schema.org type included (`WebPage` default).
  * @param site - The site's origin and name (an article's publisher).
  * @param extra - Its authors' names (translated by the app) and pages.
- * @returns A frozen object: `headline` for an article type or `name` for a page, the description, the image, the
- *   dates as W3C dates (`dateModified` falling back to the publication), the authors, an article's length (`wordCount`,
- *   `timeRequired` as an ISO 8601 duration) when the entry carries its reading, the URL (the declared canonical when
- *   there is one), the language; empty properties left out.
+ * @returns A frozen object with `headline` for an article type or `name` for a page, the description, the image, the
+ *   dates as W3C dates (`dateModified` falls back to the publication), the authors, the URL (the declared canonical
+ *   when there is one) and the language. An entry that carries its reading adds its length (`wordCount`, and
+ *   `timeRequired` as an ISO 8601 duration). Empty properties are left out.
  *
  * @example
  * structuredDataOf(post, metadataFields.blog, site, { authors: [{ name: 'Gustave', url: '/authors/gustave' }] });

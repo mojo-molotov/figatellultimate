@@ -294,9 +294,9 @@ export const subfolderKey = (subfolder: { readonly segments: Readonly<Record<str
   Object.values(subfolder.segments).join('/');
 
 /**
- * The paginated listings of entries without their listing index (`index` of `folderPages`, or of a taxonomy's
- * `pages`): those whose filters and sorts have nothing to read across their pages, found all at once where a kit is
- * made rather than as each page is rendered. A listing that is not paginated holds every entry: it needs none.
+ * The paginated listings of entries that lack their listing index (`index` of `folderPages`, or of a taxonomy's
+ * `pages`), whose filters and sorts would have nothing to read across their pages. They are found all at once where a
+ * kit is made, rather than as each page renders. A listing that is not paginated holds every entry and needs no index.
  *
  * @param listings - Folder or term pages: each one's `subfolders` (none for a listing of entries), page size and
  *   `index`.
@@ -501,7 +501,6 @@ export interface BlogRssOptions<
   readonly index: readonly BlogFeedIndexItem<L, T, A, S>[];
   /** Collection metadata fields (e.g. `metadataFields.blog`). */
   readonly fields: MetadataFields;
-  /** Site origin and name. */
   readonly site: Site;
   /** Feed channel title, description, page URL and self feed URL. */
   readonly channel: {

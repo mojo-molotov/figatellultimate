@@ -70,9 +70,9 @@ describe('activeHeading: the reading line', () => {
 });
 
 describe('activeHeading: the end of the page', () => {
-  // Absolute tops 7800, 8400, 8700, 8900; the page scrolls to 8000. Over its last 700 px (from 7300), the reading
-  // line sweeps from 300 px down to the bottom of the screen: the headings' turns come at 7400, 7700, 7850 and 7950,
-  // halfway between where the line meets them and where the sweep starts.
+  // Absolute tops 7800, 8400, 8700 and 8900; the page scrolls to 8000. Over its last 700 px (from 7300), the reading
+  // line sweeps from 300 px down to the bottom of the screen. Each heading's turn comes halfway between where the line
+  // meets it and where the sweep starts: at 7400, 7700, 7850 and 7950.
   const at = (scroll: number): number =>
     active(
       state(

@@ -12,9 +12,9 @@
  *     - A batch holds its pages' keys in the default order, and whatever the app needs to show them (its cards).
  *     - Named by its first page, under `pages/`: readable, and computed alike by the route and the browser.
  *
- * Invariants (`batches.test.ts`): every page in exactly one batch, the batches in order, covering the pages; a page's
- * batch starts at most `size - 1` pages before it; the path the same on both sides; each page's and each batch's items
- * in order, together every item once (`pageItems`, `batchItems`), a list without a page size whole.
+ * Invariants, checked by `batches.test.ts`:
+ *     - Every page belongs to exactly one batch, and the batches cover the pages in order.
+ *     - The batch path is the same on the server and in the browser.
  */
 
 /** Pages a batch holds, by default: ten pages of a listing in one small request. */

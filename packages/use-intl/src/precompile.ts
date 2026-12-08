@@ -12,9 +12,10 @@
  *       message is a fresh value).
  *     - A message for the client carries its key (`Precompiled<K>`): `formatPrecompiled` types its arguments by it.
  *
- * Invariants (`precompile.test.ts`, `precompile.test-d.ts`): every message compiled, as plain data; a key naming a
- * group throws; the key's type carried to the client; each locale loaded and compiled once, again after a failure
- * (`precompiledLoader`).
+ * Invariants, checked by `precompile.test.ts` and `precompile.test-d.ts`:
+ *     - Every message is compiled to plain data, and the key's type reaches the client.
+ *     - A key naming a group throws.
+ *     - Each locale is loaded and compiled once, and again after a failure (`precompiledLoader`).
  */
 import compile from 'icu-minify/compile';
 import type { CompiledMessage } from 'icu-minify/format';

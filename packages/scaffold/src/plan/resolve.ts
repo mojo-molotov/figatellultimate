@@ -21,9 +21,9 @@
  *       writing one file or declaring one script, a package without a version.
  *     - Deterministic: files sorted by path, packages by name, features in the registry's order.
  *
- * Invariants (`resolve.test.ts`, by property over random registries): every feature asked for is planned; every
- * requirement comes before what needs it; no planned feature conflicts with another; `implied` lists exactly the
- * features planned but not asked for; files are sorted and unique; edits keep the order of the features.
+ * Invariants, checked by property over random registries in `resolve.test.ts`:
+ *     - Every feature asked for is planned, after the features it requires, and none conflicts with another.
+ *     - `implied` lists exactly the features planned but not asked for.
  */
 import { andThen, err, ok, type Result } from '@figatellultimate/core';
 

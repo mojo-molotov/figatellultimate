@@ -29,11 +29,11 @@
  *       theme gives the measured bar (Scandola's full width, pinned to the top) would start every transition back to
  *       the bar's own, replaying a detached bar's detaching on each resize.
  *
- * Invariants (`navbar.test.tsx`, `navbar-layout.test.tsx` in real browsers): real links, the current page marked, the
- * menus by click and keyboard, the compact bar's disclosure, axe; one line while its links fit, compact once they do
- * not, whatever the screen, again as its room changes; compact before hydration by its script; settling around a
- * measurement; cramped where its detached look is too narrow for it; its height published, by its script and as it
- * changes (`navbar-layout.test.tsx`).
+ * Invariants, checked by `navbar.test.tsx` and, in real browsers, `navbar-layout.test.tsx`:
+ *     - The bar turns compact once its links no longer fit, whatever the screen's width, and again when its room
+ *       changes.
+ *     - Its script makes it compact before hydration, and publishes its height.
+ *     - No transition plays while it settles around a measurement.
  */
 import type { NavigationNode, NavigationSection } from '@figatellultimate/site';
 import { Direction, NavigationMenu } from 'radix-ui';

@@ -1,5 +1,5 @@
-// Unused messages acceptance: the app's keys no typed call reaches are warned by build and check, never one a call
-// reaches through a template, a scope or a typed variable, nor one kept by a marker in the schema.
+// Unused messages acceptance: build and check warn the app's keys that no typed call reaches. A key reached through a
+// template, a scope or a typed variable is not warned, nor one a marker in the schema keeps.
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';

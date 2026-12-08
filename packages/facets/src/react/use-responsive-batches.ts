@@ -30,11 +30,10 @@
  *       theirs. Rejected: a `#top` fragment on the list's links, which Safari honored but not every browser, and which
  *       had to be taken back out of the address.
  *
- * Invariants (`use-responsive-batches.test.tsx`): observer inactive on desktop; `selectPage(2)` loads batch 0 and
- * exposes it as `activeDesktopBatch`; `prefetchPage(2)` caches batch 0 without changing `page`; on phone viewports
- * intersecting the sentinel appends batches sequentially until `hasMoreScroll` turns `false`; a failed batch, on a
- * desktop or a phone, is `'error'` until `retry` loads it; back to a phone's list, its batches and place restored,
- * reached anew by a link, afresh; left by a link, the next page at its top, never on a traversal nor for a fragment.
+ * Invariants, checked by `use-responsive-batches.test.tsx`:
+ *     - The scroll observer is off on a desktop; a phone appends batches until none remain.
+ *     - A failed batch stays `'error'` until `retry` loads it.
+ *     - Back to a phone's list, its batches and its place are restored; a link opens the next page at its top.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 

@@ -15,8 +15,9 @@
  *     - Every look a token (`styles.css`): the faintness (stronger in the dark theme, where an image reads less), the
  *       vignette's opaque center and its edge, the fade's length. Still with `prefers-reduced-motion`.
  *
- * Invariants (`backdrop.test.tsx`, `styles.test.ts`): hidden from assistive technologies, with no alternative text;
- * never catching a pointer; faded in only for those who accept motion.
+ * Invariants, checked by `backdrop.test.tsx` and `styles.test.ts`:
+ *     - It is hidden from assistive technologies and never catches a pointer.
+ *     - It fades in only for readers who accept motion.
  */
 import { createElement, type ComponentType, type ReactNode } from 'react';
 

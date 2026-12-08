@@ -46,19 +46,13 @@ export interface NextSectionListProps<
   readonly firstBatchUrl: string;
   /** Static JSON URLs of the remaining batches. */
   readonly batchUrls: readonly string[];
-  /** Total number of cards across all batches. */
   readonly totalCards: number;
-  /** Number of cards per batch. */
   readonly batchSize: number;
-  /** Active locale code. */
   readonly locale: string;
-  /** Writing direction of the locale. */
   readonly dir?: 'ltr' | 'rtl' | undefined;
-  /** Card accessibility labels. */
   readonly labels: EntryCardLabels;
   /** Serializable precompiled pagination labels from `paginationLabelsFrom`. */
   readonly paginationLabels: PaginationLabelsInput<Precompiled<KPage>, Precompiled<KPageOf>, Precompiled<KRange>>;
-  /** Batch loading / retry status labels. */
   readonly batchLabels: ResponsiveBatchListLabels;
   /** Optional custom previous/next pagination icons (defaults to Heroicons arrows). */
   readonly paginationIcons?: PaginationIcons | undefined;

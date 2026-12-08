@@ -1,7 +1,7 @@
 /**
- * The example's documentation (the `docs` folders of `examples/next/content/pages`, in every language), true to the
- * code it describes: every package, entry, export, generated module and command it names exists (`namedApi`,
- * `tooling/named-api.ts`, as for the agent skills), and every meta description at most 160 characters, the length
+ * The example's documentation (the `docs` folders of `examples/next/content/pages`, in every language) stays true to
+ * the code it describes. Every package, entry, export, generated module and command it names exists (`namedApi`,
+ * `tooling/named-api.ts`, shared with the agent skills). Every meta description stays within 160 characters, the length
  * search engines show before cutting it.
  *
  * Key design decisions:

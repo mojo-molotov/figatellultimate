@@ -13,9 +13,10 @@
  *     - Storage never throws: private browsing or blocked storage leaves a choice to this page, a convenience lost,
  *       never a component broken.
  *
- * Invariants: no sunset on a touch screen or with reduced motion (`appearance-picker.test.tsx`); a zoom only where
- * its query holds, following it (`image-zoom.test.tsx`); every component working without storage
- * (`appearance-picker.test.tsx`, `table-of-contents.test.tsx`, `code-tabs.test.tsx`).
+ * Invariants:
+ *     - No sunset plays on a touch screen or with reduced motion (`appearance-picker.test.tsx`).
+ *     - Every component works without storage (`appearance-picker.test.tsx`, `table-of-contents.test.tsx`,
+ *       `code-tabs.test.tsx`).
  */
 import { useMemo, useSyncExternalStore } from 'react';
 

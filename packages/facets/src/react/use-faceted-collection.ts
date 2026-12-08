@@ -10,8 +10,9 @@
  *     - The router is injected (`UrlAdapter`): the same hook for Next (`@figatellultimate/next16/facets`), the History
  *       API, or memory in tests.
  *
- * Invariants (`hook.test.ts`): the reconciliation replayed through the hook and an in-memory URL; the
- * navigation modes; the URL is the state, the remembered page never in it.
+ * Invariants, checked by `hook.test.ts`:
+ *     - The reconciliation table holds through the hook and an in-memory URL.
+ *     - The remembered page never reaches the URL.
  */
 import type { Action, Engine, SelectionState, UrlAdapter, View } from '../index.js';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
@@ -85,9 +86,9 @@ export function useFacetedCollection<I>(
     },
     [engine, state, url, option],
   );
-  // A page change's query string, written at once: whatever the strategy, a page change goes to the page asked for,
-  // clamped, and forgets the remembered page (`reconcile.ts`). A transition would order the list twice for it, and a
-  // pagination asks for one per page it links to, or lists in an ellipsis' menu.
+  // A page change's query string is written at once: it always goes to the page asked for, clamped, and forgets the
+  // remembered page (`reconcile.ts`). A transition would order the list twice, and a pagination asks for one per page
+  // it links to.
   const searchOf = useCallback(
     (action: Action): string =>
       action.type === 'page'

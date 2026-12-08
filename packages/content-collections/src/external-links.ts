@@ -11,10 +11,9 @@
  *     - Does not force `target="_blank"`: an app that wants it passes `target: '_blank'`, preserving any `target`
  *       already written on a link.
  *
- * Invariants (`external-links.test.ts`): external `http(s):` and protocol-relative links receive `rel="nofollow"` by
- * default; relative paths, anchors, non-web schemes, same-origin URLs, `follow` destinations, and per-link `follow`/
- * `dofollow` opt-outs do not; existing `rel` tokens are preserved without duplicates; dynamic JSX attributes stay
- * untouched.
+ * Invariants, checked by `external-links.test.ts`:
+ *     - Only external web links get `rel="nofollow"`; `follow` destinations and per-link opt-outs do not.
+ *     - Existing `rel` tokens are kept without duplicates, and dynamic JSX attributes are left alone.
  */
 
 /** An MDX JSX attribute as the compilation carries it in the tree. */

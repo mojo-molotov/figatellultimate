@@ -1,8 +1,8 @@
 /**
- * `@figatellultimate/dismiss`: a popup closed by a tap on its own trigger stays closed. A select whose list opens
- * below its trigger closes, on a touch screen, at the tap's `pointerdown` (outside its list: the page under an open
- * list takes no pointer, so the press lands on the document), then opens again at its `click`, which reaches the
- * trigger once the list is gone: the tap closed nothing.
+ * `@figatellultimate/dismiss`: a popup closed by a tap on its own trigger stays closed. On a touch screen, a select
+ * whose list opens below its trigger closes at the tap's `pointerdown`, which lands on the document because the page
+ * under an open list takes no pointer. The `click` that follows then reaches the trigger, the list being gone, and
+ * opens it again: the tap closes nothing.
  *
  *     pointerdown outside the list ──> on the trigger (by position)? ──> remembered, with its time
  *     click on the trigger         ──> within a tap of it?            ──> cancelled (the closing tap's)
@@ -17,8 +17,9 @@
  *     - The press told to be on the trigger by its position: its target is the document, the page taking no pointer.
  *     - A click more than a tap after the press (`TAP`) is a new one: a finger lifted late or sliding away reopens.
  *
- * Invariants (`dismiss.test.ts`): a press on the trigger then its click, within a tap: cancelled, once; a press
- * elsewhere, or a click after a tap's time: never; a point within a box, its edges included.
+ * Invariants, checked by `dismiss.test.ts`:
+ *     - A press on the trigger followed by its click, within a tap's time, is cancelled once.
+ *     - A press elsewhere, or a click after a tap's time, never is.
  */
 
 /** How long a tap's click may follow its press, in milliseconds. */

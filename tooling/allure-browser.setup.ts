@@ -1,8 +1,8 @@
 /**
- * allure-vitest's one false alarm in real browsers, silenced: it instruments every `expect` to make it a report's step,
- * and an `expect` run by a `waitFor` (polled every 50 ms) finds no test to attach to, so each poll printed
- * "no vitest context is detected" (thousands a run, burying the warnings that matter). That message alone is dropped;
- * every other error still prints. Set in the browser configuration, after `console.setup.ts`.
+ * Silences allure-vitest's one false alarm in real browsers. It instruments every `expect` to make it a step of the
+ * report, and an `expect` run by a `waitFor` (polled every 50 ms) finds no test to attach to. Each poll then printed
+ * "no vitest context is detected", thousands of times a run, burying the warnings that matter. Only that message is
+ * dropped. Set in the browser configuration, after `console.setup.ts`.
  *
  *     allure's false alarm ──> dropped here
  *     any other error      ──> the console guard (`console.setup.ts`), which fails the test

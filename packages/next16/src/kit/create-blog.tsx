@@ -3,11 +3,11 @@
  * `seriesRoute` to a `NextSiteKit` and pure `NextBlogRoutesKit` in `@figatellultimate/next16/kit/blog` so non-blog
  * routes stay strictly isolated.
  *
- * Key design decision: every paginated listing of the blog (a folder's, an author's) has its listing index, which its
- * filters and sorts read across its pages: checked once, as the kit is made (`next build` loading the route), every
- * listing at once, the message naming each one. Rejected: each listing page failing on its own as it is rendered,
- * the build stopping at the first one it happened to prerender. A listing that is not paginated holds every post and
- * needs none.
+ * Key design decision: every paginated listing of the blog (a folder's, an author's) needs its listing index, which its
+ * filters and sorts read across its pages. This is checked once, when the kit is made (`next build` loading the route),
+ * for every listing at once, and the message names each one. Rejected: letting each listing page fail as it renders,
+ * which stops the build at the first one it happens to prerender. A listing that is not paginated holds every post and
+ * needs no index.
  */
 import { pageItems } from '@figatellultimate/facets';
 import { notFound } from 'next/navigation.js';

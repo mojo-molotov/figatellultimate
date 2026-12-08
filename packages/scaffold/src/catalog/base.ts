@@ -26,8 +26,9 @@
  *     - No analytics, no formatter, no linter: a project starts with what figatellultimate needs, and its owner adds
  *       their own tools.
  *
- * Invariants (`catalog.test.ts`): every TypeScript file parses; the plan of every selection applies without conflict
- * to an empty folder; the weekly scaffolding workflow builds and typechecks the result.
+ * Invariants, checked by `catalog.test.ts` and the weekly scaffolding workflow:
+ *     - The plan of every selection applies to an empty folder without conflict.
+ *     - The result builds and typechecks.
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 import { OWN_PALETTE, PALETTES, PLACEHOLDER_ORIGIN, THEMES } from '../plan/selection.js';

@@ -17,8 +17,9 @@
  *     - The tabs' names out of a Pagefind index (`data-pagefind-ignore="all"`), as the search leaves code blocks out:
  *       an excerpt never reads « npm pnpm yarn bun » between two sentences.
  *
- * Invariants (`code-tabs.test.tsx`): the panels' labels as tabs; the choice synchronized between blocks and
- * remembered; the first tab without one; the keyboard and axe; the tabs' names out of a search index.
+ * Invariants, checked by `code-tabs.test.tsx`:
+ *     - The choice is synchronized between blocks and remembered.
+ *     - The tabs' names stay out of a search index.
  */
 import { Tabs } from 'radix-ui';
 import { Children, isValidElement, useCallback, useSyncExternalStore, type ReactNode } from 'react';

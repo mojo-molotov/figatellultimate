@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * A faceted collection paginated in its path, its index loaded on demand: a page holds its own slice only (each
- * default page prerendered at its own URL), and the browser loads every item (the index) for the first selection or
- * sort. The binding is the same whichever is at hand, so the components never know.
+ * A faceted collection paginated in its path, with its index loaded on demand. A page holds its own slice only, and
+ * each default page is prerendered at its own URL. The browser loads every item (the index) for the first selection or
+ * sort. The binding is the same in both cases, so the components never know which one they have.
  *
  *     the page's slice ──> static binding (the slice's keys, the server's pages and total)
  *         │                    a page ──> its batch at hand: shown here, the address alone moves (`local`)
@@ -36,14 +36,11 @@
  *     - Without `load`, no index (a folder of folders, nothing to filter): its pages from the server or its batches, a
  *       query in its URL read as its default view.
  *
- * Invariants (`use-paged-collection.test.tsx`): every item at hand, never loaded; the slice and the server's pages
- * without loading; another default page by the URL alone; the index for a selection in the URL, a term the slice lacks
- * included; an action kept until the index, then applied; a single prefetch; a failed load as a value, loaded again,
- * the waiting action applied then; the loader fetching each URL once, an error status or a bad body rejected and
- * fetched again; the current page's batch on idle, the next near its edge; a page a batch holds shown without the
- * server, any other through it; no page a batch holds loaded ahead; a restored address's batch at once, or the server
- * without batches; every page shown here once the index is at hand; without an index, its pages from its batches, a
- * query read as the default view.
+ * Invariants, checked by `use-paged-collection.test.tsx`:
+ *     - A default page shows the server's slice without loading anything.
+ *     - A selection in the URL loads the index, even for a term the slice lacks.
+ *     - An action chosen before the index is applied once it arrives, after a failed load too.
+ *     - A page a batch holds is shown without the server, and is never loaded ahead.
  */
 import {
   isDefaultView,
@@ -181,7 +178,6 @@ export function usePagedCollection<
     },
     [batched, paged],
   );
-  // A page's keys from its batch, when it is at hand.
   const batchKeys = useCallback(
     (page: number): readonly string[] | undefined => {
       const from = batchStart(page, size);

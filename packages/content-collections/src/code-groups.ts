@@ -7,9 +7,9 @@
  *     - A marked block alone stays a plain block: a group is two tabs at least.
  *     - Structural hast types, as `rehypeHeadings`: no dependency for the user's config to load.
  *
- * Invariants (`code-groups.test.ts`): consecutive marked blocks grouped, blank text between them allowed, each tab
- * named by its marker; a lone block, an unmarked block, a paragraph or an unknown marker break a group; groups inside
- * any element; the markers the app gives.
+ * Invariants, checked by `code-groups.test.ts`:
+ *     - Consecutive marked blocks form a group, blank text between them allowed.
+ *     - A lone block, an unmarked block, a paragraph or an unknown marker breaks a group.
  */
 
 /** The markers a block carries by default, and the tab each one names: the package managers' own names. */

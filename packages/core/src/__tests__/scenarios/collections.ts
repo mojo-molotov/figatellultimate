@@ -45,7 +45,6 @@ export const landingPages: Collection<'landingPage', readonly [SegmentPart<'cate
     maxNameLength: 128,
   });
 
-// The blog with its taxonomies, drafts and test content.
 export const tags: Taxonomy<'bagpipes' | 'cello' | 'xylophone' | 'react', null> = defineTaxonomy([
   'bagpipes',
   'cello',

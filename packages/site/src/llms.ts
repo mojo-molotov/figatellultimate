@@ -21,8 +21,9 @@
  *     - Plain spaces in `llms.txt` and `llms-full.txt`'s own texts (titles, summary, notes): a machine reads them,
  *       as the meta description. A page's Markdown keeps its typography: it is the content.
  *
- * Invariants (`llms.test.ts`): the spec's grammar whatever the texts hold (a property); the order of its parts; the
- * H1 alone when nothing else is given; plain spaces; the Markdown URLs, and back to their pages (a round trip).
+ * Invariants, checked by `llms.test.ts`:
+ *     - The output follows the spec's grammar whatever the texts hold (a property).
+ *     - A Markdown URL leads back to its page (a round trip).
  */
 import { absoluteOn, oneLine } from './shared.js';
 import type { MetadataFields, MountedUrl, Site } from './types.js';
@@ -74,7 +75,6 @@ export interface ExposedMarkdownOptions {
 
 /** Options of `markdownRouteOf`. */
 export interface MarkdownRouteOptions {
-  /** Declared locales of the site. */
   readonly locales: readonly string[];
   /** Default locale served without a URL prefix. */
   readonly defaultLocale: string;

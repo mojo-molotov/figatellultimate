@@ -18,8 +18,9 @@
  *     - No loader, nothing loaded: a whole index holds its cards, the same component serving both strategies.
  *     - The loader caches by URL (`createIndexLoader`): a chunk another listing's page loaded is not fetched again.
  *
- * Invariants (`use-index-chunks.test.tsx`): the needed chunks at once, each once; those ahead on idle; a failure as a
- * value, loaded again when needed next; nothing without a loader.
+ * Invariants, checked by `use-index-chunks.test.tsx`:
+ *     - Each needed chunk is loaded at once, and only once.
+ *     - A failure is a value, and the chunk loads again when it is needed next.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 

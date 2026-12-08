@@ -3,12 +3,11 @@
 /**
  * The search dialog: the search box in a modal, opened from the navbar's search button.
  *
- * Key design decision: the box (cmdk, the sort select, the engine) is a chunk of its own, loaded when the dialog
- * opens and fetched ahead as soon as the pointer or the focus reaches the button (a dynamic `import()`, no framework):
- * a page ships only the button and the dialog until the reader searches. The loaded module is kept in state rather
- * than behind `React.lazy`, which would erase the box's collection type. A box whose chunk fails to load (a deploy
- * that replaced it, a network gone) is told in the dialog (`boxLabels.status.unavailable`, the box's own word for a
- * search it cannot run), and fetched again on the next opening.
+ * Key design decision: the box (cmdk, the sort select, the engine) is a chunk of its own, loaded by a dynamic
+ * `import()` when the dialog opens and fetched ahead as soon as the pointer or the focus reaches the button. A page
+ * ships only the button and the dialog until the reader searches. The loaded module is kept in state rather than behind
+ * `React.lazy`, which would erase the box's collection type. When the chunk fails to load (a deploy replaced it, the
+ * network is gone), the dialog says so (`boxLabels.status.unavailable`) and fetches it again on the next opening.
  *
  * Key design decisions:
  *     - Closed, the focus back on its button without scrolling the page to it: a search opened at the end of a page
@@ -19,10 +18,10 @@
  *       once hydrated: never a switch, and never a mismatch to correct. Seen, not heard: the button keeps its label
  *       as its name, its shortcut told by `aria-keyshortcuts`. Never shown on a touch screen (the stylesheet's).
  *
- * Invariants (`search-dialog.test.tsx`): axe on the dialog; Enter opens it with focus in the field; Escape back to
- * the trigger; ⌘K or Ctrl+K; opening a result closes it; the shortcut after the label, the reader's keys from the
- * first paint, out of the name, none with the hotkey off. `search-dialog-unavailable.test.tsx`: a box that fails to
- * load told in the dialog, never a rejection left unhandled.
+ * Invariants, checked by `search-dialog.test.tsx` and `search-dialog-unavailable.test.tsx`:
+ *     - ⌘K or Ctrl+K opens the dialog with focus in the field; Escape gives focus back to the trigger.
+ *     - The shortcut shows the reader's own keys from the first paint, and stays out of the button's name.
+ *     - A box that fails to load is reported in the dialog, never left as an unhandled rejection.
  */
 import { Dialog, VisuallyHidden } from 'radix-ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';

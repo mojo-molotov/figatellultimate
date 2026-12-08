@@ -10,8 +10,9 @@
  *       folder at the locale position that is not a declared locale is an `unknown-locale` error (`drafts/` is
  *       never taken for a locale).
  *
- * Invariants (`parse.test.ts`): the sample grammars replayed as scenarios; problems stacked; `index` yields the
- * folder URL in every collection.
+ * Invariants, checked by `parse.test.ts`:
+ *     - Problems are stacked, never reported one at a time.
+ *     - `index` yields the folder's URL in every collection.
  */
 import type { Collection } from '../declarations/collection.js';
 import type { EntryDescriptor } from './descriptor.js';

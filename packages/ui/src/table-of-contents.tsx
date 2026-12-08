@@ -23,10 +23,12 @@
  *       own label (« Contents »), once on entering it, as it does for any landmark. Rejected: the button before the
  *       `<nav>`, and one name for both, which says the same word twice.
  *
- * Invariants (`table-of-contents.test.tsx`, `table-of-contents-layout.test.tsx` in Chromium, Firefox and WebKit):
- * reading, the bottom of the page, a hash on load (a malformed one ignored), Escape from the drawer back to its
- * handle, a click locking the followed heading, the range line, the panel's own scroll, axe and the keyboard; its
- * button named by its own label when given one.
+ * Invariants, checked by `table-of-contents.test.tsx` and, in Chromium, Firefox and WebKit,
+ * `table-of-contents-layout.test.tsx`:
+ *     - The reading position follows the scroll down to the page's bottom; a hash on load is followed, a malformed one
+ *       ignored.
+ *     - A click locks the followed heading while its smooth scroll runs, so that the list does not flash.
+ *     - Escape from the drawer gives focus back to its handle.
  */
 import {
   activeHeading,
@@ -204,10 +206,10 @@ interface Follower {
 }
 
 /**
- * Follows a heading: marks it current at once; scrolls instantly to its top at the top dead zone
- * (its `scroll-margin-top`), or, near the end where it cannot get there, to the scroll where its turn comes; mutes the
- * measures until that scroll ends, then measures its landing. Replaces the hash and moves focus to the heading, as a
- * native anchor would. `false` when the heading is not there.
+ * Follows a heading. It marks the heading current at once and scrolls instantly to put its top at the top dead zone
+ * (its `scroll-margin-top`), or, near the end where it cannot get there, to where its turn comes. The measures are
+ * muted until that scroll ends, then its landing is measured. Like a native anchor, it replaces the hash and moves
+ * focus to the heading. `false` when the heading is not there.
  */
 function followHeading(ids: readonly string[], index: number, follower: Follower): boolean {
   const heading = document.getElementById(ids[index] ?? '');

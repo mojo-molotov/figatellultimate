@@ -3,11 +3,11 @@
  * convention, and package resolution through sources. The example app, a Next app with its own tsconfig, keeps the
  * shared one's strictness, but `exactOptionalPropertyTypes`, which Next's `Link` and `Image` types do not follow.
  *
- * Package resolution: inside the workspace, packages resolve each other through their sources: each package exports
- * a `@figatellultimate/source` condition pointing to its `src/` entry, used by TypeScript (`customConditions`), vitest,
- * ESLint's resolver and dependency-cruiser, so nothing needs building before typechecking, linting or testing.
- * `publishConfig.exports` drops that condition, so a published package only exposes `dist` (then checked by publint
- * and attw on the packed tarball).
+ * Package resolution: inside the workspace, packages resolve each other through their sources. Each package exports a
+ * `@figatellultimate/source` condition pointing to its `src/` entry, which TypeScript (`customConditions`), vitest,
+ * ESLint's resolver and dependency-cruiser use, so nothing needs building before typechecking, linting or testing.
+ * `publishConfig.exports` drops that condition, so a published package exposes only `dist`, which publint and attw then
+ * check on the packed tarball.
  *
  * Conventions: tests live in a sibling `__tests__` folder next to the code they test, with their scenarios and
  * fixtures; shipped code never imports from one.

@@ -19,9 +19,9 @@
  *       on a desktop beside the popover, two components for one list. Opened by hover, the list leaves the focus
  *       where it is, closes once the pointer has left the pill and the list, and a click pins it open.
  *
- * Invariants (`entry-card-tags.test.tsx`; `entry-card-layout.test.tsx`, in real browsers): whole tags only, the pill
- * within the room, as many as fit; every tag listed before any measure; the hidden ones in the popover, opened by a
- * mouse's hover (never a touch's), kept open by a click.
+ * Invariants, checked by `entry-card-tags.test.tsx` and, in real browsers, `entry-card-layout.test.tsx`:
+ *     - Only whole tags show, as many as fit beside the pill; every tag is listed before measuring.
+ *     - The popover opens on a mouse's hover, never on a touch.
  */
 import { Popover, VisuallyHidden } from 'radix-ui';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';

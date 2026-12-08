@@ -42,7 +42,6 @@ export const CONTENT_TYPES: {
 
 /** Options of `localeTextRoute`. */
 export interface LocaleTextRouteOptions<L extends string> {
-  /** Declared locales of the site. */
   readonly locales: readonly L[];
   /** Response `content-type` header (e.g. `CONTENT_TYPES.text` or `CONTENT_TYPES.rss`). */
   readonly contentType: string;
@@ -90,7 +89,6 @@ export function localeTextRoute<L extends string>(options: LocaleTextRouteOption
 
 /** Options of `llmsMarkdownRoute`. */
 export interface LlmsMarkdownRouteOptions<L extends string> {
-  /** Declared locales of the site. */
   readonly locales: readonly L[];
   /** Every mounted URL (generated `mountedUrls`). */
   readonly urls: readonly MountedUrl[];
@@ -150,7 +148,6 @@ export function llmsMarkdownRoute<L extends string>(options: LlmsMarkdownRouteOp
 
 /** Options of `createMarkdownProxy`. */
 export interface MarkdownProxyOptions {
-  /** Declared locales of the site. */
   readonly locales: readonly string[];
   /** Default locale served without a URL prefix. */
   readonly defaultLocale: string;
@@ -207,7 +204,6 @@ export interface ContentRouteParams {
 
 /** Options of `createPageResolver`. */
 export interface PageResolverOptions<L extends string, E> {
-  /** Declared locales of the site. */
   readonly locales: readonly L[];
   /** Builds a mounted URL from locale and segments (generated `urlOf`). */
   readonly urlOf: (locale: L, segments: readonly string[]) => string;
@@ -244,7 +240,6 @@ export function createPageResolver<L extends string, E>(
 
 /** Options of `oembedRoute`. */
 export interface OEmbedRouteOptions<L extends string, E> {
-  /** Declared locales of the site. */
   readonly locales: readonly L[];
   /** Every mounted URL (generated `mountedUrls`). */
   readonly urls: readonly MountedUrl[];
@@ -256,7 +251,6 @@ export interface OEmbedRouteOptions<L extends string, E> {
   readonly urlOf: (locale: L, segments: readonly string[]) => string;
   /** Looks up one entry of `collection` by URL (e.g. generated `findBlogPostByUrl`). */
   readonly find: (url: string) => Promise<E | undefined> | E | undefined;
-  /** Reads the entry's title. */
   readonly titleOf: (entry: E) => string;
   /** Reads the entry's localized authors (`{ name, url }`). */
   readonly authorsOf: (
@@ -264,7 +258,6 @@ export interface OEmbedRouteOptions<L extends string, E> {
   ) =>
     | Promise<readonly { readonly name: string; readonly url?: string | undefined }[]>
     | readonly { readonly name: string; readonly url?: string | undefined }[];
-  /** Site origin and name. */
   readonly site: Site;
 }
 
@@ -343,11 +336,9 @@ export function oembedUrlOf<L extends string>(
 
 /** Options of `llmsTxtRoute`. */
 export interface LlmsTxtRouteOptions<L extends string> {
-  /** Declared locales of the site. */
   readonly locales: readonly L[];
   /** Collects the LLM-exposed pages of a locale (e.g. via `exposedPagesOf`). */
   readonly pagesOf: (locale: L) => readonly ExposedPage[] | Promise<readonly ExposedPage[]>;
-  /** Site origin and name. */
   readonly site: Site;
   /** Supplies localized title (optional, defaults to `site.name ?? site.origin`), summary and section heading. */
   readonly forLocale: (locale: L) =>
@@ -398,11 +389,9 @@ export function llmsTxtRoute<L extends string>(options: LlmsTxtRouteOptions<L>):
 
 /** Options of `llmsFullRoute`. */
 export interface LlmsFullRouteOptions<L extends string> {
-  /** Declared locales of the site. */
   readonly locales: readonly L[];
   /** Collects the LLM-exposed pages of a locale (e.g. via `exposedPagesOf`). */
   readonly pagesOf: (locale: L) => readonly ExposedPage[] | Promise<readonly ExposedPage[]>;
-  /** Site origin and name. */
   readonly site: Site;
   /** Supplies localized title (optional, defaults to `site.name ?? site.origin`) and summary. */
   readonly forLocale: (
@@ -458,7 +447,6 @@ export interface BlogFeedRouteOptions<
   S extends string = string,
   FLabel extends string = string,
 > {
-  /** Declared locales of the site. */
   readonly locales: readonly L[];
   /** Generated collection index (e.g. `blogIndex`). */
   readonly index: readonly BlogFeedIndexItem<L, T, A, S>[];
@@ -466,7 +454,6 @@ export interface BlogFeedRouteOptions<
   readonly urls: readonly MountedUrl[];
   /** Collection metadata fields (e.g. `metadataFields.blog`). */
   readonly fields: MetadataFields;
-  /** Site origin and name. */
   readonly site: Site;
   /** Generated `urlOf(locale, segments)`. */
   readonly urlOf: (locale: L, segments?: readonly string[]) => string;

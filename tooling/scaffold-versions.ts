@@ -14,9 +14,9 @@
  *     - A folder of `packages/` without a `package.json` is skipped: a build cache restored on a deployment platform
  *       can hold a leftover folder (the `node_modules` of a renamed package), which is no package.
  *
- * Invariants (`packages/scaffold/src/__tests__/versions.test.ts`): workspace packages at their version, private ones
- * left out, the others at the example's; every package a feature of the catalog needs has a version; only folders
- * holding a `package.json` are read.
+ * Invariants, checked by `packages/scaffold/src/__tests__/versions.test.ts`:
+ *     - Every package a feature of the catalog needs has a version.
+ *     - Only folders holding a `package.json` are read.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

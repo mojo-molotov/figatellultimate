@@ -6,10 +6,9 @@
  * messages without shipping any locale catalog or hardcoded copy to the client bundle.
  *
  * Key design decision: the page never fails on its own. An error page renders only when an error happens, so no build
- * ever renders it: a missing label could only show there, in production, at the worst moment. Its labels are
- * required by `NextLocaleDocument` (by type); rendered without them all the same (outside that document), it hands
- * the error it caught on to the next boundary up (`global-error.tsx`, which Next always has) rather than raising an
- * error of its own.
+ * ever renders it, and a missing label would only show in production, at the worst moment. `NextLocaleDocument`
+ * requires its labels by type. Rendered without them anyway (outside that document), it hands the error it caught to
+ * the next boundary up (`global-error.tsx`, which Next always has) instead of raising one of its own.
  *
  * Invariants (`kit.test.tsx`): the page with its labels, from the document or its props; without them, the caught
  * error handed on unchanged, never another one.

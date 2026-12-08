@@ -2,9 +2,9 @@
 import { defineFacetedCollection, type Engine } from '@figatellultimate/facets';
 
 /**
- * What the listing knows of a post: its key (URL), what it filters on, and its ranks in its listing by date and by
- * title (`ranksOf`, at build time): the browser sorts by numbers, in the build's order exactly, and no date nor title
- * travels in a large listing's index.
+ * What the listing knows of a post: its key (its URL), what it filters on, and its ranks in its listing by date and by
+ * title, computed at build time by `ranksOf`. The browser sorts by these numbers, so it reproduces the build's order
+ * exactly and no date or title travels in a large listing's index.
  */
 export interface PostItem {
   readonly url: string;

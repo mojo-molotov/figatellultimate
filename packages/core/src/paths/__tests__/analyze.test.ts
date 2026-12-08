@@ -159,7 +159,7 @@ describe('analyze', () => {
     const reversed = [...inputs].reverse();
     const rotated = [...inputs.slice(5), ...inputs.slice(0, 5)];
 
-    // Precondition: the permutations really differ from the original order.
+    // Precondition: the permutations differ from the original order.
     expect(reversed).not.toEqual(inputs);
     expect(rotated).not.toEqual(inputs);
     expect(runReserving(reversed)).toEqual(runReserving(inputs));

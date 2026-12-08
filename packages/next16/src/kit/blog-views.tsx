@@ -45,9 +45,7 @@ export interface NextBlogPostsProps<
 > {
   /** Initial post items rendered on the server. */
   readonly items: readonly PostItem[];
-  /** Active locale code. */
   readonly locale: string;
-  /** Writing direction of the locale. */
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Server-rendered post cards keyed by post URL. */
   readonly cards: Readonly<Record<string, ReactNode>>;
@@ -66,9 +64,7 @@ export interface NextBlogPostsProps<
   readonly paged?: PagedListing | undefined;
   /** Optional heading rendered above the controls. */
   readonly heading?: ReactNode;
-  /** Optional custom icon for the options drawer button. */
   readonly optionsIcon?: ReactNode;
-  /** Optional custom previous/next pagination icons. */
   readonly paginationIcons?: PaginationIcons | undefined;
 }
 
@@ -135,7 +131,6 @@ export interface NextBlogFolderSectionsProps<
 > {
   /** Subfolder level (`'category'` on the blog root, `'subcategory'` on a category page, or `null`). */
   readonly level: string | null;
-  /** Page heading. */
   readonly title: string;
   /** Ordered section keys for the current page. */
   readonly keys: readonly string[];
@@ -143,13 +138,10 @@ export interface NextBlogFolderSectionsProps<
   readonly sections: Readonly<Record<string, SectionData>>;
   /** Paginated folder batch descriptor. */
   readonly paged: PagedFolder;
-  /** Active locale code. */
   readonly locale: string;
-  /** Writing direction of the locale. */
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Serializable precompiled pagination labels (e.g. from `paginationLabelsFrom`). */
   readonly labels: PaginationLabelsInput<Precompiled<KPage>, Precompiled<KPageOf>, Precompiled<KRange>>;
-  /** Failure and retry status labels. */
   readonly failureLabels: BlogListingLabelsInput['failure'];
   /** Card accessibility labels (e.g. from `entryCardLabelsFrom`). */
   readonly cardLabels: EntryCardLabels;
@@ -157,7 +149,6 @@ export interface NextBlogFolderSectionsProps<
   readonly eagerCategories?: number | undefined;
   /** Number of category preview post cards rendered eagerly on mobile (defaults to `1`). */
   readonly eagerPosts?: number | undefined;
-  /** Optional custom previous/next pagination icons. */
   readonly paginationIcons?: PaginationIcons | undefined;
 }
 

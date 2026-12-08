@@ -14,9 +14,9 @@
  *       JavaScript.
  *     - The icon decorative (`aria-hidden`): the title says what the callout is.
  *
- * Invariants (`callout.test.tsx`): a note titled by its own title or its kind's label, its content after it; folded,
- * a disclosure closed or open as told; GitHub's kinds with an icon hidden from assistive technologies, another kind
- * without; axe.
+ * Invariants, checked by `callout.test.tsx`:
+ *     - A folded callout is a disclosure, closed or open as the content says.
+ *     - Only GitHub's kinds get an icon, hidden from assistive technologies.
  */
 import {
   ChatBubbleLeftEllipsisIcon,

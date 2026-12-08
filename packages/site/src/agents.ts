@@ -17,8 +17,9 @@
  *     - Agentic resources only, as ARD describes them: llms.txt is not one (documentation, not a resource an agent
  *       calls); a skill teaching an agent the site's subject is.
  *
- * Invariants (`agents.test.ts`): a manifest both formats accept, its identifiers ARD's pattern (a property); the host
- * named after the origin without a site name; a name the identifier could not hold throws.
+ * Invariants, checked by `agents.test.ts`:
+ *     - Identifiers match ARD's pattern (a property).
+ *     - A name the identifier could not hold throws.
  */
 import { absoluteOn, oneLine } from './shared.js';
 import type { Site } from './types.js';
