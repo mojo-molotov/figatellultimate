@@ -73,6 +73,8 @@ Anything not chosen is added later with `figatellultimate add`.
 
 ## Existing Next.js project
 
+### Package installation
+
 ```sh npm
 npm install -D @figatellultimate/cli @figatellultimate/core
 npm install -D @figatellultimate/content-collections @content-collections/core
@@ -97,6 +99,8 @@ bun add -d @figatellultimate/content-collections @content-collections/core
 bun add @content-collections/mdx valibot
 ```
 
+### Project configuration
+
 The generated code is imported through an alias, and the scripts run `figatellultimate` before Next.
 
 ```json
@@ -117,6 +121,8 @@ The generated code is imported through an alias, and the scripts run `figatellul
 # .gitignore
 .figatellultimate/
 ```
+
+### Content definition
 
 ```ts
 // content-collections.ts
@@ -163,6 +169,8 @@ export default defineConfig({
 });
 ```
 
+### Page rendering
+
 One route catches every URL and renders the page it leads to.
 
 ```tsx
@@ -187,6 +195,8 @@ export default async function Page(props: PageProps<'/[[...url]]'>) {
   return <MDXContent code={found.entry.data.mdx} />;
 }
 ```
+
+### Page creation
 
 ```mdx
 ---
