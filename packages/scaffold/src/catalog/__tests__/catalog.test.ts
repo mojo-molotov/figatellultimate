@@ -26,6 +26,10 @@ const SELECTIONS: readonly [string, SelectionInput][] = [
     'a locale without its own texts',
     { name: 'site', features: ['blog'], locales: ['de', 'fr-ca'], defaultLocale: 'fr-ca' },
   ],
+  [
+    'the default locale in its own folder',
+    { name: 'site', features: ['blog', 'landing', 'llms'], locales: ['fr', 'en'], notation: 'explicit' },
+  ],
   ['every brick', { name: 'site', features: ['blog', 'landing', 'search', 'llms', 'tailwind'], locales: ['en', 'fr'] }],
 ];
 
@@ -166,5 +170,27 @@ describe('the catalog', () => {
 
     expect(TAILWIND_CSS.filter((line) => !css.includes(line))).toEqual([]);
     expect(css.indexOf("'tailwindcss/utilities.css'")).toBeGreaterThan(css.indexOf('palette-maquis.css'));
+  });
+
+  it.each([
+    ['implicit', 'content/pages/index.mdx', 'content/blog/actualites/premier-billet.mdx'],
+    ['explicit', 'content/pages/fr/index.mdx', 'content/blog/actualites/fr/premier-billet.mdx'],
+  ] as const)('writes the default locale’s content where the %s notation puts it', async (notation, home, post) => {
+    const plan = resolve(catalog, { name: 'site', features: ['blog'], locales: ['fr', 'en'], notation }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    expect([
+      files.contents.has(home),
+      files.contents.has(post),
+      files.contents.has('content/pages/en/index.mdx'),
+    ]).toEqual([true, true, true]);
+    expect(files.contents.get('figatellultimate.config.ts')?.includes("notation: 'explicit'")).toBe(
+      notation === 'explicit',
+    );
   });
 });

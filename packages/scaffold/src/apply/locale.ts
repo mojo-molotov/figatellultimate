@@ -5,7 +5,7 @@
  *     figatellultimate.config.ts ──> locales (defineLocales list, default) ──> known? ──> existing-locale
  *                                                                          └─> changes ──> applyPlan
  *     messages/<default>.ts ──────> messages/<locale>.ts
- *     content/pages/index.mdx ────> content/pages/<locale>/index.mdx
+ *     content/pages/[<default>/]index.mdx ──> content/pages/<locale>/index.mdx
  *
  * Key design decisions:
  *     - A copy of the default locale's messages: every key the project's features and content need is there, so the
@@ -24,7 +24,7 @@
  */
 import { err, isLocaleCode, ok, type Result } from '@figatellultimate/core';
 
-import { localeLabel } from '../catalog/locales.js';
+import { localeFolder, localeLabel } from '../catalog/locales.js';
 import { blogTexts, interfaceTexts, isFrench } from '../catalog/texts.js';
 import type { ScaffoldDiagnostic } from '../plan/diagnostics.js';
 
@@ -40,6 +40,8 @@ const LOCALES = ['locales'];
 export interface ProjectLocales {
   readonly locales: readonly string[];
   readonly defaultLocale: string;
+  /** Where the default locale's content lives: at its collection's root (`implicit`) or in its own folder. */
+  readonly notation: 'implicit' | 'explicit';
 }
 
 /**
@@ -66,7 +68,11 @@ export async function readLocales(files: FilePort): Promise<Result<ProjectLocale
     return err({ code: 'unreadable-locales', data: { file: CONFIG }, fragment: '' });
   }
 
-  return ok({ locales: [...list.keys()], defaultLocale });
+  return ok({
+    locales: [...list.keys()],
+    defaultLocale,
+    notation: locales?.get('notation') === 'explicit' ? 'explicit' : 'implicit',
+  });
 }
 
 /**
@@ -109,14 +115,14 @@ export async function addLocale(
 
   if (!project.ok) return project;
 
-  const { locales, defaultLocale } = project.value;
+  const { locales, defaultLocale, notation } = project.value;
 
   if (locales.includes(locale)) {
     return err({ code: 'existing-locale', data: { locale, locales }, suggestions: [] });
   }
 
   const messages = translated(await files.read(`messages/${defaultLocale}.ts`), defaultLocale, locale);
-  const home = await files.read('content/pages/index.mdx');
+  const home = await files.read(`content/pages/${localeFolder({ defaultLocale, notation }, defaultLocale)}index.mdx`);
   const copies = [
     ...(messages === undefined ? [] : [{ path: `messages/${locale}.ts`, content: messages }]),
     ...(home === undefined ? [] : [{ path: `content/pages/${locale}/index.mdx`, content: home }]),

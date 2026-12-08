@@ -12,6 +12,7 @@
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 
+import { localeFolder } from './locales.js';
 const CONFIG = 'figatellultimate.config.ts';
 const ROUTES = 'lib/routes.ts';
 
@@ -64,7 +65,7 @@ export const pages: Feature<'pages'> = defineFeature({
 
 function homePages(selection: Selection): PlannedFile[] {
   return selection.locales.map((locale) => {
-    const folder = locale === selection.defaultLocale ? '' : `${locale}/`;
+    const folder = localeFolder(selection, locale);
     const french = locale === 'fr' || locale.startsWith('fr-');
     const [title, description, body] = french
       ? [

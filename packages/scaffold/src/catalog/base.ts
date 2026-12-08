@@ -130,7 +130,15 @@ function siteOrigin(origin: string): string {
 
 function config(selection: Selection): string {
   const list = Object.fromEntries(selection.locales.map((locale) => [locale, { label: localeLabel(locale) }]));
-  const locales = printValue({ list, default: selection.defaultLocale }, '  ', '  locales: defineLocales('.length);
+  const locales = printValue(
+    {
+      list,
+      default: selection.defaultLocale,
+      ...(selection.notation === 'explicit' ? { notation: 'explicit' } : {}),
+    },
+    '  ',
+    '  locales: defineLocales('.length,
+  );
 
   return `import { join } from 'node:path';
 

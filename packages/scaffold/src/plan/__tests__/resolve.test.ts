@@ -51,6 +51,7 @@ describe('resolve', () => {
         origin: 'https://example.com',
         theme: 'maquis',
         palette: 'maquis',
+        notation: 'implicit',
       },
       features: ['messages', 'blog', 'search'],
       implied: [{ feature: 'messages', by: 'blog' }],

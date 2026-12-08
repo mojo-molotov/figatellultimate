@@ -52,7 +52,8 @@ export type ScaffoldDiagnostic =
   | InvalidOriginDiagnostic
   | UnknownThemeDiagnostic
   | UnknownPaletteDiagnostic
-  | ExistingLocaleDiagnostic;
+  | ExistingLocaleDiagnostic
+  | UnknownNotationDiagnostic;
 
 /** A site origin that is not a bare `http` or `https` origin (no path, query or fragment). */
 export type InvalidOriginDiagnostic = DiagnosticOf<'invalid-origin', { readonly origin: string }>;
@@ -73,4 +74,10 @@ export type UnknownPaletteDiagnostic = DiagnosticOf<
 export type ExistingLocaleDiagnostic = DiagnosticOf<
   'existing-locale',
   { readonly locale: string; readonly locales: readonly string[] }
+>;
+
+/** A locale notation other than `implicit` or `explicit`. */
+export type UnknownNotationDiagnostic = DiagnosticOf<
+  'unknown-notation',
+  { readonly notation: string; readonly known: readonly string[] }
 >;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineFeature, defineFeatures, InvalidFeatureError, type FeatureSpec } from '../define.js';
+import { defineFeature, defineFeatures, InvalidFeatureError } from '../define.js';
+import type { Selection, FeatureSpec } from '../define.js';
 
 const section = (id: string, more: Partial<FeatureSpec<string>> = {}): FeatureSpec<string> => ({
   id,
@@ -61,4 +62,5 @@ const SELECTION = {
   origin: 'https://example.com',
   theme: 'maquis',
   palette: 'maquis',
-};
+  notation: 'implicit',
+} as const satisfies Selection;

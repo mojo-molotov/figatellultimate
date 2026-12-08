@@ -63,6 +63,7 @@ export type {
   ScaffoldDiagnostic,
   UnknownDefaultLocaleDiagnostic,
   UnknownFeatureDiagnostic,
+  UnknownNotationDiagnostic,
   UnknownPaletteDiagnostic,
   UnknownThemeDiagnostic,
 } from './plan/diagnostics.js';

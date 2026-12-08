@@ -14,6 +14,7 @@
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 
+import { localeFolder } from './locales.js';
 import { interfaceEdits, messageEdits, type Texts } from './messages.js';
 import { blogTexts, isFrench } from './texts.js';
 
@@ -129,7 +130,7 @@ function blogMessages(locale: string): Texts {
 
 function posts(selection: Selection): PlannedFile[] {
   return selection.locales.flatMap((locale) => {
-    const folder = `content/blog/${CATEGORY}/${locale === selection.defaultLocale ? '' : `${locale}/`}`;
+    const folder = `content/blog/${CATEGORY}/${localeFolder(selection, locale)}`;
     const french = isFrench(locale);
 
     return [

@@ -46,6 +46,8 @@ export interface Selection<Id extends string = string> {
   readonly theme: string;
   /** The palette shown first, the theme's own when the user chose none. */
   readonly palette: string;
+  /** Where the default locale's content lives: at its collection's root (`implicit`) or in its own folder. */
+  readonly notation: 'implicit' | 'explicit';
 }
 
 /** What a feature's files are computed from: the selection, and which features the plan holds in the end. */

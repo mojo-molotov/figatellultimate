@@ -12,6 +12,7 @@
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 
+import { localeFolder } from './locales.js';
 import { isFrench } from './texts.js';
 
 const CONFIG = 'figatellultimate.config.ts';
@@ -50,7 +51,7 @@ export const landing: Feature<'landing'> = defineFeature({
 
 function pagesOf(selection: Selection): PlannedFile[] {
   return selection.locales.map((locale) => {
-    const folder = locale === selection.defaultLocale ? '' : `${locale}/`;
+    const folder = localeFolder(selection, locale);
     const [title, description, body] = isFrench(locale)
       ? [
           'Lancement',

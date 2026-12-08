@@ -17,6 +17,7 @@
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 
+import { localeFolder } from './locales.js';
 import type { ItemEdit } from '../features/edits.js';
 
 import { messageEdits } from './messages.js';
@@ -68,7 +69,7 @@ export const { generateStaticParams, GET } = siteCore.llmsRoutes.${name};
 
 function docsPages(selection: Selection): PlannedFile[] {
   return selection.locales.flatMap((locale) => {
-    const folder = locale === selection.defaultLocale ? '' : `${locale}/`;
+    const folder = localeFolder(selection, locale);
     const french = isFrench(locale);
     const index = french
       ? ['Documentation', 'La documentation du site.', 'Chaque page de `content/pages/docs` est lisible en Markdown.']

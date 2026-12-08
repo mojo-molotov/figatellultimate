@@ -30,6 +30,7 @@ describe('readSelection', () => {
         origin: PLACEHOLDER_ORIGIN,
         theme: 'maquis',
         palette: 'maquis',
+        notation: 'implicit',
       },
       warnings: [],
     });
@@ -44,6 +45,7 @@ describe('readSelection', () => {
       origin: 'my-site.dev',
       theme: 'scandol',
       palette: 'calanques',
+      notation: 'explicite',
     });
 
     expect(result.ok).toBe(false);
@@ -55,6 +57,11 @@ describe('readSelection', () => {
       { code: 'invalid-origin', data: { origin: 'my-site.dev' }, suggestions: ['https://my-site.dev'] },
       { code: 'unknown-theme', data: { theme: 'scandol', known: THEMES }, suggestions: ['scandola'] },
       { code: 'unknown-palette', data: { palette: 'calanques', known: PALETTES }, suggestions: ['calanque'] },
+      {
+        code: 'unknown-notation',
+        data: { notation: 'explicite', known: ['implicit', 'explicit'] },
+        suggestions: ['explicit'],
+      },
     ]);
   });
 
@@ -98,6 +105,7 @@ describe('readSelection', () => {
           origin: fc.option(fc.oneof(fc.webUrl(), fc.string()), { nil: undefined }),
           theme: fc.option(fc.oneof(fc.constantFrom(...THEMES), fc.string()), { nil: undefined }),
           palette: fc.option(fc.oneof(fc.constantFrom(...PALETTES), fc.string()), { nil: undefined }),
+          notation: fc.option(fc.oneof(fc.constantFrom('implicit', 'explicit'), fc.string()), { nil: undefined }),
         }),
         (input) => {
           const result = readSelection(REGISTRY, input);
@@ -128,6 +136,7 @@ describe('readSelection', () => {
               origin: undefined,
               theme: undefined,
               palette: undefined,
+              notation: undefined,
             },
           ],
         ],

@@ -35,7 +35,7 @@ describe('addLocale', () => {
     expect(result.ok ? result.value.created : []).toEqual(['content/pages/de/index.mdx', 'messages/de.ts']);
     expect(await readLocales(files)).toEqual({
       ok: true,
-      value: { locales: ['fr', 'en', 'de'], defaultLocale: 'fr' },
+      value: { locales: ['fr', 'en', 'de'], defaultLocale: 'fr', notation: 'implicit' },
       warnings: [],
     });
     expect(files.contents.get('figatellultimate.config.ts')).toContain("de: { label: 'Deutsch' }");
@@ -92,6 +92,23 @@ describe('addLocale', () => {
       errors: [{ code: 'unreadable-locales', data: { file: 'figatellultimate.config.ts' }, fragment: '' }],
       warnings: [],
     });
+  });
+
+  it('copies the home page from the default locale’s folder in the explicit notation', async () => {
+    const plan = resolve(
+      catalog,
+      { name: 'site', features: ['pages'], locales: ['fr'], notation: 'explicit' },
+      VERSIONS,
+    );
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+    await addLocale(files, 'de');
+
+    expect(files.contents.get('content/pages/de/index.mdx')).toBe(files.contents.get('content/pages/fr/index.mdx'));
   });
 
   it('writes nothing on a dry run', async () => {

@@ -6,7 +6,8 @@
  *                        features ─┤
  *                        locales  ─┼─ combine ──> Selection | ScaffoldDiagnostic[]
  *                        origin   ─┤
- *                        theme    ─┘ (and its palette)
+ *                        theme    ─┤ (and its palette)
+ *                        notation ─┘
  *
  * Key design decisions:
  *     - Every problem is reported in one pass (`combine`): a user fixes their command once, not once per error.
@@ -45,7 +46,11 @@ export interface SelectionInput {
   readonly theme?: string | undefined;
   /** The theme's own (`OWN_PALETTE`) when absent. */
   readonly palette?: string | undefined;
+  /** `implicit` when absent: the default locale's content at its collection's root. */
+  readonly notation?: string | undefined;
 }
+
+const NOTATIONS = ['implicit', 'explicit'] as const;
 
 const DEFAULT_THEME = 'maquis';
 
@@ -84,11 +89,12 @@ export function readSelection<Id extends string>(
   const locales = readLocales(input.locales, input.defaultLocale);
   const origin = readOrigin(input.origin ?? PLACEHOLDER_ORIGIN);
   const appearance = readAppearance(input.theme, input.palette);
-  const all = combine([name, features, locales, origin, appearance] as const);
+  const notation = readNotation(input.notation ?? 'implicit');
+  const all = combine([name, features, locales, origin, appearance, notation] as const);
 
   if (!all.ok) return all;
 
-  const [checkedName, checkedFeatures, checkedLocales, checkedOrigin, checkedAppearance] = all.value;
+  const [checkedName, checkedFeatures, checkedLocales, checkedOrigin, checkedAppearance, checkedNotation] = all.value;
 
   return ok(
     Object.freeze({
@@ -97,6 +103,7 @@ export function readSelection<Id extends string>(
       ...checkedLocales,
       origin: checkedOrigin,
       ...checkedAppearance,
+      notation: checkedNotation,
     }),
   );
 }
@@ -183,6 +190,14 @@ function readOrigin(origin: string): Result<string, ScaffoldDiagnostic> {
   const prefixed = origin.includes('://') ? undefined : bareOrigin(`https://${origin}`);
 
   return err({ code: 'invalid-origin', data: { origin }, suggestions: prefixed === undefined ? [] : [prefixed] });
+}
+
+function readNotation(notation: string): Result<'implicit' | 'explicit', ScaffoldDiagnostic> {
+  const known = NOTATIONS.find((candidate) => candidate === notation);
+
+  return known === undefined
+    ? err({ code: 'unknown-notation', data: { notation, known: NOTATIONS }, suggestions: suggest(notation, NOTATIONS) })
+    : ok(known);
 }
 
 function readAppearance(
