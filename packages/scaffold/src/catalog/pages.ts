@@ -72,7 +72,7 @@ function homePages(selection: Selection): PlannedFile[] {
       ? [
           'Accueil',
           'La page d’accueil du site.',
-          `Bienvenue. Cette page est \`content/pages/${folder}index.mdx\`\u00a0: chaque fichier MDX de \`content/pages\` devient une page.`,
+          `Bienvenue. Cette page est \`content/pages/${folder}index.mdx\`&nbsp;: chaque fichier MDX de \`content/pages\` devient une page.`,
         ]
       : [
           'Home',

@@ -27,7 +27,7 @@ bun add @figatellultimate/next16 @figatellultimate/site
 
 `@figatellultimate/next16` vise l’App Router de Next.js 16. Une nouvelle version majeure de Next aura son propre paquet.
 
-Chaque route lit la description du site :
+Chaque route lit la description du site&nbsp;:
 
 ```ts
 // lib/site.ts
@@ -68,7 +68,7 @@ export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
 }
 ```
 
-Un seul fichier sert tout, et une page peut se trouver n’importe où. En contrepartie, chaque page charge le code client de tous les types de page : une page de documentation charge aussi la pagination du blog.
+Un seul fichier sert tout, et une page peut se trouver n’importe où. En contrepartie, chaque page charge le code client de tous les types de page&nbsp;: une page de documentation charge aussi la pagination du blog.
 
 ### Une route par base
 
@@ -99,7 +99,7 @@ export default route.Page;
 
 Chaque page ne charge que son propre code client.
 
-En contrepartie, une page ne peut pas vivre sous la base d’une autre route : `content/pages/blog/about.mdx` répondrait 404 à `/blog/about`, servie par la route du blog. Le build signale ces pages (`route-shadowed`).
+En contrepartie, une page ne peut pas vivre sous la base d’une autre route&nbsp;: `content/pages/blog/about.mdx` répondrait 404 à `/blog/about`, servie par la route du blog. Le build signale ces pages (`route-shadowed`).
 
 ### Choix d’une organisation
 
@@ -268,7 +268,7 @@ Les fonctions `blog…` viennent de `@figatellultimate/site/blog`, les autres de
 
 ## llms.txt
 
-Trois routes servent les pages pour les LLM : `llms.txt` par langue, `llms-full.txt` avec toutes les pages, et la version Markdown de chaque page.
+Trois routes servent les pages pour les LLM&nbsp;: `llms.txt` par langue, `llms-full.txt` avec toutes les pages, et la version Markdown de chaque page.
 
 | Fonction            | Résultat                                                               |
 | ------------------- | ---------------------------------------------------------------------- |
@@ -323,9 +323,9 @@ export default function Layout({ children }: LayoutProps<'/[locale]'>) {
 
 `rehypeImageSizes` (`@figatellultimate/content-collections/images`) mesure au build chaque image locale de `public/`. Une image distante reste une `<img>`.
 
-`@figatellultimate/next16/images` fournit aussi :
+`@figatellultimate/next16/images` fournit aussi&nbsp;:
 
-- `SiteBackdrop`, un fond plein cadre rendu côté serveur ;
+- `SiteBackdrop`, un fond plein cadre rendu côté serveur&nbsp;;
 - `cardImagePriority` et `preloadDesktopCards`, qui préchargent les images des cartes sur grand écran seulement.
 
 ## Thèmes à la demande

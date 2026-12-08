@@ -175,7 +175,7 @@ Three bullets of one short sentence each are a paragraph. Six options with a typ
 
 **Sentence length** *(scanner)*: the scanner flags sentences over 35 words. Many sentences of exactly the same length in a row are a tell too ("metronome rhythm"); vary them.
 
-**French typography**: a no-break space before `:`, a narrow no-break space before `;`, `!`, `?` and inside « », the typographic apostrophe `’`. In this repository `tooling/__tests__/french-typography.test.ts` checks it; write it right the first time.
+**French typography**: a no-break space before `:`, `;`, `!`, `?` and inside « », written `&nbsp;` in an MDX body (the character U+00A0 in a frontmatter or a message), and the typographic apostrophe `’`. In this repository `tooling/__tests__/french-typography.test.ts` checks it; write it right the first time.
 
 ## 6. Examples
 

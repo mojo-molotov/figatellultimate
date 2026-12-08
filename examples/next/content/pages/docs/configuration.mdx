@@ -87,13 +87,13 @@ Les options qui désignent des entrées (`reserved`, `testOnly`, `llms`) prennen
 
 ### Grammaire
 
-| Partie                          | Sens                                                                |
-| ------------------------------- | ------------------------------------------------------------------- |
-| `segment('category')`           | Un dossier, sa valeur dans ce champ : `news/` → `category: 'news'`. |
-| `rest('name')`                  | Un nombre libre de dossiers, pour une documentation.                |
-| `locale({ optional: true })`    | Le dossier de langue, facultatif pour celle par défaut.             |
-| `slug()`                        | Le nom du fichier, toujours en dernier.                             |
-| `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                   |
+| Partie                          | Sens                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `segment('category')`           | Un dossier, sa valeur dans ce champ&nbsp;: `news/` → `category: 'news'`. |
+| `rest('name')`                  | Un nombre libre de dossiers, pour une documentation.                     |
+| `locale({ optional: true })`    | Le dossier de langue, facultatif pour celle par défaut.                  |
+| `slug()`                        | Le nom du fichier, toujours en dernier.                                  |
+| `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                        |
 
 ### Options
 
@@ -110,7 +110,7 @@ Les options qui désignent des entrées (`reserved`, `testOnly`, `llms`) prennen
 | `llms`                                        | Pages publiées pour les LLM.                                                                             |
 | `searchable`                                  | Indexation par la fonctionnalité de recherche (`true` par défaut).                                       |
 | `folderPages`                                 | Dossiers qui ont leur propre page.                                                                       |
-| `mounted`                                     | `false` : aucune page, contenu lu par les fonctions générées seulement.                                  |
+| `mounted`                                     | `false`&nbsp;: aucune page, contenu lu par les fonctions générées seulement.                             |
 | `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                  |
 
 ### Métadonnées
@@ -153,7 +153,7 @@ folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { desc
 
 ### Pages pour les LLM
 
-`llms` publie les pages d’une collection selon la convention [llms.txt](https://llmstxt.org) : un `llms.txt` par langue, et chaque page en Markdown à son URL suivie de `.md`.
+`llms` publie les pages d’une collection selon la convention [llms.txt](https://llmstxt.org)&nbsp;: un `llms.txt` par langue, et chaque page en Markdown à son URL suivie de `.md`.
 
 ```ts
 // figatellultimate.config.ts
@@ -186,7 +186,7 @@ Ce passage reste sur la page et sort de sa version Markdown.
 </llm-exclude>
 ```
 
-La conversion retire imports, exports, expressions et commentaires. Un composant se réduit à son contenu, sauf s’il a sa propre version Markdown :
+La conversion retire imports, exports, expressions et commentaires. Un composant se réduit à son contenu, sauf s’il a sa propre version Markdown&nbsp;:
 
 ```ts
 // lib/routes.ts
@@ -228,10 +228,10 @@ series: defineTaxonomy(['type-discipline'], {
 }),
 ```
 
-Un article porte alors `series: type-discipline` et `seriesOrder: 2`. Le build signale :
+Un article porte alors `series: type-discipline` et `seriesOrder: 2`. Le build signale&nbsp;:
 
-- un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`) ;
-- un ordre sans série (`orphan-taxonomy-order`) ;
+- un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`)&nbsp;;
+- un ordre sans série (`orphan-taxonomy-order`)&nbsp;;
 - deux parties à la même place dans une langue (`duplicate-taxonomy-order`).
 
 ## Entrées liées
@@ -257,10 +257,10 @@ navigation: [
 
 ## Préréglages
 
-Trois préréglages de `@figatellultimate/core` déclarent d’un coup les sections courantes, leurs taxonomies et leur navigation :
+Trois préréglages de `@figatellultimate/core` déclarent d’un coup les sections courantes, leurs taxonomies et leur navigation&nbsp;:
 
-- `pagesCollection`, des pages libres à la racine ;
-- `blogPreset`, un blog avec catégories, pagination, tags, auteurs, séries et articles liés ;
+- `pagesCollection`, des pages libres à la racine&nbsp;;
+- `blogPreset`, un blog avec catégories, pagination, tags, auteurs, séries et articles liés&nbsp;;
 - `landingPagesCollection`, des landing pages à plat.
 
 Ils produisent les mêmes déclarations que `defineCollection` et `defineTaxonomy`, et chaque option se surcharge.
@@ -292,7 +292,7 @@ export default defineConfig({
 
 ## Images
 
-Le build vérifie chaque image locale : celle des métadonnées, celles des dossiers et celles du texte. Une image absente est une erreur, `missing-image`, qui propose le fichier le plus proche.
+Le build vérifie chaque image locale&nbsp;: celle des métadonnées, celles des dossiers et celles du texte. Une image absente est une erreur, `missing-image`, qui propose le fichier le plus proche.
 
 Un dossier sans image dans `folderPages.images` prend celle de sa dernière entrée, et le build le signale.
 

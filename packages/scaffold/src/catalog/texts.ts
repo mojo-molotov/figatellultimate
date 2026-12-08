@@ -7,8 +7,8 @@
  *       of its own components (the blog its pager of series, the search its dialog).
  *     - A locale other than French or English starts from the English texts, which `figatellultimate build` then
  *       lists as the locale's to translate; a project builds from its first minute.
- *     - French text is spaced the French way (a no-break space before `:`, a narrow one before `;`, `!` and `?`) and
- *       its apostrophes are typographic.
+ *     - French text is spaced the French way (a no-break space before `:`, `;`, `!` and `?`) and its apostrophes are
+ *       typographic.
  */
 import type { Printable } from './code.js';
 import type { Texts } from './messages.js';

@@ -348,9 +348,10 @@ function filesOf(target) {
     .flatMap((name) => filesOf(join(target, name)));
 }
 
-/** A line's prose: inline code, tags, URLs and link targets removed. */
+/** A line's prose: inline code, tags, URLs and link targets removed, `&nbsp;` read as the space it stands for. */
 function proseOf(line) {
   return line
+    .replaceAll('&nbsp;', '\u00a0')
     .replace(/`[^`]*`/g, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\]\([^)]*\)/g, ']')
@@ -429,6 +430,9 @@ const excerpt = (text, index, length) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+// Words in -ing that are nouns or adjectives, not a gerund heading a task: a troubleshooting page, an existing project.
+const NOT_GERUNDS = /^(?:string|thing|nothing|something|troubleshooting|existing|missing|remaining|upcoming)\b/iu;
+
 function scan(file) {
   const text = readFileSync(file, 'utf8');
   const lang = languageOf(file, text);
@@ -442,7 +446,7 @@ function scan(file) {
 
       for (const rule of HEADING_RULES) if (rule.re.test(heading)) add(entry.line, rule.name, heading, rule.hint);
 
-      if (lang === 'en' && /^\p{L}+ing\b/u.test(heading) && !/^(?:string|thing|nothing|something)\b/iu.test(heading))
+      if (lang === 'en' && /^\p{L}+ing\b/u.test(heading) && !NOT_GERUNDS.test(heading))
         add(
           entry.line,
           'heading-gerund',

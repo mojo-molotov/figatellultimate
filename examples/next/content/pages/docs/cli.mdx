@@ -29,12 +29,12 @@ order: 11
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `-c`, `--config <path>` | Fichier de configuration (`figatellultimate.config.ts` par défaut).                                                        |
 | `-m`, `--mode <mode>`   | `production` sans brouillons ni contenu de test (build et check par défaut), `development` avec (watch et dev par défaut). |
-| `--site <path>`         | search : le HTML construit. Répétée, un dossier par route.                                                                 |
-| `--out <path>`          | search : où écrire les index (`public/pagefind` par défaut).                                                               |
-| `--locale-folders`      | search : une langue par dossier, celle par défaut comprise.                                                                |
-| `--no-unused`           | build, check : saute la détection des messages inutilisés.                                                                 |
-| `--write`               | migrate : applique le plan.                                                                                                |
-| `--dry-run`             | add : liste les fichiers créés et modifiés, sans les écrire.                                                               |
+| `--site <path>`         | search&nbsp;: le HTML construit. Répétée, un dossier par route.                                                            |
+| `--out <path>`          | search&nbsp;: où écrire les index (`public/pagefind` par défaut).                                                          |
+| `--locale-folders`      | search&nbsp;: une langue par dossier, celle par défaut comprise.                                                           |
+| `--no-unused`           | build, check&nbsp;: saute la détection des messages inutilisés.                                                            |
+| `--write`               | migrate&nbsp;: applique le plan.                                                                                           |
+| `--dry-run`             | add&nbsp;: liste les fichiers créés et modifiés, sans les écrire.                                                          |
 | `-h`, `--help`          | Affiche l’aide.                                                                                                            |
 | `-v`, `--version`       | Affiche la version.                                                                                                        |
 
@@ -77,7 +77,7 @@ bunx figatellultimate migrate default-locale en --write
 bunx figatellultimate migrate notation explicit --write
 ```
 
-Les redirections d’une migration se composent avec celles des précédentes : un ancien lien atteint sa page en un seul saut.
+Les redirections d’une migration se composent avec celles des précédentes&nbsp;: un ancien lien atteint sa page en un seul saut.
 
 ## Ajouts
 

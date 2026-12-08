@@ -11,7 +11,7 @@ Les textes de l’interface vivent dans un fichier de messages par langue. Un do
 
 ## Clés du contenu
 
-Le build génère les clés qu’exige le contenu : `content.blog.news.$.title` pour le titre du dossier `news`, `taxonomies.tags.release.label` pour le libellé du tag `release`. Le `$` désigne le dossier lui-même.
+Le build génère les clés qu’exige le contenu&nbsp;: `content.blog.news.$.title` pour le titre du dossier `news`, `taxonomies.tags.release.label` pour le libellé du tag `release`. Le `$` désigne le dossier lui-même.
 
 ## Schéma
 
@@ -56,11 +56,11 @@ Dans une application Next.js, next-intl lit les mêmes messages avec les mêmes 
 
 ## Clés inutilisées
 
-`figatellultimate build` et `check` signalent chaque clé du schéma que le code n’utilise plus. Une clé compte comme utilisée quand elle est écrite à un endroit typé comme clé de message :
+`figatellultimate build` et `check` signalent chaque clé du schéma que le code n’utilise plus. Une clé compte comme utilisée quand elle est écrite à un endroit typé comme clé de message&nbsp;:
 
-- `t('ui.toc.title')` ;
-- ``t(`ui.sort.${sort}`)`` ;
-- un traducteur restreint à un sous-arbre ;
+- `t('ui.toc.title')`&nbsp;;
+- ``t(`ui.sort.${sort}`)``&nbsp;;
+- un traducteur restreint à un sous-arbre&nbsp;;
 - une fonction de l’application typée par les clés.
 
 Les clés du contenu suivent les dossiers et ne sont pas signalées. Un commentaire `figatellultimate-keep` garde une clé que lit un autre code, avec son groupe.
@@ -105,7 +105,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages({}));
 ```
 
-Les composants clients reçoivent leurs textes déjà formatés. Un texte qui dépend d’une valeur du navigateur, comme un nombre de résultats, voyage précompilé avec sa clé :
+Les composants clients reçoivent leurs textes déjà formatés. Un texte qui dépend d’une valeur du navigateur, comme un nombre de résultats, voyage précompilé avec sa clé&nbsp;:
 
 ```tsx
 // app/[locale]/layout.tsx : composant serveur
@@ -118,9 +118,9 @@ Les composants clients reçoivent leurs textes déjà formatés. Un texte qui d�
 formatPrecompiled(found, locale, { count: results.length });
 ```
 
-| Aide                                 | Côté    | Rôle                                                                                                                                                                           |
-| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `precompiledFor(tree)`               | serveur | Libellés précompilés des composants : `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
-| `createPrecompiledFormatter(locale)` | client  | Formatage de ces libellés dans le navigateur : `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                      |
+| Aide                                 | Côté    | Rôle                                                                                                                                                                                |
+| ------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `precompiledFor(tree)`               | serveur | Libellés précompilés des composants&nbsp;: `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
+| `createPrecompiledFormatter(locale)` | client  | Formatage de ces libellés dans le navigateur&nbsp;: `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                      |
 
 Une date s’affiche dans le fuseau du navigateur. Côté serveur, un style de date nommé (`{day, date, long}`) se déclare dans les `formats` de next-intl.
