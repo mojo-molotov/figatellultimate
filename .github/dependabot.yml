@@ -17,6 +17,10 @@ updates:
       # Chromium (156) and Chrome 158 do not. Lifted once a Playwright release ships a Chromium that does not crash.
       - dependency-name: playwright
         versions: ['1.65.x']
+      # The packages support Node >= 24 (`engines`): newer types would let the code call APIs Node 24 lacks, which
+      # typecheck and then fail at runtime. Its major follows the lowest supported Node, raised with `engines`.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directories:
