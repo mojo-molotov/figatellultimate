@@ -36,7 +36,7 @@
     "@japa/file-system": "3.0.0",
     "@stylistic/eslint-plugin": "6.0.1",
     "@testing-library/dom": "10.4.2",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@vitest/browser-playwright": "5.1.0",
     "@vitest/coverage-v8": "5.1.0",
     "allure": "3.33.0",
