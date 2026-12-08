@@ -98,10 +98,10 @@ export const base: Feature<'base'> = defineFeature({
   ],
   detect: [{ kind: 'file', path: 'figatellultimate.config.ts' }],
   scripts: ({ has }) => ({
-    dev: 'figatellultimate build --mode development && next dev',
-    watch: 'figatellultimate watch',
+    // `withFigatellultimateNext` in next.config.ts runs the watch during next dev, and builds before next build.
+    dev: 'next dev',
     // The search indexes the built pages, so it runs once Next has built them.
-    build: `figatellultimate build && next build${has('search') ? ' && node scripts/search.ts' : ''}`,
+    build: `next build${has('search') ? ' && node scripts/search.ts' : ''}`,
     start: 'next start',
     typecheck: 'figatellultimate build && next typegen && tsc --noEmit',
   }),
@@ -273,7 +273,8 @@ declare module 'next-intl' {
 }
 `;
 
-const NEXT_CONFIG = `import { withPrecompiledMessages } from '@figatellultimate/next16/config';
+const NEXT_CONFIG = `import { withFigatellultimateNext } from '@figatellultimate/cli/next';
+import { withPrecompiledMessages } from '@figatellultimate/next16/config';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -281,7 +282,11 @@ const nextConfig: NextConfig = {
   images: { formats: ['image/avif', 'image/webp'] },
 };
 
-export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig));
+// next dev also runs figatellultimate's watch, which rebuilds the generated code on every content change, and next
+// build builds the content first.
+export default withFigatellultimateNext(
+  createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig)),
+);
 `;
 
 const PROXY = `import { createMarkdownProxy } from '@figatellultimate/next16/routes';

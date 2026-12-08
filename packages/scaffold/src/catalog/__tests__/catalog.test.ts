@@ -101,8 +101,8 @@ describe('the catalog', () => {
   });
 
   it.each([
-    [[], undefined, 'figatellultimate build && next build'],
-    [['search'], 'node scripts/search.ts', 'figatellultimate build && next build && node scripts/search.ts'],
+    [[], undefined, 'next build'],
+    [['search'], 'node scripts/search.ts', 'next build && node scripts/search.ts'],
   ])('builds the search index after the pages when it is chosen (%j)', async (features, search, build) => {
     const plan = resolve(catalog, { name: 'site', features: ['pages', ...features], locales: ['en'] }, VERSIONS);
 
