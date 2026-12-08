@@ -22,7 +22,7 @@ A Corsicamon marks the one or two places in a page where confusion is real (`hum
 - the behavior surprises a newcomer (the watch keeping the last valid code while a build fails);
 - a mistake is common and costly (« Name the usual mistake »).
 
-Most paragraphs get none. A page with no such moment gets none: a reference table, an index page, a list of options. At most one Corsicamon per section (the text under a `##` heading), one big per page; a page with three is already a lot. The one exception is a section of frequently asked questions (« Questions fréquentes », "Frequently asked questions"), such as the home page's, where each question has its mini.
+Most paragraphs get none. A page with no such moment gets none: a reference table, an index page, a list of options. At most one Corsicamon per section (the text under a `##` heading), one big per page; a page with three is already a lot. The one exception is a list of frequently asked questions, such as the home page's: an accordion (`<Faq>`) where each question (`<FaqItem>`) has its mini.
 
 When a page holds several, they follow the reader's train of thought: each question is the one the previous answer raises, or the next thing the same reader wonders. Read the bubbles alone, in order: they tell how a person thinks through the page.
 
@@ -35,26 +35,38 @@ Never:
 
 ## 2. Mini: the reader's question and its answer
 
-A mini is the Corsicamon's face, 72 pixels wide, beside a speech bubble holding the reader's question. Its face is never shown smaller: below 72 pixels its expression can no longer be read. The mini stands centered on its own line, the face on the bubble's left in a left-to-right page, and the answer comes on the next line, as in a comic strip. On a computer, the face wobbles like jelly each time the pointer comes over it.
+A mini is the Corsicamon's face, 72 pixels wide, beside a speech bubble holding the reader's question. Its face is never shown smaller: below 72 pixels its expression can no longer be read. The mini stands on its own line, starting at the text's edge like the answer under it, the face on the bubble's left in a left-to-right page: the reader meets the question, then reads on down one straight margin, as in a comic strip. Centered, the bubbles zigzag and the page no longer reads. On a computer, the face wobbles like jelly each time the pointer comes over it.
 
 ```mdx
 Le sélecteur de langue mène à la section traduite la plus proche.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
-  Une page doit-elle exister dans toutes les langues&nbsp;?
+  Est-ce que chaque page doit exister dans toutes mes langues&nbsp;?
 </Corsicamon>
 
 Non. Une page reste publiée dans les langues où elle existe.
 ```
 
 - **Placement**: right before the paragraph that answers it, which is prose: never a heading, a code block, a table or another component. Prettier writes the words on their own line, which the component expects.
-- **The bubble** is the reader's own words, in the first person when it needs a person (« Je viens de Hugo, je vais retrouver mes repères ? »), never addressing the reader (no « vous », no "you"). One question, one sentence, short enough for a bubble (about 60 characters), ending with `?`. A simple question, as a person would ask it: « Et avec mille articles, figatellultimate tient la charge ? », not « Quel est le coût du chargement des entrées ? ». No « Euh… », no doubled punctuation, no « hé ».
+- **The bubble** is the reader's own words, always in the first person, about their own site and readers: « je », « mon », « mes », "I", "my" (« Est-ce que mes visiteurs peuvent chercher facilement ce qu’ils veulent sur mon site ? »), never addressing the reader (no « vous », no "you"). One question, one sentence, short enough for a bubble (about 80 characters), ending with `?`. A simple question, as a person would ask it: « Avec mille articles, est-ce que mon site tiendra la charge ? », not « Quel est le coût du chargement des entrées ? ». No « Euh… », no doubled punctuation, no « hé ».
 - **A closed question** when the answer is yes or no, so that the answer can open on it; « Et si… ? » only when the answer still opens as one does.
 - **French typography** applies inside the bubble: `&nbsp;` before `?`, as everywhere in an MDX body. The English page asks the same question in its own idiom.
 - **The answer** opens as an answer does, logically with the question: « Oui », « Non », « Si » (to a negative question: « Le paquet n’est pas installé ? » « Si, il l’est. »), « En effet », "Yes", "No". Then it says what the reader wants to know, in a sentence or two, with confidence. It reassures without justifying itself: the claim is true and backed by the code, and the technical detail, when the page needs it, comes in the paragraphs after.
   - Before: « Et une liste de mille articles ? » answered by « Elle ne charge que l’index. »
-  - After: « Et avec mille articles, figatellultimate tient la charge ? » answered by « Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu d’un site. »
+  - After: « Avec mille articles, est-ce que mon site tiendra la charge ? » answered by « Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu d’un site. »
 - It does not quote the question or reply to the mascot (« Bonne question : … »).
+
+### Frequently asked questions
+
+A list of questions, such as the home page's, is an accordion: each question a mini in a button, its answer unfolding under it, every answer in the page's HTML even while closed (`examples/next/components/content/faq.tsx`). The question is an attribute, the answer the children, under the same rules as above.
+
+```mdx
+<Faq>
+  <FaqItem who="pietra" mood="thinking" question="Les visiteurs pourront chercher dans le site&nbsp;?">
+    Oui, dans chaque langue, et les résultats s’affichent pendant la frappe.
+  </FaqItem>
+</Faq>
+```
 
 ## 3. Big: a moment of the page
 
@@ -127,8 +139,8 @@ A question takes the mood of the reader asking it (`confused`, `thinking`, `surp
 
 - a sprite a page names does not exist (the MDX is not type-checked, so this is the check);
 - a mini's words are more than one paragraph, or do not end with `?`;
-- a section shows two (a section of frequently asked questions aside), or a page two big ones;
-- the paragraph after a mini is a heading, a code block, a table or a component, or does not open as an answer (« Oui », « Non », « Si », « En effet », « Bien sûr », « Pas du tout », « Tout à fait », "Yes", "No", "Indeed", "Of course", "Not at all");
+- a section shows two (the questions of a `<Faq>` aside), or a page two big ones;
+- the paragraph after a mini is a heading, a code block, a table or a component, or does not open as an answer (« Oui », « Non », « Si », « Rien », « En effet », « Bien sûr », « Pas du tout », « Tout à fait », "Yes", "No", "Nothing", "Indeed", "Of course", "Not at all");
 - a page and its translation show different Corsicamons, or in another order.
 
-The example's `example:browse` checks in Chromium that each mini is centered above its answer, its face 72 pixels and before its bubble, and that the face wobbles again on each pointer entry. Which Corsicamon suits a passage, whether the question is one a reader asks, and whether the answer reassures, stays the writer's judgment: read the page once with the mascots alone, as a comic strip, and cut every one whose question the reader would not have asked.
+The example's `example:browse` checks in Chromium that each mini stands above its answer and aligned with it, its face 72 pixels and before its bubble, that the home page's questions open their answers, and that the face wobbles again on each pointer entry. Which Corsicamon suits a passage, whether the question is one a reader asks, and whether the answer reassures, stays the writer's judgment: read the page once with the mascots alone, as a comic strip, and cut every one whose question the reader would not have asked.

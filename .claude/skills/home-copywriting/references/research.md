@@ -14,4 +14,5 @@ What the sources agree on, and where this skill departs from them.
 - **No code in the hero.** The studies show a snippet for libraries; this project's home page addresses the person choosing a tool, and the getting-started page holds the first command. One thing per place.
 - **No social proof** until the project has real proof to show: an empty or invented block costs more trust than it earns.
 - **Questions answered simply.** The FAQ reassures in a sentence and leaves the proof to the documentation, where a reader who wants it will look.
-- **No "you".** The sources recommend addressing the reader; the project's voice describes, and the reader speaks only in the mascots' bubbles.
+- **One button, no secondary link.** The studies pair a primary action with a lighter secondary one; here the navigation already leads to the documentation, and a second link only dilutes the one way in.
+- **No "you".** The sources recommend addressing the reader; the project's voice describes, and the reader speaks in the mascots' bubbles and on the button (« Créer mon premier site »).

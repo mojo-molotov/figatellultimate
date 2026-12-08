@@ -26,13 +26,22 @@ The test: could a reader who has never opened a terminal understand every senten
 ## Order of the page
 
 1. **Headline** (the `h1`): what the project is, as a category and a difference. "A Next.js content site, checked before it goes online." Not the project's name alone, not a slogan, not a promise of speed. It is the one heading that is a sentence: the scanner's `heading-long` finding on it is expected.
-2. **Lead** (one or two sentences under it): for whom, and the main problem settled, in concrete words. Then the **call to action**.
+2. **Lead** (one or two sentences under it): for whom, and the main problem settled, in concrete words. Then the **button**.
 3. **Problems**: why the project exists. The irritations it was built against, told as the reader meets them ("a misspelled tag silently made a page of its own"), each followed by what happens now, in one sentence. Three or four, the ones the project's code settles most clearly.
 4. **Audience** (« Public visé », "Audience"): who it is for (the teams, the sites, the situations), and, in the same section, who it is not for. Saying where a tool does not fit is what makes the rest believable.
 5. **Questions**: the frequently asked questions, in the order a newcomer thinks of them (below).
-6. **Closing call to action**: the same destination as the first, in one line.
+6. **Closing call to action**: the same destination as the first, in one line, under a heading in the reader's voice that points at the button (« Je me lance&nbsp;! », "I’m diving in!"). It is the one section heading that speaks as the reader and ends with an exclamation mark: the exception marks the end of the page.
 
 No table of contents: a home page is not read as an article. No install command, no code block, no screenshot of configuration.
+
+## One sentence, one idea
+
+The rule that matters most on the page: each sentence carries one idea. A second idea gets its own sentence, even when a comma or an « et » could hold it. Dense paragraphs come from putting several such sentences together, never from packing a sentence.
+
+- Before: « Le build refuse maintenant tout tag qui n’est pas déclaré, et propose le plus proche. »
+- After: « Le build refuse maintenant tout tag qui n’est pas déclaré. Il propose aussi le tag déclaré le plus proche. »
+- Before: "Every missing image is reported before the release, as are two pages fighting over the same address."
+- After: "Every missing image is now reported before the release. So are two pages fighting over the same address."
 
 ## Headline and lead
 
@@ -47,25 +56,28 @@ Write them from the origin of the project: what was annoying before, as the pers
 
 Each problem is short: one sentence of irritation, one of outcome. No feature list under it, no "powerful", no number without its source.
 
+Group the problems into two or three paragraphs of related problems (the content's mistakes, then the languages and the templates), never one paragraph per problem: a column of two-line paragraphs reads as a list of slogans and looks broken on the page.
+
 ## Audience
 
 Two short paragraphs or two short lists: for whom (who writes the content, in which languages, which kind of site, with which framework), and not for whom (a site edited through an administration interface, a framework the project does not serve). Each "not for" is a fact, said once, without apology.
 
 ## Questions
 
-The FAQ follows the reader's train of thought: each question is the one the previous answer raises. A newcomer asks, in roughly this order: will I find my way (coming from another tool); do I need to know X to write; what about my languages; will it hold my size; what will my visitors get; can I make it look like mine; what does it cost.
+The FAQ follows the reader's train of thought: each question is the one the previous answer raises. A newcomer asks, in roughly this order: will I find my way (coming from another tool); do I need to know X to write; what about my languages; will it hold my size; what will my visitors get; can I make it look like mine; how much will it cost me (« Rien », and what remains the site's own cost, its hosting).
 
-- **Simple questions**, in the reader's voice, as they would say them: « Et avec mille articles, figatellultimate tient la charge ? », not « Quelle est la complexité du chargement des entrées ? ».
+- **Simple questions**, in the reader's voice, first person, as they would say them: « Avec mille articles, est-ce que mon site tiendra la charge ? », « Est-ce que mes visiteurs peuvent chercher facilement ce qu’ils veulent sur mon site ? », not « Quelle est la complexité du chargement des entrées ? ».
 - **Reassuring answers**, opening as an answer does: « Oui », « Non », « En effet », "Yes", "No". The answer says what the reader wants to know, in a sentence or two, with confidence. It does not justify itself technically: the claim must be true and backed by the code, but the proof lives in the documentation.
   - Before: « Les données et le corps d’une entrée se chargent à sa lecture. Elle ne charge que l’index. »
   - After: « Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu, d’une page à des milliers. »
 - **A closed question when the answer is yes or no**, so that the answer can open on it; an open question (« Et si… ? ») only when its answer still opens as an answer does.
-- Five to eight questions. On the example site each question is a Corsicamon's bubble, the answer the paragraph under it (docs-writing's `references/mascots.md`: the role table picks the Corsicamon, a section of frequently asked questions holds one per question).
+- Five to eight questions, as an accordion: a reader opens the ones they have, and the page stays short. On the example site, `<Faq>` holds one `<FaqItem>` per question, each asked by a Corsicamon in its bubble, the answer unfolding under it (docs-writing's `references/mascots.md`: the role table picks the Corsicamon).
 
 ## Calls to action
 
-- **One destination**: the getting-started page. The documentation's index or the repository may be a second, lighter link.
-- **Named by what happens**: « Créer un premier site », "Create a first site", never "Learn more", « En savoir plus », « Découvrir », and preferably not the generic "Get started".
+- **One button, and nothing beside it**: no second link toward the documentation or the repository, which the navigation already offers. It leads to the getting-started page.
+- **In the reader's voice**, first person, named by what happens: « Créer mon premier site », "Create my first site"; never "Learn more", « En savoir plus », « Découvrir », nor the generic "Get started".
+- **Centered**, set apart from the text: it is the one element of the page that is not read but pressed.
 - At the top, under the lead, and once at the bottom. Never a third time in the middle.
 
 ## Tone
@@ -75,7 +87,7 @@ Present the project; do not push it. A reader who leaves because it is not for t
 - No urgency, no scarcity, no fear of missing out ("don't miss", "join thousands", « ne ratez pas »).
 - No invented proof: no testimonial, no user count, no star count, no logo wall that the project does not really have.
 - No superlatives and no comparisons that belittle another tool.
-- Plain verbs, short sentences, the docs-writing skill's French typography, no « vous » nor "you" in the text the project writes (the bubbles are the reader speaking, so they may say « je »).
+- Plain verbs, short sentences, the docs-writing skill's French typography, no « vous » nor "you" in the text the project writes. The reader speaks in the bubbles and on the button, so those say « je », « mon », "I", "my".
 
 ## Checklist
 
@@ -85,7 +97,7 @@ Present the project; do not push it. A reader who leaves because it is not for t
 - [ ] Each problem is one irritation and one outcome, true in the code today.
 - [ ] The audience section says who it is not for.
 - [ ] The questions follow one another as a newcomer's thoughts do; each answer opens on « Oui », « Non », "Yes", "No" or their nuances, and reassures in a sentence or two.
-- [ ] One destination for every call to action, named by what happens there.
+- [ ] One centered button, in the first person (« Créer mon premier site »), toward the getting-started page, with no second link beside it.
 - [ ] Nothing urgent, invented or superlative.
 - [ ] The French and English pages say the same things, each in its own idiom.
 - [ ] docs-writing's `scripts/slop-scan.mjs` reports nothing that cannot be justified.
