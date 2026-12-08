@@ -3,7 +3,7 @@
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { createLab, sleep, WITH_FIGATELLULTIMATE, type Scenario } from './lab-harness.js';
+import { createLab, sleep, type Scenario } from './lab-harness.js';
 
 const post = (title: string): string => `---\ntitle: ${title}\ntags: [guide]\n---\n\n# ${title}\n`;
 const page = (title: string): string => `---\ntitle: ${title}\n---\n\n# ${title}\n`;
@@ -23,7 +23,7 @@ const CONTENT: Readonly<Record<string, string>> = {
 const CONTENT_COLLECTIONS_CONFIG = `
 import { defineCollection, defineConfig } from '@content-collections/core';
 import * as v from 'valibot';
-import { withFigatellultimate } from ${JSON.stringify(WITH_FIGATELLULTIMATE)};
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
 const blog = withFigatellultimate(defineCollection({
   name: 'blog', directory: 'content/blog', include: '**/*.mdx',

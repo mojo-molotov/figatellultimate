@@ -34,7 +34,6 @@ async function load(source: ContentSource): Promise<{ documents: SourceDocument[
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
 // `config.ts` has no import, so the generated config can load it straight from the sources.
-const ADAPTER_SOURCE = join(PACKAGE, 'src', 'config.ts').replaceAll('\\', '/');
 
 /** Content shared by both schema libraries: valid, invalid frontmatter, broken YAML, structural error. */
 const CONTENT: Readonly<Record<string, string>> = {
@@ -66,7 +65,7 @@ const SCHEMAS = {
 const config = (library: { readonly import: string; readonly schema: string }): string => `
 import { defineCollection, defineConfig } from '@content-collections/core';
 ${library.import}
-import { withFigatellultimate } from ${JSON.stringify(ADAPTER_SOURCE)};
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
 const blog = withFigatellultimate(
   defineCollection({ name: 'blog', directory: 'content/blog', include: '**/*.mdx', schema: ${library.schema} }),

@@ -10,12 +10,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EXIT, main } from '../main.js';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
-const WITH_FIGATELLULTIMATE = join(PACKAGE, '..', 'content-collections', 'src', 'config.ts').replaceAll('\\', '/');
 
 const CONTENT_COLLECTIONS_CONFIG = `
 import { defineCollection, defineConfig } from '@content-collections/core';
 import * as v from 'valibot';
-import { withFigatellultimate } from ${JSON.stringify(WITH_FIGATELLULTIMATE)};
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
 const blog = withFigatellultimate(defineCollection({
   name: 'blog', directory: 'content/blog', include: '**/*.mdx',

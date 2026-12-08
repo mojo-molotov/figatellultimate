@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { defineConfig, type TestProjectConfiguration, type ViteUserConfig } from 'vitest/config';
 
 import { allureReporter } from './tooling/allure.ts';
+import { workspaceSourceAliases } from './tooling/sources.ts';
 import { TEST_TIMEOUTS } from './tooling/timeouts.ts';
 
 /** The repository's root: every path below resolves from here, wherever vitest runs (the root, or a package). */
@@ -25,10 +26,9 @@ const packageProjects: TestProjectConfiguration[] = readdirSync(join(ROOT, 'pack
 
 const config: ViteUserConfig = defineConfig({
   root: ROOT,
-  // Workspace packages resolve each other through their sources: no build needed to test.
-  // Tests run server-side (Node), where Vite reads `ssr.resolve.conditions`; `node` keeps Node's own resolution.
-  resolve: { conditions: ['@figatellultimate/source'] },
-  ssr: { resolve: { conditions: ['@figatellultimate/source', 'node'] } },
+  // Workspace packages resolve each other through their sources, by Vite only (`tooling/sources.ts`): no build
+  // needed to test, and a tool loading a project from `node_modules` gets the built package, as a user's does.
+  resolve: { alias: workspaceSourceAliases(ROOT) },
   test: {
     reporters: ['default', allureReporter('scenarios')],
     ...TEST_TIMEOUTS,

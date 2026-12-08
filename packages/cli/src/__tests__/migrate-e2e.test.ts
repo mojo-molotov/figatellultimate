@@ -9,7 +9,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EXIT, main } from '../main.js';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
-const WITH_FIGATELLULTIMATE = join(PACKAGE, '..', 'content-collections', 'src', 'config.ts').replaceAll('\\', '/');
 
 /** Pages and blog posts, French by default, some translated; an image next to an English page. */
 const CONTENT: Readonly<Record<string, string>> = {
@@ -27,7 +26,7 @@ const CONTENT: Readonly<Record<string, string>> = {
 const CONTENT_COLLECTIONS_CONFIG = `
 import { defineCollection, defineConfig } from '@content-collections/core';
 import * as v from 'valibot';
-import { withFigatellultimate } from ${JSON.stringify(WITH_FIGATELLULTIMATE)};
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
 const schema = v.object({ title: v.string(), content: v.string() });
 const pages = withFigatellultimate(defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema }));

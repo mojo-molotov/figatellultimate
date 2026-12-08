@@ -4,8 +4,10 @@
  * shared one's strictness, but `exactOptionalPropertyTypes`, which Next's `Link` and `Image` types do not follow.
  *
  * Package resolution: inside the workspace, packages resolve each other through their sources. Each package exports a
- * `@figatellultimate/source` condition pointing to its `src/` entry, which TypeScript (`customConditions`), vitest,
- * ESLint's resolver and dependency-cruiser use, so nothing needs building before typechecking, linting or testing.
+ * `@figatellultimate/source` condition pointing to its `src/` entry, which TypeScript (`customConditions`), vitest
+ * (through Vite, `tooling/sources.ts`), ESLint's resolver and dependency-cruiser use, so nothing needs building before
+ * typechecking or linting. A test whose project is loaded by a tool from `node_modules` (Content Collections) gets
+ * the built package, which Turborepo builds first (`turbo.json`).
  * `publishConfig.exports` drops that condition, so a published package exposes only `dist`, which publint and attw then
  * check on the packed tarball.
  *

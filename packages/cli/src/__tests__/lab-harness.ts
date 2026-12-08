@@ -12,10 +12,6 @@ import { EXIT, main } from '../main.js';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
 
-export const WITH_FIGATELLULTIMATE: string = join(PACKAGE, '..', 'content-collections', 'src', 'config.ts').replaceAll(
-  '\\',
-  '/',
-);
 const SCENARIO_TIMEOUT = 60_000;
 
 export const sleep = (ms: number): Promise<void> =>

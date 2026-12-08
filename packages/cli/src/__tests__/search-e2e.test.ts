@@ -10,7 +10,6 @@ import { EXIT, main } from '../main.js';
 import { builtFileOf } from '../pipeline/search.js';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
-const WITH_FIGATELLULTIMATE = join(PACKAGE, '..', 'content-collections', 'src', 'config.ts').replaceAll('\\', '/');
 
 /** Pages in two locales (one reserved), and offers: a collection kept out of the search. */
 const CONTENT: Readonly<Record<string, string>> = {
@@ -26,7 +25,7 @@ const CONTENT: Readonly<Record<string, string>> = {
 const CONTENT_COLLECTIONS_CONFIG = `
 import { defineCollection, defineConfig } from '@content-collections/core';
 import * as v from 'valibot';
-import { withFigatellultimate } from ${JSON.stringify(WITH_FIGATELLULTIMATE)};
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
 const schema = v.object({ title: v.string(), robots: v.optional(v.string()), content: v.string() });
 const pages = withFigatellultimate(defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema }));

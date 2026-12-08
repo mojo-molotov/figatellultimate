@@ -11,7 +11,6 @@ import { EXIT, main } from '../main.js';
 import { runOnce } from '../pipeline/run.js';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
-const WITH_FIGATELLULTIMATE = join(PACKAGE, '..', 'content-collections', 'src', 'config.ts').replaceAll('\\', '/');
 
 /** Sample pages, a missing English translation (`about`) included. */
 const CONTENT: Readonly<Record<string, string>> = {
@@ -25,7 +24,7 @@ const CONTENT: Readonly<Record<string, string>> = {
 const CONTENT_COLLECTIONS_CONFIG = `
 import { defineCollection, defineConfig } from '@content-collections/core';
 import * as v from 'valibot';
-import { withFigatellultimate } from ${JSON.stringify(WITH_FIGATELLULTIMATE)};
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
 const pages = withFigatellultimate(
   defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), content: v.string() }) }),

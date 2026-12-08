@@ -11,6 +11,7 @@
     "tooling/css-bundle.ts",
     "tooling/fast-check.setup.ts",
     "tooling/react-act.setup.ts",
+    "tooling/sources.ts",
     "tooling/timeouts.ts"
   ],
   "tasks": {
@@ -26,6 +27,12 @@
     },
     "test": {
       "dependsOn": ["transit"]
+    },
+    "@figatellultimate/cli#test": {
+      "dependsOn": ["transit", "@figatellultimate/content-collections#build"]
+    },
+    "@figatellultimate/content-collections#test": {
+      "dependsOn": ["transit", "build"]
     },
     "test:cli": {
       "dependsOn": ["build", "^build"]
