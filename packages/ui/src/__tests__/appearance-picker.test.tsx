@@ -299,6 +299,31 @@ describe('AppearancePicker', () => {
     },
   );
 
+  it.each([
+    ['ltr', '{ArrowRight}', LABELS.light],
+    ['ltr', '{ArrowDown}', LABELS.light],
+    ['ltr', '{ArrowLeft}', LABELS.dark],
+    ['ltr', '{ArrowUp}', LABELS.dark],
+    ['ltr', '{End}', LABELS.dark],
+    ['rtl', '{ArrowLeft}', LABELS.light],
+    ['rtl', '{ArrowRight}', LABELS.dark],
+  ] as const)(
+    'in a %s dialog, %s moves the focus within a group, looping, and chooses nothing',
+    async (dir, key, focused) => {
+      const { user, trigger } = renderPicker({ dir });
+
+      await user.click(trigger);
+      option(LABELS.brightness, LABELS.system).focus();
+      await user.keyboard(key);
+
+      expect(document.activeElement).toBe(option(LABELS.brightness, focused));
+      expect(option(LABELS.brightness, LABELS.system).getAttribute('aria-pressed')).toBe('true');
+      await user.keyboard('{Home}');
+
+      expect(document.activeElement).toBe(option(LABELS.brightness, LABELS.system));
+    },
+  );
+
   it('closes on Escape, the focus back on the button', async () => {
     const { user, trigger } = renderPicker();
 
