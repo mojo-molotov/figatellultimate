@@ -16,7 +16,7 @@ import type { Texts } from './messages.js';
 const FR: Texts = {
   archive: { showAll: 'Tout afficher', paginate: 'Paginer' },
   card: { tags: 'Tags', authors: 'Auteurs', more: 'Autres tags' },
-  llms: { summary: 'Les pages de ce site, en Markdown.', docs: 'Pages' },
+  llms: { summary: 'Les pages de ce site, en Markdown.', docs: 'Documentation' },
   pagination: {
     nav: 'Pagination',
     previous: 'Précédent',
@@ -100,7 +100,7 @@ const FR: Texts = {
 const EN: Texts = {
   archive: { showAll: 'Show all', paginate: 'Paginate' },
   card: { tags: 'Tags', authors: 'Authors', more: 'More tags' },
-  llms: { summary: 'The pages of this site, as Markdown.', docs: 'Pages' },
+  llms: { summary: 'The pages of this site, as Markdown.', docs: 'Documentation' },
   pagination: {
     nav: 'Pagination',
     previous: 'Previous',

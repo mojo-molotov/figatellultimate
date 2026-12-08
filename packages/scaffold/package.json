@@ -45,7 +45,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown",
+    "build": "tsdown && node ../../tooling/scaffold-versions.ts dist/versions.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config ../../vitest.config.ts --project scaffold",
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
