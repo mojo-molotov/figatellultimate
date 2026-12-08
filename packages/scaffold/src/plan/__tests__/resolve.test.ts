@@ -23,6 +23,7 @@ const REGISTRY = defineFeatures([
     dependencies: ['@figatellultimate/site'],
     devDependencies: ['valibot'],
     files: ({ has }) => [{ path: 'content/blog/hello.mdx', content: has('search') ? 'searchable' : 'plain' }],
+    edits: () => [{ kind: 'statement', file: 'messages/fr.ts', code: '// blog' }],
   }),
   defineFeature({ id: 'wiki', kind: 'section', summary: 'A wiki', conflicts: ['blog'] }),
   defineFeature({ id: 'search', kind: 'addon', summary: 'Local search', dependencies: ['pagefind', 'valibot'] }),
@@ -43,10 +44,11 @@ describe('resolve', () => {
       dependencies: { '@figatellultimate/site': '0.1.0', 'next-intl': '4.15.1', pagefind: '1.5.0', valibot: '1.5.0' },
       devDependencies: {},
       files: [
-        { path: 'content/blog/hello.mdx', content: 'searchable' },
-        { path: 'messages/en.ts', content: '{}' },
-        { path: 'messages/fr.ts', content: '{}' },
+        { path: 'content/blog/hello.mdx', content: 'searchable', feature: 'blog' },
+        { path: 'messages/en.ts', content: '{}', feature: 'messages' },
+        { path: 'messages/fr.ts', content: '{}', feature: 'messages' },
       ],
+      edits: [{ kind: 'statement', file: 'messages/fr.ts', code: '// blog', feature: 'blog' }],
     });
   });
 
@@ -68,6 +70,11 @@ describe('resolve', () => {
     ['a file path outside the project', file('../outside.ts'), VERSIONS],
     ['an absolute file path', file('/etc/hosts'), VERSIONS],
     ['a Windows file path', file('app\\page.tsx'), VERSIONS],
+    [
+      'an edit outside the project',
+      defineFeature({ ...base('extra'), edits: () => [{ kind: 'statement', file: '../outside.ts', code: '' }] }),
+      VERSIONS,
+    ],
     ['a dependency without a version', defineFeature({ ...base('extra'), dependencies: ['left-pad'] }), VERSIONS],
   ])('throws for %s, a mistake of the registry', (_, extra, versions) => {
     const registry = defineFeatures([...REGISTRY.list, extra]);
@@ -81,7 +88,7 @@ describe('resolve', () => {
     expect(() => resolve(registry, { ...INPUT, features: ['blog', 'extra'] }, VERSIONS)).toThrow(InvalidPlanError);
   });
 
-  it('gives a plan honoring every requirement and conflict, for any registry and any choice', () => {
+  it('gives a plan honoring every requirement and conflict, with edits in the features’ order, for any choice', () => {
     fc.assert(
       fc.property(registries, fc.array(fc.nat()), (registry, picks) => {
         const ids = registry.list.map((feature) => feature.id);
@@ -106,7 +113,8 @@ describe('resolve', () => {
           plan.features.every((id) => (byId.get(id)?.conflicts ?? []).every((other) => !position.has(other))) &&
           plan.implied.every(({ feature, by }) => !features.includes(feature) && position.has(by)) &&
           plan.implied.length === plan.features.filter((id) => !features.includes(id)).length &&
-          plan.files.every((planned, index) => index === 0 || (plan.files[index - 1]?.path ?? '') < planned.path)
+          plan.files.every((planned, index) => index === 0 || (plan.files[index - 1]?.path ?? '') < planned.path) &&
+          plan.edits.map((edit) => edit.feature).join() === plan.features.join()
         );
       }),
     );
@@ -169,6 +177,7 @@ const registries = fc
           conflicts: (conflicts[index] ?? []).map(id),
           dependencies: draft.dependencies,
           files: () => [{ path: `${id(index)}/index.ts`, content: id(index) }],
+          edits: () => [{ kind: 'statement', file: 'index.ts', code: `// ${id(index)}` }],
         }),
       ),
     );

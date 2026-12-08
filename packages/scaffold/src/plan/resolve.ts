@@ -15,20 +15,29 @@
  *     - Versions come from one table (`versions`), never from the features: a scaffolded project is the combination
  *       the monorepo tested. A package two features need appears once; one both a dependency and a dev dependency
  *       stays a dependency.
- *     - A mistake no user can fix throws (`InvalidPlanError`): a file outside the project, two features writing one
- *       file, a package without a version.
+ *     - Every file and edit carries the feature it comes from, so applying a plan to a project skips the features
+ *       already in it, while their presence still shapes the others (`has`).
+ *     - A mistake no user can fix throws (`InvalidPlanError`): a file or an edit outside the project, two features
+ *       writing one file, a package without a version.
  *     - Deterministic: files sorted by path, packages by name, features in the registry's order.
  *
  * Invariants (`resolve.test.ts`, by property over random registries): every feature asked for is planned; every
  * requirement comes before what needs it; no planned feature conflicts with another; `implied` lists exactly the
- * features planned but not asked for; files are sorted and unique.
+ * features planned but not asked for; files are sorted and unique; edits keep the order of the features.
  */
 import { andThen, err, ok, type Result } from '@figatellultimate/core';
 
 import type { Feature, FeatureRegistry, PlannedFile, Selection } from '../features/define.js';
+import type { SourceEdit } from '../features/edits.js';
 
 import type { ScaffoldDiagnostic } from './diagnostics.js';
 import { readSelection, type SelectionInput } from './selection.js';
+
+/** A file of the plan, with the feature that writes it. */
+export type PlanFile<Id extends string = string> = PlannedFile & { readonly feature: Id };
+
+/** An edit of the plan, with the feature that makes it. */
+export type PlanEdit<Id extends string = string> = SourceEdit & { readonly feature: Id };
 
 /** A project before it is written: its features, files and packages. */
 export interface Plan<Id extends string = string> {
@@ -40,7 +49,9 @@ export interface Plan<Id extends string = string> {
   readonly dependencies: Readonly<Record<string, string>>;
   readonly devDependencies: Readonly<Record<string, string>>;
   /** Sorted by path. */
-  readonly files: readonly PlannedFile[];
+  readonly files: readonly PlanFile<Id>[];
+  /** In the order of `features`, each feature's in its own order. */
+  readonly edits: readonly PlanEdit<Id>[];
 }
 
 /** A plan no user can fix: the features or the versions table are wrong. */
@@ -55,8 +66,8 @@ export class InvalidPlanError extends Error {
  * @param input - The choice as gathered from flags or prompts.
  * @param versions - The version of every package a feature may need.
  * @returns The plan, or every problem of the choice.
- * @throws {InvalidPlanError} For a file path that is absolute, uses `\` or `..`, two features writing one file, or a
- *   package missing from `versions`.
+ * @throws {InvalidPlanError} For a file or edit path that is absolute, uses `\` or `..`, two features writing one
+ *   file, or a package missing from `versions`.
  *
  * @example
  * const plan = resolve(registry, { name: 'my-site', features: ['blog', 'search'], locales: ['fr'] }, versions);
@@ -143,7 +154,8 @@ function planOf<Id extends string>(
   });
   const context = { selection, has: (id: string) => features.some((planned) => planned === id) };
   const owners = new Map<string, Id>();
-  const files: PlannedFile[] = [];
+  const files: PlanFile<Id>[] = [];
+  const edits: PlanEdit<Id>[] = [];
 
   for (const feature of planned) {
     for (const file of feature.files(context)) {
@@ -160,7 +172,17 @@ function planOf<Id extends string>(
       }
 
       owners.set(file.path, feature.id);
-      files.push(Object.freeze({ path: file.path, content: file.content }));
+      files.push(Object.freeze({ path: file.path, content: file.content, feature: feature.id }));
+    }
+
+    for (const edit of feature.edits(context)) {
+      if (!isProjectPath(edit.file)) {
+        throw new InvalidPlanError(
+          `Feature "${feature.id}" edits "${edit.file}", outside the project's relative paths.`,
+        );
+      }
+
+      edits.push(Object.freeze({ ...edit, feature: feature.id }));
     }
   }
 
@@ -176,6 +198,7 @@ function planOf<Id extends string>(
     dependencies: versionsOf(dependencies, versions),
     devDependencies: versionsOf(devDependencies, versions),
     files: Object.freeze([...files].sort((one, other) => (one.path < other.path ? -1 : 1))),
+    edits: Object.freeze(edits),
   });
 }
 

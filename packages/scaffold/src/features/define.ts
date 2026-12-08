@@ -10,6 +10,8 @@
  *       a function giving its files. Adding a brick is adding a module; the engine does not change.
  *     - Files come from typed functions of the selection (`files(context)`), not from template folders with
  *       placeholders: features combine without patching each other's files, and the compiler checks the templates.
+ *     - A file another feature wrote is changed through edits (`edits(context)`, `edits.ts`), and a feature says
+ *       how it is recognized in a project (`detect`), for projects that carry no trace of their features.
  *     - Requirements are resolved by the engine, so a feature names only what it needs directly.
  *     - Mistakes in the registry are programming errors and throw at definition (`InvalidFeatureError`): an unknown
  *       reference, a cycle, or a feature whose requirements conflict, which no user could ever choose. What the
@@ -18,6 +20,8 @@
  *
  * Invariants (`define.test.ts`): a feature and a registry are frozen; every rule above throws on its own mistake.
  */
+
+import type { Probe, SourceEdit } from './edits.js';
 
 /** A section gives the site pages (pages, blog, landing pages); an addon adds a capability to them. */
 export type FeatureKind = 'section' | 'addon';
@@ -58,6 +62,10 @@ export interface FeatureSpec<Id extends string> {
   readonly dependencies?: readonly string[] | undefined;
   readonly devDependencies?: readonly string[] | undefined;
   readonly files?: ((context: FeatureContext) => readonly PlannedFile[]) | undefined;
+  /** The changes to files that exist already, the base's or another feature's. */
+  readonly edits?: ((context: FeatureContext) => readonly SourceEdit[]) | undefined;
+  /** The signs, all needed, that the feature is in a project; without any, only a trace says it is. */
+  readonly detect?: readonly Probe[] | undefined;
 }
 
 /** A checked, frozen feature, every part present. */
@@ -70,6 +78,8 @@ export interface Feature<Id extends string = string> {
   readonly dependencies: readonly string[];
   readonly devDependencies: readonly string[];
   readonly files: (context: FeatureContext) => readonly PlannedFile[];
+  readonly edits: (context: FeatureContext) => readonly SourceEdit[];
+  readonly detect: readonly Probe[];
 }
 
 /** The features a scaffolder offers, checked together, in the order they are shown and planned. */
@@ -127,6 +137,8 @@ export function defineFeature<const Id extends string>(spec: FeatureSpec<Id>): F
     dependencies: Object.freeze(dependencies),
     devDependencies: Object.freeze(devDependencies),
     files: spec.files ?? (() => []),
+    edits: spec.edits ?? (() => []),
+    detect: Object.freeze([...(spec.detect ?? [])]),
   });
 }
 

@@ -1,8 +1,9 @@
 /**
  * `@figatellultimate/scaffold`: the engine behind `npm create figatellultimate` and `figatellultimate add`.
  *
- *     features/  the bricks, declared as data          (pure)
- *     plan/      a user's choice resolved into a plan  (pure)
+ *     features/  the bricks, declared as data              (pure)
+ *     plan/      a user's choice resolved into a plan      (pure)
+ *     apply/     a plan carried out on a folder, ts-morph  (I/O through a file port)
  *
  * Key design decisions:
  *     - The features and the plan do no I/O and import neither Node nor ts-morph, so every combination is tested in
@@ -22,6 +23,29 @@ export {
   type PlannedFile,
   type Selection,
 } from './features/define.js';
+export { applyPlan, type ApplyOptions, type ApplyReport } from './apply/apply.js';
+export type {
+  ApplyConflict,
+  EntryDiffersConflict,
+  FileExistsConflict,
+  ImportClashConflict,
+  MissingFileConflict,
+  MissingRootConflict,
+  UnexpectedShapeConflict,
+  UnreadablePackageJsonConflict,
+} from './apply/conflicts.js';
+export { createNodeFiles, type FilePort } from './apply/files.js';
+export { readInstalled, type Installed } from './apply/installed.js';
+export {
+  describeRoot,
+  type EditRoot,
+  type EntryEdit,
+  type ImportEdit,
+  type ItemEdit,
+  type Probe,
+  type SourceEdit,
+  type StatementEdit,
+} from './features/edits.js';
 export type {
   ConflictingFeaturesDiagnostic,
   InvalidLocaleDiagnostic,
@@ -32,5 +56,5 @@ export type {
   UnknownDefaultLocaleDiagnostic,
   UnknownFeatureDiagnostic,
 } from './plan/diagnostics.js';
-export { InvalidPlanError, resolve, type Plan } from './plan/resolve.js';
+export { InvalidPlanError, resolve, type Plan, type PlanEdit, type PlanFile } from './plan/resolve.js';
 export { readSelection, type SelectionInput } from './plan/selection.js';

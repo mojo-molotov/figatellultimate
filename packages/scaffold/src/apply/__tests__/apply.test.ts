@@ -1,0 +1,344 @@
+import { describe, expect, it } from 'vitest';
+
+import { defineFeature, defineFeatures } from '../../features/define.js';
+import type { SourceEdit } from '../../features/edits.js';
+import { resolve, type Plan } from '../../plan/resolve.js';
+import { applyPlan } from '../apply.js';
+import { readInstalled } from '../installed.js';
+
+import { memoryFiles } from './memory-files.js';
+
+const CONFIG = 'figatellultimate.config.ts';
+
+const CONFIG_TEMPLATE = `import { defineConfig, defineLocales } from '@figatellultimate/core';
+
+export default defineConfig({
+  locales: defineLocales(['fr']),
+  collections: {},
+});
+`;
+
+const MESSAGES_TEMPLATE = `const nav = { home: 'Accueil' } as const;
+
+export default { nav } as const;
+`;
+
+const REGISTRY = defineFeatures([
+  defineFeature({
+    id: 'base',
+    kind: 'addon',
+    summary: 'The project',
+    dependencies: ['@figatellultimate/core'],
+    files: ({ selection }) => [
+      { path: 'package.json', content: `{\n  "name": "${selection.name}",\n  "private": true\n}\n` },
+      { path: CONFIG, content: CONFIG_TEMPLATE },
+      { path: 'messages/fr.ts', content: MESSAGES_TEMPLATE },
+    ],
+    detect: [{ kind: 'file', path: CONFIG }],
+  }),
+  defineFeature({
+    id: 'pages',
+    kind: 'section',
+    summary: 'Pages',
+    requires: ['base'],
+    dependencies: ['@figatellultimate/site'],
+    files: () => [{ path: 'content/pages/index.mdx', content: '# Accueil\n' }],
+    edits: () => [
+      { kind: 'import', file: CONFIG, from: '@figatellultimate/site', names: ['pagesCollection'] },
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['collections'],
+        key: 'pages',
+        value: "pagesCollection({ directory: 'pages' })",
+      },
+    ],
+    detect: [{ kind: 'key', file: CONFIG, root: { kind: 'default-export' }, path: ['collections'], key: 'pages' }],
+  }),
+  defineFeature({
+    id: 'blog',
+    kind: 'section',
+    summary: 'A blog',
+    requires: ['base'],
+    dependencies: ['@figatellultimate/site'],
+    files: () => [{ path: 'content/blog/hello.mdx', content: '# Bonjour\n' }],
+    edits: () => [
+      { kind: 'import', file: CONFIG, from: '@figatellultimate/site', names: ['blogPreset'] },
+      { kind: 'statement', file: CONFIG, code: "const blog = blogPreset({ directory: 'blog' });" },
+      {
+        kind: 'item',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['collections'],
+        value: '...blog.collections',
+      },
+      {
+        kind: 'item',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['navigation'],
+        value: '...blog.navigation',
+      },
+      {
+        kind: 'entry',
+        file: 'messages/fr.ts',
+        root: { kind: 'const', name: 'nav' },
+        path: [],
+        key: 'blog',
+        value: "'Blog'",
+      },
+    ],
+    detect: [{ kind: 'import', file: CONFIG, name: 'blogPreset' }],
+  }),
+  defineFeature({
+    id: 'broken',
+    kind: 'addon',
+    summary: 'Edits places that are not there',
+    requires: ['base'],
+    files: () => [{ path: 'README.md', content: '# Autre\n' }],
+    edits: () => [
+      { kind: 'entry', file: CONFIG, root: { kind: 'const', name: 'missing' }, path: [], key: 'a', value: '1' },
+      { kind: 'entry', file: CONFIG, root: { kind: 'default-export' }, path: ['locales'], key: 'a', value: '1' },
+      { kind: 'statement', file: 'next.config.ts', code: 'export default {};' },
+    ],
+  }),
+]);
+
+const VERSIONS = { '@figatellultimate/core': '0.1.0', '@figatellultimate/site': '0.1.0' };
+
+function planOf(features: readonly string[]): Plan<(typeof REGISTRY.list)[number]['id']> {
+  const result = resolve(REGISTRY, { name: 'my-site', features, locales: ['fr'] }, VERSIONS);
+
+  if (!result.ok) throw new Error(`Precondition: the plan resolves (${JSON.stringify(result.errors)}).`);
+
+  return result.value;
+}
+
+describe('applyPlan', () => {
+  it('creates a project: the files, the edits that combine features, the packages and the trace', async () => {
+    const files = memoryFiles({});
+    const result = await applyPlan(planOf(['pages', 'blog']), files);
+
+    expect(result.ok ? result.value : result.errors).toEqual({
+      created: ['content/blog/hello.mdx', 'content/pages/index.mdx', CONFIG, 'messages/fr.ts', 'package.json'],
+      changed: [],
+      written: true,
+    });
+    expect(files.contents.get(CONFIG)).toBe(`import { defineConfig, defineLocales } from '@figatellultimate/core';
+import { pagesCollection, blogPreset } from '@figatellultimate/site';
+
+const blog = blogPreset({ directory: 'blog' });
+
+export default defineConfig({
+  locales: defineLocales(['fr']),
+  collections: {
+    pages: pagesCollection({ directory: 'pages' }),
+    ...blog.collections,
+  },
+  navigation: [...blog.navigation],
+});
+`);
+    expect(files.contents.get('messages/fr.ts')).toBe(`const nav = { home: 'Accueil', blog: 'Blog' } as const;
+
+export default { nav } as const;
+`);
+    expect(JSON.parse(files.contents.get('package.json') ?? '')).toEqual({
+      name: 'my-site',
+      private: true,
+      dependencies: { '@figatellultimate/core': '0.1.0', '@figatellultimate/site': '0.1.0' },
+      figatellultimate: { features: ['base', 'pages', 'blog'] },
+    });
+  });
+
+  it('adds a feature to a project, skipping the features already installed and keeping the user’s versions', async () => {
+    const files = memoryFiles({});
+
+    await applyPlan(planOf(['pages']), files);
+    // The user pinned another version since.
+    files.contents.set(
+      'package.json',
+      (files.contents.get('package.json') ?? '').replace(
+        '"@figatellultimate/core": "0.1.0"',
+        '"@figatellultimate/core": "0.0.9"',
+      ),
+    );
+    files.writes.length = 0;
+    const result = await applyPlan(planOf(['pages', 'blog']), files, { installed: ['base', 'pages'] });
+
+    expect(result.ok ? result.value : result.errors).toEqual({
+      created: ['content/blog/hello.mdx'],
+      changed: [CONFIG, 'messages/fr.ts', 'package.json'],
+      written: true,
+    });
+    expect(JSON.parse(files.contents.get('package.json') ?? '')).toMatchObject({
+      dependencies: { '@figatellultimate/core': '0.0.9', '@figatellultimate/site': '0.1.0' },
+      figatellultimate: { features: ['base', 'pages', 'blog'] },
+    });
+  });
+
+  it('changes nothing when a feature is applied twice: its files and edits are there already', async () => {
+    const files = memoryFiles({});
+
+    await applyPlan(planOf(['pages', 'blog']), files);
+    const before = new Map(files.contents);
+
+    files.writes.length = 0;
+    const result = await applyPlan(planOf(['pages', 'blog']), files, { installed: ['base'] });
+
+    expect(result.ok ? result.value : result.errors).toEqual({ created: [], changed: [], written: true });
+    expect(files.writes).toEqual([]);
+    expect(files.contents).toEqual(before);
+  });
+
+  it('writes nothing and lists every conflict, each with the code to add by hand', async () => {
+    const files = memoryFiles({});
+
+    await applyPlan(planOf(['pages']), files);
+    files.contents.set('README.md', '# Mine\n');
+    const before = new Map(files.contents);
+
+    files.writes.length = 0;
+    const result = await applyPlan(planOf(['pages', 'broken']), files, { installed: ['base', 'pages'] });
+
+    expect(result.ok ? [] : result.errors).toEqual([
+      {
+        code: 'file-exists',
+        data: { feature: 'broken', file: 'README.md' },
+        fragment: '# Autre\n',
+      },
+      {
+        code: 'missing-root',
+        data: { feature: 'broken', file: CONFIG, root: 'const missing' },
+        fragment: 'a: 1',
+      },
+      {
+        code: 'unexpected-shape',
+        data: { feature: 'broken', file: CONFIG, root: 'export default', path: ['locales'], expected: 'object' },
+        fragment: 'a: 1',
+      },
+      {
+        code: 'missing-file',
+        data: { feature: 'broken', file: 'next.config.ts' },
+        fragment: 'export default {};',
+      },
+    ]);
+    expect(files.writes).toEqual([]);
+    expect(files.contents).toEqual(before);
+  });
+
+  it.each<[string, SourceEdit, string]>([
+    [
+      'an entry whose value differs',
+      {
+        kind: 'entry',
+        file: 'messages/fr.ts',
+        root: { kind: 'const', name: 'nav' },
+        path: [],
+        key: 'home',
+        value: "'Home'",
+      },
+      'entry-differs',
+    ],
+    [
+      'a name imported from another module',
+      { kind: 'import', file: CONFIG, from: 'elsewhere', names: ['defineConfig'] },
+      'import-clash',
+    ],
+  ])('reports %s as a conflict', async (_, edit, code) => {
+    const registry = defineFeatures([
+      ...REGISTRY.list,
+      defineFeature({ id: 'clash', kind: 'addon', summary: 'Clashes', requires: ['base'], edits: () => [edit] }),
+    ]);
+    const files = memoryFiles({});
+
+    await applyPlan(planOf(['pages']), files);
+    const plan = resolve(registry, { name: 'my-site', features: ['pages', 'clash'], locales: ['fr'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const result = await applyPlan(plan.value, files, { installed: ['base', 'pages'] });
+
+    expect(result.ok ? [] : result.errors.map((error) => error.code)).toEqual([code]);
+  });
+
+  it('puts an object on a member per line once a new member would take it past 120 columns', async () => {
+    const description =
+      'Les nouvelles de l’Empire, de ses décrets à ses îles, de son académie au maquis, et de ses ports.';
+    const registry = defineFeatures([
+      ...REGISTRY.list,
+      defineFeature({
+        id: 'long',
+        kind: 'addon',
+        summary: 'A long message',
+        requires: ['base'],
+        edits: () => [
+          {
+            kind: 'entry',
+            file: 'messages/fr.ts',
+            root: { kind: 'const', name: 'nav' },
+            path: [],
+            key: 'about',
+            value: `'${description}'`,
+          },
+        ],
+      }),
+    ]);
+    const plan = resolve(registry, { name: 'my-site', features: ['pages', 'long'], locales: ['fr'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    expect(files.contents.get('messages/fr.ts')).toBe(`const nav = {
+  home: 'Accueil',
+  about: '${description}',
+} as const;
+
+export default { nav } as const;
+`);
+  });
+
+  it('reports a package.json that cannot be read as JSON', async () => {
+    const files = memoryFiles({ 'package.json': '{ not json', [CONFIG]: CONFIG_TEMPLATE });
+    const result = await applyPlan(planOf(['pages']), files, { installed: ['base'] });
+
+    expect(result.ok ? [] : result.errors).toEqual([
+      { code: 'unreadable-package-json', data: { file: 'package.json' }, fragment: '' },
+    ]);
+  });
+
+  it('only reports what it would write on a dry run', async () => {
+    const files = memoryFiles({});
+    const result = await applyPlan(planOf(['pages']), files, { dryRun: true });
+
+    expect(result.ok ? result.value.created : []).toContain(CONFIG);
+    expect(result.ok ? result.value.written : true).toBe(false);
+    expect(files.contents.size).toBe(0);
+  });
+});
+
+describe('readInstalled', () => {
+  it('trusts the trace of package.json, ignoring the ids it does not know', async () => {
+    const files = memoryFiles({
+      'package.json': JSON.stringify({ figatellultimate: { features: ['base', 'gone', 'blog'] } }),
+    });
+
+    expect(await readInstalled(REGISTRY, files)).toEqual({ source: 'trace', features: ['base', 'blog'] });
+  });
+
+  it('recognizes the features from the project’s files when there is no trace', async () => {
+    const files = memoryFiles({});
+
+    await applyPlan(planOf(['pages']), files);
+    files.contents.set('package.json', '{ "name": "my-site" }');
+
+    expect(await readInstalled(REGISTRY, files)).toEqual({ source: 'detection', features: ['base', 'pages'] });
+  });
+
+  it('finds nothing in an empty folder', async () => {
+    expect(await readInstalled(REGISTRY, memoryFiles({}))).toEqual({ source: 'detection', features: [] });
+  });
+});
