@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-227.jpeg
 title: 'Collections à facettes'
 metadescription: 'Filtrer et trier une longue liste d’articles, chaque vue partageable par un lien.'
-order: 8
+order: 7
 ---
 
 # Collections à facettes
@@ -58,7 +58,7 @@ Les facettes se combinent en ET.
 | `transition(state, action)` | L’état suivant et son URL, pour `toggle`, `clear`, `sort` ou `page`.                 |
 | `write(state)`              | L’URL canonique d’un état.                                                           |
 
-Un filtre garde par défaut la page du premier article que le lecteur regardait, ou du suivant s’il disparaît (`keepReadingPosition`). Retirer le dernier filtre ramène à la page d’avant le premier. Un changement de tri ou l’effacement de tous les filtres repart de la page 1, comme tout changement avec `backToFirstPage`.
+Un filtre garde la page de l’article que le lecteur regardait (`keepReadingPosition`, par défaut). Avec `backToFirstPage`, chaque changement repart de la page 1.
 
 ## React
 
@@ -75,17 +75,13 @@ const binding = useFacetedCollection(engine, useNextUrl());
 <Pagination binding={binding} labels={labels.pagination} locale="en" />
 ```
 
-| Composant        | Rôle                                                                                                      |
-| ---------------- | --------------------------------------------------------------------------------------------------------- |
-| `Pagination`     | Liens de page. Sur écran étroit, seuls précédent et suivant restent, avec `icons`.                        |
-| `PageSelect`     | Pagination compacte en liste déroulante, pour une barre d’outils.                                         |
-| `ListingOptions` | Les facettes derrière un bouton, avec le nombre de termes choisis. Une facette seule s’affiche en direct. |
-
-Un texte lu à voix haute peut différer du texte affiché :
-
-- `spoken` de `SortSelect` lit « Ordre alphabétique » pour `A → Z` ;
-- `spoken` de `PageSelect` lit « Page 3 sur 10 » pour `3 / 10` ;
-- `unit` de `FacetOptions` lit « Harpe 17 articles » pour « Harpe 17 ».
+| Composant        | Rôle                                                        |
+| ---------------- | ----------------------------------------------------------- |
+| `FacetOptions`   | Les valeurs d’une facette à cocher, avec leur compte.       |
+| `SortSelect`     | Le choix du tri.                                            |
+| `Pagination`     | Les liens de page.                                          |
+| `PageSelect`     | La pagination en liste déroulante, pour une barre d’outils. |
+| `ListingOptions` | Les facettes et le tri derrière un bouton.                  |
 
 ### Listes paginées
 
@@ -112,7 +108,7 @@ export const { GET, generateStaticParams } = blogListingRoute({
 });
 ```
 
-`usePagedCollection` (`@figatellultimate/facets/react`) charge cet index au premier filtre, et le blog de `createNextBlog` l’utilise déjà. Un grand index se scinde, et ses cartes arrivent par morceaux. Les pages voisines arrivent par lots : changer de page n’attend pas le serveur.
+`usePagedCollection` (`@figatellultimate/facets/react`) charge cet index au premier filtre, et le blog de `createNextBlog` l’utilise déjà.
 
 ### Listes à ordre fixe
 

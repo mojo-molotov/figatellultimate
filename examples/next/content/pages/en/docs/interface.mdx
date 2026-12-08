@@ -25,23 +25,23 @@ Three packages, each optional: the components, the decorative effects and the th
 
 ## Components
 
-| Component                                | Role                                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `Navbar`                                 | The navigation drawn from the content, with its menus. Moves behind a button when its links overflow. |
-| `LocaleSwitcher`                         | The page in its other translated languages. `codes` shows “EN” on phones.                             |
-| `AppearancePicker`                       | Layout, brightness and palette, each choice applied at once.                                          |
-| `Breadcrumb`                             | The breadcrumb, from the navigation.                                                                  |
-| `TableOfContents`, `LazyTableOfContents` | The table of contents, the heading being read highlighted. The `Lazy` one loads on demand.            |
-| `Series`                                 | A post’s place in its series (“Part 2 of 4”) and its other parts, in a disclosure.                    |
-| `EntryCard`                              | A post’s preview: image, title, date, reading time, tags, authors, series.                            |
-| `PostMeta`, `PostFooter`, `RelatedPosts` | A post’s header, its footer (tags, authors, sharing) and its related posts.                           |
-| `Callout`                                | A callout, foldable (`fold`), written `> [!NOTE]` in MDX.                                             |
-| `ShareButton`                            | The share sheet on touch screens, elsewhere a copy of the link.                                       |
-| `CodeBlock`, `CodeTabs`                  | A code block with a copy button, and its variants in tabs, the choice kept under `storageKey`.        |
-| `ImageZoom`                              | An image enlarged in a dialog, on desktop.                                                            |
-| `ScrollRegion`                           | An area that scrolls on its own, such as a wide table.                                                |
-| `PrintMargins`                           | The page’s title and URL in the printed margins.                                                      |
-| `UiProvider`                             | The framework’s link and image components.                                                            |
+| Component                                | Role                                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| `Navbar`                                 | The navigation drawn from the content, with its menus.                      |
+| `LocaleSwitcher`                         | The page in its other languages.                                            |
+| `AppearancePicker`                       | The choice of layout, brightness and palette.                               |
+| `Breadcrumb`                             | The breadcrumb, from the navigation.                                        |
+| `TableOfContents`, `LazyTableOfContents` | The table of contents. The `Lazy` one loads on demand.                      |
+| `Series`                                 | A post’s place in its series and its other parts.                           |
+| `EntryCard`                              | A post’s preview: image, title, date, reading time, tags, authors, series.  |
+| `PostMeta`, `PostFooter`, `RelatedPosts` | A post’s header, its footer (tags, authors, sharing) and its related posts. |
+| `Callout`                                | A callout, written `> [!NOTE]` in MDX.                                      |
+| `ShareButton`                            | Sharing a page.                                                             |
+| `CodeBlock`, `CodeTabs`                  | A code block with a copy button, and its variants in tabs.                  |
+| `ImageZoom`                              | An image enlarged in a dialog.                                              |
+| `ScrollRegion`                           | An area that scrolls on its own, such as a wide table.                      |
+| `PrintMargins`                           | The page’s title and URL in the printed margins.                            |
+| `UiProvider`                             | The framework’s link and image components.                                  |
 
 ```css
 @import '@figatellultimate/ui/styles.css';
@@ -53,7 +53,7 @@ Three packages, each optional: the components, the decorative effects and the th
 }
 ```
 
-Every color token has a dark value, under `prefers-color-scheme: dark` as under `data-theme="dark"`. In print, the page comes out black on white, without the navigation.
+Every color token has a dark value, under `prefers-color-scheme: dark` as under `data-theme="dark"`.
 
 ## Slots and tokens
 
@@ -107,6 +107,4 @@ import '@figatellultimate/themes/palette-calanque.css';
 
 Several loaded themes live side by side, and `<html data-site-theme="scandola" data-site-palette="calanque">` picks one of each.
 
-This site loads **maquis** by default and serves the others on demand. Its “Appearance” button keeps the choice and replays it before the first paint (`siteAppearanceScript`). A layout changes through a blur (`siteThemeTransition`), a palette through a fade (`sitePaletteTransition`).
-
-Tailwind utilities can follow the same tokens.
+This site loads **maquis** by default and serves the others on demand. Its “Appearance” button keeps the choice and replays it before the first paint (`siteAppearanceScript`).

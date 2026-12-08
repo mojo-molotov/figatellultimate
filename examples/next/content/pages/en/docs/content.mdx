@@ -7,33 +7,20 @@ metadescription: 'Where pages go, how to translate them, and what the build repo
 
 ## Files and URLs
 
-```ts
-// figatellultimate.config.ts
-blog: defineCollection({ entry: 'blogPost', base: 'blog', grammar: [segment('category'), locale({ optional: true }), slug()] }),
-```
-
-Each file gives its URL:
+Each file gives its URL, following its collection’s grammar:
 
 - `content/blog/news/launch.mdx` → `/blog/news/launch`
 - `content/blog/news/en/launch.mdx` → `/en/blog/news/launch`
 
-These two files are one entry in two languages, linked by the language switcher, the `hreflang` tags and the sitemap.
+These two files are one entry in two languages, linked by the language switcher, the `hreflang` tags and the sitemap. Its key is the path without the language or the extension: `news/launch`. The configuration names entries by this key.
 
-An entry’s key is this path without the language or the extension: `news/launch`. `reserved`, `testOnly` and `llms` name entries by their key, or by a prefix such as `docs/*`.
+A file name uses lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad-name.mdx`, and so are two names differing only by case, since Windows sees one file.
 
-### Names
-
-Lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad-name.mdx`. Two names differing only by case are an error too, since Windows sees one file.
-
-### index.mdx
-
-`content/pages/docs/index.mdx` is the page of `/docs`. A collection that generates its folder pages can forbid `index.mdx` files.
+`content/pages/docs/index.mdx` is the page of `/docs`.
 
 ## Languages
 
-A file outside a language folder is in the default language (implicit notation, the default). In the explicit notation, every language has its folder. `figatellultimate migrate notation explicit` switches from one to the other and writes the redirects.
-
-A page may not exist in every language, and the generated types know which ones.
+A file outside a language folder is in the default language. This is the implicit notation, the default; in the explicit notation, every language has its folder. A page may be missing in a language, and the generated types know which languages have it.
 
 ## Frontmatter
 
@@ -51,18 +38,11 @@ tags: [release]
 # Lancement
 ```
 
-### Translations
-
-A translation writes only what changes.
-
-```ts
-// figatellultimate.config.ts: fields taken from the default language
-blog: defineCollection({ /* … */ shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
-```
+A translation writes only what changes. The collection’s shared fields, here the date and the tags, come from the default language.
 
 ```mdx
 ---
-# content/blog/news/en/launch.mdx: date and tags come from the French version
+# content/blog/news/en/launch.mdx
 title: 'Launch'
 description: 'What the first version brings.'
 ---
@@ -70,17 +50,7 @@ description: 'What the first version brings.'
 
 `inherit: fr` takes every omitted field from the French version, shared or not. The completed frontmatter is validated in turn.
 
-## Drafts and test content
-
-An entry whose field named by `draft` is `true` exists in development and is left out of production, as is a `testOnly` key.
-
-## Reserved entries
-
-`reserved: ['pricing']` takes an entry out of the shared route. A dedicated page serves it, through its typed getter.
-
-## Taxonomy references
-
-A field of `references` holds terms of a taxonomy (`tags: [release]`). A repeated term is an error, and so is an unknown one, with the closest suggested.
+A draft (`draft: true`) shows in development and is left out of production.
 
 ## Diagnostics
 
@@ -97,13 +67,15 @@ content/blog/news/Bad Name.mdx
 
 ## Callouts
 
-GitHub’s syntax: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, followed by an optional title. `-` folds the callout, `+` makes it foldable and open.
+Callouts follow GitHub’s syntax: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, followed by an optional title.
 
-> [!WARNING]- Before you migrate
+> [!WARNING] Before a migration
 > Back up the content, then run `figatellultimate build` to see every diagnostic.
 
 > [!TIP]
 > Without a title, a callout takes the messages’ one, in the reader’s language.
+
+A long, secondary callout can fold: `-` after the kind closes it, `+` leaves it open.
 
 ## Figures
 

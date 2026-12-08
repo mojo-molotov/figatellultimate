@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-101.jpeg
 title: 'Interface'
 metadescription: 'Des composants accessibles, des thèmes et des effets, à prendre un par un.'
-order: 10
+order: 9
 ---
 
 # Interface
@@ -27,23 +27,23 @@ Trois paquets, chacun facultatif : les composants, les effets décoratifs et le
 
 ## Composants
 
-| Composant                                | Rôle                                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `Navbar`                                 | La navigation tirée du contenu, avec ses menus. Passe derrière un bouton quand ses liens débordent.   |
-| `LocaleSwitcher`                         | La page dans les autres langues traduites. `codes` affiche « FR » sur téléphone.                      |
-| `AppearancePicker`                       | Mise en page, luminosité et palette, chaque choix appliqué aussitôt.                                  |
-| `Breadcrumb`                             | Le fil d’Ariane, d’après la navigation.                                                               |
-| `TableOfContents`, `LazyTableOfContents` | Le sommaire, le titre en cours de lecture surligné. La version `Lazy` se charge à la demande.         |
-| `Series`                                 | La place d’un article dans sa série (« Partie 2 sur 4 ») et ses autres parties, dans un dépliant.     |
-| `EntryCard`                              | L’aperçu d’un article : image, titre, date, temps de lecture, tags, auteurs, série.                   |
-| `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un article, son pied (tags, auteurs, partage) et ses articles liés.                       |
-| `Callout`                                | Un encadré, repliable (`fold`), écrit `> [!NOTE]` dans le MDX.                                        |
-| `ShareButton`                            | La feuille de partage sur écran tactile, ailleurs la copie du lien.                                   |
-| `CodeBlock`, `CodeTabs`                  | Un bloc de code avec bouton de copie, et ses variantes en onglets, le choix retenu sous `storageKey`. |
-| `ImageZoom`                              | Une image agrandie dans une fenêtre, sur ordinateur.                                                  |
-| `ScrollRegion`                           | Une zone qui défile seule, comme un tableau large.                                                    |
-| `PrintMargins`                           | Le titre et l’URL de la page dans les marges imprimées.                                               |
-| `UiProvider`                             | Les composants de lien et d’image du framework.                                                       |
+| Composant                                | Rôle                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| `Navbar`                                 | La navigation tirée du contenu, avec ses menus.                                     |
+| `LocaleSwitcher`                         | La page dans ses autres langues.                                                    |
+| `AppearancePicker`                       | Le choix de la mise en page, de la luminosité et de la palette.                     |
+| `Breadcrumb`                             | Le fil d’Ariane, d’après la navigation.                                             |
+| `TableOfContents`, `LazyTableOfContents` | Le sommaire. La version `Lazy` se charge à la demande.                              |
+| `Series`                                 | La place d’un article dans sa série et ses autres parties.                          |
+| `EntryCard`                              | L’aperçu d’un article : image, titre, date, temps de lecture, tags, auteurs, série. |
+| `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un article, son pied (tags, auteurs, partage) et ses articles liés.     |
+| `Callout`                                | Un encadré, écrit `> [!NOTE]` dans le MDX.                                          |
+| `ShareButton`                            | Le partage d’une page.                                                              |
+| `CodeBlock`, `CodeTabs`                  | Un bloc de code avec bouton de copie, et ses variantes en onglets.                  |
+| `ImageZoom`                              | Une image agrandie dans une fenêtre.                                                |
+| `ScrollRegion`                           | Une zone qui défile seule, comme un tableau large.                                  |
+| `PrintMargins`                           | Le titre et l’URL de la page dans les marges imprimées.                             |
+| `UiProvider`                             | Les composants de lien et d’image du framework.                                     |
 
 ```css
 @import '@figatellultimate/ui/styles.css';
@@ -55,7 +55,7 @@ Trois paquets, chacun facultatif : les composants, les effets décoratifs et le
 }
 ```
 
-Chaque token de couleur a une valeur sombre, sous `prefers-color-scheme: dark` comme sous `data-theme="dark"`. À l’impression, la page sort en noir sur blanc, sans la navigation.
+Chaque token de couleur a une valeur sombre, sous `prefers-color-scheme: dark` comme sous `data-theme="dark"`.
 
 ## Slots et tokens
 
@@ -109,6 +109,4 @@ import '@figatellultimate/themes/palette-calanque.css';
 
 Plusieurs thèmes chargés cohabitent, et `<html data-site-theme="scandola" data-site-palette="calanque">` en choisit un de chaque.
 
-Ce site charge **maquis** par défaut et sert les autres à la demande. Son bouton « Apparence » retient le choix et le rejoue avant le premier affichage (`siteAppearanceScript`). Une mise en page change dans un flou (`siteThemeTransition`), une palette en fondu (`sitePaletteTransition`).
-
-Les utilitaires de Tailwind peuvent suivre les mêmes tokens.
+Ce site charge **maquis** par défaut et sert les autres à la demande. Son bouton « Apparence » retient le choix et le rejoue avant le premier affichage (`siteAppearanceScript`).

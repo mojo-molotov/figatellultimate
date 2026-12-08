@@ -2,40 +2,27 @@
 featuredPictureUrl: /covers/placeholder-196.jpeg
 title: 'Rédaction du contenu'
 metadescription: 'Où ranger les pages, comment les traduire, et ce que le build signale quand il en manque une.'
-order: 4
+order: 3
 ---
 
 # Rédaction du contenu
 
 ## Fichiers et URL
 
-```ts
-// figatellultimate.config.ts
-blog: defineCollection({ entry: 'blogPost', base: 'blog', grammar: [segment('category'), locale({ optional: true }), slug()] }),
-```
-
-Chaque fichier donne son URL :
+Chaque fichier donne son URL, d’après la grammaire de sa collection :
 
 - `content/blog/news/launch.mdx` → `/blog/news/launch`
 - `content/blog/news/en/launch.mdx` → `/en/blog/news/launch`
 
-Ces deux fichiers sont une même entrée en deux langues, reliée par le sélecteur de langue, les balises `hreflang` et le sitemap.
+Ces deux fichiers sont une même entrée en deux langues, reliée par le sélecteur de langue, les balises `hreflang` et le sitemap. Sa clé est le chemin sans la langue ni l’extension : `news/launch`. La configuration désigne les entrées par cette clé.
 
-La clé d’une entrée est ce chemin sans la langue ni l’extension : `news/launch`. `reserved`, `testOnly` et `llms` désignent les entrées par leur clé, ou par un préfixe comme `docs/*`.
+Un nom de fichier s’écrit en minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-name.mdx`, et deux noms qui ne diffèrent que par la casse aussi, car Windows n’y voit qu’un fichier.
 
-### Noms
-
-Minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-name.mdx`. Deux noms qui ne diffèrent que par la casse sont aussi une erreur, car Windows n’y voit qu’un fichier.
-
-### index.mdx
-
-`content/pages/docs/index.mdx` est la page de `/docs`. Une collection qui génère ses pages de dossier peut interdire les `index.mdx`.
+`content/pages/docs/index.mdx` est la page de `/docs`.
 
 ## Langues
 
-Un fichier hors d’un dossier de langue est dans la langue par défaut (notation implicite, par défaut). En notation explicite, chaque langue a son dossier. `figatellultimate migrate notation explicit` passe de l’une à l’autre et écrit les redirections.
-
-Une page peut ne pas exister dans toutes les langues, et les types générés savent lesquelles.
+Un fichier hors d’un dossier de langue est dans la langue par défaut. C’est la notation implicite, celle par défaut ; en notation explicite, chaque langue a son dossier. Une page peut manquer dans une langue, et les types générés savent lesquelles l’ont.
 
 ## Frontmatter
 
@@ -53,18 +40,11 @@ tags: [release]
 # Lancement
 ```
 
-### Traductions
-
-Une traduction n’écrit que ce qui change.
-
-```ts
-// figatellultimate.config.ts : champs repris de la langue par défaut
-blog: defineCollection({ /* … */ shared: ['featuredPictureUrl', 'date', 'authors', 'tags'] }),
-```
+Une traduction n’écrit que ce qui change. Les champs partagés de la collection, ici la date et les tags, viennent de la langue par défaut.
 
 ```mdx
 ---
-# content/blog/news/en/launch.mdx : date et tags viennent du français
+# content/blog/news/en/launch.mdx
 title: 'Launch'
 description: 'What the first version brings.'
 ---
@@ -72,17 +52,7 @@ description: 'What the first version brings.'
 
 `inherit: en` reprend de l’anglais tous les champs omis, partagés ou non. Le frontmatter complété est validé à son tour.
 
-## Brouillons et contenu de test
-
-Une entrée dont le champ nommé par `draft` vaut `true` existe en développement et manque en production, comme une clé de `testOnly`.
-
-## Entrées réservées
-
-`reserved: ['pricing']` sort une entrée de la route commune. Une page dédiée la sert, par son getter typé.
-
-## Références aux taxonomies
-
-Un champ de `references` contient des termes d’une taxonomie (`tags: [release]`). Un terme répété est une erreur, un terme inconnu aussi, avec le plus proche en suggestion.
+Un brouillon (`draft: true`) s’affiche en développement et disparaît en production.
 
 ## Diagnostics
 
@@ -99,13 +69,15 @@ content/blog/news/Bad Name.mdx
 
 ## Encadrés
 
-Syntaxe de GitHub : `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`, suivi d’un titre facultatif. `-` replie l’encadré, `+` le rend repliable et ouvert.
+Les encadrés suivent la syntaxe de GitHub : `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`, suivi d’un titre facultatif.
 
-> [!WARNING]- Avant de migrer
+> [!WARNING] Avant de migrer
 > Sauvegarder le contenu, puis lancer `figatellultimate build` pour voir tous les diagnostics.
 
 > [!TIP]
 > Sans titre, un encadré prend celui des messages, dans la langue du lecteur.
+
+Un long encadré secondaire peut se replier : `-` après le type le ferme, `+` le laisse ouvert.
 
 ## Figures
 

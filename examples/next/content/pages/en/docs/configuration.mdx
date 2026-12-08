@@ -5,51 +5,14 @@ metadescription: 'A site’s languages, sections and menu, declared in one check
 
 # Configuration
 
-```ts
-// figatellultimate.config.ts
-import { join } from 'node:path';
-
-import { createContentCollectionsSource } from '@figatellultimate/content-collections';
-import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
-
-export default defineConfig({
-  // the site's languages, and the default one
-  locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
-  // one collection per path shape
-  collections: {
-    pages: defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] }),
-  },
-  // one route for every page
-  splitRoutes: false,
-  // reads the MDX files
-  source: createContentCollectionsSource({
-    configPath: join(import.meta.dirname, 'content-collections.ts'),
-    projectRoot: import.meta.dirname,
-  }),
-});
-```
-
-```sh npm
-# generates `.figatellultimate/` and checks the content
-npx figatellultimate build
-```
-
-```sh pnpm
-# generates `.figatellultimate/` and checks the content
-pnpm figatellultimate build
-```
-
-```sh yarn
-# generates `.figatellultimate/` and checks the content
-yarn figatellultimate build
-```
-
-```sh bun
-# generates `.figatellultimate/` and checks the content
-bunx figatellultimate build
-```
+`figatellultimate.config.ts` declares the site’s languages, collections, taxonomies and navigation. Each declaration is validated where it is written, and `figatellultimate build` reads the whole.
 
 ## Locales
+
+```ts
+// the site's languages, and the default one
+locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
+```
 
 `defineLocales` lists the languages, their labels and, when needed, their writing direction. Once a language is added, the build reports every missing translation.
 
@@ -126,7 +89,9 @@ const blog = defineCollection({
 });
 ```
 
-`news/releases/first.mdx` gives the category `news`, the subcategory `releases` and the URL `/blog/news/releases/first`. A folder too many, an invalid name or two files at one URL are errors naming the file.
+`news/releases/first.mdx` gives the category `news`, the subcategory `releases` and the URL `/blog/news/releases/first`. A folder too many is an error naming the file.
+
+The options naming entries (`reserved`, `testOnly`, `llms`) take their key, such as `news/launch`, or a prefix, such as `docs/*`.
 
 ### Grammar
 
@@ -143,7 +108,7 @@ const blog = defineCollection({
 | Option                                        | Effect                                                                            |
 | --------------------------------------------- | --------------------------------------------------------------------------------- |
 | `route`                                       | How the URL is built from the grammar.                                            |
-| `reserved`                                    | Keys of entries served by a dedicated route.                                      |
+| `reserved`                                    | Keys of entries taken out of the shared route, served by a dedicated page.        |
 | `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                              |
 | `draft`                                       | Boolean field marking drafts, left out of production.                             |
 | `testOnly`                                    | Keys of test entries, left out of production.                                     |

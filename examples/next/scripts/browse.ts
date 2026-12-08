@@ -903,7 +903,7 @@ try {
     const urls = [
       '/',
       '/docs',
-      '/docs/quick-start',
+      '/docs/installation',
       '/blog',
       '/blog/empire',
       LISTING,
@@ -2523,7 +2523,7 @@ try {
       bypassCSP: true,
     });
 
-    await code.goto(`${base}/docs/quick-start`, { waitUntil: 'load' });
+    await code.goto(`${base}/docs/installation`, { waitUntil: 'load' });
     await code.addScriptTag({ path: createRequire(import.meta.url).resolve('axe-core/axe.min.js') });
 
     await code.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -2570,13 +2570,13 @@ try {
         if (glass)
           check(
             unmeasured.every((reason) => reason === 'bgGradient' || reason === 'shortTextContent'),
-            `/docs/quick-start, scandola dark: code unmeasured for another reason than its glass: ${unmeasured.join(', ')}`,
+            `/docs/installation, scandola dark: code unmeasured for another reason than its glass: ${unmeasured.join(', ')}`,
           );
-        else check(checked > 0, `/docs/quick-start: no code token checked for contrast (${site}, ${theme})`);
+        else check(checked > 0, `/docs/installation: no code token checked for contrast (${site}, ${theme})`);
 
         check(
           failing.length === 0,
-          `/docs/quick-start, ${site} ${theme}: code below AA contrast: ${failing.join('; ')}`,
+          `/docs/installation, ${site} ${theme}: code below AA contrast: ${failing.join('; ')}`,
         );
       }
     }

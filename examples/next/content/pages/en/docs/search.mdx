@@ -27,7 +27,7 @@ bunx figatellultimate search --site .next/server/app --out public/pagefind --loc
 
 The command runs after the framework’s build. `--locale-folders` matches builds that write each language to its own folder, as next-intl does. A collection with `searchable: false` stays out of the index.
 
-`SearchableContent` (`@figatellultimate/search/react`) marks out the indexed text and attaches the breadcrumb and the image to it. Code blocks and code tab names are removed from it, so that every excerpt is a sentence from the page.
+`SearchableContent` (`@figatellultimate/search/react`) marks out the indexed text and attaches the breadcrumb and the image to it.
 
 ### Deployment adapter
 
@@ -53,11 +53,11 @@ if (page?.status === 'done') console.log(page.results, await page.more?.());
 
 A query that is too short answers `too-short`.
 
-`sort` is `relevance` (default), `title-asc`, `title-desc`, `date-desc` or `date-asc`. Pages without a date come after the others, both ways.
+`sort` is `relevance` (default), `title-asc`, `title-desc`, `date-desc` or `date-asc`.
 
 ## Search dialog
 
-`@figatellultimate/search/react` provides an accessible, unstyled field and dialog, opened from the navbar or with ⌘K / Ctrl+K.
+`@figatellultimate/search/react` provides an accessible, unstyled field and dialog, opened from the navbar or from the keyboard.
 
 ```tsx
 import { SearchDialog } from '@figatellultimate/search/react';
@@ -71,14 +71,4 @@ import { SearchDialog } from '@figatellultimate/search/react';
 />;
 ```
 
-| Label                | Role                                                                               |
-| -------------------- | ---------------------------------------------------------------------------------- |
-| `trail`              | A result’s location: steps separated by silent chevrons, or a text.                |
-| `pause`              | What a screen reader hears between title, location and date, a comma for instance. |
-| `spoken`             | The sorts’ spoken names, as for `SortSelect`.                                      |
-| `shortcut`           | The shortcut shown after the button’s label, ⌘K on Apple and Ctrl K elsewhere.     |
-| `spoken.placeholder` | Text read instead of the placeholder.                                              |
-
-`searchShortcutScript` (`@figatellultimate/search/scripts`) picks the shortcut before the first paint.
-
-With the keyboard, ↓ on the last result reaches “See more”, and ↑ on the first returns to the field.
+Its labels come from the messages, in the reader’s language, through `searchLabelsFrom`.

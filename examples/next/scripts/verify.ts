@@ -1283,7 +1283,7 @@ for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
   const order = hrefsOf(htmlOf('/docs') ?? '', 'entry-card-link');
 
   check(
-    order.slice(0, 4).join() === '/docs/quick-start,/docs/installation,/docs/configuration,/docs/content',
+    order.slice(0, 4).join() === '/docs/installation,/docs/configuration,/docs/content,/docs/generated-code',
     `/docs: not in its reading order [${order.join(', ')}]`,
   );
 
@@ -1291,17 +1291,17 @@ for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
     ['', (total: number) => `Page 2 sur ${String(total)}`],
     ['/en', (total: number) => `Page 2 of ${String(total)}`],
   ] as const) {
-    const url = `${prefix}/docs/installation`;
+    const url = `${prefix}/docs/configuration`;
     const html = htmlOf(url) ?? '';
     const pager = html.match(/<nav[^>]*data-slot="pager".*?<\/nav>/s)?.[0] ?? '';
 
     check(
       new RegExp(
-        `href="${prefix}/docs/quick-start"[^>]*rel="prev"|rel="prev"[^>]*href="${prefix}/docs/quick-start"`,
+        `href="${prefix}/docs/installation"[^>]*rel="prev"|rel="prev"[^>]*href="${prefix}/docs/installation"`,
       ).test(pager) &&
-        new RegExp(
-          `href="${prefix}/docs/configuration"[^>]*rel="next"|rel="next"[^>]*href="${prefix}/docs/configuration"`,
-        ).test(pager),
+        new RegExp(`href="${prefix}/docs/content"[^>]*rel="next"|rel="next"[^>]*href="${prefix}/docs/content"`).test(
+          pager,
+        ),
       `${url}: no previous and next pages`,
     );
     check(!pager.includes('data-slot="pager-progress"'), `${url}: the pager still shows the page's place`);
@@ -1874,7 +1874,7 @@ for (const prefix of ['', '/en']) {
 
 for (const [url, tip, warning, caption] of [
   ['/docs/content', 'Astuce', 'Avant de migrer', 'Une légende sous l’image'],
-  ['/en/docs/content', 'Tip', 'Before you migrate', 'A caption under the image'],
+  ['/en/docs/content', 'Tip', 'Before a migration', 'A caption under the image'],
 ] as const) {
   const html = htmlOf(url) ?? '';
 
@@ -1883,10 +1883,10 @@ for (const [url, tip, warning, caption] of [
     `${url}: no tip titled by its kind's label "${tip}"`,
   );
   check(
-    /<details data-slot="callout" data-kind="warning"><summary data-slot="callout-title">.*?<span>([^<]+)<\/span>/s.exec(
+    /<div role="note" data-slot="callout" data-kind="warning"><p data-slot="callout-title">.*?<span>([^<]+)<\/span>/s.exec(
       html,
     )?.[1] === warning,
-    `${url}: no closed warning titled "${warning}"`,
+    `${url}: no warning titled "${warning}", shown whole`,
   );
   check(
     /<figure data-slot="figure">(?:(?!<\/figure>).)*?<img(?![^>]*\btitle=)[^>]*>.*?<figcaption data-slot="figure-caption">([^<]+)</s.exec(
@@ -1982,6 +1982,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the documentation's pages in reading order, each with its pager and its section's box (Page 2 sur 12), the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, the share button on blog posts only, in their footer, the archive out of the navbar and in the footer, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
+    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the documentation's pages in reading order, each with its pager and its section's box (Page 2 sur 11), the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, the share button on blog posts only, in their footer, the archive out of the navbar and in the footer, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
   );
 }

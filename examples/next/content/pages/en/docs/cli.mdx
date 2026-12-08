@@ -1,6 +1,6 @@
 ---
 title: 'Command line'
-metadescription: 'Creating a site, then building, checking and growing it from the terminal.'
+metadescription: 'figatellultimate’s commands, their options and their exit codes.'
 ---
 
 # Command line
@@ -9,49 +9,31 @@ metadescription: 'Creating a site, then building, checking and growing it from t
 
 ## Commands
 
-| Command                    | Does                                                                              |
+| Command                    | Role                                                                              |
 | -------------------------- | --------------------------------------------------------------------------------- |
 | `figatellultimate build`   | Analyzes the content and writes the generated code to `.figatellultimate/`.       |
-| `figatellultimate check`   | The same analysis, writing nothing, for continuous integration.                   |
-| `figatellultimate watch`   | Builds, then rebuilds on every change of the content, the config or the messages. |
-| `figatellultimate search`  | Indexes the built site with Pagefind, one bundle per language.                    |
-| `figatellultimate migrate` | Moves the content to another default language or notation.                        |
-| `figatellultimate add`     | Adds a section, a brick or a language.                                            |
+| `figatellultimate check`   | The same analysis, without writing, for continuous integration.                   |
+| `figatellultimate watch`   | Builds, then rebuilds on every change to the content, the config or the messages. |
+| `figatellultimate search`  | Indexes the built site with Pagefind, one index per language.                     |
+| `figatellultimate migrate` | Moves the content to another default language or another notation.                |
+| `figatellultimate add`     | Adds a section, a feature or a language.                                          |
 
-```sh npm
-npx figatellultimate build
-npx figatellultimate watch
-```
-
-```sh pnpm
-pnpm figatellultimate build
-pnpm figatellultimate watch
-```
-
-```sh yarn
-yarn figatellultimate build
-yarn figatellultimate watch
-```
-
-```sh bun
-bunx figatellultimate build
-bunx figatellultimate watch
-```
+`watch` keeps the last valid generated code while the next build fails. Ctrl+C stops it.
 
 ## Options
 
-| Option                  | Effect                                                                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `-c`, `--config <path>` | Configuration file (default `figatellultimate.config.ts`).                                                              |
-| `-m`, `--mode <mode>`   | `production` without drafts or test content (default for build and check), `development` with them (default for watch). |
-| `--site <path>`         | search: the built HTML. Repeated, one folder per route.                                                                 |
-| `--out <path>`          | search: where to write the bundles (default `public/pagefind`).                                                         |
-| `--locale-folders`      | search: one folder per language, the default one included.                                                              |
-| `--no-unused`           | build, check: skips the scan for unused messages.                                                                       |
-| `--write`               | migrate: applies the plan.                                                                                              |
-| `--dry-run`             | add: lists the files created and changed, without writing them.                                                         |
-| `-h`, `--help`          | Prints the help.                                                                                                        |
-| `-v`, `--version`       | Prints the version.                                                                                                     |
+| Option                  | Effect                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `-c`, `--config <path>` | Configuration file (`figatellultimate.config.ts` by default).                                                         |
+| `-m`, `--mode <mode>`   | `production` without drafts or test content (build and check by default), `development` with them (watch by default). |
+| `--site <path>`         | search: the built HTML. Repeated, one folder per route.                                                               |
+| `--out <path>`          | search: where to write the indexes (`public/pagefind` by default).                                                    |
+| `--locale-folders`      | search: one language per folder, the default one included.                                                            |
+| `--no-unused`           | build, check: skips the search for unused messages.                                                                   |
+| `--write`               | migrate: applies the plan.                                                                                            |
+| `--dry-run`             | add: lists the files created and changed, without writing them.                                                       |
+| `-h`, `--help`          | Shows the help.                                                                                                       |
+| `-v`, `--version`       | Shows the version.                                                                                                    |
 
 ## Exit codes
 
@@ -62,13 +44,11 @@ bunx figatellultimate watch
 | `2`  | Invalid configuration or usage error, followed by the help.              |
 | `3`  | Unexpected failure.                                                      |
 
-## Watch mode
-
-`watch` runs one build at a time. A change during a build cancels it and starts another, and the last valid generated code stays in place until the next one succeeds. Ctrl+C or SIGTERM stop it.
+`create-figatellultimate` returns the same codes.
 
 ## Migrations
 
-`migrate` changes the default language, or the notation of language folders (implicit or explicit). Without `--write`, it prints its plan. With it, it moves the files, edits the configuration and writes `redirects.json`, all or nothing.
+`migrate` changes the default language, or the notation of the language folders. Without `--write`, it prints its plan. With it, it moves the files, updates the configuration and writes `redirects.json`, all or nothing.
 
 ```sh npm
 npx figatellultimate migrate default-locale en
@@ -90,11 +70,11 @@ bunx figatellultimate migrate default-locale en
 bunx figatellultimate migrate default-locale en --write
 ```
 
-Each migration composes its redirects with the previous ones, so an old link reaches its page in one hop.
+A migration’s redirects compose with the earlier ones’, so an old link reaches its page in a single hop.
 
 ## Additions
 
-`add` adds a section (`blog`, `landing`) or a brick (`search`, `llms`, `tailwind`) to the project: its files, its configuration entries, its scripts and its dependencies in `package.json`. `add locale <code>` adds a language, with its messages and its home page. Without an argument, in a terminal, a menu offers what is missing.
+`add` adds a section (`blog`, `landing`), a feature (`search`, `llms`, `tailwind`) or, with `add locale <code>`, a language. It writes the files, the configuration entries, the messages, the scripts and the dependencies of `package.json`. Without an argument, it offers what is missing.
 
 ```sh npm
 npx figatellultimate add blog search
@@ -116,46 +96,4 @@ bunx figatellultimate add blog search
 bunx figatellultimate add locale de --dry-run
 ```
 
-An addition is all or nothing: a file edited by hand that contradicts it stops it before any write, and the conflict is reported. The command then prints the remaining steps, the package installation among them.
-
-## Site creation
-
-`create-figatellultimate` creates a Next.js 16 site in a new folder. In a terminal, a question is asked for each option left out; elsewhere, the options or `--yes` are required.
-
-```sh npm
-npm create figatellultimate@latest my-site -- --locales en,fr,de --theme scandola --no-llms
-npm create figatellultimate@latest my-site -- --yes
-```
-
-```sh pnpm
-pnpm create figatellultimate my-site --locales en,fr,de --theme scandola --no-llms
-pnpm create figatellultimate my-site --yes
-```
-
-```sh yarn
-yarn create figatellultimate my-site --locales en,fr,de --theme scandola --no-llms
-yarn create figatellultimate my-site --yes
-```
-
-```sh bun
-bun create figatellultimate my-site --locales en,fr,de --theme scandola --no-llms
-bun create figatellultimate my-site --yes
-```
-
-| Option                    | Effect                                                                                                            |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `--sections <list>`       | Sections besides the pages: `blog`, `landing` (both by default).                                                  |
-| `--locales <list>`        | Language codes (`fr,en` by default).                                                                              |
-| `--default-locale <code>` | Language served at the root (the first by default).                                                               |
-| `--origin <url>`          | The site’s public address (by default, a placeholder to replace before publishing).                               |
-| `--theme <name>`          | `maquis` or `scandola` (`maquis` by default).                                                                     |
-| `--palette <name>`        | `maquis`, `calanque` or `scandola` (the theme’s own by default).                                                  |
-| `--notation <name>`       | `implicit`, the default language’s content at the root, or `explicit`, in its own folder (`implicit` by default). |
-| `--[no-]tailwind`         | Tailwind CSS v4 on the design tokens (on by default).                                                             |
-| `--[no-]search`           | Local search with Pagefind (on by default).                                                                       |
-| `--[no-]llms`             | llms.txt and each page as Markdown (on by default).                                                               |
-| `--[no-]install`          | Package installation (on by default).                                                                             |
-| `--package-manager <pm>`  | `npm`, `pnpm`, `yarn` or `bun` (the one running the command by default).                                          |
-| `-y`, `--yes`             | The default for each question left.                                                                               |
-
-The folder must be empty or absent. The exit codes are those of `figatellultimate`.
+A file edited by hand that contradicts the addition stops it before anything is written. The command then prints the remaining steps, such as installing the packages.

@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-94.jpeg
 title: 'Recherche'
 metadescription: 'Une recherche dans la langue du lecteur, sans serveur à maintenir.'
-order: 9
+order: 8
 ---
 
 # Recherche
@@ -29,7 +29,7 @@ bunx figatellultimate search --site .next/server/app --out public/pagefind --loc
 
 La commande se lance après le build du framework. `--locale-folders` correspond aux builds qui écrivent chaque langue dans son dossier, comme next-intl. Une collection en `searchable: false` reste hors de l’index.
 
-`SearchableContent` (`@figatellultimate/search/react`) délimite le texte indexé et y joint le fil d’Ariane et l’image. Les blocs de code et les noms des onglets de code en sont retirés, pour que chaque extrait soit une phrase de la page.
+`SearchableContent` (`@figatellultimate/search/react`) délimite le texte indexé et y joint le fil d’Ariane et l’image.
 
 ### Adaptateur de déploiement
 
@@ -55,11 +55,11 @@ if (page?.status === 'done') console.log(page.results, await page.more?.());
 
 Une requête trop courte répond `too-short`.
 
-`sort` vaut `relevance` (par défaut), `title-asc`, `title-desc`, `date-desc` ou `date-asc`. Les pages sans date passent après les autres, dans les deux sens.
+`sort` vaut `relevance` (par défaut), `title-asc`, `title-desc`, `date-desc` ou `date-asc`.
 
 ## Fenêtre de recherche
 
-`@figatellultimate/search/react` fournit un champ et une fenêtre accessibles et sans style, ouverts depuis la barre de navigation ou par ⌘K / Ctrl+K.
+`@figatellultimate/search/react` fournit un champ et une fenêtre accessibles et sans style, ouverts depuis la barre de navigation ou au clavier.
 
 ```tsx
 import { SearchDialog } from '@figatellultimate/search/react';
@@ -73,14 +73,4 @@ import { SearchDialog } from '@figatellultimate/search/react';
 />;
 ```
 
-| Libellé              | Rôle                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------ |
-| `trail`              | Emplacement d’un résultat : des étapes séparées par des chevrons muets, ou un texte.       |
-| `pause`              | Ce qu’entend un lecteur d’écran entre titre, emplacement et date, une virgule par exemple. |
-| `spoken`             | Noms lus des tris, comme pour `SortSelect`.                                                |
-| `shortcut`           | Raccourci affiché après le libellé du bouton, ⌘K sur Apple et Ctrl K ailleurs.             |
-| `spoken.placeholder` | Texte lu à la place du placeholder.                                                        |
-
-`searchShortcutScript` (`@figatellultimate/search/scripts`) choisit le raccourci avant le premier affichage.
-
-Au clavier, ↓ sur le dernier résultat atteint « Voir plus », et ↑ sur le premier revient au champ.
+Ses libellés viennent des messages, dans la langue du lecteur, par `searchLabelsFrom`.

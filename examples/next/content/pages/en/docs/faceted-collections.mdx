@@ -56,7 +56,7 @@ Facets combine with AND.
 | `transition(state, action)` | The next state and its URL, for `toggle`, `clear`, `sort` or `page`.         |
 | `write(state)`              | A state’s canonical URL.                                                     |
 
-A filter keeps by default the page of the first post the reader was looking at, or of the next one if it goes away (`keepReadingPosition`). Removing the last filter returns to the page before the first. Changing the sort or clearing every filter starts from page 1, as every change does with `backToFirstPage`.
+A filter keeps the page of the post the reader was looking at (`keepReadingPosition`, the default). With `backToFirstPage`, every change starts from page 1.
 
 ## React
 
@@ -73,17 +73,13 @@ const binding = useFacetedCollection(engine, useNextUrl());
 <Pagination binding={binding} labels={labels.pagination} locale="en" />
 ```
 
-| Component        | Role                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `Pagination`     | Page links. On narrow screens, only previous and next stay, with `icons`.                  |
-| `PageSelect`     | Compact pagination in a dropdown, for a toolbar.                                           |
-| `ListingOptions` | The facets behind a button, with the count of picked terms. A single facet shows directly. |
-
-A text read aloud can differ from the text shown:
-
-- `spoken` on `SortSelect` reads “Alphabetical order” for `A → Z`;
-- `spoken` on `PageSelect` reads “Page 3 of 10” for `3 / 10`;
-- `unit` on `FacetOptions` reads “Harp 17 posts” for “Harp 17”.
+| Component        | Role                                          |
+| ---------------- | --------------------------------------------- |
+| `FacetOptions`   | A facet’s values to check, with their counts. |
+| `SortSelect`     | The sort picker.                              |
+| `Pagination`     | The page links.                               |
+| `PageSelect`     | The pagination as a dropdown, for a toolbar.  |
+| `ListingOptions` | The facets and the sort behind a button.      |
 
 ### Paginated listings
 
@@ -110,7 +106,7 @@ export const { GET, generateStaticParams } = blogListingRoute({
 });
 ```
 
-`usePagedCollection` (`@figatellultimate/facets/react`) loads this index on the first filter, and the blog of `createNextBlog` already does. A large index splits, and its cards come in chunks. Neighboring pages come in batches, so changing pages does not wait for the server.
+`usePagedCollection` (`@figatellultimate/facets/react`) loads this index on the first filter, and the blog of `createNextBlog` already does.
 
 ### Fixed-order listings
 

@@ -2,56 +2,19 @@
 featuredPictureUrl: /covers/placeholder-154.jpeg
 title: 'Configuration'
 metadescription: 'Langues, sections et menu d’un site, déclarés dans un seul fichier vérifié.'
-order: 3
+order: 2
 ---
 
 # Configuration
 
-```ts
-// figatellultimate.config.ts
-import { join } from 'node:path';
-
-import { createContentCollectionsSource } from '@figatellultimate/content-collections';
-import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
-
-export default defineConfig({
-  // langues du site, et celle par défaut
-  locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
-  // une collection par forme de chemin
-  collections: {
-    pages: defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] }),
-  },
-  // une seule route pour toutes les pages
-  splitRoutes: false,
-  // lecture des fichiers MDX
-  source: createContentCollectionsSource({
-    configPath: join(import.meta.dirname, 'content-collections.ts'),
-    projectRoot: import.meta.dirname,
-  }),
-});
-```
-
-```sh npm
-# génère `.figatellultimate/` et vérifie le contenu
-npx figatellultimate build
-```
-
-```sh pnpm
-# génère `.figatellultimate/` et vérifie le contenu
-pnpm figatellultimate build
-```
-
-```sh yarn
-# génère `.figatellultimate/` et vérifie le contenu
-yarn figatellultimate build
-```
-
-```sh bun
-# génère `.figatellultimate/` et vérifie le contenu
-bunx figatellultimate build
-```
+`figatellultimate.config.ts` déclare les langues, les collections, les taxonomies et la navigation du site. Chaque déclaration est validée là où elle est écrite, et `figatellultimate build` lit le tout.
 
 ## Langues
+
+```ts
+// langues du site, et celle par défaut
+locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
+```
 
 `defineLocales` liste les langues, leur libellé et, au besoin, leur sens d’écriture. Quand une langue s’ajoute, le build signale chacune de ses traductions manquantes.
 
@@ -128,7 +91,9 @@ const blog = defineCollection({
 });
 ```
 
-`news/releases/first.mdx` donne la catégorie `news`, la sous-catégorie `releases` et l’URL `/blog/news/releases/first`. Un dossier de trop, un nom invalide ou deux fichiers à la même URL sont des erreurs qui nomment le fichier.
+`news/releases/first.mdx` donne la catégorie `news`, la sous-catégorie `releases` et l’URL `/blog/news/releases/first`. Un dossier de trop est une erreur qui nomme le fichier.
+
+Les options qui désignent des entrées (`reserved`, `testOnly`, `llms`) prennent leur clé, comme `news/launch`, ou un préfixe, comme `docs/*`.
 
 ### Grammaire
 
@@ -145,7 +110,7 @@ const blog = defineCollection({
 | Option                                        | Effet                                                                                                    |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `route`                                       | Composition de l’URL à partir de la grammaire.                                                           |
-| `reserved`                                    | Clés d’entrées servies par une route dédiée.                                                             |
+| `reserved`                                    | Clés d’entrées sorties de la route commune, servies par une page dédiée.                                 |
 | `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                          |
 | `draft`                                       | Champ booléen des brouillons, absents en production.                                                     |
 | `testOnly`                                    | Clés d’entrées de test, absentes en production.                                                          |

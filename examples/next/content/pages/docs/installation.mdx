@@ -1,8 +1,8 @@
 ---
 title: 'Installation'
-metadescription: 'Ajouter figatellultimate à un projet Next.js qui publie déjà du contenu.'
+metadescription: 'Créer un site en une commande, ou ajouter figatellultimate à un projet Next.js existant, puis le lancer.'
 featuredPictureUrl: /covers/placeholder-77.jpeg
-order: 2
+order: 1
 ---
 
 # Installation
@@ -10,23 +10,70 @@ order: 2
 ## Prérequis
 
 - Node.js ≥ 24
-- ESM uniquement (`"type": "module"`)
+- Projet existant en ESM (`"type": "module"`)
 
-## Paquets
+## Nouveau site
 
-| Paquet                                                                                 | Rôle                                                               |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `@figatellultimate/core`                                                               | Configuration : langues, collections, URL                          |
-| `@figatellultimate/cli`                                                                | Commande `figatellultimate`                                        |
-| `@figatellultimate/content-collections`                                                | Lecture du contenu avec Content Collections, Markdown pour les LLM |
-| `@figatellultimate/use-intl`                                                           | Traductions typées                                                 |
-| `@figatellultimate/site`                                                               | Métadonnées, sitemap, flux, fil d’Ariane, llms.txt                 |
-| `@figatellultimate/next16`                                                             | Intégration Next.js 16                                             |
-| `@figatellultimate/facets`                                                             | Collections à facettes                                             |
-| `@figatellultimate/search`                                                             | Recherche locale avec Pagefind                                     |
-| `@figatellultimate/ui`, `@figatellultimate/visual-effects`, `@figatellultimate/themes` | Composants, effets, thèmes                                         |
+```sh npm
+npm create figatellultimate@latest mon-site
+```
 
-## Installation des paquets
+```sh pnpm
+pnpm create figatellultimate mon-site
+```
+
+```sh yarn
+yarn create figatellultimate mon-site
+```
+
+```sh bun
+bun create figatellultimate mon-site
+```
+
+La commande demande les sections du site (blog, pages d’atterrissage), ses langues, son thème et les briques à inclure, puis crée le dossier `mon-site` et y installe les paquets. Chaque question a son option, et `--yes` garde les choix par défaut : un site complet, en français et en anglais.
+
+| Option                    | Effet                                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `--sections <liste>`      | Sections en plus des pages : `blog`, `landing` (les deux par défaut).                                      |
+| `--locales <liste>`       | Codes des langues (`fr,en` par défaut).                                                                    |
+| `--default-locale <code>` | Langue servie à la racine (la première par défaut).                                                        |
+| `--origin <url>`          | Adresse publique du site, provisoire par défaut.                                                           |
+| `--theme <nom>`           | `maquis` ou `scandola` (`maquis` par défaut).                                                              |
+| `--palette <nom>`         | `maquis`, `calanque` ou `scandola` (celle du thème par défaut).                                            |
+| `--notation <nom>`        | `implicit`, langue par défaut à la racine, ou `explicit`, dans son propre dossier (`implicit` par défaut). |
+| `--[no-]tailwind`         | Tailwind CSS v4 sur les tokens du design system.                                                           |
+| `--[no-]search`           | Recherche locale avec Pagefind.                                                                            |
+| `--[no-]llms`             | llms.txt et chaque page en Markdown.                                                                       |
+| `--[no-]install`          | Installation des paquets.                                                                                  |
+| `--package-manager <pm>`  | `npm`, `pnpm`, `yarn` ou `bun` (celui qui lance la commande par défaut).                                   |
+| `-y`, `--yes`             | Choix par défaut pour chaque question restante.                                                            |
+
+Le dossier doit être vide ou absent. Hors d’un terminal interactif, les options ou `--yes` remplacent les questions.
+
+```text
+mon-site/
+├── app/                        # routes Next.js
+├── content/
+│   ├── pages/
+│   │   ├── index.mdx           # page d’accueil (/)
+│   │   ├── docs/               # documentation (/docs)
+│   │   └── en/                 # pages en anglais (/en/…)
+│   ├── blog/
+│   │   └── news/               # une catégorie, un billet par fichier
+│   └── landing-pages/
+│       └── launch/             # une campagne (/lp/launch-welcome)
+├── messages/
+│   ├── fr.ts                   # textes de l’interface, une langue par fichier
+│   └── en.ts
+├── public/                     # images servies telles quelles
+├── figatellultimate.config.ts  # langues et collections
+├── site.ts                     # nom du site
+└── site-origin.ts              # adresse publique, à remplacer avant publication
+```
+
+Une section, une brique ou une langue oubliée s’ajoute plus tard avec `figatellultimate add`.
+
+## Projet Next.js existant
 
 ```sh npm
 npm install -D @figatellultimate/cli @figatellultimate/core
@@ -52,13 +99,19 @@ bun add -d @figatellultimate/content-collections @content-collections/core
 bun add @content-collections/mdx valibot
 ```
 
-## Configuration du projet
+Le code généré s’importe par un alias, et les scripts sont ceux d’un nouveau site.
 
 ```json
 // package.json
 {
   "type": "module",
-  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" }
+  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" },
+  "scripts": {
+    "dev": "figatellultimate build --mode development && next dev",
+    "watch": "figatellultimate watch",
+    "build": "figatellultimate build && next build",
+    "start": "next start"
+  }
 }
 ```
 
@@ -67,7 +120,7 @@ bun add @content-collections/mdx valibot
 .figatellultimate/
 ```
 
-## Définition du contenu
+Content Collections lit les fichiers MDX, et figatellultimate leur donne une URL.
 
 ```ts
 // content-collections.ts
@@ -106,8 +159,7 @@ export default defineConfig({
       metadata: { title: 'title' },
     }),
   },
-  // une seule route pour toutes les pages
-  splitRoutes: false,
+  splitRoutes: false, // une seule route pour toutes les pages
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),
     projectRoot: import.meta.dirname,
@@ -115,26 +167,7 @@ export default defineConfig({
 });
 ```
 
-## Création d’une page
-
-```mdx
----
-title: 'Bonjour'
----
-
-# Bonjour
-
-Ma première page, écrite en MDX.
-```
-
-### Montage automatique des URLs des documents
-
-L’URL correspondant au fichier Markdown est automatiquement montée d’après l’arborescence de fichiers :
-
-- `content/pages/index.mdx` → `/`
-- `content/pages/guide/setup.mdx` → `/guide/setup`
-
-## Rendu des pages
+Une route attrape toutes les URL et rend la page qui leur correspond.
 
 ```tsx
 // app/[[...url]]/page.tsx (remplace app/page.tsx)
@@ -143,7 +176,7 @@ import { notFound } from 'next/navigation';
 
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false; // URL inconnue : 404
+export const dynamicParams = false; // URL inconnue : 404
 
 export function generateStaticParams() {
   return mountedUrls.map((item) => ({ url: segmentsOf(item.url, item.locale) }));
@@ -159,60 +192,65 @@ export default async function Page(props: PageProps<'/[[...url]]'>) {
 }
 ```
 
+Chaque fichier devient une page à l’URL de son chemin : `content/pages/index.mdx` répond à `/`, `content/pages/guide/setup.mdx` à `/guide/setup`.
+
+```mdx
+---
+# content/pages/index.mdx
+title: 'Bonjour'
+---
+
+# Bonjour
+
+Ma première page, écrite en MDX.
+```
+
 ## Lancement
 
 ### Développement
 
+Le site se lance dans un terminal. Dans un second, `watch` régénère le code à chaque modification du contenu.
+
 ```sh npm
-# premier terminal : régénère le code à chaque modification du contenu
-npx figatellultimate watch
-# second terminal
-npx next dev
+npm run dev
+npm run watch
 ```
 
 ```sh pnpm
-# premier terminal : régénère le code à chaque modification du contenu
-pnpm figatellultimate watch
-# second terminal
-pnpm next dev
+pnpm dev
+pnpm watch
 ```
 
 ```sh yarn
-# premier terminal : régénère le code à chaque modification du contenu
-yarn figatellultimate watch
-# second terminal
-yarn next dev
+yarn dev
+yarn watch
 ```
 
 ```sh bun
-# premier terminal : régénère le code à chaque modification du contenu
-bunx figatellultimate watch
-# second terminal
-bunx next dev
+bun run dev
+bun run watch
 ```
 
 ### Production
 
+`build` vérifie tout le contenu avant de construire le site, et s’arrête sur une erreur après les avoir toutes listées.
+
 ```sh npm
-npx figatellultimate build
-npx next build
-npx next start
+npm run build
+npm run start
 ```
 
 ```sh pnpm
-pnpm figatellultimate build
-pnpm next build
-pnpm next start
+pnpm build
+pnpm start
 ```
 
 ```sh yarn
-yarn figatellultimate build
-yarn next build
-yarn next start
+yarn build
+yarn start
 ```
 
 ```sh bun
-bunx figatellultimate build
-bunx next build
-bunx next start
+bun run build
+bun run start
 ```

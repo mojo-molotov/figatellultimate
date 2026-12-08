@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-82.jpeg
 title: 'Next.js'
 metadescription: 'Publier le site avec Next.js, référencement et flux RSS compris.'
-order: 7
+order: 6
 ---
 
 # Next.js
@@ -31,6 +31,8 @@ bun add @figatellultimate/next16 @figatellultimate/site
 
 ### Une route pour toutes les pages
 
+Avec plusieurs langues, la route attrape aussi la langue.
+
 ```tsx
 // app/[locale]/[[...url]]/page.tsx
 import { notFound } from 'next/navigation';
@@ -38,7 +40,7 @@ import { notFound } from 'next/navigation';
 import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false; // URL inconnue : 404
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return mountedUrls.map((item) => ({ locale: item.locale, url: segmentsOf(item.url, item.locale) }));
@@ -187,9 +189,7 @@ Trois routes servent les pages pour les LLM : `llms.txt` par langue, `llms-full
 
 ## Agents (ARD)
 
-`agentCatalogOf` écrit le manifeste `ard.json` de la convention [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/), qui liste ce que le site offre aux agents IA. Ce site le sert aussi à `ai-catalog.json`, l’ancien nom du format.
-
-Ce site y liste sa skill, [use-figatellultimate](/skills/use-figatellultimate/SKILL.md).
+`agentCatalogOf` écrit le manifeste `ard.json` de la convention [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/), qui liste ce que le site offre aux agents IA. Ce site y liste sa skill, [use-figatellultimate](/skills/use-figatellultimate/SKILL.md).
 
 ## Redirections
 
@@ -323,7 +323,3 @@ Chaque emplacement existe aussi en composant (`NextSiteShell`, `NextEntryPage`, 
 ## Thèmes à la demande
 
 `themeStylesheetRoute` (`@figatellultimate/next16/themes`) sert chaque thème autre que celui par défaut en feuille statique, `/themes/<nom>.css`, chargée quand le lecteur le choisit. `stylesheetBase`, passé à `siteAppearanceScript` et `AppearancePicker`, dit où trouver ces feuilles.
-
-## Messages
-
-`withPrecompiledMessages` (`@figatellultimate/next16/config`) configure next-intl pour des messages précompilés. Les pages n’embarquent ni l’analyseur ICU ni le catalogue.
