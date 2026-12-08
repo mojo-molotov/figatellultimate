@@ -153,21 +153,61 @@ export function applyEdit(source: SourceFile, edit: SourceEdit, feature: string)
 export function probeHolds(source: SourceFile, probe: Exclude<Probe, { kind: 'file' }>): boolean {
   if (probe.kind === 'import') return importedFrom(source, probe.name) !== undefined;
 
-  let current = rootOf(source, probe.root);
+  const object = objectAt(source, probe.root, probe.path);
 
-  for (const key of probe.path) {
-    if (current === undefined || !Node.isObjectLiteralExpression(current)) return false;
+  return object !== undefined && propertyOf(object, probe.key) !== undefined;
+}
 
-    const property = propertyOf(current, key);
+/**
+ * The keys of an object and the string values among them, read where an edit would reach it, without changing it.
+ *
+ * @param source - The parsed module.
+ * @param root - Where the path starts.
+ * @param path - The keys leading to the object.
+ * @returns Each key with its string value (`undefined` for any other value), or `undefined` when there is no object.
+ */
+export function readObject(
+  source: SourceFile,
+  root: EditRoot,
+  path: readonly string[],
+): ReadonlyMap<string, string | undefined> | undefined {
+  const object = objectAt(source, root, path);
 
-    const initializer = property?.asKind(SyntaxKind.PropertyAssignment)?.getInitializer();
+  if (object === undefined) return undefined;
+
+  return new Map(
+    object.getProperties().flatMap((property): [string, string | undefined][] => {
+      const assignment = property.asKind(SyntaxKind.PropertyAssignment);
+      const name = assignment?.getNameNode();
+
+      if (assignment === undefined || name === undefined) return [];
+
+      const key = name.asKind(SyntaxKind.StringLiteral)?.getLiteralValue() ?? name.getText();
+      const initializer = assignment.getInitializer();
+      const text =
+        initializer?.asKind(SyntaxKind.StringLiteral)?.getLiteralValue() ??
+        initializer?.asKind(SyntaxKind.NoSubstitutionTemplateLiteral)?.getLiteralValue();
+
+      return [[key, text]];
+    }),
+  );
+}
+
+/** The object at the end of a path, followed without creating anything. */
+function objectAt(source: SourceFile, root: EditRoot, path: readonly string[]): ObjectLiteralExpression | undefined {
+  let current = rootOf(source, root);
+
+  for (const key of path) {
+    const object = current?.asKind(SyntaxKind.ObjectLiteralExpression);
+    const initializer =
+      object === undefined
+        ? undefined
+        : propertyOf(object, key)?.asKind(SyntaxKind.PropertyAssignment)?.getInitializer();
 
     current = initializer === undefined ? undefined : unwrap(initializer);
   }
 
-  return (
-    current !== undefined && Node.isObjectLiteralExpression(current) && propertyOf(current, probe.key) !== undefined
-  );
+  return current?.asKind(SyntaxKind.ObjectLiteralExpression);
 }
 
 /** Adds the names missing from the module's imports, into an import of `from` when there is one. */

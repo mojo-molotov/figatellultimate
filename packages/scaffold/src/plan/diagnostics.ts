@@ -51,7 +51,8 @@ export type ScaffoldDiagnostic =
   | UnknownDefaultLocaleDiagnostic
   | InvalidOriginDiagnostic
   | UnknownThemeDiagnostic
-  | UnknownPaletteDiagnostic;
+  | UnknownPaletteDiagnostic
+  | ExistingLocaleDiagnostic;
 
 /** A site origin that is not a bare `http` or `https` origin (no path, query or fragment). */
 export type InvalidOriginDiagnostic = DiagnosticOf<'invalid-origin', { readonly origin: string }>;
@@ -66,4 +67,10 @@ export type UnknownThemeDiagnostic = DiagnosticOf<
 export type UnknownPaletteDiagnostic = DiagnosticOf<
   'unknown-palette',
   { readonly palette: string; readonly known: readonly string[] }
+>;
+
+/** A locale the project already has, asked for again. */
+export type ExistingLocaleDiagnostic = DiagnosticOf<
+  'existing-locale',
+  { readonly locale: string; readonly locales: readonly string[] }
 >;

@@ -25,7 +25,8 @@ export {
   type Selection,
 } from './features/define.js';
 export { catalog, type CatalogFeature } from './catalog/registry.js';
-export { applyPlan, type ApplyOptions, type ApplyReport } from './apply/apply.js';
+export { applyPlan, type ApplyOptions, type ApplyReport, type PlanChanges } from './apply/apply.js';
+export { addLocale, readLocales, type ProjectLocales } from './apply/locale.js';
 export type {
   ApplyConflict,
   EntryDiffersConflict,
@@ -35,6 +36,7 @@ export type {
   MissingRootConflict,
   ScriptDiffersConflict,
   UnexpectedShapeConflict,
+  UnreadableLocalesConflict,
   UnreadablePackageJsonConflict,
 } from './apply/conflicts.js';
 export { createNodeFiles, type FilePort } from './apply/files.js';
@@ -51,6 +53,7 @@ export {
 } from './features/edits.js';
 export type {
   ConflictingFeaturesDiagnostic,
+  ExistingLocaleDiagnostic,
   InvalidLocaleDiagnostic,
   InvalidOriginDiagnostic,
   InvalidProjectNameDiagnostic,

@@ -76,6 +76,13 @@ export interface UnreadablePackageJsonConflict {
   readonly fragment: '';
 }
 
+/** The configuration does not list its locales as `defineLocales({ list, default })`, the shape the base writes. */
+export interface UnreadableLocalesConflict {
+  readonly code: 'unreadable-locales';
+  readonly data: { readonly file: string };
+  readonly fragment: '';
+}
+
 /** Why a plan cannot be applied to a project. */
 export type ApplyConflict =
   | FileExistsConflict
@@ -85,4 +92,5 @@ export type ApplyConflict =
   | EntryDiffersConflict
   | ImportClashConflict
   | ScriptDiffersConflict
-  | UnreadablePackageJsonConflict;
+  | UnreadablePackageJsonConflict
+  | UnreadableLocalesConflict;

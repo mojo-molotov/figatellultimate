@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+
+import { catalog } from '../../catalog/registry.js';
+import { resolve } from '../../plan/resolve.js';
+import { applyPlan } from '../apply.js';
+import { addLocale, readLocales } from '../locale.js';
+
+import { memoryFiles } from './memory-files.js';
+
+const VERSIONS = Object.fromEntries(
+  catalog.list
+    .flatMap((feature) => [...feature.dependencies, ...feature.devDependencies])
+    .map((name) => [name, '1.0.0']),
+);
+
+/** A project scaffolded in memory, in French then English. */
+async function project(): Promise<ReturnType<typeof memoryFiles>> {
+  const plan = resolve(catalog, { name: 'site', features: ['blog'], locales: ['fr', 'en'] }, VERSIONS);
+
+  if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+  const files = memoryFiles({});
+  const applied = await applyPlan(plan.value, files);
+
+  if (!applied.ok) throw new Error('Precondition: the project is scaffolded.');
+
+  return files;
+}
+
+describe('addLocale', () => {
+  it('lists the locale, copies the default locale’s messages and home page for translation', async () => {
+    const files = await project();
+    const result = await addLocale(files, 'de');
+
+    expect(result.ok ? result.value.created : []).toEqual(['content/pages/de/index.mdx', 'messages/de.ts']);
+    expect(await readLocales(files)).toEqual({
+      ok: true,
+      value: { locales: ['fr', 'en', 'de'], defaultLocale: 'fr' },
+      warnings: [],
+    });
+    expect(files.contents.get('figatellultimate.config.ts')).toContain("de: { label: 'Deutsch' }");
+    expect(files.contents.get('messages/de.ts')).toBe(files.contents.get('messages/fr.ts'));
+    expect(files.contents.get('content/pages/de/index.mdx')).toBe(files.contents.get('content/pages/index.mdx'));
+  });
+
+  it.each([
+    [
+      'a locale the project has',
+      'en',
+      { code: 'existing-locale', data: { locale: 'en', locales: ['fr', 'en'] }, suggestions: [] },
+    ],
+    ['a code figatellultimate refuses', 'DE', { code: 'invalid-locale', data: { locale: 'DE' }, suggestions: ['de'] }],
+  ])('refuses %s and writes nothing', async (_, locale, diagnostic) => {
+    const files = await project();
+    const before = files.writes.length;
+    const result = await addLocale(files, locale);
+
+    expect(result.ok ? [] : result.errors).toEqual([diagnostic]);
+    expect(files.writes.length).toBe(before);
+  });
+
+  it('says why when the configuration lists no locales it can read', async () => {
+    const files = memoryFiles({ 'figatellultimate.config.ts': 'export default defineConfig({ locales });\n' });
+
+    expect(await addLocale(files, 'de')).toEqual({
+      ok: false,
+      errors: [{ code: 'unreadable-locales', data: { file: 'figatellultimate.config.ts' }, fragment: '' }],
+      warnings: [],
+    });
+  });
+
+  it('writes nothing on a dry run', async () => {
+    const files = await project();
+    const before = files.writes.length;
+    const result = await addLocale(files, 'de', { dryRun: true });
+
+    expect(result.ok ? result.value.created : []).toEqual(['content/pages/de/index.mdx', 'messages/de.ts']);
+    expect(files.writes.length).toBe(before);
+  });
+});

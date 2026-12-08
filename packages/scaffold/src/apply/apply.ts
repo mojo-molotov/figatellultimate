@@ -29,6 +29,12 @@ import type { FilePort } from './files.js';
 import { readManifest, TRACE_KEY, tracedFeatures } from './manifest.js';
 import { applyEdit, createSourceProject } from './source.js';
 
+/** What applying reads of a plan: its features, packages, files, edits and scripts, as a project change gives them. */
+export type PlanChanges<Id extends string = string> = Pick<
+  Plan<Id>,
+  'features' | 'dependencies' | 'devDependencies' | 'files' | 'edits' | 'scripts'
+>;
+
 /** How a plan is applied. */
 export interface ApplyOptions<Id extends string = string> {
   /** The features the project has already: their files and edits are skipped. */
@@ -58,7 +64,7 @@ export interface ApplyReport {
  * const result = await applyPlan(plan, createNodeFiles(directory), { installed: ['base', 'pages'] });
  */
 export async function applyPlan<Id extends string>(
-  plan: Plan<Id>,
+  plan: PlanChanges<Id>,
   files: FilePort,
   options: ApplyOptions<Id> = {},
 ): Promise<Result<ApplyReport, ApplyConflict>> {
@@ -151,7 +157,7 @@ export async function applyPlan<Id extends string>(
  */
 function mergeManifest(
   text: string | undefined,
-  plan: Plan,
+  plan: PlanChanges,
   installed: ReadonlySet<string>,
 ): Result<string, ApplyConflict> {
   const manifest = readManifest(text);
