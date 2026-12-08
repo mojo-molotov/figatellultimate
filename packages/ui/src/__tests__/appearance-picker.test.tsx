@@ -208,6 +208,40 @@ describe('AppearancePicker', () => {
   });
 
   it.each([
+    ['data-site-palette-switch', 'calanque'],
+    ['data-site-theme-switch', null],
+    ['data-theme-switch', null],
+  ] as const)(
+    'picks the palette under a press that %s hands to the page root: tried in a row with the mouse, palettes only',
+    async (mark, picked) => {
+      const { trigger } = renderPicker();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+
+      await user.click(trigger);
+      // happy-dom lays nothing out: the option is given the box a browser would.
+      vi.spyOn(option(LABELS.colors, NAMES.palettes.calanque), 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ x: 100, y: 200, width: 80, height: 40 }),
+      );
+      // The picker follows the root's marks through a mutation observer.
+      await act(async () => {
+        root.setAttribute(mark, '');
+        // The observer's callback, a microtask after the change.
+        await Promise.resolve();
+      });
+      // A view transition hands the press to the root, at the option's place.
+      await user.pointer({ keys: '[MouseLeft]', target: root, coords: { clientX: 140, clientY: 220 } });
+      await act(async () => {
+        root.removeAttribute(mark);
+        // The observer's callback, a microtask after the change.
+        await Promise.resolve();
+      });
+
+      expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBe(picked);
+      expect(screen.queryByRole('dialog')).not.toBeNull();
+    },
+  );
+
+  it.each([
     ['data-site-theme-switch', true, undefined],
     ['data-theme-switch', true, undefined],
     ['data-site-palette-switch', false, undefined],

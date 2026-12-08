@@ -758,6 +758,32 @@ try {
       );
     }
 
+    // Palettes tried in a row with the mouse, as with the keyboard: a click during a palette's fade picks the next.
+    // A raw click at the option's place: Playwright's own `click` waits until the option receives events, after the
+    // fade, and would hide a click lost to it.
+    const palette = (value: string) =>
+      picker.locator(
+        `[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="${value}"]`,
+      );
+    const next = await palette('maquis').boundingBox();
+
+    await palette('scandola').click();
+    await picker.waitForFunction(() => document.documentElement.hasAttribute('data-site-palette-switch'));
+    await picker.mouse.click((next?.x ?? 0) + (next?.width ?? 0) / 2, (next?.y ?? 0) + (next?.height ?? 0) / 2);
+    check(
+      await picker.evaluate(() => document.documentElement.hasAttribute('data-site-palette-switch')),
+      'the palette fade over before the click meant to land during it',
+    );
+    await picker
+      .waitForFunction(() => document.documentElement.dataset['sitePalette'] === 'maquis')
+      .catch(() => undefined);
+    check(
+      (await picker.evaluate(() => document.documentElement.dataset['sitePalette'])) === 'maquis',
+      `a click on a palette during another palette's fade lost (${await picker.evaluate(
+        () => document.documentElement.dataset['sitePalette'],
+      )})`,
+    );
+
     await picker.keyboard.press('Escape');
     await picker.waitForFunction(() => document.querySelector('[data-slot="appearance-dialog"]') === null);
     await picker.close();
@@ -3479,6 +3505,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    "✓ the Tailwind page's utilities following the palette and the brightness; a search result's date wrapping without its dot; every kind of page at 320px with every look, never sideways, the navbar on one line, every target 24px at least, the handle under it; the appearance's dialog passing axe with every layout and palette, light and dark, framed as the search's in every layout and centered, a blur behind it, a layout blurring and a palette fading, the dialog changing with the page inside its transition, never closed nor selecting the page by a burst of clicks while it plays, open until Escape; previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the footer's links focused as the breadcrumb's, in every look; the code at AA contrast in every look, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts with every layout and palette; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
+    "✓ the Tailwind page's utilities following the palette and the brightness; a search result's date wrapping without its dot; every kind of page at 320px with every look, never sideways, the navbar on one line, every target 24px at least, the handle under it; the appearance's dialog passing axe with every layout and palette, light and dark, framed as the search's in every layout and centered, a blur behind it, a layout blurring and a palette fading, palettes tried in a row with the mouse, the dialog changing with the page inside its transition, never closed nor selecting the page by a burst of clicks while it plays, open until Escape; previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the footer's links focused as the breadcrumb's, in every look; the code at AA contrast in every look, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts with every layout and palette; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; an unknown URL is a 404 of the site in its locale.",
   );
 }

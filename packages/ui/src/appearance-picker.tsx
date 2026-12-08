@@ -20,6 +20,11 @@
  *       focus back on the button; a click while the page changes never does (a view transition takes the pointer,
  *       every click then landing outside the dialog). Rejected: a palette's dialog over the layouts', whose
  *       transition played before it showed.
+ *     - Palettes can be tried in a row with the mouse as with the keyboard. During a view transition the browser hands
+ *       every press to the page's root, so a press on a palette during another palette's fade is matched to the option
+ *       under it by position, and picks it. A layout or a brightness keeps blocking until its transition ends
+ *       (`blockDuring`): its shapes move under the pointer. Rejected: `pointer-events: none` on `::view-transition`,
+ *       which Chromium ignores (the press still lands on the root).
  *     - The brightness on its own (`<html data-theme>`, remembered, with `themeScript`) or controlled by a theme
  *       library (`brightness`, `onBrightnessChange`, e.g. next-themes). A change from light to dark, or back, plays
  *       the page's sunset or sunrise (`theme-switch.ts`), the palette's own sweep where it has one; a change that keeps
@@ -47,11 +52,12 @@
  *     - A choice is applied and remembered only once its stylesheets have loaded; a failure changes nothing.
  *     - Of two quick choices, the latest wins.
  *     - The dialog stays open while choices are made, and a click during the page's transition never closes it.
+ *     - A press on a palette during another palette's fade picks it; during a layout's or a brightness's, nothing.
  *     - The remembered appearance is restored on remount, and the picker works without storage.
  */
 import { ComputerDesktopIcon, MoonIcon, SunIcon, SwatchIcon } from '@heroicons/react/24/outline';
 import { Dialog } from 'radix-ui';
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 
 import { forget, matches, store, stored } from './browser.js';
 import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, THEME_STORAGE_KEY, type SiteAppearance } from './scripts.js';
@@ -251,6 +257,7 @@ export function AppearancePicker<L extends string, P extends string>({
   // Shared external store: multiple pickers (desktop + mobile) and tabs stay in sync without local state drift.
   const own = useSyncExternalStore(subscribeBrightness, ownBrightness, (): Brightness => 'system');
   const trigger = useRef<HTMLButtonElement>(null);
+  const paletteOptions = useRef<HTMLSpanElement>(null);
   // The page's appearance, read once mounted (the server cannot know the visitor's), followed as it changes.
   const attributes = useSyncExternalStore(subscribe, snapshot, () => undefined);
   const blocked = () => changing(blockDuring);
@@ -427,6 +434,28 @@ export function AppearancePicker<L extends string, P extends string>({
       <span data-slot="appearance-option-label">{name}</span>
     </button>
   );
+  /**
+   * The palette under a press that a palette's fade took: during a view transition the browser hands every press to
+   * the page's root, whatever lies under it, so the option is found by the press's position.
+   */
+  const paletteAt = (event: Event): P | undefined => {
+    if (!(event instanceof MouseEvent) || event.target !== document.documentElement || !changing(['palette']))
+      return undefined;
+
+    for (const element of paletteOptions.current?.children ?? []) {
+      const box = element.getBoundingClientRect();
+
+      if (
+        event.clientX >= box.left &&
+        event.clientX <= box.right &&
+        event.clientY >= box.top &&
+        event.clientY <= box.bottom
+      )
+        return palettes.find((candidate) => element instanceof HTMLButtonElement && candidate === element.value);
+    }
+
+    return undefined;
+  };
   /** A palette's swatch: a small page, its bar on top, its day and its night side by side, each with its accent. */
   const swatch = (colors: AppearanceSwatch): ReactNode => {
     const style: CSSProperties & Record<`--${string}`, string> = {
@@ -439,12 +468,19 @@ export function AppearancePicker<L extends string, P extends string>({
 
     return <span data-slot="appearance-swatch" aria-hidden style={style} />;
   };
-  const group = (name: string, kind: string, options: ReactNode): ReactNode => (
+  const group = (
+    name: string,
+    kind: string,
+    options: ReactNode,
+    ref?: RefObject<HTMLSpanElement | null>,
+  ): ReactNode => (
     <div role="group" aria-label={name} data-slot="appearance-group" data-group={kind}>
       <span data-slot="appearance-group-label" aria-hidden>
         {name}
       </span>
-      <span data-slot="appearance-options">{options}</span>
+      <span ref={ref} data-slot="appearance-options">
+        {options}
+      </span>
     </div>
   );
 
@@ -481,6 +517,12 @@ export function AppearancePicker<L extends string, P extends string>({
             ) {
               event.preventDefault();
             }
+
+            // Palettes tried in a row with the mouse as with the keyboard: a press on a palette during another's fade
+            // picks it. A layout or a brightness keeps its block (`blockDuring`): its shapes move under the pointer.
+            const pressed = paletteAt(event.detail.originalEvent);
+
+            if (pressed !== undefined) choosePalette(pressed);
           }}
         >
           {/* The search dialog's frame, shared: its body scrolls, its close button floats on the outer corner. */}
@@ -547,6 +589,7 @@ export function AppearancePicker<L extends string, P extends string>({
                   },
                 ),
               ),
+              paletteOptions,
             )}
           </div>
           <Dialog.Close data-slot="appearance-close" aria-label={labels.close} aria-disabled={busy || undefined}>
