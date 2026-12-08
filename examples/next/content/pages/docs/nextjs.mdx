@@ -27,6 +27,14 @@ bun add @figatellultimate/next16 @figatellultimate/site
 
 `@figatellultimate/next16` vise l’App Router de Next.js 16. Une nouvelle version majeure de Next aura son propre paquet.
 
+Chaque route lit la description du site :
+
+```ts
+// lib/site.ts
+// nom ajouté après chaque titre : `Blog · Mon site` (`titleTemplate: '%s | Mon site'` pour une autre forme)
+export const site = { origin: 'https://example.com', name: 'Mon site', defaultLocale: 'fr' };
+```
+
 ## Routes
 
 `splitRoutes`, dans la configuration, choisit entre une route pour toutes les pages et une route par base.
@@ -192,12 +200,6 @@ export default siteCore.sitemap;
 Chaque emplacement existe aussi en composant (`NextSiteShell`, `NextEntryPage`, `NextSiteHeader`…), pour remplacer une pièce sans tout réécrire.
 
 ## Métadonnées
-
-```ts
-// lib/site.ts
-// nom ajouté après chaque titre : `Blog · Mon site` (`titleTemplate: '%s | Mon site'` pour une autre forme)
-export const site = { origin: 'https://example.com', name: 'Mon site', defaultLocale: 'fr' };
-```
 
 ```ts
 // app/[locale]/[[...url]]/page.tsx

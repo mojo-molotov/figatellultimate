@@ -20,7 +20,7 @@ order: 11
 | `figatellultimate migrate` | Déplace le contenu vers une autre langue par défaut ou une autre notation.                |
 | `figatellultimate add`     | Ajoute une section, une brique ou une langue.                                             |
 
-`watch` garde le dernier code généré valide tant que le build suivant échoue. Ctrl+C l’arrête.
+`watch` garde le dernier code généré valide tant que le build suivant échoue.
 
 ## Options
 
@@ -55,21 +55,25 @@ order: 11
 ```sh npm
 npx figatellultimate migrate default-locale en
 npx figatellultimate migrate default-locale en --write
+npx figatellultimate migrate notation explicit --write
 ```
 
 ```sh pnpm
 pnpm figatellultimate migrate default-locale en
 pnpm figatellultimate migrate default-locale en --write
+pnpm figatellultimate migrate notation explicit --write
 ```
 
 ```sh yarn
 yarn figatellultimate migrate default-locale en
 yarn figatellultimate migrate default-locale en --write
+yarn figatellultimate migrate notation explicit --write
 ```
 
 ```sh bun
 bunx figatellultimate migrate default-locale en
 bunx figatellultimate migrate default-locale en --write
+bunx figatellultimate migrate notation explicit --write
 ```
 
 Les redirections d’une migration se composent avec celles des précédentes : un ancien lien atteint sa page en un seul saut.

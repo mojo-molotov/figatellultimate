@@ -11,7 +11,7 @@ Le contenu est un dossier de fichiers MDX. Chaque fichier est une page, son chem
 
 ## Fichiers et URL
 
-La grammaire de la collection lit chaque dossier du chemin :
+La grammaire de la collection donne un sens à chaque dossier du chemin, ici la catégorie `news` et la langue `en` :
 
 - `content/blog/news/launch.mdx` → `/blog/news/launch`
 - `content/blog/news/en/launch.mdx` → `/en/blog/news/launch`
@@ -20,7 +20,7 @@ Ces deux fichiers sont une même entrée en deux langues, reliée par le sélect
 
 Un nom de fichier s’écrit en minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-name.mdx`, et deux noms qui ne diffèrent que par la casse aussi, car Windows n’y voit qu’un fichier.
 
-`content/pages/docs/index.mdx` est la page de `/docs`.
+Un `index.mdx` est la page de son dossier : `content/pages/docs/index.mdx` → `/docs`.
 
 ## Langues
 

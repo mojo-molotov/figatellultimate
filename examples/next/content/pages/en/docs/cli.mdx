@@ -18,7 +18,7 @@ metadescription: 'Building, checking in CI, changing the default language or add
 | `figatellultimate migrate` | Moves the content to another default language or another notation.                |
 | `figatellultimate add`     | Adds a section, a feature or a language.                                          |
 
-`watch` keeps the last valid generated code while the next build fails. Ctrl+C stops it.
+`watch` keeps the last valid generated code while the next build fails.
 
 ## Options
 
@@ -53,21 +53,25 @@ metadescription: 'Building, checking in CI, changing the default language or add
 ```sh npm
 npx figatellultimate migrate default-locale en
 npx figatellultimate migrate default-locale en --write
+npx figatellultimate migrate notation explicit --write
 ```
 
 ```sh pnpm
 pnpm figatellultimate migrate default-locale en
 pnpm figatellultimate migrate default-locale en --write
+pnpm figatellultimate migrate notation explicit --write
 ```
 
 ```sh yarn
 yarn figatellultimate migrate default-locale en
 yarn figatellultimate migrate default-locale en --write
+yarn figatellultimate migrate notation explicit --write
 ```
 
 ```sh bun
 bunx figatellultimate migrate default-locale en
 bunx figatellultimate migrate default-locale en --write
+bunx figatellultimate migrate notation explicit --write
 ```
 
 A migration’s redirects compose with the earlier ones’, so an old link reaches its page in a single hop.

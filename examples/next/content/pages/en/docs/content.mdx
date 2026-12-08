@@ -9,7 +9,7 @@ The content is a folder of MDX files. Each file is a page, its path gives its UR
 
 ## Files and URLs
 
-The collection’s grammar reads each folder of the path:
+The collection’s grammar gives each folder of the path a meaning, here the category `news` and the language `en`:
 
 - `content/blog/news/launch.mdx` → `/blog/news/launch`
 - `content/blog/news/en/launch.mdx` → `/en/blog/news/launch`
@@ -18,7 +18,7 @@ These two files are one entry in two languages, linked by the language switcher,
 
 A file name uses lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad-name.mdx`, and so are two names differing only by case, since Windows sees one file.
 
-`content/pages/docs/index.mdx` is the page of `/docs`.
+An `index.mdx` is the page of its folder: `content/pages/docs/index.mdx` → `/docs`.
 
 ## Languages
 
