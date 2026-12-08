@@ -332,7 +332,7 @@ export function termsFile(
       const content = contentOf(name);
       const terms = config.taxonomies?.[name]?.terms ?? [];
       const mine = referencing.filter((model) => collections.includes(model.name));
-      // Its listing's facets: the referencing collections' fields pointing to another taxonomy.
+      // The term's listing gets a facet for each field of the referencing collections that points to another taxonomy.
       const facetFields = [
         ...new Set(
           mine.flatMap((model) =>

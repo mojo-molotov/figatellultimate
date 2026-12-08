@@ -193,7 +193,7 @@ describe('Navbar', () => {
     await user.keyboard('{ArrowRight}');
     expect(focused()?.textContent).toBe('«Apparence»');
 
-    // Moving back with ← crosses seamlessly from extras back into the navigation list.
+    // Moving back with ← crosses from extras back into the navigation list.
     for (const label of expected.slice(0, -1).reverse()) {
       await user.keyboard('{ArrowLeft}');
       expect(focused()?.textContent).toBe(label);

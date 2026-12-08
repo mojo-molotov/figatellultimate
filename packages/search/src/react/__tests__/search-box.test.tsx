@@ -403,7 +403,7 @@ describe('SearchBox', () => {
     expect(document.activeElement).toBe(more);
     expect(active()).toBeNull();
     expect(field().hasAttribute('aria-activedescendant')).toBe(false);
-    // Its end: ↓ stays on it, with no result active behind it.
+    // At the list's end, ↓ stays on the last item and leaves no result active behind it.
     await user.keyboard('{ArrowDown}');
     expect(document.activeElement).toBe(more);
     expect(active()).toBeNull();

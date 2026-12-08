@@ -2,12 +2,11 @@
  * @figatellultimate/themes/scandola.css: the scandola theme, on `base.css` (loaded before it) and the design
  * system's tokens.
  *
- * Mobile-first, panoramic editorial fluidity: crisp mineral alabaster (`#f7f7f6`), cool-balanced stone (`#ececeb`),
- * deep basalt ink (`#141312`), burnt terracotta (`#b33814`) and editorial serif display typography by day; volcanic
- * obsidian (`#131110`), warm ember-apricot (`#f08c54`) and a warm orange cursor glow on desktop by night. Breaks out of
- * the narrow single-column mold into full-width adaptive multi-column grids (`auto-fit`), uniform vertical full-bleed
- * editorial cards, centered panoramic hub layouts on `/docs` and `/blog`, a full-width reading stage beside a
- * right-docked table of contents, and a horizontal architectural footer on wide screens.
+ * By day, an off-white page (`#f7f7f6`), grey stone surfaces (`#ececeb`), near-black ink (`#141312`), terracotta
+ * accents (`#b33814`) and a serif display type; by night, a warm near-black (`#131110`), apricot accents (`#f08c54`)
+ * and, on a desktop, an orange cursor glow. The layout is mobile first and takes the whole width: grids whose column
+ * count adapts (`auto-fit`), vertical cards with a photo across their top, centered hubs on `/docs` and `/blog`, a
+ * full-width article beside a table of contents docked at the end side, and a footer on one row on a wide screen.
  *
  * Key design decisions:
  *     - Every rule is gated (`:root:where(:not([data-site-theme]), [data-site-theme='scandola'])`): the theme applies

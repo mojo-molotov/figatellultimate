@@ -9,7 +9,7 @@ import { intro, log, note, outro, spinner } from '@clack/prompts';
 
 import { PLAIN, type Styler } from './report.js';
 
-/** What the commands print with; a polished terminal UI or plain lines. */
+/** What the commands print with: the styled terminal UI, or plain lines. */
 export interface Ui {
   readonly style: Styler;
   intro(title: string): void;

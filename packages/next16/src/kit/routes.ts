@@ -164,7 +164,7 @@ export interface CreateNextSiteCoreOptions<L extends string, T, Compiler> {
     readonly getLocale: () => Promise<string>;
     readonly compileFor: (locale: L) => Promise<Compiler>;
   };
-  /** Converts raw MDX body to clean Markdown for LLMs (`llmsMarkdownOf`). */
+  /** Converts a raw MDX body to Markdown for LLMs (`llmsMarkdownOf`). */
   readonly toMarkdown: (body: string) => string;
   /** Optional ARD / AI Catalog builder. */
   readonly agents?: NextSiteAgents | undefined;

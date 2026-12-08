@@ -433,7 +433,7 @@ describe('Navbar layout with styles.css', () => {
           expect([navbar?.hasAttribute('data-compact'), navbar?.hasAttribute('data-cramped')]).toEqual([false, true]);
         });
         look.textContent = "[data-slot='navbar'][data-scrolled]:not([data-cramped]) { width: 880px; }";
-        // Its room changed: measured again.
+        // The bar's room changes, so the navbar measures its links again.
         screen.getByTestId('room').style.width = '890px';
         await waitFor(() => {
           expect(navbar?.hasAttribute('data-cramped')).toBe(false);

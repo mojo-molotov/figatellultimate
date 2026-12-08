@@ -88,7 +88,7 @@ export function Sparkles(): ReactNode {
         radius: between(0.4, 1.4),
         opacity: between(0.3, 1),
         twinkle,
-        // Particles added while resizing start at the trough of their twinkle (`sin = -1`) so they fade in smoothly.
+        // Particles added while resizing start at the trough of their twinkle (`sin = -1`), so that they fade in instead of popping.
         phase: fadeIn ? -Math.PI / 2 - now * twinkle : between(0, Math.PI * 2),
         vx: between(-3, 3),
         vy: between(-12, -3),
@@ -98,8 +98,8 @@ export function Sparkles(): ReactNode {
 
     /**
      * Sizes the canvas buffer to its CSS box and reconciles particles without regenerating them from scratch:
-     * existing particles stay anchored to their viewport edge while out-of-bounds or excess particles are pruned
-     * and any newly needed ones fade in smoothly.
+     * existing particles stay anchored to their viewport edge, out-of-bounds or excess particles are pruned, and
+     * new ones fade in.
      */
     const populate = (): void => {
       const ratio = window.devicePixelRatio || 1;

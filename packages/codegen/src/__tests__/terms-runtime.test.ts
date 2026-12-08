@@ -209,7 +209,7 @@ describe('generated term pages, run', () => {
       llms: false,
       key: 'gustave',
       routeBase: 'authors',
-      // Its newest post's date: news/b.
+      // The date of the author's newest post, news/b.
       modified: '2026-03-01',
       indexed: true,
     });

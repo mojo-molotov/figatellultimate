@@ -269,7 +269,7 @@ check(
   );
 }
 
-// Its batches: one per ten pages, each a run of the default view's keys and cards, the first starting with page 1's.
+// A listing has one batch per ten pages, each a run of the default view's keys and cards, the first from page 1.
 {
   const folder = findBlogFolderByUrl('/blog/empire/decrees');
   const pages = folder?.pages ?? 0;
@@ -674,7 +674,7 @@ for (const author of taxonomies.authors.terms) {
         total.startsWith(`${String(posts.length)} `),
         `${page.url}: the listing says "${total}", not ${String(posts.length)} posts`,
       );
-      // Its slice only: the posts of this page, never the others.
+      // The page lists its own slice of posts and no other.
       const slice = page.entries.slice((page.page - 1) * perPage, page.page * perPage).map((entry) => entry.item.url);
       const listed = hrefsOf(html, 'entry-card-link');
 

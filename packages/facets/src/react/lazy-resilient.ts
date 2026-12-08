@@ -8,8 +8,8 @@
 import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 
 /**
- * Wraps a named dynamic import in `React.lazy`, degrading gracefully to `fallback` (or rendering nothing) if the chunk
- * fails to load.
+ * Wraps a named dynamic import in `React.lazy`, rendering `fallback` (or nothing) if the chunk fails to load,
+ * instead of throwing to the nearest error boundary.
  *
  * @param load - Dynamic import callback (e.g. `() => import('./section-pagination')`).
  * @param pick - Selects the component export from the loaded module.

@@ -52,7 +52,7 @@ import { createFancyUi, createPlainUi, type Ui } from './output/ui.js';
  */
 export interface MainIo {
   readonly stdout: Writable;
-  /** Polished terminal UI; default: a TTY outside CI, without `NO_COLOR`. */
+  /** Whether to print the styled terminal UI (colors, spinners); by default, on a TTY outside CI without `NO_COLOR`. */
   readonly fancy?: boolean;
   readonly cwd?: string;
   /** Stops `watch` (tests); in a terminal, Ctrl+C does. */

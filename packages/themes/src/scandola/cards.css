@@ -1,8 +1,6 @@
-/*
- * Lone folder preview (e.g. `/blog/page/2`): keep the heading (title top-start, page select top-end), the single card
- * and the pagination aligned inside one shared centered container that scales fluidly with the viewport, never falling
- * back to a left-aligned column on intermediate widths.
- */
+/* A folder showing a single preview (e.g. `/blog/page/2`) keeps its heading (title at the start, page select at the
+   end), its card and its pagination in one centered container that scales with the screen. Without it, intermediate
+   widths fall back to a column aligned at the start. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child) {
   --scandola-solo-width: min(100%, 34rem);
@@ -94,7 +92,7 @@
   }
 }
 
-/* Subfolder headings inside `/docs` span the full grid width as crisp editorial section dividers. */
+/* Subfolder headings inside `/docs` span the grid's whole width and divide its sections. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-list'] > li:has(> h2) {
   grid-column: 1 / -1;
   margin-block-start: clamp(1rem, 2vw, 1.75rem);
@@ -108,7 +106,7 @@
   letter-spacing: -0.015em;
 }
 
-/* Every card cell stretches to equal row height so sibling cards align cleanly along their top and bottom edges. */
+/* Every card cell stretches to its row's height, so that sibling cards share their top and bottom edges. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   :is([data-slot='listing-cards'], [data-slot='folder-list'])
   > li:has([data-slot='entry-card']) {
@@ -133,11 +131,8 @@
   box-sizing: border-box;
 }
 
-/*
- * Category pages (`/blog/maquis`, `/blog/academy`): each subcategory sits in a spacious full-width editorial band
- * whose 2 preview cards fill the available width side by side (`auto-fit`), breaking free from compact single-column
- * thumbnails.
- */
+/* On a category page (`/blog/maquis`, `/blog/academy`), each subcategory is a full-width band whose two preview cards
+   sit side by side (`auto-fit`) instead of in a single column of thumbnails. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='folder-section'] {
   margin-block-end: clamp(1.75rem, 3vw, 2.75rem);
   padding-block-end: clamp(1.75rem, 3vw, 2.75rem);
@@ -165,7 +160,7 @@
   margin-block-end: clamp(1rem, 1.8vw, 1.5rem);
 }
 
-/* On wider screens, category preview cards form a balanced 2-column horizontal split pair. */
+/* On a wider screen, a category's two preview cards split the row in two equal columns. */
 @media screen and (min-width: 52rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     main[data-folder='category']
@@ -223,10 +218,8 @@
   }
 }
 
-/*
- * Vertical full-bleed editorial cards: edge-to-edge 16:10 photography at the top, tracked uppercase dateline above the
- * serif display title, structured footer row for tags and authors, crisp architectural borders.
- */
+/* Cards are vertical: a 16:10 photo across the top, an uppercase dateline above the serif title, a footer row for tags
+   and authors, and square borders. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card'],
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   main[data-folder='category']
@@ -242,7 +235,7 @@
   box-shadow: var(--fig-shadow);
 }
 
-/* Text-only cards (no cover image) carry a terracotta top architectural accent bar. */
+/* A card without a cover image carries a terracotta bar along its top. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   [data-slot='entry-card']:not(:has([data-slot='entry-card-media'])) {
   grid-template-rows: 1fr;
@@ -272,8 +265,8 @@
   gap: 0.6rem var(--fig-space);
 }
 
-/* Editorial eyebrow dateline placed above the serif title (the date and the reading time are non-interactive,
-   keeping keyboard focus order). */
+/* The dateline sits above the serif title. The date and the reading time are not interactive, so the keyboard's focus
+   order is unchanged. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-meta'] {
   order: -1;
 }
@@ -309,7 +302,7 @@
   line-height: 1.55;
 }
 
-/* Sharp architectural tag chips (distinct from Calanque's round pills), with high-contrast dark surfaces. */
+/* Tags are square chips on dark surfaces, set apart from Calanque's round pills. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   :is(
     [data-slot='entry-card-tag'],
@@ -369,7 +362,7 @@
   }
 }
 
-/* Crisp border and shadow transitions on cards without vertical shifting on hover. */
+/* A hovered card changes its border and shadow without moving vertically. */
 @media (prefers-reduced-motion: no-preference) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card'] {
     transition:
@@ -378,10 +371,8 @@
   }
 }
 
-/*
- * Author profile header: keeps the frameless side-by-side layout from `base.css` (matching Maquis and Calanque on both
- * mobile and desktop) with Scandola's accent-ringed portrait and editorial display scale.
- */
+/* The author's profile header keeps the side-by-side layout of `base.css`, as Maquis and Calanque do on phones and
+   desktops, with Scandola's ringed portrait and display type. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='author-header'] img {
   box-shadow: 0 0 0 3px var(--fig-accent);
 }

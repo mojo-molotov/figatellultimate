@@ -133,7 +133,7 @@ export function folderData(
   const imageField = collection.metadata.image;
   const imageOf = (path: readonly string[], folderEntries: readonly Entry[]): { image?: string } => {
     const at = path.join('/');
-    // Its own key only: a folder named `constructor` would find `Object.prototype`'s, a function, otherwise.
+    // Only own keys count: otherwise a folder named `constructor` would find `Object.prototype`'s function.
     const chosen = path.length === 0 || !Object.hasOwn(images, at) ? undefined : images[at];
 
     if (chosen !== undefined) return { image: chosen };

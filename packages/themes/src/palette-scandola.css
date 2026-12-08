@@ -2,9 +2,9 @@
  * @figatellultimate/themes/palette-scandola.css: the scandola palette, on any layout of `@figatellultimate/themes` and
  * the design system's tokens.
  *
- * Crisp mineral alabaster, cool stone, basalt ink and burnt terracotta by day; volcanic obsidian, warm charcoal stone,
- * ember-apricot accents and a warm orange cursor glow on a desktop by night; a left-to-right porphyry cleave from one
- * to the other.
+ * The light theme is an off-white with grey stone surfaces, near-black ink and terracotta accents. The dark theme is a
+ * warm near-black with charcoal surfaces, apricot accents and, on a desktop, an orange cursor glow. A diagonal wipe
+ * from left to right goes from one to the other.
  *
  * Key design decisions:
  *     - Every rule is gated (`:root:where(:not([data-site-palette]), [data-site-palette='scandola'])`): the palette
@@ -22,7 +22,7 @@
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
 
 @layer fig.palette {
-  /* Light: crisp mineral alabaster (zero yellow cast), neutral stone, basalt ink and deep terracotta accents. */
+  /* The light theme: an off-white with no yellow cast, a neutral grey stone, near-black ink and terracotta accents. */
   :root:where(:not([data-site-palette]), [data-site-palette='scandola']) {
     --fig-fg: #141312;
     --fig-bg: #f7f7f6;
@@ -57,7 +57,8 @@
     background: var(--fig-accent);
   }
 
-  /* Dark: volcanic obsidian night, warm charcoal stone and ember-apricot accents (system preference or forced). */
+  /* The dark theme, from the system's preference or forced: a warm near-black, charcoal surfaces and apricot accents.
+   */
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-site-palette]), [data-site-palette='scandola']):not([data-theme='light']) {
       --fig-fg: #f3ede4;
@@ -100,7 +101,8 @@
     --scandola-raised: #26221e;
   }
 
-  /* Warm volcanic-orange cursor glow on desktop screens in dark mode only (never on touch, light mode, or print). */
+  /* The orange cursor glow shows on a desktop screen in the dark theme only: on a touch screen, in the light theme and
+     in print it would be noise. */
   @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme='dark']
       [data-slot='cursor-glow'] {
@@ -115,11 +117,9 @@
     }
   }
 
-  /*
- * Porphyry diagonal-cleave view transition (replaces the default sunset/sunrise on Scandola): a crisp oblique blade
- * always sweeps left-to-right across the viewport (112deg) for both light -> dark and dark -> light, edged by a sharp
- * volcanic terracotta-and-ember line. Longhands only so minifiers keep names.
- */
+  /* Scandola replaces the default sunset and sunrise transition with a diagonal wipe. Its edge always sweeps left to
+     right at 112deg, in both directions, and carries a terracotta and apricot line. The rules use longhands only, so
+     that minifiers keep the animation names. */
   @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme-switch]::view-transition-old(
         root
@@ -133,7 +133,7 @@
       animation-timing-function: cubic-bezier(0.32, 0.08, 0.22, 1);
     }
 
-    /* Towards dark: obsidian slices diagonally from top-left to bottom-right behind a razor porphyry edge. */
+    /* Towards dark, the dark page slides in from the top left to the bottom right behind the colored edge. */
     :root:where(
         :not([data-site-palette]),
         [data-site-palette='scandola']
@@ -172,7 +172,7 @@
       );
     }
 
-    /* Towards light: sunlit alabaster sweeps left-to-right along the same 112deg diagonal. */
+    /* Towards light, the light page sweeps in along the same 112deg diagonal. */
     :root:where(
         :not([data-site-palette]),
         [data-site-palette='scandola']

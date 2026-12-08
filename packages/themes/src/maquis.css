@@ -1,9 +1,9 @@
 /*
  * @figatellultimate/themes/maquis.css: the maquis layout, on `base.css` (loaded before it) and a palette.
  *
- * The maquis layout: the design system's own shapes, with dark glass over the previews, the code and the tables, so
- * that a palette's effects (the cursor glow, the sparkles) show through frosted glass, never under plain text. Its
- * colors are its palette's (`palette-*.css`, picked by `data-site-palette`).
+ * The maquis layout keeps the design system's own shapes and lays dark glass over the previews, the code and the
+ * tables. A palette's effects (the cursor glow, the sparkles) then show through blurred glass, and text never sits
+ * directly over them. Its colors come from its palette (`palette-*.css`, picked by `data-site-palette`).
  *
  * Key design decision: every rule is gated (`:root:where(:not([data-site-theme]), [data-site-theme='maquis'])`): the
  * theme applies alone, or when `<html data-site-theme="maquis">` picks it among several loaded; `:where` keeps the
@@ -17,10 +17,10 @@
 
 @layer fig.layout {
   /*
- * Glass in the dark theme (the maquis theme's): every preview (the post, page and category
- * cards, the code blocks) and every table three quarters opaque over a blur of what lies behind it, the cursor glow.
- * A table's rows alternate their tints, both glass: never a transparent row, the glow always behind frosted glass.
- * A code block's glass is thinner (60%, a stronger blur) and catches the light along its top edge.
+ * In the dark theme, every preview (the post, page and category cards, the code blocks) and every table is 75%
+ * opaque over a blur of what lies behind it, the cursor glow included. A table's rows alternate two glass tints, so
+ * that no row lets the glow through unblurred. A code block's glass is thinner (60%, with a stronger blur) and has a
+ * light line along its top edge.
  */
   :root:where(:not([data-site-theme]), [data-site-theme='maquis'])[data-theme='dark'] {
     --glass-bg: color-mix(in srgb, var(--fig-bg) 75%, transparent);

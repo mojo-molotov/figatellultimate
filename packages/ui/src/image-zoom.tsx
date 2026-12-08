@@ -71,8 +71,8 @@ export type ImageZoomProps = ComponentProps<'img'> & {
  * @param props - The labels, and the `<img>`'s props.
  * @returns Prerendered, off a desktop or without alternative text, the plain image; on a desktop, once hydrated, a
  *   button (named from the alternative text) opening a Radix Dialog with the enlarged image and a close button.
- *   Holding the left mouse button zooms ×2.5 around the pressed point and follows the mouse; releasing returns it
- *   smoothly, from the same point.
+ *   Holding the left mouse button zooms ×2.5 around the pressed point and follows the mouse; releasing zooms back
+ *   out with a transition, from the same point.
  *
  * @example
  * const components = { img: (props) => <ImageZoom {...props} labels={{ open: (alt) => `Agrandir : ${alt}`, close: 'Fermer' }} /> };

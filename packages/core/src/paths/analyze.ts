@@ -245,7 +245,7 @@ function folderImageFallbacks(
 
     return (
       [...folders]
-        // Its own key only: `in` would find `Object.prototype`'s for a folder named `constructor`.
+        // Only the object's own keys count: `in` would find `Object.prototype`'s for a folder named `constructor`.
         .filter((path) => !Object.hasOwn(pages.images, path) && shown(path.split('/').length))
         .sort(compare)
         .map((path) =>

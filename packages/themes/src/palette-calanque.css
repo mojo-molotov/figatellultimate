@@ -2,8 +2,8 @@
  * @figatellultimate/themes/palette-calanque.css: the calanque palette, on any layout of `@figatellultimate/themes` and
  * the design system's tokens.
  *
- * Mediterranean clarity: a deep ocean-navy navbar (`#002538`) over a cool grey canvas with a faint paper grain,
- * cerulean accents; a deep ocean-navy night in the dark theme, with no decorative effect; a rising and ebbing tide
+ * The light theme is a navy navbar (`#002538`) over a cool grey canvas with a faint paper grain and blue accents. The
+ * dark theme is navy throughout, with no decorative effect. A tide rising from the bottom, or receding to it, goes
  * from one to the other.
  *
  * Key design decisions:
@@ -54,7 +54,8 @@
     background: var(--fig-accent);
   }
 
-  /* The deep ocean-navy night: the system's preference unless the page forces light, or forced dark. */
+  /* The navy night theme applies from the system's preference unless the page forces light, or when the page forces
+     dark. */
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-site-palette]), [data-site-palette='calanque']):not([data-theme='light']) {
       --fig-fg: #eef3f7;
@@ -87,7 +88,7 @@
     --scandola-raised: #12415c;
   }
 
-  /* Subtle monochrome paper grain on the light canvas only (off in dark mode and print). */
+  /* A faint grey paper grain covers the light canvas only; it is off in the dark theme and in print. */
   :root:where(:not([data-site-palette]), [data-site-palette='calanque']) body {
     background-image:
       radial-gradient(
@@ -113,7 +114,7 @@
     background-image: none;
   }
 
-  /* Deep ocean-navy navbar in both light and dark modes, with crisp light text and sky-blue active highlights. */
+  /* The navbar is navy (`#002538`) in both themes, with light text and sky-blue active items. */
   :root:where(:not([data-site-palette]), [data-site-palette='calanque']) [data-slot='navbar'] {
     background: #002538;
     color: #eef3f7;
@@ -154,7 +155,8 @@
     border-color: rgb(255 255 255 / 0.24);
   }
 
-  /* High-contrast focus ring (#64c0f4, 7.86:1 on #002538) on top-level navy bar controls, leaving dropdowns untouched. */
+  /* On the navy bar's top-level controls, the focus ring is `#64c0f4` (7.86:1 on `#002538`); the dropdowns keep theirs.
+   */
   :root:where(:not([data-site-palette]), [data-site-palette='calanque'])
     [data-slot='navbar']
     > :is([data-slot='navbar-toggle'], a, button):focus-visible,
@@ -175,7 +177,8 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    /* Opaque blend (10% white over #002538) on top-level navy bar controls only: keeps dropdown links light. */
+    /* The bar's top-level controls hover with an opaque blend (10% white over `#002538`), which leaves the dropdown
+       links light. */
     :root:where(:not([data-site-palette]), [data-site-palette='calanque'])
       [data-slot='navbar']
       > [data-slot='navbar-toggle']:hover,
@@ -196,11 +199,9 @@
     }
   }
 
-  /*
- * Mediterranean tide view transition (replaces the default sunset/sunrise on Calanque): towards dark, the deep ocean
- * tide rises from the bottom behind a cerulean-and-seafoam crest; towards light, the dark cove recedes back down to
- * the bottom, uncovering sunlit day behind the retreating seafoam line. Longhands only so minifiers keep the names.
- */
+  /* Calanque replaces the default sunset and sunrise transition with a tide. Towards dark, the navy page rises from the
+     bottom behind a blue and green crest; towards light, it recedes to the bottom and uncovers the light page. The
+     rules use longhands only, so that minifiers keep the animation names. */
   @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     :root:where(:not([data-site-palette]), [data-site-palette='calanque'])[data-theme-switch]::view-transition-old(
         root
@@ -214,7 +215,7 @@
       animation-timing-function: cubic-bezier(0.28, 0.08, 0.22, 1);
     }
 
-    /* Rising tide (light -> dark): deep ocean navy swells upward from the bottom over the cooling sunlit page. */
+    /* Towards dark, the navy page rises from the bottom over the light one. */
     :root:where(
         :not([data-site-palette]),
         [data-site-palette='calanque']
@@ -252,7 +253,7 @@
       );
     }
 
-    /* Ebbing tide (dark -> light): the dark ocean sits on top and recedes back down to the bottom, revealing daylight. */
+    /* Towards light, the navy page starts on top and recedes to the bottom, uncovering the light one. */
     :root:where(
         :not([data-site-palette]),
         [data-site-palette='calanque']
@@ -295,7 +296,8 @@
     }
   }
 
-  /* Code blocks: a crisp white card in the light theme only, so dark layouts keep their own dark/frosted surfaces. */
+  /* Code blocks are a white card in the light theme only, so that dark layouts keep their own dark or glass surfaces.
+   */
   @media (prefers-color-scheme: light) {
     :root:where(:not([data-site-palette]), [data-site-palette='calanque']):not([data-theme='dark'])
       [data-slot='code-block-pre'].shiki {

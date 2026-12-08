@@ -20,7 +20,7 @@ export interface IdlePreloadOptions {
 }
 
 /**
- * Preloads a dynamic import once the browser is idle on matching viewports, cancelling cleanly on unmount.
+ * Preloads a dynamic import once the browser is idle on matching viewports, and cancels the pending preload on unmount.
  *
  * @param load - Dynamic import callback (e.g. `() => import('./section-pagination')`).
  * @param options - Optional skip media query and fallback timeout delay.

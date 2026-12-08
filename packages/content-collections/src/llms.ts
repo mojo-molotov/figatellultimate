@@ -247,8 +247,8 @@ function forLlms(components: Readonly<Record<string, LlmsComponent>>): (tree: Md
  *
  * @param source - The page's MDX, its frontmatter apart (a generated entry's `body`).
  * @param options - `components`: the app's components as Markdown, by name.
- * @returns Its Markdown: `<llm-exclude>`, ESM, expressions and comments left out; each component its Markdown (mapped)
- *   or its content; code, tables and typography as written. One final newline.
+ * @returns The page's Markdown, ending with one newline. `<llm-exclude>`, ESM, expressions and comments are left out.
+ *   A component becomes its mapped Markdown, or else its content. Code, tables and typography stay as written.
  *
  * @example
  * llmsMarkdownOf(entry.body, { components: { Callout: ({ type }, content) => `> **${String(type)}:** ${content}` } });
