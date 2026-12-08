@@ -1,14 +1,20 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { FileSystem } from '@japa/file-system';
+import { afterAll, describe, expect, it } from 'vitest';
 
 // The table is built by the repository's tooling, next to the package's build.
-import { versionsOf, type Manifest } from '../../../../tooling/scaffold-versions.js';
+import { readWorkspace, versionsOf, type Manifest } from '../../../../tooling/scaffold-versions.js';
 import { catalog } from '../catalog/registry.js';
 import { MissingVersionsError, readVersions } from '../versions.js';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..');
+
+const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+
+afterAll(() => folder.cleanup());
 
 function manifest(path: string): Manifest {
   const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
@@ -35,14 +41,22 @@ describe('the scaffolded projects’ versions', () => {
   });
 
   it('has a version for every package a feature of the catalog needs', () => {
-    const packages = readdirSync(join(ROOT, 'packages')).map((folder) =>
-      manifest(join(ROOT, 'packages', folder, 'package.json')),
+    const versions = versionsOf(
+      readWorkspace(join(ROOT, 'packages')),
+      manifest(join(ROOT, 'examples', 'next', 'package.json')),
     );
-    const versions = versionsOf(packages, manifest(join(ROOT, 'examples', 'next', 'package.json')));
     const needed = catalog.list.flatMap((feature) => [...feature.dependencies, ...feature.devDependencies]);
 
     expect(needed.length).toBeGreaterThan(0);
     expect(needed.filter((name) => versions[name] === undefined)).toEqual([]);
+  });
+
+  it('reads only the folders holding a package, a leftover folder of a build cache left alone', async () => {
+    await folder.create('core/package.json', JSON.stringify({ name: '@figatellultimate/core', version: '1.2.3' }));
+    await folder.create('renamed/node_modules/.bin/tool', '');
+    await folder.create('README.md', '# Packages\n');
+
+    expect(readWorkspace(folder.basePath)).toEqual([{ name: '@figatellultimate/core', version: '1.2.3' }]);
   });
 
   it('says to build the package when its table is missing', () => {
