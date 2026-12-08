@@ -23,14 +23,13 @@
 @import './styles/toc.css' layer(fig.ui);
 @import './styles/content.css' layer(fig.ui);
 
-/* The horizon, animated: registered, so that each interpolates (an unregistered one would jump). Its radius; */
+/* Registered, so that the horizon's radius, shape and band interpolate: unregistered, they would jump. */
 @property --fig-horizon {
   syntax: '<percentage>';
   inherits: false;
   initial-value: 0%;
 }
 
-/* its shape, wide and flat or round; */
 @property --fig-horizon-x {
   syntax: '<percentage>';
   inherits: false;
@@ -43,7 +42,6 @@
   initial-value: 120%;
 }
 
-/* and the thickness of its band of sky. */
 @property --fig-horizon-band {
   syntax: '<percentage>';
   inherits: false;

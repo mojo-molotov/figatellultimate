@@ -1,6 +1,5 @@
-/* Code block: Shiki's output, a copy button over its corner, an announcement. */
 [data-slot='code-block'] {
-  /* Code reads left to right whatever the page's language: its lines, its punctuation, its copy button at its end. */
+  /* Left to right even on a right-to-left page. */
   direction: ltr;
   position: relative;
   margin-block: calc(var(--fig-space) * 2);
@@ -9,7 +8,7 @@
 [data-slot='code-block-pre'] {
   margin: 0;
   padding: calc(var(--fig-space) * 2);
-  /* Room for the button: the first line never runs under it. */
+  /* Room for the copy button. */
   padding-inline-end: 3rem;
   overflow-x: auto;
   border: 1px solid var(--fig-border);
@@ -19,10 +18,7 @@
   line-height: 1.6;
 }
 
-/*
- * Shiki's two themes: light by default, dark under the same rules as the tokens. The block
- * carries the background, its tokens only their color (an app may make the block translucent).
- */
+/* The block carries the background and the tokens only their color, so that an app can make the block translucent. */
 [data-slot='code-block-pre'].shiki {
   color: var(--shiki-light);
   background-color: var(--shiki-light-bg);
@@ -52,7 +48,6 @@
   color: var(--shiki-dark);
 }
 
-/* Shown while the block is hovered, on keyboard focus and once copied; always on touch screens. */
 [data-slot='code-block-copy'] {
   position: absolute;
   inset-block-start: var(--fig-space);
@@ -69,8 +64,8 @@
   transition: opacity 150ms ease;
 }
 
-/* Shown while the block is hovered, on keyboard focus, and while it confirms a copy. Letting go (`done`), it keeps
-   its check while it fades: a mouse gone meanwhile never sees the clipboard come back first. */
+/* Once copied (`done`), it keeps its check while it fades: a mouse gone meanwhile must not see the clipboard come back
+   first. */
 [data-slot='code-block-copy']:focus-visible,
 [data-slot='code-block-copy'][data-state='copied'] {
   opacity: 1;
@@ -102,7 +97,6 @@
   }
 }
 
-/* The icon, drawn with the current color: a clipboard, a check once copied. */
 [data-slot='code-block-copy']::before {
   content: '';
   position: absolute;
@@ -120,7 +114,7 @@
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 }
 
-/* Announced, never shown: the icon says it to sighted readers. */
+/* Announced only: the icon shows the state. */
 [data-slot='code-block-status'] {
   position: absolute;
   width: 1px;
@@ -130,8 +124,7 @@
   white-space: nowrap;
 }
 
-/* Pager: the previous page at the start, the next at the end, each a box with its word and its title. */
-/* Three columns: the previous link, the place, the next link; each link keeps its column when the other is missing. */
+/* Each link keeps its column when the other one is missing. */
 [data-slot='pager'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -177,7 +170,6 @@
   white-space: nowrap;
 }
 
-/* On a phone, the place above, the links side by side under it. */
 @media (max-width: 36rem) {
   [data-slot='pager'] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -207,12 +199,11 @@
   font-weight: 600;
 }
 
-/* Decorative border ring slot: hidden unless a theme animates a perimeter border on it. */
+/* For a theme that animates a border around the pager. */
 [data-slot='pager-border'] {
   display: none;
 }
 
-/* Series: collapsible episode list on an article page, closed by default unless `defaultOpen` is set. */
 [data-slot='series'] {
   border: 1px solid var(--fig-border);
   border-radius: var(--fig-radius);
@@ -273,9 +264,7 @@
     transition: transform 180ms ease;
   }
 
-  /* Its parts unfold and fold, at the chevron's pace: the disclosure's content from no height to its own (`auto`,
-     made interpolable), still the native `<details>` (keyboard, screen readers, no script). A browser without
-     `::details-content` opens it at once, as before. */
+  /* `interpolate-size` animates the content to `auto`. A browser without `::details-content` opens it at once. */
   [data-slot='series-details'] {
     interpolate-size: allow-keywords;
   }
@@ -374,7 +363,6 @@
   text-decoration: underline;
 }
 
-/* Code tabs: the variants of a code block, a tab each; the hidden ones prerendered, never shown or printed. */
 [data-slot='code-tabs'] {
   margin-block: calc(var(--fig-space) * 2);
 }
@@ -413,14 +401,12 @@
   display: none;
 }
 
-/* The block right under its tabs. */
 [data-slot='code-tabs-content'] [data-slot='code-block'] {
   margin-block-start: var(--fig-space);
 }
 
-/* Image zoom: the image a button on desktops, enlarged in an animated modal. */
-/* A block spanning the content's width, as the image it replaces: the app's image rules (`width: 100%`) still size
-   the image against the content, not against the button. */
+/* A block, as the image it replaces: the app's `width: 100%` then sizes the image against the content, not the button.
+ */
 [data-slot='image-zoom-trigger'] {
   display: block;
   width: 100%;
@@ -437,7 +423,6 @@
   max-width: 100%;
 }
 
-/* The backdrop fades in with a blur; the image comes in 3D on a spring and leaves tilted, shrinking. */
 [data-slot='image-zoom-overlay'] {
   position: fixed;
   inset: 0;
@@ -464,7 +449,7 @@
 }
 
 [data-slot='image-zoom-content'][data-state='open'] {
-  /* The reference's spring (stiffness 260, damping 15), sampled: it overshoots, then settles. */
+  /* A sampled spring (stiffness 260, damping 15): it overshoots, then settles. */
   animation: fig-zoom-in 700ms
     linear(
       0,
@@ -515,7 +500,6 @@
   animation: fig-zoom-out 200ms ease-in forwards;
 }
 
-/* The frame clips the image while it is zoomed; the close button stays outside it. */
 [data-slot='image-zoom-frame'] {
   overflow: hidden;
   border-radius: calc(var(--fig-radius) * 2);
@@ -525,34 +509,33 @@
 
 [data-slot='image-zoom-full'] {
   display: block;
-  /* The screen at most, never beyond the image's natural size; its `width` and `height` scaled together. */
+  /* Within the screen, never past the image's natural size. */
   width: auto;
   height: auto;
   max-width: 90vw;
-  /* The visible screen, a phone's address bar aside (`vh` for a browser without `dvh`). */
+  /* `vh` for a browser without `dvh`. */
   max-height: 90vh;
   max-height: 90dvh;
   user-select: none;
 }
 
-/* Its own size, the screen at most, its height included (`ImageZoom` gives its width and ratio). */
+/* `ImageZoom` sets the width and the ratio. */
 [data-slot='image-zoom-full'][data-sized] {
   width: min(90vw, var(--fig-zoom-width), calc(90vh * var(--fig-zoom-ratio)));
   width: min(90vw, var(--fig-zoom-width), calc(90dvh * var(--fig-zoom-ratio)));
 }
 
-/* Held: ×2.5 around the pressed point, which follows the mouse (`transform-origin`, set by the component). */
+/* `ImageZoom` sets `transform-origin` to the pressed point. */
 [data-slot='image-zoom-full'][data-zoomed] {
   transform: scale(2.5);
 }
 
-/* Held, the zoom out: on the frame, whose cursor the browser shows while it holds the pointer, wherever the image's. */
+/* On the frame: the browser shows its cursor while it holds the pointer. */
 [data-slot='image-zoom-frame'][data-zoomed] {
   cursor: zoom-out;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Back to the whole image from where it was zoomed: slower, decelerating, the point kept by the component. */
   [data-slot='image-zoom-frame'] [data-slot='image-zoom-full'] {
     transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -641,7 +624,6 @@
   }
 }
 
-/* Reduced motion: fades only. */
 @media (prefers-reduced-motion: reduce) {
   [data-slot='image-zoom-content'][data-state='open'] {
     animation: fig-zoom-fade 150ms ease-out;
@@ -661,15 +643,7 @@
   }
 }
 
-/*
- * Print: the content alone, in black on white whatever the theme, with ink only where the text needs it. The light
- * tokens (`:root:is([data-theme], :not([data-theme]))` outranks the dark rules, being as specific and later), the
- * light code, no shadow; the controls that only make sense on a screen are hidden (the navbar, the table of contents,
- * the search, the locale switcher, the theme toggle, a code block's copy button, the listings' pagination, filters
- * and sort). The breadcrumb stays: on paper too, it says where the page comes from.
- */
-/* Callout: a note set apart from the prose, its kind's color on its edge and its icon (never on its text, which keeps
-   the page's contrast), folded in a native disclosure when the content asks. */
+/* The kind's color goes on the edge and the icon only: the text keeps the page's contrast. */
 [data-slot='callout'] {
   --fig-callout: var(--fig-callout-note);
 
@@ -716,7 +690,6 @@ summary[data-slot='callout-title']::-webkit-details-marker {
   display: none;
 }
 
-/* A folded callout's chevron, turned over while it is open. */
 summary[data-slot='callout-title']::after {
   content: '';
   flex: none;
@@ -751,7 +724,6 @@ summary[data-slot='callout-title']::after {
   margin-block-end: 0;
 }
 
-/* Figure: an image and its caption, the caption under it in the muted text. */
 [data-slot='figure'] {
   display: grid;
   justify-items: center;
@@ -765,7 +737,6 @@ summary[data-slot='callout-title']::after {
   text-align: center;
 }
 
-/* Share button: its icon and what it does, a control's box. */
 [data-slot='share-button'] {
   display: inline-flex;
   align-items: center;
@@ -790,7 +761,7 @@ summary[data-slot='callout-title']::after {
   height: 1.125rem;
 }
 
-/* Announced, never shown: the button's state says it to sighted readers. */
+/* Announced only: the button's state shows it. */
 [data-slot='share-button-status'] {
   position: absolute;
   width: 1px;
@@ -859,9 +830,11 @@ summary[data-slot='callout-title']::after {
   }
 }
 
+/* Print: black on white with the light tokens (`:root:is([data-theme], :not([data-theme]))` outranks the dark rules),
+   the screen-only controls hidden. The breadcrumb stays: on paper too, it says where the page comes from. */
 @media print {
-  /* The page's margins are the root's background: white, even when a theme library sets the dark color scheme
-     inline on <html> (hence `!important`, the only way past an inline style). */
+  /* White margins even when a theme library sets a dark `color-scheme` inline on `<html>`: `!important` is the only way
+     past an inline style. */
   :root:is([data-theme], :not([data-theme])) {
     color-scheme: light !important;
     background: #ffffff;
@@ -920,7 +893,6 @@ summary[data-slot='callout-title']::after {
     display: none;
   }
 
-  /* A long line wraps instead of being cut at the page's edge; a block is never split across two pages. */
   [data-slot='code-block-pre'] {
     overflow: visible;
     white-space: pre-wrap;

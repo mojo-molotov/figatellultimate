@@ -1,6 +1,3 @@
-/* Scandola's search dialog has a warm blurred backdrop, a raised field, pill collection filters, and results framed as
-   cards with their trail above a serif title. The active result's tint stays light enough for the highlighted excerpt
-   to keep its contrast in both themes. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   :is([data-slot='search-dialog-overlay'], [data-slot='appearance-overlay']) {
   background: rgb(28 25 23 / 0.42);
@@ -160,7 +157,7 @@
   text-transform: uppercase;
 }
 
-/* Keep the idle live region mounted for screen readers without leaving an empty gap row before the first query. */
+/* The idle live region stays mounted for screen readers without leaving a gap before the first query. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-box-status'][data-status='idle'] {
   position: absolute;
   width: 1px;
@@ -195,8 +192,6 @@
   background: var(--scandola-card-bg);
 }
 
-/* The active result gets a stone surface, a terracotta border and a stripe at its start, which leave the excerpt and
-   its `<mark>` readable. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   [data-slot='search-box-result'][data-selected='true'] {
   border-color: var(--fig-accent);
@@ -380,8 +375,6 @@
   }
 }
 
-/* Scandola's results start as a single field when the query is empty, then lay out in two columns from 48rem and in two
-   or three columns of cover photos from 64rem and 78rem. */
 @media (min-width: 48rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-slot='search-dialog-content']:has([data-slot='search-box-result']) {
@@ -474,8 +467,7 @@
     padding-inline: 1rem;
   }
 
-  /* Clamped text takes a margin rather than a bottom padding, so that its fourth line cannot show inside the padding.
-   */
+  /* A margin rather than a bottom padding, so that the clamped text's fourth line cannot show inside the padding. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-slot='search-box-result']:has([data-slot='search-box-result-media'])
     [data-slot='search-box-result-excerpt'] {
@@ -483,7 +475,6 @@
     padding-inline: 1rem;
   }
 
-  /* A cover card shows its selection as a terracotta frame outside the photo, which stays uncovered. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-slot='search-box-result'][data-selected='true']:has([data-slot='search-box-result-media']) {
     box-shadow:

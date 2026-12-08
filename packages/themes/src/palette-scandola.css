@@ -22,7 +22,6 @@
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
 
 @layer fig.palette {
-  /* The light theme: an off-white with no yellow cast, a neutral grey stone, near-black ink and terracotta accents. */
   :root:where(:not([data-site-palette]), [data-site-palette='scandola']) {
     --fig-fg: #141312;
     --fig-bg: #f7f7f6;
@@ -38,7 +37,7 @@
     scrollbar-color: var(--fig-accent) var(--fig-bg);
   }
 
-  /* Fallback for WebKit builds without `scrollbar-color` (modern Chromium/Firefox prefer inherited `scrollbar-color`). */
+  /* For WebKit builds without `scrollbar-color`. */
   :root:where(:not([data-site-palette]), [data-site-palette='scandola'])::-webkit-scrollbar,
   :root:where(:not([data-site-palette]), [data-site-palette='scandola']) *::-webkit-scrollbar {
     width: 10px;
@@ -57,8 +56,6 @@
     background: var(--fig-accent);
   }
 
-  /* The dark theme, from the system's preference or forced: a warm near-black, charcoal surfaces and apricot accents.
-   */
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-site-palette]), [data-site-palette='scandola']):not([data-theme='light']) {
       --fig-fg: #f3ede4;
@@ -101,8 +98,7 @@
     --scandola-raised: #26221e;
   }
 
-  /* The orange cursor glow shows on a desktop screen in the dark theme only: on a touch screen, in the light theme and
-     in print it would be noise. */
+  /* On a touch screen, in the light theme and in print the glow would be noise. */
   @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme='dark']
       [data-slot='cursor-glow'] {
@@ -117,9 +113,8 @@
     }
   }
 
-  /* Scandola replaces the default sunset and sunrise transition with a diagonal wipe. Its edge always sweeps left to
-     right at 112deg, in both directions, and carries a terracotta and apricot line. The rules use longhands only, so
-     that minifiers keep the animation names. */
+  /* A diagonal wipe instead of the default sunset and sunrise, always left to right at 112deg. Longhands only, so that
+     minifiers keep the animation names. */
   @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     :root:where(:not([data-site-palette]), [data-site-palette='scandola'])[data-theme-switch]::view-transition-old(
         root
@@ -133,7 +128,6 @@
       animation-timing-function: cubic-bezier(0.32, 0.08, 0.22, 1);
     }
 
-    /* Towards dark, the dark page slides in from the top left to the bottom right behind the colored edge. */
     :root:where(
         :not([data-site-palette]),
         [data-site-palette='scandola']
@@ -172,7 +166,6 @@
       );
     }
 
-    /* Towards light, the light page sweeps in along the same 112deg diagonal. */
     :root:where(
         :not([data-site-palette]),
         [data-site-palette='scandola']
@@ -212,7 +205,6 @@
     }
   }
 
-  /* Print: ink on white, whatever the screen's theme. */
   @media print {
     :root:where(:not([data-site-palette]), [data-site-palette='scandola']):is([data-theme], :not([data-theme])) {
       --fig-fg: #141312;

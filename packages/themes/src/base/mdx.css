@@ -1,14 +1,11 @@
-/* The effects (`@figatellultimate/visual-effects`): hidden, unless a theme shows them. */
+/* Hidden unless a theme shows them. */
 [data-slot='sparkles'],
 [data-slot='cursor-glow'] {
   display: none;
 }
 
-/*
- * An entry's body: every primitive of the MDX registry (the app's MDX components, one `data-slot` per element) by its `data-slot`, with the
- * design system's tokens, as shadcn's typography for MDX. `CodeBlock` and `ImageZoom` are styled by
- * `@figatellultimate/ui/styles.css`; only their place in the text is set here.
- */
+/* One `data-slot` per element of the MDX registry. `CodeBlock` and `ImageZoom` are styled by
+   `@figatellultimate/ui/styles.css`; only their place in the text is set here. */
 [data-slot='mdx'] {
   overflow-wrap: break-word;
 }
@@ -32,7 +29,7 @@
   font-weight: 700;
 }
 
-/* An h2 of the content, and one the app adds around it (a post's related posts, an archive's years): alike. */
+/* An `h2` the app adds around the content (related posts, an archive's years) looks like the content's. */
 [data-slot='mdx-h2'],
 [data-slot='page-h2'] {
   margin-block-start: calc(var(--fig-space) * 5);
@@ -61,11 +58,8 @@
   font-size: 1rem;
 }
 
-/*
- * Each heading links to itself (rehype-autolink-headings): the heading's color and a quiet link icon (Heroicons'
- * `link`, outline in the muted color) on keyboard focus and pointer hover. None on touch screens; decorative since the
- * heading's own text names the link.
- */
+/* rehype-autolink-headings links each heading to itself. The icon is decorative, since the heading's text names the
+   link, and absent on touch screens. */
 :is([data-slot='mdx-h2'], [data-slot='mdx-h3'], [data-slot='mdx-h4']) > [data-slot='mdx-a'] {
   --fig-heading-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244'/%3E%3C/svg%3E");
   color: inherit;
@@ -184,9 +178,9 @@
   border-block-start: 1px solid var(--fig-border);
 }
 
-/* Inline code only: a block's code is Shiki's, inside `CodeBlock`. */
+/* A block's code is Shiki's, inside `CodeBlock`. */
 :not(pre) > [data-slot='mdx-code'] {
-  /* Left to right in a right-to-left sentence too, isolated, so that neither reorders the other. */
+  /* Isolated, so that neither direction reorders the other. */
   direction: ltr;
   unicode-bidi: isolate;
   padding: 0.15em 0.35em;
@@ -196,8 +190,7 @@
   font-size: 0.875em;
 }
 
-/* Images span the text, at a reasonable height; the zoom shows them whole. Their measured `height` only reserves the
-   room: scaled with the width. */
+/* The measured `height` only reserves the room; the image scales with the width. */
 [data-slot='mdx'] [data-slot='image-zoom-image'] {
   display: block;
   width: 100%;
@@ -211,7 +204,6 @@
   margin-block: calc(var(--fig-space) * 3);
 }
 
-/* A group of blocks in tabs: spaced as one block, each right under its tabs. */
 [data-slot='mdx'] [data-slot='code-tabs'] {
   margin-block: calc(var(--fig-space) * 3);
 }
@@ -220,7 +212,6 @@
   margin-block: var(--fig-space) 0;
 }
 
-/* The headings' font: a theme's own (`--fig-heading-font`), the text's by default. */
 main :is(h1, h2, h3, h4, h5, h6) {
   font-family: var(--fig-heading-font, inherit);
 }

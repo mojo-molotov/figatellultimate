@@ -19,10 +19,8 @@
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
 
 @layer fig.palette {
-  /*
- * The effects (`@figatellultimate/visual-effects`, hidden by `base.css`): shown in the dark theme only; the sparkles on listing pages
- * only (a folder page, an author's page, a section's list of pages), with room for margins.
- */
+  /* The sparkles show on listing pages only (a folder, an author's page, a section's list), which have margins for
+     them. */
 
   @media screen and (min-width: 64rem) {
     :root:where(:not([data-site-palette]), [data-site-palette='maquis'])[data-theme='dark']

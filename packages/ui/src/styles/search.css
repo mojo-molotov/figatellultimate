@@ -1,4 +1,3 @@
-/* Search box */
 [data-slot='search-box'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -8,7 +7,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The field's row joins the input and the sort select into one box, the select a compact control at its end. */
 [data-slot='search-box-field'] {
   display: flex;
   align-items: center;
@@ -18,17 +16,16 @@
   border: 1px solid var(--fig-control-border, var(--fig-border));
   border-radius: var(--fig-radius);
   background: var(--fig-bg);
-  /* Room above the border for its focus outline when scrolled back into view on a page. */
+  /* Room for the focus outline when scrolled back into view. */
   scroll-margin-block-start: var(--fig-space);
 }
 
-/* Focus stays visible (WCAG 2.4.7): the box's outline while its input has it; the select keeps its own. */
+/* WCAG 2.4.7: the box takes its input's outline; the select keeps its own. */
 [data-slot='search-box-field']:has([data-slot='search-box-input']:focus-visible) {
   outline: 2px solid var(--fig-accent);
   outline-offset: 2px;
 }
 
-/* The input and, with a spoken placeholder, the placeholder drawn over it share one grid cell, the field's room. */
 [data-slot='search-box-input-frame'] {
   display: grid;
   flex: 1;
@@ -51,8 +48,7 @@
   outline: none;
 }
 
-/* The placeholder is drawn where the browser draws its own (`labels.spoken.placeholder`). Screen readers skip it and
-   clicks go through it. */
+/* Drawn where the browser draws its own (`labels.spoken.placeholder`); screen readers skip it and clicks go through. */
 [data-slot='search-box-placeholder'] {
   grid-area: 1 / 1;
   align-self: center;
@@ -76,9 +72,7 @@
   justify-content: space-between;
 }
 
-/* On a narrow phone the field keeps its room for the reader's words, and the sort shrinks to an icon (arrows up and
-   down). The trigger keeps the sort's name as its accessible name (`aria-label`), and its menu still names every sort.
- */
+/* On a narrow phone the sort shrinks to an icon; its `aria-label` and its menu still name every sort. */
 @media (max-width: 24rem) {
   [data-slot='search-box-sort'] {
     padding-inline: calc(var(--fig-space) * 0.75);
@@ -108,14 +102,12 @@
     padding-inline: var(--fig-space);
   }
 
-  /* The arrows stay still while the menu is open: only the chevron turns over. */
   [data-slot='search-box-sort'][data-state='open'] [data-slot='search-box-sort-icon']::after {
     transform: none;
   }
 }
 
-/* While the box searches, a spinner shows at the field's end and the current results are dimmed. Both wait a short
-   delay, so that a fast answer never flashes. With reduced motion the spinner shows without turning. */
+/* The spinner and the dimming wait a short delay, so that a fast answer never flashes. */
 [data-slot='search-box-spinner'] {
   flex: none;
   width: 1rem;
@@ -134,8 +126,7 @@
     fig-search-appear 1ms linear 150ms forwards;
 }
 
-/* Stale results lose their colors instead of fading, so that their text keeps its contrast: grayscale keeps each
-   color's luminance, on which contrast is measured. */
+/* Grayscale rather than a fade: it keeps each color's luminance, so the text keeps its contrast. */
 [data-slot='search-box'][data-status='searching'] [data-slot='search-box-results'] {
   animation: fig-search-dim 1ms linear 150ms forwards;
 }
@@ -191,7 +182,6 @@
   font-size: 0.9em;
 }
 
-/* A box that failed to load says so where its field would be. */
 [data-slot='search-dialog-unavailable'] {
   margin: 0;
   padding: var(--fig-space);
@@ -211,7 +201,6 @@
   font-weight: 600;
 }
 
-/* The place of a result: its collection, or the trail the app gives (its breadcrumb). */
 [data-slot='search-box-result-collection'],
 [data-slot='search-box-result-trail'],
 [data-slot='search-box-result-date'] {
@@ -219,13 +208,10 @@
   font-size: 0.85em;
 }
 
-/* A result's place and its date share one line, with a decorative dot between them (screen readers skip it). When the
-   line is too long, it breaks between the two, never inside the date, and the dot never starts a line: the date carries
-   its dot in the gap before it, pulled back into that gap, so that at a line's start the gap falls outside the line and
-   is clipped with the dot. */
+/* The dot is decorative. The date carries its dot in the gap before it: at a wrapped line's start, that gap falls
+   outside the line and is clipped with its dot. */
 [data-slot='search-box-result-line'] {
-  /* In `rem`, so that the gap, the date's pull and its dot keep the same size whatever the font sizes of the line and
-     the date. */
+  /* In `rem`, so that the gap, the pull and the dot match whatever the font sizes. */
   --search-box-result-gap: 1rem;
   display: flex;
   flex-wrap: wrap;
@@ -251,8 +237,7 @@
   border-radius: 2px;
 }
 
-/* The page being read stays a result, set apart in gray with muted text and highlight. It is not faded, because a link
-   must keep its text's contrast (WCAG 1.4.3). When selected, the selection's accent color wins. */
+/* Muted, not faded: a link keeps its text's contrast (WCAG 1.4.3). */
 [data-slot='search-box-result'][data-current]:not([data-selected='true']) {
   color: var(--fig-muted);
   filter: grayscale(1);
@@ -284,7 +269,6 @@
   pointer-events: none;
 }
 
-/* Search dialog */
 [data-slot='search-dialog-trigger'] {
   border-color: var(--fig-border);
   color: var(--fig-muted);
@@ -293,7 +277,6 @@
 [data-slot='search-dialog-icon'] {
   position: relative;
   flex: none;
-  /* Room for the handle, drawn outside the circle. */
   margin-inline-end: 0.3rem;
   width: 0.7rem;
   height: 0.7rem;
@@ -317,8 +300,6 @@
   transform: rotate(-45deg);
 }
 
-/* The shortcut follows the label (`labels.shortcut`), drawn as a key. Touch screens hide it, since no keyboard is at
-   hand there. */
 [data-slot='search-dialog-shortcut'] {
   display: inline-block;
   margin-inline-start: calc(var(--fig-space) / 2);
@@ -337,20 +318,17 @@
   }
 }
 
-/* A compact navbar has no room for the shortcut, so its search button shows alone beside the other controls. The navbar
-   measures the button with it, so that it turns compact once the full button no longer fits. */
+/* The navbar measures the button with its shortcut, so that it turns compact once the full button no longer fits. */
 [data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='search-dialog-shortcut'] {
   display: none;
 }
 
-/* Only the reader's own keys show, picked by the shortcut's `data-platform` (set by the page's script, then by the
-   component). Without that mark, the keys of most readers show. */
+/* `data-platform` is set by the page's script, then by the component; without it, the non-Mac keys show. */
 [data-slot='search-dialog-shortcut']:not([data-platform='mac']) [data-platform='mac'],
 [data-slot='search-dialog-shortcut'][data-platform='mac'] [data-platform='other'] {
   display: none;
 }
 
-/* The veil under a dialog (the search's and the appearance's) dims and blurs the page behind it. */
 :is([data-slot='search-dialog-overlay'], [data-slot='appearance-overlay']) {
   position: fixed;
   inset: 0;
@@ -362,22 +340,21 @@
 
 :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
   position: fixed;
-  /* The visible screen's height (`dvh`), not the tallest one (`vh`): a phone's address bar, shown at the bottom, would
-     otherwise cover the dialog's end, its last results out of reach. `vh` first, for a browser without `dvh`. */
+  /* `dvh`: with `vh`, a phone's bottom address bar would cover the last results. `vh` first, for a browser without
+     `dvh`. */
   top: 10vh;
   top: 10dvh;
-  /* Centered by its margins, never by a transform: on a phone the dialog itself scrolls, and Safari on iOS leaves a
-     transformed fixed scroller's content unpainted in places (a result missing) until it is scrolled again. */
+  /* Centered by its margins: Safari on iOS leaves parts of a transformed fixed scroller unpainted until it scrolls
+     again. */
   inset-inline: 0;
   margin-inline: auto;
   display: grid;
-  /* One shrinking column spans the dialog's width, so that a long word in a result breaks inside it and the field and
-     every result share the same padding on both sides. */
+  /* One shrinking column, so that a long word breaks inside it. */
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   width: min(40rem, calc(100vw - 2.5rem));
   box-sizing: border-box;
-  /* Room for the field even before the lazy box renders. */
+  /* Room for the field before the lazy box renders. */
   min-height: calc(2.5rem + 4px + var(--fig-space) * 4);
   border: 1px solid var(--fig-border);
   border-radius: var(--fig-radius);
@@ -388,8 +365,7 @@
   z-index: 61;
 }
 
-/* On a desktop the inner body scrolls, so that the floating close button stays on the outer corner without being
-   clipped. */
+/* The inner body scrolls, so that the close button on the outer corner is not clipped. */
 :is([data-slot='search-dialog-body'], [data-slot='appearance-body']) {
   box-sizing: border-box;
   min-width: 0;
@@ -398,13 +374,9 @@
   overflow-y: auto;
   padding: calc(var(--fig-space) * 2);
   border-radius: inherit;
-  /* The same padding applies when the field or a result scrolls back into view, so that its top outline and edges stay
-     visible. */
   scroll-padding-block: calc(var(--fig-space) * 2);
 }
 
-/* The close button floats on the outer top-end corner, styled by the theme's tokens, and stays in place while the
-   dialog scrolls. */
 :is([data-slot='search-dialog-close'], [data-slot='appearance-close']) {
   position: absolute;
   inset-block-start: -1.125rem;
@@ -449,7 +421,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Above the generic `[data-slot]` color transitions below, which would otherwise replace it. */
+  /* Above the generic `[data-slot]` color transitions, which would otherwise replace it. */
   :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog'])
     > :is([data-slot='search-dialog-close'], [data-slot='appearance-close']) {
     transition:
@@ -467,8 +439,7 @@
   }
 }
 
-/* On a narrow screen the close button stays inside the dialog at the field's end, so that nothing overflows the screen.
- */
+/* Inside the dialog, so that nothing overflows a narrow screen. */
 @media (max-width: 36rem) {
   :is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {
     max-height: 80vh;

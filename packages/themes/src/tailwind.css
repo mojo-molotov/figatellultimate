@@ -59,8 +59,7 @@
   --font-heading: var(--fig-heading-font, var(--fig-font));
   --radius-fig: var(--fig-radius);
   --shadow-fig: var(--fig-shadow);
-  /* Tailwind's unit, a quarter of a rem by default: half the system's space, so `p-4` stays 1rem. */
+  /* Half the system's space, so that `p-4` stays 1rem. */
   --spacing: calc(var(--fig-space) / 2);
-  /* `max-w-narrow`: the reading column. */
   --container-narrow: var(--fig-narrow);
 }

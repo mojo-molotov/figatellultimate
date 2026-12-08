@@ -1,19 +1,14 @@
-/* The layout's own tokens: its display typography, its rounding and its gutters. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) {
   --fig-heading-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   --fig-radius: 0.875rem;
   --scandola-gutter: clamp(1rem, 3.2vw, 4rem);
   --scandola-card-bg: #ffffff;
-  /* The navbar that floats once the page scrolls, with a mouse only: its edge, its blurred surface, its shadow and the
-     blur's radius. */
   --scandola-float-border: var(--fig-border);
   --scandola-float-bg: color-mix(in srgb, #ffffff 84%, transparent);
   --scandola-float-shadow: 0 12px 32px rgb(20 19 18 / 0.11), 0 2px 8px rgb(20 19 18 / 0.06);
   --scandola-float-blur: 14px;
 }
 
-/* The layout's dark surfaces, blurred over the page, take the palette's surface and page colors, and the palette's
-   sheen on an orbiting edge. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) {
     --scandola-card-bg: color-mix(in srgb, var(--fig-surface) 70%, transparent);
@@ -40,7 +35,6 @@
   --scandola-float-blur: 16px;
 }
 
-/* In the dark theme the page's top gets a slightly darker tone; the light theme stays a flat off-white. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) body {
     background-image: linear-gradient(
@@ -59,8 +53,6 @@
   );
 }
 
-/* The full-width masthead has a terracotta hairline on top, the canvas's fluid gutters on both sides, and an underline
-   under the active route. It keeps the single line the compact navbar measures. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='navbar'] {
   padding: calc(var(--fig-space) * 1.25) var(--scandola-gutter);
   border-bottom-color: var(--fig-border);
@@ -68,9 +60,8 @@
   box-shadow: inset 0 3px 0 var(--fig-accent);
 }
 
-/* The bar's side margins stay equal as the screen narrows. Instead of a fixed inline padding, two flex spacers
-   (`::before` and `::after`) match `--scandola-gutter` on a wide screen and shrink together down to `--fig-space + 1px`
-   before `Navbar` turns compact, so that the end side never loses its margin. */
+/* Two flex spacers instead of a fixed padding: they shrink together to `--fig-space + 1px` before `Navbar` turns
+   compact, so that both sides keep equal margins. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   [data-slot='navbar']:is(:not([data-compact]), [data-measuring]) {
   padding-inline: 0;
@@ -115,8 +106,6 @@
   letter-spacing: 0.01em;
 }
 
-/* Hubs, folders, listings, documentation sections and the home page take the whole width with fluid gutters, instead of
-   a 48rem column. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) main {
   max-width: none;
   padding: clamp(1.25rem, 3vw, 2.75rem) var(--scandola-gutter);

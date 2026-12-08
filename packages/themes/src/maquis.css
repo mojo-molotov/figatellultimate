@@ -103,7 +103,7 @@
     background: color-mix(in srgb, var(--fig-surface) 75%, transparent);
   }
 
-  /* Print: the glass stays on screen; the cards, the code and the tables print plain. */
+  /* Print: the glass stays on screen. */
   @media print {
     :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
       [data-slot='entry-card'],
@@ -121,14 +121,12 @@
       background: none;
     }
 
-    /* The code's own light background, not the dark glass nor its lit edge. */
     :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
       [data-slot='code-block-pre'].shiki {
       background-color: var(--shiki-light-bg);
       box-shadow: none;
     }
 
-    /* A table's rows as on a light screen: plain, every other one tinted. */
     :root:where(:not([data-site-theme]), [data-site-theme='maquis']):is([data-theme], :not([data-theme]))
       [data-slot='mdx-tr'] {
       background: none;

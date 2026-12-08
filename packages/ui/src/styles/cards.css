@@ -1,4 +1,3 @@
-/* Entry card */
 [data-slot='entry-card'] {
   display: grid;
   grid-template-columns: 12rem 1fr;
@@ -11,15 +10,14 @@
   font-family: var(--fig-font);
 }
 
-/* Hover effects with a mouse or a trackpad only: a touch screen's tap would leave them stuck on the card it opened. */
+/* A mouse or a trackpad only: on a touch screen, a tap would leave them stuck. */
 @media (hover: hover) and (pointer: fine) {
   [data-slot='entry-card']:has([data-slot='entry-card-link']:hover) {
     border-color: var(--fig-accent);
   }
 }
 
-/* The title's link from the keyboard: the whole card is what it opens, so the ring goes around the card (the title,
-   clamped, would clip a ring of its own), lit as a hovered card. Focus stays visible (WCAG 2.4.7). */
+/* The ring goes around the card, which the link opens: the clamped title would clip a ring of its own. */
 [data-slot='entry-card']:has([data-slot='entry-card-link']:focus-visible) {
   border-color: var(--fig-accent);
   outline: 2px solid var(--fig-accent);
@@ -28,7 +26,6 @@
 
 [data-slot='entry-card-media'] {
   display: block;
-  /* The image fills the card's whole height beside the text (and keeps its ratio when stacked). */
   position: relative;
   align-self: stretch;
   min-height: 8rem;
@@ -38,7 +35,7 @@
 }
 
 [data-slot='entry-card-image'] {
-  /* Out of the flow: the card's text sets its height, never the image's own size. */
+  /* Out of the flow, so that the text sets the card's height. */
   position: absolute;
   inset: 0;
   display: block;
@@ -48,14 +45,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Above the generic `[data-slot]` color transitions below, which would otherwise replace it. */
+  /* Above the generic `[data-slot]` color transitions, which would otherwise replace it. */
   [data-slot='entry-card'] [data-slot='entry-card-image'] {
     transition: transform 400ms ease;
   }
 }
 
-/* The image zooms in while hovered, with a mouse or a trackpad only: a pointer's effect, never the keyboard's. The
-   frame clips it. */
 @media (hover: hover) and (pointer: fine) {
   [data-slot='entry-card-media']:hover [data-slot='entry-card-image'] {
     transform: scale(1.08);
@@ -75,9 +70,8 @@
   min-width: 0;
 }
 
-/* Every card of a listing has the same height, whatever its text: the title, the description and the tags each
-   reserve their room (`--entry-card-title-lines`, `--entry-card-description-lines`), clamped to it. A listing then
-   keeps its height from one page to the next, and the page never shifts under the pagination. */
+/* Each part reserves its lines, so that every card of a listing has the same height and the pagination stays put from
+   one page to the next. */
 [data-slot='entry-card-title'] {
   --entry-card-title-lines: 2;
   display: -webkit-box;
@@ -109,13 +103,10 @@
   text-decoration: underline;
 }
 
-/*
- * The date and the reading time on one line, a dot between them (decorative: no text read for it). Wrapped on a
- * narrow card, never a dot at a line's start: each part carries its dot in the gap before it, pulled back into that
- * gap; at a line's start, the gap is outside the line, clipped with the dot.
- */
+/* The dot is decorative. Each part carries its dot in the gap before it: at a wrapped line's start, that gap falls
+   outside the line and is clipped with its dot. */
 [data-slot='entry-card-meta'] {
-  /* In `rem`: the gap, each part's pull and its dot sized alike, whatever their font sizes. */
+  /* In `rem`, so that the gap, the pull and the dot match whatever the font sizes. */
   --entry-card-meta-gap: 1rem;
   display: flex;
   flex-wrap: wrap;
@@ -147,7 +138,7 @@
   flex-wrap: wrap;
 }
 
-/* Every small target at least 24px tall (WCAG 2.5.8), its text centered in it: a badge, a pill, a link of its own. */
+/* WCAG 2.5.8: at least 24px tall. */
 [data-slot='entry-card-series-badge'] {
   display: inline-flex;
   align-items: center;
@@ -197,7 +188,7 @@
   list-style: none;
 }
 
-/* In a card, the tags on one row: before it is measured (prerendered), those that do not fit fade out at its end. */
+/* Before measuring (prerendered), the tags that do not fit fade out at the row's end. */
 [data-slot='entry-card'] [data-slot='entry-card-tags'] {
   flex-wrap: nowrap;
   overflow: hidden;
@@ -209,10 +200,10 @@
   mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
 }
 
-/* Measured (`EntryCardTags`): the tags that fit whole, then the « +N » pill; no fade, no tag cut. Past the room, a
-   tag moves after the pill, invisible, so that its width is still measured. */
+/* Once measured (`EntryCardTags`), an overflowing tag moves after the "+ N" pill, invisible, so that it is still
+   measured. */
 [data-slot='entry-card'] [data-slot='entry-card-tags'][data-measured] {
-  /* Leave room for the pill's 2px keyboard outline and its 2px offset on every side. */
+  /* Room for the pill's focus outline (2px, offset 2px). */
   margin: -4px;
   padding: 4px;
   mask-image: none;
@@ -249,7 +240,7 @@
   cursor: pointer;
 }
 
-/* The tags as tall as their "+ N" button beside them, a target at least 24px tall: one even row. */
+/* As tall as the "+ N" button (WCAG 2.5.8), so that the row stays even. */
 :is([data-slot='entry-card-tag'], [data-slot='entry-card-tags-more-trigger']) {
   display: inline-flex;
   align-items: center;
@@ -257,11 +248,9 @@
   box-sizing: border-box;
 }
 
-/* The hidden tags, in a popover above the page, as pills. */
 [data-slot='entry-card-tags-more-content'] {
   z-index: 50;
   max-width: 16rem;
-  /* Many hidden tags: never past the screen, their own scroll. */
   max-height: min(16rem, var(--radix-popover-content-available-height));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -292,19 +281,16 @@
   font-size: var(--fig-pill-font-size);
 }
 
-/* Each author's item as tall as their pill: an inline pill in a plain item would sit on a text line, the line's
-   descender room below it, and the avatars a little higher than what is centred beside them. */
+/* A flex item, so that the pill does not sit on a text line with descender room below it. */
 [data-slot='entry-card-authors'] > li {
   display: flex;
 }
 
 [data-slot='entry-card-authors'] {
   gap: var(--fig-space);
-  /* Apart from the tags above: the people, then what they wrote about. */
   margin-block-start: calc(var(--fig-space) * 1.25);
 }
 
-/* A pill, as the tags: room around the name, the avatar inside its start. */
 [data-slot='entry-card-author'] {
   display: inline-flex;
   align-items: center;
@@ -373,13 +359,11 @@ button[data-slot='entry-card-author'] {
     grid-template-columns: 1fr;
   }
 
-  /* Stacked, the text has the card's whole width but less of it per line. */
   [data-slot='entry-card-title'] {
     --entry-card-title-lines: 3;
   }
 
-  /* Stretched to the card's width: a grid item with an aspect ratio is not, by default, in Safari (its width then
-     followed its minimum height, a third of the card). */
+  /* Safari does not stretch a grid item with an aspect ratio: its width would follow its minimum height. */
   [data-slot='entry-card-media'] {
     justify-self: stretch;
     aspect-ratio: 1200 / 630;

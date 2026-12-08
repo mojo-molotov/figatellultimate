@@ -1,12 +1,8 @@
-/*
- * Print: the article alone, one column, black on white (the design system's print tokens): no footer, no listing
- * controls (a theme prints its own looks plain); the address of each external link after its text, since paper cannot follow it; headings kept
- * with what follows them, and no paragraph leaving a single line behind.
- */
-/* Top and bottom margins on every page; the sides are the body's padding (below), kept even when the print dialog
-   asks for no margins: a code block's frame never reaches the paper's edge. The margins carry the page's title (top
-   right), its address (bottom left) and its number (bottom right), from the custom properties the app sets on the
-   root (`--fig-print-title`, `--fig-print-url`): they replace the browser's own header and footer. */
+/* Print: the article alone, black on white. An external link shows its address after its text, since paper cannot
+   follow it; headings stay with what follows them, and no paragraph leaves a single line behind. */
+/* The sides are the body's padding, kept even when the print dialog asks for no margins, so that a code block's frame
+   never reaches the paper's edge. The margins carry the title and the address (`--fig-print-title`, `--fig-print-url`,
+   set by the app) and the page number, in place of the browser's header and footer. */
 @page {
   margin: 2cm 0;
 
@@ -33,7 +29,7 @@
 }
 
 @media print {
-  /* Paper shows the final colors at once: a transition running when printing starts would print in between. */
+  /* A transition running when printing starts would print its in-between colors. */
   *,
   ::before,
   ::after {

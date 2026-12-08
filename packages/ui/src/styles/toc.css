@@ -1,17 +1,11 @@
-/*
- * A navbar settling around a measurement (`data-settling`, the Navbar's): no transition at all, the generic ones above
- * included, so that a look it is measured in (whole, or detached) never starts one, nor ends one that tries again.
- */
+/* No transition while the navbar settles around a measurement (`data-settling`): a look it is measured in must neither
+   start one nor end one. */
 [data-slot='navbar'][data-settling],
 [data-slot='navbar'][data-settling]::before,
 [data-slot='navbar'][data-settling]::after {
   transition: none;
 }
 
-/*
- * Table of contents: a sidebar drawer docked against a screen edge, full height, sliding out
- * toward it; its handle stays at the edge. Wide screens: in the margin, open by default. Narrow: over the content.
- */
 [data-slot='toc'] {
   --toc-width: 16rem;
   --toc-out: -100%;
@@ -23,8 +17,8 @@
   box-sizing: border-box;
   font-size: 0.9rem;
   transform: translateX(0);
-  /* The drawer's surface on this fixed frame, never on the panel that scrolls: Safari on iOS paints a scrolling box's
-     background over its content's extent only, until it is scrolled, and a short list showed the page through. */
+  /* The surface goes on this fixed frame, not on the scrolling panel: Safari on iOS paints a scrolling box's background
+     over its content only until it is scrolled, and a short list showed the page through. */
   border-inline-end: 1px solid var(--fig-border);
   background: var(--fig-bg);
 }
@@ -47,7 +41,7 @@
   --toc-out: -100%;
 }
 
-/* Closed: slid out toward its edge, its content out of reach; before hydration, closed on narrow screens. */
+/* Without `data-open` (before hydration) the drawer is closed, except on a wide screen (below). */
 [data-slot='toc'][data-open='false'],
 [data-slot='toc']:not([data-open]) {
   transform: translateX(var(--toc-out));
@@ -76,10 +70,9 @@
   text-transform: uppercase;
 }
 
-/* The handle: a tab on the panel's inner edge, visible when the panel is out. */
 [data-slot='toc-toggle'] {
   position: absolute;
-  /* Narrow screens: where the app wants it (e.g. right under its navbar), staying there while scrolling. */
+  /* Where the app wants it (e.g. right under its navbar). */
   inset-block-start: var(--toc-handle-top, calc(var(--fig-space) * 2));
   inset-inline-start: 100%;
   display: inline-flex;
@@ -108,9 +101,8 @@
   border-end-end-radius: 0;
 }
 
-/* Past 200px of scrolling, the collapsed drawer's handle (the one that brings it back) fades out of the reader's
-   way, on every screen; back on keyboard focus, and on hover with a mouse or a trackpad (a tap would leave it
-   back). The open drawer's handle stays as it is. */
+/* Past 200px of scrolling, the closed drawer's handle fades out of the way. Focus brings it back, and so does hover
+   with a mouse (a tap would leave it shown). */
 [data-slot='toc'][data-scrolled][data-open='false'] [data-slot='toc-toggle']:not(:focus-visible) {
   opacity: 0.5;
 }
@@ -121,7 +113,6 @@
   }
 }
 
-/* Its chevron points where the panel will go: out when open, in when closed. */
 [data-slot='toc-toggle']::after {
   content: '';
   width: 0.45rem;
@@ -162,7 +153,6 @@
   list-style: none;
 }
 
-/* The track, and the line sliding and stretching along the sections on screen. */
 [data-slot='toc-list']::before {
   content: '';
   position: absolute;
@@ -172,7 +162,7 @@
   background: var(--fig-border);
 }
 
-/* Quiet: it shows the range on screen; the accent belongs to the heading being read. */
+/* Muted: the accent belongs to the heading being read. */
 [data-slot='toc-indicator'] {
   position: absolute;
   inset-inline-start: 0;
@@ -182,7 +172,6 @@
   background: var(--fig-muted);
 }
 
-/* Indented by its nesting level (`data-level`, set by the component), spanning the list: its bar sits on the track. */
 [data-slot='toc-link'] {
   position: relative;
   display: block;
@@ -191,7 +180,7 @@
   color: var(--fig-muted);
   text-decoration: none;
 }
-/* `data-level` (set by the component) as a number the indentation can compute with. */
+/* `data-level` as a number the indentation computes with. */
 [data-slot='toc-link'][data-level='1'] {
   --toc-level: 1;
 }
@@ -223,7 +212,6 @@
   font-weight: 600;
 }
 
-/* The heading being read: its own accent bar on the track, above the range's line. */
 [data-slot='toc-link'][aria-current='location']::before {
   content: '';
   position: absolute;
@@ -235,11 +223,9 @@
   background: var(--fig-accent);
 }
 
-/* Wide screens: docked in the page's margin, under the site's header once scrolled; open by default, no shadow. */
 @media (min-width: 80rem) {
-  /* Sticky from where the page puts it (e.g. right under the navbar) to the top: never pulled up by a bottom edge. A
-     sticky element stops at its container's end; the negative margin lets it stay docked past it, as when the page
-     ends before the screen (a footer revealed from under it), without changing the layout. */
+  /* A sticky element stops at its container's end: the negative margin keeps it docked past it, as when a footer shows
+     from under a short page, without changing the layout. */
   [data-slot='toc'] {
     position: sticky;
     inset-block: auto;
@@ -266,7 +252,7 @@
     transform: translateX(-15%) rotate(-135deg);
   }
 
-  /* Closed by the visitor (`tocScript`, before the first paint): closed from the prerendered page, never sliding shut. */
+  /* Set by `tocScript` before the first paint, so that a drawer the visitor closed never slides shut on load. */
   :root[data-toc='closed'] [data-slot='toc']:not([data-open]) {
     transform: translateX(var(--toc-out));
   }

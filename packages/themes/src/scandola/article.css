@@ -1,6 +1,4 @@
-/* Scandola's article layout (`[data-layout='article']`) is a full-width reading column beside the table of contents: no
-   empty third column and no `68ch` limit. Headings, paragraphs, quotes, tables, code blocks and the post's footer all
-   share its left edge, and the type scales with the screen. */
+/* A full-width reading column beside the table of contents, without a `68ch` limit. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-layout='article'] > main {
   max-width: none;
 }
@@ -33,11 +31,7 @@
   max-height: 32rem;
 }
 
-/*
- * While the table of contents is a drawer (below 80rem), the breadcrumb and the article keep the full-width canvas's
- * gutter on both sides: the drawer's handle at the screen's end edge (2rem wide) lies over the page and changes none
- * of its margins.
- */
+/* The drawer's handle lies over the page, so that the breadcrumb and the article keep equal gutters. */
 @media screen and (width < 80rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'])
@@ -50,9 +44,7 @@
   }
 }
 
-/* The table of contents docks at the end side (`inline-end`, so the start side in a right-to-left page). On a narrow
-   screen it is a fixed drawer that slides out to that edge, its handle on its inner edge. From 80rem it takes the
-   grid's second column beside the article, and closing it gives the article the whole width. */
+/* Docked at the end side (`inline-end`): a fixed drawer below 80rem, the grid's second column from 80rem. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='toc'] {
   --toc-out: 100%;
   inset-inline-start: auto;
@@ -79,7 +71,6 @@
   background: var(--fig-surface);
 }
 
-/* The chevron points where the panel will go: outward when it is open, inward when it is closed. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='toc-toggle']::after {
   transform: translateX(-15%) rotate(-135deg);
 }
@@ -100,9 +91,8 @@
   text-transform: none;
 }
 
-/* On a narrow screen the open drawer goes above the navbar. The navbar's dark glass has `z-index: 50`, which would
-   otherwise put it over the drawer's first lines. A closed drawer's handle stays under the bar, so that it never covers
-   the menu a compact navbar opens below itself. */
+/* The navbar's glass has `z-index: 50` and would cover the open drawer's first lines. A closed drawer's handle stays
+   under the bar, so that it never covers the compact navbar's menu. */
 @media (max-width: 79.999rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='toc'][data-open='true'] {
     z-index: 55;
@@ -113,13 +103,10 @@
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-layout='article'] {
     grid-template-columns: minmax(0, 1fr) var(--scandola-toc-col, 16rem);
     column-gap: 0;
-    /* The closed drawer (`translateX(100%)`) is clipped with `overflow-x: clip`, which creates no scroll container: one
-       would break `position: sticky`. */
+    /* `clip` creates no scroll container, which would break `position: sticky`. */
     overflow-x: clip;
   }
 
-  /* Without a table of contents, or with it closed, its column shrinks to nothing and the article takes the whole
-     width. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:not(:has(> [data-slot='toc'])),
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
@@ -158,8 +145,7 @@
   }
 }
 
-/* The docked table of contents opens and closes as a slide: its column grows and shrinks at the same pace, so that the
-   article and the panel move together. */
+/* The column grows and shrinks at the panel's pace, so that both move together. */
 @media (min-width: 80rem) and (prefers-reduced-motion: no-preference) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-layout='article'] {
     transition: grid-template-columns 220ms ease;
@@ -176,15 +162,12 @@
   }
 }
 
-/* Code blocks sit on a white card in light mode (AA contrast with Shiki's light theme) and on dark glass in dark mode.
- */
+/* AA contrast with Shiki's light theme. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='code-block-pre'].shiki {
   background-color: #ffffff;
   box-shadow: var(--fig-shadow);
 }
 
-/* In dark mode, the navbar, cards, pager links, filter bars, quotes, tables, code blocks, the table of contents and the
-   footer are dark blurred glass, through which the cursor's orange glow shows. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) [data-slot='navbar'] {
     position: relative;
@@ -299,12 +282,9 @@
   background: var(--scandola-glass-bg);
 }
 
-/* On a desktop with a mouse or a trackpad, the navbar of a wide enough screen floats on scroll. It starts pinned at
-   `top: 0`, its height reserved by `<header>` so that nothing shifts, then detaches with a spring animation into a
-   floating bar on `[data-scrolled]`. On an article it leaves room for the table of contents and its handle
-   (`--scandola-toc-reserve`) and moves aside when the panel opens or closes, so that it never covers it. When its links
-   would not fit the floating bar (`data-cramped`, measured by the navbar), it stays in the page and scrolls away with
-   it, as on a phone. */
+/* With a mouse, the navbar detaches into a floating bar on `[data-scrolled]`, `<header>` reserving its height so that
+   nothing shifts. On an article it leaves room for the table of contents (`--scandola-toc-reserve`). When its links
+   would not fit the floating bar (`data-cramped`, measured by the navbar), it stays in the page. */
 @media screen and (hover: hover) and (pointer: fine) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     header:has(> [data-slot='navbar']:not([data-compact]):not([data-cramped])) {
@@ -326,13 +306,13 @@
   }
 
   /* While the navbar measures its links (`data-measuring`), it keeps the whole width: measured in the narrower floating
-     bar, it would switch to its compact form for nothing. */
+     bar, it would turn compact for nothing. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) header > [data-slot='navbar'][data-measuring] {
     inset-inline-start: 0;
     inset-inline-end: 0;
   }
 
-  /* A followed anchor stops 5.5rem below the screen's top, so that the floating navbar does not cover its heading. */
+  /* So that the floating navbar does not cover the heading. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) main :is(h2, h3)[id] {
     scroll-margin-top: 5.5rem;
   }
@@ -361,8 +341,7 @@
     flex: 0 1 0.85rem;
   }
 
-  /* On a desktop narrower than 80rem, the floating bar leaves 2.5rem at the end of the screen for the closed table of
-     contents' handle. */
+  /* Room for the closed table of contents' handle. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'])
     > header
@@ -373,7 +352,6 @@
     inset-inline-end: calc(var(--scandola-toc-reserve) + var(--scandola-stage-pad));
   }
 
-  /* Below 64rem, the open drawer goes above the floating bar. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'][data-open='true'])
     > header
@@ -383,8 +361,7 @@
 }
 
 @media screen and (hover: hover) and (pointer: fine) and (width < 80rem) {
-  /* When the table of contents is a drawer and the navbar is attached at the top (fixed, above the drawer), the drawer
-     starts under the bar, as the docked panel does on a wide screen, so that the bar never hides its first lines. */
+  /* The drawer starts under the attached bar, so that the bar never hides its first lines. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(
       > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-scrolled])
@@ -395,7 +372,6 @@
 }
 
 @media screen and (hover: hover) and (pointer: fine) and (min-width: 64rem) and (width < 80rem) {
-  /* Between 64rem and 80rem, the floating bar moves aside to the start of the open drawer. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'][data-open='true'])
     > header
@@ -406,9 +382,8 @@
 }
 
 @media screen and (hover: hover) and (pointer: fine) and (min-width: 80rem) {
-  /* The docked table of contents starts at the page's top, beside a fixed bar. While the bar spans the screen, the
-     panel starts under it (its height, the header's reserve); once the bar floats aside, the panel sits flush with the
-     screen's top. Left in the header's row, it showed an empty band above it after the bar detached, until it stuck. */
+  /* The panel starts under the bar while the bar spans the screen, flush with the top once it floats aside. Left in the
+     header's row, it showed an empty band after the bar detached, until it stuck. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> header > [data-slot='navbar']:not([data-compact]):not([data-cramped]))
     > [data-slot='toc'] {
@@ -431,8 +406,8 @@
       > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-settling])
     )
     > [data-slot='toc'] {
-    /* A `transition` replaces the earlier one instead of adding to it, so this one lists the design system's slide
-       (`transform`) again beside its own `top`. */
+    /* A `transition` replaces the earlier one instead of adding to it, so this one lists the design system's
+       `transform` again. */
     transition:
       top 240ms ease,
       transform 220ms ease;
@@ -440,8 +415,6 @@
 }
 
 @media screen and (hover: hover) and (pointer: fine) and (min-width: 80rem) {
-  /* From 80rem the table of contents is docked in the second column: the floating bar centers in the first column and
-     moves when the panel opens or closes. */
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'])
     > header
@@ -451,9 +424,8 @@
   }
 }
 
-/* The spring transitions of the bar (detaching, coming back, moving aside for the table of contents) run only when
-   motion is allowed, and never while the bar settles around a measurement (`data-settling`): the measure shows the bar
-   at full width, and that look must not replay the detaching. */
+/* Never while the bar settles around a measurement (`data-settling`): the full-width look it is measured in must not
+   replay the detaching. */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     header
@@ -506,7 +478,6 @@
   }
 }
 
-/* The series box sits on a raised surface with a serif title, and on dark glass in dark mode. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='series'] {
   background: var(--scandola-card-bg);
   box-shadow: var(--fig-shadow);
@@ -529,14 +500,12 @@
   backdrop-filter: blur(12px);
 }
 
-/* The header of a series' page (`/series/<slug>`). */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='series-header'] h1 {
   font-size: clamp(1.9rem, 4vw, 3rem);
   padding-block-end: clamp(0.65rem, 1.4vw, 1.1rem);
   border-block-end: 2px solid var(--fig-accent);
 }
 
-/* The pager's links are raised cards with serif titles. */
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='pager-link'] {
   background: var(--scandola-card-bg);
   box-shadow: var(--fig-shadow);
@@ -546,11 +515,9 @@
   font-family: var(--fig-heading-font);
 }
 
-/* In dark mode, hovering a pager link on a desktop sends a light around its rounded border at a constant speed: a CSS
-   motion path (`offset-path`) masked to a 2px ring, so that the glass inside stays untouched. Light mode keeps its
-   static accent border. Transitioning `display` with `allow-discrete` keeps the ring during its 700ms fade-out instead
-   of snapping back to 0%, then removes `::before` once it is invisible, so that every new hover starts again from the
-   top-left corner (`0%`); `@starting-style` drives the 850ms fade-in. */
+/* A light orbits the border on hover through `offset-path`, masked to a 2px ring so that the glass stays untouched.
+   Transitioning `display` with `allow-discrete` keeps the ring through its fade-out, then removes it, so that every
+   hover starts again from the top-left corner. */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='pager-link'] {
@@ -704,9 +671,8 @@
   }
 }
 
-/* On a narrow screen, in light and dark mode, the drawer and its handle are opaque instead of the docked panel's dark
-   glass. A drawer slides over the article and the navbar, whose text would show through glass (in landscape, the bar's
-   buttons under its title), and Safari on iOS draws a blurred layer (`backdrop-filter`) over the dialogs above it. */
+/* Opaque on a narrow screen: the drawer slides over the article and the navbar, whose text would show through glass,
+   and Safari on iOS draws a `backdrop-filter` layer over the dialogs above it. */
 @media (max-width: 79.999rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):is(:not([data-theme='light']), [data-theme='dark'])
     :is([data-slot='toc'], [data-slot='toc-toggle']) {

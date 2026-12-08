@@ -22,7 +22,7 @@
 @import './base/print.css' layer(fig.base);
 @import './base/not-found.css' layer(fig.base);
 
-/* Bare anchor default sits below `fig.ui` so component links (`[data-slot='navbar-link']`, …) keep `color: inherit`. */
+/* Below `fig.ui`, so that component links keep `color: inherit`. */
 @layer fig.reset {
   a {
     color: var(--fig-accent);

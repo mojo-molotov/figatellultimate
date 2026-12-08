@@ -1,8 +1,4 @@
-/*
- * The 404 and runtime error boundary: a few centered lines in the page's room. On 404, over its backdrop (`Backdrop`,
- * from the effects), which the page holds and clips; `isolation` keeps the backdrop behind this content, never behind
- * the page's own background.
- */
+/* `isolation` keeps the 404's backdrop (`Backdrop`) behind this content and in front of the page's own background. */
 main:is([data-page='not-found'], [data-page='error']) {
   position: relative;
   isolation: isolate;
@@ -45,7 +41,7 @@ main:is([data-page='not-found'], [data-page='error']) p {
   color: var(--fig-accent);
 }
 
-/* Its backdrop in the dark theme only, chosen or the system's: on a light page, too faint to be seen. */
+/* On a light page the backdrop is too faint to see. */
 main[data-page='not-found'] [data-slot='backdrop'] {
   display: none;
 }

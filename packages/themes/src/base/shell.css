@@ -4,7 +4,6 @@ body {
   background: var(--fig-bg);
   color: var(--fig-fg);
   line-height: 1.5;
-  /* A column at least a screen tall: the page's content takes the room, the footer stays at the bottom. */
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -17,19 +16,13 @@ body > [data-layout] {
   box-sizing: border-box;
 }
 
-/*
- * The site's footer: one line of links, then its signature; opaque, revealed from under the page by `Reveal`.
- * The line between the page and the footer is the page's edge: on the reveal's slot, which scrolls with the page,
- * never on the footer sliding under it.
- */
+/* The border goes on the reveal's slot, which scrolls with the page, not on the footer sliding under it. */
 [data-slot='reveal']:has([data-slot='site-footer']) {
   border-block-start: 1px solid var(--fig-border);
 }
 
-/*
- * Revealed on a desktop only: on a touch screen (no mouse nor trackpad), the footer scrolls in as any content, the
- * curtain effect being a desktop's. Later than the effects' stylesheet, as specific: this rule wins.
- */
+/* A touch screen scrolls the footer in as any content. Later than the effects' stylesheet and as specific, so this rule
+   wins. */
 @media (hover: none), (pointer: coarse) {
   [data-slot='reveal']:has([data-slot='site-footer']) > [data-slot='reveal-content'] {
     animation: none;
@@ -43,7 +36,6 @@ body > [data-layout] {
   font-size: 0.875rem;
 }
 
-/* The footer's links, on one line, centered above the signature. */
 [data-slot='site-footer-links'] {
   display: flex;
   flex-wrap: wrap;
@@ -62,13 +54,12 @@ body > [data-layout] {
 [data-slot='site-footer'] a:focus-visible {
   color: var(--fig-accent);
   text-decoration: underline;
-  /* The design system's focus (`[data-slot]:focus-visible`, the breadcrumb's): the footer's links are the app's own,
-     without a slot of their own, and would otherwise get the browser's ring. */
+  /* The footer's links have no slot: they would get the browser's ring instead of the design system's. */
   outline: 2px solid var(--fig-accent);
   outline-offset: 2px;
 }
 
-/* Hovered with a mouse or a trackpad only: a tap would leave the link underlined. */
+/* A tap would leave the link underlined. */
 @media (hover: hover) and (pointer: fine) {
   [data-slot='site-footer'] a:hover {
     color: var(--fig-accent);
@@ -76,18 +67,13 @@ body > [data-layout] {
   }
 }
 
-/*
- * A change of the site's theme (`siteThemeTransition` of effects sets `<html data-site-theme-switch>` while its view transition
- * plays): the page loses its focus as a lens does (a soft blur, a slight zoom in, a glow), changes theme while out of
- * focus, then comes back into focus; nothing else moves. On a desktop
- * only (a mouse or a trackpad), never with reduced motion. Longhands
- * only: CSS minifiers rewrite an animation shorthand without a name into a zero duration.
+/* A change of the site's theme (`siteThemeTransition` sets `data-site-theme-switch`): the page blurs, changes while out
+   of focus, then sharpens. Longhands only: minifiers turn an animation shorthand without a name into a zero duration.
  */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  /* The page holds still while it plays: no scrolling (wheel, keys, the scrollbar), its gutter kept, so that the
-     two captured pages and the page after them keep one width. Held on the body, never on the root: a root that
-     clips takes the viewport's overflow from the body, and a body already locked by a dialog then becomes a scroll
-     container of its own, at its top, where the wide table of contents (sticky) would stick, out of sight. */
+  /* The scrollbar gutter is kept, so that both captured pages have the same width. The lock is on the body: a clipping
+     root would take the body's overflow, and a body already locked by a dialog would then scroll to its top, hiding the
+     sticky table of contents. */
   :root[data-site-theme-switch] {
     scrollbar-gutter: stable;
   }
@@ -113,16 +99,10 @@ body > [data-layout] {
   }
 }
 
-/*
- * A change of palette (`sitePaletteTransition` of effects sets `<html data-site-palette-switch>` while its view
- * transition plays): the old colors fade softly into the new ones, the shapes holding still; on a desktop only, never
- * with reduced motion. Longhands only, as the blur.
- */
+/* A change of palette (`sitePaletteTransition` sets `data-site-palette-switch`): the colors cross-fade while the shapes
+   hold still. Longhands only, as above. */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  /* The page holds still while it plays: no scrolling (wheel, keys, the scrollbar), its gutter kept, so that the
-     two captured pages and the page after them keep one width. Held on the body, never on the root: a root that
-     clips takes the viewport's overflow from the body, and a body already locked by a dialog then becomes a scroll
-     container of its own, at its top, where the wide table of contents (sticky) would stick, out of sight. */
+  /* Held still as for a change of theme, above. */
   :root[data-site-palette-switch] {
     scrollbar-gutter: stable;
   }
@@ -138,7 +118,6 @@ body > [data-layout] {
   }
 }
 
-/* The old page loses its focus as a lens does: a soft blur, a slight zoom in, a glow; it gives way at the deepest. */
 @keyframes fig-blur-away {
   0% {
     opacity: 1;
@@ -160,7 +139,6 @@ body > [data-layout] {
   }
 }
 
-/* The new page shows out of focus, glowing, then comes into focus as it settles to its size. */
 @keyframes fig-blur-back {
   0%,
   40% {
@@ -182,7 +160,7 @@ body > [data-layout] {
   }
 }
 
-/* Colorless tide keyframes for themes that swap the default sunset/sunrise for a rising/receding sea tide. */
+/* Colorless keyframes for a theme's own transition (calanque's tide). */
 @keyframes fig-tide-rise {
   from {
     --fig-horizon: 0%;
@@ -242,7 +220,7 @@ body > [data-layout] {
   }
 }
 
-/* Colorless diagonal-cleave keyframes for themes that swap the default sunset/sunrise for a sharp oblique sweep. */
+/* Colorless keyframes for a theme's own transition (scandola's diagonal wipe). */
 @keyframes fig-cleave-sweep {
   from {
     --fig-horizon: 0%;
@@ -280,7 +258,7 @@ body > [data-layout] {
   }
 }
 
-/* Colorless border-orbit keyframes for themes that animate a moving light at constant speed along a border. */
+/* Colorless keyframes for a light orbiting a border at constant speed. */
 @keyframes fig-border-orbit {
   from {
     offset-distance: 0%;
@@ -302,7 +280,7 @@ body > [data-layout] {
   margin-block-start: calc(var(--fig-space) * 1.5);
 }
 
-/* The repository's icon link: a target at least 24px wide and tall (WCAG 2.5.8), its icon centered in it. */
+/* WCAG 2.5.8: at least 24px wide and tall. */
 [data-slot='site-footer-repo'] > a {
   display: inline-flex;
   align-items: center;

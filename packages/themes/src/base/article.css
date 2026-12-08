@@ -4,16 +4,13 @@ main {
   padding: calc(var(--fig-space) * 3) calc(var(--fig-space) * 2);
 }
 
-/* Where a followed heading lands, and the top dead zone the table of contents measures: the navbar. */
+/* Below the navbar, where a followed heading lands; the table of contents measures the same dead zone. */
 main :is(h2, h3)[id] {
   scroll-margin-top: 4rem;
 }
 
-/*
- * An article, a post or a page with sections: the navbar on top; below it, on wide screens, the table of contents docked in the left margin
- * against the screen's edge and sticky (the layout is at least one screen tall, so it always has room to stick), the
- * text staying where every other page has it (centered, 46rem); collapsed, it leaves the margin empty.
- */
+/* On a wide screen the table of contents docks in the start margin, sticky: the layout is at least one screen tall, so
+   it always has room to stick. The text stays centered at 46rem, as on every other page. */
 [data-layout='article'] > main > [data-slot='breadcrumb'] {
   margin-block-end: calc(var(--fig-space) * 3);
 }
@@ -22,22 +19,17 @@ main :is(h2, h3)[id] {
   margin-block-end: calc(var(--fig-space) * 3);
 }
 
-/* A post's date and reading time above its series box: the box as far from them as from the title under it. */
+/* As far from the meta line as from the title below it. */
 [data-layout='article'] > main > [data-slot='post-meta'] + [data-slot='series'] {
   margin-block-start: calc(var(--fig-space) * 3);
 }
 
-/* Narrow screens: the drawer's handle sits right under the navbar (its height as measured, `--fig-navbar-height`: a
-   compact bar's extras may wrap to a second row), and stays there while scrolling. */
+/* `--fig-navbar-height` is measured: a compact bar's extras may wrap to a second row. */
 [data-layout='article'] > [data-slot='toc'] {
   --toc-handle-top: calc(var(--fig-navbar-height, 3.25rem) + 0.75rem);
 }
 
-/*
- * The drawer's handle, a tab at the screen's start edge (2rem wide), lies over the page and changes none of its
- * margins: the breadcrumb and the article keep the same gutter on both sides, the handle covering the start of a
- * line where the column comes close to that edge.
- */
+/* The handle lies over the page and changes none of its margins, so that both gutters stay equal. */
 
 @media (min-width: 80rem) {
   [data-layout='article'] {
@@ -48,8 +40,8 @@ main :is(h2, h3)[id] {
     min-height: 100vh;
   }
 
-  /* Its row named, never left to the grid's auto-placement: a theme may dock the table of contents from the page's
-     top, across this row, and the header then moved to a row of its own, below the article. */
+  /* A named row, not auto-placement: a theme may dock the table of contents across it from the page's top, and the
+     header then gets a row of its own. */
   [data-layout='article'] > header {
     grid-column: 1 / -1;
     grid-row: 1;

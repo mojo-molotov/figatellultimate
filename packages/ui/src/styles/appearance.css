@@ -1,5 +1,5 @@
-/* A popup's item shows its focus through its highlight (Radix highlights the item it focuses), so it draws no outline,
-   which would show the focus twice. A navbar menu's link has no highlight of its own and keeps its outline. */
+/* Radix highlights the item it focuses: an outline would show the focus twice. A navbar menu's link has no highlight
+   and keeps its outline. */
 :is(
   [data-slot='locale-switcher-item'],
   [data-slot='facet-options-item'],
@@ -13,7 +13,6 @@
   outline: none;
 }
 
-/* The appearance picker's button: a heroicon in the current color, framed like the navbar's other controls. */
 [data-slot='appearance-trigger'] {
   border-color: var(--fig-border);
 }
@@ -23,24 +22,21 @@
   height: 1.15rem;
 }
 
-/* The appearance dialog reuses the search dialog's frame (below) but centers on the screen instead of near its top,
-   since it is a short list of choices that never grows with results. Like the frame, it centers by its margins, not by
-   a transform. The attribute selector raises its specificity, because the frame's rule comes later. */
+/* The search dialog's frame, centered on the screen since this list never grows. The attribute selector outranks the
+   frame's later rule. */
 [data-slot='appearance-dialog'][role='dialog'] {
   inset-block: 0;
   height: fit-content;
   margin-block: auto;
 }
 
-/* Text cannot be selected behind the dialog, nor anywhere while the page changes: a view transition sends every click
-   to its layer, the page's root, where a burst of clicks would select the page's text. */
+/* A view transition sends every click to the root, where a burst of clicks would select the page's text. */
 :root:has([data-slot='appearance-dialog']),
 :root:is([data-theme-switch], [data-site-theme-switch], [data-site-palette-switch]) {
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* The title is the frame's first line. */
 [data-slot='appearance-title'] {
   margin: 0;
   font-family: var(--fig-heading-font, inherit);
@@ -54,7 +50,6 @@
   gap: calc(var(--fig-space) * 2.5);
 }
 
-/* On a narrow screen the close button sits inside the frame at the title's end, with room kept for it. */
 @media (max-width: 36rem) {
   [data-slot='appearance-title'] {
     margin-inline-end: calc(2.5rem + var(--fig-space));
@@ -68,7 +63,6 @@
   min-width: 0;
 }
 
-/* A group's name sits above its options, in a quiet tone. */
 [data-slot='appearance-group-label'] {
   color: var(--fig-muted);
   font-size: 0.75rem;
@@ -77,8 +71,7 @@
   text-transform: uppercase;
 }
 
-/* A group's options share one row of equal columns on every screen, so that none is wider than another and none wraps
-   alone. */
+/* Equal columns on one row, so that no option wraps alone. */
 [data-slot='appearance-options'] {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -86,8 +79,7 @@
   gap: var(--fig-space);
 }
 
-/* Each option is a card: its figure above its name. The chosen one is ringed in the accent color, and its name keeps
-   the text's color, so that it stays readable in every palette. */
+/* The chosen name keeps the text's color, readable in every palette. */
 [data-slot='appearance-option'] {
   display: grid;
   justify-items: center;
@@ -113,7 +105,6 @@
   line-height: 1.2;
 }
 
-/* A layout's preview is the app's drawing of its shapes, muted, in the accent color once chosen. */
 [data-slot='appearance-preview'] {
   display: block;
   width: 100%;
@@ -123,7 +114,7 @@
   border-radius: calc(var(--fig-radius) * 0.6);
   background: var(--fig-surface);
   color: var(--fig-muted);
-  /* The ring uses the page's color, so that it still stands apart when the card takes the surface color on hover. */
+  /* The page's color, so that the ring stands apart from a hovered card's surface. */
   box-shadow: 0 0 0 3px var(--fig-bg);
 }
 
@@ -137,8 +128,7 @@
   height: 100%;
 }
 
-/* A palette's swatch is a small page: its bar on top, its day and night halves side by side, each with its accent. Two
-   palettes with similar pages still differ by their bar and their night. */
+/* The palette's bar, day and night: two palettes with similar pages still differ there. */
 [data-slot='appearance-swatch'] {
   position: relative;
   display: block;
@@ -155,8 +145,7 @@
     0 0 0 3px var(--fig-bg);
 }
 
-/* In a right-to-left page the halves swap, so that the start accent stays on the light half and the end accent on the
-   dark one. */
+/* The halves swap, so that each accent stays on its half. */
 :dir(rtl) [data-slot='appearance-swatch'],
 [dir='rtl'] [data-slot='appearance-swatch'] {
   background:
@@ -164,7 +153,6 @@
     linear-gradient(270deg, var(--appearance-swatch-light) 0 50%, var(--appearance-swatch-dark) 50%);
 }
 
-/* A touch screen has no hover, so it gets no hover ring, which would look out of place around a preview or a swatch. */
 @media (hover: none), (pointer: coarse) {
   [data-slot='appearance-preview'] {
     box-shadow: none;
@@ -201,7 +189,6 @@
   flex: none;
 }
 
-/* The brightness is a segmented control: its options sit on one track, the chosen one raised. */
 [data-slot='appearance-group'][data-group='brightness'] > [data-slot='appearance-options'] {
   gap: 0.25rem;
   padding: 0.25rem;
@@ -221,7 +208,7 @@
   background: transparent;
 }
 
-/* A hovered segment lightens on its track: the controls' usual hover color is the track's own. */
+/* The controls' usual hover color is the track's own. */
 @media (hover: hover) and (pointer: fine) {
   [data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option']:hover {
     background: color-mix(in srgb, var(--fig-bg) 55%, var(--fig-surface));
@@ -234,8 +221,6 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
-/* On a narrow phone each brightness shows its icon above its name, the three still on one track, the names one size
-   smaller. */
 @media (max-width: 24rem) {
   [data-slot='appearance-group'][data-group='brightness'] [data-slot='appearance-option'] {
     grid-auto-flow: row;
@@ -246,19 +231,13 @@
   }
 }
 
-/* A change of brightness plays over the whole page as a sunset or a sunrise, through a view transition. The new page
-   shows behind a mask whose edge is a wide arc, like a distant horizon. The edge moves fast at first and slows as it
-   nears, with the light always coming from the top: the night falls, the day breaks. A band of sky follows the edge,
-   while the old page beneath warms and dims (dusk) or warms and brightens (dawn). It plays on a desktop only, never
-   with reduced motion. `AppearancePicker` sets `data-theme-switch` on the root while it plays, to give the direction.
-   Only longhand properties are used: CSS minifiers rewrite an animation shorthand without a name into a zero duration.
- */
+/* A change of brightness plays as a sunset or a sunrise: the new page shows behind a mask whose arc comes from the top,
+   a band of sky along its edge. `AppearancePicker` sets `data-theme-switch` to the direction while it plays. Longhands
+   only: minifiers turn an animation shorthand without a name into a zero duration. */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  /* The page holds still while the transition plays: no scrolling by wheel, keys or scrollbar, and its scrollbar gutter
-     kept, so that the two captured pages and the page after them have the same width. The lock is on the body, not on
-     the root: a root that clips takes the viewport's overflow from the body, and a body already locked by a dialog then
-     becomes a scroll container of its own, scrolled to its top, where the sticky table of contents would stick out of
-     sight. */
+  /* The scrollbar gutter is kept, so that both captured pages have the same width. The lock is on the body: a clipping
+     root would take the body's overflow, and a body already locked by a dialog would then scroll to its top, hiding the
+     sticky table of contents. */
   :root[data-theme-switch] {
     scrollbar-gutter: stable;
   }
@@ -275,7 +254,6 @@
     mix-blend-mode: normal;
   }
 
-  /* Toward dark: the night falls from the top, its edge a wide arc, over a day turning to dusk. */
   :root[data-theme-switch='to-dark']::view-transition-new(root) {
     -webkit-mask-image: radial-gradient(
       ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% -20%,
@@ -294,7 +272,6 @@
     animation-name: fig-dusk;
   }
 
-  /* Toward light: the day also comes from the top, with the same arc, over a night turning to dawn. */
   :root[data-theme-switch='to-light']::view-transition-new(root) {
     -webkit-mask-image: radial-gradient(
       ellipse var(--fig-horizon-x) var(--fig-horizon-y) at 50% -20%,
@@ -313,16 +290,14 @@
     animation-name: fig-dawn;
   }
 
-  /* The sky along the horizon is a layer `AppearancePicker` adds while the page switches: the same arc, with a band of
-     light along its edge, violet on the night's side, then pink, then orange on the day's, as at dusk and dawn. It has
-     its own transition name, so it sits above both pages, and it only has a new state. */
+  /* A layer `AppearancePicker` adds while the page switches; its own transition name puts it above both pages. */
   [data-slot='theme-horizon'] {
     position: fixed;
     inset: 0;
     z-index: 2147483647;
     pointer-events: none;
     view-transition-name: fig-theme-horizon;
-    /* The band fades out over the last stretch, so that it is gone before its layer is and never cut off at the end. */
+    /* The band fades out before its layer ends, so that it is never cut off. */
     animation-name: fig-horizon, fig-horizon-fade;
     animation-duration: 1600ms;
     animation-timing-function: cubic-bezier(0.35, 0.1, 0.25, 1);
@@ -357,8 +332,6 @@
   }
 }
 
-/* The edge eases in, then slows as it nears, over 1.6 s. The light stretches as it spreads, as along a real horizon: a
-   round glow at first, flattening into a wide arc, its band of sky widening. */
 @keyframes fig-horizon {
   from {
     --fig-horizon: 0%;

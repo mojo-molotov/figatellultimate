@@ -19,15 +19,14 @@
   --fig-space: 0.5rem;
   --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
   --fig-narrow: 48rem;
-  /* The pills (a card's tags, its "+ N", its authors, a series' badge): one shape, one height, one size of text, so
-     that a theme reshapes them all at once. */
+  /* One shape, height and text size for every pill (a card's tags, its "+ N", its authors, a series' badge), so that a
+     theme restyles them together. */
   --fig-pill-radius: 999px;
   --fig-pill-height: 1.5rem;
   --fig-pill-padding: 0.1rem 0.5rem;
   --fig-pill-font-size: 0.8rem;
 }
 
-/* Dark: the system's preference unless the page forces light (data-theme), or forced dark. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --fig-fg: #ededed;
@@ -68,7 +67,6 @@
   --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 
-/* Shared: every figatellultimate control. */
 [data-slot='navbar'],
 [data-slot='locale-switcher-content'],
 [data-slot='facet-options-content'],
@@ -82,7 +80,6 @@
   color: var(--fig-fg);
 }
 
-/* Every control's box: a link or a button, the same. */
 :is(
   [data-slot='navbar-toggle'],
   [data-slot='navbar-trigger'],
@@ -119,17 +116,16 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  /* Controls carry the system's font and line height wherever they sit in the page: links would otherwise inherit
-     the page's line height while buttons keep the browser's, and their heights would differ. */
+  /* Without these, links inherit the page's line height while buttons keep the browser's, and their heights differ. */
   font-family: var(--fig-font);
   line-height: 1.25;
-  /* Buttons are border-box by default, links are not: the same box for both. */
+  /* Buttons are border-box and links are not. */
   box-sizing: border-box;
   text-decoration: none;
   cursor: pointer;
 }
 
-/* The controls' hover, with a mouse or a trackpad only: a touch screen's tap would leave it stuck on the control. */
+/* A mouse or a trackpad only: on a touch screen, a tap would leave the hover stuck. */
 @media (hover: hover) and (pointer: fine) {
   :is(
     [data-slot='navbar-toggle'],
@@ -159,13 +155,12 @@
   }
 }
 
-/* Focus is always visible (WCAG 2.4.7): an outline, or a popup item's highlight (below). */
+/* WCAG 2.4.7. */
 [data-slot]:focus-visible {
   outline: 2px solid var(--fig-accent);
   outline-offset: 2px;
 }
 
-/* Popups: menus, popovers, the select. */
 :is(
   [data-slot='navbar-content'],
   [data-slot='listing-options-content'],
@@ -186,7 +181,7 @@
   z-index: 50;
 }
 
-/* Items of popups: highlighted by Radix (data-highlighted) or cmdk (data-selected="true"). */
+/* Radix marks the highlighted item with `data-highlighted`, cmdk with `data-selected="true"`. */
 :is(
   [data-slot='locale-switcher-item'],
   [data-slot='facet-options-item'],

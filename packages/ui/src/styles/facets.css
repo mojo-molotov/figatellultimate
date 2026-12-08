@@ -1,9 +1,8 @@
-/* Listing options: a gear and the count of selected terms, opening a column of the facets and the sort. */
 [data-slot='listing-options-trigger'] {
   border-color: var(--fig-border);
 }
 
-/* Keyboard fallback button in mobile scroll-loading mode: hidden until keyboard focus reaches it (WCAG 2.1.1 / 1.4.10). */
+/* Hidden until keyboard focus reaches it (WCAG 2.1.1, 1.4.10). */
 [data-slot='section-list-more'] {
   display: flex;
   margin-inline: auto;
@@ -28,7 +27,7 @@
   display: inline-flex;
 }
 
-/* At any depth: the app's icon may come wrapped (an effect around it, `Whirl`). */
+/* At any depth: the app's icon may come wrapped (`Whirl`). */
 [data-slot='listing-options-icon'] svg {
   width: 1.25rem;
   height: 1.25rem;
@@ -44,13 +43,11 @@
   gap: calc(var(--fig-space) / 2);
 }
 
-/* Each widget the panel's width, its name at the start and its arrow at the end. */
 [data-slot='listing-options-content'] > :is(button, [role='combobox']) {
   justify-content: space-between;
   width: 100%;
 }
 
-/* Facet options */
 [data-slot='facet-options-trigger'],
 [data-slot='page-select-trigger'],
 [data-slot='archive-toggle'],
@@ -64,7 +61,6 @@
 }
 
 [data-slot='facet-options-input'] {
-  /* Its padding and border inside its width: the menu's width, never wider. */
   box-sizing: border-box;
   width: 100%;
   min-height: 2.25rem;
@@ -82,7 +78,6 @@
   overflow-y: auto;
 }
 
-/* A check mark drawn with the current color: readable on the item's own background, highlighted or not. */
 [data-slot='facet-options-indicator'] {
   display: grid;
   place-items: center;
@@ -122,8 +117,7 @@
   color: var(--fig-muted);
 }
 
-/* An ellipsis's menu: the pages it hides (dozens, hundreds on a long list) scrolling past a few, never past the
-   screen; its scroll its own, never the page's. */
+/* The menu scrolls on its own: an ellipsis may hide hundreds of pages. */
 [data-slot='pagination-ellipsis-content'] {
   box-sizing: border-box;
   max-height: min(16rem, var(--radix-dropdown-menu-content-available-height));
@@ -132,12 +126,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Page select: a compact pagination, its options scrolling past a few pages. */
 [data-slot='page-select-trigger'] {
   font-variant-numeric: tabular-nums;
 }
 
-/* Geometry-preserving placeholders while lazy desktop pagination chunks hydrate (zero CLS). */
+/* Placeholders of the same size while the pagination hydrates, so that nothing shifts. */
 [data-slot='page-select-fallback'] {
   font-variant-numeric: tabular-nums;
   visibility: hidden;
@@ -149,13 +142,12 @@
   min-height: 2.25rem;
 }
 
-/* The sort select's list, positioned as a popper under its trigger: many sorts scrolling, never past the screen. */
 [data-slot='sort-select-content'] {
   max-height: min(16rem, var(--radix-select-content-available-height));
 }
 
 [data-slot='page-select-content'] {
-  /* As wide as its trigger, under it: never past the column's end, where the trigger sits. */
+  /* The trigger sits at the column's end: a wider list would overflow it. */
   width: var(--radix-select-trigger-width);
   min-width: 0;
   box-sizing: border-box;
@@ -163,7 +155,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Sort and page selects */
 [data-slot='page-select-item'],
 [data-slot='sort-select-item'] {
   justify-content: space-between;
@@ -180,7 +171,6 @@
   display: block;
 }
 
-/* Pagination */
 [data-slot='pagination-content'] {
   display: flex;
   flex-wrap: wrap;
@@ -190,17 +180,16 @@
   list-style: none;
 }
 
-/* Every page number is a visible box, the current one filled: the space beside "previous" and "next" then reads
-   the same on both sides, from a box's edge to the text, whichever page is current. */
+/* Every page number is a box, so that the space beside "previous" and "next" reads the same whichever page is current.
+ */
 [data-slot='pagination-link'] {
   justify-content: center;
   min-width: 2.25rem;
   border-color: var(--fig-border);
 }
 
-/* Two layouts at once (`responsivePaginationItems`): the wide one with the current page's siblings, and on a narrow
-   screen one without, so that a phone's pagination fits one line; each item marked for one only is hidden in the
-   other. `--fig-pagination-layout` tells an ellipsis which pages its menu lists. */
+/* `responsivePaginationItems` renders two layouts: wide, with the current page's siblings, and narrow, without them, so
+   that a phone's pagination fits one line. `--fig-pagination-layout` tells an ellipsis which pages its menu lists. */
 [data-slot='pagination-item'][data-layout='narrow'] {
   display: none;
 }
@@ -225,16 +214,14 @@
   color: var(--fig-accent-fg);
 }
 
-/* The current page changes at once, without the generic `[data-slot]` color transitions below (scoped to the
-   pagination, so that it outranks them): a fill fading out of one box and into the next reads as a flicker. Digits
-   keep one width, so no box resizes as the numbers change. */
+/* No transition on the current page: a fill fading from one box to the next reads as a flicker. Scoped to the
+   pagination, so that it outranks the generic ones. */
 [data-slot='pagination'] [data-slot='pagination-link'] {
   font-variant-numeric: tabular-nums;
   transition: none;
 }
 
-/* Previous and next: their label on a wide screen; on a narrow one, their icon alone (when the app gives one) in a
-   wide bordered button, the label kept for assistive technologies. An arrow points the reading's way. */
+/* On a narrow screen, the icon alone when the app gives one; the label stays for assistive technologies. */
 [data-slot='pagination-step-icon'] {
   display: none;
 }
