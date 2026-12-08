@@ -1,0 +1,21 @@
+# A local npm registry for the scaffolding workflow (scaffold.yml): the workspace's packages published to it as a
+# release would publish them, every other package read from npmjs through it.
+storage: ./storage
+# A user created by the workflow, whose token publishes.
+auth:
+  htpasswd:
+    file: ./htpasswd
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+packages:
+  '@figatellultimate/*':
+    access: $all
+    publish: $all
+  'create-figatellultimate':
+    access: $all
+    publish: $all
+  '**':
+    access: $all
+    proxy: npmjs
+log: { type: stdout, format: pretty, level: warn }

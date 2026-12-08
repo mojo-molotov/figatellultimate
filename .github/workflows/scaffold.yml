@@ -1,0 +1,91 @@
+name: Scaffolding
+
+# `npm create figatellultimate` as a user runs it, weekly and on demand: the packages packed and published to a local
+# registry (Verdaccio), a site created from it with a combination of answers, installed, built and typechecked; then
+# `figatellultimate add` on that site, built again. The combinations cover each section, brick, notation, theme and
+# palette, and a locale without interface texts of its own, at least once (pairwise rather than every product).
+# Linux only: the commands are the same on every OS, and the CLI's surface runs on Windows on each pull request.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scaffold:
+    name: Scaffold (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: every section and brick
+            create: --sections blog,landing --locales fr,en
+            add: locale it
+          - name: pages only
+            create: --sections= --locales en --no-search --no-llms --no-tailwind --theme scandola
+            add: blog search
+          - name: blog, explicit notation
+            create: >-
+              --sections blog --locales de,fr-ca --default-locale fr-ca --notation explicit --palette calanque
+              --no-tailwind
+            add: tailwind landing
+          - name: landing pages
+            create: >-
+              --sections landing --locales fr --no-search --no-llms --origin https://example.org --theme scandola
+              --palette maquis
+            add: llms
+    env:
+      npm_config_registry: http://localhost:4873/
+      CREATE: ${{ matrix.create }}
+      ADD: ${{ matrix.add }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          npm_config_registry: https://registry.npmjs.org/
+      # The scaffolder bakes the versions it installs at build: the workspace's own, published below.
+      - run: pnpm build
+      - name: Start the local registry
+        run: |
+          npx --yes verdaccio@7.1.3 --config .github/verdaccio.yaml --listen 4873 &
+          for attempt in $(seq 60); do curl --silent --fail http://localhost:4873/-/ping && break; sleep 1; done
+          curl --silent --fail http://localhost:4873/-/ping
+        env:
+          npm_config_registry: https://registry.npmjs.org/
+      # A throwaway user of the local registry, whose token publishes.
+      - name: Log in to the local registry
+        run: |
+          token=$(curl --silent --fail -X PUT -H 'content-type: application/json' \
+            -d '{"name":"ci","password":"ci-password"}' http://localhost:4873/-/user/org.couchdb.user:ci \
+            | node --print 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).token')
+          echo "//localhost:4873/:_authToken=${token}" >> ~/.npmrc
+      - name: Publish the packages to it
+        run: pnpm --recursive --filter './packages/**' publish --no-git-checks --access public --registry http://localhost:4873/
+      - name: Create a site
+        working-directory: ${{ runner.temp }}
+        run: |
+          # shellcheck disable=SC2086 # the answers are flags, split on purpose
+          npm create figatellultimate@latest site -- $CREATE --yes
+      - name: Build and typecheck it
+        working-directory: ${{ runner.temp }}/site
+        run: |
+          npm run build
+          npm run typecheck
+      - name: Add to it, then build and typecheck again
+        working-directory: ${{ runner.temp }}/site
+        run: |
+          # shellcheck disable=SC2086
+          npx figatellultimate add $ADD
+          npm install
+          npm run build
+          npm run typecheck
