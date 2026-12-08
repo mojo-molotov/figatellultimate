@@ -1,0 +1,65 @@
+---
+name: ci-triage
+description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the weekly workflows (Browsers, Example app, Load test, Platforms, Scaffolding, Watch lab) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
+---
+
+# Triaging CI
+
+A red run has one of four causes, and each has its own fix. A GitHub outage is fixed by waiting or re-running. A regression is fixed in the code, test first. A test that is right in one environment and wrong in another is fixed in the test. A broken workflow is fixed in its YAML. Most of the time lost on CI goes into applying the fix of one cause to another: re-running a real failure, or changing code for a runner that never came.
+
+## The workflows
+
+| Workflow | File | Runs on | Covers | Reproduce locally |
+|---|---|---|---|---|
+| CI | `ci.yml` | push, pull request, dispatch | format, lint, boundaries, knip, typecheck, build, publint/attw; tests on Linux and Windows, Node 24 and 26 | `pnpm check` |
+| Browsers | `browsers.yml` | weekly, dispatch | component tests in Chromium, Firefox, WebKit | `pnpm test:browser <file>` |
+| Example app | `example.yml` | PRs touching packages or the example; weekly, dispatch | the example's `next build`, its verification, its navigation in Chromium | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify`, `example:browse` |
+| Load test | `load.yml` | weekly, dispatch | 2,500 posts per locale against budgets | the job's own steps, rarely worth it locally |
+| Platforms | `platforms.yml` | weekly, dispatch | CI's tests on Linux, Windows and macOS | `pnpm test` on the OS that failed |
+| Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mjs` |
+| Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
+
+Every workflow but CI is weekly ("dormant" between two Mondays). "Trigger everything" means `gh workflow run <file>` for each of them on the commit just pushed; CI runs from the push itself.
+
+## Method
+
+1. **Get the report.** After a push, or given run ids:
+
+   ```sh
+   node .claude/skills/ci-triage/scripts/ci-report.mjs                 # the runs of HEAD, latest per workflow
+   node .claude/skills/ci-triage/scripts/ci-report.mjs --wait          # the same, once every run has completed
+   node .claude/skills/ci-triage/scripts/ci-report.mjs --runs 123,456 --lines 50
+   ```
+
+   Run `--wait` in the background: it polls each minute and replaces a hand-written loop. The script exits 1 when a job failed for a reason other than infrastructure. It reads logs through the jobs API, because `gh run view --log-failed` returns nothing for some runs; when its error lines are not enough, read the log whole with `gh api repos/{owner}/{repo}/actions/jobs/<job id>/logs`, filtered with `grep`, never pasted whole.
+
+2. **Judge the jobs, not the run.** A run's conclusion hides its jobs: a run marked `cancelled` can hold a job that failed. The report lists every job that did not pass.
+
+3. **Sort each failed job into one bucket** (the report already marks `infra`):
+
+   | Bucket | Signs | Fix |
+   |---|---|---|
+   | Infra | annotation "not acquired by Runner", "capacity constraints"; cancelled before any step; a network error fetching a third-party tool that a re-run fetches | re-run the failed jobs once (`gh run rerun <id> --failed`); if it happens again, leave it to the next weekly run and say so. Never a code change, never a `timeout-minutes`: it counts running time, not queueing |
+   | Regression | the last green run of that workflow on main is older than a commit that touches what failed | reproduce with the table's command, write the failing test first, fix |
+   | Environment | the same test passes locally or in another job of the matrix (happy-dom vs a browser, Linux vs macOS, a shell) | fix the test or the code so that both environments are right; `references/known-failures.md` |
+   | Workflow | the job fails before its tests: a setup step, an install, a registry, an action | fix the YAML; its rules are checked by `tooling/__tests__/github-actions.test.ts` |
+
+4. **Compare with the last green run** the report prints. If it ran on a commit before the failing one, `git log <green>..<red> -- <paths of what failed>` names the suspects. A weekly workflow's failure may come from any commit of the week, not the last.
+
+5. **Fix, test first.** A regression test for every bug found. Never weaken an assertion, skip a test, give one test its own timeout or add a pause to get green: the rules of `CLAUDE.md` forbid each, and a test made to pass that way hides the bug it found. One commit per cause.
+
+6. **Check locally, push, re-trigger only what failed.** `pnpm check` before the commit; then `gh workflow run` for the weekly workflows that failed (CI runs from the push), and the report with `--wait` on the new runs.
+
+7. **Report** per workflow: its conclusion on the last commit, the cause of each failure in one sentence, its fix and its commit, and what stays open (an infra job left to the weekly run, a browser that could not be checked locally).
+
+## Guardrails
+
+- Re-run a job only for the infra bucket, and only once. A second identical failure is not infra.
+- A run of main is never cancelled by a newer one (`cancel-in-progress` only for pull requests): if one was, the workflow drifted.
+- A workflow file in a fix follows its rules: actions outside `actions/` pinned to a full commit SHA with the version in a comment, `fail-fast: false` on every matrix.
+- Never print a whole log into the conversation: the report, `grep`, then a few lines around a match.
+
+## References
+
+- `references/known-failures.md`: the causes already met in this repository, with their sign and their fix. Add one each time a new cause is found.
+- `references/sources.md`: the skills and articles this method draws on.

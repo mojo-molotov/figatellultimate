@@ -1,0 +1,21 @@
+# Known causes of red runs
+
+Each entry: the sign in the report, the cause, the fix. Add an entry each time a new cause is found, in the bucket it belongs to.
+
+## Infra
+
+**macOS job cancelled, never started.** Annotations: "The job was not acquired by Runner of type hosted even after multiple attempts" and "capacity constraints … macOS arm64". GitHub had no macOS arm64 machine free; another macOS job of the same run passed with the same label, which rules out a retired label. Re-run once, or leave it to the next weekly Platforms run. `macos-latest` is the right label; `-large` and `-xlarge` need billing.
+
+## Environment
+
+**A process's child survives a signal on Linux only.** `dev stops with its command on SIGTERM, the command too` failed on Ubuntu, passed on macOS. The command was spawned through `sh -c`; Ubuntu's `sh` is dash, which does not hand a signal to its child. Spawn the command without a shell on POSIX (`spawn(file, args)`), with one on Windows only.
+
+**A layout mock right in happy-dom, wrong in a browser.** `expected 'maquis' to be 'calanque'` in Chromium and Firefox, green in happy-dom. The test mocked `getBoundingClientRect` on one element only; happy-dom lays nothing out, so every other element had an empty box, while a browser gave another element a real box under the press. Mock the boxes of every element the code walks, or measure the real one in both. Browser-only failures show up in the weekly Browsers run, not in CI.
+
+## Workflow
+
+**`ECONNREFUSED http://localhost:4873/pnpm/-/pnpm-….tgz` in pnpm's setup.** `npm_config_registry` pointed at the local registry for the whole job, so `pnpm/action-setup` fetched pnpm from a registry not yet started. Set a registry variable on the steps that use it, after the step that starts it.
+
+## Regression
+
+**Vitest hands its resolve conditions to Node.** A tool that loads a disposable project natively (Content Collections) received the TypeScript sources through `--conditions` and failed on their `.js` imports. Workspace sources resolve through Vite aliases (`tooling/sources.ts`), and such tests build the package first through Turborepo.

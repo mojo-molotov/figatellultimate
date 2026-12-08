@@ -1,0 +1,71 @@
+---
+name: test-families
+description: Write figatellultimate's tests in the right family and the right shape - scenarios in happy-dom on every push, the CLI's surface against the built binary, the same component files replayed in Chromium, Firefox and WebKit, the timing-heavy lab, type tests and fast-check properties - with what each family is for, how to write a test that is right in happy-dom and in a real browser, how to test a process and its signals, which test needs a build first, and the rules on timeouts, randomness and fixtures. Use this skill whenever you write, fix, move or review a test, add a regression test for a bug, a test passes in one environment and fails in another, a test is flaky or slow, or when the user asks how to test something here, even if they only say "add a test", "cover this" or "why does this fail in the browser".
+---
+
+# Writing tests here
+
+`CLAUDE.md` states the rules: test from the outside, one test per behavior, inputs that differ from outputs, no per-test timeout, no network. This skill is about choosing where a test goes and writing it so that it holds in every place it runs.
+
+## Choose the family
+
+| The behavior… | Family | File | Runs |
+|---|---|---|---|
+| of a pure function, a hook, a component's contract | scenarios | `__tests__/x.test.ts(x)` | `pnpm test`, every push (happy-dom for components) |
+| that holds for a whole input space | property, in the scenarios | same file, `fc.assert` | every push, fixed seed |
+| of a type: inference, an error a user must get | type test | `__tests__/x.test-d.ts` | `pnpm test` (typecheck mode) |
+| a user meets on the command line: help, usage errors, output, exit code, signals | cli | `__tests__/x.cli.test.ts` | `pnpm test:cli` after `pnpm build`, every push |
+| that depends on real layout, focus, keyboard, pointer | browsers | the component's ordinary test file | `pnpm test:browser`, weekly |
+| that depends on timing under load (the watch under bursts) | lab | `__tests__/x.lab.test.ts` | `pnpm test:lab`, weekly |
+| of the example as a site: routes, metadata, navigation | example | `examples/next` scripts | `example:build`, `example:verify`, `example:browse` |
+
+A behavior lives in one family. The CLI's surface is not also tested in process; a component's layout is not mocked in happy-dom and checked again by a browser test of its own: the browser family replays the same file.
+
+## Scenarios written once
+
+When several implementations share a contract (two content sources, two URL adapters), the scenario is written once under `__tests__/scenarios/` and replayed through a small adapter interface, as `packages/core/src/__tests__/scenarios/collections.ts` is. A new implementation gets the whole suite by writing its adapter.
+
+## A component test right in happy-dom and in a browser
+
+The browser family replays component files unchanged in Chromium, Firefox and WebKit. A test passing in happy-dom only has proved nothing about the browsers, and the weekly run will say so a week late.
+
+- **Layout.** happy-dom lays nothing out: every `getBoundingClientRect` is empty, every element zero-sized. When a test gives boxes, it gives one to every element the code walks, not only to the one it expects: in a browser the others have real boxes, and one of them may lie under the pointer. Prefer reading the real box when the code only needs a point inside it.
+- **Pointer.** A press outside a Radix modal needs `userEvent.setup({ pointerEventsCheck: 0 })`: the page under the modal takes no pointer events, as in a browser.
+- **Waits.** Testing Library's `waitFor` and `findBy…` wait thirty seconds, set once in `tooling/async-timeout.setup.ts`. A change read after an event is read in a `waitFor`, never after a fixed pause. `vi.waitFor` is outside that setup: use Testing Library's, or give it `ASYNC_TIMEOUT`.
+- **Server components.** An async server component is awaited through its element (`await element.type(props)`), behind a type guard rather than an assertion.
+- **DOM access.** The component under test reaches elements through refs; the test queries by role and accessible name, as a user finds them.
+
+Before pushing a component change, run its file in the browsers: `pnpm test:browser packages/ui/src/__tests__/x.test.tsx`.
+
+## A process and its signals
+
+The CLI family runs the built binary in a real process through cli-testing-library (`render(process.execPath, [BIN, ...args])`), so it needs `pnpm build` first; `pnpm test:cli` runs it through Turborepo, which builds.
+
+- A command a test spawns is checked by its effects a user sees: its output, its exit code, the files it writes.
+- A signal test sends the signal, waits for the exit, then checks that every child is gone (`process.kill(pid, 0)` throws `ESRCH`). A child spawned through `sh -c` survives on Linux, whose `sh` is dash: the test catches it only on Linux, so the CI's Linux jobs matter as much as a local run on macOS.
+- Windows has no POSIX signals; a test of them is skipped there with its reason, and Ctrl+C is described in the module's limitations.
+
+## Tests that need a build
+
+A test whose project a tool loads from `node_modules` (Content Collections loading a disposable config) gets the built package, as a user's project does. Its package's `test` task depends on that build in `turbo.json` (`@figatellultimate/cli#test` on `@figatellultimate/content-collections#build`), and `pnpm test:lab` and `pnpm test:coverage` build first. Never import a workspace package by its source path from such a project: `tooling/sources.ts` aliases sources for Vite only, and Node gets `dist`.
+
+## Properties
+
+Use a fast-check property where an invariant holds for a whole space: a total parser, a round trip, a URL reading. Hand-picked cases become the property's `examples`, checked first. The seed is fixed (`tooling/fast-check.setup.ts`); `FC_SEED=<n> pnpm test` explores another draw, and a counterexample it finds becomes an example. A generator that could produce a degenerate case (an empty list, an input equal to the output) is filtered, or the test asserts its precondition.
+
+## Fixtures
+
+Disposable file trees are generated at test time with `@japa/file-system`, never committed (the boundaries lint fixtures excepted). A test asserts its precondition when the tree could be empty, so that a loop over nothing cannot pass.
+
+## Running
+
+```sh
+pnpm vitest run --project <package> <file>    # one package's scenarios
+pnpm test                                     # every package, through Turborepo
+pnpm test:cli                                 # the CLI's surface, built first
+pnpm test:browser <file>                      # Chromium, Firefox, WebKit
+pnpm test:lab                                 # the lab, built first
+pnpm test:coverage                            # a report on the pure code, never a threshold
+```
+
+`references/sources.md` lists what this draws on.
