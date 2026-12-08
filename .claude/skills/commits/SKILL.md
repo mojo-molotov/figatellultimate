@@ -1,0 +1,63 @@
+---
+name: commits
+description: Write figatellultimate's commit messages so that commitlint accepts them the first time, and split work into commits without losing or mixing changes - the Conventional Commits types and scopes used here, the 100-character limit on every line, the body and trailer, checking a message before committing, and recovering when a commit is refused. Use this skill whenever you are about to run git commit, write or propose a commit message, split changes into several commits, or when commitlint or the husky commit-msg hook refuses a commit, even if the user only says "commit", "commit and push" or "propose a message".
+---
+
+# Commits
+
+A refused commit costs a round trip, and a refused commit in a chain of commits does worse: its files stay staged, and the next commit takes them along. Write the message to the rules below, check it before committing, and commit one group at a time.
+
+## The rules commitlint enforces
+
+`commitlint.config.js` extends `@commitlint/config-conventional`; the husky `commit-msg` hook runs it on every commit.
+
+| Part | Rule |
+|---|---|
+| Header | `type(scope): subject`, at most **100 characters** |
+| Type | lowercase, one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert` |
+| Subject | not empty; **not** sentence case, start case, Pascal case or upper case (starts lowercase: `add`, not `Add`); no final period |
+| Body | after one blank line; **every line at most 100 characters**, wrapped by hand |
+| Footer | after one blank line; lines at most 100 characters |
+
+The 100-character limit on body lines is the one most often broken: a paragraph written on one line is refused. Wrap the body at about 90 characters, so that a word added later does not push a line over.
+
+## Types and scopes here
+
+- `feat`, `fix`, `refactor`, `perf`, `test` with the package's folder name as scope: `fix(next16)`, `feat(cli)`, `test(create-figatellultimate)`.
+- `docs(example)` for the example site's content and pages, `feat(example)` for a new component or behavior of the example, `fix(example)` for a bug in it.
+- `docs(skills)` for `.claude/skills`, `docs` without scope for CLAUDE.md or the READMEs.
+- `ci(<workflow or action>)` for `.github`, `build(deps)` and `build(deps-dev)` for dependencies.
+- `style` only for formatting that changes nothing a reader sees (Prettier, whitespace); text a reader sees is `docs`.
+
+## Writing the message
+
+- **Subject**: what the commit does, imperative and lowercase, about 50 to 80 characters: `fix(next16): lay out a locale's home page without a table of contents`. Product names keep their case inside the subject (`Next.js`, `Tailwind`), but never as its first word.
+- **Body**: why, and what a reviewer would not guess from the diff, in two to five wrapped lines. No ids, no ticket numbers, no process traces ("as asked").
+- **Trailer**: the attribution line the session gives, after a blank line, e.g. `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- No changeset before the first npm release.
+
+## Check before committing
+
+Pass the exact message through commitlint first; it prints nothing and exits 0 when the message is accepted:
+
+```sh
+printf '%s\n' "$MESSAGE" | pnpm exec commitlint
+```
+
+With several `-m` arguments, check the joined message (`-m` paragraphs are separated by a blank line).
+
+## Several commits from one working tree
+
+1. Stage one group with explicit paths (`git add packages/next16`), never `git add -A` across groups.
+2. Check the staged set: `git diff --cached --stat`.
+3. Commit, and stop the chain if it fails: join the steps with `&&`, never with `;`, so that a refused commit leaves the next `git add` and `git commit` unrun.
+4. Next group.
+
+Never commit `examples/next/AGENTS.md`. Commit and push only when the user asks.
+
+## When a commit is refused
+
+The hook refuses before the commit is made: nothing is lost, and the files stay staged.
+
+- Fix the message and commit again; the staged files are still the right ones.
+- If a later command already committed more than its group (the staged files of the refused commit came along), undo it without touching the files, `git reset --soft HEAD~1` then `git reset`, and redo the commits one group at a time. Never after a push: then add a new commit instead.
