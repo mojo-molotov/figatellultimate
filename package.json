@@ -10,7 +10,7 @@
     "prepare": "husky",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint . --max-warnings 0 && eslint --config examples/next/eslint.config.ts --max-warnings 0 examples/next",
+    "lint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js . --max-warnings 0 --cache --cache-strategy content --cache-location node_modules/.cache/eslint/workspace && node node_modules/eslint/bin/eslint.js --config examples/next/eslint.config.ts --max-warnings 0 --cache --cache-strategy content --cache-location node_modules/.cache/eslint/example examples/next",
     "depcruise": "depcruise packages --config .dependency-cruiser.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.check.json && turbo run typecheck",
     "test": "turbo run test test:tooling",

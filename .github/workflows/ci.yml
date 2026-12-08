@@ -34,10 +34,21 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      # Typed linting builds a TypeScript program per package (about 2.7 GB): above V8's default heap on runners.
+      # ESLint's cache (`pnpm lint --cache`, by content): a pull request lints only the files changed since main's last
+      # run. A cached file is not linted again when only the types it imports changed, so main lints everything and
+      # saves the cache for the next pull requests. The heap typed linting needs is set by the script.
+      - if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/eslint
+          key: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.ts', 'examples/next/eslint.config.ts', 'tooling/boundaries/**') }}-${{ github.sha }}
+          restore-keys: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.ts', 'examples/next/eslint.config.ts', 'tooling/boundaries/**') }}-
       - run: pnpm lint
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/eslint
+          key: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.ts', 'examples/next/eslint.config.ts', 'tooling/boundaries/**') }}-${{ github.sha }}
       - run: pnpm depcruise
       - run: pnpm knip
       - run: pnpm typecheck
