@@ -1,215 +1,117 @@
 ---
 title: 'Quick start'
-metadescription: 'Setting up a first Next.js site from a few MDX files.'
+metadescription: 'Creating a first site with one command.'
 ---
 
 # Quick start
 
-## 1. Initialization
+Requirements:
+
+- Node.js ≥ 24
+
+## Site creation
 
 ```sh npm
-npx create-next-app@latest my-site --yes
-cd my-site
+npm create figatellultimate@latest my-site
 ```
 
 ```sh pnpm
-pnpm create next-app@latest my-site --yes
-cd my-site
+pnpm create figatellultimate my-site
 ```
 
 ```sh yarn
-yarn create next-app my-site --yes
-cd my-site
+yarn create figatellultimate my-site
 ```
 
 ```sh bun
-bun create next-app my-site --yes
-cd my-site
+bun create figatellultimate my-site
 ```
 
-## 2. Installation
+The command asks for the sections, the locales, the theme and the bricks (Tailwind CSS, search, llms.txt), then installs the packages. `--yes` keeps the defaults, and each choice has its option in [Command line](/en/docs/cli).
+
+## File tree
+
+- `content/`: pages, posts and landing pages in MDX
+- `messages/`: interface texts, one file per locale
+- `app/`: Next.js routes
+- `figatellultimate.config.ts`: locales and collections
+
+A page’s URL follows its path in `content/pages`.
+
+## Development
 
 ```sh npm
-npm install -D @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections @content-collections/core
-npm install @content-collections/mdx valibot
+cd my-site
+npm run dev
+# second terminal: regenerates the code on every content change
+npm run watch
 ```
 
 ```sh pnpm
-pnpm add -D @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections @content-collections/core
-pnpm add @content-collections/mdx valibot
+cd my-site
+pnpm dev
+# second terminal: regenerates the code on every content change
+pnpm watch
 ```
 
 ```sh yarn
-yarn add -D @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections @content-collections/core
-yarn add @content-collections/mdx valibot
+cd my-site
+yarn dev
+# second terminal: regenerates the code on every content change
+yarn watch
 ```
 
 ```sh bun
-bun add -d @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections @content-collections/core
-bun add @content-collections/mdx valibot
+cd my-site
+bun run dev
+# second terminal: regenerates the code on every content change
+bun run watch
 ```
 
-## 3. Project configuration
-
-```json
-// package.json
-{
-  "type": "module",
-  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" }
-}
-```
-
-```sh
-# .gitignore
-.figatellultimate/
-```
-
-## 4. Content definition
-
-```ts
-// content-collections.ts
-import { defineCollection, defineConfig } from '@content-collections/core';
-import { compileMDX } from '@content-collections/mdx';
-import { withFigatellultimate } from '@figatellultimate/content-collections/config';
-import * as v from 'valibot';
-
-const pages = withFigatellultimate(
-  defineCollection({
-    name: 'pages',
-    directory: 'content/pages',
-    include: '**/*.mdx',
-    schema: v.object({ title: v.string(), content: v.string() }), // frontmatter
-    transform: async (document, context) => ({ ...document, mdx: await compileMDX(context, document) }),
-  }),
-);
-
-export default defineConfig({ content: [pages] });
-```
-
-```ts
-// figatellultimate.config.ts
-import { join } from 'node:path';
-
-import { createContentCollectionsSource } from '@figatellultimate/content-collections';
-import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
-
-export default defineConfig({
-  locales: defineLocales({ list: ['en'], default: 'en' }),
-  collections: {
-    pages: defineCollection({
-      entry: 'page',
-      base: '',
-      grammar: [locale({ optional: true }), rest('path'), slug()], // what the folders mean
-      metadata: { title: 'title' },
-    }),
-  },
-  // one route for every page
-  splitRoutes: false,
-  source: createContentCollectionsSource({
-    configPath: join(import.meta.dirname, 'content-collections.ts'),
-    projectRoot: import.meta.dirname,
-  }),
-});
-```
-
-## 5. Page creation
-
-```mdx
----
-title: 'Hello'
----
-
-# Hello
-
-My first page, written in MDX.
-```
-
-### Automatic document URLs
-
-Each Markdown file’s URL is mounted automatically from the file tree:
-
-- `content/pages/index.mdx` → `/`
-- `content/pages/guide/setup.mdx` → `/guide/setup`
-
-## 6. Page rendering
-
-```tsx
-// app/[[...url]]/page.tsx (replaces app/page.tsx)
-import { MDXContent } from '@content-collections/mdx/react';
-import { notFound } from 'next/navigation';
-
-import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
-
-export const dynamicParams = false; // unknown URL: 404
-
-export function generateStaticParams() {
-  return mountedUrls.map((item) => ({ url: segmentsOf(item.url, item.locale) }));
-}
-
-export default async function Page(props: PageProps<'/[[...url]]'>) {
-  const { url } = await props.params;
-  const found = await findByUrl(urlOf('en', url));
-
-  if (found?.kind !== 'entry') notFound();
-
-  return <MDXContent code={found.entry.data.mdx} />;
-}
-```
-
-## 7. Launch
-
-### Development
+## Production
 
 ```sh npm
-# first terminal: regenerates the code on every content change
-npx figatellultimate watch
-# second terminal
-npx next dev
+npm run build
+npm run start
 ```
 
 ```sh pnpm
-# first terminal: regenerates the code on every content change
-pnpm figatellultimate watch
-# second terminal
-pnpm next dev
+pnpm build
+pnpm start
 ```
 
 ```sh yarn
-# first terminal: regenerates the code on every content change
-yarn figatellultimate watch
-# second terminal
-yarn next dev
+yarn build
+yarn start
 ```
 
 ```sh bun
-# first terminal: regenerates the code on every content change
-bunx figatellultimate watch
-# second terminal
-bunx next dev
+bun run build
+bun run start
 ```
 
-### Production
+## Additions
+
+`figatellultimate add` adds a section, a brick or a locale to an existing site.
 
 ```sh npm
-npx figatellultimate build
-npx next build
-npx next start
+npx figatellultimate add blog
+npx figatellultimate add locale de
 ```
 
 ```sh pnpm
-pnpm figatellultimate build
-pnpm next build
-pnpm next start
+pnpm figatellultimate add blog
+pnpm figatellultimate add locale de
 ```
 
 ```sh yarn
-yarn figatellultimate build
-yarn next build
-yarn next start
+yarn figatellultimate add blog
+yarn figatellultimate add locale de
 ```
 
 ```sh bun
-bunx figatellultimate build
-bunx next build
-bunx next start
+bunx figatellultimate add blog
+bunx figatellultimate add locale de
 ```
+
+An existing Next.js project is set up by hand, from [Installation](/en/docs/installation).

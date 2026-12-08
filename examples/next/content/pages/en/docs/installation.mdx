@@ -5,7 +5,7 @@ metadescription: 'Adding figatellultimate to a Next.js project that already publ
 
 # Installation
 
-For an existing project. A new project starts from the [Quick start](/en/docs/quick-start).
+For an existing Next.js project. A new site is created with one command from the [Quick start](/en/docs/quick-start).
 
 ## Requirements
 
@@ -31,21 +31,25 @@ For an existing project. A new project starts from the [Quick start](/en/docs/qu
 ```sh npm
 npm install -D @figatellultimate/cli @figatellultimate/core
 npm install -D @figatellultimate/content-collections @content-collections/core
+npm install @content-collections/mdx valibot
 ```
 
 ```sh pnpm
 pnpm add -D @figatellultimate/cli @figatellultimate/core
 pnpm add -D @figatellultimate/content-collections @content-collections/core
+pnpm add @content-collections/mdx valibot
 ```
 
 ```sh yarn
 yarn add -D @figatellultimate/cli @figatellultimate/core
 yarn add -D @figatellultimate/content-collections @content-collections/core
+yarn add @content-collections/mdx valibot
 ```
 
 ```sh bun
 bun add -d @figatellultimate/cli @figatellultimate/core
 bun add -d @figatellultimate/content-collections @content-collections/core
+bun add @content-collections/mdx valibot
 ```
 
 ## Project configuration
@@ -61,4 +65,154 @@ bun add -d @figatellultimate/content-collections @content-collections/core
 ```sh
 # .gitignore
 .figatellultimate/
+```
+
+## Content definition
+
+```ts
+// content-collections.ts
+import { defineCollection, defineConfig } from '@content-collections/core';
+import { compileMDX } from '@content-collections/mdx';
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
+import * as v from 'valibot';
+
+const pages = withFigatellultimate(
+  defineCollection({
+    name: 'pages',
+    directory: 'content/pages',
+    include: '**/*.mdx',
+    schema: v.object({ title: v.string(), content: v.string() }), // frontmatter
+    transform: async (document, context) => ({ ...document, mdx: await compileMDX(context, document) }),
+  }),
+);
+
+export default defineConfig({ content: [pages] });
+```
+
+```ts
+// figatellultimate.config.ts
+import { join } from 'node:path';
+
+import { createContentCollectionsSource } from '@figatellultimate/content-collections';
+import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
+
+export default defineConfig({
+  locales: defineLocales({ list: ['en'], default: 'en' }),
+  collections: {
+    pages: defineCollection({
+      entry: 'page',
+      base: '',
+      grammar: [locale({ optional: true }), rest('path'), slug()], // what the folders mean
+      metadata: { title: 'title' },
+    }),
+  },
+  // one route for every page
+  splitRoutes: false,
+  source: createContentCollectionsSource({
+    configPath: join(import.meta.dirname, 'content-collections.ts'),
+    projectRoot: import.meta.dirname,
+  }),
+});
+```
+
+## Page creation
+
+```mdx
+---
+title: 'Hello'
+---
+
+# Hello
+
+My first page, written in MDX.
+```
+
+### Page URLs
+
+A page’s URL follows its path in `content/pages`:
+
+- `content/pages/index.mdx` → `/`
+- `content/pages/guide/setup.mdx` → `/guide/setup`
+
+## Page rendering
+
+```tsx
+// app/[[...url]]/page.tsx (replaces app/page.tsx)
+import { MDXContent } from '@content-collections/mdx/react';
+import { notFound } from 'next/navigation';
+
+import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
+
+export const dynamicParams = false; // unknown URL: 404
+
+export function generateStaticParams() {
+  return mountedUrls.map((item) => ({ url: segmentsOf(item.url, item.locale) }));
+}
+
+export default async function Page(props: PageProps<'/[[...url]]'>) {
+  const { url } = await props.params;
+  const found = await findByUrl(urlOf('en', url));
+
+  if (found?.kind !== 'entry') notFound();
+
+  return <MDXContent code={found.entry.data.mdx} />;
+}
+```
+
+## Launch
+
+### Development
+
+```sh npm
+# first terminal: regenerates the code on every content change
+npx figatellultimate watch
+# second terminal
+npx next dev
+```
+
+```sh pnpm
+# first terminal: regenerates the code on every content change
+pnpm figatellultimate watch
+# second terminal
+pnpm next dev
+```
+
+```sh yarn
+# first terminal: regenerates the code on every content change
+yarn figatellultimate watch
+# second terminal
+yarn next dev
+```
+
+```sh bun
+# first terminal: regenerates the code on every content change
+bunx figatellultimate watch
+# second terminal
+bunx next dev
+```
+
+### Production
+
+```sh npm
+npx figatellultimate build
+npx next build
+npx next start
+```
+
+```sh pnpm
+pnpm figatellultimate build
+pnpm next build
+pnpm next start
+```
+
+```sh yarn
+yarn figatellultimate build
+yarn next build
+yarn next start
+```
+
+```sh bun
+bunx figatellultimate build
+bunx next build
+bunx next start
 ```

@@ -1,7 +1,7 @@
 ---
 featuredPictureUrl: /covers/placeholder-250.jpeg
 title: 'Ligne de commande'
-metadescription: 'Construire, vérifier, indexer et migrer un site depuis le terminal.'
+metadescription: 'Créer un site, puis le construire, le vérifier et le faire évoluer depuis le terminal.'
 order: 12
 ---
 
@@ -18,6 +18,7 @@ order: 12
 | `figatellultimate watch`   | Construit, puis reconstruit à chaque changement du contenu, de la config ou des messages. |
 | `figatellultimate search`  | Indexe le site construit avec Pagefind, un index par langue.                              |
 | `figatellultimate migrate` | Déplace le contenu vers une autre langue par défaut ou une autre notation.                |
+| `figatellultimate add`     | Ajoute une section, une brique ou une langue.                                             |
 
 ```sh npm
 npx figatellultimate build
@@ -50,17 +51,18 @@ bunx figatellultimate watch
 | `--locale-folders`      | search : une langue par dossier, celle par défaut comprise.                                                         |
 | `--no-unused`           | build, check : saute la recherche des messages inutilisés.                                                          |
 | `--write`               | migrate : applique le plan.                                                                                         |
+| `--dry-run`             | add : liste les fichiers créés et modifiés, sans les écrire.                                                        |
 | `-h`, `--help`          | Affiche l’aide.                                                                                                     |
 | `-v`, `--version`       | Affiche la version.                                                                                                 |
 
 ## Codes de sortie
 
-| Code | Sens                                                        |
-| ---- | ----------------------------------------------------------- |
-| `0`  | Succès.                                                     |
-| `1`  | Erreurs de contenu, chacune signalée avec son fichier.      |
-| `2`  | Configuration invalide ou erreur d’usage, suivie de l’aide. |
-| `3`  | Échec inattendu.                                            |
+| Code | Sens                                                                        |
+| ---- | --------------------------------------------------------------------------- |
+| `0`  | Succès.                                                                     |
+| `1`  | Erreurs de contenu ou conflits d’un ajout, chacun signalé avec son fichier. |
+| `2`  | Configuration invalide ou erreur d’usage, suivie de l’aide.                 |
+| `3`  | Échec inattendu.                                                            |
 
 ## Surveillance
 
@@ -91,3 +93,71 @@ bunx figatellultimate migrate default-locale en --write
 ```
 
 Chaque migration compose ses redirections avec les précédentes, et un ancien lien atteint sa page en un seul saut.
+
+## Ajouts
+
+`add` ajoute au projet une section (`blog`, `landing`) ou une brique (`search`, `llms`, `tailwind`) : ses fichiers, ses entrées de configuration, ses scripts et ses dépendances dans `package.json`. `add locale <code>` ajoute une langue, avec ses messages et sa page d’accueil. Sans argument, dans un terminal, un menu propose ce qui manque.
+
+```sh npm
+npx figatellultimate add blog search
+npx figatellultimate add locale de --dry-run
+```
+
+```sh pnpm
+pnpm figatellultimate add blog search
+pnpm figatellultimate add locale de --dry-run
+```
+
+```sh yarn
+yarn figatellultimate add blog search
+yarn figatellultimate add locale de --dry-run
+```
+
+```sh bun
+bunx figatellultimate add blog search
+bunx figatellultimate add locale de --dry-run
+```
+
+L’ajout est tout ou rien : un fichier modifié à la main qui le contredit l’arrête avant toute écriture, avec le conflit signalé. La commande affiche ensuite les étapes restantes, dont l’installation des paquets.
+
+## Création d’un site
+
+`create-figatellultimate` crée un site Next.js 16 dans un nouveau dossier. Dans un terminal, une question est posée pour chaque option omise ; ailleurs, les options ou `--yes` sont requises.
+
+```sh npm
+npm create figatellultimate@latest mon-site -- --locales fr,en,de --theme scandola --no-llms
+npm create figatellultimate@latest mon-site -- --yes
+```
+
+```sh pnpm
+pnpm create figatellultimate mon-site --locales fr,en,de --theme scandola --no-llms
+pnpm create figatellultimate mon-site --yes
+```
+
+```sh yarn
+yarn create figatellultimate mon-site --locales fr,en,de --theme scandola --no-llms
+yarn create figatellultimate mon-site --yes
+```
+
+```sh bun
+bun create figatellultimate mon-site --locales fr,en,de --theme scandola --no-llms
+bun create figatellultimate mon-site --yes
+```
+
+| Option                    | Effet                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `--sections <liste>`      | Sections en plus des pages : `blog`, `landing` (les deux par défaut).                                                    |
+| `--locales <liste>`       | Codes des langues (`fr,en` par défaut).                                                                                  |
+| `--default-locale <code>` | Langue servie à la racine (la première par défaut).                                                                      |
+| `--origin <url>`          | Adresse publique du site (par défaut, une adresse provisoire à remplacer avant publication).                             |
+| `--theme <nom>`           | `maquis` ou `scandola` (`maquis` par défaut).                                                                            |
+| `--palette <nom>`         | `maquis`, `calanque` ou `scandola` (celle du thème par défaut).                                                          |
+| `--notation <nom>`        | `implicit`, contenu de la langue par défaut à la racine, ou `explicit`, dans son propre dossier (`implicit` par défaut). |
+| `--[no-]tailwind`         | Tailwind CSS v4 sur les tokens du design system (activé par défaut).                                                     |
+| `--[no-]search`           | Recherche locale avec Pagefind (activée par défaut).                                                                     |
+| `--[no-]llms`             | llms.txt et chaque page en Markdown (activés par défaut).                                                                |
+| `--[no-]install`          | Installation des paquets (activée par défaut).                                                                           |
+| `--package-manager <pm>`  | `npm`, `pnpm`, `yarn` ou `bun` (celui qui lance la commande par défaut).                                                 |
+| `-y`, `--yes`             | Choix par défaut pour chaque question restante.                                                                          |
+
+Le dossier doit être vide ou absent. Les codes de sortie sont ceux de `figatellultimate`.

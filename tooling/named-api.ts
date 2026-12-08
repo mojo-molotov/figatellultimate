@@ -11,6 +11,7 @@
  *
  * Key design decisions:
  *     - The names read from the text, not from a list kept beside it: a document rewritten is checked as written.
+ *     - The CLI's commands read from its argument parser's `COMMANDS`, the list it dispatches on.
  *     - An export found in its package's sources (an exported declaration, or a name in an export list): cheaper than
  *       the compiler, and enough to tell a renamed or removed name.
  *
@@ -25,7 +26,13 @@ const PACKAGES = join(ROOT, 'packages');
 /** The generated modules every project has. */
 const GENERATED = ['urls', 'locales', 'navigation', 'taxonomies', 'terms', 'messages', 'site'];
 
-const COMMANDS = ['build', 'check', 'watch', 'search', 'migrate'];
+/** The CLI's commands, read from its argument parser so that a new command is known as soon as it exists. */
+const COMMANDS: readonly string[] = [
+  ...(
+    /const COMMANDS = \[([^\]]*)\]/.exec(readFileSync(join(PACKAGES, 'cli', 'src', 'input', 'args.ts'), 'utf8'))?.[1] ??
+    ''
+  ).matchAll(/'([a-z-]+)'/g),
+].map((match) => match[1] ?? '');
 
 /** A package's entries (`.`, `./scripts`…) and every name its sources export. */
 interface PackageApi {
