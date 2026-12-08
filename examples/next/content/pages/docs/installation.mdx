@@ -30,7 +30,30 @@ yarn create figatellultimate mon-site
 bun create figatellultimate mon-site
 ```
 
-La commande demande les sections du site (blog, pages d’atterrissage), ses langues, son thème et les briques à inclure, puis crée le dossier `mon-site` et y installe les paquets. Chaque question a son option, et `--yes` garde les choix par défaut : un site complet, en français et en anglais.
+La commande demande les sections du site (blog, pages d’atterrissage), ses langues, son thème et les briques à inclure, puis crée le dossier `mon-site` et y installe les paquets.
+
+```text
+mon-site/
+├── app/                        # routes Next.js
+├── content/
+│   ├── pages/
+│   │   ├── index.mdx           # page d’accueil (/)
+│   │   ├── docs/               # documentation (/docs)
+│   │   └── en/                 # pages en anglais (/en/…)
+│   ├── blog/
+│   │   └── news/               # une catégorie, un article par fichier
+│   └── landing-pages/
+│       └── launch/             # une campagne (/lp/launch-welcome)
+├── messages/
+│   ├── fr.ts                   # textes de l’interface, une langue par fichier
+│   └── en.ts
+├── public/                     # images servies telles quelles
+├── figatellultimate.config.ts  # langues et collections
+├── site.ts                     # nom du site
+└── site-origin.ts              # adresse publique, à remplacer avant publication
+```
+
+Chaque question a son option, et `--yes` garde les choix par défaut : un site complet, en français et en anglais.
 
 | Option                    | Effet                                                                                                      |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -49,27 +72,6 @@ La commande demande les sections du site (blog, pages d’atterrissage), ses lan
 | `-y`, `--yes`             | Choix par défaut pour chaque question restante.                                                            |
 
 Le dossier doit être vide ou absent. Hors d’un terminal interactif, les options ou `--yes` remplacent les questions.
-
-```text
-mon-site/
-├── app/                        # routes Next.js
-├── content/
-│   ├── pages/
-│   │   ├── index.mdx           # page d’accueil (/)
-│   │   ├── docs/               # documentation (/docs)
-│   │   └── en/                 # pages en anglais (/en/…)
-│   ├── blog/
-│   │   └── news/               # une catégorie, un billet par fichier
-│   └── landing-pages/
-│       └── launch/             # une campagne (/lp/launch-welcome)
-├── messages/
-│   ├── fr.ts                   # textes de l’interface, une langue par fichier
-│   └── en.ts
-├── public/                     # images servies telles quelles
-├── figatellultimate.config.ts  # langues et collections
-├── site.ts                     # nom du site
-└── site-origin.ts              # adresse publique, à remplacer avant publication
-```
 
 Une section, une brique ou une langue oubliée s’ajoute plus tard avec `figatellultimate add`.
 

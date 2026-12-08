@@ -5,6 +5,8 @@ metadescription: 'Publishing the site with Next.js, SEO and RSS feed included.'
 
 # Next.js
 
+Routes, metadata, the sitemap, feeds and llms.txt plug into the App Router from the generated code. The kit reduces each route to a few lines, and each function can be taken alone to replace one piece.
+
 ```sh npm
 npm install @figatellultimate/next16 @figatellultimate/site
 ```
@@ -88,6 +90,10 @@ export default route.Page;
 Each page loads only its own client code.
 
 The cost: a page cannot live under another route’s base. `content/pages/blog/about.mdx` would answer 404 at `/blog/about`, served by the blog’s route. The build reports these pages (`route-shadowed`).
+
+### Choice of layout
+
+A site whose pages look alike keeps one route. Once a heavy section, such as a faceted blog, sits beside light pages, one route per base keeps those pages from loading its code.
 
 ### Factories
 

@@ -5,7 +5,7 @@ metadescription: 'Reading content from the app, with types that refuse a page th
 
 # Generated code
 
-`figatellultimate build` writes typed modules to `.figatellultimate/`, imported through the `#figatellultimate/*` alias. Only changed files are rewritten, and the bundler reloads only those.
+`figatellultimate build` writes typed modules to `.figatellultimate/`, imported through the `#figatellultimate/*` alias. The app reads the content through these modules, and a query for a page that does not exist does not compile.
 
 ## Collections
 

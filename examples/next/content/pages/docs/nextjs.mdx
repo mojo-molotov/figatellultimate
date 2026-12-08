@@ -7,6 +7,8 @@ order: 6
 
 # Next.js
 
+Les routes, les métadonnées, le sitemap, les flux et llms.txt se branchent sur l’App Router à partir du code généré. Le kit réduit chaque route à quelques lignes, et chaque fonction se prend seule pour remplacer une pièce.
+
 ```sh npm
 npm install @figatellultimate/next16 @figatellultimate/site
 ```
@@ -90,6 +92,10 @@ export default route.Page;
 Chaque page ne charge que son propre code client.
 
 En contrepartie, une page ne peut pas vivre sous la base d’une autre route : `content/pages/blog/about.mdx` répondrait 404 à `/blog/about`, servie par la route du blog. Le build signale ces pages (`route-shadowed`).
+
+### Choix d’une organisation
+
+Un site dont les pages se ressemblent garde une seule route. Dès qu’une section lourde, comme un blog à facettes, côtoie des pages légères, une route par base évite à ces pages de charger son code.
 
 ### Fabriques
 

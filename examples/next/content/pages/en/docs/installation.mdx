@@ -28,25 +28,7 @@ yarn create figatellultimate my-site
 bun create figatellultimate my-site
 ```
 
-The command asks for the site’s sections (blog, landing pages), its languages, its theme and the features to include, then creates the `my-site` folder and installs the packages. Each question has its option, and `--yes` keeps the defaults: a full site, in French and English.
-
-| Option                    | Effect                                                                                              |
-| ------------------------- | --------------------------------------------------------------------------------------------------- |
-| `--sections <list>`       | Sections besides the pages: `blog`, `landing` (both by default).                                    |
-| `--locales <list>`        | Language codes (`fr,en` by default).                                                                |
-| `--default-locale <code>` | Language served at the root (the first one by default).                                             |
-| `--origin <url>`          | The site’s public address, a placeholder by default.                                                |
-| `--theme <name>`          | `maquis` or `scandola` (`maquis` by default).                                                       |
-| `--palette <name>`        | `maquis`, `calanque` or `scandola` (the theme’s by default).                                        |
-| `--notation <name>`       | `implicit`, default language at the root, or `explicit`, in its own folder (`implicit` by default). |
-| `--[no-]tailwind`         | Tailwind CSS v4 on the design system’s tokens.                                                      |
-| `--[no-]search`           | Local search with Pagefind.                                                                         |
-| `--[no-]llms`             | llms.txt and every page as Markdown.                                                                |
-| `--[no-]install`          | Package installation.                                                                               |
-| `--package-manager <pm>`  | `npm`, `pnpm`, `yarn` or `bun` (the one running the command by default).                            |
-| `-y`, `--yes`             | Defaults for every remaining question.                                                              |
-
-The folder must be empty or absent. Outside an interactive terminal, the options or `--yes` replace the questions.
+The command asks for the site’s sections (blog, landing pages), its languages, its theme and the features to include, then creates the `my-site` folder and installs the packages.
 
 ```text
 my-site/
@@ -68,6 +50,26 @@ my-site/
 ├── site.ts                     # site name
 └── site-origin.ts              # public address, to replace before going live
 ```
+
+Each question has its option, and `--yes` keeps the defaults: a full site, in French and English.
+
+| Option                    | Effect                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `--sections <list>`       | Sections besides the pages: `blog`, `landing` (both by default).                                    |
+| `--locales <list>`        | Language codes (`fr,en` by default).                                                                |
+| `--default-locale <code>` | Language served at the root (the first one by default).                                             |
+| `--origin <url>`          | The site’s public address, a placeholder by default.                                                |
+| `--theme <name>`          | `maquis` or `scandola` (`maquis` by default).                                                       |
+| `--palette <name>`        | `maquis`, `calanque` or `scandola` (the theme’s by default).                                        |
+| `--notation <name>`       | `implicit`, default language at the root, or `explicit`, in its own folder (`implicit` by default). |
+| `--[no-]tailwind`         | Tailwind CSS v4 on the design system’s tokens.                                                      |
+| `--[no-]search`           | Local search with Pagefind.                                                                         |
+| `--[no-]llms`             | llms.txt and every page as Markdown.                                                                |
+| `--[no-]install`          | Package installation.                                                                               |
+| `--package-manager <pm>`  | `npm`, `pnpm`, `yarn` or `bun` (the one running the command by default).                            |
+| `-y`, `--yes`             | Defaults for every remaining question.                                                              |
+
+The folder must be empty or absent. Outside an interactive terminal, the options or `--yes` replace the questions.
 
 A section, a feature or a language left out is added later with `figatellultimate add`.
 
