@@ -103,6 +103,11 @@ try {
       headers.get('content-security-policy')?.includes("frame-ancestors 'none'") === true,
       `${url}: no content security policy forbidding the page in a frame`,
     );
+    // `eval()` is allowed in development only, for React's call stacks: the production server never allows it.
+    check(
+      headers.get('content-security-policy')?.includes("'unsafe-eval'") === false,
+      `${url}: the content security policy allows eval() in production`,
+    );
     check(headers.get('permissions-policy') !== null, `${url}: no permissions policy`);
     check(headers.get('strict-transport-security') !== null, `${url}: no strict transport security`);
   }

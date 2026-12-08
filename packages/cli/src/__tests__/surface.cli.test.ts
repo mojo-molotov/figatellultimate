@@ -318,4 +318,43 @@ describe('figatellultimate: commands', () => {
       expect(watch.getStdallStr()).toContain('Stopped watching');
     },
   );
+
+  it.skipIf(process.platform === 'win32')(
+    'watch lists a warning on its first run only, then counts it as unchanged',
+    async () => {
+      // A project of its own, whose reservation matches no entry: a warning on every run.
+      const reserving = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
+
+      await reserving.create('package.json', JSON.stringify({ type: 'module' }));
+
+      for (const [path, contents] of Object.entries(CONTENT)) await reserving.create(path, contents);
+
+      await reserving.create('content-collections.ts', CONTENT_COLLECTIONS_CONFIG);
+      await reserving.create(
+        'figatellultimate.config.ts',
+        FIGATELLULTIMATE_CONFIG.replace('slug()] }', "slug()], reserved: ['pricing'] }"),
+      );
+
+      try {
+        const watch = await render(process.execPath, [BIN, 'watch'], {
+          cwd: reserving.basePath,
+          spawnOpts: { env: { ...process.env, NO_COLOR: '1' } },
+        });
+
+        expect(await watch.findByText('Watching for changes', {}, { timeout: 30_000 })).toBeTruthy();
+        // Precondition: the first run lists the warning.
+        expect(watch.getStdallStr()).toContain('the reservation "pricing" matches no entry');
+        // Content Collections' watcher needs a moment before it sees new files.
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        await reserving.create('content/pages/watched.mdx', '---\ntitle: Watched\n---\nWatched.\n');
+
+        expect(await watch.findByText(/unchanged since the previous run/, {}, { timeout: 30_000 })).toBeTruthy();
+        expect(watch.getStdallStr().match(/the reservation "pricing" matches no entry/g)).toHaveLength(1);
+
+        watch.process.kill('SIGTERM');
+      } finally {
+        await reserving.cleanup();
+      }
+    },
+  );
 });

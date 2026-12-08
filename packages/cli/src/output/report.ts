@@ -455,3 +455,41 @@ export function countDiagnostics(
     ]).size,
   };
 }
+
+/**
+ * Each warning and info of a run, as a key: what a watch remembers of a run to tell, on the next one, what is new.
+ * Errors are left out: a watch shows them on every run, since they keep the generated code from being written.
+ *
+ * @param diagnostics - The content diagnostics.
+ * @param messageDiagnostics - The message diagnostics.
+ * @returns The keys of the run's warnings and infos.
+ *
+ * @example
+ * const previous = reported(run.diagnostics, run.messageDiagnostics); // given to `fresh` on the next run
+ */
+export function reported(
+  diagnostics: readonly Diagnostic[],
+  messageDiagnostics: readonly MessageDiagnostic[],
+): ReadonlySet<string> {
+  const all: readonly (Diagnostic | MessageDiagnostic)[] = [...diagnostics, ...messageDiagnostics];
+
+  return new Set(all.filter((d) => d.severity !== 'error').map((d) => JSON.stringify(d)));
+}
+
+/**
+ * The diagnostics a watch shows again: every error, and the warnings and infos the previous run did not report. A
+ * warning the user has already read on the previous run stays counted in the report's title, not listed again.
+ *
+ * @param diagnostics - The run's diagnostics, content or messages.
+ * @param previous - The previous run's keys (`reported`).
+ * @returns The diagnostics to list, in their order.
+ *
+ * @example
+ * fresh(run.diagnostics, previous); // the errors, and the warnings and infos new since the previous run
+ */
+export function fresh<D extends Diagnostic | MessageDiagnostic>(
+  diagnostics: readonly D[],
+  previous: ReadonlySet<string>,
+): D[] {
+  return diagnostics.filter((d) => d.severity === 'error' || !previous.has(JSON.stringify(d)));
+}

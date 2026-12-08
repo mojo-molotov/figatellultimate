@@ -4,12 +4,16 @@
  * Key design decision: every response, the static files included, carries the security headers: no sniffing, no
  * framing, the referrer's origin only, no device API, HTTPS only, and a Content-Security-Policy limited to the site
  * itself, Vercel Analytics and Speed Insights, and the inline scripts and styles that run before the first paint.
- * `scripts/browse.ts` checks them on a page, a 404 and a static file.
+ * `scripts/browse.ts` checks them on a page, a 404 and a static file. In development only, scripts may also call
+ * `eval()`: React's development build uses it to rebuild the call stacks of server components, and production never.
  */
 import { withFigatellultimateNext } from '@figatellultimate/cli/next';
 import { withPrecompiledMessages } from '@figatellultimate/next16/config';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+
+/** `next dev` runs with `NODE_ENV=development`; `next build` and `next start`, with `production`. */
+const DEVELOPMENT = process.env['NODE_ENV'] === 'development';
 
 /** Every response's security headers. */
 const SECURITY_HEADERS = [
@@ -20,7 +24,7 @@ const SECURITY_HEADERS = [
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://va.vercel-scripts.com",
+      `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${DEVELOPMENT ? " 'unsafe-eval'" : ''} https://va.vercel-scripts.com`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self'",

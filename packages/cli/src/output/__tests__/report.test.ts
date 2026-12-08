@@ -2,7 +2,7 @@ import type { Diagnostic } from '@figatellultimate/core';
 import type { MessageDiagnostic } from '@figatellultimate/messages';
 import { describe, expect, it } from 'vitest';
 
-import { countDiagnostics, explain, explainMessage, reportLines } from '../report.js';
+import { countDiagnostics, explain, explainMessage, fresh, reported, reportLines } from '../report.js';
 
 const base = { severity: 'error', collection: 'blog', suggestions: [] } as const;
 const missingTitle = (sourcePath: string): Diagnostic => ({
@@ -74,6 +74,24 @@ describe('report', () => {
       '  ✖ field "draft" must be true or false  [invalid-draft-flag]',
     ]);
     expect(countDiagnostics(diagnostics)).toEqual({ errors: 5, warnings: 0, infos: 0, files: 4 });
+  });
+
+  it('shows again every error, and only the warnings and infos the previous run did not report', () => {
+    const error = missingTitle('a.mdx');
+    const unusedReservation = (pattern: string): Diagnostic => ({
+      ...base,
+      severity: 'warning',
+      code: 'unused-reservation',
+      sourcePath: null,
+      data: { pattern },
+    });
+    const warning = unusedReservation('pricing');
+    const seen = unusedReservation('lp/*');
+    const previous = reported([error, seen], []);
+
+    // Precondition: the previous run reported the error as well, and its warning is remembered.
+    expect(previous.size).toBe(1);
+    expect(fresh([error, warning, seen], previous)).toEqual([error, warning]);
   });
 });
 

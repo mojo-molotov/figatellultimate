@@ -15,6 +15,9 @@
  *       writes; the content source watches its own files.
  *     - Watch runs are serialized: a change aborts the stale run and starts one fresh run, which keeps the last valid
  *       output until it succeeds.
+ *     - A watch lists every diagnostic on its first run, then every error but only the warnings and infos the
+ *       previous run did not report, the others counted as unchanged: a developer has read them once, and a list
+ *       repeated on every save buries what the save changed. Errors stay listed, since they keep the output stale.
  *     - Messages in English only, one template per diagnostic code, with where, why and how to fix; a polished UI in a
  *       terminal, plain lines in CI, pipes and with `NO_COLOR`.
  *     - The config is loaded by Node's native type stripping (erasable TypeScript only), validated, and reloaded fresh
@@ -33,8 +36,9 @@
  *       message is warned unless the project chose otherwise.
  *
  * Invariants:
- *     - The surface a user meets (help, usage errors, exit codes, each command's output, `watch` stopped by a signal)
- *       is checked against the built binary in real processes (`surface.cli.test.ts`).
+ *     - The surface a user meets (help, usage errors, exit codes, each command's output, `watch` stopped by a signal,
+ *       a warning listed once by `watch`) is checked against the built binary in real processes
+ *       (`surface.cli.test.ts`).
  *     - Each command's effects are checked in process on disposable projects (`e2e.test.ts`, `messages-e2e.test.ts`,
  *       `search-e2e.test.ts`, `migrate-e2e.test.ts`, `unused-e2e.test.ts`).
  *     - The watch matches a build from scratch after bursts of changes, on every OS (`watch.lab.test.ts`, weekly).
@@ -49,7 +53,7 @@ import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
 
 import { addHelp, HELP, parseCli, type Command } from './input/args.js';
 import { loadConfig, type ConfigProblem, type LoadedConfig } from './input/load-config.js';
-import { countDiagnostics, reportLines } from './output/report.js';
+import { countDiagnostics, fresh, reported, reportLines } from './output/report.js';
 import { IMPORTS_MAPPING, runOnce } from './pipeline/run.js';
 import { addableFeatures, runAdd, type AddSeams } from './pipeline/add.js';
 import { runMigrate } from './pipeline/migrate.js';
@@ -128,8 +132,23 @@ function reportConfigProblem(ui: Ui, problem: ConfigProblem): void {
   if (problem.hint !== undefined) ui.info(`${ui.style.cyan('→')} ${problem.hint}`);
 }
 
-/** One analysis (and write, for build and watch), reported; resolves to whether content errors were found. */
-async function runAndReport(ui: Ui, loaded: LoadedConfig, command: Command, signal?: AbortSignal): Promise<boolean> {
+/** What a watch remembers between runs: the warnings and infos the previous run reported, none before the first. */
+interface WatchMemory {
+  previous: ReadonlySet<string> | undefined;
+}
+
+/**
+ * One analysis (and write, for build and watch), reported; resolves to whether content errors were found. Given a
+ * watch's memory, the report lists every error but only the warnings and infos the previous run did not report, the
+ * others counted as unchanged.
+ */
+async function runAndReport(
+  ui: Ui,
+  loaded: LoadedConfig,
+  command: Command,
+  signal?: AbortSignal,
+  memory?: WatchMemory,
+): Promise<boolean> {
   const write = command.name !== 'check';
   const phase = ui.phase('Analyzing content');
   let result: Awaited<ReturnType<typeof runOnce>>;
@@ -158,15 +177,27 @@ async function runAndReport(ui: Ui, loaded: LoadedConfig, command: Command, sign
   if (result.hasErrors) phase.failed(summary);
   else phase.done(summary);
 
-  if (assembly.diagnostics.length + result.messageDiagnostics.length > 0) {
+  const total = assembly.diagnostics.length + result.messageDiagnostics.length;
+  const previous = memory?.previous;
+  const shown = {
+    content: previous === undefined ? assembly.diagnostics : fresh(assembly.diagnostics, previous),
+    messages: previous === undefined ? result.messageDiagnostics : fresh(result.messageDiagnostics, previous),
+  };
+  const unchanged = total - shown.content.length - shown.messages.length;
+
+  if (memory !== undefined) memory.previous = reported(assembly.diagnostics, result.messageDiagnostics);
+
+  if (total > 0) {
     const infos = counts.infos === 0 ? '' : `, ${String(counts.infos)} info`;
     const title = `${plural(counts.errors, 'error')}, ${plural(counts.warnings, 'warning')}${infos} in ${plural(counts.files, 'file')}`;
-    const messages = {
-      diagnostics: result.messageDiagnostics,
-      directory: loaded.config.messages?.directory ?? 'messages',
-    };
+    const messages = { diagnostics: shown.messages, directory: loaded.config.messages?.directory ?? 'messages' };
 
-    ui.block(title, reportLines(assembly.diagnostics, result.directories, ui.style, messages));
+    if (unchanged === total) ui.info(ui.style.dim(`${title}, unchanged since the previous run`));
+    else
+      ui.block(
+        unchanged === 0 ? title : `${title} (${String(unchanged)} unchanged, not listed again)`,
+        reportLines(shown.content, result.directories, ui.style, messages),
+      );
   }
 
   if (result.unused === 'stale')
@@ -460,6 +491,7 @@ function runWatch(
   return withLoadedConfig(ui, command, cwd, false, async (initial) => {
     let loaded = initial;
     let reload = false;
+    const memory: WatchMemory = { previous: undefined };
     const stop = new AbortController();
     const isStopped = (): boolean => stop.signal.aborted;
     let stopSource: (() => Promise<void>) | undefined;
@@ -539,7 +571,7 @@ function runWatch(
       if (isStopped()) return;
 
       try {
-        const failed = await runAndReport(ui, loaded, command, runSignal);
+        const failed = await runAndReport(ui, loaded, command, runSignal, memory);
 
         hooks.afterRun?.(!failed);
       } catch (error) {
