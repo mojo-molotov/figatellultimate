@@ -31,7 +31,8 @@ import {
   type SourceFile,
 } from 'ts-morph';
 
-import { printKey } from '../catalog/code.js';
+import { printKey, printValue } from '../catalog/code.js';
+import { isTexts, type Texts } from '../catalog/messages.js';
 import { describeRoot, type EditRoot, type Probe, type SourceEdit } from '../features/edits.js';
 
 import type { ApplyConflict } from './conflicts.js';
@@ -191,6 +192,31 @@ export function readObject(
       return [[key, text]];
     }),
   );
+}
+
+/**
+ * Rewrites the strings of an object found at a root with other texts, where both have them: a key the texts lack,
+ * or whose value is not a string in the module, is left as it is.
+ *
+ * @param source - The parsed module, changed in place.
+ * @param root - The object's root.
+ * @param texts - The new texts, nested as the object.
+ */
+export function rewriteStrings(source: SourceFile, root: EditRoot, texts: Texts): void {
+  const object = objectAt(source, root, []);
+
+  if (object !== undefined) rewriteIn(object, texts);
+}
+
+function rewriteIn(object: ObjectLiteralExpression, texts: Texts): void {
+  for (const [key, text] of Object.entries(texts)) {
+    const initializer = propertyOf(object, key)?.asKind(SyntaxKind.PropertyAssignment)?.getInitializer();
+    const nested = initializer?.asKind(SyntaxKind.ObjectLiteralExpression);
+    const literal = initializer?.asKind(SyntaxKind.StringLiteral);
+
+    if (typeof text === 'string') literal?.replaceWithText(printValue(text));
+    else if (nested !== undefined && isTexts(text)) rewriteIn(nested, text);
+  }
 }
 
 /** The object at the end of a path, followed without creating anything. */

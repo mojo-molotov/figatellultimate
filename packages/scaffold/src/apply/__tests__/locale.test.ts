@@ -28,7 +28,7 @@ async function project(): Promise<ReturnType<typeof memoryFiles>> {
 }
 
 describe('addLocale', () => {
-  it('lists the locale, copies the default locale’s messages and home page for translation', async () => {
+  it('lists the locale, with the default locale’s messages and home page to translate', async () => {
     const files = await project();
     const result = await addLocale(files, 'de');
 
@@ -39,8 +39,33 @@ describe('addLocale', () => {
       warnings: [],
     });
     expect(files.contents.get('figatellultimate.config.ts')).toContain("de: { label: 'Deutsch' }");
-    expect(files.contents.get('messages/de.ts')).toBe(files.contents.get('messages/fr.ts'));
+    expect(files.contents.get('messages/de.ts')).toContain("description: 'Les nouvelles du site.'");
     expect(files.contents.get('content/pages/de/index.mdx')).toBe(files.contents.get('content/pages/index.mdx'));
+  });
+
+  it.each([
+    ['a language with its own interface texts', 'fr', 'en', "skip: 'Skip to content'"],
+    ['a language without, in English', 'fr', 'de', "skip: 'Skip to content'"],
+    ['the default locale’s language, as the project words it', 'en', 'en-gb', "skip: 'Skip ahead'"],
+  ])('writes the interface in %s', async (_, from, locale, skip) => {
+    const plan = resolve(catalog, { name: 'site', features: ['blog'], locales: [from] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    const messages = `messages/${from}.ts`;
+
+    files.contents.set(messages, (files.contents.get(messages) ?? '').replace("'Skip to content'", "'Skip ahead'"));
+    await addLocale(files, locale);
+
+    const written = files.contents.get(`messages/${locale}.ts`) ?? '';
+
+    expect(written).toContain(skip);
+    // The blog's interface texts too.
+    expect(written).toContain('See the # posts');
   });
 
   it.each([

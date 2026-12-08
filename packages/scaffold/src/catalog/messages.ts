@@ -66,6 +66,12 @@ function leafEdits(file: string, root: string, path: readonly string[], texts: T
   );
 }
 
-function isTexts(value: Printable): value is Texts {
+/**
+ * Whether a printable value is a group of texts.
+ *
+ * @param value - A text, or a group of them.
+ * @returns Whether it is an object of texts.
+ */
+export function isTexts(value: Printable): value is Texts {
   return typeof value === 'object' && !Array.isArray(value);
 }

@@ -8,9 +8,11 @@
  *     content/pages/index.mdx ────> content/pages/<locale>/index.mdx
  *
  * Key design decisions:
- *     - A copy of the default locale's messages, never texts made up: every key the project's features and content
- *       need is there, so the site builds in the new locale at once, in the default locale's words until they are
- *       translated. The menu names the language in itself (`Deutsch`, `localeLabel`).
+ *     - A copy of the default locale's messages: every key the project's features and content need is there, so the
+ *       site builds in the new locale at once, the content's words in the default locale's until they are
+ *       translated. The interface's texts are the catalog's in the new locale's language, French or English, and
+ *       English for the others, more widely read than a default locale's; when both locales share a language, the
+ *       copy keeps the project's own wording. The menu names the language in itself (`Deutsch`, `localeLabel`).
  *     - Only the home page is copied, so the new locale has a page at once: a page exists in a locale once it is
  *       translated (`content/<collection>/<locale>/…`), and copying every page would publish untranslated ones.
  *     - Through `applyPlan`: the same all-or-nothing writing, conflicts and dry run as a feature.
@@ -23,12 +25,13 @@
 import { err, isLocaleCode, ok, type Result } from '@figatellultimate/core';
 
 import { localeLabel } from '../catalog/locales.js';
+import { blogTexts, interfaceTexts, isFrench } from '../catalog/texts.js';
 import type { ScaffoldDiagnostic } from '../plan/diagnostics.js';
 
 import { applyPlan, type ApplyReport } from './apply.js';
 import type { ApplyConflict } from './conflicts.js';
 import type { FilePort } from './files.js';
-import { createSourceProject, readObject } from './source.js';
+import { createSourceProject, readObject, rewriteStrings } from './source.js';
 
 const CONFIG = 'figatellultimate.config.ts';
 const LOCALES = ['locales'];
@@ -67,6 +70,20 @@ export async function readLocales(files: FilePort): Promise<Result<ProjectLocale
 }
 
 /**
+ * The default locale's messages with the interface in the new locale's language: French or English, English for
+ * the others; kept as the project words them when both locales share that language.
+ */
+function translated(messages: string | undefined, from: string, to: string): string | undefined {
+  if (messages === undefined || isFrench(from) === isFrench(to)) return messages;
+
+  const source = createSourceProject().createSourceFile('messages.ts', messages);
+
+  rewriteStrings(source, { kind: 'const', name: 'ui' }, { ...interfaceTexts(to), ...blogTexts(to) });
+
+  return source.getFullText();
+}
+
+/**
  * Adds a locale to a project.
  *
  * @param files - The project's folder.
@@ -98,7 +115,7 @@ export async function addLocale(
     return err({ code: 'existing-locale', data: { locale, locales }, suggestions: [] });
   }
 
-  const messages = await files.read(`messages/${defaultLocale}.ts`);
+  const messages = translated(await files.read(`messages/${defaultLocale}.ts`), defaultLocale, locale);
   const home = await files.read('content/pages/index.mdx');
   const copies = [
     ...(messages === undefined ? [] : [{ path: `messages/${locale}.ts`, content: messages }]),
