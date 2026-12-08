@@ -1,0 +1,118 @@
+/**
+ * A Corsicamon in a page (`<Corsicamon>` in the MDX): a mascot that asks the question a reader has at that point, the
+ * paragraph after it answering, or shows how a passage feels, with one of its sprites (`public/corsicamojis`).
+ *
+ *     mini   centered above the answer:   [face] ◁ question bubble
+ *            the face 72 pixels wide, on the bubble's inline start (its left, in a left-to-right page)
+ *     big    centered across the page, 14 to 18rem high, an optional bubble above it
+ *
+ * Key design decisions:
+ *     - A mini's face is shown at 72 pixels, never less: below that, its expression can no longer be read. It casts a
+ *       light shadow toward the bottom and the inline end, so that it stands on the page.
+ *     - The question stands on its own line, the answer below it, at every width: the reader meets the question
+ *       first, as in a comic strip, and a paragraph never wraps around it.
+ *     - Each sprite is shown in a box of a fixed size (`next/image`'s `fill`, `object-contain`), so that no table of
+ *       its dimensions has to follow the files; `corsicamons.test.ts` checks that each sprite a page names exists.
+ *     - The sprite says nothing a reader needs (`alt=""`): the bubble carries the words, the face the tone.
+ *     - The bubble is a block, not a paragraph: Prettier puts its words on their own line in the MDX, which MDX then
+ *       wraps in a paragraph of their own, kept without margins.
+ *     - Its looks come from the theme's tokens (surface, border, radius, shadow), through Tailwind's utilities, so that
+ *       it follows the palette, light and dark, as the page does.
+ *     - On a computer, a sprite wobbles like jelly each time the pointer comes over it (`gelatine.tsx`), a touch of
+ *       play that a phone, with no pointer hovering, and a reader asking for less motion do without.
+ *
+ * When a page shows one, and which one, is an editorial rule: the docs-writing skill's `references/mascots.md`.
+ */
+import Image from 'next/image';
+import type { ReactNode } from 'react';
+
+import { Gelatine } from './gelatine';
+
+/** A Corsicamon's name, as its sprites' folder in `public/corsicamojis`. */
+export type CorsicamonName =
+  'castagnu' | 'casu-martzu' | 'coppa' | 'donkey' | 'fiadone' | 'figatellu' | 'pietra' | 'prisuttu';
+
+/** A sprite's size: `mini` above the paragraph answering it, `big` across the page. */
+export type CorsicamonSize = 'mini' | 'big';
+
+/** What a Corsicamon receives: who, at which size, its mood, and what it says. */
+export interface CorsicamonProps {
+  readonly who: CorsicamonName;
+  readonly size: CorsicamonSize;
+  /** The sprite's file name, without `.png`: an emotion of the vocabulary of `references/mascots.md`. */
+  readonly mood: string;
+  /** What it says, in its bubble: required for a mini, optional for a big one. One sentence. */
+  readonly children?: ReactNode;
+}
+
+/** The bubble's tail: a square turned 45°, two of its sides bordered, over the bubble's own border. */
+const TAIL = 'absolute size-3 rotate-45 border-border bg-surface';
+
+/**
+ * A Corsicamon, small above the paragraph answering its question, or big across the page.
+ *
+ * @param props - Who, at which size, its mood, and what it says.
+ * @returns The mini's face and bubble (`data-corsicamon="mini"`), or the big one's figure (`data-corsicamon="big"`).
+ * @throws {Error} When a mini has nothing to say.
+ *
+ * @example
+ * <Corsicamon who="donkey" size="mini" mood="confused">And if a translation is missing?</Corsicamon>
+ */
+export function Corsicamon({ who, size, mood, children }: CorsicamonProps): ReactNode {
+  const src = `/corsicamojis/${who}/${size}/${mood}.png`;
+
+  if (size === 'big') {
+    return (
+      <figure data-corsicamon="big" className="mx-auto my-8 flex w-fit max-w-full flex-col items-center gap-4">
+        {children === undefined ? null : (
+          <figcaption
+            data-slot="corsicamon-bubble"
+            className="relative max-w-md rounded-fig border border-border bg-surface px-4 py-2 text-center text-fg shadow-fig [&_p]:m-0"
+          >
+            {children}
+            <span aria-hidden="true" className={`${TAIL} -bottom-[7px] left-1/2 -ml-1.5 border-r border-b`} />
+          </figcaption>
+        )}
+        <Gelatine className="relative block h-56 w-[21rem] max-w-full sm:h-72 sm:w-[27rem]">
+          <Image
+            data-slot="corsicamon-sprite"
+            src={src}
+            alt=""
+            fill
+            sizes="(min-width: 40rem) 27rem, 21rem"
+            className="object-contain"
+          />
+        </Gelatine>
+      </figure>
+    );
+  }
+
+  if (children === undefined || children === null || children === '') {
+    throw new Error(`<Corsicamon who="${who}" size="mini">: a mini says something, its bubble's text as children.`);
+  }
+
+  return (
+    <div data-corsicamon="mini" className="mx-auto mt-8 mb-4 flex w-fit max-w-full items-center gap-4">
+      <Gelatine className="relative block size-[72px] shrink-0">
+        <Image
+          data-slot="corsicamon-sprite"
+          src={src}
+          alt=""
+          fill
+          sizes="72px"
+          className="object-contain drop-shadow-[2px_3px_2px_rgb(0_0_0/0.3)] rtl:drop-shadow-[-2px_3px_2px_rgb(0_0_0/0.3)]"
+        />
+      </Gelatine>
+      <div
+        data-slot="corsicamon-bubble"
+        className="relative m-0 rounded-fig border border-border bg-surface px-4 py-2 text-fg shadow-fig [&_p]:m-0"
+      >
+        {children}
+        <span
+          aria-hidden="true"
+          className={`${TAIL} top-1/2 -start-[7px] -mt-1.5 border-b border-l rtl:border-t rtl:border-r rtl:border-b-0 rtl:border-l-0`}
+        />
+      </div>
+    </div>
+  );
+}

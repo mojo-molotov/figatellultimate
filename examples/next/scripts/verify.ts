@@ -862,10 +862,10 @@ const found = async (locale: string, term: string, collections?: readonly ('page
   return page.results.map((result) => result.url).sort();
 };
 const expectations: readonly [string, string, readonly string[], (readonly ('pages' | 'blog')[])?][] = [
-  ['fr', 'bienvenue', ['/']],
-  ['en', 'bienvenue', []],
-  ['en', 'welcome', ['/en']],
-  ['fr', 'welcome', []],
+  ['fr', 'gabarits', ['/']],
+  ['en', 'gabarits', []],
+  ['en', 'fighting', ['/en']],
+  ['fr', 'fighting', []],
   ['fr', 'racinisation', ['/docs/search']],
   ['en', 'stemming', ['/en/docs/search']],
 ];
@@ -1327,13 +1327,14 @@ for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
   }
 }
 
-// A section's own page is an index of its pages: the plain layout, never the article's table of contents.
-for (const url of ['/docs', '/en/docs']) {
+// A section's own page is an index of its pages, and a home page the site's front, whose headings are its parts: the
+// plain layout, never the article's table of contents.
+for (const url of ['/docs', '/en/docs', '/', '/en']) {
   const html = htmlOf(url) ?? '';
 
   check(
-    !html.includes('data-layout="article"') && !html.includes('data-slot="toc"'),
-    `${url}: an index with a sidebar`,
+    html !== '' && !html.includes('data-layout="article"') && !html.includes('data-slot="toc"'),
+    `${url}: shown with a sidebar, or missing`,
   );
 }
 

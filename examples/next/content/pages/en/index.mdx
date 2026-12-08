@@ -1,16 +1,82 @@
 ---
 title: 'Home'
-metaTitle: 'Figatellultimate: the Empire publishes, nothing breaks'
-metadescription: 'In the Empire of Igoristan, every page passes the imperial inspection before it is published.'
+metaTitle: 'figatellultimate, Next.js content sites checked before they go online'
+metadescription: 'Documentation or a blog on Next.js, written in MDX, in one language or several, and checked page by page before it goes online.'
 featuredPictureUrl: /og/home-en.jpeg
 ---
 
-# Home
+# A Next.js content site, checked before it goes online
 
-figatellultimate turns folders of MDX files into a typed Next.js site in several languages. The build checks every page and lists each missing translation before anything is published.
+figatellultimate is for teams who write their documentation or their blog in MDX, in one language or several. A missing image, a misspelled tag or a label left untranslated stops the release, and the message names the file to fix.
 
-```sh
-npm create figatellultimate@latest
-```
+<CallToAction href="/en/docs/installation" secondary={{ href: '/en/docs', label: 'Browse the documentation' }}>
+  Create a first site
+</CallToAction>
 
-A file’s path is its structure: `content/blog/empire/archives/en/first-commit-of-empire.mdx` is the English version of the post `first-commit-of-empire`, served at `/en/blog/empire/archives/first-commit-of-empire`.
+## Problems it settles
+
+figatellultimate grew out of irritations piled up on content sites, where every mistake was found once it was online.
+
+A misspelled tag silently made one more tag page, with a single post in it. The build now refuses any tag that is not declared, and suggests the closest one.
+
+A renamed cover image left an empty frame. Every missing image is reported before the release, as are two pages fighting over the same address.
+
+On a site in several languages, a forgotten button stayed in English on the French version. The build lists every missing label, language by language.
+
+Last, templates were written in a language of their own, with no help from the editor. They are React components, and a post can call one in the middle of its text.
+
+## Audience
+
+For developers and teams who keep documentation, a blog or both, on Next.js, with their content in files next to the code. A site in several languages gains the most, its translations followed page by page.
+
+figatellultimate does not suit a site written from an online administration interface: its content is written in files and reviewed like code.
+
+## Frequently asked questions
+
+<Corsicamon who="donkey" size="mini" mood="confused">
+  I come from Hugo, will I find my way around?
+</Corsicamon>
+
+Yes. Content folders, frontmatter, categories and tags keep their role, and templates become React components.
+
+<Corsicamon who="castagnu" size="mini" mood="thinking">
+  Do I need to know React to write a post?
+</Corsicamon>
+
+No. A post is a Markdown file, written like any text. React only concerns building the site.
+
+<Corsicamon who="coppa" size="mini" mood="scared">
+  Must every post exist in every language?
+</Corsicamon>
+
+No. A post is published in the languages it is written in, and the language switcher leads to the closest translation.
+
+<Corsicamon who="prisuttu" size="mini" mood="suspicious">
+  And with a thousand posts, can figatellultimate keep up?
+</Corsicamon>
+
+Yes, figatellultimate was designed to adapt to the size of the content, from one page to thousands.
+
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Will visitors be able to search the site?
+</Corsicamon>
+
+Yes, in every language, with results that appear as they type.
+
+<Corsicamon who="fiadone" size="mini" mood="smiling">
+  And can the site have a look of its own?
+</Corsicamon>
+
+Yes. Themes, color palettes and a dark mode come with it, and Tailwind takes it further.
+
+<Corsicamon who="figatellu" size="mini" mood="surprised">
+  Is it free?
+</Corsicamon>
+
+Yes. figatellultimate is open source, under the MIT license.
+
+## First site
+
+The installation guide starts from an empty folder and leads to a first site, served locally.
+
+<CallToAction href="/en/docs/installation">Create a first site</CallToAction>

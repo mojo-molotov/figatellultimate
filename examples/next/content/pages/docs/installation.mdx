@@ -53,11 +53,11 @@ mon-site/
 └── site-origin.ts              # adresse publique, à remplacer avant publication
 ```
 
-Chaque question a son option, et `--yes` garde les choix par défaut : un site complet, en français et en anglais.
+Chaque question a son option, et `--yes` garde les choix par défaut&nbsp;: un site complet, en français et en anglais.
 
 | Option                    | Effet                                                                                                      |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `--sections <liste>`      | Sections en plus des pages : `blog`, `landing` (les deux par défaut).                                      |
+| `--sections <liste>`      | Sections en plus des pages&nbsp;: `blog`, `landing` (les deux par défaut).                                 |
 | `--locales <liste>`       | Codes des langues (`fr,en` par défaut).                                                                    |
 | `--default-locale <code>` | Langue servie à la racine (la première par défaut).                                                        |
 | `--origin <url>`          | Adresse publique du site, provisoire par défaut.                                                           |
@@ -71,7 +71,11 @@ Chaque question a son option, et `--yes` garde les choix par défaut : un site 
 | `--package-manager <pm>`  | `npm`, `pnpm`, `yarn` ou `bun` (celui qui lance la commande par défaut).                                   |
 | `-y`, `--yes`             | Choix par défaut pour chaque question restante.                                                            |
 
-Ce qui n’a pas été choisi s’ajoute plus tard avec `figatellultimate add`.
+<Corsicamon who="castagnu" size="mini" mood="thinking">
+  La recherche peut s’ajouter après coup&nbsp;?
+</Corsicamon>
+
+Oui. Ce qui n’a pas été choisi s’ajoute plus tard avec `figatellultimate add`.
 
 ## Projet Next.js existant
 
@@ -119,7 +123,7 @@ Le code généré s’importe par un alias.
 .figatellultimate/
 ```
 
-Le plugin Next ou les scripts génèrent ce code avec `next dev` et `next build` :
+Le plugin Next ou les scripts génèrent ce code avec `next dev` et `next build`&nbsp;:
 
 ```ts plugin-next
 // next.config.ts
@@ -253,7 +257,7 @@ title: 'Bonjour'
 Ma première page, écrite en MDX.
 ```
 
-Chaque fichier devient une page à l’URL de son chemin :
+Chaque fichier devient une page à l’URL de son chemin&nbsp;:
 
 - `content/pages/index.mdx` → `/`
 - `content/pages/guide/setup.mdx` → `/guide/setup`

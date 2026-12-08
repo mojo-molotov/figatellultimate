@@ -1,16 +1,82 @@
 ---
 title: 'Accueil'
-metaTitle: 'Figatellultimate : l’Empire publie, rien ne casse'
-metadescription: 'Dans l’Empire d’Igoristan, chaque page passe le contrôle impérial avant d’être publiée.'
+metaTitle: 'figatellultimate, des sites de contenu Next.js vérifiés avant leur mise en ligne'
+metadescription: 'Une documentation ou un blog en Next.js, écrit en MDX, en une ou plusieurs langues, et vérifié page par page avant sa mise en ligne.'
 featuredPictureUrl: /og/home.jpeg
 ---
 
-# Accueil
+# Un site de contenu Next.js, vérifié avant sa mise en ligne
 
-figatellultimate transforme des dossiers de fichiers MDX en site Next.js typé, en plusieurs langues. Le build vérifie chaque page et liste chaque traduction manquante avant toute publication.
+figatellultimate sert aux équipes qui écrivent leur documentation ou leur blog en MDX, en une ou plusieurs langues. Une image introuvable, un tag mal orthographié ou un libellé resté sans traduction arrête la publication, et le message nomme le fichier à corriger.
 
-```sh
-npm create figatellultimate@latest
-```
+<CallToAction href="/docs/installation" secondary={{ href: '/docs', label: 'Parcourir la documentation' }}>
+  Créer un premier site
+</CallToAction>
 
-Le chemin d’un fichier fait sa structure : `content/blog/empire/archives/en/first-commit-of-empire.mdx` est la version anglaise de l’article `first-commit-of-empire`, servie à `/en/blog/empire/archives/first-commit-of-empire`.
+## Problèmes réglés
+
+figatellultimate est né d’agacements accumulés sur des sites de contenu, où chaque erreur se découvrait une fois en ligne.
+
+Un tag mal orthographié créait en silence une page de tag de plus, avec un seul article dedans. Le build refuse maintenant tout tag qui n’est pas déclaré, et propose le plus proche.
+
+Une image de couverture renommée laissait un cadre vide. Chaque image introuvable est signalée avant la publication, comme deux pages qui se disputeraient la même adresse.
+
+Sur un site en plusieurs langues, un bouton oublié restait en anglais sur la version française. Le build liste chaque libellé manquant, langue par langue.
+
+Enfin, les gabarits s’écrivaient dans un langage à part, sans aide de l’éditeur. Ce sont des composants React, et un article peut en appeler au milieu de son texte.
+
+## Public visé
+
+Pour les développeurs et les équipes qui tiennent une documentation, un blog ou les deux, sur Next.js, avec un contenu rangé dans des fichiers à côté du code. Un site en plusieurs langues y gagne le plus, ses traductions suivies page par page.
+
+figatellultimate ne convient pas à un site rédigé depuis une interface d’administration en ligne&nbsp;: son contenu s’écrit dans des fichiers et se relit comme du code.
+
+## Questions fréquentes
+
+<Corsicamon who="donkey" size="mini" mood="confused">
+  Je viens de Hugo, je vais retrouver mes repères&nbsp;?
+</Corsicamon>
+
+Oui. Les dossiers de contenu, le frontmatter, les catégories et les tags gardent leur rôle, et les gabarits deviennent des composants React.
+
+<Corsicamon who="castagnu" size="mini" mood="thinking">
+  Faut-il connaître React pour écrire un article&nbsp;?
+</Corsicamon>
+
+Non. Un article est un fichier Markdown, qui s’écrit comme un texte. React ne concerne que la construction du site.
+
+<Corsicamon who="coppa" size="mini" mood="scared">
+  Chaque article doit-il exister dans toutes les langues&nbsp;?
+</Corsicamon>
+
+Non. Un article est publié dans les langues où il est écrit, et le sélecteur de langue mène à la traduction la plus proche.
+
+<Corsicamon who="prisuttu" size="mini" mood="suspicious">
+  Et avec mille articles, figatellultimate tient la charge&nbsp;?
+</Corsicamon>
+
+Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu, d’une page à des milliers.
+
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Les visiteurs pourront chercher dans le site&nbsp;?
+</Corsicamon>
+
+Oui, dans chaque langue, et les résultats s’affichent pendant la frappe.
+
+<Corsicamon who="fiadone" size="mini" mood="smiling">
+  Et le site peut avoir sa propre apparence&nbsp;?
+</Corsicamon>
+
+Oui. Thèmes, palettes de couleurs et mode sombre sont fournis, et Tailwind permet d’aller plus loin.
+
+<Corsicamon who="figatellu" size="mini" mood="surprised">
+  C’est gratuit&nbsp;?
+</Corsicamon>
+
+Oui. figatellultimate est open source, sous licence MIT.
+
+## Premier site
+
+Le guide d’installation part d’un dossier vide et mène jusqu’au premier site, servi en local.
+
+<CallToAction href="/docs/installation">Créer un premier site</CallToAction>

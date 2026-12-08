@@ -27,16 +27,22 @@ const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' 
 post.data.title; // typé par le schéma de la collection
 ```
 
-| Export                     | Résultat                                                                                                   |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `getBlogPost(query)`       | Une entrée dont l’existence est vérifiée à la compilation.                                                 |
-| `findBlogPost(query)`      | Une entrée pour une requête non vérifiée, ou `undefined`.                                                  |
-| `findBlogPostByUrl(url)`   | L’entrée à une URL.                                                                                        |
-| `blogIndex`                | Chaque entrée : URL, langue, traductions, termes, temps de lecture (`reading`), entrées liées (`related`). |
-| `listBlog(filter)`         | Les entrées d’une langue, d’une catégorie, d’une sous-catégorie.                                           |
-| `findBlogFolderByUrl(url)` | Une page de dossier, avec `folderPages`.                                                                   |
+| Export                     | Résultat                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `getBlogPost(query)`       | Une entrée dont l’existence est vérifiée à la compilation.                                                      |
+| `findBlogPost(query)`      | Une entrée pour une requête non vérifiée, ou `undefined`.                                                       |
+| `findBlogPostByUrl(url)`   | L’entrée à une URL.                                                                                             |
+| `blogIndex`                | Chaque entrée&nbsp;: URL, langue, traductions, termes, temps de lecture (`reading`), entrées liées (`related`). |
+| `listBlog(filter)`         | Les entrées d’une langue, d’une catégorie, d’une sous-catégorie.                                                |
+| `findBlogFolderByUrl(url)` | Une page de dossier, avec `folderPages`.                                                                        |
 
-Les données et le corps d’une entrée se chargent à sa lecture. Une liste de mille articles ne charge que l’index.
+Les données et le corps d’une entrée se chargent à sa lecture.
+
+<Corsicamon who="prisuttu" size="mini" mood="thinking">
+  Et avec mille articles, figatellultimate tient la charge&nbsp;?
+</Corsicamon>
+
+Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu d’un site.
 
 ## URL
 
@@ -48,12 +54,12 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 // found.kind : 'entry', 'folder' ou 'term'
 ```
 
-| Export                 | Résultat                                                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `mountedUrls`          | Chaque page une fois, avec ses traductions et sa route : paramètres statiques, sitemap, fonctionnalité de recherche. |
-| `routeParamsOf(base)`  | Les paramètres statiques d’une route, avec `splitRoutes: true`.                                                      |
-| `pageAt(params, base)` | La page des paramètres Next.js d’une route, langue vérifiée.                                                         |
-| `urlOf`, `segmentsOf`  | L’écriture et la lecture des URL.                                                                                    |
+| Export                 | Résultat                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `mountedUrls`          | Chaque page une fois, avec ses traductions et sa route&nbsp;: paramètres statiques, sitemap, fonctionnalité de recherche. |
+| `routeParamsOf(base)`  | Les paramètres statiques d’une route, avec `splitRoutes: true`.                                                           |
+| `pageAt(params, base)` | La page des paramètres Next.js d’une route, langue vérifiée.                                                              |
+| `urlOf`, `segmentsOf`  | L’écriture et la lecture des URL.                                                                                         |
 
 ## Langues, navigation, taxonomies
 

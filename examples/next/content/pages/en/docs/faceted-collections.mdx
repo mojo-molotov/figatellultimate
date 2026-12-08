@@ -85,7 +85,13 @@ const binding = useFacetedCollection(engine, useNextUrl());
 
 ## Paginated listings
 
-A prerendered listing (`perPage` of `folderPages`) sends each page with its own posts only: `/blog/news/page/2` holds five, whatever the blog’s size. A filter or a sort (`/blog/news?tags=bot`) needs the whole listing, which the browser then loads from a static index.
+A prerendered listing (`perPage` of `folderPages`) sends each page with its own posts only: `/blog/news/page/2` holds five, whatever the blog’s size.
+
+<Corsicamon who="prisuttu" size="mini" mood="thinking">
+  And when a visitor filters, does the listing stay fast?
+</Corsicamon>
+
+Yes. For a filter or a sort (`/blog/news?tags=bot`), the browser loads the listing’s static index, then filters and sorts it itself.
 
 ```ts
 // figatellultimate.config.ts: one index per paginated listing (also in a taxonomy's `pages`)

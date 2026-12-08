@@ -1,0 +1,86 @@
+---
+featuredPictureUrl: /covers/placeholder-32.jpeg
+title: 'Troubleshooting'
+metadescription: 'A module not found, a server that does not answer, a page missing in production: the cause and its fix.'
+order: 12
+---
+
+# Troubleshooting
+
+## First launch
+
+### Module `#figatellultimate/pages` not found
+
+After a clone, the editor and `tsc` report the imports of the generated code:
+
+```text
+Cannot find module '#figatellultimate/pages' or its corresponding type declarations.
+```
+
+<Corsicamon who="casu-martzu" size="mini" mood="confused">
+  Is the package not installed?
+</Corsicamon>
+
+Yes, it is. The `#figatellultimate/*` alias leads to `.figatellultimate/`, the generated code, which git ignores. The first build creates it:
+
+```sh
+npx figatellultimate build
+```
+
+### Silent server on the first `next dev`
+
+`next dev` waits for the content’s first valid build before serving the site. While an error remains, the page does not answer, and the terminal lists each error with its file. Fixing the last one starts the server.
+
+## Development
+
+### Old content in the browser
+
+An edited page keeps its old version.
+
+<Corsicamon who="casu-martzu" size="mini" mood="surprised">
+  Has the watch stopped?
+</Corsicamon>
+
+No, it is still running. A failed build keeps the last valid generated code, so that the site stays usable, and the terminal lists the error. The page changes as soon as it is fixed.
+
+### `eval()` refused by the Content-Security-Policy
+
+With a Content-Security-Policy, the browser console shows in development:
+
+```text
+eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included.
+```
+
+React uses `eval()` in development to rebuild its call stacks, and never in production. `'unsafe-eval'` is therefore added in development only:
+
+```ts
+// next.config.ts
+import type { NextConfig } from 'next';
+
+const development = process.env.NODE_ENV === 'development';
+
+export default {
+  headers: async () => [
+    {
+      source: '/:path*',
+      headers: [
+        {
+          key: 'Content-Security-Policy',
+          // eval() in development only
+          value: `script-src 'self'${development ? " 'unsafe-eval'" : ''}`,
+        },
+      ],
+    },
+  ],
+} satisfies NextConfig;
+```
+
+### Two watches in the terminal
+
+Every change is rebuilt twice, and `Stopped watching` shows twice on exit. An editor extension that modifies Next’s files, such as Console Ninja, starts its server a second time. Disabling the extension for this project leaves a single watch.
+
+## Production
+
+### Page missing from the built site
+
+A page visible in development is missing from the built site when it is a draft (`draft: true` in its frontmatter) or its key is listed in `testOnly`. The production build leaves both out. Removing `draft: true`, or the key from `testOnly`, publishes it.

@@ -9,6 +9,8 @@ import { createNextSite } from '@figatellultimate/next16/kit';
 import { findPageByUrl } from '#figatellultimate/pages';
 import { urlOf } from '#figatellultimate/urls';
 
+import { CallToAction } from '../components/content/call-to-action';
+import { Corsicamon } from '../components/content/corsicamon';
 import { StylingReference } from '../components/content/styling-reference';
 import { TailwindDemo } from '../components/content/tailwind-demo';
 import { GitHubIcon } from '../components/layout/github-icon';
@@ -20,7 +22,7 @@ export const siteKit = createNextSite(siteCore, {
   appearance: APPEARANCE,
   mdx: {
     render: (code, components) => <MDXContent code={code} components={components} />,
-    components: { StylingReference, TailwindDemo },
+    components: { CallToAction, Corsicamon, StylingReference, TailwindDemo },
   },
   search: {
     collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),

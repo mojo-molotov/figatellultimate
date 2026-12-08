@@ -1172,6 +1172,97 @@ try {
     check(unbound.length === 0, `/docs/tailwind: the utilities not bound to the tokens: ${unbound.join('; ')}`);
   }
 
+  // The Corsicamons (`components/content/corsicamon.tsx`): a mini is centered above its answer at every width, its
+  // face 72 pixels, never less, before its bubble; a big one is centered. Every sprite loads, resized by next/image.
+  {
+    const misplaced: string[] = [];
+
+    for (const [device, width] of [
+      ['desktop', 1280],
+      ['phone', 390],
+    ] as const) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+
+      await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+      // Lazy sprites load as they come into view.
+      await page.evaluate(async () => {
+        for (const sprite of document.querySelectorAll('[data-slot="corsicamon-sprite"]')) {
+          sprite.scrollIntoView();
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      });
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].every(
+          (sprite) => sprite instanceof HTMLImageElement && sprite.complete,
+        ),
+      );
+      const seen = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-corsicamon]')].map((element) => {
+          const sprite = element.querySelector('[data-slot="corsicamon-sprite"]');
+          const box = element.getBoundingClientRect();
+          const parent = element.parentElement?.getBoundingClientRect();
+          const next = element.nextElementSibling?.getBoundingClientRect();
+          const face = sprite?.getBoundingClientRect();
+          const bubble = element.querySelector('[data-slot="corsicamon-bubble"]')?.getBoundingClientRect();
+
+          return {
+            size: element.getAttribute('data-corsicamon'),
+            face: [Math.round(face?.width ?? 0), Math.round(face?.height ?? 0)],
+            loaded: sprite instanceof HTMLImageElement && sprite.naturalWidth > 0,
+            resized: sprite instanceof HTMLImageElement && sprite.currentSrc.includes('/_next/image?url='),
+            centered: Math.abs(box.left - (parent?.left ?? 0) - ((parent?.right ?? 0) - box.right)) <= 2,
+            aboveAnswer: (next?.top ?? -Infinity) >= box.bottom - 1,
+            faceFirst: (face?.right ?? Infinity) <= (bubble?.left ?? -Infinity),
+          };
+        }),
+      );
+
+      // On a computer, each pointer entry replays the wobble from its start, even while one plays.
+      if (device === 'desktop') {
+        const face = page.locator('[data-slot="corsicamon-face"]').first();
+        const playing = async (): Promise<number> =>
+          face.evaluate((element) => {
+            const time = element.getAnimations().find((animation) => animation.playState === 'running')?.currentTime;
+
+            return typeof time === 'number' ? time : -1;
+          });
+
+        await face.hover();
+        await page.mouse.move(0, 0);
+        await face.hover();
+        const replayed = await playing();
+
+        if (replayed < 0 || replayed > 200)
+          misplaced.push(`desktop: a hovered face does not replay its wobble (${String(replayed)})`);
+      }
+
+      for (const [index, corsicamon] of seen.entries()) {
+        const name = `${device} ${corsicamon.size ?? '?'} #${String(index + 1)}`;
+
+        if (!corsicamon.loaded || !corsicamon.resized)
+          misplaced.push(`${name}: its sprite not loaded through next/image`);
+
+        if (!corsicamon.centered) misplaced.push(`${name}: not centered`);
+
+        if (corsicamon.size === 'mini') {
+          if (corsicamon.face.join('x') !== '72x72') misplaced.push(`${name}: its face ${corsicamon.face.join('x')}`);
+
+          if (!corsicamon.aboveAnswer) misplaced.push(`${name}: not above its answer`);
+
+          if (!corsicamon.faceFirst) misplaced.push(`${name}: its face not before its bubble`);
+        }
+      }
+
+      check(
+        seen.some(({ size }) => size === 'mini'),
+        `/ (${device}): no mini Corsicamon to check`,
+      );
+      await page.close();
+    }
+
+    check(misplaced.length === 0, `/: Corsicamons misplaced: ${misplaced.join('; ')}`);
+  }
+
   // At the end of a page, the appearance changed from its dialog: the wide table of contents (sticky) stays on screen
   // while each change plays, whichever it is, and closing the dialog leaves the reader where they were.
   {

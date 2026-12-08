@@ -17,9 +17,9 @@ content/blog/news/
 
 ## Fichiers et URL
 
-La grammaire de la collection donne un sens à chaque dossier du chemin, ici la catégorie `news` et la langue `en`. Les deux fichiers `launch.mdx` sont une même entrée en deux langues. Le sélecteur de langue, les balises `hreflang` et le sitemap les relient. La clé de l’entrée est le chemin sans la langue ni l’extension : `news/launch`. La configuration désigne les entrées par cette clé.
+La grammaire de la collection donne un sens à chaque dossier du chemin, ici la catégorie `news` et la langue `en`. Les deux fichiers `launch.mdx` sont une même entrée en deux langues. Le sélecteur de langue, les balises `hreflang` et le sitemap les relient. La clé de l’entrée est le chemin sans la langue ni l’extension&nbsp;: `news/launch`. La configuration désigne les entrées par cette clé.
 
-Un nom de fichier s’écrit en minuscules, chiffres et tirets :
+Un nom de fichier s’écrit en minuscules, chiffres et tirets&nbsp;:
 
 ```text
 $ figatellultimate build
@@ -30,7 +30,15 @@ $ figatellultimate build
 
 ## Langues
 
-Un fichier hors d’un dossier de langue est dans la langue par défaut. C’est la notation implicite, celle par défaut ; en notation explicite, chaque langue a son dossier. Une page peut manquer dans une langue, et les types générés savent lesquelles l’ont.
+Un fichier hors d’un dossier de langue est dans la langue par défaut. C’est la notation implicite, celle par défaut&nbsp;; en notation explicite, chaque langue a son dossier.
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Une page doit-elle exister dans toutes les langues&nbsp;?
+</Corsicamon>
+
+Non. Une page reste publiée dans les langues où elle existe, et le sélecteur de langue mène à la section traduite la plus proche.
+
+Les types générés savent dans quelles langues chaque page existe.
 
 ## Frontmatter
 
@@ -58,7 +66,7 @@ description: 'What the first version brings.'
 ---
 ```
 
-`inherit: fr` reprend du français tous les champs omis, partagés ou non. Le frontmatter complété est validé à son tour :
+`inherit: fr` reprend du français tous les champs omis, partagés ou non. Le frontmatter complété est validé à son tour&nbsp;:
 
 ```text
 $ figatellultimate build
@@ -91,7 +99,7 @@ $ figatellultimate build
 
 ## Encadrés
 
-Les encadrés suivent la syntaxe de GitHub : `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`, suivi d’un titre facultatif.
+Les encadrés suivent la syntaxe de GitHub&nbsp;: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`, suivi d’un titre facultatif.
 
 > [!WARNING] Avant de migrer
 > Sauvegarder le contenu, puis lancer `figatellultimate build` pour voir tous les diagnostics.
@@ -99,7 +107,7 @@ Les encadrés suivent la syntaxe de GitHub : `> [!NOTE]`, `[!TIP]`, `[!IMPORTAN
 > [!TIP]
 > Sans titre, un encadré prend celui des messages, dans la langue du lecteur.
 
-Un long encadré secondaire peut se replier : `-` après le type le ferme, `+` le laisse ouvert.
+Un long encadré secondaire peut se replier&nbsp;: `-` après le type le ferme, `+` le laisse ouvert.
 
 ## Figures
 

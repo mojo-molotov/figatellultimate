@@ -1,0 +1,86 @@
+---
+featuredPictureUrl: /covers/placeholder-32.jpeg
+title: 'Dépannage'
+metadescription: 'Un module introuvable, un serveur qui ne répond pas, une page absente en production : la cause et sa correction.'
+order: 12
+---
+
+# Dépannage
+
+## Premier lancement
+
+### Module `#figatellultimate/pages` introuvable
+
+Après un clone, l’éditeur et `tsc` signalent les imports du code généré&nbsp;:
+
+```text
+Cannot find module '#figatellultimate/pages' or its corresponding type declarations.
+```
+
+<Corsicamon who="casu-martzu" size="mini" mood="confused">
+  Le paquet n’est pas installé&nbsp;?
+</Corsicamon>
+
+Si, il l’est. L’alias `#figatellultimate/*` mène à `.figatellultimate/`, le code généré, que git ignore. Le premier build le crée&nbsp;:
+
+```sh
+npx figatellultimate build
+```
+
+### Serveur muet au premier `next dev`
+
+`next dev` attend le premier build valide du contenu avant de servir le site. Tant qu’une erreur reste, la page ne répond pas, et le terminal liste chaque erreur avec son fichier. Corriger la dernière lance le serveur.
+
+## Développement
+
+### Ancien contenu dans le navigateur
+
+Une page modifiée garde son ancienne version.
+
+<Corsicamon who="casu-martzu" size="mini" mood="surprised">
+  Le watch s’est arrêté&nbsp;?
+</Corsicamon>
+
+Non, il tourne toujours. Un build en erreur garde le dernier code généré valide, pour que le site reste utilisable, et le terminal liste l’erreur. La page change dès qu’elle est corrigée.
+
+### `eval()` refusé par la Content-Security-Policy
+
+Avec une Content-Security-Policy, la console du navigateur affiche en développement&nbsp;:
+
+```text
+eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included.
+```
+
+React se sert d’`eval()` en développement pour reconstruire ses piles d’appels, et jamais en production. `'unsafe-eval'` s’ajoute donc au développement seulement&nbsp;:
+
+```ts
+// next.config.ts
+import type { NextConfig } from 'next';
+
+const development = process.env.NODE_ENV === 'development';
+
+export default {
+  headers: async () => [
+    {
+      source: '/:path*',
+      headers: [
+        {
+          key: 'Content-Security-Policy',
+          // eval() en développement seulement
+          value: `script-src 'self'${development ? " 'unsafe-eval'" : ''}`,
+        },
+      ],
+    },
+  ],
+} satisfies NextConfig;
+```
+
+### Deux watch dans le terminal
+
+Chaque changement est reconstruit deux fois, et `Stopped watching` s’affiche deux fois à l’arrêt. Une extension d’éditeur qui modifie les fichiers de Next, comme Console Ninja, lance son serveur une seconde fois. Désactiver l’extension pour ce projet rend un seul watch.
+
+## Production
+
+### Page absente du site construit
+
+Une page visible en développement manque au site construit quand elle est un brouillon (`draft: true` dans son frontmatter) ou que sa clé figure dans `testOnly`. Le build de production les écarte tous les deux. Retirer `draft: true`, ou la clé de `testOnly`, la publie.

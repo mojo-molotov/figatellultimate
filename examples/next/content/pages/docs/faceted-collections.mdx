@@ -7,7 +7,7 @@ order: 7
 
 # Collections à facettes
 
-Une liste filtrée, triée et paginée, dont tout l’état tient dans l’URL. Un site statique ne peut pas prérendre chaque combinaison de filtres ; la vue se calcule donc dans le navigateur, à partir de l’URL. Une vue filtrée se partage par un lien, et la vue par défaut est prérendue.
+Une liste filtrée, triée et paginée, dont tout l’état tient dans l’URL. Un site statique ne peut pas prérendre chaque combinaison de filtres&nbsp;; la vue se calcule donc dans le navigateur, à partir de l’URL. Une vue filtrée se partage par un lien, et la vue par défaut est prérendue.
 
 ```sh npm
 npm install @figatellultimate/facets react radix-ui cmdk
@@ -87,7 +87,13 @@ const binding = useFacetedCollection(engine, useNextUrl());
 
 ## Listes paginées
 
-Une liste prérendue (`perPage` de `folderPages`) envoie chaque page avec ses seuls articles : `/blog/news/page/2` en contient cinq, quelle que soit la taille du blog. Un filtre ou un tri (`/blog/news?tags=bot`) a besoin de toute la liste, que le navigateur charge alors depuis un index statique.
+Une liste prérendue (`perPage` de `folderPages`) envoie chaque page avec ses seuls articles&nbsp;: `/blog/news/page/2` en contient cinq, quelle que soit la taille du blog.
+
+<Corsicamon who="prisuttu" size="mini" mood="thinking">
+  Et quand un visiteur filtre, la liste reste rapide&nbsp;?
+</Corsicamon>
+
+Oui. Pour un filtre ou un tri (`/blog/news?tags=bot`), le navigateur charge l’index statique de la liste, puis filtre et trie lui-même.
 
 ```ts
 // figatellultimate.config.ts : un index par liste paginée (aussi dans les `pages` d’une taxonomie)
