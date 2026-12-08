@@ -1,0 +1,110 @@
+/**
+ * `@figatellultimate/cli/next`: `withFigatellultimateNext`, the Next plugin that builds the content with Next itself:
+ * `next dev` runs the watch, `next build` builds once first.
+ *
+ *     next.config.ts ── withFigatellultimateNext(config)(phase)
+ *         phase-development-server ──> main(['watch']) in Next's process ── first valid run ──> config
+ *         phase-production-build   ──> main(['build'])                   ── exit code 0     ──> config
+ *         any other phase          ──────────────────────────────────────────────────────────> config
+ *
+ * Key design decisions:
+ *     - In Next's process, the CLI's own commands: no child process, and the diagnostics are the CLI's, in plain
+ *       lines among Next's (its spinners would garble them).
+ *     - Next's configuration function, by phase: Turbopack, Next 16's bundler, calls no webpack hook.
+ *     - Next reads its config only once the content is built: after the watch's first valid run (a run with errors
+ *       keeps it waiting while the watch shows them), after a build without errors; a failed build fails `next build`.
+ *     - Once per `next dev` or `next build`: Next evaluates its config more than once, in processes that inherit the
+ *       environment, so a mark in the environment says the content is handled.
+ *     - Without Next's types: the config is passed through as given, whatever the app's Next version.
+ *     - The commands and the environment are injection seams for tests only, not an API to configure.
+ *
+ * Invariants, checked by `next.test.ts`:
+ *     - Only the dev server and the production build run a command; Next gets its config once the content is built.
+ *     - One run per environment, however many times the config is evaluated.
+ *
+ * Limitations: the config must be an object (a function config is wrapped by hand); the watch stops with Next's
+ * process.
+ */
+import { main } from './main.js';
+
+/** Runs a command of the CLI, told after each run of a watch whether the content built: the plugin's seam. */
+export type NextPluginRun = (argv: readonly string[], onRun: (ok: boolean) => void) => Promise<number>;
+
+/** What `withFigatellultimateNext` takes: the config file of figatellultimate, and the seams of its tests. */
+export interface NextPluginOptions {
+  /** figatellultimate's config file, relative to the app; default `figatellultimate.config.ts`. */
+  readonly config?: string | undefined;
+  /** Runs the CLI's commands. Tests only. */
+  readonly run?: NextPluginRun | undefined;
+  /** The environment that marks the content as handled. Tests only. */
+  readonly env?: Record<string, string | undefined> | undefined;
+}
+
+const DEV_SERVER = 'phase-development-server';
+const PRODUCTION_BUILD = 'phase-production-build';
+/** The mark of the content handled for a phase, inherited by Next's processes. */
+const HANDLED = 'FIGATELLULTIMATE_NEXT';
+
+const runCli: NextPluginRun = (argv, onRun) =>
+  main(argv, {
+    stdout: process.stdout,
+    fancy: false,
+    notify: (event) => {
+      onRun(event.ok);
+    },
+  });
+
+/**
+ * Wraps the app's Next configuration so that `next dev` runs figatellultimate's watch and `next build` builds the
+ * content first, in the same terminal.
+ *
+ * @param config - The app's Next configuration, other plugins applied.
+ * @param options - figatellultimate's config file, when it is not `figatellultimate.config.ts`.
+ * @returns Next's configuration function: the config as given, once the content is built.
+ * @throws {Error} When the watch stops before building the content (an invalid config), or the build fails: the
+ *   promise rejects, with the CLI's diagnostics printed above, and Next stops.
+ *
+ * @example
+ * export default withFigatellultimateNext(createNextIntlPlugin('./i18n/request.ts')(nextConfig));
+ */
+export function withFigatellultimateNext<C>(config: C, options: NextPluginOptions = {}): (phase: string) => Promise<C> {
+  return async (phase) => {
+    const env = options.env ?? process.env;
+
+    if ((phase !== DEV_SERVER && phase !== PRODUCTION_BUILD) || env[HANDLED] === phase) return config;
+
+    env[HANDLED] = phase;
+    const run = options.run ?? runCli;
+    const own = options.config === undefined ? [] : ['--config', options.config];
+
+    if (phase === PRODUCTION_BUILD) {
+      const code = await run(['build', ...own], () => undefined);
+
+      if (code !== 0)
+        throw new Error(
+          `withFigatellultimateNext: figatellultimate build failed (exit code ${String(code)}): fix the problems in its output above.`,
+        );
+
+      return config;
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      run(['watch', ...own], (ok) => {
+        if (ok) resolve();
+      }).then(
+        (code) => {
+          reject(
+            new Error(
+              `withFigatellultimateNext: figatellultimate watch stopped (exit code ${String(code)}) before building the content: fix the problem in its output above, then run next dev again.`,
+            ),
+          );
+        },
+        (error: unknown) => {
+          reject(error instanceof Error ? error : new Error(String(error)));
+        },
+      );
+    });
+
+    return config;
+  };
+}

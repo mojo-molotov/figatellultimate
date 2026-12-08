@@ -12,7 +12,7 @@ import { suggest, type MigrationTarget } from '@figatellultimate/core';
  */
 export type Mode = 'production' | 'development';
 
-const COMMANDS = ['build', 'check', 'watch', 'search', 'migrate', 'add'] as const;
+const COMMANDS = ['build', 'check', 'watch', 'dev', 'search', 'migrate', 'add'] as const;
 const MIGRATIONS = ['default-locale', 'notation'] as const;
 const NOTATIONS = ['implicit', 'explicit'] as const;
 
@@ -38,6 +38,8 @@ export interface Command {
   readonly unused?: false | undefined;
   /** `migrate` only: what to migrate to, and whether to apply the plan. */
   readonly migration?: { readonly target: MigrationTarget; readonly write: boolean } | undefined;
+  /** `dev` only: the command it starts once the content is built (`next dev`), its arguments as given. */
+  readonly run?: readonly string[] | undefined;
   /** `add` only: what to add (features by name, a locale, or a menu when none), and whether to write nothing. */
   readonly add?: { readonly target: AddTarget; readonly dryRun: boolean } | undefined;
 }
@@ -100,9 +102,13 @@ const isMode = (value: string): value is Mode => MODES.some((mode) => mode === v
  */
 export function parseCli(argv: readonly string[]): ParsedArgs {
   let parsed: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true; strict: true }>>;
+  // What follows `--` is the command `dev` starts, its options its own: never parsed as figatellultimate's.
+  const terminator = argv.indexOf('--');
+  const own = terminator === -1 ? argv : argv.slice(0, terminator);
+  const run = terminator === -1 ? undefined : argv.slice(terminator + 1);
 
   try {
-    parsed = parseArgs({ args: [...argv], options: OPTIONS, allowPositionals: true, strict: true });
+    parsed = parseArgs({ args: [...own], options: OPTIONS, allowPositionals: true, strict: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const option = /'(-{1,2}[^' ]+)/.exec(message)?.[1];
@@ -126,8 +132,13 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
 
   if (!isCommand(name)) return usageError(`Unknown command "${name}".`, suggest(name, COMMANDS));
 
+  if (name === 'dev' && extra.length > 0)
+    return usageError(`Unexpected argument "${extra.join(' ')}": the command dev starts goes after --.`);
+
   if (name !== 'migrate' && name !== 'add' && extra.length > 0)
     return usageError(`Unexpected argument "${extra.join(' ')}".`);
+
+  if (name !== 'dev' && run !== undefined) return usageError('Only dev starts a command, written after --.');
 
   if (name !== 'add' && values['dry-run'] === true) return usageError('The --dry-run option only applies to add.');
 
@@ -136,7 +147,7 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
   if (name !== 'build' && name !== 'check' && values['no-unused'] === true)
     return usageError('The --no-unused option only applies to build and check.');
 
-  const mode = values.mode ?? (name === 'watch' ? 'development' : 'production');
+  const mode = values.mode ?? (name === 'watch' || name === 'dev' ? 'development' : 'production');
 
   if (!isMode(mode)) return usageError(`Unknown mode "${mode}".`, suggest(mode, MODES));
 
@@ -161,6 +172,9 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
   }
 
   if (name !== 'search') {
+    if (name === 'dev' && (run === undefined || run.length === 0))
+      return usageError('The dev command needs the command it starts after --, e.g. dev -- next dev.');
+
     const misplaced =
       values.site !== undefined
         ? '--site'
@@ -174,7 +188,13 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
 
     return {
       kind: 'command',
-      command: { name, config, mode, ...(values['no-unused'] === true ? { unused: false } : {}) },
+      command: {
+        name,
+        config,
+        mode,
+        ...(values['no-unused'] === true ? { unused: false } : {}),
+        ...(name === 'dev' ? { run } : {}),
+      },
     };
   }
 
@@ -275,6 +295,8 @@ Commands:
   build    Analyze the content and write the generated modules (.figatellultimate/)
   check    Analyze the content without writing anything
   watch    Build, then rebuild on every content or config change
+  dev      -- <command>: watch, and start the command (e.g. next dev) once the content is built; Ctrl+C stops
+           both, and dev exits when the command does, with its exit code
   search   Index the built site with Pagefind, one bundle per locale (after the framework's build)
   migrate  default-locale <locale> | notation <implicit|explicit>: print the plan; --write applies it
   add      [feature...] | locale <code>: add sections and bricks (blog, landing, search, llms, tailwind) or a
@@ -282,7 +304,7 @@ Commands:
 
 Options:
   -c, --config <path>   Config file (default: ${DEFAULT_CONFIG})
-  -m, --mode <mode>     production (default for build and check) or development (default for watch):
+  -m, --mode <mode>     production (default for build and check) or development (default for watch, dev):
                         production excludes drafts and test content
       --site <path>     search: the built HTML (e.g. .next/server/app); repeated, a folder per route that
                         writes its own, each page read from the first holding it

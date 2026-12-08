@@ -18,12 +18,20 @@ Node.js 24 or later, ESM only.
 figatellultimate build                       # write .figatellultimate/; exit 1 on a content error
 figatellultimate check                       # the same analysis, nothing written
 figatellultimate watch                       # build, then again on every change
+figatellultimate dev -- next dev             # watch, and next dev once the content is built
 figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 figatellultimate add search                  # add a feature to the project
 figatellultimate migrate default-locale en   # print the plan; --write applies it
 ```
 
 `figatellultimate --help` lists every option.
+
+## Entries
+
+| Entry | Holds |
+| --- | --- |
+| `@figatellultimate/cli` | The command line, run from code (`main`) |
+| `@figatellultimate/cli/next` | The Next plugin: `next dev` runs the watch, `next build` builds first (`withFigatellultimateNext`) |
 
 ## License
 

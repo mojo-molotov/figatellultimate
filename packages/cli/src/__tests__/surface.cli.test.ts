@@ -7,7 +7,7 @@
  *
  * Key design decisions:
  *     - The CLI is a user interface, not a function: help, usage errors, exit codes, what a command prints and
- *       writes, and how `watch` stops are checked here only, against the real binary. In-process tests keep what
+ *       writes, and how `watch` and `dev` stop are checked here only, against the real binary. In-process tests keep what
  *       needs state or precise data: argument parsing (`args.test.ts`), the typed output, the atomic writes, the
  *       watch's serialized runs.
  *     - cli-testing-library over a cram tool (prysk): the same "a command, then what it prints" tests, without a
@@ -19,7 +19,7 @@
  *       and a usage error must print its problem first, then the help.
  *
  * Limitations: only the plain output of a non-TTY is covered, not the terminal UI (colors, spinners). Stopping `watch`
- * by a signal is not checked on Windows, which has no POSIX signals.
+ * and `dev` by a signal is not checked on Windows, which has no POSIX signals.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -118,7 +118,7 @@ describe('figatellultimate: help and usage', () => {
     expect(code).toBe(0);
     expect(output).toContain(USAGE);
 
-    for (const command of ['build', 'check', 'watch', 'search', 'migrate', 'add'])
+    for (const command of ['build', 'check', 'watch', 'dev', 'search', 'migrate', 'add'])
       expect(output).toMatch(`\n  ${command} `);
   });
 
@@ -154,6 +154,7 @@ describe('figatellultimate: help and usage', () => {
     [['biuld'], 'Unknown command "biuld".\n→ did you mean build?'],
     [['build', 'extra'], 'Unexpected argument "extra".'],
     [['search'], 'The search command needs --site <built HTML directory>'],
+    [['dev'], 'The dev command needs the command it starts after --'],
   ])('%j: the problem, then the help, exit 2', async (args, problem) => {
     const { code, output } = await figatellultimate(...args);
 
@@ -216,6 +217,66 @@ describe('figatellultimate: commands', () => {
     expect(code).toBe(0);
     expect(output).toContain('/about → /fr/about');
     expect(await project.exists('content/pages/about.mdx')).toBe(true);
+  });
+
+  it('dev starts its command once the content is built, and exits with its code when the command stops', async () => {
+    const { code, output } = await figatellultimate(
+      'dev',
+      '--',
+      'node',
+      '-e',
+      "console.log('built:', require('fs').existsSync('.figatellultimate/pages')); process.exit(4)",
+    );
+
+    expect(output).toContain('built: true');
+    expect(code).toBe(4);
+  });
+
+  it.skipIf(process.platform === 'win32')('dev stops with its command on SIGTERM, the command too', async () => {
+    const dev = await start(
+      'dev',
+      '--',
+      'node',
+      '-e',
+      "console.log('command', process.pid); setInterval(() => {}, 1000)",
+    );
+
+    expect(await dev.findByText(/command \d+/, {}, { timeout: 30_000 })).toBeTruthy();
+
+    const pid = Number(/command (\d+)/.exec(dev.getStdallStr())?.[1]);
+    const alive = (): boolean => {
+      try {
+        process.kill(pid, 0);
+
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    // Precondition: the command runs, so that its end shows.
+    expect(alive()).toBe(true);
+
+    dev.process.kill('SIGTERM');
+    const exit = await vi.waitFor(
+      () => {
+        const exited = dev.hasExit();
+
+        if (exited === null) throw new Error('still running');
+
+        return exited.exitCode;
+      },
+      { timeout: 30_000 },
+    );
+
+    expect(exit).toBe(0);
+    expect(dev.getStdallStr()).toContain('Stopped watching');
+    await vi.waitFor(
+      () => {
+        expect(alive()).toBe(false);
+      },
+      { timeout: 30_000 },
+    );
   });
 
   it.skipIf(process.platform === 'win32')(

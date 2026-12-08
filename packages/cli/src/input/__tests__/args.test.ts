@@ -127,6 +127,20 @@ describe('parseCli', () => {
         },
       },
     ],
+    [
+      ['dev', '--', 'next', 'dev'],
+      {
+        kind: 'command',
+        command: { name: 'dev', config: 'figatellultimate.config.ts', mode: 'development', run: ['next', 'dev'] },
+      },
+    ],
+    [
+      ['dev', '-c', 'x.ts', '--', 'next', 'dev', '--port', '4000', '-h'],
+      {
+        kind: 'command',
+        command: { name: 'dev', config: 'x.ts', mode: 'development', run: ['next', 'dev', '--port', '4000', '-h'] },
+      },
+    ],
     [['--help'], { kind: 'help' }],
     [['build', '-h'], { kind: 'help' }],
     [['add', '--help'], { kind: 'help', command: 'add' }],
@@ -137,7 +151,12 @@ describe('parseCli', () => {
   });
 
   it.each([
-    [[], 'Missing command.', ['build', 'check', 'watch', 'search', 'migrate', 'add']],
+    [[], 'Missing command.', ['build', 'check', 'watch', 'dev', 'search', 'migrate', 'add']],
+    [['dev'], 'The dev command needs the command it starts after --, e.g. dev -- next dev.', []],
+    [['dev', '--'], 'The dev command needs the command it starts after --, e.g. dev -- next dev.', []],
+    [['dev', 'next', 'dev'], 'Unexpected argument "next dev": the command dev starts goes after --.', []],
+    [['build', '--', 'next', 'dev'], 'Only dev starts a command, written after --.', []],
+    [['dev', '--no-unused', '--', 'next'], 'The --no-unused option only applies to build and check.', []],
     [['add', 'locale'], 'The locale to add is missing, e.g. add locale de.', []],
     [['add', 'locale', 'de', 'it'], 'Unexpected argument "it": one locale at a time.', []],
     [['build', '--dry-run'], 'The --dry-run option only applies to add.', []],

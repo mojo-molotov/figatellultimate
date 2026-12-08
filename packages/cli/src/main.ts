@@ -1,10 +1,11 @@
 /**
- * The `figatellultimate` command line: `build`, `check`, `watch`, `search`, `migrate` and `add`, dispatched from parsed
- * arguments.
+ * The `figatellultimate` command line: `build`, `check`, `watch`, `dev`, `search`, `migrate` and `add`, dispatched from
+ * parsed arguments.
  *
  * Architecture:
  *     argv ──> parseCli ──> loadConfig ──> runOnce (build, check) ──> report ──> exit code
  *                                      ├─> watch: createSerializedRunner(runOnce) on every content change
+ *                                      ├─> dev: watch, its command started after the first valid run
  *                                      ├─> runSearch: runOnce in production, then built HTML indexed per locale
  *                                      └─> runMigrate: plan, then with --write: moves, config edit, redirects.json
  *     argv ──> parseCli ──> runAdd: sections, bricks or a locale added through @figatellultimate/scaffold
@@ -18,7 +19,14 @@
  *       terminal, plain lines in CI, pipes and with `NO_COLOR`.
  *     - The config is loaded by Node's native type stripping (erasable TypeScript only), validated, and reloaded fresh
  *       by one-shot commands.
- *     - Exit codes: 0 no error, 1 content errors, 2 invalid config or usage, 3 unexpected failure.
+ *     - Exit codes: 0 no error, 1 content errors, 2 invalid config or usage, 3 unexpected failure; `dev` exits with
+ *       its command's code when the command stops on its own.
+ *     - `dev` starts its command (`next dev`) once a run has written the generated modules, so that the framework
+ *       never compiles without them; until then the errors show and the watch waits. The command shares the terminal
+ *       (inherited output, through the shell as an npm script would run it), Ctrl+C stops both, and the command
+ *       stopping stops the watch.
+ *     - `watch` tells `io.notify` after each run whether the content built: `withFigatellultimateNext` (`next.ts`)
+ *       runs it in Next's process and waits for the first valid run before Next reads its config.
  *     - The unused messages are scanned by default in build and check, skipped by `--no-unused`: the scan compiles
  *       the app, about half a build, and a project may run it in CI only. Opt-out rather than opt-in, so that a dead
  *       message is warned unless the project chose otherwise.
@@ -30,6 +38,7 @@
  *       `search-e2e.test.ts`, `migrate-e2e.test.ts`, `unused-e2e.test.ts`).
  *     - The watch matches a build from scratch after bursts of changes, on every OS (`watch.lab.test.ts`, weekly).
  */
+import { spawn, type ChildProcess } from 'node:child_process';
 import { watch as watchFile } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -62,6 +71,14 @@ export interface MainIo {
   readonly choose?: AddSeams['choose'];
   /** `add`'s versions table (tests); default the one the scaffolder was built with. */
   readonly versions?: AddSeams['versions'];
+  /** Told after each run of `watch` and `dev` whether the content built (`withFigatellultimateNext` waits on it). */
+  readonly notify?: ((event: WatchEvent) => void) | undefined;
+}
+
+/** What `watch` tells after each run: whether the content built and the generated modules were written. */
+export interface WatchEvent {
+  readonly type: 'figatellultimate:run';
+  readonly ok: boolean;
 }
 
 /** Exit codes: 0 no error, 1 content errors, 2 invalid config or usage, 3 unexpected failure. */
@@ -426,7 +443,19 @@ function watchMessages(loaded: LoadedConfig, onChange: () => void): { close(): v
   }
 }
 
-function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): Promise<number> {
+/** What `dev` adds to a watch: told after each run, and stopped as well when its command exits. */
+interface WatchHooks {
+  readonly afterRun?: ((ok: boolean) => void) | undefined;
+  readonly until?: Promise<unknown> | undefined;
+}
+
+function runWatch(
+  ui: Ui,
+  command: Command,
+  cwd: string,
+  signal?: AbortSignal,
+  hooks: WatchHooks = {},
+): Promise<number> {
   return withLoadedConfig(ui, command, cwd, false, async (initial) => {
     let loaded = initial;
     let reload = false;
@@ -509,7 +538,9 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
       if (isStopped()) return;
 
       try {
-        await runAndReport(ui, loaded, command, runSignal);
+        const failed = await runAndReport(ui, loaded, command, runSignal);
+
+        hooks.afterRun?.(!failed);
       } catch (error) {
         if (runSignal.aborted) {
           ui.info(ui.style.dim('Superseded by a newer change.'));
@@ -540,7 +571,7 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
 
     runner.trigger();
 
-    await untilStopped(signal);
+    await Promise.race([untilStopped(signal), ...(hooks.until === undefined ? [] : [hooks.until])]);
     stop.abort();
     configWatcher.close();
     await closeWatchers();
@@ -550,6 +581,67 @@ function runWatch(ui: Ui, command: Command, cwd: string, signal?: AbortSignal): 
 
     return EXIT.ok;
   });
+}
+
+/** A command line for the shell, each argument quoted where the shell would split or expand it. */
+function commandLine(args: readonly string[]): string {
+  const windows = process.platform === 'win32';
+
+  return args
+    .map((arg) =>
+      /^[\w@%+=:,./-]+$/.test(arg)
+        ? arg
+        : windows
+          ? `"${arg.replaceAll('"', '""')}"`
+          : `'${arg.replaceAll("'", "'\\''")}'`,
+    )
+    .join(' ');
+}
+
+/** `figatellultimate dev -- <command>`: the watch, and the command started after the first valid run. */
+async function runDev(ui: Ui, command: Command, cwd: string, signal?: AbortSignal, notify?: MainIo['notify']) {
+  const run = command.run ?? [];
+  let child: ChildProcess | undefined;
+  let exited: ((code: number) => void) | undefined;
+  const exit = new Promise<number>((resolve) => {
+    exited = resolve;
+  });
+  let code: number | undefined;
+
+  const start = (): void => {
+    // Through the shell, as an npm script runs it: `next` is found on the PATH npm sets, a `.cmd` on Windows.
+    child = spawn(commandLine(run), { cwd, stdio: 'inherit', shell: true });
+    child.on('error', (error) => {
+      ui.error(`Cannot start "${run.join(' ')}" (${error.message}).`);
+      code = EXIT.usage;
+      exited?.(EXIT.usage);
+    });
+    child.on('exit', (status) => {
+      code ??= status ?? EXIT.ok;
+      exited?.(code);
+    });
+  };
+
+  const watched = await runWatch(ui, command, cwd, signal, {
+    afterRun: (ok) => {
+      notify?.({ type: 'figatellultimate:run', ok });
+
+      if (ok && child === undefined) start();
+    },
+    until: exit,
+  });
+
+  // Stopped by Ctrl+C or a signal: the command got the same Ctrl+C from the terminal; it is asked to stop otherwise.
+  const current = child;
+
+  if (current !== undefined && current.exitCode === null && current.signalCode === null) {
+    current.kill('SIGTERM');
+    await exit;
+
+    return watched;
+  }
+
+  return code ?? watched;
 }
 
 /**
@@ -593,7 +685,11 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
       case 'command':
         switch (parsed.command.name) {
           case 'watch':
-            return await runWatch(ui, parsed.command, cwd, io.signal);
+            return await runWatch(ui, parsed.command, cwd, io.signal, {
+              afterRun: (ok) => io.notify?.({ type: 'figatellultimate:run', ok }),
+            });
+          case 'dev':
+            return await runDev(ui, parsed.command, cwd, io.signal, io.notify);
           case 'search':
             return await runSearchCommand(ui, parsed.command, cwd);
           case 'migrate':

@@ -71,7 +71,7 @@ Test what matters, from the outside, the way a user meets it: the public contrac
 
 - **Families**, each run by its own vitest configuration and labeled in Allure (`tooling/allure.ts`):
   - **scenarios** (`pnpm test`): every package, components in happy-dom, type tests (`*.test-d.ts`) and properties;
-  - **cli** (`pnpm test:cli`, after `pnpm build`): the command line's surface against the built binary in real processes, with cli-testing-library: help, usage errors, exit codes, each command's output, `watch` stopped by a signal. The CLI is a user interface: its surface is checked there, not in process;
+  - **cli** (`pnpm test:cli`, after `pnpm build`): the command line's surface against the built binary in real processes, with cli-testing-library: help, usage errors, exit codes, each command's output, `watch` and `dev` stopped by a signal. The CLI is a user interface: its surface is checked there, not in process;
   - **browsers** and **lab**, weekly: the same component tests in Chromium, Firefox and WebKit; the watch under bursts of changes.
 - **Properties** (fast-check) where an invariant holds for a whole space: a total URL reading, a round trip, a parser answering any input. Hand-picked cases become the property's `examples`; the seed is fixed (`tooling/fast-check.setup.ts`), `FC_SEED` explores another draw.
 - **Lean**: one test per behavior; a table (`it.each`) or a property rather than near-identical tests; a test that another family covers better is removed.
