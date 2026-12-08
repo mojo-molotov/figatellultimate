@@ -12,8 +12,8 @@
  *     - A missing object or array on a path is created; a present one of another shape is a conflict, never
  *       replaced: the user's code is not overwritten.
  *     - New code is inserted through ts-morph with the project's style (two spaces, single quotes, trailing commas),
- *       and an object keeps its layout (on one line, or a member per line), so a scaffolded project needs no
- *       formatter to read well.
+ *       and an object, an array or an import keeps its layout (on one line while it fits in 120 columns, or a
+ *       member per line), so a scaffolded project needs no formatter to read well.
  *
  * Invariants (`apply.test.ts`): an edit already there is a no-op; each failure is one conflict naming the feature,
  * the file and the place.
@@ -93,7 +93,7 @@ export function applyEdit(source: SourceFile, edit: SourceEdit, feature: string)
       const existing = propertyOf(reached, edit.key);
 
       if (existing === undefined) {
-        addMember(reached, `${printKey(edit.key)}: ${edit.value}`);
+        addMember(reached, `${printKey(edit.key)}: ${edit.value}`, ['{ ', ' }']);
 
         return undefined;
       }
@@ -203,15 +203,22 @@ function importNames(
         declaration.getNamespaceImport() === undefined,
     );
 
-  if (target === undefined) {
+  const declaration =
+    target ??
     source.insertImportDeclaration(afterImports(source), {
       moduleSpecifier: from,
-      namedImports: missing,
+      namedImports: [],
       isTypeOnly: typeOnly,
     });
-  } else {
-    target.addNamedImports(missing);
-  }
+  const all = [...declaration.getNamedImports().map((specifier) => specifier.getText()), ...missing];
+  const inline = `import ${typeOnly ? 'type ' : ''}{ ${all.join(', ')} } from '${from}';`;
+
+  // A name per line past the width, as the project's formatter writes it.
+  declaration.replaceWithText(
+    inline.length <= WIDTH
+      ? inline
+      : `import ${typeOnly ? 'type ' : ''}{\n${all.map((name) => `  ${name},`).join('\n')}\n} from '${from}';`,
+  );
 
   return undefined;
 }
@@ -259,19 +266,19 @@ function reach(
     const property = propertyOf(current, key);
 
     if (property === undefined) {
-      const created = current.addPropertyAssignment({
-        name: printKey(key),
-        initializer: index === path.length - 1 && last === 'array' ? '[]' : '{}',
-      });
+      const empty = index === path.length - 1 && last === 'array' ? '[]' : '{}';
 
-      current = created.getInitializerOrThrow();
-    } else {
-      const initializer = property.asKind(SyntaxKind.PropertyAssignment)?.getInitializer();
+      addMember(current, `${printKey(key)}: ${empty}`, ['{ ', ' }']);
 
-      if (initializer === undefined) return unexpected(where, root, path.slice(0, index + 1), 'object');
-
-      current = unwrap(initializer);
+      // Adding a member may rewrite the object and those holding it: the path is followed again, now present.
+      return reach(source, root, path, last, where);
     }
+
+    const initializer = property.asKind(SyntaxKind.PropertyAssignment)?.getInitializer();
+
+    if (initializer === undefined) return unexpected(where, root, path.slice(0, index + 1), 'object');
+
+    current = unwrap(initializer);
   }
 
   return current;
@@ -331,7 +338,7 @@ function propertyOf(object: ObjectLiteralExpression, key: string): ObjectLiteral
 function addElement(array: ArrayLiteralExpression, value: string): void {
   if (array.getElements().some((element) => squeeze(element.getText()) === squeeze(value))) return;
 
-  array.addElement(value);
+  addMember(array, value, ['[', ']']);
 }
 
 function addSpread(object: ObjectLiteralExpression, expression: string): void {
@@ -342,32 +349,72 @@ function addSpread(object: ObjectLiteralExpression, expression: string): void {
         squeeze(property.asKind(SyntaxKind.SpreadAssignment)?.getExpression().getText() ?? '') === squeeze(expression),
     );
 
-  if (!present) addMember(object, `...${expression}`);
+  if (!present) addMember(object, `...${expression}`, ['{ ', ' }']);
 }
 
 /**
- * Adds a member to an object, keeping its layout: an object on one line stays on one line while it fits in
- * `WIDTH` columns, and goes to a member per line otherwise; an empty one gets a member per line.
+ * Adds a member to an object or an element to an array, keeping its layout: one on a single line stays on it while it
+ * fits in `WIDTH` columns, and goes to a member per line otherwise; an empty object gets a member per line.
  */
-function addMember(object: ObjectLiteralExpression, member: string): void {
-  if (object.getText().includes('\n')) {
-    object.insertProperty(object.getProperties().length, member);
+function addMember(
+  literal: ObjectLiteralExpression | ArrayLiteralExpression,
+  member: string,
+  [open, close]: readonly [string, string],
+): void {
+  const array = literal.asKind(SyntaxKind.ArrayLiteralExpression);
+  const object = literal.asKind(SyntaxKind.ObjectLiteralExpression);
+  const existing = object?.getProperties() ?? array?.getElements() ?? [];
+
+  if (literal.getText().includes('\n')) {
+    object?.insertProperty(existing.length, member);
+    array?.addElement(member);
 
     return;
   }
 
-  const members = [...object.getProperties().map((property) => property.getText()), member];
-  const inline = `{ ${members.join(', ')} }`;
-  const line = object.getSourceFile().getFullText().split('\n')[object.getStartLineNumber() - 1] ?? '';
+  const members = [...existing.map((node) => node.getText()), member];
+  const inline = `${open}${members.join(', ')}${close}`;
+  const line = literal.getSourceFile().getFullText().split('\n')[literal.getStartLineNumber() - 1] ?? '';
 
-  if (members.length > 1 && line.length - object.getText().length + inline.length <= WIDTH) {
-    object.replaceWithText(inline);
+  if ((array !== undefined || members.length > 1) && line.length - literal.getText().length + inline.length <= WIDTH) {
+    literal.replaceWithText(inline);
 
     return;
   }
 
-  // ts-morph indents the new lines to the object's own line.
-  object.replaceWithText(`{\n${members.map((text) => `  ${text},`).join('\n')}\n}`);
+  spread(literal, members, [open.trim(), close.trim()]);
+}
+
+/**
+ * Writes a literal a member per line, then its enclosing object or array the same way when it held the literal on
+ * one line: a member per line inside an object on one line would read as neither layout.
+ */
+function spread(literal: Node, members: readonly string[], [open, close]: readonly [string, string]): void {
+  const line = literal.getStartLineNumber();
+  const enclosing = literal.getFirstAncestor(
+    (node) => node.isKind(SyntaxKind.ObjectLiteralExpression) || node.isKind(SyntaxKind.ArrayLiteralExpression),
+  );
+  const flat = enclosing?.getStartLineNumber() === line && enclosing.getEndLineNumber() === line;
+  // ts-morph indents the new lines to the literal's own line.
+  const written = literal.replaceWithText(
+    `${open}\n${members.map((text) => `  ${indented(text)},`).join('\n')}\n${close}`,
+  );
+
+  if (!flat) return;
+
+  const outer = written.getFirstAncestor(
+    (node) => node.isKind(SyntaxKind.ObjectLiteralExpression) || node.isKind(SyntaxKind.ArrayLiteralExpression),
+  );
+  const object = outer?.asKind(SyntaxKind.ObjectLiteralExpression);
+  const array = outer?.asKind(SyntaxKind.ArrayLiteralExpression);
+  const inner = (object?.getProperties() ?? array?.getElements() ?? []).map((node) => node.getText());
+
+  if (outer !== undefined) spread(outer, inner, object === undefined ? ['[', ']'] : ['{', '}']);
+}
+
+/** A member's text with its own further lines one level deeper, for a literal written a member per line. */
+function indented(text: string): string {
+  return text.replaceAll('\n', '\n  ');
 }
 
 /** The index of the first statement after the imports. */

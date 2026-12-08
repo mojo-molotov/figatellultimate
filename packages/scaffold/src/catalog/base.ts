@@ -17,6 +17,8 @@
  *       placeholder there says to change it.
  *     - Messages as one `messages` constant per locale and one `ui` object, the places features edit; `content`
  *       and `taxonomies` appear once the content has folders or terms, which `figatellultimate build` then asks for.
+ *     - The proxy is the Markdown one (`createMarkdownProxy`) from the start: it serves a page's `<page>.md` only
+ *       where the matcher lets it, so the llms brick adds paths to the matcher and rewrites no code.
  *     - The site's name comes from the project's (`my-site` → `My site`), to be rewritten in `site.ts`.
  *     - No analytics, no formatter, no linter: a project starts with what figatellultimate needs, and its owner adds
  *       their own tools.
@@ -270,12 +272,17 @@ const nextConfig: NextConfig = {
 export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig));
 `;
 
-const PROXY = `import createMiddleware from 'next-intl/middleware';
+const PROXY = `import { createMarkdownProxy } from '@figatellultimate/next16/routes';
+import createMiddleware from 'next-intl/middleware';
 
 import { routing } from './i18n/routing';
 
-// Finds each request's locale from its URL.
-export default createMiddleware(routing);
+// Finds each request's locale from its URL, and serves a page's Markdown at \`<page>.md\` where the matcher lets it.
+export default createMarkdownProxy({
+  locales: routing.locales,
+  defaultLocale: routing.defaultLocale,
+  fallback: createMiddleware(routing),
+});
 
 export const config = { matcher: ['/((?!_next|.*\\\\..*).*)'] };
 `;

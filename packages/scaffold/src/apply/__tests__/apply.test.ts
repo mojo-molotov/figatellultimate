@@ -324,6 +324,81 @@ export default { nav } as const;
 `);
   });
 
+  it('puts an array, and the object holding it, a member per line once it would go past 120 columns', async () => {
+    const paths = [
+      '/llms.txt',
+      '/llms-full.txt',
+      '/feed.xml',
+      '/((?!_next|pagefind).*\\.md)',
+      '/a-rather-long-path/to-a-file-of-its-own',
+    ];
+    const registry = defineFeatures([
+      ...REGISTRY.list,
+      defineFeature({
+        id: 'paths',
+        kind: 'addon',
+        summary: 'Paths',
+        requires: ['base'],
+        edits: () =>
+          paths.map((path) => ({
+            kind: 'item',
+            file: 'messages/fr.ts',
+            root: { kind: 'const', name: 'nav' },
+            path: ['matcher'],
+            value: `'${path}'`,
+          })),
+      }),
+    ]);
+    const plan = resolve(registry, { name: 'my-site', features: ['pages', 'paths'], locales: ['fr'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    expect(
+      `const nav = { home: 'Accueil', matcher: [${paths.map((path) => `'${path}'`).join(', ')}] } as const;`.length,
+    ).toBeGreaterThan(120);
+    expect(files.contents.get('messages/fr.ts')).toBe(`const nav = {
+  home: 'Accueil',
+  matcher: [
+${paths.map((path) => `    '${path}',`).join('\n')}
+  ],
+} as const;
+
+export default { nav } as const;
+`);
+  });
+
+  it('lists an import a name per line once a new name would take it past 120 columns', async () => {
+    const names = ['landingPagesCollection', 'documentationCollection', 'glossaryCollection', 'changelogCollection'];
+    const registry = defineFeatures([
+      ...REGISTRY.list,
+      defineFeature({
+        id: 'names',
+        kind: 'addon',
+        summary: 'Names',
+        requires: ['base'],
+        edits: () => [{ kind: 'import', file: CONFIG, from: '@figatellultimate/core', names }],
+      }),
+    ]);
+    const plan = resolve(registry, { name: 'my-site', features: ['pages', 'names'], locales: ['fr'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    const all = ['defineConfig', 'defineLocales', ...names];
+
+    expect(`import { ${all.join(', ')} } from '@figatellultimate/core';`.length).toBeGreaterThan(120);
+    expect(files.contents.get(CONFIG)).toContain(
+      `import {\n${all.map((name) => `  ${name},`).join('\n')}\n} from '@figatellultimate/core';\n`,
+    );
+  });
+
   it('reaches an object through a call’s first object argument and an arrow function’s body', async () => {
     const kit = `export const siteKit = createNextSite(siteCore, {
   search: { collections: (t) => ({ pages: t('ui.collections.pages') }) },

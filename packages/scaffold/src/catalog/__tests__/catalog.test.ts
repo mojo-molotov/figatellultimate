@@ -25,7 +25,7 @@ const SELECTIONS: readonly [string, SelectionInput][] = [
     'a locale without its own texts',
     { name: 'site', features: ['blog'], locales: ['de', 'fr-ca'], defaultLocale: 'fr-ca' },
   ],
-  ['every brick', { name: 'site', features: ['blog', 'landing', 'search'], locales: ['en', 'fr'] }],
+  ['every brick', { name: 'site', features: ['blog', 'landing', 'search', 'llms'], locales: ['en', 'fr'] }],
 ];
 
 describe('the catalog', () => {

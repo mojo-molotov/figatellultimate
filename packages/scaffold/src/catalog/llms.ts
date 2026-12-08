@@ -1,0 +1,97 @@
+/**
+ * The pages for language models: `llms.txt`, `llms-full.txt`, and each exposed page as Markdown at `<page>.md`.
+ *
+ *     content/pages/docs/** ──> pages collection's `llms` ──> /llms.txt        (an index per locale)
+ *                                                         ──> /llms-full.txt   (every page, one file)
+ *                                                         ──> /docs/….md       (a page, through the proxy)
+ *
+ * Key design decisions:
+ *     - The example's routes (`siteCore.llmsRoutes`): static, one set per locale, the default locale's unprefixed.
+ *     - A collection exposes the keys it lists (`llms.include`), and figatellultimate has no pattern for every key:
+ *       the brick exposes a `docs` section, as the example does, and adds its first page per locale. A page is
+ *       exposed by writing it under `content/pages/docs`; other keys are added to `include`.
+ *     - The base's proxy already serves `<page>.md`: the brick only adds the llms paths to its matcher.
+ *     - No agent catalog: it describes skills a project writes for itself.
+ *
+ * Invariants (`catalog.test.ts`): the plan of every selection applies without conflict to an empty folder.
+ */
+import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
+
+import type { ItemEdit } from '../features/edits.js';
+
+import { messageEdits } from './messages.js';
+import { isFrench } from './texts.js';
+
+/** `llms.txt`, `llms-full.txt` and per-page Markdown. */
+export const llms: Feature<'llms'> = defineFeature({
+  id: 'llms',
+  kind: 'addon',
+  summary: 'llms.txt, llms-full.txt and each page as Markdown',
+  requires: ['pages'],
+  files: ({ selection }) => [
+    { path: 'app/[locale]/llms.txt/route.ts', content: route('txt', '../../../') },
+    { path: 'app/[locale]/llms-full.txt/route.ts', content: route('full', '../../../') },
+    { path: 'app/[locale]/llms/[[...url]]/route.ts', content: route('markdown', '../../../../') },
+    ...docsPages(selection),
+  ],
+  edits: ({ selection }) => [
+    {
+      kind: 'entry',
+      file: 'figatellultimate.config.ts',
+      root: { kind: 'default-export' },
+      path: ['collections', 'pages'],
+      key: 'llms',
+      value: "{ include: ['docs', 'docs/*'] }",
+    },
+    ...["'/llms.txt'", "'/llms-full.txt'", "'/((?!_next|pagefind).*\\\\.md)'"].map((value): ItemEdit => ({
+      kind: 'item',
+      file: 'proxy.ts',
+      root: { kind: 'const', name: 'config' },
+      path: ['matcher'],
+      value,
+    })),
+    // A folder of pages is named in every locale's messages.
+    ...messageEdits(selection, () => ({ content: { pages: { docs: { $: { title: 'Documentation' } } } } })),
+  ],
+  detect: [{ kind: 'file', path: 'app/[locale]/llms.txt/route.ts' }],
+});
+
+function route(name: 'txt' | 'full' | 'markdown', depth: string): string {
+  return `import { siteCore } from '${depth}lib/routes';
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+
+export const { generateStaticParams, GET } = siteCore.llmsRoutes.${name};
+`;
+}
+
+function docsPages(selection: Selection): PlannedFile[] {
+  return selection.locales.flatMap((locale) => {
+    const folder = locale === selection.defaultLocale ? '' : `${locale}/`;
+    const french = isFrench(locale);
+    const index = french
+      ? ['Documentation', 'La documentation du site.', 'Chaque page de `content/pages/docs` est lisible en Markdown.']
+      : ['Documentation', 'The site’s documentation.', 'Each page under `content/pages/docs` can be read as Markdown.'];
+    const first = french
+      ? [
+          'Premiers pas',
+          'Une page lue par les modèles de langue.',
+          'Cette page figure dans `/llms.txt` et se lit en Markdown à `/docs/premiers-pas.md`.',
+        ]
+      : [
+          'Getting started',
+          'A page read by language models.',
+          'This page is listed in `/llms.txt` and read as Markdown at `/docs/premiers-pas.md`.',
+        ];
+
+    return [
+      { path: `content/pages/${folder}docs/index.mdx`, content: mdx(index) },
+      { path: `content/pages/${folder}docs/premiers-pas.mdx`, content: mdx(first) },
+    ];
+  });
+}
+
+function mdx([title, description, body]: readonly string[]): string {
+  return `---\ntitle: '${title ?? ''}'\nmetadescription: '${description ?? ''}'\n---\n\n# ${title ?? ''}\n\n${body ?? ''}\n`;
+}
