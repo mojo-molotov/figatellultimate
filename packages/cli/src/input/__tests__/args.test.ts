@@ -129,6 +129,8 @@ describe('parseCli', () => {
     ],
     [['--help'], { kind: 'help' }],
     [['build', '-h'], { kind: 'help' }],
+    [['add', '--help'], { kind: 'help', command: 'add' }],
+    [['add', 'blog', '-h'], { kind: 'help', command: 'add' }],
     [['--version'], { kind: 'version' }],
   ])('%j', (argv, expected) => {
     expect(parseCli(argv)).toEqual(expected);

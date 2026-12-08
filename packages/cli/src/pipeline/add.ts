@@ -227,3 +227,15 @@ function manager(cwd: string): string {
 
   return lockfiles.find(([file]) => existsSync(join(cwd, file)))?.[1] ?? 'npm';
 }
+
+/**
+ * The features `add` adds, for its help: the scaffolder's catalog, the base and the pages aside (a project has them).
+ *
+ * @returns Each feature's name and summary, in the catalog's order.
+ *
+ * @example
+ * addableFeatures(); // [{ id: 'blog', summary: 'A blog with categories, tags, authors and a feed' }, …]
+ */
+export function addableFeatures(): { readonly id: string; readonly summary: string }[] {
+  return catalog.list.filter(({ id }) => id !== 'base' && id !== 'pages').map(({ id, summary }) => ({ id, summary }));
+}

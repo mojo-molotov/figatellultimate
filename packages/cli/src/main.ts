@@ -36,11 +36,11 @@ import type { Writable } from 'node:stream';
 
 import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
 
-import { HELP, parseCli, type Command } from './input/args.js';
+import { addHelp, HELP, parseCli, type Command } from './input/args.js';
 import { loadConfig, type ConfigProblem, type LoadedConfig } from './input/load-config.js';
 import { countDiagnostics, reportLines } from './output/report.js';
 import { IMPORTS_MAPPING, runOnce } from './pipeline/run.js';
-import { runAdd, type AddSeams } from './pipeline/add.js';
+import { addableFeatures, runAdd, type AddSeams } from './pipeline/add.js';
 import { runMigrate } from './pipeline/migrate.js';
 import { runSearch, type SearchDiagnostic } from './pipeline/search.js';
 import { createSerializedRunner } from './pipeline/serialize.js';
@@ -572,7 +572,7 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
   try {
     switch (parsed.kind) {
       case 'help':
-        io.stdout.write(`${HELP}\n`);
+        io.stdout.write(`${parsed.command === 'add' ? addHelp(addableFeatures()) : HELP}\n`);
 
         return EXIT.ok;
       case 'version':

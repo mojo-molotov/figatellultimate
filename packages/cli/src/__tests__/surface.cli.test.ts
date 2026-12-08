@@ -122,6 +122,26 @@ describe('figatellultimate: help and usage', () => {
       expect(output).toMatch(`\n  ${command} `);
   });
 
+  it('add --help gives add’s own usage: every feature it adds, a locale, --dry-run, and exits 0', async () => {
+    const { code, output } = await figatellultimate('add', '--help');
+
+    expect(code).toBe(0);
+    expect(output).toContain('Usage: figatellultimate add');
+
+    for (const line of [
+      '\n  blog ',
+      '\n  landing ',
+      '\n  search ',
+      '\n  llms ',
+      '\n  tailwind ',
+      'locale <code>',
+      '--dry-run',
+    ])
+      expect(output).toContain(line);
+
+    expect(output).not.toMatch('\n  migrate ');
+  });
+
   it('--version prints the package version and exits 0', async () => {
     const { code, output } = await figatellultimate('--version');
 

@@ -55,10 +55,13 @@ interface UsageError {
   readonly suggestions: readonly string[];
 }
 
-/** What the arguments ask for: a command, the help, the version, or a usage error to print before the help. */
+/**
+ * What the arguments ask for: a command, the help (`add`'s own when asked with it), the version, or a usage error
+ * to print before the help.
+ */
 export type ParsedArgs =
   | { readonly kind: 'command'; readonly command: Command }
-  | { readonly kind: 'help' }
+  | { readonly kind: 'help'; readonly command?: 'add' }
   | { readonly kind: 'version' }
   | UsageError;
 
@@ -113,7 +116,7 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
 
   const { values, positionals } = parsed;
 
-  if (values.help === true) return { kind: 'help' };
+  if (values.help === true) return positionals[0] === 'add' ? { kind: 'help', command: 'add' } : { kind: 'help' };
 
   if (values.version === true) return { kind: 'version' };
 
@@ -233,6 +236,36 @@ function migrationTarget(args: readonly string[]): MigrationTarget | UsageError 
     );
 
   return { kind, notation: value };
+}
+
+/**
+ * The help of `add`, printed by `add --help`: what it adds, a locale, and its option.
+ *
+ * @param features - The features it adds, each with its summary (the scaffolder's catalog, its base aside).
+ * @returns The help text.
+ *
+ * @example
+ * addHelp([{ id: 'blog', summary: 'A blog with categories, tags, authors and a feed' }]);
+ */
+export function addHelp(features: readonly { readonly id: string; readonly summary: string }[]): string {
+  const width = Math.max(...features.map(({ id }) => id.length));
+
+  return `Usage: figatellultimate add [feature...] [--dry-run]
+       figatellultimate add locale <code> [--dry-run]
+
+Adds sections and bricks to the project in the current folder, or a locale with its messages and its home page.
+Without a name, in a terminal, a menu offers the ones missing. The packages are installed afterwards.
+
+Features:
+${features.map(({ id, summary }) => `  ${id.padEnd(width)}  ${summary}`).join('\n')}
+
+Examples:
+  figatellultimate add blog search
+  figatellultimate add locale de
+
+Options:
+      --dry-run  List the files it would create and change, write nothing
+  -h, --help     Show this help`;
 }
 
 /** The help text: every command and option, printed by `--help` and after a usage error. */
