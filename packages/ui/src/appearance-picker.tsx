@@ -26,7 +26,7 @@
  *       (`blockDuring`): its shapes move under the pointer. Rejected: `pointer-events: none` on `::view-transition`,
  *       which Chromium ignores (the press still lands on the root).
  *     - The brightness on its own (`<html data-theme>`, remembered, with `themeScript`) or controlled by a theme
- *       library (`brightness`, `onBrightnessChange`, e.g. next-themes). A change from light to dark, or back, plays
+ *       library (`brightness`, `onBrightnessChange`, e.g. `@wrksz/themes`). A change from light to dark, or back, plays
  *       the page's sunset or sunrise (`theme-switch.ts`), the palette's own sweep where it has one; a change that keeps
  *       the brightness shown (System to the same one) changes nothing on screen.
  *     - A layout goes through the app's `transition` (e.g. `siteThemeTransition` of `@figatellultimate/visual-effects`,
@@ -141,7 +141,7 @@ export interface AppearancePickerProps<L extends string, P extends string> exten
   /** Transitions during which dialog buttons stay focusable but cannot be activated. Defaults to layout and brightness. */
   readonly blockDuring?: readonly AppearanceTransition[] | undefined;
   /**
-   * The brightness chosen, controlled by a theme library (e.g. `next-themes`'s `useTheme().theme`, `undefined` or an
+   * The brightness chosen, controlled by a theme library (e.g. `@wrksz/themes`'s `useTheme().theme`, `undefined` or an
    * unknown value ignored until resolved, hydration-safe on SSR), with `onBrightnessChange`; none: the picker sets
    * `<html data-theme>` and remembers it itself.
    */

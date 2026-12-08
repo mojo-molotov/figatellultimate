@@ -39,7 +39,7 @@
     "icu-minify": "4.15.3",
     "next": "16.4.6",
     "next-intl": "4.16.2",
-    "next-themes": "0.4.6",
+    "@wrksz/themes": "2.1.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rehype-autolink-headings": "7.1.0",

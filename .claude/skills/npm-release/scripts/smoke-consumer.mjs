@@ -14,7 +14,7 @@
 //   4. with --bins: runs every bin with --help and expects exit code 0.
 // --tarballs installs the .tgz files themselves instead of name@version from a registry: enough for a single package
 // or packages without dependencies on each other, which then need no local registry.
-// --with <package> adds what a real consumer would have next to them: optional peers an entry needs (next-themes),
+// --with <package> adds what a real consumer would have next to them: optional peers an entry needs (`@wrksz/themes`),
 // type packages of peers (@types/react).
 // --skip <regex> leaves out matching specifiers (browser-only entries, for instance) from the runtime and type checks.
 // Prints each failure and exits 1 when any check fails; the consumer folder is removed unless --keep.

@@ -1,6 +1,6 @@
 /**
  * Turnkey root locale document for Next.js 16 (`app/[locale]/layout.tsx`): encapsulates `<html lang dir>`, first-paint
- * TOC and appearance scripts, RSS/ARD discovery links, `<SkipLink>`, `next-themes`'s `ThemeProvider`,
+ * TOC and appearance scripts, RSS/ARD discovery links, `<SkipLink>`, `@wrksz/themes`'s `ThemeProvider`,
  * `<NextUiProvider>`, desktop `<Effects>`, and `<BatchPaginationPreload>`.
  */
 import { Effects } from '@figatellultimate/visual-effects';
@@ -8,7 +8,7 @@ import { BatchPaginationPreload } from '@figatellultimate/facets/react';
 import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
 import { SkipLink } from '@figatellultimate/ui';
 import { siteAppearanceScript, THEME_STORAGE_KEY, tocScript, type SiteAppearance } from '@figatellultimate/ui/scripts';
-import { ThemeProvider } from 'next-themes';
+import { ThemeProvider } from '@wrksz/themes/next';
 import type { ReactNode } from 'react';
 
 import type { NextErrorContextValue } from './error-page.js';

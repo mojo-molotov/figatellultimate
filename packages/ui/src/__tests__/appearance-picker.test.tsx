@@ -326,7 +326,7 @@ describe('AppearancePicker', () => {
     },
   );
 
-  it('controlled by a theme library (next-themes): it shows the given brightness and asks for another one', async () => {
+  it('controlled by a theme library (`@wrksz/themes`): it shows the given brightness and asks for another one', async () => {
     const onBrightnessChange = vi.fn();
     const { user, trigger } = renderPicker({ brightness: 'system', onBrightnessChange });
 

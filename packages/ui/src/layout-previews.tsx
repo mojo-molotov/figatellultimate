@@ -22,7 +22,7 @@ export interface LayoutPreviewSpec {
 }
 
 /**
- * Type guard narrowing an unknown value (such as `useTheme().theme` from `next-themes`) to `'system' | 'light' | 'dark'`.
+ * Type guard narrowing an unknown value (such as `useTheme().theme` from `@wrksz/themes`) to `'system' | 'light' | 'dark'`.
  *
  * @param value - Candidate brightness string.
  * @returns `true` when `value` is `'system'`, `'light'` or `'dark'`.

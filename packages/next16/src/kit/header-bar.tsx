@@ -3,7 +3,7 @@
 /**
  * Turnkey Next.js 16 client header bar: wires `Navbar`, `SearchDialog` (with `formatSearchLabels` and optional
  * Scandola desktop cover thumbnails), `LocaleSwitcher` (following paginated URLs via `usePagedLocaleLinks`), and
- * `AppearancePicker` (with `next-themes`, theme previews, swatches, and View Transitions).
+ * `AppearancePicker` (with `@wrksz/themes`, theme previews, swatches, and View Transitions).
  */
 import { sitePaletteTransition, siteThemeTransition } from '@figatellultimate/visual-effects';
 import { usePagedLocaleLinks } from '../facets.js';
@@ -33,7 +33,7 @@ import type { SiteAppearance } from '@figatellultimate/ui/scripts';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
 import { useRouter } from 'next/navigation.js';
-import { useTheme } from 'next-themes';
+import { useTheme } from '@wrksz/themes/client';
 import { useMemo, type ReactNode } from 'react';
 
 import { NextImage } from './next-interop.js';
