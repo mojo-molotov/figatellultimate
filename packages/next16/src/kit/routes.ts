@@ -588,7 +588,8 @@ export interface NextBlogPost<
   readonly terms: {
     readonly tags: readonly Tag[];
     readonly authors: readonly Author[];
-    readonly series: readonly Series[];
+    /** Absent from a blog configured without series. */
+    readonly series?: readonly Series[] | undefined;
   };
   readonly reading: { readonly minutes: number };
   readonly data: Readonly<Record<string, unknown>> & {
@@ -693,7 +694,8 @@ export interface NextBlogSource<
       readonly termUrl: (term: Author, locale: L) => string | undefined;
       readonly listingIndexes: () => readonly AuthorPage[];
     };
-    readonly series: {
+    /** Absent from a blog configured without series. */
+    readonly series?: {
       readonly base: Base;
       readonly terms: readonly Series[];
       readonly findByUrl: (url: string) => SeriesPage | undefined;
@@ -801,8 +803,11 @@ export function createNextBlogRoutes<
   }
 
   function seriesPageOf(post: Pick<Post, 'terms' | 'locale'>): SeriesPage | undefined {
-    const key = post.terms.series[0];
-    const url = key === undefined ? undefined : series.termUrl(key, post.locale);
+    const key = post.terms.series?.[0];
+
+    if (key === undefined || series === undefined) return undefined;
+
+    const url = series.termUrl(key, post.locale);
 
     return url === undefined ? undefined : series.findByUrl(url);
   }

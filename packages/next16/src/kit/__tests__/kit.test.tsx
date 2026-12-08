@@ -8,9 +8,13 @@ vi.mock('next/navigation.js', () => ({
   usePathname: () => '/archive',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND');
+  },
 }));
 
 import {
+  createNextBlog,
   NextPostFooter,
   NextPostMeta,
   NextPostSeries,
@@ -28,7 +32,12 @@ import {
   NextUiProvider,
 } from '../index.js';
 import { createNextMdxComponents } from '../mdx.js';
-import { createNextArchiveBatches, createNextSectionBatches, createNextSiteCore } from '../routes.js';
+import {
+  createNextArchiveBatches,
+  createNextBlogRoutes,
+  createNextSectionBatches,
+  createNextSiteCore,
+} from '../routes.js';
 import { createNextSections, NextArchivePages } from '../sections.js';
 
 describe('@figatellultimate/next16/kit', () => {
@@ -386,6 +395,66 @@ describe('@figatellultimate/next16/kit', () => {
     );
 
     expect(container.querySelector('[data-slot="archive-link"]')?.textContent).toBe('A');
+  });
+
+  it('serves a blog configured without series, its series route prerendering nothing and answering 404', () => {
+    const translator = (key: string): string => key;
+    const siteCore = createNextSiteCore(
+      {
+        locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+        urls: {
+          mounted: [],
+          findByUrl: () => Promise.resolve(undefined),
+          pageAt: () => Promise.resolve(undefined),
+          routeParamsOf: () => [],
+          segmentsOf: (url) => url.split('/').filter(Boolean),
+          urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+          metadataFields: { blog: { title: 'title' } },
+          pageSegment: 'page',
+        },
+        navigationOf: () => [],
+      },
+      {
+        site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+        i18n: {
+          getTranslations: () => Promise.resolve(translator),
+          getLocale: () => Promise.resolve('en'),
+          compileFor: () => Promise.resolve(<K extends string>(key: K) => ({ key, message: '' })),
+        },
+        toMarkdown: (body) => body,
+      },
+    );
+    const siteKit = createNextSite(siteCore, {
+      appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
+      mdx: { render: () => <p>Rendered</p> },
+      search: { collections: () => ({ blog: 'Blog' }) },
+    });
+    const blogRoutes = createNextBlogRoutes(siteCore, {
+      collection: 'blog',
+      base: 'blog',
+      index: [],
+      findByUrl: () => Promise.resolve(undefined),
+      findFolderByUrl: () => undefined,
+      listingIndexes: () => [],
+      folderBatches: () => [],
+      taxonomies: {
+        tags: { terms: ['guide'] },
+        authors: {
+          base: 'authors',
+          terms: ['igor'],
+          data: { igor: { avatar: '/igor.jpeg' } },
+          findByUrl: () => undefined,
+          termUrl: () => undefined,
+          listingIndexes: () => [],
+        },
+      },
+    });
+    const blog = createNextBlog(siteKit, blogRoutes);
+
+    expect(blog.seriesRoute.generateStaticParams()).toEqual([]);
+    expect(() => blog.seriesRoute.Page({ params: Promise.resolve({ locale: 'en', url: ['x'] }) })).toThrow(
+      'NEXT_NOT_FOUND',
+    );
   });
 
   it('renders NextErrorPage using server-provided labels and homeUrl from NextUiProvider', () => {

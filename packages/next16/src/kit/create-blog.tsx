@@ -10,6 +10,7 @@
  * needs none.
  */
 import { pageItems } from '@figatellultimate/facets';
+import { notFound } from 'next/navigation.js';
 import { listingLocalesOf, type ListingLocales } from '@figatellultimate/site';
 import {
   itemsOf,
@@ -130,7 +131,6 @@ export function createNextBlog<
   const { collection, base, findByUrl: findPostByUrl, findFolderByUrl, taxonomies } = blogRoutes.source;
   const { authors, series } = taxonomies;
   const { base: authorsBase } = authors;
-  const { base: seriesBase } = series;
   const { fields: blogFields, postsOf, authorsOf, cardDataOf, sectionDataOf, seriesOfPost } = blogRoutes;
   const { site, locales, urls, navigationOf, i18n, Body, SiteHeader, EntryPage, entryMetadata } = siteKit;
   const unindexed = paginatedListingsWithoutIndex(
@@ -422,52 +422,56 @@ export function createNextBlog<
     },
   });
 
-  const seriesRoute = contentPage<Base, SeriesPage>({
-    base: seriesBase,
-    routeParamsOf: urls.routeParamsOf,
-    pageAt: async (params, routeBase) => {
-      const { locale, url = [] } = await params;
-      const valid = locales.resolve(locale);
+  // A blog configured without series has no series page: the route prerenders nothing and answers 404.
+  const seriesRoute: AppPageRoute =
+    series === undefined
+      ? { generateStaticParams: () => [], generateMetadata: () => Promise.resolve({}), Page: () => notFound() }
+      : contentPage<Base, SeriesPage>({
+          base: series.base,
+          routeParamsOf: urls.routeParamsOf,
+          pageAt: async (params, routeBase) => {
+            const { locale, url = [] } = await params;
+            const valid = locales.resolve(locale);
 
-      return valid === undefined ? undefined : series.findByUrl(urls.urlOf(valid, [routeBase, ...url]));
-    },
-    match: (page) => page,
-    metadata: async (page) => {
-      const t = await i18n.getTranslations(page.locale);
+            return valid === undefined ? undefined : series.findByUrl(urls.urlOf(valid, [routeBase, ...url]));
+          },
+          match: (page) => page,
+          metadata: async (page) => {
+            const t = await i18n.getTranslations(page.locale);
 
-      return toNextPageMetadata(
-        page,
-        {
-          title: t(`taxonomies.series.${page.term}.title`),
-          description: t(`taxonomies.series.${page.term}.description`),
-        },
-        site,
-      );
-    },
-    render: async (page) => {
-      const { locale, term } = page;
-      const [t, posts] = await Promise.all([
-        i18n.getTranslations(locale),
-        postsOf(page.entries.map((entry) => entry.item)),
-      ]);
-      const title = t(`taxonomies.series.${term}.title`);
-      const description = t(`taxonomies.series.${term}.description`);
-      const seriesListing = listingLocalesOf(series.findByUrl(page.first) ?? page, series.findByUrl);
+            return toNextPageMetadata(
+              page,
+              {
+                title: t(`taxonomies.series.${page.term}.title`),
+                description: t(`taxonomies.series.${page.term}.description`),
+              },
+              site,
+            );
+          },
+          render: async (page) => {
+            const { locale, term } = page;
+            const [t, posts] = await Promise.all([
+              i18n.getTranslations(locale),
+              postsOf(page.entries.map((entry) => entry.item)),
+            ]);
+            const title = t(`taxonomies.series.${term}.title`);
+            const description = t(`taxonomies.series.${term}.description`);
+            const seriesListing = listingLocalesOf(series.findByUrl(page.first) ?? page, series.findByUrl);
 
-      return (
-        <NextSeriesPage
-          site={site}
-          locale={locale}
-          url={page.url}
-          title={title}
-          description={description}
-          header={<SiteHeader locale={locale} url={page.url} title={title} listing={seriesListing} />}
-          parts={posts.map((post) => ({ url: post.url, title: post.data.title }))}
-          cards={await cardDataOf(posts, locale)}
-        />
-      );
-    },
-  });
+            return (
+              <NextSeriesPage
+                site={site}
+                locale={locale}
+                url={page.url}
+                title={title}
+                description={description}
+                header={<SiteHeader locale={locale} url={page.url} title={title} listing={seriesListing} />}
+                parts={posts.map((post) => ({ url: post.url, title: post.data.title }))}
+                cards={await cardDataOf(posts, locale)}
+              />
+            );
+          },
+        });
 
   return {
     blogRoute,
