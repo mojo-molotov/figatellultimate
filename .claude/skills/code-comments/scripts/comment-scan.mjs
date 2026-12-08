@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Flags, in the comments of TypeScript, JavaScript and CSS files, the faults of references/smells.md that a machine
 // can find: colon chains, "X, never Y" slogans, stacked negations, telegraphic openings ("Its end: …"), decorative
-// adjectives, filler words, em dashes, history and process traces, ids, and long sentences.
+// adjectives, filler words, em dashes, history and process traces, ids, long sentences, invariants run together with
+// semicolons, and members' JSDoc that only repeat the member's name and type.
 //
 //   node comment-scan.mjs <file-or-folder>... [--summary] [--strict] [--full]
 //
 // Only comment prose is read: `@example` blocks, ASCII diagrams, indented code, lint and compiler directives, inline
 // code and URLs are skipped. TypeScript and JavaScript are parsed with the project's own `typescript` when it has one,
-// so that a `/*` or a `//` inside a string is no comment; CSS, and a project without it, fall back to a pattern. A finding is a question for the writer, not a verdict: "never" is right where a reader
-// would assume the opposite, a colon is right before a list. The exit code is 0 unless `--strict` is given and
-// something is found.
+// so that a `/*` or a `//` inside a string is no comment; CSS, and a project without it, fall back to a pattern.
+// A finding is a question for the writer, not a verdict: "never" is right where a reader would assume the opposite, a
+// colon is right before a list. The exit code is 0 unless `--strict` is given and something is found.
 
 import console from 'node:console';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -147,6 +148,11 @@ const RULES = [
     test: (sentence) => /\b(?:bug|issue|step|decision|spec|ticket|phase)\s*#?\d+\b|(?<![\w&])#\d{2,}\b/i.test(sentence),
   },
   {
+    name: 'copied-invariants',
+    hint: 'invariants run together: keep those a change could break silently, one bullet each, under the test file',
+    test: (sentence) => /^Invariants?\b/.test(sentence) && (sentence.match(/;/g) ?? []).length >= 2,
+  },
+  {
     name: 'long-sentence',
     hint: 'over 40 words: split it',
     test: (sentence) => sentence.split(/\s+/).length > 40,
@@ -272,10 +278,82 @@ function sentencesOf(lines) {
   return sentences;
 }
 
+const STOP = new Set(
+  'a an the of to for in on at by with its it is be as and or from this that each per every any one when which what'.split(
+    ' ',
+  ),
+);
+
+/** The content words of an identifier, a type or a sentence, lowercased, plurals folded. */
+function contentWords(text) {
+  return (
+    text
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .toLowerCase()
+      .match(/[a-z]+/g) ?? []
+  )
+    .filter((word) => !STOP.has(word))
+    .map((word) => word.replace(/(?:ies|es|s)$/, ''));
+}
+
+/** Words that give what a name cannot: a code span, a number, a default, an order, a format, a moment, a unit. */
+const SIGNAL =
+  /`|\d|e\.g\.|\{@|\b(?:default|absent|sorted|order|first|last|newest|oldest|relative|once|when|until|unless|only|ISO|UTC|URL of|as code|migrated|now)\b/i;
+
+const PARAPHRASE = {
+  name: 'member-paraphrase',
+  hint: 'says no more than the member’s name and type: delete it, or say the unit, default, format or constraint',
+};
+
+/**
+ * The one-sentence JSDoc of properties (of an interface, a type literal or a class) that add at most two words to the
+ * member's name and type, with no code, number, default or example: a paraphrase to delete.
+ */
+function memberParaphrases(source, file) {
+  if (ts === undefined || extname(file) === '.css') return [];
+
+  const kind = /\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
+  const found = [];
+  const visit = (node) => {
+    if ((ts.isPropertySignature(node) || ts.isPropertyDeclaration(node)) && node.name !== undefined) {
+      const doc = ts.getJSDocCommentsAndTags(node).find((part) => ts.isJSDoc(part));
+      const text = doc === undefined ? '' : (ts.getTextOfJSDocComment(doc.comment) ?? '').trim();
+
+      if (
+        doc !== undefined &&
+        (doc.tags ?? []).length === 0 &&
+        text !== '' &&
+        !SIGNAL.test(text) &&
+        text.split(/[.!?](?:\s|$)/).filter((part) => part.trim() !== '').length === 1
+      ) {
+        const known = new Set(contentWords(`${node.name.getText(tree)} ${node.type?.getText(tree) ?? ''}`));
+        const extra = contentWords(text).filter((word) => !known.has(word));
+
+        if (extra.length <= 2) {
+          const line = tree.getLineAndCharacterOfPosition(doc.getStart(tree)).line + 1;
+
+          found.push({ file: relative(process.cwd(), file), line, rule: PARAPHRASE, sentence: text });
+        }
+      }
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(tree);
+
+  return found;
+}
+
 const findings = [];
 
 for (const file of targets.flatMap(collect)) {
-  for (const block of commentsOf(readFileSync(file, 'utf8'), file)) {
+  const source = readFileSync(file, 'utf8');
+
+  findings.push(...memberParaphrases(source, file));
+
+  for (const block of commentsOf(source, file)) {
     for (const { line, sentence } of sentencesOf(block)) {
       for (const rule of RULES) {
         if (rule.test(sentence)) findings.push({ file: relative(process.cwd(), file), line, rule, sentence });

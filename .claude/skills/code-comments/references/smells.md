@@ -1,6 +1,6 @@
 # Comment smells
 
-Each smell has a short description, the reason it costs the reader, and a before and after taken from this repository. The scanner flags the ones marked *(scanned)*; the others need reading.
+Each smell has a short description, the reason it costs the reader, and a before and after taken from this repository. The scanner flags the ones marked *(scanned)*; the others need reading. Which kinds of comments each smell haunts most is in the table of `SKILL.md`; the template of each kind is in `kinds.md`.
 
 ## Contents
 
@@ -13,9 +13,10 @@ Each smell has a short description, the reason it costs the reader, and a before
 - Comment rot
 - Missing failure
 - Paraphrase
-- Member paraphrase
-- Invariants copied from the tests
-- Dense header
+- Member paraphrase *(scanned)*
+- Invariants copied from the tests *(scanned)*
+- Dense header *(scanned as long sentences and colon chains)*
+- Said twice
 - Deodorant
 - History and process *(scanned)*
 - Ids *(scanned)*
@@ -98,7 +99,7 @@ Several statements joined by colons, semicolons and appositions into one sentenc
 // new callback does not report the same result again.
 ```
 
-A negation stays when a reader would otherwise assume the opposite, with its reason: "`overflow-x: clip` creates no scroll container: one would break `position: sticky`."
+A negation stays when a reader would otherwise assume the opposite, with its reason: "`overflow-x: clip` creates no scroll container: one would break `position: sticky`." In a test or a browser script, "never" is usually the assertion itself ("the reader stays where they were, never taken back up to the header's button"): it stays too.
 
 ## Decoration
 
@@ -192,6 +193,19 @@ A module header or a `@returns` that packs a whole description into one sentence
  * @returns A writer whose `commit(files)` writes a file only when its contents change, atomically (a temporary file,
  * then a rename). It removes the generated files no longer produced, with their empty folders, and returns what it
  * did. A file system failure is `err({ reason })`, with its code only.
+```
+
+## Said twice
+
+The same fact in two places: a decision in the module header and again on the constant that implements it, an invariant in a test's title and again in the header, a `@returns` that repeats the summary word for word. The copies drift apart, and the reader cannot tell which one is true. Keep the fact where its reader looks: decisions in the header, behaviors in the test titles, the return value in `@returns`.
+
+```ts
+// Before: the header says "uppercase is rejected rather than lowercased, so that the URL always matches the path".
+/** Naming rule for every segment and slug. Tested on the name as is: uppercase is rejected. */
+const NAME_PATTERN = /^[a-z0-9][-a-z0-9]*$/;
+
+// After
+const NAME_PATTERN = /^[a-z0-9][-a-z0-9]*$/;
 ```
 
 ## Deodorant
