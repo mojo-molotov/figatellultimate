@@ -62,6 +62,13 @@ export interface ImportClashConflict {
   readonly fragment: string;
 }
 
+/** A script the plan adds is in `package.json` with another command. */
+export interface ScriptDiffersConflict {
+  readonly code: 'script-differs';
+  readonly data: { readonly feature: string; readonly script: string; readonly found: string };
+  readonly fragment: string;
+}
+
 /** The project's `package.json` is missing or is not a JSON object. */
 export interface UnreadablePackageJsonConflict {
   readonly code: 'unreadable-package-json';
@@ -77,4 +84,5 @@ export type ApplyConflict =
   | UnexpectedShapeConflict
   | EntryDiffersConflict
   | ImportClashConflict
+  | ScriptDiffersConflict
   | UnreadablePackageJsonConflict;

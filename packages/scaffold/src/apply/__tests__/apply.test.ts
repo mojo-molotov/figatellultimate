@@ -90,6 +90,7 @@ const REGISTRY = defineFeatures([
       },
     ],
     detect: [{ kind: 'import', file: CONFIG, name: 'blogPreset' }],
+    scripts: () => ({ feed: 'node scripts/feed.ts' }),
   }),
   defineFeature({
     id: 'broken',
@@ -147,8 +148,30 @@ export default { nav } as const;
       name: 'my-site',
       private: true,
       dependencies: { '@figatellultimate/core': '0.1.0', '@figatellultimate/site': '0.1.0' },
+      scripts: { feed: 'node scripts/feed.ts' },
       figatellultimate: { features: ['base', 'pages', 'blog'] },
     });
+  });
+
+  it('reports a script the project runs otherwise, and keeps one it runs the same way', async () => {
+    const files = memoryFiles({});
+
+    await applyPlan(planOf(['pages']), files);
+    const manifest = files.contents.get('package.json') ?? '';
+
+    files.contents.set(
+      'package.json',
+      manifest.replace('"private": true', '"private": true,\n  "scripts": { "feed": "rss" }'),
+    );
+    const result = await applyPlan(planOf(['pages', 'blog']), files, { installed: ['base', 'pages'] });
+
+    expect(result.ok ? [] : result.errors).toEqual([
+      {
+        code: 'script-differs',
+        data: { feature: 'blog', script: 'feed', found: 'rss' },
+        fragment: '"feed": "node scripts/feed.ts"',
+      },
+    ]);
   });
 
   it('adds a feature to a project, skipping the features already installed and keeping the user’s versions', async () => {

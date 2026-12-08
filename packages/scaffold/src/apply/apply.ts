@@ -11,8 +11,9 @@
  *       conflict was met. A user sees every conflict at once and finds the project as it was.
  *     - Idempotent: a file with the planned content, an edit already there, a package already listed change nothing;
  *       an unchanged file is never written.
- *     - `package.json` is merged, never replaced: a package the user lists keeps the user's version, and the trace of
- *       installed features (`figatellultimate.features`) gains the plan's, so `figatellultimate add` knows them.
+ *     - `package.json` is merged, never replaced: a package the user lists keeps the user's version, a script the
+ *       user runs otherwise is a conflict, and the trace of installed features (`figatellultimate.features`) gains
+ *       the plan's, so `figatellultimate add` knows them.
  *
  * Invariants (`apply.test.ts`): a conflict leaves the folder untouched; a second application writes nothing; the
  * features already installed are skipped; the user's versions are kept; a dry run writes nothing.
@@ -117,11 +118,8 @@ export async function applyPlan<Id extends string>(
 
   const manifest = mergeManifest(await read('package.json'), plan, installed);
 
-  if (manifest === undefined) {
-    conflicts.push({ code: 'unreadable-package-json', data: { file: 'package.json' }, fragment: '' });
-  } else {
-    next.set('package.json', manifest);
-  }
+  if (manifest.ok) next.set('package.json', manifest.value);
+  else conflicts.push(...manifest.errors);
 
   const [first, ...more] = conflicts;
 
@@ -147,11 +145,20 @@ export async function applyPlan<Id extends string>(
   return ok({ created, changed, written: options.dryRun !== true });
 }
 
-/** The project's `package.json` with the plan's packages and trace, or `undefined` when it is not a JSON object. */
-function mergeManifest(text: string | undefined, plan: Plan, installed: ReadonlySet<string>): string | undefined {
+/**
+ * The project's `package.json` with the plan's packages, scripts and trace, or why it cannot have them: it is not a
+ * JSON object, or runs one of the plan's scripts with another command.
+ */
+function mergeManifest(
+  text: string | undefined,
+  plan: Plan,
+  installed: ReadonlySet<string>,
+): Result<string, ApplyConflict> {
   const manifest = readManifest(text);
 
-  if (manifest === undefined) return undefined;
+  if (manifest === undefined) {
+    return err({ code: 'unreadable-package-json', data: { file: 'package.json' }, fragment: '' });
+  }
 
   const dependencies = recordOf(manifest['dependencies']);
   const devDependencies = recordOf(manifest['devDependencies']);
@@ -175,13 +182,37 @@ function mergeManifest(text: string | undefined, plan: Plan, installed: Readonly
   add('dependencies', dependencies, plan.dependencies);
   add('devDependencies', devDependencies, plan.devDependencies);
 
+  const scripts = recordOf(manifest['scripts']);
+  const conflicts: ApplyConflict[] = [];
+  const added: [string, string][] = [];
+
+  for (const { name, command, feature } of plan.scripts.filter((script) => !installed.has(script.feature))) {
+    const found = scripts[name];
+
+    if (found === undefined) {
+      added.push([name, command]);
+    } else if (found !== command) {
+      conflicts.push({
+        code: 'script-differs',
+        data: { feature, script: name, found: typeof found === 'string' ? found : JSON.stringify(found) },
+        fragment: `${JSON.stringify(name)}: ${JSON.stringify(command)}`,
+      });
+    }
+  }
+
+  if (added.length > 0) merged['scripts'] = { ...scripts, ...Object.fromEntries(added) };
+
   const features = [...new Set([...(tracedFeatures(manifest) ?? installed), ...plan.features])];
 
   merged[TRACE_KEY] = { ...recordOf(manifest[TRACE_KEY]), features };
 
+  const [first, ...more] = conflicts;
+
+  if (first !== undefined) return err(first, ...more);
+
   const output = `${JSON.stringify(merged, null, 2)}\n`;
 
-  return text !== undefined && JSON.stringify(JSON.parse(text)) === JSON.stringify(merged) ? text : output;
+  return ok(text !== undefined && JSON.stringify(JSON.parse(text)) === JSON.stringify(merged) ? text : output);
 }
 
 function recordOf(value: unknown): Readonly<Record<string, unknown>> {

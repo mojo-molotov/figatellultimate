@@ -18,7 +18,7 @@
  *     - Every file and edit carries the feature it comes from, so applying a plan to a project skips the features
  *       already in it, while their presence still shapes the others (`has`).
  *     - A mistake no user can fix throws (`InvalidPlanError`): a file or an edit outside the project, two features
- *       writing one file, a package without a version.
+ *       writing one file or declaring one script, a package without a version.
  *     - Deterministic: files sorted by path, packages by name, features in the registry's order.
  *
  * Invariants (`resolve.test.ts`, by property over random registries): every feature asked for is planned; every
@@ -39,6 +39,13 @@ export type PlanFile<Id extends string = string> = PlannedFile & { readonly feat
 /** An edit of the plan, with the feature that makes it. */
 export type PlanEdit<Id extends string = string> = SourceEdit & { readonly feature: Id };
 
+/** A script of the plan, with the feature that adds it. */
+export interface PlanScript<Id extends string = string> {
+  readonly name: string;
+  readonly command: string;
+  readonly feature: Id;
+}
+
 /** A project before it is written: its features, files and packages. */
 export interface Plan<Id extends string = string> {
   readonly selection: Selection<Id>;
@@ -52,6 +59,8 @@ export interface Plan<Id extends string = string> {
   readonly files: readonly PlanFile<Id>[];
   /** In the order of `features`, each feature's in its own order. */
   readonly edits: readonly PlanEdit<Id>[];
+  /** Sorted by name. */
+  readonly scripts: readonly PlanScript<Id>[];
 }
 
 /** A plan no user can fix: the features or the versions table are wrong. */
@@ -67,7 +76,7 @@ export class InvalidPlanError extends Error {
  * @param versions - The version of every package a feature may need.
  * @returns The plan, or every problem of the choice.
  * @throws {InvalidPlanError} For a file or edit path that is absolute, uses `\` or `..`, two features writing one
- *   file, or a package missing from `versions`.
+ *   file or declaring one script, or a package missing from `versions`.
  *
  * @example
  * const plan = resolve(registry, { name: 'my-site', features: ['blog', 'search'], locales: ['fr'] }, versions);
@@ -156,6 +165,7 @@ function planOf<Id extends string>(
   const owners = new Map<string, Id>();
   const files: PlanFile<Id>[] = [];
   const edits: PlanEdit<Id>[] = [];
+  const scripts = new Map<string, PlanScript<Id>>();
 
   for (const feature of planned) {
     for (const file of feature.files(context)) {
@@ -184,6 +194,18 @@ function planOf<Id extends string>(
 
       edits.push(Object.freeze({ ...edit, feature: feature.id }));
     }
+
+    for (const [name, command] of Object.entries(feature.scripts(context))) {
+      const owner = scripts.get(name);
+
+      if (owner !== undefined) {
+        throw new InvalidPlanError(
+          `Features "${owner.feature}" and "${feature.id}" both declare the script "${name}".`,
+        );
+      }
+
+      scripts.set(name, Object.freeze({ name, command, feature: feature.id }));
+    }
   }
 
   const dependencies = new Set(planned.flatMap((feature) => feature.dependencies));
@@ -199,6 +221,7 @@ function planOf<Id extends string>(
     devDependencies: versionsOf(devDependencies, versions),
     files: Object.freeze([...files].sort((one, other) => (one.path < other.path ? -1 : 1))),
     edits: Object.freeze(edits),
+    scripts: Object.freeze([...scripts.values()].sort((one, other) => (one.name < other.name ? -1 : 1))),
   });
 }
 

@@ -68,6 +68,8 @@ export interface FeatureSpec<Id extends string> {
   readonly edits?: ((context: FeatureContext) => readonly SourceEdit[]) | undefined;
   /** The signs, all needed, that the feature is in a project; without any, only a trace says it is. */
   readonly detect?: readonly Probe[] | undefined;
+  /** The scripts the feature adds to `package.json`, by name. */
+  readonly scripts?: ((context: FeatureContext) => Readonly<Record<string, string>>) | undefined;
 }
 
 /** A checked, frozen feature, every part present. */
@@ -82,6 +84,7 @@ export interface Feature<Id extends string = string> {
   readonly files: (context: FeatureContext) => readonly PlannedFile[];
   readonly edits: (context: FeatureContext) => readonly SourceEdit[];
   readonly detect: readonly Probe[];
+  readonly scripts: (context: FeatureContext) => Readonly<Record<string, string>>;
 }
 
 /** The features a scaffolder offers, checked together, in the order they are shown and planned. */
@@ -141,6 +144,7 @@ export function defineFeature<const Id extends string>(spec: FeatureSpec<Id>): F
     files: spec.files ?? (() => []),
     edits: spec.edits ?? (() => []),
     detect: Object.freeze([...(spec.detect ?? [])]),
+    scripts: spec.scripts ?? (() => ({})),
   });
 }
 

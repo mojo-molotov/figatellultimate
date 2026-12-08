@@ -25,6 +25,7 @@ const SELECTIONS: readonly [string, SelectionInput][] = [
     'a locale without its own texts',
     { name: 'site', features: ['blog'], locales: ['de', 'fr-ca'], defaultLocale: 'fr-ca' },
   ],
+  ['every brick', { name: 'site', features: ['blog', 'landing', 'search'], locales: ['en', 'fr'] }],
 ];
 
 describe('the catalog', () => {
@@ -92,5 +93,37 @@ describe('the catalog', () => {
       "// The site's public address: replace it before publishing.\nexport const SITE_ORIGIN = 'https://example.com';\n",
       "// The site's public address.\nexport const SITE_ORIGIN = 'https://mon-site.fr';\n",
     ]);
+  });
+
+  it.each([
+    [[], undefined, 'figatellultimate build && next build'],
+    [['search'], 'node scripts/search.ts', 'figatellultimate build && next build && node scripts/search.ts'],
+  ])('builds the search index after the pages when it is chosen (%j)', async (features, search, build) => {
+    const plan = resolve(catalog, { name: 'site', features: ['pages', ...features], locales: ['en'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    const manifest: unknown = JSON.parse(files.contents.get('package.json') ?? '{}');
+
+    expect(manifest).toMatchObject({ scripts: { build, ...(search === undefined ? {} : { search }) } });
+  });
+
+  it.each([
+    [['pages'], false],
+    [['blog'], true],
+  ])('indexes the blog when there is one (%j)', async (features, blog) => {
+    const plan = resolve(catalog, { name: 'site', features: [...features, 'search'], locales: ['en'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    expect(files.contents.get('scripts/search.ts')?.includes("'/[locale]/blog/[[...url]]/page'")).toBe(blog);
   });
 });

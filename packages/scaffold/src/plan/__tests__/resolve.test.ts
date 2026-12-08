@@ -26,7 +26,13 @@ const REGISTRY = defineFeatures([
     edits: () => [{ kind: 'statement', file: 'messages/fr.ts', code: '// blog' }],
   }),
   defineFeature({ id: 'wiki', kind: 'section', summary: 'A wiki', conflicts: ['blog'] }),
-  defineFeature({ id: 'search', kind: 'addon', summary: 'Local search', dependencies: ['pagefind', 'valibot'] }),
+  defineFeature({
+    id: 'search',
+    kind: 'addon',
+    summary: 'Local search',
+    dependencies: ['pagefind', 'valibot'],
+    scripts: () => ({ search: 'node scripts/search.ts' }),
+  }),
 ]);
 
 const INPUT: SelectionInput = { name: 'my-site', features: ['search', 'blog'], locales: ['fr', 'en'] };
@@ -55,6 +61,7 @@ describe('resolve', () => {
         { path: 'messages/fr.ts', content: '{}', feature: 'messages' },
       ],
       edits: [{ kind: 'statement', file: 'messages/fr.ts', code: '// blog', feature: 'blog' }],
+      scripts: [{ name: 'search', command: 'node scripts/search.ts', feature: 'search' }],
     });
   });
 
@@ -86,6 +93,17 @@ describe('resolve', () => {
     const registry = defineFeatures([...REGISTRY.list, extra]);
 
     expect(() => resolve(registry, { ...INPUT, features: ['blog', 'extra'] }, versions)).toThrow(InvalidPlanError);
+  });
+
+  it('throws when two features declare one script, a mistake of the registry', () => {
+    const registry = defineFeatures([
+      ...REGISTRY.list,
+      defineFeature({ ...base('extra'), scripts: () => ({ search: 'pagefind' }) }),
+    ]);
+
+    expect(() => resolve(registry, { ...INPUT, features: ['blog', 'search', 'extra'] }, VERSIONS)).toThrow(
+      InvalidPlanError,
+    );
   });
 
   it('throws when two features write one file, a mistake of the registry', () => {

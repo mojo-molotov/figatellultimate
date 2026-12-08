@@ -91,6 +91,14 @@ export const base: Feature<'base'> = defineFeature({
     ...selection.locales.map((locale) => ({ path: `messages/${locale}.ts`, content: messages(locale) })),
   ],
   detect: [{ kind: 'file', path: 'figatellultimate.config.ts' }],
+  scripts: ({ has }) => ({
+    dev: 'figatellultimate build --mode development && next dev',
+    watch: 'figatellultimate watch',
+    // The search indexes the built pages, so it runs once Next has built them.
+    build: `figatellultimate build && next build${has('search') ? ' && node scripts/search.ts' : ''}`,
+    start: 'next start',
+    typecheck: 'figatellultimate build && next typegen && tsc --noEmit',
+  }),
 });
 
 function packageJson(selection: Selection): PlannedFile {
@@ -99,13 +107,8 @@ function packageJson(selection: Selection): PlannedFile {
     private: true,
     type: 'module',
     imports: { '#figatellultimate/*': './.figatellultimate/*/index.js' },
-    scripts: {
-      dev: 'figatellultimate build --mode development && next dev',
-      watch: 'figatellultimate watch',
-      build: 'figatellultimate build && next build',
-      start: 'next start',
-      typecheck: 'figatellultimate build && next typegen && tsc --noEmit',
-    },
+    // Filled by the features' scripts.
+    scripts: {},
   };
 
   return { path: 'package.json', content: `${JSON.stringify(manifest, null, 2)}\n` };
@@ -205,6 +208,7 @@ const GITIGNORE = `node_modules/
 .figatellultimate/
 .content-collections/
 next-env.d.ts
+public/pagefind/
 `;
 
 const TSCONFIG = `${JSON.stringify(

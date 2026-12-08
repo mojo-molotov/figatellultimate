@@ -33,6 +33,7 @@ export type {
   ImportClashConflict,
   MissingFileConflict,
   MissingRootConflict,
+  ScriptDiffersConflict,
   UnexpectedShapeConflict,
   UnreadablePackageJsonConflict,
 } from './apply/conflicts.js';
@@ -59,5 +60,5 @@ export type {
   UnknownDefaultLocaleDiagnostic,
   UnknownFeatureDiagnostic,
 } from './plan/diagnostics.js';
-export { InvalidPlanError, resolve, type Plan, type PlanEdit, type PlanFile } from './plan/resolve.js';
+export { InvalidPlanError, resolve, type Plan, type PlanEdit, type PlanFile, type PlanScript } from './plan/resolve.js';
 export { PLACEHOLDER_ORIGIN, readSelection, type SelectionInput } from './plan/selection.js';

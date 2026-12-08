@@ -11,9 +11,10 @@ import { base } from './base.js';
 import { blog } from './blog.js';
 import { landing } from './landing.js';
 import { pages } from './pages.js';
+import { search } from './search.js';
 
 /** A feature of the catalog. */
-export type CatalogFeature = 'base' | 'pages' | 'blog' | 'landing';
+export type CatalogFeature = 'base' | 'pages' | 'blog' | 'landing' | 'search';
 
 /** The features offered. */
-export const catalog: FeatureRegistry<CatalogFeature> = defineFeatures([base, pages, blog, landing]);
+export const catalog: FeatureRegistry<CatalogFeature> = defineFeatures([base, pages, blog, landing, search]);
