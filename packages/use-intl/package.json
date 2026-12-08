@@ -98,7 +98,7 @@
   "devDependencies": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "icu-minify": "4.15.0",
+    "icu-minify": "4.15.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "use-intl": "4.15.1"
