@@ -19,11 +19,23 @@ Diátaxis sorts documentation by what the reader is doing. A page serves one of 
 | How-to guide | has a goal, knows the basics | the steps to reach one goal, with the variations that matter | neutral; title says the goal (« Ajouter la recherche à un site Next.js ») |
 | Reference | looks something up | every option, type, default and error, in a consistent order, usually a table | neutral, present tense, no advice |
 | Explanation | wants to understand | the design, its reasons, the alternatives rejected, the limits | discursive prose, no procedure |
-| Editorial page | arrives, decides whether to stay | what the project is, for whom, a proof, a way in | see `landing-pages.md` |
+| Troubleshooting | has a symptom, wants it gone | one entry per symptom: what the reader sees, the cause in one sentence, the fix | neutral; headings name the symptom as the reader meets it (« Recherche indisponible ») |
+| Editorial page | arrives, decides whether to stay | what the project is, its problems settled, for whom, a way in | see the home-copywriting skill |
 
 Signs a page mixes types: a tutorial that stops to list every option (move them to the reference and link), a reference table cell that tells a story (move it to an explanation), a how-to guide that opens with three paragraphs of design history (cut to one sentence and link).
 
 A quick start is a tutorial: one path, the default choices, a working result at the end.
+
+### Troubleshooting
+
+A documentation needs one troubleshooting page: a reader arrives with a symptom (an error in the editor, a page missing in production, a search box that says it is unavailable), not with the name of the feature behind it. The page is indexed by symptom, so that the reader recognizes theirs in the table of contents.
+
+- **What goes there**: what goes wrong around the tool, where its own messages do not reach or do not explain the cause: the generated code not built yet in a fresh clone, a mode that hides drafts, a step run in the wrong order, a setting of the framework or the host, an editor extension that interferes. Each entry comes from a real case: an issue, a question asked, a failure met while building the site. Never invented.
+- **What stays out**: what the tool already explains when it happens. A diagnostic that says where, why and how to fix is not repeated; the page covers the cases where the reader does not see one, or sees one that points elsewhere.
+- **Each entry**: a heading naming the symptom as the reader meets it, a noun phrase or the message itself in code (« Module `#figatellultimate/pages` introuvable », « Page absente en production »); then the three beats of `human-tone.md` (« Situation, problem, solution »): what the reader sees, quoted from the screen when there is a message; the cause, in one sentence; the fix, as the command or the snippet to write, with its file. No « vérifier que… » list of guesses: one cause, one fix, or the two or three real causes each with its sign.
+- **Order**: the reader's path, from installation to development, build, deployment; within a stage, the most frequent first.
+- **One fact, one page**: a pitfall of one feature stays on that feature's page, under its own heading; the troubleshooting page holds the symptoms whose cause is not where the reader would look. When an entry needs a fact another page explains (the search index is built after the site), it keeps one sentence of it and the fix, never the explanation.
+- **Mascots**: `casu-martzu`, the bug, is this page's Corsicamon (`mascots.md`): a mini where a reader would ask « pourquoi ça ? », at most one per entry, and often none.
 
 ## 2. Headings
 

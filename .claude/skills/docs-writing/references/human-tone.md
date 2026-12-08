@@ -64,7 +64,7 @@ A page is a path. When one section depends on the previous one, its first senten
 
 ## Answer the question the reader is about to ask
 
-Where a reader stops and wonders ("which pixel of the sprite is its position?", « pourquoi la page change-t-elle quand on filtre ? »), the next sentence answers it, plainly, as a fact. Do it at the one or two places in a page where confusion is real, not as a rhetorical device every paragraph.
+Where a reader stops and wonders ("which pixel of the sprite is its position?", « pourquoi la page change-t-elle quand on filtre ? »), the next sentence answers it, plainly, as a fact. Do it at the one or two places in a page where confusion is real, not as a rhetorical device every paragraph. On the example site, those places are where a Corsicamon may ask the question in a bubble (`mascots.md`); the answer stays in the text.
 
 ## When to use which
 
@@ -84,6 +84,6 @@ When readers commonly get something wrong, often because older material taught i
 
 ## What stays out
 
-- Jokes, puns, theatrical asides, smileys, emoticons, a signature line, exclamation marks.
+- Jokes, puns, theatrical asides, smileys, emoticons, a signature line, exclamation marks. The site's mascots are not smileys: a Corsicamon voices a real question in plain words, under the rules of `mascots.md`.
 - Narration of the writer (« je vous montre », « nous allons voir ») and of the reader (« vous l’aurez compris »).
 - A conclusion that summarizes the page or hopes it was clear.

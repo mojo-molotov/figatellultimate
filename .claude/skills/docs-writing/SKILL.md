@@ -1,6 +1,6 @@
 ---
 name: docs-writing
-description: Write and edit the prose people read on a project's site, in French and English, so that it reads as written by a careful person and not generated - technical documentation pages (tutorials, how-to guides, reference, explanations), the home page and other editorial pages (landing, about, announcements). Covers page type, headings, openings, sentence shape, the "slop" tells of generated text and their fixes, and a scanner that flags them. Use this skill whenever the user asks to write, rewrite, edit, review, shorten or "de-slop" a documentation page, a README section meant for readers, the home page or a landing page, or complains that the site's text sounds generated, flat, pompous, dense or "slop", even if they only say "this page is bad" or "rewrite the intro".
+description: Write and edit the prose people read on a project's site, in French and English, so that it reads as written by a careful person and not generated - technical documentation pages (tutorials, how-to guides, reference, explanations), the home page and other editorial pages (landing, about, announcements), the troubleshooting page. Covers page type, headings, openings, sentence shape, the "slop" tells of generated text and their fixes, a scanner that flags them, and the site's mascots (the Corsicamons: which one, which mood, where, and how rarely). Use this skill whenever the user asks to write, rewrite, edit, review, shorten or "de-slop" a documentation page, a README section meant for readers, the home page or a landing page, adds or moves a Corsicamon or a speech bubble, documents an error or a fix, or complains that the site's text sounds generated, flat, pompous, dense or "slop", even if they only say "this page is bad" or "rewrite the intro".
 ---
 
 # Writing documentation and site pages
@@ -16,8 +16,9 @@ It does not cover code comments and JSDoc: in a repository with a `CLAUDE.md`, t
 3. **Name the reader and the page type.** Who arrives here, knowing what, wanting what? Then pick one type (`references/structure.md`): tutorial, how-to guide, reference, explanation, or editorial page (home, landing). One page, one type. A page that teaches, lists every option and argues design choices at once is three pages, or one page with three clearly separated parts.
 4. **Write the skeleton first**: the h1, the opening sentence, the headings alone. For a page that builds something, the headings follow the arc of `references/human-tone.md`. Read the headings in sequence with no body: they must name the subjects of the page, in one grammar per kind (`references/structure.md`). Fix them before writing a paragraph.
 5. **Write the body.** One idea per sentence, one topic per paragraph, the example right after the claim it shows. Prefer the project's real code and commands to invented ones.
-6. **Run the scanner**, then do the judgment passes below. The scanner finds words and shapes; only reading finds a page that says nothing.
-7. **Check the project's own rules** (typography tests, link checks, builds) and the other-language mirror: the same facts, the same headings, each written naturally in its language, never translated word for word.
+6. **Place the mascots last**, if the page has a moment for one (`references/mascots.md`): the text first stands on its own, then a Corsicamon gives a face to the one or two questions a reader would ask.
+7. **Run the scanner**, then do the judgment passes below. The scanner finds words and shapes; only reading finds a page that says nothing.
+8. **Check the project's own rules** (typography tests, link checks, builds) and the other-language mirror: the same facts, the same headings, each written naturally in its language, never translated word for word.
 
 ## The rules that matter most
 
@@ -109,13 +110,21 @@ A section of pages is read as a whole: a reader who meets the same commands, the
 
 **Human, not telegraphic.** A sentence before a snippet says why the reader writes it (« Le code généré s’importe par un alias, et les scripts lancent `figatellultimate` avant Next. »), in plain words a person would say aloud; the snippet then shows how. Cutting hard removes repetition and filler, never the one sentence of context that turns a list of files into a path the reader can follow. A page that builds something follows one arc: the goal shown first, the obstacle that makes the tool necessary, the principle and its outline, the pieces it takes, the assembly, then variations. Examples grow from minimal to complete, how-to content is cut by the reader's situation, a reference follows the shape of the thing it documents, and a costly pitfall gets its own heading where the reader meets it. All of it, with examples, is in `references/human-tone.md`.
 
+## Mascots
+
+The example site's mascots, the Corsicamons, give a face to the question a reader asks at a given point (« Une page doit-elle exister dans toutes les langues ? ») or to a moment of the page. A mini (its face 72 pixels wide, never less, and a speech bubble) stands centered above the paragraph that answers it, which opens as an answer does (« Oui », « Non », « Si », "Yes", "No") and reassures in a sentence or two before any technical detail. Several questions on a page follow the reader's train of thought. A big one, centered, marks a moment with a feeling to show: a result reached, a costly pitfall. Sparingly: most paragraphs and many pages have none, a section at most one (a section of frequently asked questions aside), a page at most one big. Each Corsicamon has a role (the guide, the newcomer, the worker, the structure, the look, the build, the visitor, the bug) and the passage's subject picks it; each mood is one face, named alike for all of them. The roles, the moods, the placement rules and their checks are in `references/mascots.md`.
+
+## Troubleshooting
+
+The documentation has one troubleshooting page, indexed by symptom: a reader arrives with what they see, not with the name of the feature behind it. Each entry names the symptom as the reader meets it, then the cause in one sentence and the fix as code. It covers what the tool's own messages do not explain (a fresh clone, a mode, a step's order, the framework, the host, the editor), from real cases only, and never restates a diagnostic. Its rules are in `references/structure.md`.
+
 ## Headings
 
 Short, in sentence case, naming the section's subject with a noun. Tasks and tutorial steps take an action noun, never a verb: « 1. Initialisation », « 2. Installation », « 3. Configuration du projet », « Création d’une page », "Project configuration", "Page creation"; never « Créer le projet », « Installer figatellultimate », "Install the CLI". Concepts take a noun phrase without a leading article ("Search index", « Index de recherche »). Never an explainer heading ("How it works", "What you get", "Where the page lands", « Comment ça marche »), a question, a count ("Five reasons"), a conclusion, an emoji, or a gerund at the start of an English heading. Details and examples from Google's guide, Vite, Next.js, React, Tailwind and Stripe are in `references/structure.md`.
 
 ## Editorial pages
 
-The home page and landing pages follow `references/landing-pages.md`: a first sentence that says what the project is and for whom, a concrete proof (a command, a snippet, a screenshot) before any claim, sections that each show one capability with an example, one call to action. The journalistic rules (understatement, evidence before claims, no summing-up lines) apply with most force there, because marketing copy is where generated text is most recognizable.
+The home page and landing pages follow the home-copywriting skill: what the project is, the problems it settles, who it is for and not for, one call to action toward the getting-started page, a few questions answered simply; no command and no code. This skill's rules still hold for each sentence, with most force there, because marketing copy is where generated text is most recognizable.
 
 ## The scanner
 
@@ -143,7 +152,8 @@ Read the whole page once for each, fixing as you go:
 6. **Aloud**: triplets, staged contrasts and colon chains are easy to hear.
 7. **Against the mirror**: the other language says the same things, with the same headings, in its own idiom.
 8. **Across the section**: every command, file, option and snippet of the page appears on no other page, and no paragraph describes what a user only sees on screen.
-9. **Mirror**: every sentence that describes a tree, a terminal output, a configuration or where a value comes from is replaced by that view; what remains is what no view can show.
+9. **Mascots, as a comic strip**: read the page's Corsicamons alone, in order. Each asks a question a reader would ask there, the one the previous answer raises, answered by the next paragraph opening on « Oui », « Non » or their nuances; cut any other.
+10. **Mirror**: every sentence that describes a tree, a terminal output, a configuration or where a value comes from is replaced by that view; what remains is what no view can show.
 
 When a passage still reads as generated and no rule names why, describe the fault in one sentence and add it to `references/anti-slop.md`.
 

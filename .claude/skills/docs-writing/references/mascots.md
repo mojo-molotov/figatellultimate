@@ -1,0 +1,134 @@
+# Mascots: the Corsicamons
+
+The example site has mascots, the Corsicamons: eight characters, each drawn in 25 moods, at two sizes. A page uses one where a person reading it would stop and think « hé, comment ça marche ? », and where a face makes that moment easier to read than a sentence alone. A mascot gives the reader's question a voice and the passage a tone; it never decorates.
+
+They are shown by the example's `<Corsicamon>` MDX component (`examples/next/components/content/corsicamon.tsx`), from the sprites of `public/corsicamojis/<who>/<size>/<mood>.png`.
+
+## Contents
+
+1. When a page shows one
+2. Mini: the reader's question and its answer
+3. Big: a moment of the page
+4. Roles: which Corsicamon
+5. Moods: which face
+6. What is checked
+
+## 1. When a page shows one
+
+A Corsicamon marks the one or two places in a page where confusion is real (`human-tone.md`, « Answer the question the reader is about to ask »): the reader has just met something that raises a question, and the next paragraph answers it. Signs that a place deserves one:
+
+- the paragraph introduces a rule whose consequence the reader cannot see yet (the key of an entry, the fallback language);
+- the obvious next thought is a « et si… ? » the page answers (a missing translation, a page left out of production);
+- the behavior surprises a newcomer (the watch keeping the last valid code while a build fails);
+- a mistake is common and costly (« Name the usual mistake »).
+
+Most paragraphs get none. A page with no such moment gets none: a reference table, an index page, a list of options. At most one Corsicamon per section (the text under a `##` heading), one big per page; a page with three is already a lot. The one exception is a section of frequently asked questions (« Questions fréquentes », "Frequently asked questions"), such as the home page's, where each question has its mini.
+
+When a page holds several, they follow the reader's train of thought: each question is the one the previous answer raises, or the next thing the same reader wonders. Read the bubbles alone, in order: they tell how a person thinks through the page.
+
+Never:
+
+- one on every paragraph, or one per section by habit;
+- a question the page does not answer right after;
+- a question nobody asks (« C’est génial, non ? »), a joke, a pun, an exclamation, an emoticon;
+- a mascot standing in for a sentence the page needs: the answer is always written in the text.
+
+## 2. Mini: the reader's question and its answer
+
+A mini is the Corsicamon's face, 72 pixels wide, beside a speech bubble holding the reader's question. Its face is never shown smaller: below 72 pixels its expression can no longer be read. The mini stands centered on its own line, the face on the bubble's left in a left-to-right page, and the answer comes on the next line, as in a comic strip. On a computer, the face wobbles like jelly each time the pointer comes over it.
+
+```mdx
+Le sélecteur de langue mène à la section traduite la plus proche.
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Une page doit-elle exister dans toutes les langues&nbsp;?
+</Corsicamon>
+
+Non. Une page reste publiée dans les langues où elle existe.
+```
+
+- **Placement**: right before the paragraph that answers it, which is prose: never a heading, a code block, a table or another component. Prettier writes the words on their own line, which the component expects.
+- **The bubble** is the reader's own words, in the first person when it needs a person (« Je viens de Hugo, je vais retrouver mes repères ? »), never addressing the reader (no « vous », no "you"). One question, one sentence, short enough for a bubble (about 60 characters), ending with `?`. A simple question, as a person would ask it: « Et avec mille articles, figatellultimate tient la charge ? », not « Quel est le coût du chargement des entrées ? ». No « Euh… », no doubled punctuation, no « hé ».
+- **A closed question** when the answer is yes or no, so that the answer can open on it; « Et si… ? » only when the answer still opens as one does.
+- **French typography** applies inside the bubble: `&nbsp;` before `?`, as everywhere in an MDX body. The English page asks the same question in its own idiom.
+- **The answer** opens as an answer does, logically with the question: « Oui », « Non », « Si » (to a negative question: « Le paquet n’est pas installé ? » « Si, il l’est. »), « En effet », "Yes", "No". Then it says what the reader wants to know, in a sentence or two, with confidence. It reassures without justifying itself: the claim is true and backed by the code, and the technical detail, when the page needs it, comes in the paragraphs after.
+  - Before: « Et une liste de mille articles ? » answered by « Elle ne charge que l’index. »
+  - After: « Et avec mille articles, figatellultimate tient la charge ? » answered by « Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu d’un site. »
+- It does not quote the question or reply to the mascot (« Bonne question : … »).
+
+## 3. Big: a moment of the page
+
+A big Corsicamon takes room: centered, 14 to 18rem high, with an optional line above it. It marks a moment of the page rather than a question: the home page's welcome, the result a tutorial reaches, the reaction to a costly pitfall. One per page at most, and most pages have none.
+
+```mdx
+<Corsicamon who="figatellu" size="big" mood="grinning">
+  Le build relit chaque page avant de la publier.
+</Corsicamon>
+```
+
+Its line, when there is one, is a short fact said by the character (« Le build relit chaque page avant de la publier. »), never a slogan or a cheer. It may stand between two paragraphs, or between a paragraph and a heading. A big Corsicamon with nothing to express is a hair in the soup: if the moment has no feeling to show, leave it out.
+
+## 4. Roles: which Corsicamon
+
+Each Corsicamon embodies one kind of passage, from what it is (worms in a cheese are bugs; a ham aged for months is prerendered work). A page that shows several picks, for each place, the Corsicamon whose role matches the passage it illustrates, not its favorite.
+
+| Corsicamon | Role | Its passages |
+|---|---|---|
+| `figatellu` | the guide | what figatellultimate does, the home page, an overview |
+| `donkey` | the newcomer | « c’est quoi ? », a first notion, a first step |
+| `castagnu` | the worker | installation, commands, a procedure under way |
+| `coppa` | the structure | files and folders, keys, schemas, types, configuration |
+| `fiadone` | the look | the interface, themes, components, CSS, Tailwind |
+| `prisuttu` | the build | static generation, production, deployment, performance |
+| `pietra` | the visitor | what a site's reader meets: search, languages, feeds, sharing |
+| `casu-martzu` | the bug | an error, a diagnostic, a pitfall, troubleshooting |
+
+A question about the content's structure, asked by a newcomer, is the structure's (`coppa`) when it is about the structure, the newcomer's (`donkey`) when it is about not knowing yet. When two roles fit, the passage's subject wins over the reader's state. A page about one subject keeps mostly its Corsicamon; the others appear where the passage changes subject.
+
+## 5. Moods: which face
+
+The mood is the face of the moment: what the reader feels as they ask, or what the passage feels like. Every Corsicamon has the 25 moods of the table, named alike in every sheet, so a mood means the same face whoever wears it. Two sprites are exceptions: `coppa` mini has `pleading` instead of `neutral`, and `casu-martzu` mini has `grumpy` instead of `unamused`. A new sprite takes a mood of the table when it shows that face, and a new name, added here, only for a new face.
+
+| Mood | The face | Fits |
+|---|---|---|
+| `smiling` | a gentle smile | a welcome, an easy step |
+| `grinning` | a wide smile with teeth | a result reached, a feature that pleases |
+| `tears-of-joy` | laughing hard, tears flying | rare: an absurd but true case |
+| `winking` | one eye closed, a smile | a shortcut, a trick that works |
+| `sad` | a frown, wet eyes | a limitation, a loss |
+| `crying` | sobbing | data or work lost |
+| `angry` | furrowed brows, clenched teeth | an error that blocks |
+| `furious` | red face, steam or flames | rare: a repeated, costly failure |
+| `surprised` | wide eyes, round open mouth | a behavior nobody expects |
+| `scared` | pale or blue face, sweat, trembling | a risk: production, deletion, a migration |
+| `confused` | uneven brows, a wavy mouth | « c’est quoi ? », « et si… ? » |
+| `suspicious` | a side-eye, one raised brow | « vraiment ? », a claim to check |
+| `thinking` | hand on chin, eyes up | « comment choisir ? », a trade-off |
+| `shy` | a blush, a sweat drop | a beginner's question |
+| `in-love` | heart eyes | a feature the reader will love |
+| `sleepy` | eyes closed, Zzz | a slow step, a long wait |
+| `bored` | droopy lids, chin on hand | a repetitive task the tool takes over |
+| `disgusted` | tongue out, green face | a hack the tool spares the reader |
+| `mocking` | laughing, often pointing | rare: a usual mistake |
+| `smug` | half-lidded eyes, a satisfied smile | a check that catches a mistake |
+| `unamused` | a flat stare, arms crossed | a precondition that wastes time |
+| `scheming` | a sly toothy grin | a clever combination |
+| `facepalm` | hand over face, wincing | a usual mistake, an obvious cause |
+| `neutral` | blank wide eyes, a straight mouth | a plain fact, a definition |
+| `evil` | a dark face, a fanged grin | rare: a trap |
+| `pleading` | big shiny eyes, a blush | (coppa mini only) a request |
+| `grumpy` | a frowning glare, no teeth | (casu-martzu mini only) an annoyance |
+
+A question takes the mood of the reader asking it (`confused`, `thinking`, `surprised`, `scared`, `shy`); a big Corsicamon takes the mood of the moment (`grinning` on a result, `facepalm` on a usual mistake). The loud moods (`furious`, `tears-of-joy`, `evil`, `mocking`) are rare on a documentation page.
+
+## 6. What is checked
+
+`tooling/__tests__/corsicamons.test.ts` reads the content and fails when:
+
+- a sprite a page names does not exist (the MDX is not type-checked, so this is the check);
+- a mini's words are more than one paragraph, or do not end with `?`;
+- a section shows two (a section of frequently asked questions aside), or a page two big ones;
+- the paragraph after a mini is a heading, a code block, a table or a component, or does not open as an answer (« Oui », « Non », « Si », « En effet », « Bien sûr », « Pas du tout », « Tout à fait », "Yes", "No", "Indeed", "Of course", "Not at all");
+- a page and its translation show different Corsicamons, or in another order.
+
+The example's `example:browse` checks in Chromium that each mini is centered above its answer, its face 72 pixels and before its bubble, and that the face wobbles again on each pointer entry. Which Corsicamon suits a passage, whether the question is one a reader asks, and whether the answer reassures, stays the writer's judgment: read the page once with the mascots alone, as a comic strip, and cut every one whose question the reader would not have asked.

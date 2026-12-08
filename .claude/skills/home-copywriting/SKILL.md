@@ -1,0 +1,91 @@
+---
+name: home-copywriting
+description: Write and rewrite the home page of a project's site (and other landing pages) the way a careful copywriter does - a headline that says what the project is, the problems it was built to settle, who it is for and who it is not for, one call to action toward the getting-started page, a short FAQ - in French and English, plain and honest, with no hype, no FOMO and no technical detail. Use this skill whenever the user asks to write, rewrite, restructure, critique or shorten the home page, a landing page, a hero, a headline, a tagline, a call to action or a FAQ, or says the home page is bad, boring, salesy, too technical or "horrible", even if they only say "redo the front page" or "the intro of the site is weak".
+---
+
+# Home page copywriting
+
+A home page is read in seconds, by someone deciding whether the project is for them. It answers four questions, in this order: what is it, which of my problems does it settle, is it for me, where do I start. Everything else lives on another page.
+
+The docs-writing skill still applies to every sentence (no slop, no inflation, French typography, the mascots' rules): this skill decides what the page says and in which order. The research behind it is in `references/research.md`.
+
+## One thing per place
+
+Each piece of information has one page, and the home page is not the documentation's summary.
+
+| Belongs on the home page | Belongs elsewhere |
+|---|---|
+| what the project is, in the reader's words | the install command: the getting-started page |
+| the problems it settles, as a reader lives them | code, configuration, file trees, APIs: the documentation |
+| who it is for, and who it is not for | options, flags, version numbers: the reference |
+| one call to action toward the getting-started page | the changelog, the roadmap: their own pages |
+| a few questions a newcomer asks, answered simply | troubleshooting: its own page |
+
+The test: could a reader who has never opened a terminal understand every sentence of the page? A word like "MDX" or "Next.js" names the category the reader is choosing in, and stays; a word like `frontmatter`, `Standard Schema` or `generateStaticParams` explains how, and goes to the documentation.
+
+## Order of the page
+
+1. **Headline** (the `h1`): what the project is, as a category and a difference. "A Next.js content site, checked before it goes online." Not the project's name alone, not a slogan, not a promise of speed. It is the one heading that is a sentence: the scanner's `heading-long` finding on it is expected.
+2. **Lead** (one or two sentences under it): for whom, and the main problem settled, in concrete words. Then the **call to action**.
+3. **Problems**: why the project exists. The irritations it was built against, told as the reader meets them ("a misspelled tag silently made a page of its own"), each followed by what happens now, in one sentence. Three or four, the ones the project's code settles most clearly.
+4. **Audience** (« Public visé », "Audience"): who it is for (the teams, the sites, the situations), and, in the same section, who it is not for. Saying where a tool does not fit is what makes the rest believable.
+5. **Questions**: the frequently asked questions, in the order a newcomer thinks of them (below).
+6. **Closing call to action**: the same destination as the first, in one line.
+
+No table of contents: a home page is not read as an article. No install command, no code block, no screenshot of configuration.
+
+## Headline and lead
+
+- A category the reader already knows (a content site, a documentation site, a blog) and the one difference that matters, in one sentence with a verb or a clear noun phrase.
+- The reader's words for their problem, never the project's internal vocabulary.
+- One fact, not a list. The lead adds who it is for and one concrete example of the problem settled.
+- Avoid: "Welcome to", « Bienvenue », "the ultimate", "reimagined", "supercharged", "blazing", "modern", "next-generation", and any sentence that would fit every project in the category.
+
+## Problems
+
+Write them from the origin of the project: what was annoying before, as the person who lived it would say it, then what the project does about it. Look for them in the code: each diagnostic the build reports, each check, each default that removes a chore, is a problem someone met. Name the old tool only where a reader coming from it gains something (a FAQ question such as "I come from Hugo, will I find my way?"); the problems themselves are told without blaming anyone.
+
+Each problem is short: one sentence of irritation, one of outcome. No feature list under it, no "powerful", no number without its source.
+
+## Audience
+
+Two short paragraphs or two short lists: for whom (who writes the content, in which languages, which kind of site, with which framework), and not for whom (a site edited through an administration interface, a framework the project does not serve). Each "not for" is a fact, said once, without apology.
+
+## Questions
+
+The FAQ follows the reader's train of thought: each question is the one the previous answer raises. A newcomer asks, in roughly this order: will I find my way (coming from another tool); do I need to know X to write; what about my languages; will it hold my size; what will my visitors get; can I make it look like mine; what does it cost.
+
+- **Simple questions**, in the reader's voice, as they would say them: « Et avec mille articles, figatellultimate tient la charge ? », not « Quelle est la complexité du chargement des entrées ? ».
+- **Reassuring answers**, opening as an answer does: « Oui », « Non », « En effet », "Yes", "No". The answer says what the reader wants to know, in a sentence or two, with confidence. It does not justify itself technically: the claim must be true and backed by the code, but the proof lives in the documentation.
+  - Before: « Les données et le corps d’une entrée se chargent à sa lecture. Elle ne charge que l’index. »
+  - After: « Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu, d’une page à des milliers. »
+- **A closed question when the answer is yes or no**, so that the answer can open on it; an open question (« Et si… ? ») only when its answer still opens as an answer does.
+- Five to eight questions. On the example site each question is a Corsicamon's bubble, the answer the paragraph under it (docs-writing's `references/mascots.md`: the role table picks the Corsicamon, a section of frequently asked questions holds one per question).
+
+## Calls to action
+
+- **One destination**: the getting-started page. The documentation's index or the repository may be a second, lighter link.
+- **Named by what happens**: « Créer un premier site », "Create a first site", never "Learn more", « En savoir plus », « Découvrir », and preferably not the generic "Get started".
+- At the top, under the lead, and once at the bottom. Never a third time in the middle.
+
+## Tone
+
+Present the project; do not push it. A reader who leaves because it is not for them has been served well.
+
+- No urgency, no scarcity, no fear of missing out ("don't miss", "join thousands", « ne ratez pas »).
+- No invented proof: no testimonial, no user count, no star count, no logo wall that the project does not really have.
+- No superlatives and no comparisons that belittle another tool.
+- Plain verbs, short sentences, the docs-writing skill's French typography, no « vous » nor "you" in the text the project writes (the bubbles are the reader speaking, so they may say « je »).
+
+## Checklist
+
+- [ ] The headline says what the project is, as a category and a difference.
+- [ ] The lead says for whom and gives one concrete problem settled; the call to action follows it.
+- [ ] No command, code, file tree or configuration anywhere on the page; no table of contents.
+- [ ] Each problem is one irritation and one outcome, true in the code today.
+- [ ] The audience section says who it is not for.
+- [ ] The questions follow one another as a newcomer's thoughts do; each answer opens on « Oui », « Non », "Yes", "No" or their nuances, and reassures in a sentence or two.
+- [ ] One destination for every call to action, named by what happens there.
+- [ ] Nothing urgent, invented or superlative.
+- [ ] The French and English pages say the same things, each in its own idiom.
+- [ ] docs-writing's `scripts/slop-scan.mjs` reports nothing that cannot be justified.
