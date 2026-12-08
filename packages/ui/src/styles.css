@@ -1,5 +1,5 @@
 /*
- * @figatellultimate/ui — a minimal design system.
+ * @figatellultimate/ui: a minimal design system.
  *
  * Tokens first: override any of them on :root (or any ancestor) to restyle everything.
  * Only `data-slot` selectors: every figatellultimate component, nothing else of the page (no reset, no element selector).

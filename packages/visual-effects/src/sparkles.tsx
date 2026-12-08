@@ -108,7 +108,7 @@ export function Sparkles(): ReactNode {
       const pixelWidth = Math.round(nextWidth * ratio);
       const pixelHeight = Math.round(nextHeight * ratio);
 
-      // Only reassign the canvas backing store when its pixel size actually changes (assigning clears the bitmap).
+      // Assigning the canvas's size clears its bitmap: reassign it only when the pixel size changes.
       if (element.width !== pixelWidth || element.height !== pixelHeight) {
         element.width = pixelWidth;
         element.height = pixelHeight;

@@ -3288,8 +3288,8 @@ try {
         (await desktop.locator('[data-slot="section-list"] [data-slot="pagination"]').count()) === 1,
       '/archive on a desktop: toggling back to paginated mode failed',
     );
-    // Archive layout: bottom pagination is clearly separated below the last entry, entries have generous vertical gap,
-    // and clicking Next keeps the pagination button under the mouse without jumping the viewport.
+    // The archive's layout: the pagination at least 24px below the last entry, entries at least 16px apart, and Next
+    // keeping its button under the mouse, the viewport left where it was.
     const archiveSpacing = await desktop.evaluate(() => {
       const posts = [...document.querySelectorAll('[data-slot="archive-post"]')];
       const lastPost = posts.at(-1);

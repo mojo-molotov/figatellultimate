@@ -392,7 +392,7 @@ export function pagedFolderOf(
 /** A generated collection index item, directly or inside a taxonomy term page. */
 export type BlogReference = { readonly url: string } | { readonly item: { readonly url: string } };
 
-/** A static listing's data operations. Each chunk and page loads just its requested slice. */
+/** A static listing's data operations. Each chunk and page loads its requested slice only. */
 export interface BlogListing<L extends string, P extends BlogListingPost> {
   readonly postsOf: (entries: readonly BlogReference[]) => Promise<P[]>;
   readonly index: (

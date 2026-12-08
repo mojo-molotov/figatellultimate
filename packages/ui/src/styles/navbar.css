@@ -1,5 +1,5 @@
-/* Skip link: out of sight (clipped in place rather than shifted above the viewport, where iOS/macOS overscroll would
-   reveal it), never out of the tab order, until the keyboard reaches it; then above the header. */
+/* The skip link stays clipped in place, out of sight but in the tab order, until the keyboard reaches it; it then shows
+   above the header. Shifted above the viewport instead, it would show during an overscroll on iOS and macOS. */
 [data-slot='skip-link'] {
   position: absolute;
   inset-inline-start: var(--fig-space);
@@ -42,7 +42,7 @@
 }
 
 [data-slot='breadcrumb-item'] + [data-slot='breadcrumb-item']::before {
-  /* Silent for assistive technologies: the list already says where each step is. */
+  /* Screen readers skip the separators: the list already says where each step is. */
   content: '/' / '';
   margin-inline-end: 0.4rem;
   color: var(--fig-border);
@@ -65,7 +65,7 @@
 }
 
 /* Navbar */
-/* Whole, on one line: its links never wrap to a second one, the bar turning compact instead (below). */
+/* A whole bar stays on one line: when its links no longer fit, it turns compact (below) instead of wrapping them. */
 [data-slot='navbar'] {
   display: flex;
   flex-wrap: nowrap;
@@ -98,7 +98,8 @@
   list-style: none;
 }
 
-/* The current page's link, and the section holding it: its menu's trigger, or its link when it has no menu. */
+/* The current page's link, and the item of the section holding it: its menu's trigger, or its link when it has no menu.
+ */
 [data-slot='navbar-link'][aria-current='page'],
 [data-slot='navbar-item'][data-active] > [data-slot='navbar-trigger'],
 [data-slot='navbar-item'][data-active] > [data-slot='navbar-link'] {
@@ -122,7 +123,7 @@
   transform: translateY(-25%) rotate(45deg);
 }
 
-/* An open menu turns its chevron over (Radix sets data-state="open" on the trigger). */
+/* An open menu turns its chevron over (Radix sets `data-state="open"` on the trigger). */
 [data-slot='navbar-trigger'][data-state='open']::after,
 [data-slot='locale-switcher'][data-state='open'] [data-slot='locale-switcher-icon']::after,
 [data-slot='page-select-trigger'][data-state='open'] [data-slot='page-select-icon']::after,
@@ -145,7 +146,7 @@
   position: absolute;
   top: calc(100% + var(--fig-space) / 2);
   inset-inline-start: 0;
-  /* A section of many pages: never past the screen under the bar, its own scroll, never the page's. */
+  /* A long section's menu stops at the screen's bottom and scrolls on its own, without scrolling the page. */
   max-height: calc(100vh - var(--fig-navbar-height, 3.5rem) - var(--fig-space) * 3);
   max-height: calc(100dvh - var(--fig-navbar-height, 3.5rem) - var(--fig-space) * 3);
   overflow-y: auto;
@@ -168,8 +169,8 @@
   display: none;
 }
 
-/* The toggle's icon: two lines that meet in its middle and cross while the menu is open, the line the design
-   system's other icons draw (the close button's). The icon's own box draws nothing: it only centres them. */
+/* The toggle's icon is two lines that meet in the middle and cross while the menu is open, drawn like the design
+   system's other icons (the close button's). The icon's box draws nothing and only centers them. */
 [data-slot='navbar-toggle-icon'] {
   position: relative;
   display: block;
@@ -215,15 +216,13 @@
   gap: var(--fig-space);
 }
 
-/* The locale's code, shown where room is short (below): its name everywhere else. */
+/* Where room is short (below), the locale shows its code; everywhere else, its name. */
 [data-slot='locale-switcher-code'] {
   display: none;
 }
 
-/*
- * A phone: the bar on one line, its extras beside its toggle. The search as its magnifier alone, the locale as its
- * code ("FR"): both keep their names as their accessible names, the visible text part of it.
- */
+/* On a phone the bar stays on one line, its extras beside its toggle. The search shows its magnifier alone and the
+   locale its code ("FR"); both keep their names as accessible names, which include the visible text. */
 @media (max-width: 30rem) {
   [data-slot='navbar-extras'] [data-slot='search-dialog-label'],
   [data-slot='locale-switcher']:has([data-slot='locale-switcher-code']) [data-slot='locale-switcher-current'] {
@@ -240,12 +239,12 @@
   }
 }
 
-/* Items reserved for the compact (hamburger) menu: hidden on a wide bar and while measuring. */
+/* Items meant for the compact menu are hidden on a whole bar and while the bar measures. */
 [data-slot='navbar']:is(:not([data-compact]), [data-measuring]) [data-slot='navbar-menu-end'] {
   display: none;
 }
 
-/* Whole, a label never wraps within itself: the bar overflows instead, and turns compact. */
+/* On a whole bar, a label never wraps: the bar overflows instead, and turns compact. */
 [data-slot='navbar']:is(:not([data-compact]), [data-measuring])
   [data-slot='navbar-list']
   > [data-slot='navbar-item']
@@ -253,8 +252,9 @@
   white-space: nowrap;
 }
 
-/* Compact, once its links and extras no longer fit on one line (measured by `Navbar` and `navbarScript`, never a
-   screen's width): the toggle, the links behind it; a line of its own for the open menu. Whole while it measures. */
+/* The bar turns compact once its links and extras no longer fit on one line, as `Navbar` and `navbarScript` measure it
+   (never from the screen's width): the toggle shows and the links move behind it, the open menu on a line of its own.
+   The bar stays whole while it measures. */
 [data-slot='navbar'][data-compact]:not([data-measuring]) {
   flex-wrap: wrap;
 }
@@ -263,14 +263,14 @@
   display: inline-flex;
 }
 
-/* The toggle at the line's start, the extras (search, locale, theme) at its end, as the menu pushes them on a wide
-   screen: logical, so right to left too. */
+/* The toggle sits at the line's start and the extras (search, locale, theme) at its end, where the menu pushes them on
+   a wide screen. Logical properties keep this order right to left too. */
 [data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-extras'] {
   margin-inline-start: auto;
 }
 
-/* Closed, the whole menu out of the layout, not only its list: an empty menu would still take a line of its own,
-   and the bar's row gap under the toggle (the bar taller below its controls than above). */
+/* A closed menu leaves the layout entirely, not only its list: an empty menu would still take a line, and the bar's row
+   gap would make it taller below its controls than above. */
 [data-slot='navbar'][data-compact]:not([data-measuring])[data-state='closed'] [data-slot='navbar-menu'] {
   display: none;
 }
@@ -284,14 +284,14 @@
   flex-direction: column;
 }
 
-/* A section's menu opens below its trigger, in the flow, never beside it. */
+/* In the compact menu, a section's menu opens below its trigger, in the flow. */
 [data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-item'] {
   flex-direction: column;
 }
 
 [data-slot='navbar'][data-compact]:not([data-measuring]) [data-slot='navbar-content'] {
   position: static;
-  /* Inline in the compact menu: its pages reached as the menu itself is. */
+  /* Its pages show inline in the compact menu, reached like the menu's other links. */
   max-height: none;
   overflow-y: visible;
   margin-block-start: calc(var(--fig-space) / 2);
@@ -303,7 +303,7 @@
   border-color: var(--fig-border);
 }
 
-/* Its menu: many locales scrolling past a few, never past the screen. */
+/* A long list of locales scrolls inside its menu, which stops at the screen's bottom. */
 [data-slot='locale-switcher-content'] {
   max-height: min(24rem, var(--radix-dropdown-menu-content-available-height));
   overflow-y: auto;

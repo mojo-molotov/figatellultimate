@@ -9,7 +9,7 @@
  *       listbox option, not a link, so a modifier opens it in a new tab instead.
  *     - A result is visually and programmatically active (`aria-selected`, `aria-activedescendant`) only while focus is
  *       in the field; tabbing to the sort select, collection toggles, "see more", or elsewhere clears the active visual
- *       state (aside from transient mouse hover) so only the actually focused control looks focused. Returning focus to
+ *       state (aside from transient mouse hover) so only the focused control looks focused. Returning focus to
  *       the field restores the active result.
  *     - The arrows go on past the results' ends: ↓ on the last one reaches "see more", ↑ from it comes back to the last
  *       one in the field; ↑ on the first one leaves the results for the field alone, none active, and scrolls it back
@@ -355,7 +355,8 @@ export function SearchBox<C extends string>({
           ? active.value
           : (binding.results[0]?.url ?? '');
   const shown = inputFocused ? value : hovered;
-  // The active or hovered result, once each time it changes: the latest callback, never a reason to call again.
+  // Reports the active or hovered result once per change. The callback is read through `useEffectEvent`, so that a
+  // new callback does not report the same result again.
   const highlighted = shown !== '' && binding.results.some((result) => result.url === shown) ? shown : '';
   const activeDescendant = inputFocused ? highlighted : '';
   const announce = useEffectEvent((url: string) => {
@@ -421,7 +422,7 @@ export function SearchBox<C extends string>({
     if (more.current !== null && event.target === more.current) {
       if (!vertical) return;
 
-      // Its end: ↓ stays on it, moving no result behind it.
+      // At the list's end, ↓ stays on the last item and moves no result behind it.
       event.preventDefault();
 
       if (event.key === 'ArrowUp') {
@@ -560,7 +561,7 @@ export function SearchBox<C extends string>({
     binding,
     labels: rest,
     current,
-    // Computed here, where results are still `SearchResult<C>`: the parts only see strings.
+    // Computed here, where results are still typed `SearchResult<C>`, because the parts only receive strings.
     trailOf: (url) => {
       const result = binding.results.find((candidate) => candidate.url === url);
 
@@ -573,7 +574,7 @@ export function SearchBox<C extends string>({
 
       return result === undefined ? undefined : media(result);
     },
-    // Labelled here, where names are still `C`: the filter's toggles and the results' collections.
+    // The filter's toggles and the results' collections are labeled here, where names are still typed `C`.
     collectionLabel: (name) => {
       const known = [...(filter?.collections ?? []), ...binding.results.map((result) => result.collection)].find(
         (candidate) => candidate === name,
@@ -585,14 +586,14 @@ export function SearchBox<C extends string>({
     sortBy,
     dateOf: (date) => (locale === undefined ? undefined : formatDate(date, locale)),
     sort,
-    // A new order: its first result becomes active once focus is in the field.
+    // After a new sort, the first result becomes active once focus is in the field.
     setSort: (next) => {
       setSortState(next);
       setActive({ kind: 'index', index: 0 });
       setHovered('');
     },
     only,
-    // The toggles' values, read back from the filter's own collections.
+    // The toggles' values are read back from the filter's own collections.
     setOnly: (next) => {
       setOnly((filter?.collections ?? []).filter((name) => next.includes(name)));
       setActive({ kind: 'index', index: 0 });
@@ -810,7 +811,7 @@ export function SearchBoxSort(props: ComponentProps<typeof Select.Trigger>): Rea
         onClick={swallowsReopen}
         data-slot="search-box-sort"
         aria-label={sortBy.labels.trigger}
-        // Its arrow keys open the select, never move the active result of the list around it.
+        // The select's arrow keys open it instead of moving the active result of the list around it.
         onKeyDown={(event) => {
           event.stopPropagation();
         }}
@@ -830,8 +831,8 @@ export function SearchBoxSort(props: ComponentProps<typeof Select.Trigger>): Rea
           position="popper"
           align="end"
           onPointerDownOutside={closesOnTrigger}
-          // Its keys its own: in a portal, a React event still bubbles to the box, whose Enter would open the active
-          // result once this list had chosen its sort.
+          // The list keeps its keys: from a portal, a React event still bubbles to the box, whose Enter would open the
+          // active result right after this list chose its sort.
           onKeyDown={(event) => {
             event.stopPropagation();
           }}
@@ -875,7 +876,8 @@ export function SearchBoxInput({
         ref={input}
         autoFocus={autoFocus}
         data-slot="search-box-input"
-        // A spoken placeholder: the shown one drawn below, never heard; the field described by the spoken one.
+        // With a spoken placeholder, the visible one is drawn below for sighted readers only, and the spoken one
+        // describes the field.
         {...(spoken === undefined ? { placeholder: labels.placeholder } : { 'aria-describedby': description })}
         value={term}
         onValueChange={setTerm}
@@ -1113,9 +1115,9 @@ export function SearchBoxResult({
       }}
       data-slot="search-box-result"
       data-collection={result.collection}
-      // The page being read: still a result to open, told apart (dimmed by the stylesheet).
+      // The page being read stays a result that opens, dimmed by the stylesheet to set it apart.
       aria-current={here ? 'page' : undefined}
-      // The default content's excerpt; composed parts describe it themselves.
+      // The default content shows the excerpt; composed parts describe the result themselves.
       {...(children === undefined ? { 'aria-describedby': excerptId } : {})}
       data-current={here ? '' : undefined}
       {...props}

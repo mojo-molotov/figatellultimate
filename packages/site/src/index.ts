@@ -144,7 +144,7 @@ export function formatTitle(title: string | undefined, site: Site): string | und
 
   if (title === undefined) return name;
 
-  // A function, never a string: a replacement string reads `$$` and `$&` in the title as patterns.
+  // A replacer function, because a replacement string would read `$$` and `$&` in the title as patterns.
   return (site.titleTemplate ?? `%s · ${name}`).replaceAll('%s', () => title);
 }
 
@@ -188,10 +188,11 @@ export function metadataOf(
   const absolute = absoluteOn(site);
   const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
   const title = text(read(fields.title));
-  // A title for the metadata alone, as written: the page's own `title` stays its label (navigation, breadcrumb).
+  // This title goes to the metadata only, as written. The page's own `title` stays its label in navigation and
+  // breadcrumbs.
   const metaTitle = text(read(fields.metaTitle));
   const home = isHomeUrl(entry.url, entry.locale);
-  // The meta description, read by search engines and link previews: the editorial typography stays on the page.
+  // Search engines and link previews read the meta description, so the editorial typography stays on the page.
   const typeset = text(read(fields.description));
   const description = typeset === undefined ? undefined : plainSpaces(typeset);
   const image = text(read(fields.image));
@@ -201,7 +202,7 @@ export function metadataOf(
   const robots = text(read(fields.robots));
   const alternates = absoluteAlternates(entry, absolute);
   const xDefault = alternates[site.defaultLocale];
-  // A declared canonical replaces the computed one; translations and x-default stay the build's.
+  // A declared canonical replaces the computed one. Translations and x-default still come from the build.
   const canonical = text(read(fields.canonical)) ?? absolute(entry.url);
   const type = fields.type ?? 'website';
   const authors = (extra.authors ?? []).map((author) =>
@@ -218,8 +219,8 @@ export function metadataOf(
     alternateLocales: Object.freeze(Object.keys(alternates).filter((locale) => locale !== entry.locale)),
   };
 
-  // Open Graph: the meta title, else on a home page the site's name (its own title is the navbar's label), else the
-  // page's title, the site's name being site_name.
+  // Open Graph's title is the meta title if any. A home page falls back to the site's name, because its own title is
+  // the navbar's label. Other pages fall back to their title, and the site's name goes to site_name.
   const ogTitle = metaTitle ?? (home ? (site.name ?? title) : title);
 
   if (ogTitle !== undefined) openGraph.title = ogTitle;
@@ -1241,7 +1242,7 @@ export function breadcrumbOf<K extends string>(
 
   if (exact !== undefined) return [...crumbs, ...exact.map((node, i) => crumbOf(node, i === exact.length - 1))];
 
-  // Not listed: the deepest section holding it by URL.
+  // A page no section lists belongs to the deepest section whose URL holds it.
   let deepest: NavigationNode<K>[] = [];
   let deepestUrlLength = -1;
   const visit = (nodes: readonly NavigationNode<K>[], chain: NavigationNode<K>[]): void => {
