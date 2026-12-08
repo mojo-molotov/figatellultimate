@@ -34,16 +34,10 @@ main :is(h2, h3)[id] {
 }
 
 /*
- * The drawer's handle, a tab at the screen's start edge (2rem wide): room kept for it beside the breadcrumb and the
- * article where the centered column comes closer to that edge than its width (below 52rem), never over their first
- * letters, at rest or as the page scrolls under it.
+ * The drawer's handle, a tab at the screen's start edge (2rem wide), lies over the page and changes none of its
+ * margins: the breadcrumb and the article keep the same gutter on both sides, the handle covering the start of a
+ * line where the column comes close to that edge.
  */
-@media screen and (max-width: 52rem) {
-  [data-layout='article']:has(> [data-slot='toc']) > header > [data-slot='breadcrumb'],
-  [data-layout='article']:has(> [data-slot='toc']) > main {
-    padding-inline-start: calc(2rem + var(--fig-space));
-  }
-}
 
 @media (min-width: 80rem) {
   [data-layout='article'] {

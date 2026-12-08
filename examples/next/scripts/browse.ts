@@ -870,7 +870,8 @@ try {
   // Every kind of page on a phone, upright at 320px and lying in landscape (a small one and a large one), with every
   // look: never scrolling sideways, nothing out of the screen,
   // the navbar on one line (its search a magnifier, its locale a code), every target a finger aims at at least 24px
-  // wide and tall (WCAG 2.5.8; a link inside a sentence aside); and the table of contents' handle under the navbar.
+  // wide and tall (WCAG 2.5.8; a link inside a sentence aside); the table of contents' handle under the navbar, over
+  // the page without changing its margins.
   {
     const problems: string[] = [];
     const urls = [
@@ -988,7 +989,7 @@ try {
             if (handle !== undefined && navbar !== undefined && handle.top < navbar.bottom - 0.5)
               issues.push('the handle over the navbar');
 
-            // Nor over the breadcrumb's or the article's text, at its side: their content kept clear of it.
+            // The handle lies over the page, the breadcrumb's and the article's margins the same on both sides.
             if (handle !== undefined)
               for (const selector of ['header > [data-slot="breadcrumb"]', '[data-layout="article"] > main']) {
                 const element = document.querySelector(selector);
@@ -998,9 +999,12 @@ try {
                 const box = element.getBoundingClientRect();
                 const style = getComputedStyle(element);
                 const start = box.left + Number.parseFloat(style.paddingLeft);
-                const end = box.right - Number.parseFloat(style.paddingRight);
+                const end = width - (box.right - Number.parseFloat(style.paddingRight));
 
-                if (handle.right > start + 0.5 && handle.left < end - 0.5) issues.push(`the handle over ${selector}`);
+                if (Math.abs(start - end) > 1)
+                  issues.push(
+                    `${selector}'s margins uneven (${String(Math.round(start))}, ${String(Math.round(end))})`,
+                  );
               }
 
             return [...new Set(issues)];

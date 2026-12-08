@@ -36,9 +36,9 @@
 }
 
 /*
- * The drawer's handle at the screen's end edge (2rem wide), while the table of contents is a drawer (below 80rem): room
- * kept for it beside the breadcrumb and the article, the full-width canvas's gutter being narrower than it; the start
- * keeps its gutter.
+ * While the table of contents is a drawer (below 80rem), the breadcrumb and the article keep the full-width canvas's
+ * gutter on both sides: the drawer's handle at the screen's end edge (2rem wide) lies over the page and changes none
+ * of its margins.
  */
 @media screen and (width < 80rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
@@ -48,8 +48,7 @@
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'])
     > main {
-    padding-inline-start: var(--scandola-gutter);
-    padding-inline-end: max(var(--scandola-gutter), calc(2rem + var(--fig-space)));
+    padding-inline: var(--scandola-gutter);
   }
 }
 
