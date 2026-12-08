@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -100,6 +100,16 @@ describe('GitHub Actions', () => {
     expect(publish).toMatch(/git push -q --force-with-lease="allure-reports:\$base"/);
     expect(publish).toMatch(/for pause in [\d ]+; do\n\s+if publish; then exit 0; fi\n\s+sleep "\$pause"\n\s+done/);
     expect(publish).toMatch(/publish\(\) \{\n\s+rm -rf \.allure-reports\n\s+if git clone/);
+  });
+
+  it("keeps Vercel from deploying the reports branch: a vercel.json in the app's folder turns its deployments off", () => {
+    const publish = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'action.yml'), 'utf8');
+    const written = /echo '([^']+)' > \.allure-reports\/(\S+)\/vercel\.json/.exec(publish);
+
+    // Vercel builds every pushed branch from the example's folder, its Root Directory, where it reads vercel.json.
+    expect(written?.[2]).toBe('examples/next');
+    expect(existsSync(join(ROOT, written?.[2] ?? '', 'package.json'))).toBe(true);
+    expect(JSON.parse(written?.[1] ?? '{}')).toEqual({ git: { deploymentEnabled: false } });
   });
 
   it('publishes the reports by their branch alone, which Pages serves: no artifact, no deployment to fail', () => {

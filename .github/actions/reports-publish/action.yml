@@ -11,7 +11,8 @@ description: >-
   branch is one commit, replaced on each publication (its history is the trends', in the files, not git's).
   GitHub Pages serves the branch itself (its source, deployed on each push): the publication is the push, tried again
   after a pause when GitHub refuses it; the caller's job needs `contents: write` only. Rejected: a pages artifact
-  deployed by the job, whose lookup of the artifact lagged its upload and failed.
+  deployed by the job, whose lookup of the artifact lagged its upload and failed. Vercel, which builds every pushed
+  branch from examples/next, finds there a vercel.json that turns its deployments off for this branch.
 
 inputs:
   family:
@@ -149,6 +150,10 @@ runs:
           cp -R .publication/. .allure-reports/ || return 1
           node tooling/reports-index.ts index --site .allure-reports || return 1
           touch .allure-reports/.nojekyll || return 1
+          # Vercel builds every pushed branch from its Root Directory, examples/next, where it reads vercel.json: this
+          # branch holds reports only, so the folder is written here with the file that turns its deployments off.
+          mkdir -p .allure-reports/examples/next || return 1
+          echo '{ "git": { "deploymentEnabled": false } }' > .allure-reports/examples/next/vercel.json || return 1
           # GitHub refuses a file over 100 MB, with no hint of which report grew: say it here, with room to spare.
           large=$(find .allure-reports -type f -size +90M -print) || return 1
           if [ -n "$large" ]; then
