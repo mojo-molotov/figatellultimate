@@ -23,8 +23,9 @@
  *       its command's code when the command stops on its own.
  *     - `dev` starts its command (`next dev`) once a run has written the generated modules, so that the framework
  *       never compiles without them; until then the errors show and the watch waits. The command shares the terminal
- *       (inherited output, through the shell as an npm script would run it), Ctrl+C stops both, and the command
- *       stopping stops the watch.
+ *       (inherited output), Ctrl+C stops both, and the command stopping stops the watch. It runs without a shell
+ *       (found on the PATH npm sets), so that a signal reaches it and not a shell that would outlive it (`sh -c` on
+ *       Linux keeps its child); Windows needs one to run a `.cmd`, and stops both by Ctrl+C.
  *     - `watch` tells `io.notify` after each run whether the content built: `withFigatellultimateNext` (`next.ts`)
  *       runs it in Next's process and waits for the first valid run before Next reads its config.
  *     - The unused messages are scanned by default in build and check, skipped by `--no-unused`: the scan compiles
@@ -583,19 +584,9 @@ function runWatch(
   });
 }
 
-/** A command line for the shell, each argument quoted where the shell would split or expand it. */
-function commandLine(args: readonly string[]): string {
-  const windows = process.platform === 'win32';
-
-  return args
-    .map((arg) =>
-      /^[\w@%+=:,./-]+$/.test(arg)
-        ? arg
-        : windows
-          ? `"${arg.replaceAll('"', '""')}"`
-          : `'${arg.replaceAll("'", "'\\''")}'`,
-    )
-    .join(' ');
+/** A command line for Windows' shell, each argument quoted where it would split it. */
+function windowsCommandLine(args: readonly string[]): string {
+  return args.map((arg) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `"${arg.replaceAll('"', '""')}"`)).join(' ');
 }
 
 /** `figatellultimate dev -- <command>`: the watch, and the command started after the first valid run. */
@@ -609,8 +600,12 @@ async function runDev(ui: Ui, command: Command, cwd: string, signal?: AbortSigna
   let code: number | undefined;
 
   const start = (): void => {
-    // Through the shell, as an npm script runs it: `next` is found on the PATH npm sets, a `.cmd` on Windows.
-    child = spawn(commandLine(run), { cwd, stdio: 'inherit', shell: true });
+    const [file = '', ...args] = run;
+
+    child =
+      process.platform === 'win32'
+        ? spawn(windowsCommandLine(run), { cwd, stdio: 'inherit', shell: true })
+        : spawn(file, args, { cwd, stdio: 'inherit' });
     child.on('error', (error) => {
       ui.error(`Cannot start "${run.join(' ')}" (${error.message}).`);
       code = EXIT.usage;
