@@ -16,7 +16,7 @@ This skill covers comments in code: module headers, JSDoc, inline `//` and CSS `
 | Module header | Someone about to change the module | What it is, its flow (a diagram when it helps), its key decisions and why, its invariants with the test checking each, its limitations |
 | JSDoc on an export | Someone calling it, in their editor | What it does and returns, from the outside; when it throws; a short example |
 | Inline `//` | Someone reading this line | Why this line is so, the failure it prevents, the external quirk it works around |
-| CSS `/* */` | Someone changing the look | What the rule achieves on screen, and the constraint behind a non-obvious value |
+| CSS `/* */` | Someone changing the look | Only what the rule cannot say: the failure it avoids, a browser's quirk, who sets a variable or an attribute, where a value comes from. Most rules need none |
 
 An interface comment (JSDoc) never describes the implementation; an implementation comment never repeats the interface. A decision that shapes a whole module goes in its header, not on the line that happens to implement it.
 
@@ -48,6 +48,21 @@ These are the faults most often found in this repository's comments. The full ca
 
 **Keep the terms of the code.** A comment uses the names the code and the rest of the module use, with backticks for identifiers, selectors, attributes and values. A synonym makes the reader wonder whether it is a different thing.
 
+## CSS comments
+
+A stylesheet is where comments swell most, because a rule looks terse and it is tempting to narrate it. The selector already names the component (`[data-slot='pager']`), the media query already names the screen (`@media (max-width: 36rem)`), the declarations already say the layout (`display: grid`, `justify-content: flex-end`). A comment that restates them is noise, and a comment that describes the look ("raised cards with serif titles", "a terracotta rule below the title") goes stale with the first redesign.
+
+Most rules carry no comment. One earns its place by saying something the rule cannot:
+
+- **the failure it avoids**: "A tap would leave the hover stuck.", "`clip` creates no scroll container, which would break `position: sticky`.";
+- **a browser's quirk**, named: "Safari on iOS leaves parts of a transformed fixed scroller unpainted until it scrolls again.";
+- **who sets what the rule reads**: "`ImageZoom` sets `transform-origin` to the pressed point.", "Set by `tocScript` before the first paint.";
+- **where a value comes from**: a WCAG criterion (`WCAG 2.5.8: at least 24px tall.`), a measured ratio, a sampled spring, the z-index of the layer above;
+- **a cascade reason**: why `!important`, why a more specific selector, why a `transition` repeats an earlier one's property;
+- **a rejected alternative** someone would otherwise try again.
+
+Keep such a comment to one or two lines, on the declaration it explains rather than above the whole rule when only one declaration needs it. No section labels (`/* Pager */`, `/* Search dialog */`): the slot names are the sections. A module header for a stylesheet entry point keeps the structure of `CLAUDE.md` (what, key decisions, invariants); a partial needs none.
+
 ## The scanner
 
 `scripts/comment-scan.mjs` reads the comments of `.ts`, `.tsx`, `.mts`, `.js`, `.mjs` and `.css` files (skipping `@example` blocks, diagrams, indented code, directives, inline code and URLs) and reports the smells a machine can find: colon chains, "X, never Y" slogans, stacked negations, telegraphic "Its X:" openings, decorative adjectives, filler words, em dashes, history, ids and sentences over 40 words.
@@ -64,11 +79,12 @@ A finding is a question, not a verdict. A colon before a list is right; "never" 
 
 Read the comments of the file once for each:
 
-1. **Against the code.** Every claim is true now: each value, each selector, each behavior, each test named in an invariant. Fix or delete every claim the code does not back.
-2. **The deletion test.** For each comment, would a reader lose anything if it were gone? If not, delete it.
-3. **The simplification test.** For each non-obvious line without a comment, would someone remove or "fix" it? If so, write the comment that stops them, naming the failure.
-4. **As a newcomer.** Read each comment without the surrounding context in mind. A sentence you have to read twice gets split.
-5. **Aloud.** Colon chains, appositions and slogans are easy to hear.
+1. **Covered comment.** Hide the comment and read the code alone. Whatever the code says by itself goes; what remains is the comment. In a stylesheet, this pass removes most of them.
+2. **Against the code.** Every claim is true now: each value, each selector, each behavior, each test named in an invariant. Fix or delete every claim the code does not back.
+3. **The deletion test.** For each comment, would a reader lose anything if it were gone? If not, delete it.
+4. **The simplification test.** For each non-obvious line without a comment, would someone remove or "fix" it? If so, write the comment that stops them, naming the failure.
+5. **As a newcomer.** Read each comment without the surrounding context in mind. A sentence you have to read twice gets split.
+6. **Aloud.** Colon chains, appositions and slogans are easy to hear.
 
 ## Sources
 

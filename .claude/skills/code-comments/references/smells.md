@@ -4,6 +4,8 @@ Each smell has a short description, the reason it costs the reader, and a before
 
 ## Contents
 
+- Restated rule
+- Description of looks
 - Telegraphic notes *(scanned in part)*
 - Colon chains *(scanned)*
 - Definition by negation *(scanned)*
@@ -17,6 +19,36 @@ Each smell has a short description, the reason it costs the reader, and a before
 - Filler and em dashes *(scanned)*
 - Long sentences *(scanned)*
 - Misplaced comment
+
+## Restated rule
+
+A comment that says what the selector, the media query or the declarations already say: a section label, the component's name, "on a phone", "three columns", "the chevron turns over when open". In a stylesheet it is the commonest smell by far: a pass removing them halved the comment lines of this repository's CSS.
+
+```css
+/* Before: two comments, each deleted. */
+/* Pager: the previous page at the start, the next at the end, each a box with its word and its title. */
+[data-slot='pager'] {
+
+[data-slot='navbar-trigger']::after {
+  content: '';
+  display: inline-block;
+  /* Room between the label and its chevron. */
+  margin-inline-start: 0.3rem;
+```
+
+What survives the cut is the clause the rule cannot say: "Three columns: the previous link, the place, the next link; each link keeps its column when the other is missing." becomes "Each link keeps its column when the other one is missing."
+
+## Description of looks
+
+A comment that describes how something looks ("raised cards with serif titles", "a terracotta bar along its top", "a quiet tone"). The declarations hold the look exactly; the comment holds it approximately and is the first thing to go stale when a designer changes it. Delete it. If a look has a reason (a contrast ratio, a layer it must clear), keep the reason alone.
+
+```css
+/* Before */
+/* Code blocks sit on a white card in light mode (AA contrast with Shiki's light theme) and on dark glass in dark mode. */
+
+/* After */
+/* AA contrast with Shiki's light theme. */
+```
 
 ## Telegraphic notes
 
