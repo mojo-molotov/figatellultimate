@@ -43,6 +43,11 @@ const CODE_GROUPS = {
     tabs: { 'une-route': 'Une route', 'route-par-base': 'Une route par base' },
   },
   'routes-en': { label: 'Route layout', tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' } },
+  'dev-fr': {
+    label: 'Lancement avec Next',
+    tabs: { 'plugin-next': 'Plugin Next', 'commande-dev': 'Commande dev' },
+  },
+  'dev-en': { label: 'Start with Next', tabs: { 'next-plugin': 'Next plugin', 'dev-command': 'dev command' } },
   'formats-fr': {
     label: 'Formats du contenu',
     tabs: { 'mdx-seul': 'MDX seul', 'mdx-et-md': 'MDX et Markdown', 'md-seul': 'Markdown seul' },

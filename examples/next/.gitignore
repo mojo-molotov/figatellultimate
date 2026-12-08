@@ -3,3 +3,5 @@
 .content-collections/
 next-env.d.ts
 public/pagefind/
+# Written by next dev when an AI coding agent runs it (`agentRules` in next.config.ts).
+AGENTS.md

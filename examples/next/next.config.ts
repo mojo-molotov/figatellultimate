@@ -6,6 +6,7 @@
  * itself, Vercel Analytics and Speed Insights, and the inline scripts and styles that run before the first paint.
  * `scripts/browse.ts` checks them on a page, a 404 and a static file.
  */
+import { withFigatellultimateNext } from '@figatellultimate/cli/next';
 import { withPrecompiledMessages } from '@figatellultimate/next16/config';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
@@ -50,8 +51,13 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: 'security',
   },
+  // next dev, run by an AI coding agent, writes AGENTS.md beside the app: it sends the agent to the docs of the
+  // installed Next (`node_modules/next/dist/docs/`) rather than to what it learned of older versions. Generated, so
+  // ignored by git, as `.figatellultimate/` is.
+  agentRules: true,
 };
 
 // Every message is precompiled (`i18n/labels.ts`): next-intl formats them with its `format-only` runtime, and no
-// page ships the ICU parser.
-export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig));
+// page ships the ICU parser. `next dev` runs figatellultimate's watch in the same terminal; `next build` builds the
+// content first.
+export default withFigatellultimateNext(createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig)));

@@ -103,25 +103,44 @@ bun add @content-collections/mdx valibot
 
 ### Configuration du projet
 
-Le code généré s’importe par un alias, et les scripts lancent `figatellultimate` avant Next.
+Le code généré s’importe par un alias.
 
 ```json
 // package.json
 {
   "type": "module",
   "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" },
-  "scripts": {
-    "dev": "figatellultimate build --mode development && next dev",
-    "watch": "figatellultimate watch",
-    "build": "figatellultimate build && next build",
-    "start": "next start"
-  }
+  "scripts": { "start": "next start" }
 }
 ```
 
 ```sh
 # .gitignore
 .figatellultimate/
+```
+
+Le plugin Next ou les scripts génèrent ce code avec `next dev` et `next build` :
+
+```ts plugin-next
+// next.config.ts
+import { withFigatellultimateNext } from '@figatellultimate/cli/next';
+import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {};
+
+// next dev lance aussi figatellultimate watch, et next build construit le contenu avant
+export default withFigatellultimateNext(nextConfig);
+
+// package.json
+"dev": "next dev",
+"build": "next build"
+```
+
+```json commande-dev
+// package.json
+// figatellultimate watch, puis next dev une fois le contenu construit
+"dev": "figatellultimate dev -- next dev",
+"build": "figatellultimate build && next build"
 ```
 
 ### Définition du contenu
@@ -243,26 +262,20 @@ Chaque fichier devient une page à l’URL de son chemin :
 
 ### Développement
 
-Le site se lance dans un terminal. Dans un second, `watch` régénère le code à chaque modification du contenu.
-
 ```sh npm
 npm run dev
-npm run watch
 ```
 
 ```sh pnpm
 pnpm dev
-pnpm watch
 ```
 
 ```sh yarn
 yarn dev
-yarn watch
 ```
 
 ```sh bun
 bun run dev
-bun run watch
 ```
 
 ### Production

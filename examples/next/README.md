@@ -7,8 +7,8 @@ The site is written by configuration only: the library holds no code specific to
 ## Commands
 
 ```sh
-pnpm --filter figatellultimate-example-next dev                # build the packages it uses, generate, then next dev
-pnpm --filter figatellultimate-example-next example:build      # the same, then next build and the search index
+pnpm --filter figatellultimate-example-next dev                # build the packages it uses, then next dev with the watch
+pnpm --filter figatellultimate-example-next example:build      # build the packages, then next build (the content first) and the search index
 pnpm --filter figatellultimate-example-next exec next start    # serve the build; ⌘K or Ctrl+K opens the search
 pnpm --filter figatellultimate-example-next example:verify     # check the built HTML, sitemap, search bundles and navbar
 pnpm --filter figatellultimate-example-next example:browse     # navigate the built site in Chromium

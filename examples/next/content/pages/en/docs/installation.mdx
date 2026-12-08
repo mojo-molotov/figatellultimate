@@ -101,25 +101,44 @@ bun add @content-collections/mdx valibot
 
 ### Project configuration
 
-The generated code is imported through an alias, and the scripts run `figatellultimate` before Next.
+The generated code is imported through an alias.
 
 ```json
 // package.json
 {
   "type": "module",
   "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" },
-  "scripts": {
-    "dev": "figatellultimate build --mode development && next dev",
-    "watch": "figatellultimate watch",
-    "build": "figatellultimate build && next build",
-    "start": "next start"
-  }
+  "scripts": { "start": "next start" }
 }
 ```
 
 ```sh
 # .gitignore
 .figatellultimate/
+```
+
+The Next plugin or the scripts generate this code with `next dev` and `next build`:
+
+```ts next-plugin
+// next.config.ts
+import { withFigatellultimateNext } from '@figatellultimate/cli/next';
+import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {};
+
+// next dev also runs figatellultimate watch, and next build builds the content first
+export default withFigatellultimateNext(nextConfig);
+
+// package.json
+"dev": "next dev",
+"build": "next build"
+```
+
+```json dev-command
+// package.json
+// figatellultimate watch, then next dev once the content is built
+"dev": "figatellultimate dev -- next dev",
+"build": "figatellultimate build && next build"
 ```
 
 ### Content definition
@@ -241,26 +260,20 @@ Each file becomes a page at the URL of its path:
 
 ### Development
 
-The site runs in one terminal. In a second one, `watch` regenerates the code on every content change.
-
 ```sh npm
 npm run dev
-npm run watch
 ```
 
 ```sh pnpm
 pnpm dev
-pnpm watch
 ```
 
 ```sh yarn
 yarn dev
-yarn watch
 ```
 
 ```sh bun
 bun run dev
-bun run watch
 ```
 
 ### Production

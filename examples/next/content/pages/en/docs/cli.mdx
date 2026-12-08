@@ -9,31 +9,32 @@ metadescription: 'Building, checking in CI, changing the default language or add
 
 ## Commands
 
-| Command                    | Role                                                                              |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `figatellultimate build`   | Analyzes the content and writes the generated code to `.figatellultimate/`.       |
-| `figatellultimate check`   | The same analysis, without writing, for continuous integration.                   |
-| `figatellultimate watch`   | Builds, then rebuilds on every change to the content, the config or the messages. |
-| `figatellultimate search`  | Indexes the built site with Pagefind, one index per language.                     |
-| `figatellultimate migrate` | Moves the content to another default language or another notation.                |
-| `figatellultimate add`     | Adds a section, a language, Tailwind CSS, the search feature or llms.txt.         |
+| Command                             | Role                                                                                                                        |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `figatellultimate build`            | Analyzes the content and writes the generated code to `.figatellultimate/`.                                                 |
+| `figatellultimate check`            | The same analysis, without writing, for continuous integration.                                                             |
+| `figatellultimate watch`            | Builds, then rebuilds on every change to the content, the config or the messages.                                           |
+| `figatellultimate dev -- <command>` | Runs `watch`, then the command (`next dev`) once the content is built. Ctrl+C stops both, and `dev` stops with the command. |
+| `figatellultimate search`           | Indexes the built site with Pagefind, one index per language.                                                               |
+| `figatellultimate migrate`          | Moves the content to another default language or another notation.                                                          |
+| `figatellultimate add`              | Adds a section, a language, Tailwind CSS, the search feature or llms.txt.                                                   |
 
 `watch` keeps the last valid generated code while the next build fails.
 
 ## Options
 
-| Option                  | Effect                                                                                                                |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `-c`, `--config <path>` | Configuration file (`figatellultimate.config.ts` by default).                                                         |
-| `-m`, `--mode <mode>`   | `production` without drafts or test content (build and check by default), `development` with them (watch by default). |
-| `--site <path>`         | search: the built HTML. Repeated, one folder per route.                                                               |
-| `--out <path>`          | search: where to write the indexes (`public/pagefind` by default).                                                    |
-| `--locale-folders`      | search: one language per folder, the default one included.                                                            |
-| `--no-unused`           | build, check: skips the detection of unused messages.                                                                 |
-| `--write`               | migrate: applies the plan.                                                                                            |
-| `--dry-run`             | add: lists the files created and changed, without writing them.                                                       |
-| `-h`, `--help`          | Shows the help.                                                                                                       |
-| `-v`, `--version`       | Shows the version.                                                                                                    |
+| Option                  | Effect                                                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `-c`, `--config <path>` | Configuration file (`figatellultimate.config.ts` by default).                                                                 |
+| `-m`, `--mode <mode>`   | `production` without drafts or test content (build and check by default), `development` with them (watch and dev by default). |
+| `--site <path>`         | search: the built HTML. Repeated, one folder per route.                                                                       |
+| `--out <path>`          | search: where to write the indexes (`public/pagefind` by default).                                                            |
+| `--locale-folders`      | search: one language per folder, the default one included.                                                                    |
+| `--no-unused`           | build, check: skips the detection of unused messages.                                                                         |
+| `--write`               | migrate: applies the plan.                                                                                                    |
+| `--dry-run`             | add: lists the files created and changed, without writing them.                                                               |
+| `-h`, `--help`          | Shows the help.                                                                                                               |
+| `-v`, `--version`       | Shows the version.                                                                                                            |
 
 ## Exit codes
 
