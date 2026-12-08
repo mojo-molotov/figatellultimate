@@ -3,7 +3,8 @@ name: Scaffolding
 # `npm create figatellultimate` as a user runs it, weekly and on demand: the packages packed and published to a local
 # registry (Verdaccio), a site created from it with a combination of answers, installed, built and typechecked; then
 # `figatellultimate add` on that site, built again. The combinations cover each section, brick, notation, theme and
-# palette, and a locale without interface texts of its own, at least once (pairwise rather than every product).
+# palette, and a locale without interface texts of its own, at least once (pairwise rather than every product):
+# checked by `packages/create-figatellultimate/src/__tests__/scaffold-workflow.test.ts`.
 # Linux only: the commands are the same on every OS, and the CLI's surface runs on Windows on each pull request.
 on:
   schedule:

@@ -34,6 +34,10 @@
     "@figatellultimate/content-collections#test": {
       "dependsOn": ["transit", "build"]
     },
+    "create-figatellultimate#test": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.github/workflows/scaffold.yml"]
+    },
     "test:cli": {
       "dependsOn": ["build", "^build"]
     },
