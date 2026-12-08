@@ -61,10 +61,10 @@ const SKIPPED = new Set([
   'coverage',
   '.tmp',
   '__tests__',
-  'scripts',
-  'public',
-  'content',
 ]);
+/** The example's folders holding no shipped code: its scripts, its static files, its MDX content (by path: a folder
+ * of components may be named `content` too). */
+const SKIPPED_IN_EXAMPLE = new Set(['scripts', 'public', 'content'].map((name) => join('examples', 'next', name)));
 
 /** Options of the one program over every source: sources of the workspace packages, the DOM, JSX. */
 const COMPILER_OPTIONS = ts.convertCompilerOptionsFromJson(
@@ -118,7 +118,8 @@ function walk(root: string, folder: string, extensions: readonly string[]): stri
   return entriesOf(join(root, folder)).flatMap((entry) => {
     const path = join(folder, entry.name);
 
-    if (entry.isDirectory()) return SKIPPED.has(entry.name) ? [] : walk(root, path, extensions);
+    if (entry.isDirectory())
+      return SKIPPED.has(entry.name) || SKIPPED_IN_EXAMPLE.has(path) ? [] : walk(root, path, extensions);
 
     return extensions.some((extension) => entry.name.endsWith(extension)) && !entry.name.endsWith('.d.ts')
       ? [path]

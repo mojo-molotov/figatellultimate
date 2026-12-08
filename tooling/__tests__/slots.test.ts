@@ -103,6 +103,18 @@ describe('the styling contract between the code and the stylesheets', () => {
     expect(found[0]).toContain(finding);
   });
 
+  it("reads the example's components in a folder named content, and skips the example's MDX content", async () => {
+    for (const [path, text] of Object.entries({
+      ...HOLDING,
+      'examples/next/components/content/orbit.tsx': 'export const Orbit = () => <i data-slot="orbit" />;',
+      'examples/next/app/globals.css': "[data-slot='orbit'] { color: red; }",
+      'examples/next/content/free.tsx': 'export const Free = (slot: string) => <b data-slot={slot} />;',
+    }))
+      await disposable.create(path, text);
+
+    expect(slotContractFindings(disposable.basePath)).toEqual([]);
+  });
+
   it("keeps the packages' styling surface in styling-surface.json: a slot or a token gone shows in a review", async () => {
     const surface = stylingSurface(ROOT);
 
