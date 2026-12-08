@@ -1,0 +1,75 @@
+---
+name: code-comments
+description: The comment policy of figatellultimate's code - module headers, JSDoc, inline `//` comments and CSS comments in TypeScript, JavaScript and stylesheets - with a catalogue of comment smells and a scanner that flags them. Use this skill whenever you write, rewrite, review or clean up comments or JSDoc in this repository, add a module or an export, change code whose comments might now be wrong, or when the user says comments are slop, telegraphic, dense, pompous, out of date or "too much", even if they only say "clean up this file" or "document this".
+---
+
+# Comment policy
+
+A comment carries what the code cannot say: why it is written this way, what would break otherwise, which invariant holds and which test checks it, which alternative was rejected. Everything the code already says, a comment repeats at a cost: it has to be read, and it rots when the code changes and the comment does not.
+
+This skill covers comments in code: module headers, JSDoc, inline `//` and CSS `/* */`. The prose of the site and the documentation follows the docs-writing skill. The structural rules of `CLAUDE.md` (what a module header holds, a full JSDoc on every export, lines within 120 columns, no `*/` inside a comment, no ids, no process traces) apply as they are; this skill says how to write the sentences that fill them.
+
+## Kinds of comments and their readers
+
+| Kind | Reader | Says |
+| --- | --- | --- |
+| Module header | Someone about to change the module | What it is, its flow (a diagram when it helps), its key decisions and why, its invariants with the test checking each, its limitations |
+| JSDoc on an export | Someone calling it, in their editor | What it does and returns, from the outside; when it throws; a short example |
+| Inline `//` | Someone reading this line | Why this line is so, the failure it prevents, the external quirk it works around |
+| CSS `/* */` | Someone changing the look | What the rule achieves on screen, and the constraint behind a non-obvious value |
+
+An interface comment (JSDoc) never describes the implementation; an implementation comment never repeats the interface. A decision that shapes a whole module goes in its header, not on the line that happens to implement it.
+
+## Work in this order
+
+1. **Read the code first**, all of it that the comment speaks about. A comment written from the name of a function describes what the name promises, not what the code does.
+2. **Try to make the comment unnecessary.** If a comment explains what a block does, extract the block into a function named after it; if it explains a variable, rename the variable. A comment that is hard to write often marks code that is hard to read: fix the code first.
+3. **Write what is left**: the why, the failure prevented, the invariant, the unit or the limit, the rejected alternative. Name the failure concretely ("a folder named `constructor` would find `Object.prototype`'s function"), not abstractly ("for safety").
+4. **Run the scanner**, then do the judgment passes below.
+5. **When code changes, reread its comments.** A comment that no longer matches the code is worse than none: readers trust it. The module header's invariants must name tests that still exist and still check them.
+
+## The rules that matter most
+
+These are the faults most often found in this repository's comments. The full catalogue, with before and after examples taken from the code, is `references/smells.md`.
+
+**Write sentences, with a subject and a verb.** A comment is read by someone who does not have the context in mind. "Its end: ↓ stays on it" makes them reconstruct the subject; "At the list's end, ↓ stays on the last item" does not. Noun phrases chained with colons, semicolons and appositions ("The field's row: the input, the spinner; its select, …") are notes, not explanations.
+
+**One fact per sentence, and few colons.** A colon introduces a list, an example or a consequence, once per sentence at most. Two colons in one sentence mean two sentences.
+
+**Name the failure the code prevents.** The most useful inline comment says what would go wrong without the line: "Assigning the canvas's size clears its bitmap: reassign it only when the pixel size changes." It stops the next reader from "simplifying" the code back into the bug.
+
+**Say what it does, positively.** "X, never Y" and stacked negations ("no A, no B, never C") define a thing by what it is not. Write what it does; keep a negation only where a reader would expect the opposite, and give its reason.
+
+**Values, not adjectives.** "Comfortable breathing room under the navbar" says nothing; "A followed anchor stops 5.5rem below the screen's top, so that the floating navbar does not cover its heading" says what the rule does and why. No decoration in CSS comments: crisp, frosted, luminous, bouncy, cleanly, smoothly, elegant, polished, premium. Name the color, the size, the duration, the behavior.
+
+**Describe the present.** No "now", "previously", "no longer", "the old way", no trace of how the code came to be or who asked for it. That history lives in git.
+
+**Don't paraphrase the code.** `/** Returns the user's id. */` on `userId()`, or a `@param` that repeats the parameter's type, adds reading and no information. A trivial member gets a one-line summary that says what the name cannot (a unit, a default, a range), or the shortest true sentence.
+
+**Keep the terms of the code.** A comment uses the names the code and the rest of the module use, with backticks for identifiers, selectors, attributes and values. A synonym makes the reader wonder whether it is a different thing.
+
+## The scanner
+
+`scripts/comment-scan.mjs` reads the comments of `.ts`, `.tsx`, `.mts`, `.js`, `.mjs` and `.css` files (skipping `@example` blocks, diagrams, indented code, directives, inline code and URLs) and reports the smells a machine can find: colon chains, "X, never Y" slogans, stacked negations, telegraphic "Its X:" openings, decorative adjectives, filler words, em dashes, history, ids and sentences over 40 words.
+
+```sh
+node .claude/skills/code-comments/scripts/comment-scan.mjs packages/ui/src/styles --summary
+node .claude/skills/code-comments/scripts/comment-scan.mjs packages/search/src/react/search-box.tsx
+node .claude/skills/code-comments/scripts/comment-scan.mjs <files> --strict   # exit 1 on any finding
+```
+
+A finding is a question, not a verdict. A colon before a list is right; "never" is right where a reader would assume the opposite; "Its name: a key in the messages." is the house style for a short `@param`. Justify each one you keep. A file with no finding can still be full of comments that paraphrase the code: only reading finds those.
+
+## Judgment passes
+
+Read the comments of the file once for each:
+
+1. **Against the code.** Every claim is true now: each value, each selector, each behavior, each test named in an invariant. Fix or delete every claim the code does not back.
+2. **The deletion test.** For each comment, would a reader lose anything if it were gone? If not, delete it.
+3. **The simplification test.** For each non-obvious line without a comment, would someone remove or "fix" it? If so, write the comment that stops them, naming the failure.
+4. **As a newcomer.** Read each comment without the surrounding context in mind. A sentence you have to read twice gets split.
+5. **Aloud.** Colon chains, appositions and slogans are easy to hear.
+
+## Sources
+
+The policy draws on John Ousterhout's *A Philosophy of Software Design*, Google's TypeScript style guide, Ellen Spertus's best practices for code comments, the comment smells of refactoring literature, and research on comment smells and code-comment inconsistency. All are listed in `references/sources.md`.
