@@ -7,6 +7,10 @@ featuredPictureUrl: /og/home-en.jpeg
 
 # Home
 
-Welcome to figatellultimate: your MDX files become a typed, translated site, checked at build time.
+figatellultimate turns folders of MDX files into a typed Next.js site in several languages. The build checks every page and lists each missing translation before anything is published.
 
-Create a folder, run the build, follow the diagnostics: the structure, the URLs and the translations to write come from your file paths.
+```sh
+npm create figatellultimate@latest
+```
+
+A file’s path is its structure: `content/blog/empire/archives/en/first-commit-of-empire.mdx` is the English version of the post `first-commit-of-empire`, served at `/en/blog/empire/archives/first-commit-of-empire`.
