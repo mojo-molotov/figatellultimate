@@ -192,7 +192,7 @@ export default async function Page(props: PageProps<'/[[...url]]'>) {
 }
 ```
 
-Each file becomes a page at the URL of its path: `content/pages/index.mdx` answers `/`, `content/pages/guide/setup.mdx` answers `/guide/setup`.
+The first page is an MDX file.
 
 ```mdx
 ---
@@ -204,6 +204,11 @@ title: 'Hello'
 
 My first page, written in MDX.
 ```
+
+Each file becomes a page at the URL of its path:
+
+- `content/pages/index.mdx` → `/`
+- `content/pages/guide/setup.mdx` → `/guide/setup`
 
 ## Launch
 
@@ -233,7 +238,7 @@ bun run watch
 
 ### Production
 
-`build` checks all the content before building the site, and stops on an error after listing every one.
+`build` checks all the content before building the site. An error stops it, and each one is listed with its file.
 
 ```sh npm
 npm run build

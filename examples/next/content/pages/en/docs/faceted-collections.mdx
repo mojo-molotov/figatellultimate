@@ -5,7 +5,7 @@ metadescription: 'Filtering and sorting a long list of posts, each view shareabl
 
 # Faceted collections
 
-A list filtered, sorted and paginated, with its whole state in the URL. A filtered view is shared by a link, and the default view is prerendered.
+A list filtered, sorted and paginated, with its whole state in the URL. A static site cannot prerender every combination of filters, so the view is computed in the browser, from the URL. A filtered view is shared by a link, and the default view is prerendered.
 
 ```sh npm
 npm install @figatellultimate/facets react radix-ui cmdk
@@ -61,7 +61,7 @@ A filter keeps the page of the post the reader was looking at (`keepReadingPosit
 ## React
 
 ```tsx
-import { FacetOptions, FacetsReset, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
+import { FacetOptions, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
 import { useNextUrl } from '@figatellultimate/next16/facets';
 
 // History API, no server request; `useHistoryUrl` outside Next
@@ -81,7 +81,7 @@ const binding = useFacetedCollection(engine, useNextUrl());
 | `PageSelect`     | The pagination as a dropdown, for a toolbar.  |
 | `ListingOptions` | The facets and the sort behind a button.      |
 
-### Paginated listings
+## Paginated listings
 
 A prerendered listing (`perPage` of `folderPages`) sends each page with its own posts only: `/blog/news/page/2` holds five, whatever the blog’s size. A filter or a sort (`/blog/news?tags=bot`) needs the whole listing, which the browser then loads from a static index.
 
@@ -108,6 +108,6 @@ export const { GET, generateStaticParams } = blogListingRoute({
 
 `usePagedCollection` (`@figatellultimate/facets/react`) loads this index on the first filter, and the blog of `createNextBlog` already does.
 
-### Fixed-order listings
+## Fixed-order listings
 
 A listing without filters or sorts, such as `/docs`, scrolls in batches on phones and paginates on desktop, with `ResponsiveBatchList` and `BatchPagination` (`@figatellultimate/facets/react`).

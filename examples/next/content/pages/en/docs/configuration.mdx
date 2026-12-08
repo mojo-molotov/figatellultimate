@@ -41,41 +41,6 @@ defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 
 `splitRoutes` is required. With `false`, one route serves every page. With `true`, each base has its own route, and the build checks that every page is served by it.
 
-## Presets
-
-Three presets from `@figatellultimate/core` cover the usual sections:
-
-- `pagesCollection`, free-form pages at the root;
-- `blogPreset`, a blog with categories, pagination, tags, authors, series and related posts;
-- `landingPagesCollection`, flat landing pages.
-
-They produce the same declarations as `defineCollection` and `defineTaxonomy`, and every option can be overridden.
-
-```ts
-// figatellultimate.config.ts
-import { blogPreset, defineConfig, landingPagesCollection, pagesCollection } from '@figatellultimate/core';
-
-const blog = blogPreset({
-  pagination: { root: 4, category: 2, subcategory: 6 }, // or a single size: `pagination: 12`
-  tags: ['release', 'guide'],
-  // `bios: true` adds the `authorBios` collection
-  authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
-  series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
-  navLabel: 'nav.blog',
-});
-
-export default defineConfig({
-  /* locales, splitRoutes, source… */
-  collections: {
-    pages: pagesCollection({ llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' } }),
-    ...blog.collections,
-    landingPages: landingPagesCollection(),
-  },
-  taxonomies: { ...blog.taxonomies },
-  navigation: [{ collection: 'pages', depth: 1, menus: false }, ...blog.navigation],
-});
-```
-
 ## Collections
 
 A collection groups documents with the same path shape.
@@ -182,7 +147,7 @@ llmExclude: true # the whole page
 ```mdx
 <llm-exclude>
 
-This block follows the navbar’s “Appearance” button.
+This passage stays on the page and leaves its Markdown version.
 
 </llm-exclude>
 ```
@@ -249,11 +214,48 @@ navigation: [
 ],
 ```
 
+## Presets
+
+Three presets from `@figatellultimate/core` declare the usual sections at once, with their taxonomies and navigation:
+
+- `pagesCollection`, free-form pages at the root;
+- `blogPreset`, a blog with categories, pagination, tags, authors, series and related posts;
+- `landingPagesCollection`, flat landing pages.
+
+They produce the same declarations as `defineCollection` and `defineTaxonomy`, and every option can be overridden.
+
+```ts
+// figatellultimate.config.ts
+import { blogPreset, defineConfig, landingPagesCollection, pagesCollection } from '@figatellultimate/core';
+
+const blog = blogPreset({
+  pagination: { root: 4, category: 2, subcategory: 6 }, // or a single size: `pagination: 12`
+  tags: ['release', 'guide'],
+  // `bios: true` adds the `authorBios` collection
+  authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
+  series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
+  navLabel: 'nav.blog',
+});
+
+export default defineConfig({
+  /* locales, splitRoutes, source… */
+  collections: {
+    pages: pagesCollection({ llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' } }),
+    ...blog.collections,
+    landingPages: landingPagesCollection(),
+  },
+  taxonomies: { ...blog.taxonomies },
+  navigation: [{ collection: 'pages', depth: 1, menus: false }, ...blog.navigation],
+});
+```
+
 ## Images
 
 The build checks every local image: the metadata’s, the folders’ and the text’s. A missing image is an error, `missing-image`, suggesting the closest file.
 
 A folder with no image in `folderPages.images` takes its latest entry’s, and the build reports it.
+
+Local images are read from `public/`, or from the folder `publicDirectory` names.
 
 ```ts
 export default defineConfig({ publicDirectory: 'static', locales, collections, source }); // `public` by default

@@ -105,6 +105,92 @@ Un site dont les pages se ressemblent garde une seule route. Dès qu’une secti
 | `@figatellultimate/next16/routes`        | `blogFeedRoute`, `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `localeTextRoute`, `createMarkdownProxy`, `createPageResolver` |
 | `@figatellultimate/next16/listing-index` | `blogListingRoute`, `sectionBatchesRoute`, `listingIndexRoute`                                                                                                      |
 
+## Kit Next.js 16
+
+`@figatellultimate/next16/kit` construit toutes les routes d’un site à partir de `siteManifest` (`#figatellultimate/site`), que le build génère.
+
+| Fabrique                                                                 | Module         | Sert                                                     |
+| ------------------------------------------------------------------------ | -------------- | -------------------------------------------------------- |
+| `createNextSiteCore`, `createNextSectionBatches`, `createNextBlogRoutes` | `kit/routes`   | llms.txt, ARD, sitemap, robots, RSS, oEmbed, listes JSON |
+| `createNextSite`                                                         | `kit`          | layout, 404, en-tête, pied de page, entrées              |
+| `createNextSections`                                                     | `kit/sections` | sections paginées                                        |
+| `createNextBlog`                                                         | `kit/blog`     | blog, auteurs, séries                                    |
+
+```ts
+// lib/routes.ts : sans React, importable par `route.ts`, `sitemap.ts` et `robots.ts`
+import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
+import { createNextSectionBatches, createNextSiteCore } from '@figatellultimate/next16/kit/routes';
+import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
+import { getLocale, getTranslations } from 'next-intl/server';
+
+import { loadMessages } from '#figatellultimate/messages';
+import { siteManifest } from '#figatellultimate/site';
+import { site } from '@/lib/site';
+
+const { compiledFor } = createPrecompiled(loadMessages);
+
+export const siteCore = createNextSiteCore(siteManifest, {
+  site,
+  i18n: { getTranslations: (locale) => getTranslations({ locale }), getLocale, compileFor: compiledFor },
+  toMarkdown: llmsMarkdownOf, // version Markdown des pages pour les LLM
+});
+
+// cartes des sections, par lots de 4
+export const sectionBatches = createNextSectionBatches(siteCore, siteManifest.collections.pages, { batchSize: 4 });
+```
+
+```tsx
+// lib/site-kit.tsx
+import { MDXContent } from '@content-collections/mdx/react';
+import { createNextSite } from '@figatellultimate/next16/kit';
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
+
+import { siteCore } from '@/lib/routes';
+
+export const siteKit = createNextSite(siteCore, {
+  appearance: THEME_APPEARANCE, // mises en page et palettes du bouton « Apparence »
+  mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
+  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // filtres de la recherche
+});
+```
+
+```ts
+// lib/sections.ts
+import { createNextSections } from '@figatellultimate/next16/kit/sections';
+
+import { sectionBatches } from '@/lib/routes';
+import { siteKit } from '@/lib/site-kit';
+
+export const sections = createNextSections(siteKit, sectionBatches, { base: '' });
+```
+
+```tsx
+// app/[locale]/[[...url]]/page.tsx
+import { sections } from '@/lib/sections';
+
+export const dynamicParams = true;
+export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
+export default sections.pagesRoute.Page;
+```
+
+```ts
+// app/[locale]/section-batches/[...slug]/route.ts : les lots, en JSON statique
+import { sectionBatches } from '@/lib/routes';
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+export const { GET, generateStaticParams } = sectionBatches.sectionBatchesRoute;
+```
+
+```ts
+// app/sitemap.ts (de même `robots.ts`, `llms.txt`…)
+import { siteCore } from '@/lib/routes';
+
+export default siteCore.sitemap;
+```
+
+Chaque emplacement existe aussi en composant (`NextSiteShell`, `NextEntryPage`, `NextSiteHeader`…), pour remplacer une pièce sans tout réécrire.
+
 ## Métadonnées
 
 ```ts
@@ -239,92 +325,6 @@ export default function Layout({ children }: LayoutProps<'/[locale]'>) {
 
 - `SiteBackdrop`, un fond plein cadre rendu côté serveur ;
 - `cardImagePriority` et `preloadDesktopCards`, qui préchargent les images des cartes sur grand écran seulement.
-
-## Kit Next.js 16
-
-`@figatellultimate/next16/kit` réduit chaque route à quelques lignes, à partir de `siteManifest` (`#figatellultimate/site`).
-
-| Fabrique                                                                 | Module         | Sert                                                     |
-| ------------------------------------------------------------------------ | -------------- | -------------------------------------------------------- |
-| `createNextSiteCore`, `createNextSectionBatches`, `createNextBlogRoutes` | `kit/routes`   | llms.txt, ARD, sitemap, robots, RSS, oEmbed, listes JSON |
-| `createNextSite`                                                         | `kit`          | layout, 404, en-tête, pied de page, entrées              |
-| `createNextSections`                                                     | `kit/sections` | sections paginées                                        |
-| `createNextBlog`                                                         | `kit/blog`     | blog, auteurs, séries                                    |
-
-```ts
-// lib/routes.ts : sans React, importable par `route.ts`, `sitemap.ts` et `robots.ts`
-import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
-import { createNextSectionBatches, createNextSiteCore } from '@figatellultimate/next16/kit/routes';
-import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
-import { getLocale, getTranslations } from 'next-intl/server';
-
-import { loadMessages } from '#figatellultimate/messages';
-import { siteManifest } from '#figatellultimate/site';
-import { site } from '@/lib/site';
-
-const { compiledFor } = createPrecompiled(loadMessages);
-
-export const siteCore = createNextSiteCore(siteManifest, {
-  site,
-  i18n: { getTranslations: (locale) => getTranslations({ locale }), getLocale, compileFor: compiledFor },
-  toMarkdown: llmsMarkdownOf, // version Markdown des pages pour les LLM
-});
-
-// cartes des sections, par lots de 4
-export const sectionBatches = createNextSectionBatches(siteCore, siteManifest.collections.pages, { batchSize: 4 });
-```
-
-```tsx
-// lib/site-kit.tsx
-import { MDXContent } from '@content-collections/mdx/react';
-import { createNextSite } from '@figatellultimate/next16/kit';
-import { THEME_APPEARANCE } from '@figatellultimate/themes';
-
-import { siteCore } from '@/lib/routes';
-
-export const siteKit = createNextSite(siteCore, {
-  appearance: THEME_APPEARANCE, // mises en page et palettes du bouton « Apparence »
-  mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
-  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // filtres de la recherche
-});
-```
-
-```ts
-// lib/sections.ts
-import { createNextSections } from '@figatellultimate/next16/kit/sections';
-
-import { sectionBatches } from '@/lib/routes';
-import { siteKit } from '@/lib/site-kit';
-
-export const sections = createNextSections(siteKit, sectionBatches, { base: '' });
-```
-
-```tsx
-// app/[locale]/[[...url]]/page.tsx
-import { sections } from '@/lib/sections';
-
-export const dynamicParams = true;
-export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
-export default sections.pagesRoute.Page;
-```
-
-```ts
-// app/[locale]/section-batches/[...slug]/route.ts : les lots, en JSON statique
-import { sectionBatches } from '@/lib/routes';
-
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-export const { GET, generateStaticParams } = sectionBatches.sectionBatchesRoute;
-```
-
-```ts
-// app/sitemap.ts (de même `robots.ts`, `llms.txt`…)
-import { siteCore } from '@/lib/routes';
-
-export default siteCore.sitemap;
-```
-
-Chaque emplacement existe aussi en composant (`NextSiteShell`, `NextEntryPage`, `NextSiteHeader`…), pour remplacer une pièce sans tout réécrire.
 
 ## Thèmes à la demande
 

@@ -11,7 +11,7 @@ Le contenu est un dossier de fichiers MDX. Chaque fichier est une page, son chem
 
 ## Fichiers et URL
 
-Chaque fichier donne son URL, d’après la grammaire de sa collection :
+La grammaire de la collection lit chaque dossier du chemin :
 
 - `content/blog/news/launch.mdx` → `/blog/news/launch`
 - `content/blog/news/en/launch.mdx` → `/en/blog/news/launch`
@@ -52,7 +52,7 @@ description: 'What the first version brings.'
 ---
 ```
 
-`inherit: en` reprend de l’anglais tous les champs omis, partagés ou non. Le frontmatter complété est validé à son tour.
+`inherit: fr` reprend du français tous les champs omis, partagés ou non. Le frontmatter complété est validé à son tour.
 
 Un brouillon (`draft: true`) s’affiche en développement et disparaît en production.
 

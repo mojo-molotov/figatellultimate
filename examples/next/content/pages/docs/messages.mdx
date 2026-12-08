@@ -31,26 +31,6 @@ export const schema = {
 
 `messages/fr.ts` et `messages/en.ts` remplissent ce schéma, exactement. Une clé oubliée ou en trop ne compile pas, et `figatellultimate check` nomme la clé et le fichier.
 
-## Clés inutilisées
-
-`figatellultimate build` et `check` signalent chaque clé du schéma que le code n’utilise plus. Une clé compte comme utilisée quand elle est écrite à un endroit typé comme clé de message :
-
-- `t('ui.toc.title')` ;
-- ``t(`ui.sort.${sort}`)`` ;
-- un traducteur restreint à un sous-arbre ;
-- une fonction de l’application typée par les clés.
-
-Les clés du contenu suivent les dossiers et ne sont pas signalées.
-
-```ts
-ui: {
-  // figatellultimate-keep: lu par les modèles d’e-mail
-  legacy: { title: _ }, // gardé, avec le groupe entier
-},
-```
-
-`check` lit les types de l’application dans `.figatellultimate/`, à générer d’abord avec `figatellultimate build`. Les deux commandes demandent un `tsconfig.json` à côté de la configuration. Cette vérification est l’étape la plus longue du build, et `--no-unused` la saute.
-
 ## ICU
 
 Chaque message est analysé au build. Chaque langue doit avoir ses catégories de pluriel (`few` en polonais, `other` partout) et les mêmes arguments que la langue par défaut.
@@ -71,6 +51,26 @@ t('ui.folder.more', { count: 3 });
 ```
 
 Dans une application Next.js, next-intl lit les mêmes messages avec les mêmes types.
+
+## Clés inutilisées
+
+`figatellultimate build` et `check` signalent chaque clé du schéma que le code n’utilise plus. Une clé compte comme utilisée quand elle est écrite à un endroit typé comme clé de message :
+
+- `t('ui.toc.title')` ;
+- ``t(`ui.sort.${sort}`)`` ;
+- un traducteur restreint à un sous-arbre ;
+- une fonction de l’application typée par les clés.
+
+Les clés du contenu suivent les dossiers et ne sont pas signalées. Un commentaire `figatellultimate-keep` garde une clé que lit un autre code, avec son groupe.
+
+```ts
+ui: {
+  // figatellultimate-keep: lu par les modèles d’e-mail
+  legacy: { title: _ }, // gardé, avec le groupe entier
+},
+```
+
+`check` lit les types de l’application dans `.figatellultimate/`, à générer d’abord avec `figatellultimate build`. Les deux commandes demandent un `tsconfig.json` à côté de la configuration. Cette vérification est l’étape la plus longue du build, et `--no-unused` la saute.
 
 ## Messages précompilés
 

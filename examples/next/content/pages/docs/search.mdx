@@ -9,6 +9,22 @@ order: 8
 
 La recherche tourne dans le navigateur, sur un index Pagefind construit à partir du HTML du site. Chaque langue a son index et sa racinisation.
 
+```sh npm
+npm install @figatellultimate/search
+```
+
+```sh pnpm
+pnpm add @figatellultimate/search
+```
+
+```sh yarn
+yarn add @figatellultimate/search
+```
+
+```sh bun
+bun add @figatellultimate/search
+```
+
 ## Index
 
 ```sh npm
@@ -27,7 +43,7 @@ yarn figatellultimate search --site .next/server/app --out public/pagefind --loc
 bunx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
 
-La commande se lance après le build du framework. `--locale-folders` correspond aux builds qui écrivent chaque langue dans son dossier, comme next-intl. Une collection en `searchable: false` reste hors de l’index.
+La commande se lance après le build du framework. `--locale-folders` correspond aux builds qui écrivent chaque langue dans son dossier, comme next-intl. Avec une route par base, `--site` se répète, une fois par route indexée. Une collection en `searchable: false` reste hors de l’index.
 
 `SearchableContent` (`@figatellultimate/search/react`) délimite le texte indexé et y joint le fil d’Ariane et l’image.
 
@@ -37,8 +53,6 @@ Avec un adaptateur de déploiement, Next écrit les pages prérendues dans un do
 
 - `prerenderedPages`, le dossier des pages d’une route, avec ou sans adaptateur ;
 - `copyIntoOutput`, qui copie l’index dans la sortie de l’adaptateur.
-
-Avec une route par base, `--site` se répète, une fois par route indexée.
 
 ## Client
 
@@ -59,7 +73,7 @@ Une requête trop courte répond `too-short`.
 
 ## Fenêtre de recherche
 
-`@figatellultimate/search/react` fournit un champ et une fenêtre accessibles et sans style, ouverts depuis la barre de navigation ou au clavier.
+`@figatellultimate/search/react` fournit un champ et une fenêtre de recherche accessibles et sans style.
 
 ```tsx
 import { SearchDialog } from '@figatellultimate/search/react';

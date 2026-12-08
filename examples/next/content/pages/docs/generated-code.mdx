@@ -28,7 +28,7 @@ post.data.title; // typé par le schéma de la collection
 
 | Export                     | Résultat                                                                                                   |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `getBlogPost(query)`       | Une entrée existante : une requête impossible ne compile pas.                                              |
+| `getBlogPost(query)`       | Une entrée dont l’existence est vérifiée à la compilation.                                                 |
 | `findBlogPost(query)`      | Une entrée pour une requête non vérifiée, ou `undefined`.                                                  |
 | `findBlogPostByUrl(url)`   | L’entrée à une URL.                                                                                        |
 | `blogIndex`                | Chaque entrée : URL, langue, traductions, termes, temps de lecture (`reading`), entrées liées (`related`). |

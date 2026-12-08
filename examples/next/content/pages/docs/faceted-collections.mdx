@@ -7,7 +7,7 @@ order: 7
 
 # Collections à facettes
 
-Une liste filtrée, triée et paginée, dont tout l’état tient dans l’URL. Une vue filtrée se partage par un lien, et la vue par défaut est prérendue.
+Une liste filtrée, triée et paginée, dont tout l’état tient dans l’URL. Un site statique ne peut pas prérendre chaque combinaison de filtres ; la vue se calcule donc dans le navigateur, à partir de l’URL. Une vue filtrée se partage par un lien, et la vue par défaut est prérendue.
 
 ```sh npm
 npm install @figatellultimate/facets react radix-ui cmdk
@@ -63,7 +63,7 @@ Un filtre garde la page de l’article que le lecteur regardait (`keepReadingPos
 ## React
 
 ```tsx
-import { FacetOptions, FacetsReset, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
+import { FacetOptions, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
 import { useNextUrl } from '@figatellultimate/next16/facets';
 
 // History API, sans requête serveur ; `useHistoryUrl` hors de Next
@@ -83,7 +83,7 @@ const binding = useFacetedCollection(engine, useNextUrl());
 | `PageSelect`     | La pagination en liste déroulante, pour une barre d’outils. |
 | `ListingOptions` | Les facettes et le tri derrière un bouton.                  |
 
-### Listes paginées
+## Listes paginées
 
 Une liste prérendue (`perPage` de `folderPages`) envoie chaque page avec ses seuls articles : `/blog/news/page/2` en contient cinq, quelle que soit la taille du blog. Un filtre ou un tri (`/blog/news?tags=bot`) a besoin de toute la liste, que le navigateur charge alors depuis un index statique.
 
@@ -110,6 +110,6 @@ export const { GET, generateStaticParams } = blogListingRoute({
 
 `usePagedCollection` (`@figatellultimate/facets/react`) charge cet index au premier filtre, et le blog de `createNextBlog` l’utilise déjà.
 
-### Listes à ordre fixe
+## Listes à ordre fixe
 
 Une liste sans filtre ni tri, comme `/docs`, défile par lots sur téléphone et se pagine sur ordinateur, avec `ResponsiveBatchList` et `BatchPagination` (`@figatellultimate/facets/react`).

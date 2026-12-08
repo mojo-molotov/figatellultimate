@@ -7,6 +7,22 @@ metadescription: 'Search in the reader’s language, with no server to maintain.
 
 Search runs in the browser, over a Pagefind index built from the site’s HTML. Each language has its own index and stemming.
 
+```sh npm
+npm install @figatellultimate/search
+```
+
+```sh pnpm
+pnpm add @figatellultimate/search
+```
+
+```sh yarn
+yarn add @figatellultimate/search
+```
+
+```sh bun
+bun add @figatellultimate/search
+```
+
 ## Index
 
 ```sh npm
@@ -25,7 +41,7 @@ yarn figatellultimate search --site .next/server/app --out public/pagefind --loc
 bunx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
 
-The command runs after the framework’s build. `--locale-folders` matches builds that write each language to its own folder, as next-intl does. A collection with `searchable: false` stays out of the index.
+The command runs after the framework’s build. `--locale-folders` matches builds that write each language to its own folder, as next-intl does. With one route per base, `--site` is repeated, once per indexed route. A collection with `searchable: false` stays out of the index.
 
 `SearchableContent` (`@figatellultimate/search/react`) marks out the indexed text and attaches the breadcrumb and the image to it.
 
@@ -35,8 +51,6 @@ With a deployment adapter, Next writes prerendered pages to one folder per route
 
 - `prerenderedPages`, the folder of a route’s pages, with or without an adapter;
 - `copyIntoOutput`, which copies the index into the adapter’s output.
-
-With one route per base, `--site` is repeated, once per indexed route.
 
 ## Client
 
@@ -57,7 +71,7 @@ A query that is too short answers `too-short`.
 
 ## Search dialog
 
-`@figatellultimate/search/react` provides an accessible, unstyled field and dialog, opened from the navbar or from the keyboard.
+`@figatellultimate/search/react` provides an accessible, unstyled search field and dialog.
 
 ```tsx
 import { SearchDialog } from '@figatellultimate/search/react';

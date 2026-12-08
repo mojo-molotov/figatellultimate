@@ -29,26 +29,6 @@ export const schema = {
 
 `messages/fr.ts` and `messages/en.ts` fill this schema, exactly. A missing or extra key does not compile, and `figatellultimate check` names the key and the file.
 
-## Unused keys
-
-`figatellultimate build` and `check` report every schema key the code no longer uses. A key counts as used when it is written where a message key is typed:
-
-- `t('ui.toc.title')`;
-- ``t(`ui.sort.${sort}`)``;
-- a translator narrowed to a subtree;
-- an app function typed by the keys.
-
-Content keys follow the folders and are not reported.
-
-```ts
-ui: {
-  // figatellultimate-keep: read by the email templates
-  legacy: { title: _ }, // kept, with the whole group
-},
-```
-
-`check` reads the app’s types from `.figatellultimate/`, generated first by `figatellultimate build`. Both commands need a `tsconfig.json` next to the configuration. This check is the longest step of the build, and `--no-unused` skips it.
-
 ## ICU
 
 Every message is parsed at build time. Each language must have its plural categories (`few` in Polish, `other` everywhere) and the same arguments as the default language.
@@ -69,6 +49,26 @@ t('ui.folder.more', { count: 3 });
 ```
 
 In a Next.js app, next-intl reads the same messages with the same types.
+
+## Unused keys
+
+`figatellultimate build` and `check` report every schema key the code no longer uses. A key counts as used when it is written where a message key is typed:
+
+- `t('ui.toc.title')`;
+- ``t(`ui.sort.${sort}`)``;
+- a translator narrowed to a subtree;
+- an app function typed by the keys.
+
+Content keys follow the folders and are not reported. A `figatellultimate-keep` comment keeps a key that other code reads, with its group.
+
+```ts
+ui: {
+  // figatellultimate-keep: read by the email templates
+  legacy: { title: _ }, // kept, with the whole group
+},
+```
+
+`check` reads the app’s types from `.figatellultimate/`, generated first by `figatellultimate build`. Both commands need a `tsconfig.json` next to the configuration. This check is the longest step of the build, and `--no-unused` skips it.
 
 ## Precompiled messages
 
