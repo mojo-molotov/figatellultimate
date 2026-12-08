@@ -34,6 +34,7 @@ import {
 import { NextAuthorPage, NextBlogFolderPage, NextSeriesPage } from './blog-pages.js';
 import { NextPostFooter, NextPostMeta, NextPostSeries, NextPostSeriesPager } from './blog-post.js';
 import type { NextSiteFoundEntry, NextSiteKit, NextSiteLookupResult, SiteTranslator } from './create-site.js';
+import type { RequiredMessages } from './required-messages.js';
 import type {
   BlogRoutesTranslator,
   NextAuthorTermPage,
@@ -122,7 +123,8 @@ export function createNextBlog<
   KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
   KRange extends keyof RegisteredTable = keyof RegisteredTable,
 >(
-  siteKit: NextSiteKit<L, Base, C, K, Found, T, Compiler>,
+  siteKit: NextSiteKit<L, Base, C, K, Found, T, Compiler> &
+    RequiredMessages<T, BlogStaticLabelKey | 'ui.article.updated' | 'ui.series.progress' | 'ui.series.nav'>,
   blogRoutes: NextBlogRoutesKit<L, Base, C, K, Tag, Author, Series, Post, Folder, AuthorPage, SeriesPage>,
 ): NextBlogKit {
   const { collection, base, findByUrl: findPostByUrl, findFolderByUrl, taxonomies } = blogRoutes.source;

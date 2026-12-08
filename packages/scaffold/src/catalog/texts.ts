@@ -15,6 +15,20 @@ import type { Printable } from './code.js';
 type Texts = { readonly [key: string]: Printable };
 
 const FR: Texts = {
+  archive: { showAll: 'Tout afficher', paginate: 'Paginer' },
+  card: { tags: 'Tags', authors: 'Auteurs', more: 'Autres tags' },
+  llms: { summary: 'Les pages de ce site, en Markdown.', docs: 'Pages' },
+  pagination: {
+    nav: 'Pagination',
+    previous: 'Précédent',
+    next: 'Suivant',
+    page: 'Page {page}',
+    current: 'Page {page} sur {pages}, page actuelle',
+    more: 'Pages {from} à {to}',
+    jump: 'Aller à la page',
+    short: '{page} / {pages}',
+    spoken: 'Page {page} sur {pages}',
+  },
   batches: { unavailable: 'Les pages suivantes n’ont pas pu être chargées.', retry: 'Réessayer', more: 'Charger plus' },
   skip: 'Aller au contenu',
   breadcrumb: { nav: 'Fil d’Ariane' },
@@ -85,6 +99,20 @@ const FR: Texts = {
 };
 
 const EN: Texts = {
+  archive: { showAll: 'Show all', paginate: 'Paginate' },
+  card: { tags: 'Tags', authors: 'Authors', more: 'More tags' },
+  llms: { summary: 'The pages of this site, as Markdown.', docs: 'Pages' },
+  pagination: {
+    nav: 'Pagination',
+    previous: 'Previous',
+    next: 'Next',
+    page: 'Page {page}',
+    current: 'Page {page} of {pages}, current page',
+    more: 'Pages {from} to {to}',
+    jump: 'Go to page',
+    short: '{page} / {pages}',
+    spoken: 'Page {page} of {pages}',
+  },
   batches: { unavailable: 'The next pages could not load.', retry: 'Retry', more: 'Load more' },
   skip: 'Skip to content',
   breadcrumb: { nav: 'Breadcrumb' },

@@ -25,6 +25,7 @@ import {
   type LocaleTextRoute,
   type StaticGetRoute,
 } from '../routes.js';
+import type { RequiredMessages } from './required-messages.js';
 import {
   createLlms,
   createSectionBatches,
@@ -64,6 +65,9 @@ import type { MetadataRoute } from 'next';
 
 /** Static message keys consumed by `createNextSiteCore`. */
 export type SiteCoreStaticLabelKey = 'ui.llms.summary' | 'ui.llms.docs';
+
+/** The messages `createNextSiteCore` reads, required of the app's translator. */
+type CoreMessages<T> = RequiredMessages<T, SiteCoreStaticLabelKey>;
 
 /** Minimal translator shape required by `createNextSiteCore`. */
 export interface SiteCoreTranslator<K extends string = string> {
@@ -236,7 +240,7 @@ export function createNextSiteCore<
   Compiler,
 >(
   manifest: NextSiteManifest<L, Base, C, K, Found>,
-  options: CreateNextSiteCoreOptions<L, T, Compiler> & { readonly agents: NextSiteAgents },
+  options: CreateNextSiteCoreOptions<L, T, Compiler> & { readonly agents: NextSiteAgents } & CoreMessages<T>,
 ): NextSiteCore<L, Base, C, K, Found, T, Compiler, NextSiteAgents>;
 export function createNextSiteCore<
   L extends string,
@@ -248,7 +252,7 @@ export function createNextSiteCore<
   Compiler,
 >(
   manifest: NextSiteManifest<L, Base, C, K, Found>,
-  options: CreateNextSiteCoreOptions<L, T, Compiler> & { readonly agents?: undefined },
+  options: CreateNextSiteCoreOptions<L, T, Compiler> & { readonly agents?: undefined } & CoreMessages<T>,
 ): NextSiteCore<L, Base, C, K, Found, T, Compiler, undefined>;
 export function createNextSiteCore<
   L extends string,
@@ -260,7 +264,7 @@ export function createNextSiteCore<
   Compiler,
 >(
   manifest: NextSiteManifest<L, Base, C, K, Found>,
-  options: CreateNextSiteCoreOptions<L, T, Compiler>,
+  options: CreateNextSiteCoreOptions<L, T, Compiler> & CoreMessages<T>,
 ): NextSiteCore<L, Base, C, K, Found, T, Compiler> {
   const { locales, urls, navigationOf } = manifest;
   const { site, i18n, toMarkdown, agents } = options;
@@ -775,7 +779,8 @@ export function createNextBlogRoutes<
   AuthorPage extends NextAuthorTermPage<L, Author, K>,
   SeriesPage extends NextSeriesTermPage<L, Series>,
 >(
-  siteCore: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
+  siteCore: NextSiteCore<L, Base, C, K, Found, T, Compiler> &
+    RequiredMessages<T, BlogRoutesStaticLabelKey | 'ui.article.reading' | 'ui.folder.more' | 'ui.series.badge'>,
   source: NextBlogSource<L, Base, C, K, Tag, Author, Series, Post, Folder, AuthorPage, SeriesPage>,
 ): NextBlogRoutesKit<L, Base, C, K, Tag, Author, Series, Post, Folder, AuthorPage, SeriesPage> {
   const { collection, base, index, findByUrl, findFolderByUrl, listingIndexes, folderBatches, taxonomies } = source;

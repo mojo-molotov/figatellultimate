@@ -18,6 +18,7 @@ import { sectionPage, type AppPageRoute } from '../pages.js';
 
 import { NextArchivePages } from './archive-pages.js';
 import type { NextSiteKit, NextSiteLookupResult, SiteTranslator } from './create-site.js';
+import type { RequiredMessages } from './required-messages.js';
 import type { NextArchiveBatchesKit, NextSectionBatchesKit } from './routes.js';
 import { NextSectionPages } from './section-pages.js';
 
@@ -80,7 +81,7 @@ export function createNextSections<
 >(
   siteKit: NextSiteKit<L, Base, C, K, Found, T, Compiler>,
   sectionBatches: NextSectionBatchesKit<L, K>,
-  options: CreateNextSectionsOptions<Base, L>,
+  options: CreateNextSectionsOptions<Base, L> & RequiredMessages<T, SectionsStaticLabelKey | 'ui.pager.progress'>,
 ): NextSectionsKit {
   const { base, archive } = options;
   const { batches, batchSize } = sectionBatches;

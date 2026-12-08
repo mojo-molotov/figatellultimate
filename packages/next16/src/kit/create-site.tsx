@@ -43,6 +43,7 @@ import type {
   SiteLocaleMeta,
 } from './routes.js';
 import { NextSiteFooter, type NextSiteFooterLink } from './site-footer.js';
+import type { RequiredMessages } from './required-messages.js';
 import { NextSiteHeader } from './site-header.js';
 import { NextSiteShell } from './site-shell.js';
 
@@ -218,7 +219,7 @@ export function createNextSite<
   KFound extends keyof RegisteredTable = keyof RegisteredTable,
 >(
   core: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
-  options: CreateNextSiteOptions<L, T>,
+  options: CreateNextSiteOptions<L, T> & RequiredMessages<T, SiteStaticLabelKey | 'ui.image.open'>,
 ): NextSiteKit<L, Base, C, K, Found, T, Compiler> {
   const { site, locales, urls, navigationOf, i18n, llms, hasAgents, isEntry } = core;
   const { appearance, mdx, search, header, footer, head } = options;
