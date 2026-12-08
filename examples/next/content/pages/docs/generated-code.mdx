@@ -12,6 +12,7 @@ order: 4
 ## Collections
 
 ```ts
+// lib/posts.ts
 // collection `blog`, entrée `blogPost`
 import {
   blogIndex,
@@ -40,6 +41,7 @@ Les données et le corps d’une entrée se chargent à sa lecture. Une liste de
 ## URL
 
 ```ts
+// lib/pages.ts
 import { findByUrl, mountedUrls, pageAt, routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));

@@ -48,6 +48,7 @@ Les libellés des composants viennent des messages, dans la langue du lecteur.
 | `UiProvider`                             | Les composants de lien et d’image du framework.                                     |
 
 ```css
+/* app/globals.css */
 @import '@figatellultimate/ui/styles.css';
 
 /* chaque composant se règle par ses tokens */
@@ -74,6 +75,7 @@ Chaque paquet expose ces attributs `data-slot` et ces tokens, listés depuis son
 | `Reveal`    | Le pied de page dévoilé sous la page.                                        |                                             |
 
 ```tsx
+// app/[locale]/layout.tsx
 import '@figatellultimate/visual-effects/styles.css';
 import { Effects, Reveal } from '@figatellultimate/visual-effects';
 
@@ -102,6 +104,7 @@ import { Effects, Reveal } from '@figatellultimate/visual-effects';
 | **calanque** | `palette-calanque.css` | Bleu marine profond, fond clair au grain léger, sans effet.   |
 
 ```tsx
+// app/[locale]/layout.tsx
 import '@figatellultimate/ui/styles.css';
 import '@figatellultimate/visual-effects/styles.css';
 import '@figatellultimate/themes/base.css';

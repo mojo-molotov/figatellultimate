@@ -7,6 +7,9 @@
  * Key design decisions:
  *     - No page links another page of the documentation: each stands alone, saying the one fact it needs where a
  *       link would send the reader elsewhere. Code blocks aside, which show code, not links.
+ *     - Every snippet of a file opens on a comment naming that file with its path (`// lib/site.ts`, `# content/…`
+ *       under an MDX frontmatter's `---`): a reader copies it into the right file without guessing. Commands,
+ *       terminal views and trees (`sh`, `text`) are no file and name none.
  *
  * Limitations: what the prose says of an option or a behavior is not checked; the names alone are.
  */
@@ -53,6 +56,19 @@ describe("the example's documentation", () => {
   it.each(pages)('$path: every package, entry, export, generated module and command it names exists', ({ text }) => {
     // `#figatellultimate/*` is the alias itself.
     expect(namedApi(text, [...collections, '*']).missing).toEqual([]);
+  });
+
+  it.each(pages)('$path: names the file of every snippet on its first line, with its path', ({ text }) => {
+    const unnamed = [...text.matchAll(/^```(\w*)[^\n]*\n([\s\S]*?)^```/gm)].flatMap(([, language = '', body = '']) => {
+      if (['', 'sh', 'bash', 'text'].includes(language)) return [];
+
+      const lines = body.split('\n');
+      const first = (lines[0] === '---' ? lines[1] : lines[0]) ?? '';
+
+      return /^(?:\/\/|\/\*|\{\/\*|#|<!--) ?[\w@.[\]-]+(?:\/[\w@.[\]-]+)*\.\w+/.test(first) ? [] : [first];
+    });
+
+    expect(unnamed).toEqual([]);
   });
 
   it.each(pages)('$path: links no other page of the documentation', ({ text }) => {

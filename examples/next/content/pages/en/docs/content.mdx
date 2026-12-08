@@ -5,20 +5,26 @@ metadescription: 'Where pages go, how to translate them, and what the build repo
 
 # Content authoring
 
-The content is a folder of MDX files. Each file is a page, its path gives its URL, and the build reports every invalid name, missing field or incomplete translation with its file.
+```text
+content/blog/news/
+├── index.mdx       # /blog/news, the folder’s page
+├── launch.mdx      # /blog/news/launch
+└── en/
+    └── launch.mdx  # /en/blog/news/launch, the same entry in English
+```
 
 ## Files and URLs
 
-The collection’s grammar gives each folder of the path a meaning, here the category `news` and the language `en`:
+The collection’s grammar gives each folder of the path a meaning, here the category `news` and the language `en`. The two `launch.mdx` files are one entry in two languages. The language switcher, the `hreflang` tags and the sitemap link them. The entry’s key is the path without the language or the extension: `news/launch`. The configuration names entries by this key.
 
-- `content/blog/news/launch.mdx` → `/blog/news/launch`
-- `content/blog/news/en/launch.mdx` → `/en/blog/news/launch`
+A file name uses lowercase letters, digits and dashes:
 
-These two files are one entry in two languages, linked by the language switcher, the `hreflang` tags and the sitemap. Its key is the path without the language or the extension: `news/launch`. The configuration names entries by this key.
-
-A file name uses lowercase letters, digits and dashes. `Bad Name.mdx` is an error suggesting `bad-name.mdx`, and so are two names differing only by case, since Windows sees one file.
-
-An `index.mdx` is the page of its folder: `content/pages/docs/index.mdx` → `/docs`.
+```text
+$ figatellultimate build
+  content/blog/news/Bad Name.mdx
+    ✖ file name "Bad Name" breaks the naming rule (lowercase letters, digits and dashes)  [invalid-name]
+      → rename it to "bad-name"
+```
 
 ## Languages
 
@@ -26,7 +32,7 @@ A file outside a language folder is in the default language. This is the implici
 
 ## Frontmatter
 
-The collection’s schema validates the frontmatter, with valibot, zod or any Standard Schema library. A missing or invalid field is reported on its file.
+The collection’s schema validates the frontmatter, with valibot, zod or any Standard Schema library.
 
 ```mdx
 ---
@@ -50,7 +56,14 @@ description: 'What the first version brings.'
 ---
 ```
 
-`inherit: fr` takes every omitted field from the French version, shared or not. The completed frontmatter is validated in turn.
+`inherit: fr` takes every omitted field from the French version, shared or not. The completed frontmatter is validated in turn:
+
+```text
+$ figatellultimate build
+  content/blog/news/en/launch.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+```
 
 A draft (`draft: true`) shows in development and is left out of production.
 
@@ -58,9 +71,16 @@ A draft (`draft: true`) shows in development and is left out of production.
 
 ```text
 $ figatellultimate build
-content/blog/news/Bad Name.mdx
-  ✖ file name "Bad Name" breaks the naming rule (lowercase letters, digits and dashes)
-    → rename it to "bad-name"
+✖ 3 entries · 7582 ms
+
+1 error, 0 warnings, 1 info in 2 files
+  blog (collection)
+    ℹ the folder "news" shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/blog/news/launch.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+
+▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
 ```
 
 - An **error** stops the build. The last valid code stays in place.

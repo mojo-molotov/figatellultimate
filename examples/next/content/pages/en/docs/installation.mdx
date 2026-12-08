@@ -171,16 +171,14 @@ export default defineConfig({
 
 ### Page rendering
 
-One route catches every URL and renders the page it leads to.
-
-```tsx
+```tsx one-route
 // app/[[...url]]/page.tsx (replaces app/page.tsx)
 import { MDXContent } from '@content-collections/mdx/react';
 import { notFound } from 'next/navigation';
 
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false; // unknown URL: 404
+export const dynamicParams = false; // unknown URL, 404
 
 export function generateStaticParams() {
   return mountedUrls.map((item) => ({ url: segmentsOf(item.url, item.locale) }));
@@ -189,6 +187,31 @@ export function generateStaticParams() {
 export default async function Page(props: PageProps<'/[[...url]]'>) {
   const { url } = await props.params;
   const found = await findByUrl(urlOf('en', url));
+
+  if (found?.kind !== 'entry') notFound();
+
+  return <MDXContent code={found.entry.data.mdx} />;
+}
+```
+
+```tsx route-per-base
+// app/[[...url]]/page.tsx, with `splitRoutes: true` in figatellultimate.config.ts
+import { MDXContent } from '@content-collections/mdx/react';
+import { notFound } from 'next/navigation';
+
+import { pageAt, routeParamsOf } from '#figatellultimate/urls';
+
+const base = ''; // the collection's base; the one of `blog` would be app/blog/[[...url]]/page.tsx
+
+export const dynamicParams = false; // unknown URL, 404
+
+export function generateStaticParams() {
+  return routeParamsOf(base).map(({ url }) => ({ url }));
+}
+
+export default async function Page(props: PageProps<'/[[...url]]'>) {
+  const { url } = await props.params;
+  const found = await pageAt(Promise.resolve({ locale: 'en', url }), base);
 
   if (found?.kind !== 'entry') notFound();
 

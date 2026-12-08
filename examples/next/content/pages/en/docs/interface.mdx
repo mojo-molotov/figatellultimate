@@ -46,6 +46,7 @@ The components’ labels come from the messages, in the reader’s language.
 | `UiProvider`                             | The framework’s link and image components.                                  |
 
 ```css
+/* app/globals.css */
 @import '@figatellultimate/ui/styles.css';
 
 /* every component is tuned through its tokens */
@@ -72,6 +73,7 @@ Each package exposes these `data-slot` attributes and tokens, listed from its co
 | `Reveal`    | The footer revealed under the page.                              |                                             |
 
 ```tsx
+// app/[locale]/layout.tsx
 import '@figatellultimate/visual-effects/styles.css';
 import { Effects, Reveal } from '@figatellultimate/visual-effects';
 
@@ -100,6 +102,7 @@ import { Effects, Reveal } from '@figatellultimate/visual-effects';
 | **calanque** | `palette-calanque.css` | Deep navy, a light grained background, no effects.            |
 
 ```tsx
+// app/[locale]/layout.tsx
 import '@figatellultimate/ui/styles.css';
 import '@figatellultimate/visual-effects/styles.css';
 import '@figatellultimate/themes/base.css';

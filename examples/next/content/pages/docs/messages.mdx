@@ -36,6 +36,7 @@ export const schema = {
 Chaque message est analysé au build. Chaque langue doit avoir ses catégories de pluriel (`few` en polonais, `other` partout) et les mêmes arguments que la langue par défaut.
 
 ```ts
+// messages/fr.ts
 // `count` est un nombre requis : l’oublier ne compile pas
 folder: { more: '{count, plural, one {Voir l’article} other {Voir les # articles}}' },
 ```
@@ -43,6 +44,7 @@ folder: { more: '{count, plural, one {Voir l’article} other {Voir les # articl
 ## Traducteurs
 
 ```ts
+// lib/translator.ts
 import { createTranslator } from '@figatellultimate/use-intl';
 import { loadMessages } from '#figatellultimate/messages';
 
@@ -64,6 +66,7 @@ Dans une application Next.js, next-intl lit les mêmes messages avec les mêmes 
 Les clés du contenu suivent les dossiers et ne sont pas signalées. Un commentaire `figatellultimate-keep` garde une clé que lit un autre code, avec son groupe.
 
 ```ts
+// messages/schema.ts
 ui: {
   // figatellultimate-keep: lu par les modèles d’e-mail
   legacy: { title: _ }, // gardé, avec le groupe entier
@@ -105,10 +108,13 @@ export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages
 Les composants clients reçoivent leurs textes déjà formatés. Un texte qui dépend d’une valeur du navigateur, comme un nombre de résultats, voyage précompilé avec sa clé :
 
 ```tsx
-// composant serveur
-<SearchStatus found={precompiled(tree, 'ui.search.found')} />;
+// app/[locale]/layout.tsx : composant serveur
+<SearchStatus found={precompiled(tree, 'ui.search.found')} />
+```
 
-// composant client ; oublier `count` ne compile pas
+```tsx
+// components/search-status.tsx : composant client
+// oublier `count` ne compile pas
 formatPrecompiled(found, locale, { count: results.length });
 ```
 

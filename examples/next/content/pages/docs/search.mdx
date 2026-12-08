@@ -57,6 +57,7 @@ Avec un adaptateur de déploiement, Next écrit les pages prérendues dans un do
 ## Client
 
 ```ts
+// lib/search.ts
 import { createSearch } from '@figatellultimate/search';
 
 // rien ne se charge avant la première requête
@@ -76,15 +77,40 @@ Une requête trop courte répond `too-short`.
 `@figatellultimate/search/react` fournit un champ et une fenêtre de recherche accessibles et sans style.
 
 ```tsx
-import { SearchDialog } from '@figatellultimate/search/react';
+// app/[locale]/layout.tsx : composant serveur
+import { searchLabelsFrom } from '@figatellultimate/search/react';
+import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
+import { getTranslations } from 'next-intl/server';
+
+import { loadMessages } from '#figatellultimate/messages';
+
+const { compiledFor } = createPrecompiled(loadMessages);
+
+const labels = searchLabelsFrom({
+  t: await getTranslations({ locale }), // ui.search.* et ui.sort.*, dans la langue du lecteur
+  compile: await compiledFor(locale), // « 3 résultats », dont le nombre vient du navigateur
+  collections: { pages: 'Pages', blog: 'Blog' }, // le nom affiché de chaque collection
+});
+
+<Search labels={labels} />;
+```
+
+```tsx
+// components/search.tsx : composant client
+import { formatSearchLabels, SearchDialog } from '@figatellultimate/search/react';
+import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
+
+const { dialog, box, sort } = formatSearchLabels(labels, {
+  minLength: search.minLength,
+  format: createPrecompiledFormatter(locale),
+});
 
 <SearchDialog
   search={search}
-  labels={labels}
-  boxLabels={boxLabels}
-  locale="en"
+  labels={dialog}
+  boxLabels={box}
+  sort={sort}
+  locale="fr"
   onNavigate={(url) => router.push(url)}
 />;
 ```
-
-Ses libellés viennent des messages, dans la langue du lecteur, par `searchLabelsFrom`.

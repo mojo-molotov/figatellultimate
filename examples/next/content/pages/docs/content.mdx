@@ -7,20 +7,26 @@ order: 3
 
 # Rédaction du contenu
 
-Le contenu est un dossier de fichiers MDX. Chaque fichier est une page, son chemin donne son URL, et le build signale avec son fichier chaque nom invalide, champ manquant ou traduction incomplète.
+```text
+content/blog/news/
+├── index.mdx       # /blog/news, la page du dossier
+├── launch.mdx      # /blog/news/launch
+└── en/
+    └── launch.mdx  # /en/blog/news/launch, la même entrée en anglais
+```
 
 ## Fichiers et URL
 
-La grammaire de la collection donne un sens à chaque dossier du chemin, ici la catégorie `news` et la langue `en` :
+La grammaire de la collection donne un sens à chaque dossier du chemin, ici la catégorie `news` et la langue `en`. Les deux fichiers `launch.mdx` sont une même entrée en deux langues. Le sélecteur de langue, les balises `hreflang` et le sitemap les relient. La clé de l’entrée est le chemin sans la langue ni l’extension : `news/launch`. La configuration désigne les entrées par cette clé.
 
-- `content/blog/news/launch.mdx` → `/blog/news/launch`
-- `content/blog/news/en/launch.mdx` → `/en/blog/news/launch`
+Un nom de fichier s’écrit en minuscules, chiffres et tirets :
 
-Ces deux fichiers sont une même entrée en deux langues, reliée par le sélecteur de langue, les balises `hreflang` et le sitemap. Sa clé est le chemin sans la langue ni l’extension : `news/launch`. La configuration désigne les entrées par cette clé.
-
-Un nom de fichier s’écrit en minuscules, chiffres et tirets. `Bad Name.mdx` est une erreur qui propose `bad-name.mdx`, et deux noms qui ne diffèrent que par la casse aussi, car Windows n’y voit qu’un fichier.
-
-Un `index.mdx` est la page de son dossier : `content/pages/docs/index.mdx` → `/docs`.
+```text
+$ figatellultimate build
+  content/blog/news/Bad Name.mdx
+    ✖ file name "Bad Name" breaks the naming rule (lowercase letters, digits and dashes)  [invalid-name]
+      → rename it to "bad-name"
+```
 
 ## Langues
 
@@ -28,7 +34,7 @@ Un fichier hors d’un dossier de langue est dans la langue par défaut. C’est
 
 ## Frontmatter
 
-Le schéma de la collection valide le frontmatter, avec valibot, zod ou toute bibliothèque Standard Schema. Un champ manquant ou invalide est signalé sur son fichier.
+Le schéma de la collection valide le frontmatter, avec valibot, zod ou toute bibliothèque Standard Schema.
 
 ```mdx
 ---
@@ -52,7 +58,14 @@ description: 'What the first version brings.'
 ---
 ```
 
-`inherit: fr` reprend du français tous les champs omis, partagés ou non. Le frontmatter complété est validé à son tour.
+`inherit: fr` reprend du français tous les champs omis, partagés ou non. Le frontmatter complété est validé à son tour :
+
+```text
+$ figatellultimate build
+  content/blog/news/en/launch.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+```
 
 Un brouillon (`draft: true`) s’affiche en développement et disparaît en production.
 
@@ -60,9 +73,16 @@ Un brouillon (`draft: true`) s’affiche en développement et disparaît en prod
 
 ```text
 $ figatellultimate build
-content/blog/news/Bad Name.mdx
-  ✖ file name "Bad Name" breaks the naming rule (lowercase letters, digits and dashes)
-    → rename it to "bad-name"
+✖ 3 entries · 7582 ms
+
+1 error, 0 warnings, 1 info in 2 files
+  blog (collection)
+    ℹ the folder "news" shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/blog/news/launch.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+
+▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
 ```
 
 - Une **erreur** arrête le build. Le dernier code valide reste en place.

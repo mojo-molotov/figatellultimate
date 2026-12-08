@@ -5,20 +5,26 @@ metadescription: 'A site’s languages, sections and menu, declared in one check
 
 # Configuration
 
-`figatellultimate.config.ts` declares the site’s languages, collections, taxonomies and navigation. Each declaration is validated where it is written, and `figatellultimate build` reads the whole.
-
 ## Locales
 
 ```ts
-// the site's languages, and the default one
-locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
+// figatellultimate.config.ts
+defineConfig({
+  /* … */
+  locales: defineLocales({
+    list: {
+      en: { label: 'English' },
+      ar: { label: 'العربية' }, // right to left, inferred from `ar` (or `dir: 'rtl'`)
+    },
+    default: 'en',
+  }),
+});
 ```
-
-`defineLocales` lists the languages, their labels and, when needed, their writing direction. Once a language is added, the build reports every missing translation.
 
 ## URLs
 
 ```ts
+// figatellultimate.config.ts
 defineConfig({
   /* … */
   urls: {
@@ -31,10 +37,28 @@ defineConfig({
 
 ## Files
 
-Only `.mdx` files are read, unless `extensions` says otherwise. Two files at one URL, such as `launch.md` and `launch.mdx`, are an error.
+```ts mdx-only
+// figatellultimate.config.ts
+defineConfig({ /* … */ extensions: ['.mdx'] });
 
-```ts
+// content-collections.ts
+defineCollection({ /* … */ include: '**/*.mdx' });
+```
+
+```ts mdx-and-md
+// figatellultimate.config.ts
 defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
+
+// content-collections.ts
+defineCollection({ /* … */ include: '**/*.{mdx,md}' });
+```
+
+```ts md-only
+// figatellultimate.config.ts
+defineConfig({ /* … */ extensions: ['.md'] });
+
+// content-collections.ts
+defineCollection({ /* … */ include: '**/*.md' });
 ```
 
 ## Routes
@@ -46,6 +70,7 @@ defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 A collection groups documents with the same path shape.
 
 ```ts
+// figatellultimate.config.ts
 const blog = defineCollection({
   entry: 'blogPost', // gives `getBlogPost`
   base: 'blog', // URL prefix
@@ -89,6 +114,7 @@ The options naming entries (`reserved`, `testOnly`, `llms`) take their key, such
 ### Metadata
 
 ```ts
+// figatellultimate.config.ts
 // frontmatter fields read by the metadata, the sitemap, the feeds and the sorts
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
@@ -102,6 +128,7 @@ metadata: { title: 'title', description: 'description', image: 'cover', publishe
 `folderPages` gives the folders of some levels a page. The blog lists its categories this way, and each category its subcategories with their latest posts.
 
 ```ts
+// figatellultimate.config.ts
 folderPages: {
   root: true,
   levels: ['category', 'subcategory'],
@@ -116,6 +143,7 @@ The pages split by `perPage` are prerendered, translated and in the sitemap.
 A folder page has no frontmatter. Its meta description comes from the folder’s messages, and the configuration is refused when a level leaves that field out.
 
 ```ts
+// figatellultimate.config.ts
 // `$root`: the blog's own page
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
 folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
@@ -126,6 +154,7 @@ folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { desc
 `llms` publishes a collection’s pages after the [llms.txt](https://llmstxt.org) convention: one `llms.txt` per language, and each page as Markdown at its URL followed by `.md`.
 
 ```ts
+// figatellultimate.config.ts
 pages: defineCollection({
   entry: 'page',
   base: '',
@@ -139,12 +168,15 @@ A page is left out by its frontmatter, a passage by the `<llm-exclude>` tag surr
 
 ```mdx
 ---
+# content/pages/notes.mdx
 title: 'Internal notes'
 llmExclude: true # the whole page
 ---
 ```
 
 ```mdx
+{/* content/pages/docs/tailwind.mdx */}
+
 <llm-exclude>
 
 This passage stays on the page and leaves its Markdown version.
@@ -155,10 +187,13 @@ This passage stays on the page and leaves its Markdown version.
 The conversion drops imports, exports, expressions and comments. A component is reduced to its content, unless it has a Markdown version of its own:
 
 ```ts
-llmsMarkdownOf(entry.body, {
-  components: {
-    Callout: ({ type }, content) => `> **${String(type)}** ${content}`,
-  },
+// lib/routes.ts
+export const siteCore = createNextSiteCore(siteManifest, {
+  /* site, i18n… */
+  toMarkdown: (body) =>
+    llmsMarkdownOf(body, {
+      components: { Callout: ({ type }, content) => `> **${String(type)}** ${content}` },
+    }),
 });
 ```
 
@@ -167,6 +202,7 @@ llmsMarkdownOf(entry.body, {
 Tags, authors and series are closed lists. The frontmatter points to them by key, and an unknown key is an error suggesting the closest one.
 
 ```ts
+// figatellultimate.config.ts
 authors: defineTaxonomy(
   { ada: { avatar: '/authors/ada.svg' } }, // each term's data
   {
@@ -182,6 +218,7 @@ authors: defineTaxonomy(
 A series is an ordered taxonomy. An entry belongs to one series at most, and the series page lists its parts in reading order.
 
 ```ts
+// figatellultimate.config.ts
 series: defineTaxonomy(['type-discipline'], {
   messages: ['title', 'description'],
   pages: { base: 'series', metadata: { description: 'description' } },
@@ -200,6 +237,7 @@ A post then has `series: type-discipline` and `seriesOrder: 2`. The build report
 `related` picks, at build time, the entries of the same collection and language sharing the most terms. The other parts of a series are left out, since the series already shows them. Among equals, the most recent comes first.
 
 ```ts
+// figatellultimate.config.ts
 blog: defineCollection({ /* … */ related: { weights: { tags: 2, authors: 1 }, limit: 3 } }),
 ```
 
@@ -208,6 +246,7 @@ blog: defineCollection({ /* … */ related: { weights: { tags: 2, authors: 1 }, 
 A folder added to the content appears in the navigation, in every language.
 
 ```ts
+// figatellultimate.config.ts
 navigation: [
   { collection: 'pages', depth: 1, menus: false, exclude: ['legal/*'] }, // out of the menu, still published
   { collection: 'blog', depth: 2, label: 'nav.blog' },
@@ -258,5 +297,6 @@ A folder with no image in `folderPages.images` takes its latest entry’s, and t
 Local images are read from `public/`, or from the folder `publicDirectory` names.
 
 ```ts
+// figatellultimate.config.ts
 export default defineConfig({ publicDirectory: 'static', locales, collections, source }); // `public` by default
 ```

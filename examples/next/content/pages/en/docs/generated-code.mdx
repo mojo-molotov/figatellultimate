@@ -10,6 +10,7 @@ metadescription: 'Reading content from the app, with types that refuse a page th
 ## Collections
 
 ```ts
+// lib/posts.ts
 // collection `blog`, entry `blogPost`
 import {
   blogIndex,
@@ -38,6 +39,7 @@ An entry’s data and body load when it is read. A list of a thousand posts load
 ## URLs
 
 ```ts
+// lib/pages.ts
 import { findByUrl, mountedUrls, pageAt, routeParamsOf, segmentsOf, urlOf } from '#figatellultimate/urls';
 
 const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));

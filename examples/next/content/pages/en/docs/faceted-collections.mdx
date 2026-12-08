@@ -26,6 +26,7 @@ bun add @figatellultimate/facets react radix-ui cmdk
 ## Engine
 
 ```ts
+// lib/blog-listing.ts
 import { defineFacetedCollection } from '@figatellultimate/facets';
 
 const engine = defineFacetedCollection({
@@ -61,6 +62,7 @@ A filter keeps the page of the post the reader was looking at (`keepReadingPosit
 ## React
 
 ```tsx
+// components/blog-listing.tsx
 import { FacetOptions, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
 import { useNextUrl } from '@figatellultimate/next16/facets';
 
