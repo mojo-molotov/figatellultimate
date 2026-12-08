@@ -19,6 +19,7 @@
  *       and `taxonomies` appear once the content has folders or terms, which `figatellultimate build` then asks for.
  *     - The proxy is the Markdown one (`createMarkdownProxy`) from the start: it serves a page's `<page>.md` only
  *       where the matcher lets it, so the llms brick adds paths to the matcher and rewrites no code.
+ *     - Tailwind, when chosen at creation, is wired in the global stylesheet as the example does (`tailwind.ts`).
  *     - The chosen theme and palette are imported upfront and listed first in the site's appearance; the others stay
  *       offered by the appearance menu, served lazily (`app/themes`).
  *     - The site's name comes from the project's (`my-site` → `My site`), to be rewritten in `site.ts`.
@@ -61,7 +62,7 @@ export const base: Feature<'base'> = defineFeature({
     'valibot',
   ],
   devDependencies: ['@figatellultimate/cli', '@types/node', '@types/react', '@types/react-dom', 'typescript'],
-  files: ({ selection }) => [
+  files: ({ selection, has }) => [
     packageJson(selection),
     { path: '.gitignore', content: GITIGNORE },
     { path: 'tsconfig.json', content: TSCONFIG },
@@ -77,7 +78,7 @@ export const base: Feature<'base'> = defineFeature({
     { path: 'i18n/labels.ts', content: LABELS },
     { path: 'lib/routes.ts', content: ROUTES },
     { path: 'lib/site.tsx', content: SITE_KIT },
-    { path: 'app/globals.css', content: globalsCss(selection) },
+    { path: 'app/globals.css', content: globalsCss(selection, has('tailwind')) },
     { path: 'app/[locale]/layout.tsx', content: LAYOUT },
     { path: 'app/[locale]/error.tsx', content: ERROR },
     { path: 'app/[locale]/not-found.tsx', content: NOT_FOUND },
@@ -289,8 +290,21 @@ export default createMarkdownProxy({
 export const config = { matcher: ['/((?!_next|.*\\\\..*).*)'] };
 `;
 
-function globalsCss({ theme, palette }: Selection): string {
-  return GLOBALS_CSS.replace('THEME', theme).replace('PALETTE', palette);
+/**
+ * The global stylesheet: the design system, the effects, the chosen theme and palette, and with Tailwind its theme,
+ * the tokens' bridge and its utilities, in layers above every figatellultimate one.
+ */
+function globalsCss({ theme, palette }: Selection, tailwind: boolean): string {
+  const css = GLOBALS_CSS.replace('THEME', theme).replace('PALETTE', palette);
+
+  if (!tailwind) return css;
+
+  return css
+    .replace('@layer base,', '@layer theme, base,')
+    .replace('components;\n', "components, utilities;\n\n@import 'tailwindcss/theme.css' layer(theme);")
+    .concat(
+      "@import '@figatellultimate/themes/tailwind.css';\n@import 'tailwindcss/utilities.css' layer(utilities);\n",
+    );
 }
 
 /** The site, named after the project, and its appearance: the chosen theme and palette first, loaded upfront. */

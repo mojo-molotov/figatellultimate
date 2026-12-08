@@ -13,9 +13,18 @@ import { landing } from './landing.js';
 import { llms } from './llms.js';
 import { pages } from './pages.js';
 import { search } from './search.js';
+import { tailwind } from './tailwind.js';
 
 /** A feature of the catalog. */
-export type CatalogFeature = 'base' | 'pages' | 'blog' | 'landing' | 'search' | 'llms';
+export type CatalogFeature = 'base' | 'pages' | 'blog' | 'landing' | 'search' | 'llms' | 'tailwind';
 
 /** The features offered. */
-export const catalog: FeatureRegistry<CatalogFeature> = defineFeatures([base, pages, blog, landing, search, llms]);
+export const catalog: FeatureRegistry<CatalogFeature> = defineFeatures([
+  base,
+  pages,
+  blog,
+  landing,
+  search,
+  llms,
+  tailwind,
+]);

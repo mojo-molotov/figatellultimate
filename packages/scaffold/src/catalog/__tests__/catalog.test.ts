@@ -7,6 +7,7 @@ import { createSourceProject } from '../../apply/source.js';
 import { resolve } from '../../plan/resolve.js';
 import type { SelectionInput } from '../../plan/selection.js';
 import { catalog } from '../registry.js';
+import { TAILWIND_CSS } from '../tailwind.js';
 
 /** Every package of the catalog at one version: the versions table is checked elsewhere. */
 const VERSIONS = Object.fromEntries(
@@ -25,7 +26,7 @@ const SELECTIONS: readonly [string, SelectionInput][] = [
     'a locale without its own texts',
     { name: 'site', features: ['blog'], locales: ['de', 'fr-ca'], defaultLocale: 'fr-ca' },
   ],
-  ['every brick', { name: 'site', features: ['blog', 'landing', 'search', 'llms'], locales: ['en', 'fr'] }],
+  ['every brick', { name: 'site', features: ['blog', 'landing', 'search', 'llms', 'tailwind'], locales: ['en', 'fr'] }],
 ];
 
 describe('the catalog', () => {
@@ -150,5 +151,20 @@ describe('the catalog', () => {
       stylesheets,
     );
     expect(order === undefined ? site.includes('layouts:') : site.includes(order)).toBe(order !== undefined);
+  });
+
+  it('wires Tailwind’s layers around figatellultimate’s when it is chosen', async () => {
+    const plan = resolve(catalog, { name: 'site', features: ['pages', 'tailwind'], locales: ['en'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    const css = files.contents.get('app/globals.css') ?? '';
+
+    expect(TAILWIND_CSS.filter((line) => !css.includes(line))).toEqual([]);
+    expect(css.indexOf("'tailwindcss/utilities.css'")).toBeGreaterThan(css.indexOf('palette-maquis.css'));
   });
 });
