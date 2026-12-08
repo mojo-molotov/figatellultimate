@@ -2,8 +2,8 @@
  * The scaffolder's diagnostics: every problem a user's choice can have, as data, discriminated by `code`.
  *
  * Key design decisions:
- *     - Data only, no message text: the command lines format each code in English (where, why, how to fix), and
- *       tests compare data.
+ *     - Data only, no message text: each code's English wording (where, why, how to fix) is one template in
+ *       `describe.ts`, shared by the command lines, and tests compare data.
  *     - Only the user's mistakes are diagnostics; a mistake in the features themselves throws (`InvalidFeatureError`,
  *       `InvalidPlanError`), since no user can fix it.
  *     - "Did you mean" suggestions travel with the diagnostic, possibly empty.

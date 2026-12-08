@@ -71,6 +71,8 @@ export const BEHAVIORS = {
   cli: { epic: CLI, severity: 'critical', layer: 'integration' },
   // The engine behind `npm create figatellultimate` and `figatellultimate add`: features and plan, pure.
   scaffold: { epic: CLI, severity: 'critical', layer: 'unit' },
+  // `npm create figatellultimate`: the questions, the files written, the install.
+  'create-figatellultimate': { epic: CLI, severity: 'critical', layer: 'integration' },
   site: { epic: SITE, severity: 'normal', layer: 'unit' },
   toc: { epic: SITE, severity: 'normal', layer: 'unit' },
   next16: { epic: SITE, severity: 'normal', layer: 'integration' },

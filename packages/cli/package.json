@@ -52,7 +52,7 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config ../../vitest.config.ts --project cli",
-    "test:cli": "vitest run --config ../../vitest.cli.config.ts",
+    "test:cli": "vitest run --config ../../vitest.cli.config.ts packages/cli/",
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {

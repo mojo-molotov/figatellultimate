@@ -1,0 +1,68 @@
+{
+  "name": "create-figatellultimate",
+  "version": "0.0.0",
+  "description": "Creates a figatellultimate site: Next.js 16, typed MDX content, i18n, with the sections and bricks you choose.",
+  "license": "MIT",
+  "keywords": [
+    "figatellultimate",
+    "create",
+    "scaffold",
+    "nextjs",
+    "mdx"
+  ],
+  "homepage": "https://github.com/mojo-molotov/figatellultimate/tree/main/packages/create-figatellultimate#readme",
+  "bugs": {
+    "url": "https://github.com/mojo-molotov/figatellultimate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mojo-molotov/figatellultimate.git",
+    "directory": "packages/create-figatellultimate"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "create-figatellultimate": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "@figatellultimate/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config ../../vitest.config.ts --project create-figatellultimate",
+    "test:cli": "vitest run --config ../../vitest.cli.config.ts packages/create-figatellultimate/",
+    "lint:package": "publint --strict && attw --pack . --profile esm-only"
+  },
+  "dependencies": {
+    "@clack/prompts": "1.9.0",
+    "@figatellultimate/core": "workspace:*",
+    "@figatellultimate/scaffold": "workspace:*"
+  },
+  "devDependencies": {
+    "cli-testing-library": "4.0.0"
+  },
+  "figatellultimate": {
+    "role": "tooling"
+  }
+}

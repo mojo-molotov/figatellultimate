@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+
+import { CANCELLED, gather } from '../questions.js';
+
+import { scriptedPrompts } from './scripted-prompts.js';
+
+const CWD = '/home/me/projects';
+
+describe('gather', () => {
+  it('asks the essentials left out, then keeps the defaults when the rest is not customized', async () => {
+    const prompts = scriptedPrompts(['mon-site', ['blog'], 'fr, en', 'en', false]);
+
+    expect(await gather({ yes: false }, prompts, CWD)).toEqual({
+      kind: 'answers',
+      directory: 'mon-site',
+      input: {
+        name: 'mon-site',
+        features: ['pages', 'blog', 'search', 'llms', 'tailwind'],
+        locales: ['fr', 'en'],
+        defaultLocale: 'en',
+        origin: undefined,
+        theme: undefined,
+        palette: undefined,
+        notation: undefined,
+      },
+    });
+    expect(prompts.asked).toHaveLength(5);
+  });
+
+  it('asks the rest when it is customized, never a question a flag answered', async () => {
+    const prompts = scriptedPrompts([true, '', 'scandola', 'calanque', ['search'], 'explicit']);
+    const gathered = await gather(
+      { directory: 'site', sections: [], locales: ['de'], tailwind: false, yes: false },
+      prompts,
+      CWD,
+    );
+
+    expect(gathered).toEqual({
+      kind: 'answers',
+      directory: 'site',
+      input: {
+        name: 'site',
+        features: ['pages', 'search'],
+        locales: ['de'],
+        defaultLocale: undefined,
+        origin: undefined,
+        theme: 'scandola',
+        palette: 'calanque',
+        notation: 'explicit',
+      },
+    });
+    expect(prompts.asked).not.toContain('Which locales? (comma-separated codes)');
+  });
+
+  it('names the flags missing outside a terminal', async () => {
+    expect(await gather({ locales: ['fr'], yes: false }, undefined, CWD)).toEqual({
+      kind: 'missing',
+      flags: ['[folder]', '--sections'],
+    });
+  });
+
+  it('takes every default with --yes, asking nothing, and names a project in . after its folder', async () => {
+    const prompts = scriptedPrompts([]);
+    const gathered = await gather({ directory: '.', yes: true }, prompts, CWD);
+
+    expect(gathered.kind === 'answers' ? gathered.input : undefined).toMatchObject({
+      name: 'projects',
+      features: ['pages', 'blog', 'landing', 'search', 'llms', 'tailwind'],
+      locales: ['fr', 'en'],
+    });
+  });
+
+  it('stops at a cancelled question', async () => {
+    expect(await gather({ yes: false }, scriptedPrompts(['site', CANCELLED]), CWD)).toEqual({ kind: 'cancelled' });
+  });
+});

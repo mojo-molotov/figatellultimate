@@ -32,8 +32,13 @@ describe('the behaviors table', () => {
     expect(outside).toEqual(['tooling']);
   });
 
-  it('names each feature after its package: every npm name is the scope and the folder', () => {
-    for (const pkg of discoverPackages(ROOT)) expect(pkg.name).toBe(`@figatellultimate/${pkg.dir.split('/')[1] ?? ''}`);
+  // `npm create figatellultimate` runs the unscoped `create-figatellultimate`: npm's initializers are named so.
+  it('names each feature after its package: every npm name is the scope and the folder, or the initializer', () => {
+    for (const pkg of discoverPackages(ROOT)) {
+      const folder = pkg.dir.split('/')[1] ?? '';
+
+      expect(pkg.name).toBe(folder === 'create-figatellultimate' ? folder : `@figatellultimate/${folder}`);
+    }
   });
 });
 

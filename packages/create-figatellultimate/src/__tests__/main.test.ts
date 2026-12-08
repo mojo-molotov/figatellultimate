@@ -1,0 +1,130 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { Writable } from 'node:stream';
+
+import { FileSystem } from '@japa/file-system';
+import { catalog } from '@figatellultimate/scaffold';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { CANCELLED } from '../questions.js';
+import { EXIT, main, type CreateIo } from '../main.js';
+
+import { scriptedPrompts } from './scripted-prompts.js';
+
+const VERSIONS = Object.fromEntries(
+  catalog.list
+    .flatMap((feature) => [...feature.dependencies, ...feature.devDependencies])
+    .map((name) => [name, '1.0.0']),
+);
+
+const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+
+afterEach(() => folder.cleanup());
+
+/** Runs the command in the disposable folder: its exit code, what it printed, and the installs it ran. */
+async function create(
+  argv: readonly string[],
+  io: Partial<CreateIo> = {},
+): Promise<{ code: number; output: string; installs: string[] }> {
+  let output = '';
+  const installs: string[] = [];
+  const stdout = new Writable({
+    write: (chunk: Buffer, _, done) => {
+      output += chunk.toString();
+      done();
+    },
+  });
+
+  await folder.create('.keep', '');
+
+  const code = await main(argv, {
+    stdout,
+    cwd: folder.basePath,
+    env: {},
+    versions: VERSIONS,
+    run: (command, args, cwd) => {
+      installs.push(`${command} ${args.join(' ')} in ${cwd}`);
+
+      return Promise.resolve(0);
+    },
+    ...io,
+  });
+
+  return { code, output, installs };
+}
+
+describe('npm create figatellultimate', () => {
+  it('creates the site with the defaults, installs it, and says what next', async () => {
+    const { code, output, installs } = await create(['my-site', '--yes'], {
+      env: { npm_config_user_agent: 'pnpm/10.0.0 npm/? node/v24.0.0' },
+    });
+    const site = join(folder.basePath, 'my-site');
+
+    expect(code).toBe(EXIT.ok);
+    expect(
+      ['package.json', 'figatellultimate.config.ts', 'postcss.config.mjs'].filter(
+        (file) => !existsSync(join(site, file)),
+      ),
+    ).toEqual([]);
+    expect(installs).toEqual([`pnpm install in ${site}`]);
+    expect(output).toContain('Next steps:\n  cd my-site\n  pnpm dev\n');
+    expect(output).toContain('set yours in site-origin.ts');
+  });
+
+  it('leaves the install to the user with --no-install, and the placeholder note out with an origin', async () => {
+    const { code, output, installs } = await create([
+      'site',
+      '--yes',
+      '--no-install',
+      '--origin',
+      'https://my-site.dev',
+    ]);
+
+    expect(code).toBe(EXIT.ok);
+    expect(installs).toEqual([]);
+    expect(output).toContain('Next steps:\n  cd site\n  npm install\n  npm run dev\n');
+    expect(output).not.toContain('site-origin.ts');
+  });
+
+  it('asks in a terminal, and creates what was answered', async () => {
+    const prompts = scriptedPrompts(['site', [], 'en', false]);
+    const { code } = await create([], { prompts });
+
+    expect(code).toBe(EXIT.ok);
+    expect(existsSync(join(folder.basePath, 'site', 'app', '[locale]', 'blog'))).toBe(false);
+    expect(existsSync(join(folder.basePath, 'site', 'content', 'pages', 'index.mdx'))).toBe(true);
+  });
+
+  it.each([
+    ['a folder not empty', ['.', '--yes'], EXIT.failed, 'The folder . is not empty'],
+    ['an invalid answer', ['site', '--yes', '--locales', 'fr,EN'], EXIT.usage, 'Did you mean en?'],
+    [
+      'an unknown section',
+      ['site', '--yes', '--sections', 'blgo'],
+      EXIT.usage,
+      'Unknown section "blgo": blog, landing.',
+    ],
+    ['missing flags outside a terminal', ['site'], EXIT.usage, 'give --sections, --locales, or --yes'],
+  ])('writes nothing for %s', async (_, argv, exit, message) => {
+    const { code, output } = await create(argv);
+
+    expect([code, output.includes(message)]).toEqual([exit, true]);
+    expect(readdirSync(folder.basePath)).toEqual(['.keep']);
+  });
+
+  it('writes nothing when a question is cancelled', async () => {
+    const { code, output } = await create([], { prompts: scriptedPrompts(['site', CANCELLED]) });
+
+    expect([code, output.includes('Cancelled: nothing was written.')]).toEqual([EXIT.failed, true]);
+    expect(readdirSync(folder.basePath)).toEqual(['.keep']);
+  });
+
+  it('says to run the install again when it fails', async () => {
+    const { code, output } = await create(['site', '--yes'], { run: () => Promise.resolve(1) });
+
+    expect(code).toBe(EXIT.failed);
+    expect(output).toContain('npm install failed: run it again in site.');
+    expect(output).toContain('Next steps:\n  cd site\n  npm install\n  npm run dev\n');
+  });
+});
