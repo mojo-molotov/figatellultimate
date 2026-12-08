@@ -173,8 +173,8 @@ describe('the catalog', () => {
   });
 
   it.each([
-    ['implicit', 'content/pages/index.mdx', 'content/blog/actualites/premier-billet.mdx'],
-    ['explicit', 'content/pages/fr/index.mdx', 'content/blog/actualites/fr/premier-billet.mdx'],
+    ['implicit', 'content/pages/index.mdx', 'content/blog/news/first-post.mdx'],
+    ['explicit', 'content/pages/fr/index.mdx', 'content/blog/news/fr/first-post.mdx'],
   ] as const)('writes the default locale’s content where the %s notation puts it', async (notation, home, post) => {
     const plan = resolve(catalog, { name: 'site', features: ['blog'], locales: ['fr', 'en'], notation }, VERSIONS);
 
@@ -192,5 +192,36 @@ describe('the catalog', () => {
     expect(files.contents.get('figatellultimate.config.ts')?.includes("notation: 'explicit'")).toBe(
       notation === 'explicit',
     );
+  });
+
+  it('names the demo content in English whatever the locales, its URLs alike', async () => {
+    const plan = resolve(
+      catalog,
+      { name: 'site', features: ['blog', 'landing', 'llms'], locales: ['fr', 'de'] },
+      VERSIONS,
+    );
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    const paths = [...files.contents.keys()].filter(
+      (path) => path.startsWith('content/') || path.startsWith('public/'),
+    );
+
+    expect(
+      paths.filter((path) => /actualites|billet|lancement|bienvenue|premiers-pas|redaction|annonce/.test(path)),
+    ).toEqual([]);
+    expect(
+      [
+        'content/blog/news/first-post.mdx',
+        'content/blog/news/de/second-post.mdx',
+        'content/landing-pages/launch/welcome.mdx',
+        'content/pages/docs/getting-started.mdx',
+        'public/authors/editors.svg',
+      ].filter((path) => !files.contents.has(path)),
+    ).toEqual([]);
   });
 });

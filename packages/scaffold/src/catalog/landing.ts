@@ -6,6 +6,7 @@
  *     - The example's landing pages (`landingPagesCollection`): a campaign folder and a page, mounted flat under `/lp`.
  *     - Demo content: one campaign page per locale, marked `noindex`, the default locale at the campaign's root and
  *       the others in their folder.
+ *     - The demo's names are English whatever the locales (`/lp/launch-welcome`), as the blog's are (`blog.ts`).
  *     - No navigation entry: a landing page is reached from its links, as campaigns are.
  *
  * Invariants (`catalog.test.ts`): the plan of every selection applies without conflict to an empty folder.
@@ -18,7 +19,7 @@ import { isFrench } from './texts.js';
 const CONFIG = 'figatellultimate.config.ts';
 
 /** The campaign of the demo page. */
-const CAMPAIGN = 'lancement';
+const CAMPAIGN = 'launch';
 
 /** Campaign pages at flat URLs. */
 export const landing: Feature<'landing'> = defineFeature({
@@ -56,12 +57,12 @@ function pagesOf(selection: Selection): PlannedFile[] {
       ? [
           'Lancement',
           'Une page de campagne.',
-          'Une page de campagne, à l’adresse `/lp/lancement-bienvenue`, hors des moteurs de recherche.',
+          'Une page de campagne, à l’adresse `/lp/launch-welcome`, hors des moteurs de recherche.',
         ]
-      : ['Launch', 'A campaign page.', 'A campaign page, at `/lp/lancement-bienvenue`, kept out of search engines.'];
+      : ['Launch', 'A campaign page.', 'A campaign page, at `/lp/launch-welcome`, kept out of search engines.'];
 
     return {
-      path: `content/landing-pages/${CAMPAIGN}/${folder}bienvenue.mdx`,
+      path: `content/landing-pages/${CAMPAIGN}/${folder}welcome.mdx`,
       content: `---\ntitle: '${title}'\nmetadescription: '${description}'\n# A campaign page: reached from its links, never listed by search engines.\nrobots: 'noindex'\n---\n\n# ${title}\n\n${body}\n`,
     };
   });

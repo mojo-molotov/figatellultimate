@@ -9,7 +9,8 @@
  *     - The example's routes (`siteCore.llmsRoutes`): static, one set per locale, the default locale's unprefixed.
  *     - A collection exposes the keys it lists (`llms.include`), and figatellultimate has no pattern for every key:
  *       the brick exposes a `docs` section, as the example does, and adds its first page per locale. A page is
- *       exposed by writing it under `content/pages/docs`; other keys are added to `include`.
+ *       exposed by writing it under `content/pages/docs`; other keys are added to `include`. Its first page has an
+ *       English name whatever the locales (`docs/getting-started`), as the blog's demo has (`blog.ts`).
  *     - The base's proxy already serves `<page>.md`: the brick only adds the llms paths to its matcher.
  *     - No agent catalog: it describes skills a project writes for itself.
  *
@@ -78,17 +79,17 @@ function docsPages(selection: Selection): PlannedFile[] {
       ? [
           'Premiers pas',
           'Une page lue par les modèles de langue.',
-          'Cette page figure dans `/llms.txt` et se lit en Markdown à `/docs/premiers-pas.md`.',
+          'Cette page figure dans `/llms.txt` et se lit en Markdown à `/docs/getting-started.md`.',
         ]
       : [
           'Getting started',
           'A page read by language models.',
-          'This page is listed in `/llms.txt` and read as Markdown at `/docs/premiers-pas.md`.',
+          'This page is listed in `/llms.txt` and read as Markdown at `/docs/getting-started.md`.',
         ];
 
     return [
       { path: `content/pages/${folder}docs/index.mdx`, content: mdx(index) },
-      { path: `content/pages/${folder}docs/premiers-pas.mdx`, content: mdx(first) },
+      { path: `content/pages/${folder}docs/getting-started.mdx`, content: mdx(first) },
     ];
   });
 }

@@ -4,8 +4,10 @@
  * Key design decisions:
  *     - The example's blog through `blogPreset`, with one level of categories: a demo shows a category, tags and an
  *       author without the weight of subcategories or series, which a project adds in its configuration.
- *     - Demo content: one category (`actualites`), two posts, two tags and one author, in every locale; the default
+ *     - Demo content: one category (`news`), two posts, two tags and one author, in every locale; the default
  *       locale at the category's root, the others in their folder.
+ *     - The demo's names, which make its URLs, are English whatever the locales (`/blog/news/first-post`): neutral
+ *       and the same on every site, where names in the default locale's language would vary with it.
  *     - Each text the blog shows is added to the messages beside the base's (`messages.ts`), and the folder and term
  *       labels its content asks for, so a scaffolded blog builds at once.
  *     - The feed is served at `/feed.xml` for the default locale: the blog adds it to the proxy's matcher.
@@ -22,13 +24,13 @@ const CONFIG = 'figatellultimate.config.ts';
 const ROUTES = 'lib/routes.ts';
 
 /** The tags of the demo posts. */
-const TAGS = ['annonce', 'guide'] as const;
+const TAGS = ['announcement', 'guide'] as const;
 
 /** The author of the demo posts. */
-const AUTHOR = 'redaction';
+const AUTHOR = 'editors';
 
 /** The category of the demo posts. */
-const CATEGORY = 'actualites';
+const CATEGORY = 'news';
 
 /** A blog with categories, tags, authors and a feed. */
 export const blog: Feature<'blog'> = defineFeature({
@@ -115,7 +117,7 @@ function blogMessages(locale: string): Texts {
     },
     taxonomies: {
       tags: {
-        annonce: { label: french ? 'Annonce' : 'Announcement' },
+        announcement: { label: french ? 'Annonce' : 'Announcement' },
         guide: { label: 'Guide' },
       },
       authors: {
@@ -134,16 +136,16 @@ function posts(selection: Selection): PlannedFile[] {
     const french = isFrench(locale);
 
     return [
-      post(`${folder}premier-billet.mdx`, {
+      post(`${folder}first-post.mdx`, {
         title: french ? 'Premier billet' : 'First post',
         description: french ? 'Le premier billet du blog.' : 'The first post of the blog.',
         date: '2026-01-05',
-        tags: ['annonce'],
+        tags: ['announcement'],
         body: french
           ? 'Chaque fichier MDX de `content/blog/<catégorie>` devient un billet, daté et rangé dans sa catégorie.'
           : 'Each MDX file in `content/blog/<category>` becomes a post, dated and filed in its category.',
       }),
-      post(`${folder}second-billet.mdx`, {
+      post(`${folder}second-post.mdx`, {
         title: french ? 'Second billet' : 'Second post',
         description: french ? 'Les tags et les auteurs d’un billet.' : 'A post’s tags and authors.',
         date: '2026-01-12',
