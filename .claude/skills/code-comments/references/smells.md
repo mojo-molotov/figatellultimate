@@ -13,6 +13,9 @@ Each smell has a short description, the reason it costs the reader, and a before
 - Comment rot
 - Missing failure
 - Paraphrase
+- Member paraphrase
+- Invariants copied from the tests
+- Dense header
 - Deodorant
 - History and process *(scanned)*
 - Ids *(scanned)*
@@ -141,6 +144,55 @@ A non-obvious line with no comment, or a comment that says what the line does bu
 ## Paraphrase
 
 A comment that says what the code or its name already says: `// Increment the counter` above `count++`, a `@param id - The id.`, a JSDoc summary that repeats the function's name. It doubles the reading and adds nothing. Delete it, or replace it by what the name cannot say: a unit, a default, a range, an edge case.
+
+## Member paraphrase
+
+The JSDoc of a property or a prop that repeats its name and type. In an exported type with twenty members, twenty of these lines bury the two that matter. Delete them; keep a member's comment only when it adds a unit, a default, a format, an example or a constraint.
+
+```ts
+// Before
+/** Active locale code. */
+locale: string;
+/** Number of entries per batch. */
+batchSize: number;
+
+// After
+locale: string;
+batchSize: number;
+```
+
+Kept, because the name cannot say it: "`'any'` (default): at least one selected value; `'all'`: every selected value."
+
+## Invariants copied from the tests
+
+A module header whose invariants paragraph lists every test title, joined by semicolons into one sentence of a hundred words. The test titles already are that list, and they stay true; the copy rots. Keep in the header only the invariants a change to the module could break silently, one sentence each, under the test file that checks them.
+
+```ts
+// Before
+ * Invariants (`use-paged-collection.test.tsx`): a default page shows the server's slice and loads nothing; a
+ * selection loads the index once; a page change from a batch keeps the address; a restored history entry …; axe.
+
+// After
+ * Invariants, checked by `use-paged-collection.test.tsx`:
+ *     - A default page shows the server's slice without loading anything.
+ *     - The first selection or sort loads the index once.
+```
+
+## Dense header
+
+A module header or a `@returns` that packs a whole description into one sentence of appositions, parentheses and semicolons: "A faceted collection paginated in its path, its index loaded on demand: a page holds its own slice only (each default page prerendered at its own URL), and the browser loads …". Each piece is true; together they cannot be read once. Split at each colon and semicolon, give each part a verb, keep every fact.
+
+```ts
+// Before
+ * @returns A writer whose `commit(files)` writes a file only when its contents change, atomically (a temporary file,
+ * then a rename), removes the generated files no longer produced with their empty folders, and gives what it did; a
+ * file system failure is `err({ reason })` with its code only.
+
+// After
+ * @returns A writer whose `commit(files)` writes a file only when its contents change, atomically (a temporary file,
+ * then a rename). It removes the generated files no longer produced, with their empty folders, and returns what it
+ * did. A file system failure is `err({ reason })`, with its code only.
+```
 
 ## Deodorant
 

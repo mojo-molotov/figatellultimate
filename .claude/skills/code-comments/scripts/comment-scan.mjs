@@ -3,24 +3,35 @@
 // can find: colon chains, "X, never Y" slogans, stacked negations, telegraphic openings ("Its end: …"), decorative
 // adjectives, filler words, em dashes, history and process traces, ids, and long sentences.
 //
-//   node comment-scan.mjs <file-or-folder>... [--summary] [--strict]
+//   node comment-scan.mjs <file-or-folder>... [--summary] [--strict] [--full]
 //
 // Only comment prose is read: `@example` blocks, ASCII diagrams, indented code, lint and compiler directives, inline
-// code and URLs are skipped. A finding is a question for the writer, not a verdict: "never" is right where a reader
+// code and URLs are skipped. TypeScript and JavaScript are parsed with the project's own `typescript` when it has one,
+// so that a `/*` or a `//` inside a string is no comment; CSS, and a project without it, fall back to a pattern. A finding is a question for the writer, not a verdict: "never" is right where a reader
 // would assume the opposite, a colon is right before a list. The exit code is 0 unless `--strict` is given and
 // something is found.
 
 import console from 'node:console';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { extname, join, relative } from 'node:path';
 import process from 'node:process';
+
+/** The project's TypeScript, or `undefined` when it has none. */
+const ts = (() => {
+  try {
+    return createRequire(join(process.cwd(), 'package.json'))('typescript');
+  } catch {
+    return undefined;
+  }
+})();
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
 const targets = args.filter((arg) => !arg.startsWith('--'));
 
 if (targets.length === 0) {
-  console.error('Usage: node comment-scan.mjs <file-or-folder>... [--summary] [--strict]');
+  console.error('Usage: node comment-scan.mjs <file-or-folder>... [--summary] [--strict] [--full]');
   process.exit(2);
 }
 
@@ -160,11 +171,47 @@ function isProse(line) {
   );
 }
 
-/** The comment blocks of a source, each as its prose lines with their line numbers. */
-function commentsOf(source) {
-  const blocks = [];
+/**
+ * The comments of a TypeScript or JavaScript source, from its syntax tree: each block comment, and each run of `//`
+ * lines, as `{ index, 0: text }` like a pattern's match.
+ */
+function parsedComments(source, file) {
+  const kind = /\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
+  const ranges = new Map();
+  const visit = (node) => {
+    for (const range of [
+      ...(ts.getLeadingCommentRanges(source, node.getFullStart()) ?? []),
+      ...(ts.getTrailingCommentRanges(source, node.getEnd()) ?? []),
+    ])
+      ranges.set(range.pos, range);
 
-  for (const match of source.matchAll(/\/\*[\s\S]*?\*\/|(?:^[ \t]*\/\/.*\n?)+/gm)) {
+    ts.forEachChild(node, visit);
+  };
+
+  visit(tree);
+  const runs = [];
+
+  for (const range of [...ranges.values()].sort((a, b) => a.pos - b.pos)) {
+    const last = runs.at(-1);
+    const line = range.kind === ts.SyntaxKind.SingleLineCommentTrivia;
+
+    if (last?.line && line && /^[ \t]*\r?\n[ \t]*$/.test(source.slice(last.end, range.pos))) last.end = range.end;
+    else runs.push({ pos: range.pos, end: range.end, line });
+  }
+
+  return runs.map(({ pos, end }) => Object.assign([source.slice(pos, end)], { index: pos }));
+}
+
+/** The comment blocks of a source, each as its prose lines with their line numbers. */
+function commentsOf(source, file) {
+  const blocks = [];
+  const matches =
+    ts !== undefined && extname(file) !== '.css'
+      ? parsedComments(source, file)
+      : source.matchAll(/\/\*[\s\S]*?\*\/|(?:^[ \t]*\/\/.*\n?)+/gm);
+
+  for (const match of matches) {
     const start = source.slice(0, match.index).split('\n').length;
     const lines = [];
     let inExample = false;
@@ -228,7 +275,7 @@ function sentencesOf(lines) {
 const findings = [];
 
 for (const file of targets.flatMap(collect)) {
-  for (const block of commentsOf(readFileSync(file, 'utf8'))) {
+  for (const block of commentsOf(readFileSync(file, 'utf8'), file)) {
     for (const { line, sentence } of sentencesOf(block)) {
       for (const rule of RULES) {
         if (rule.test(sentence)) findings.push({ file: relative(process.cwd(), file), line, rule, sentence });
@@ -250,7 +297,7 @@ if (flag('summary')) {
   );
 } else {
   for (const { file, line, rule, sentence } of findings) {
-    const excerpt = sentence.length > 140 ? `${sentence.slice(0, 137)}...` : sentence;
+    const excerpt = flag('full') || sentence.length <= 140 ? sentence : `${sentence.slice(0, 137)}...`;
 
     console.log(`${file}:${line}  ${rule.name}  ${excerpt}\n    ${rule.hint}`);
   }
