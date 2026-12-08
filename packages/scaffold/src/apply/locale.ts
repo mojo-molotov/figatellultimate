@@ -19,8 +19,9 @@
  *     - The locales are read from the configuration's syntax tree (`defineLocales({ list, default })`), the shape
  *       the base writes; another shape is a conflict saying the locales cannot be read.
  *
- * Invariants (`locale.test.ts`): a locale added is listed and has the default locale's messages and home page; a
- * refused locale or a dry run writes nothing.
+ * Invariants, checked by `locale.test.ts`:
+ *     - A locale added is listed and has the default locale's messages and home page.
+ *     - A refused locale or a dry run writes nothing.
  */
 import { err, isLocaleCode, ok, type Result } from '@figatellultimate/core';
 

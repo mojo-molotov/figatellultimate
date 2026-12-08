@@ -6,8 +6,9 @@
  * one name for the whole site, a name of the content's kind (lowercase letters, digits, dashes), never translated,
  * as a folder's name is not.
  *
- * Invariants: the round trip `path → descriptor → URL → descriptor`, for every strategy (`analyze.test.ts`); the
- * options resolved and validated, the page segment a name (`url.test.ts`).
+ * Invariants, checked by the test each one names:
+ *     - The round trip `path → descriptor → URL → descriptor` holds for every strategy (`analyze.test.ts`).
+ *     - The options are resolved and validated, the page segment a name (`url.test.ts`).
  */
 import type { Locales } from '../declarations/locales.js';
 import { isValidName } from '../shared/names.js';

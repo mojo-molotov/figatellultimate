@@ -9,7 +9,8 @@
  *     - The demo's names are English whatever the locales (`/lp/launch-welcome`), as the blog's are (`blog.ts`).
  *     - No navigation entry: a landing page is reached from its links, as campaigns are.
  *
- * Invariants (`catalog.test.ts`): the plan of every selection applies without conflict to an empty folder.
+ * Invariants, checked by `catalog.test.ts`:
+ *     - The plan of every selection applies without conflict to an empty folder.
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 

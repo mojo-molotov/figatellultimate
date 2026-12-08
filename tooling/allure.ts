@@ -24,8 +24,9 @@
  *       folder of the `allure-reports` branch with its own history: a weekly run never overwrites the CI's report
  *       (`.github/actions/reports-publish`).
  *
- * Invariants (`__tests__/allure.test.ts`): every test of a run gets its labels, added to what it already reported;
- * the environments of `allurerc.mjs` cover the CI matrix.
+ * Invariants, checked by `__tests__/allure.test.ts`:
+ *     - Every test of a run gets its labels, added to what it already reported.
+ *     - The environments of `allurerc.mjs` cover the CI matrix.
  */
 import { join, relative, sep } from 'node:path';
 

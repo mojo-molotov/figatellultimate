@@ -27,7 +27,7 @@
  *       section near the end is current over a stretch in proportion to its length.
  *     - A click lands where its heading is the reading, so the highlight never moves on by itself afterwards.
  *
- * Invariants (all checked by `toc.test.ts`, tables of cases):
+ * Invariants, checked by `toc.test.ts`, in tables of cases:
  *     - `tocTree`: the kept headings in document order, each under the closest shallower one before it; never an empty
  *       node; `index` is `0..n-1`; frozen.
  *     - `activeHeading` is total, `-1` only without headings; it moves one heading at a time while scrolling; every

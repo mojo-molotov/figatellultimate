@@ -4,7 +4,9 @@
  * Key design decision: adding a locale is one declaration, then following the diagnostics (missing translations,
  * message modules).
  *
- * Invariants (`locales.test.ts`): labels and directions; invalid declarations throw.
+ * Invariants, checked by `locales.test.ts`:
+ *     - Labels and directions.
+ *     - Invalid declarations throw.
  */
 import { recordFrom } from '../shared/records.js';
 

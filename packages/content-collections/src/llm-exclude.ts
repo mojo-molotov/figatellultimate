@@ -13,8 +13,9 @@
  *     - Unwrapped, not rendered: a custom element would reach the HTML, unknown to the page and to its styles.
  *     - Structural hast types, as `rehypeCodeGroups`: no dependency for the user's config to load.
  *
- * Invariants (`llm-exclude.test.ts`): the tag gone and its content kept, as a block or within a line, nested in any
- * element; any other JSX element left as it is.
+ * Invariants, checked by `llm-exclude.test.ts`:
+ *     - The tag gone and its content kept, as a block or within a line, nested in any element.
+ *     - Any other JSX element left as it is.
  */
 
 /** The part of a hast node this plugin reads and writes: structural, so that no hast types are required. */

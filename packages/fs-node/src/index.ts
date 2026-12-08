@@ -3,8 +3,6 @@
  *
  *     createNodePathLister ──> PathLister (core's port): what files a content folder holds
  *     createNodeFileWriter ──> FileWriter: the generated files written atomically, changed ones only
- *
- * Invariants: see `path-lister.ts` and `file-writer.ts`.
  */
 export { createNodeFileWriter, type CommitStats, type FileWriter, type GeneratedFile } from './file-writer.js';
 export { createNodePathLister } from './path-lister.js';

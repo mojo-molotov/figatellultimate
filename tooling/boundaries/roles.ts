@@ -22,8 +22,9 @@
  *       valid role makes both configurations throw, so none escapes the rules.
  *     - No import cycles, no internal barrels; every package keeps its root for its entry points.
  *
- * Invariants (`boundaries.test.ts`): each rule fires in both ESLint and dependency-cruiser on a negative fixture
- * (`__tests__/fixtures/`), and a clean control file stays clean, so that a rule set reporting everything cannot pass.
+ * Invariants, checked by `boundaries.test.ts`:
+ *     - Each rule fires in both ESLint and dependency-cruiser on a negative fixture (`__tests__/fixtures/`), and a
+ *       clean control file stays clean, so that a rule set reporting everything cannot pass.
  *
  * Limitation: `no-restricted-globals` catches `process` but not `globalThis.process`.
  */

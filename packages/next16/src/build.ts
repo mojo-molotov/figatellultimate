@@ -14,8 +14,9 @@
  *     - Rejected: pointing the search at the hashed folder from a script (the hash is Next's internal layout, and a
  *       shell substitution does not run on Windows); turning the adapter off (it is how Vercel serves Next).
  *
- * Invariants (`build.test.ts`): the pages found with or without an adapter, the folder holding the home winning over a
- * leftover one; a copy into the output only when there is one.
+ * Invariants, checked by `build.test.ts`:
+ *     - The pages found with or without an adapter, the folder holding the home winning over a leftover one.
+ *     - A copy into the output only when there is one.
  *
  * Limitation: Next's internal layout, read as Next 16 writes it; a new major version of Next is a new adapter.
  */

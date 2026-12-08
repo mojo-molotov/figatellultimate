@@ -20,9 +20,6 @@
  *     - Framework-free (`React.lazy`, media queries): no `next/dynamic`, the same effects in any React app.
  *     - Decorative: hidden from assistive technologies, never catching a click, still or absent with
  *       `prefers-reduced-motion`.
- *
- * Invariants: see `effects.tsx`, `cursor-glow.tsx`, `sparkles.tsx`, `collector.tsx`, `hearts.tsx`, `reveal.tsx`,
- * `backdrop.tsx`, `site-theme-transition.ts` and `styles.test.ts`.
  */
 export { Backdrop, type BackdropImageProps } from './backdrop.js';
 export { Collector } from './collector.js';

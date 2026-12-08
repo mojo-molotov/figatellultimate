@@ -35,7 +35,7 @@
  *       the app, about half a build, and a project may run it in CI only. Opt-out rather than opt-in, so that a dead
  *       message is warned unless the project chose otherwise.
  *
- * Invariants:
+ * Invariants, checked by the test each one names:
  *     - The surface a user meets (help, usage errors, exit codes, each command's output, `watch` stopped by a signal,
  *       a warning listed once by `watch`) is checked against the built binary in real processes
  *       (`surface.cli.test.ts`).

@@ -10,8 +10,9 @@
  *       from the app's translated `labels`.
  *     - Current part marked with `aria-current="page"` and rendered as plain text (never a link to the page itself).
  *
- * Invariants (`series.test.tsx`): navigation landmark, native disclosure closed by default or open with `defaultOpen`,
- * links in reading order, current part marked and non-interactive, axe clean, nothing rendered when `parts` is empty.
+ * Invariants, checked by `series.test.tsx`:
+ *     - Navigation landmark, native disclosure closed by default or open with `defaultOpen`, links in reading order,
+ *       current part marked and non-interactive, axe clean, nothing rendered when `parts` is empty.
  */
 import type { ComponentProps, ReactNode } from 'react';
 

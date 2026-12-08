@@ -15,8 +15,9 @@
  *       and an object, an array or an import keeps its layout (on one line while it fits in 120 columns, or a
  *       member per line), so a scaffolded project needs no formatter to read well.
  *
- * Invariants (`apply.test.ts`): an edit already there is a no-op; each failure is one conflict naming the feature,
- * the file and the place.
+ * Invariants, checked by `apply.test.ts`:
+ *     - An edit already there is a no-op.
+ *     - Each failure is one conflict naming the feature, the file and the place.
  */
 import {
   IndentationText,

@@ -15,8 +15,9 @@
  * `prefers-reduced-motion`. The glow shows only with a mouse; the sparkles and the glow show wherever they are
  * mounted unless a theme hides them (e.g. in the light theme).
  *
- * Invariants (`styles.test.ts`): every rule targets an effect's `data-slot` (or defines tokens); no effect ever
- * catches a pointer.
+ * Invariants, checked by `styles.test.ts`:
+ *     - Every rule targets an effect's `data-slot` (or defines tokens).
+ *     - No effect ever catches a pointer.
  */
 
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;

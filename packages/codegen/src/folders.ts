@@ -9,8 +9,8 @@
  *       would be empty, and none at all when no entry has a term. A folder of folders lists no entry, so no facet.
  *     - Newest first by the moment each date is (`parseContentDate`), never its text.
  *
- * Invariants (`folders.test.ts`): a listing's facets those its entries carry, in the references' order, none
- * without a term.
+ * Invariants, checked by `folders.test.ts`:
+ *     - A listing's facets those its entries carry, in the references' order, none without a term.
  */
 import { parseContentDate, type Collection, type Entry, type FolderPage } from '@figatellultimate/core';
 

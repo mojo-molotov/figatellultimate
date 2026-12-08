@@ -2,7 +2,9 @@
  * The headings of an entry, computed in its MDX compilation: the ids in the HTML and the ids in the data come from
  * the same pass, so a table of contents always links real anchors. Prerendered, its links work without JavaScript.
  *
- * Invariants: ids unique per document, an existing id kept, empty headings out, document order (`headings.test.ts`).
+ * Invariants, checked by `headings.test.ts`:
+ *     - Ids unique per document, an existing id kept.
+ *     - Empty headings out, the others in document order.
  */
 import type { Heading } from '@figatellultimate/toc';
 import GithubSlugger from 'github-slugger';

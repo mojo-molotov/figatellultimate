@@ -9,8 +9,9 @@
  * plugins and lose its headings. Both are cached here, as one value, and the compiler gets a cache that always
  * computes: the plugins run whenever the code is compiled.
  *
- * Invariants (`mdx.test.ts`): the code and its headings in one pass; a cached document keeps its headings, never
- * compiled again, the compiler's own cache passed through.
+ * Invariants, checked by `mdx.test.ts`:
+ *     - The code and its headings in one pass.
+ *     - A cached document keeps its headings, never compiled again, the compiler's own cache passed through.
  */
 import { rehypeHeadings } from './headings.js';
 

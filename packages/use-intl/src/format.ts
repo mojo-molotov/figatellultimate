@@ -12,8 +12,9 @@
  *     - The message carries its key: its ICU arguments are typed by the generated messages, so a missing or a
  *       misspelled argument does not compile.
  *
- * Invariants (`precompile.test.ts`, `precompile.test-d.ts`): the same text as use-intl's own formatting, for every
- * kind of ICU argument; the arguments typed by the key.
+ * Invariants, checked by `precompile.test.ts`, `precompile.test-d.ts`:
+ *     - The same text as use-intl's own formatting, for every kind of ICU argument.
+ *     - The arguments typed by the key.
  *
  * Limitation: no time zone of its own: a date shows in the browser's.
  */

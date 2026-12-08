@@ -5,8 +5,9 @@
  * system's theme toggle reads. The glow, the sparkles and the site theme's blur then agree on what a touch screen or
  * reduced motion turns off.
  *
- * Invariants: the effects loaded with a mouse only (`effects.test.tsx`); the site theme changed at once on a touch
- * screen or with reduced motion (`site-theme-transition.test.ts`).
+ * Invariants, checked by the test each one names:
+ *     - The effects load with a mouse only (`effects.test.tsx`).
+ *     - The site theme changes at once on a touch screen or with reduced motion (`site-theme-transition.test.ts`).
  */
 
 /** A mouse or a trackpad: the glow follows it. */

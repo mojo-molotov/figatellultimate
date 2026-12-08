@@ -13,7 +13,7 @@
  *     - Storage never throws: private browsing or blocked storage leaves a choice to this page, a convenience lost,
  *       never a component broken.
  *
- * Invariants:
+ * Invariants, checked by the test each one names:
  *     - No sunset plays on a touch screen or with reduced motion (`appearance-picker.test.tsx`).
  *     - Every component works without storage (`appearance-picker.test.tsx`, `table-of-contents.test.tsx`,
  *       `code-tabs.test.tsx`).

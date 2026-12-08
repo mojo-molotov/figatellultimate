@@ -10,8 +10,9 @@
  *       invalidates the whole feed. Rejected: a build diagnostic, the feed being made by the app's route, where this
  *       silent library reports nothing; the character shows nothing in a page either.
  *
- * Invariants: order, limit, escaping, XML 1.0's characters only (a property), `noindex` and determinism
- * (`feed.test.ts`).
+ * Invariants, checked by `feed.test.ts`:
+ *     - The order, the limit and `noindex` are kept, the output deterministic.
+ *     - The text is escaped, and holds only XML 1.0's characters (a property).
  */
 import { absoluteOn, forbidsIndexing, parseDate, text, texts } from './shared.js';
 import type { MetadataFields, Site, SiteEntryWithData } from './types.js';

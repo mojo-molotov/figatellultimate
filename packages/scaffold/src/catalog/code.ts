@@ -6,8 +6,9 @@
  *       it fits in 120 columns and a member per line otherwise; a scaffolded project reads as if written by hand.
  *     - Keys stay bare when they are names and are quoted otherwise (`'date-desc'`).
  *
- * Invariants (`code.test.ts`): a printed value parses back to the same value; no printed line passes 120 columns
- * unless one string alone does.
+ * Invariants, checked by `code.test.ts`:
+ *     - A printed value parses back to the same value.
+ *     - No printed line passes 120 columns unless one string alone does.
  */
 
 /** A value the printer writes: strings, numbers, booleans, arrays and plain objects of them. */

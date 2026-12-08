@@ -14,8 +14,10 @@
  *       `vi.waitUntil`) are outside that setup and give up after a second: they take Testing Library's `waitFor`
  *       instead, or a `timeout` of `ASYNC_TIMEOUT` at least (a process's exit, which no page shows).
  *
- * Invariants (`__tests__/timeouts.test.ts`): every vitest configuration uses these, the DOM ones the setup; no test
- * file gives a test or a hook its own timeout, nor waits less than `ASYNC_TIMEOUT`, `vi.waitFor` included.
+ * Invariants, checked by `__tests__/timeouts.test.ts`:
+ *     - Every vitest configuration uses these, the DOM ones the setup.
+ *     - No test file gives a test or a hook its own timeout, nor waits less than `ASYNC_TIMEOUT`, `vi.waitFor`
+ *       included.
  */
 
 /** Five minutes for each test and each hook: stops a hang, never a slow runner. */

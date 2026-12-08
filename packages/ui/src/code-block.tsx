@@ -12,8 +12,8 @@
  *     - The check is kept while the button fades out after a copy, so that a mouse leaving meanwhile never sees the
  *       clipboard icon come back first.
  *
- * Invariants (`code-block.test.tsx`, in happy-dom and in real browsers): the exact text copied, the announcement,
- * the failure, axe and the keyboard.
+ * Invariants, checked by `code-block.test.tsx`, in happy-dom and in real browsers:
+ *     - The exact text copied, the announcement, the failure, axe and the keyboard.
  */
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 

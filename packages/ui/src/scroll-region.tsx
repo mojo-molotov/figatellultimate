@@ -11,8 +11,9 @@
  *       never (a wide one could no longer be scrolled with the keyboard).
  *     - Prerendered without the stop: the common case, and the one a measure only adds to.
  *
- * Invariants (`scroll-region.test.tsx`, in real browsers): a region that fits takes no Tab stop; one that overflows
- * takes one, and loses it once it fits again.
+ * Invariants, checked by `scroll-region.test.tsx`, in real browsers:
+ *     - A region that fits takes no Tab stop.
+ *     - One that overflows takes one, and loses it once it fits again.
  */
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
 

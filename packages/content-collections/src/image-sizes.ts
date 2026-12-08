@@ -13,8 +13,9 @@
  *       the folder is left unmeasured, and stays a plain `<img>` (the zoom gives an image component no image without
  *       its size). Measuring never fails: a missing file is `figatellultimate build`'s `missing-image` error.
  *
- * Invariants (`image-sizes.test.ts`): a local image gets its file's size, its URL decoded; an author's size, a
- * remote, inline or missing image and a path out of the public folder are left as they are.
+ * Invariants, checked by `image-sizes.test.ts`:
+ *     - A local image gets its file's size, its URL decoded.
+ *     - An author's size, a remote, inline or missing image and a path out of the public folder are left as they are.
  */
 import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';

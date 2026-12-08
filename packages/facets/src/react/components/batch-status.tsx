@@ -11,8 +11,9 @@
  *       once a batch failed: the alert says so then, never a spinner turning forever.
  *     - No text of their own: the failure's message and button are the app's (`labels`).
  *
- * Invariants (`batch-status.test.tsx`): the sentinel holding the ref, its status, its spinner but on a failure; the
- * failure an alert with its message, its button retrying.
+ * Invariants, checked by `batch-status.test.tsx`:
+ *     - The sentinel holding the ref, its status, its spinner but on a failure.
+ *     - The failure an alert with its message, its button retrying.
  */
 import { useEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react';
 

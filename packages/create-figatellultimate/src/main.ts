@@ -13,8 +13,9 @@
  *     - Exit codes as `figatellultimate`'s: 0 done, 1 a folder not empty, a conflict or a failed install, 2 a usage
  *       error or an invalid answer, 3 an unexpected failure.
  *
- * Invariants: the answers and the files in process (`main.test.ts`, scripted prompts, a disposable folder); the
- * surface against the built binary in a real process (`surface.cli.test.ts`).
+ * Invariants, checked by the test each one names:
+ *     - The answers and the files, in process, with scripted prompts and a disposable folder (`main.test.ts`).
+ *     - The surface, against the built binary in a real process (`surface.cli.test.ts`).
  */
 import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';

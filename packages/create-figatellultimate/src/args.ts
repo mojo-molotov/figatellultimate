@@ -11,8 +11,9 @@
  *     - Parsing checks the shape only; what the values mean (a locale code, a theme) is the selection's to check
  *       (`readSelection` of `@figatellultimate/scaffold`), so a prompt and a flag are checked alike.
  *
- * Invariants (`args.test.ts`): every combination of arguments gives answers, the help, the version or a usage error
- * with suggestions, never a throw.
+ * Invariants, checked by `args.test.ts`:
+ *     - Every combination of arguments gives answers, the help, the version or a usage error with suggestions, never a
+ *       throw.
  */
 import { parseArgs } from 'node:util';
 

@@ -24,8 +24,8 @@
  *     - No framework, no DOM or Node types, and Pagefind's package is never imported: the built `pagefind.js` is
  *       loaded at runtime, and checked field by field (an external contract).
  *
- * Invariants (`search.test.ts` with an injected loader; the real bundles in `@figatellultimate/pagefind`'s
- * `browser-bundle.test.ts` and in the example's `verify.ts`):
+ * Invariants, checked by `search.test.ts` with an injected loader, and on real bundles by `browser-bundle.test.ts` of
+ * `@figatellultimate/pagefind` and the example's `verify.ts`:
  *     - Never throws; `unavailable` instead.
  *     - Only the latest query searches; a superseded one resolves to `null`.
  *     - Each sort maps to Pagefind's own on the indexed keys; relevance passes none.

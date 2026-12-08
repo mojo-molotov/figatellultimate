@@ -5,7 +5,8 @@
  * and on keyboard focus. The one part of an entry card that needs the browser: the card itself renders on the server,
  * this part alone is a client component.
  *
- * Invariants (`entry-card.test.tsx`): the author preview on hover and focus, axe.
+ * Invariants, checked by `entry-card.test.tsx`:
+ *     - The author preview on hover and focus, axe.
  */
 import { HoverCard, Popover } from 'radix-ui';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';

@@ -9,7 +9,8 @@
  *       optional (types would promise less than the runtime).
  *     - Frozen values.
  *
- * Invariants (`result.test.ts`): the laws of each combinator, error accumulation, warnings kept.
+ * Invariants, checked by `result.test.ts`:
+ *     - The laws of each combinator, error accumulation, warnings kept.
  */
 /** Success track. Warnings ride along. */
 export interface Ok<T, W = never> {

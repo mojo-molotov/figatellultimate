@@ -13,7 +13,8 @@
  *       removed once it ends.
  *     - On a desktop only, motion allowed (`animates`): elsewhere the page changes at once.
  *
- * Invariants (`appearance-picker.test.tsx`): the sunset's way on the root while it plays, none with reduced motion.
+ * Invariants, checked by `appearance-picker.test.tsx`:
+ *     - The sunset's way on the root while it plays, none with reduced motion.
  */
 import { animates, matches } from './browser.js';
 

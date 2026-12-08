@@ -13,8 +13,9 @@
  *       at once.
  *     - Only the latest transition clears its mark when it ends: a newer one, started meanwhile, keeps it.
  *
- * Invariants (`site-theme-transition.test.ts`, replayed on each): the page marked while it plays on a desktop and
- * cleared once it ends; at once on a touch screen, with reduced motion, or without view transitions, never marked.
+ * Invariants, checked by `site-theme-transition.test.ts`, replayed on each:
+ *     - The page marked while it plays on a desktop and cleared once it ends.
+ *     - At once on a touch screen, with reduced motion, or without view transitions, never marked.
  */
 import { animates } from './media.js';
 

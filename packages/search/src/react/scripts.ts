@@ -14,8 +14,8 @@
  *       its keyboard has ⌘ too.
  *     - Marked on the shortcut itself, never on `<html>`: a page with no shortcut changes nothing.
  *
- * Invariants (`search-dialog.test.tsx`): the script marks the shortcut as the component does, on an Apple platform
- * and on any other.
+ * Invariants, checked by `search-dialog.test.tsx`:
+ *     - The script marks the shortcut as the component does, on an Apple platform and on any other.
  */
 
 /** The user agents of Apple devices, whose keyboards have ⌘: the script's pattern and the component's. */

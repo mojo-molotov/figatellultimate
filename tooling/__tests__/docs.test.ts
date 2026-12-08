@@ -4,6 +4,7 @@
  *
  *     package sources ──> TypeScript program (parsed, bound, never type-checked)
  *         ├──> every module: a header comment (lines at most 120 columns, intact ASCII diagrams, no process traces)
+ *         ├──> every module and stylesheet (the example's too): invariants bulleted under "Invariants, checked by"
  *         ├──> every export: a JSDoc
  *         ├──> every exported function: one `@param` per parameter, `@returns` unless it returns nothing
  *         └──> every public function (reachable from a package entry): shown in an `@example` of its module
@@ -61,6 +62,22 @@ function entriesOf(dir: string): string[] {
 const packages = discoverPackages(ROOT);
 const files = [...packages.flatMap((pkg) => sourcesUnder(`${pkg.dir}/src`)), ...sourcesUnder('tooling/boundaries')];
 const entries = packages.flatMap((pkg) => entriesOf(pkg.dir));
+
+/** Folders a header scan never enters: dependencies, build output, generated code, tests and their fixtures. */
+const UNSCANNED = new Set(['node_modules', 'dist', '.next', '.figatellultimate', '.tmp', '__tests__', 'fixtures']);
+
+/** Every module and stylesheet that opens with a header comment: the packages, the tooling and the example. */
+function commentedUnder(dir: string): string[] {
+  return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`;
+
+    if (entry.isDirectory()) return UNSCANNED.has(entry.name) ? [] : commentedUnder(path);
+
+    return /\.(?:tsx?|mjs|css)$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [path] : [];
+  });
+}
+
+const commentedFiles = ['packages', 'tooling', 'examples/next'].flatMap(commentedUnder);
 
 const program = ts.createProgram({
   rootNames: files.map((file) => join(ROOT, file)),
@@ -207,6 +224,44 @@ describe('documentation', () => {
     });
 
     expect(broken, `broken diagrams:\n${broken.join('\n')}`).toEqual([]);
+  });
+
+  it('every module header writes its invariants as bullets under "Invariants, checked by", naming their tests', () => {
+    const headers = commentedFiles.flatMap((file) => {
+      const header = /^(?:#!.*\n)?(?:\s*['"]use client['"];?\s*)?(\/\*[\s\S]*?\*\/)/.exec(
+        readFileSync(join(ROOT, file), 'utf8'),
+      )?.[1];
+
+      return header === undefined ? [] : [{ file, lines: header.split(/\r?\n/) }];
+    });
+    const wrong = headers.flatMap(({ file, lines }) => {
+      const start = lines.findIndex((line) => /^ \* Invariants\b/.test(line));
+
+      if (start === -1) return [];
+
+      // The lead-in runs to the line ending with a colon; the bullets follow, each with its continuation lines.
+      const end = lines.findIndex((line, index) => index >= start && line.endsWith(':'));
+      const leadIn = lines.slice(start, end + 1).join(' ');
+      const bullets = lines
+        .slice(end + 1)
+        .filter((line) => line.startsWith(' *     '))
+        .join('\n')
+        .split(/\n(?= \* {5}- )/);
+      const names = (text: string): boolean => /`[^`]*(?:\.test|verify|browse)[^`]*`|test|lab|boundary/.test(text);
+      const problems = [
+        ...(end === -1 || !leadIn.startsWith(' * Invariants, checked by ') ? ['not "Invariants, checked by …:"'] : []),
+        ...(/^ \* {5}- /.test(lines[end + 1] ?? '') ? [] : ['no bullet after the lead-in']),
+        ...(names(leadIn) || bullets.every(names) ? [] : ['no test named, in the lead-in or in each bullet']),
+      ];
+
+      return problems.map((problem) => `${file}:${String(start + 1)}: ${problem}`);
+    });
+
+    // Precondition: headers were read, many of them with invariants, so that an empty scan cannot pass.
+    expect(
+      headers.filter(({ lines }) => lines.some((line) => line.startsWith(' * Invariants'))).length,
+    ).toBeGreaterThan(100);
+    expect(wrong).toEqual([]);
   });
 
   it('no module comment contains process traces ("chosen with the user", "asked by the user")', () => {

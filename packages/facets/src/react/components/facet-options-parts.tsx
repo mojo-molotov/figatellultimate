@@ -12,9 +12,9 @@
  *     - "clear" is the list's last option, never a sibling of the list: cmdk's arrows, Home and End move only through
  *       the options inside its list, so a "clear" beside it was out of the keyboard's reach.
  *
- * Invariants (`components.test.tsx`, in happy-dom and in real browsers): axe, keyboard (Enter opens and focuses the
- * filter, none active, arrows move, Enter toggles, "clear" reached by the arrows, Escape closes back to the trigger),
- * no text of its own, slots and props.
+ * Invariants, checked by `components.test.tsx`, in happy-dom and in real browsers:
+ *     - Axe, keyboard (Enter opens and focuses the filter, none active, arrows move, Enter toggles, "clear" reached by
+ *       the arrows, Escape closes back to the trigger), no text of its own, slots and props.
  */
 import { Command } from 'cmdk';
 import { Popover, VisuallyHidden } from 'radix-ui';

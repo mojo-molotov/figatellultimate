@@ -19,7 +19,7 @@
  *       never parses messages, and a missing plural form is a diagnostic.
  *     - Pure: the caller loads the modules; nothing is read here.
  *
- * Invariants (`analyze.test.ts`):
+ * Invariants, checked by `analyze.test.ts`:
  *     - Every folder and term the content requires is a key in every locale, the reference included.
  *     - Outside the content namespaces, every locale has exactly the reference's keys; unknown ones come with
  *       suggestions.

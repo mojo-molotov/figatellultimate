@@ -6,8 +6,9 @@
  * Key design decision: rendered only while something is selected; its click hands focus to the control before it,
  * so that keyboard focus is never lost when it disappears.
  *
- * Invariants (`components.test.tsx`): hidden without a selection, clears every facet and keeps the sort, focus handed
- * back, Enter and Space, no text of its own.
+ * Invariants, checked by `components.test.tsx`:
+ *     - Hidden without a selection, clears every facet and keeps the sort, focus handed back, Enter and Space, no text
+ *       of its own.
  */
 import type { ComponentProps, ReactNode } from 'react';
 

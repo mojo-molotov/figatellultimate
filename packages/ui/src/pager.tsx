@@ -14,8 +14,9 @@
  *       pages have no countable order.
  *     - Nothing at an end: no empty box, no disabled link.
  *
- * Invariants (`pager.test.tsx`): a navigation landmark, the links in reading order with the place between them,
- * nothing without a page on either side.
+ * Invariants, checked by `pager.test.tsx`:
+ *     - A navigation landmark, the links in reading order with the place between them, nothing without a page on either
+ *       side.
  */
 import type { ComponentProps, ReactNode } from 'react';
 

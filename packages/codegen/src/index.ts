@@ -33,7 +33,7 @@
  *     - Folder and term pages are mounted like entries: `findByUrl` finds them, `mountedUrls` lists them, with their
  *       neutral data; the app renders them.
  *
- * Invariants:
+ * Invariants, checked by the test each one names:
  *     - Pure and deterministic: byte-identical output for the same input, whatever the documents' order; no absolute
  *       path in generated code (`emit.test.ts`).
  *     - Type guarantees: invalid calls fail to compile, at scale too (`*.test-d.ts`, an app compiled in memory, a

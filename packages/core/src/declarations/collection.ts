@@ -20,8 +20,9 @@
  *       shared tag says more of a subject than a shared author, and the weights say so as data. Nothing by default;
  *       never from a collection without pages.
  *
- * Invariants (`collection.test.ts`, `collection.test-d.ts`): every invalid declaration throws; segment names
- * inferred.
+ * Invariants, checked by `collection.test.ts`, `collection.test-d.ts`:
+ *     - Every invalid declaration throws.
+ *     - Segment names inferred.
  */
 import type { GrammarPart, RouteNames, RoutePart, SegmentNames } from './grammar.js';
 import { isValidName } from '../shared/names.js';

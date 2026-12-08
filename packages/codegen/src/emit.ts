@@ -7,8 +7,9 @@
  * needed more than 384 MB of heap; yielded as built, they fit in 384 MB. The order still writes every entry before the
  * index that imports it, so that a bundler watching the output never sees an import of a file not written yet.
  *
- * Invariants (`emit.test.ts`): each file once, every entry module before its collection's index, the same output
- * whatever the order of the documents.
+ * Invariants, checked by `emit.test.ts`:
+ *     - Each file once, every entry module before its collection's index, the same output whatever the order of the
+ *       documents.
  */
 import {
   createUrlBuilder,

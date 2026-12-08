@@ -15,8 +15,9 @@
  *       `ui.legacyNotes` (whole segments only).
  *     - A warning, never an error: a dead text breaks nothing, it costs a translation in every locale.
  *
- * Invariants (`__tests__/unused.test.ts`): the content's keys are never reported; used, kept and navigation keys are
- * left out, a kept group with its messages.
+ * Invariants, checked by `__tests__/unused.test.ts`:
+ *     - The content's keys are never reported.
+ *     - Used, kept and navigation keys are left out, a kept group with its messages.
  */
 import type { NavigationItem } from '@figatellultimate/core';
 

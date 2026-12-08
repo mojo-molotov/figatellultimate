@@ -33,7 +33,7 @@
  *       sibling directory and swapped in only when every locale succeeded without errors, so a failing run never
  *       clobbers the last valid index and stale fragments from deleted pages are removed.
  *
- * Invariants:
+ * Invariants, checked by the test each one names:
  *     - Code blocks and tables of code are left out of the index and of excerpts (`browser-bundle.test.ts`).
  *     - Every bundle is complete once `indexSite` returns, repeated against a timing race (`index-site.test.ts`).
  *     - Empty pages are reported without overwriting existing bundles (`index-site.test.ts`).

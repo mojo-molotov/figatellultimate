@@ -3,7 +3,7 @@
  * from the built site and indexed per locale by `@figatellultimate/pagefind`, each with its title and date as sort
  * keys.
  *
- * Invariants, checked against real Pagefind by `search-e2e.test.ts`:
+ * Invariants, checked by `search-e2e.test.ts`, against real Pagefind:
  *     - Only mounted, searchable entries are indexed, each read from the first built folder holding it.
  *     - A missing page, or one without `data-pagefind-body` content, fails without showing an absolute path.
  */

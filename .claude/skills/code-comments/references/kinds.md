@@ -44,7 +44,7 @@ It holds, in this order, each part only when it has something to say:
  */
 ```
 
-Bullets are indented four spaces after ` * `, continuation lines six. When several tests check a module, name each file in the line ("Invariants, checked by `x.test.ts` and `x.cli.test.ts`:"); the browser family replays the same component files, so it is never named apart. A stylesheet entry point has the same header; a partial needs none.
+Bullets are indented four spaces after ` * `, continuation lines six. When several tests check a module, name each file in the line ("Invariants, checked by `x.test.ts` and `x.cli.test.ts`:"), or, when each invariant has its own test, write "Invariants, checked by the test each one names:" and end each bullet with its file in parentheses; the browser family replays the same component files, so it is never named apart. A stylesheet entry point has the same header; a partial needs none.
 
 An essential invariant is one whose breakage would not show in a review of the diff: an order the browser depends on, a value read by another package, a guarantee callers rely on. "Renders a heading" is not one; "A choice is applied and remembered only once its stylesheets have loaded" is.
 

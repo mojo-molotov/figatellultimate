@@ -9,7 +9,8 @@
  *       creation. Added later, the brick writes the PostCSS configuration and leaves the stylesheet, a CSS file the
  *       engine does not edit, to the user: the next steps give its lines (`TAILWIND_CSS`).
  *
- * Invariants (`catalog.test.ts`): the plan of every selection applies without conflict to an empty folder.
+ * Invariants, checked by `catalog.test.ts`:
+ *     - The plan of every selection applies without conflict to an empty folder.
  */
 import { defineFeature, type Feature } from '../features/define.js';
 

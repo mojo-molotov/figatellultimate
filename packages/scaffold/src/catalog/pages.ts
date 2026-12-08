@@ -8,7 +8,8 @@
  *     - Demo content is a home page per locale, in that locale's words for French and English, the default locale at
  *       the root and the others in their folder.
  *
- * Invariants (`catalog.test.ts`): the plan of every selection applies without conflict to an empty folder.
+ * Invariants, checked by `catalog.test.ts`:
+ *     - The plan of every selection applies without conflict to an empty folder.
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 

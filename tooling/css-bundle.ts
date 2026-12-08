@@ -10,8 +10,9 @@
  *       consumed verbatim by the app's Tailwind CSS v4 compiler rather than lowered by Lightning CSS.
  *     - Exports `bundleCss` for CSS invariant unit tests so tests inspect the exact flattened CSS browsers receive.
  *
- * Invariants (`__tests__/css-bundle.test.ts`): resolves layered `@import`s, lowers CSS nesting, preserves `@layer`
- * order, minifies on build, and copies verbatim entries untouched.
+ * Invariants, checked by `__tests__/css-bundle.test.ts`:
+ *     - Resolves layered `@import`s, lowers CSS nesting, preserves `@layer` order, minifies on build, and copies
+ *       verbatim entries untouched.
  */
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

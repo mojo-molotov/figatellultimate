@@ -12,7 +12,8 @@
  *       labels its content asks for, so a scaffolded blog builds at once.
  *     - The feed is served at `/feed.xml` for the default locale: the blog adds it to the proxy's matcher.
  *
- * Invariants (`catalog.test.ts`): the plan of every selection applies without conflict to an empty folder.
+ * Invariants, checked by `catalog.test.ts`:
+ *     - The plan of every selection applies without conflict to an empty folder.
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 

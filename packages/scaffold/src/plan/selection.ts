@@ -24,8 +24,10 @@
  *     - The theme and its palette are those `@figatellultimate/themes` ships, listed here so the engine stays free of
  *       it (`themes.test.ts` checks the lists against it); without a palette, a theme shows its own.
  *
- * Invariants (`selection.test.ts`): any input gives a selection or diagnostics, never a throw; a selection has a
- * valid name, at least one locale, its default among them, at least one section, no duplicate, and a bare origin.
+ * Invariants, checked by `selection.test.ts`:
+ *     - Any input gives a selection or diagnostics, never a throw.
+ *     - A selection has a valid name, at least one locale, its default among them, at least one section, no duplicate,
+ *       and a bare origin.
  */
 import { combine, err, isLocaleCode, ok, suggest, type Result } from '@figatellultimate/core';
 

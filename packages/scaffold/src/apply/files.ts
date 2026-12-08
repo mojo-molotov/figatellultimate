@@ -7,7 +7,9 @@
  *     - A missing file reads as `undefined`, a value: applying a plan asks often whether a file is there.
  *     - Writing creates the folders on the way.
  *
- * Invariants (`files.test.ts`): a missing file reads as `undefined`; a write creates its folders and reads back.
+ * Invariants, checked by `files.test.ts`:
+ *     - A missing file reads as `undefined`.
+ *     - A write creates its folders and reads back.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';

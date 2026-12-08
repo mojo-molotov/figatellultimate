@@ -1,8 +1,9 @@
 /**
  * The breadcrumb: static, built with the page, every step with a page a real link.
  *
- * Invariants (`breadcrumb.test.tsx`): a landmark of real links, the current page marked and never linked, a section
- * without a page as text, nothing for the home alone, axe.
+ * Invariants, checked by `breadcrumb.test.tsx`:
+ *     - A landmark of real links, the current page marked and never linked, a section without a page as text, nothing
+ *       for the home alone, axe.
  */
 import type { ComponentProps, ReactNode } from 'react';
 

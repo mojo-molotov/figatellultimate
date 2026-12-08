@@ -29,7 +29,8 @@
  *       width and height in pixels (remote, unmeasured) stays a plain `<img>`: an image component such as `next/image`
  *       fails without them.
  *
- * Invariants (`image-zoom.test.tsx` and `image-zoom-layout.test.tsx` in real browsers).
+ * Invariants, checked by `image-zoom.test.tsx` and, in real browsers, `image-zoom-layout.test.tsx`:
+ *     - The behaviors listed in their titles.
  */
 import { Dialog, VisuallyHidden } from 'radix-ui';
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from 'react';

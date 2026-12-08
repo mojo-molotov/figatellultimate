@@ -7,8 +7,8 @@
  *     - Failures are values with the file system code only: never the machine's absolute path (it would leak into
  *       diagnostics).
  *
- * Invariants:
- *     - The same scenarios run on this lister and on the in-memory reference (`path-lister.test.ts`), on Windows too.
+ * Invariants, checked by `path-lister.test.ts`, on Windows too:
+ *     - The same scenarios run on this lister and on the in-memory reference.
  *     - No result holds an absolute path, raw or URL-encoded.
  */
 import { readdir } from 'node:fs/promises';

@@ -12,8 +12,9 @@
  *     - No token of its own: its colors are the design system's, so that another palette loaded before it never
  *       leaks once this one is picked (every other palette is gated by its own name).
  *
- * Invariants (`themes.test.ts`, replayed on every palette): every rule gated; the effects on a screen, in the dark
- * theme only.
+ * Invariants, checked by `themes.test.ts`, replayed on every palette:
+ *     - Every rule gated.
+ *     - The effects on a screen, in the dark theme only.
  */
 
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;

@@ -5,7 +5,8 @@
  * Key design decision: the table is read at run time from a file next to the built module instead of being bundled into
  * the code. It is then the table of the release that built it, and a test can pass its own table to `resolve`.
  *
- * Invariants (`versions.test.ts`): a missing table is an error naming the file.
+ * Invariants, checked by `versions.test.ts`:
+ *     - A missing table is an error naming the file.
  */
 import { readFileSync } from 'node:fs';
 

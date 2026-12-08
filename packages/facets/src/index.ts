@@ -34,7 +34,7 @@
  *     - The page remembered before the first selection belongs to the state, never to the URL: a shared link stays
  *       canonical and carries no personal navigation detail.
  *
- * Invariants:
+ * Invariants, checked by the test each one names:
  *     - Reading a URL is total: forged, truncated, malformed or huge inputs give a valid state
  *       (`engine.test.ts`: a seeded batch of random strings).
  *     - `read(write(state))` is the state, and `write` is canonical (`engine.test.ts`).

@@ -4,9 +4,9 @@
  * The cursor glow: a glow of `--fig-glow-color` following the mouse behind the content. `Effects` loads it
  * on demand, on devices with a mouse only: decorative code has no business on a phone. Styled by `styles.css`.
  *
- * Invariants (`cursor-glow.test.tsx`, `cursor-glow-layout.test.tsx` in real browsers): decorative, follows the mouse
- * once per frame, a mouse only, hidden when it leaves (even mid-reveal, a frame still pending), never catching a
- * click.
+ * Invariants, checked by `cursor-glow.test.tsx`, `cursor-glow-layout.test.tsx` in real browsers:
+ *     - Decorative, follows the mouse once per frame, a mouse only, hidden when it leaves (even mid-reveal, a frame
+ *       still pending), never catching a click.
  */
 import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 

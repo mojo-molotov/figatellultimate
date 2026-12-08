@@ -36,7 +36,7 @@
  *       to each framework's template (Next's `title.template`), which every app would rewrite and which misses the
  *       other frameworks.
  *
- * Invariants:
+ * Invariants, checked by the test each one names:
  *     - Frozen results, nothing mutated, the same input gives equal output (`site.test.ts`).
  *     - `x-default` and alternates as above (`site.test.ts`).
  *     - The title, the home page's preview, the meta title, and the description's plain spaces, as above

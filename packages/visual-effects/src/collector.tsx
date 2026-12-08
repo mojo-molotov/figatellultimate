@@ -3,7 +3,8 @@
 /**
  * A preview card lighting up under the mouse, styled by `styles.css`.
  *
- * Invariants (`collector.test.tsx`): the mouse's place in the card set once per frame, a mouse only.
+ * Invariants, checked by `collector.test.tsx`:
+ *     - The mouse's place in the card set once per frame, a mouse only.
  */
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 

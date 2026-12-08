@@ -2,8 +2,9 @@
  * Robots directive helpers shared by core, codegen, site and the search pipeline so every consumer excludes the exact
  * same entries from sitemaps, feeds and search.
  *
- * Invariants (`__tests__/robots.test.ts`): recognizes `noindex` and `none` in any case and spacing; ignores unrelated
- * directives and non-string values.
+ * Invariants, checked by `__tests__/robots.test.ts`:
+ *     - Recognizes `noindex` and `none` in any case and spacing.
+ *     - Ignores unrelated directives and non-string values.
  */
 
 /**

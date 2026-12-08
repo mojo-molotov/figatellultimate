@@ -10,7 +10,9 @@
  *       above the header once focused, in the system's tokens.
  *     - No text of its own: its label is the app's, in the page's language.
  *
- * Invariants (`skip-link.test.tsx`): a link to the content by its label, the first one the keyboard reaches; axe.
+ * Invariants, checked by `skip-link.test.tsx`:
+ *     - A link to the content by its label, the first one the keyboard reaches.
+ *     - Axe.
  */
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 

@@ -7,8 +7,9 @@
  * (`codes`, "FR") rather than its name, the stylesheet choosing by the screen's width; the name then visually hidden,
  * both stay in the accessible name, so that the visible text is part of it (WCAG 2.5.3) and the name still read.
  *
- * Invariants (`locale-switcher.test.tsx`): real links in their own language, the current one marked, axe, the
- * keyboard, right-to-left; with codes, the current one's in the trigger, its name kept.
+ * Invariants, checked by `locale-switcher.test.tsx`:
+ *     - Real links in their own language, the current one marked, axe, the keyboard, right-to-left.
+ *     - With codes, the current one's in the trigger, its name kept.
  */
 import { Direction, DropdownMenu, VisuallyHidden } from 'radix-ui';
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';

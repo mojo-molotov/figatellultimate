@@ -8,7 +8,9 @@
  *     - A term may have content of its own (an author's long bio): an entry per term and locale in an unmounted
  *       collection named by `content`, its key the term; optional per term and locale, shown on the term's page.
  *
- * Invariants (`taxonomy.test.ts`): deep copies frozen, the caller's object untouched; invalid declarations throw.
+ * Invariants, checked by `taxonomy.test.ts`:
+ *     - Deep copies frozen, the caller's object untouched.
+ *     - Invalid declarations throw.
  */
 import { isValidName, sanitizeName } from '../shared/names.js';
 import { messageFieldsProblem } from './collection.js';

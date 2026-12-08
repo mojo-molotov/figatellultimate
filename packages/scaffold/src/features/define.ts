@@ -18,7 +18,9 @@
  *       user chooses is checked elsewhere and answered with diagnostics (`plan/selection.ts`).
  *     - Package names only: versions come from one table at resolution, so a feature never pins its own.
  *
- * Invariants (`define.test.ts`): a feature and a registry are frozen; every rule above throws on its own mistake.
+ * Invariants, checked by `define.test.ts`:
+ *     - A feature and a registry are frozen.
+ *     - Every rule above throws on its own mistake.
  */
 
 import type { Probe, SourceEdit } from './edits.js';

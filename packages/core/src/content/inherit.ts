@@ -20,8 +20,9 @@
  *       other in a loop are an `inherit-cycle` error. A source whose own `inherit:` is broken gives what it writes:
  *       its error is reported on its own file, once.
  *
- * Invariants (`inherit.test.ts`, and `load.test.ts` through the ports): the order of precedence above, the marker
- * never left in the frontmatter, each broken marker an error on its own file.
+ * Invariants, checked by `inherit.test.ts` and, through the ports, `load.test.ts`:
+ *     - The order of precedence above, the marker never left in the frontmatter, each broken marker an error on its own
+ *       file.
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Locales } from '../declarations/locales.js';

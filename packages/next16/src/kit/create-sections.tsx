@@ -12,8 +12,10 @@
  *     - A page outside every section (the home page, a legal notice) has no box: its neighbours are no series.
  *     - The box is navigation only: the page claims no series in its structured data.
  *
- * Invariants: the box, its place and its links, and the pager without a place, on the example's documentation
- * (`examples/next/scripts/verify.ts`); the section's pages (`packages/site/src/__tests__/neighbours.test.ts`).
+ * Invariants, checked by the test each one names:
+ *     - The box, its place and its links, and the pager without a place, on the example's documentation
+ *       (`examples/next/scripts/verify.ts`).
+ *     - The section's pages (`packages/site/src/__tests__/neighbours.test.ts`).
  */
 import {
   paginationLabelsFrom,

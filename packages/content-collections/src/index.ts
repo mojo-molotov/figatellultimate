@@ -38,7 +38,7 @@
  *       reports it, as `missing-document`, since it lists paths itself.
  *     - Its validation messages render Standard Schema paths as `[object Object]`, hence the mapping of the issues.
  *
- * Invariants:
+ * Invariants, checked by the test each one names:
  *     - A translation is completed and validated by the user's schema, with valibot and zod (`*.test.ts`).
  *     - No document or diagnostic holds an absolute path (`*.test.ts`).
  *     - The watch matches a build from scratch on every OS (the CLI's watch lab).

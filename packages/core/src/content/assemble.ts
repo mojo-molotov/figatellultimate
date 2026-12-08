@@ -9,7 +9,9 @@
  *       directives, an absolute canonical, real dates (`parseContentDate`: `2026-02-31` is none), so that every page's
  *       dates read and sort as the moments they are.
  *
- * Invariants (`assemble.test.ts`): deterministic; a structural error still reported with an invalid frontmatter.
+ * Invariants, checked by `assemble.test.ts`:
+ *     - Deterministic.
+ *     - A structural error still reported with an invalid frontmatter.
  */
 import { parseContentDate } from '../shared/dates.js';
 import type { Analysis, SourceInput } from '../paths/analyze.js';

@@ -11,8 +11,9 @@
  * Limitation: each file is atomic, not the whole set. A disk failing in the middle of a commit (full, a permission)
  * leaves the files already renamed new and the others old, until the next run; a content error writes nothing.
  *
- * Invariants: changed-only writes, removal of obsolete generated files and their folders, user files kept
- * (`file-writer.test.ts`).
+ * Invariants, checked by `file-writer.test.ts`:
+ *     - Only changed files are written.
+ *     - Obsolete generated files and their folders are removed, the user's files kept.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';

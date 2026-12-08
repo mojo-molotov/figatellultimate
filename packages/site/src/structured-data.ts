@@ -8,8 +8,9 @@
  *     - Data, not a component: the app writes the `<script>`, whatever its framework.
  *     - Escaping belongs to `jsonLd`: no value can close the script it is written in.
  *
- * Invariants: each type, missing fields left out, the declared canonical, the escaping and its round trip
- * (`structured-data.test.ts`).
+ * Invariants, checked by `structured-data.test.ts`:
+ *     - Each type is built with its missing fields left out and the declared canonical.
+ *     - The escaping holds, and its text reads back as the data.
  */
 import { absoluteOn, plainSpaces, text, w3cDate } from './shared.js';
 import type { MetadataFields, Person, SeriesRef, Site, SiteEntryWithData, StructuredData } from './types.js';

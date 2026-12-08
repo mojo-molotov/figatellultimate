@@ -14,7 +14,8 @@
  *     - The search dialog is the site kit's own and needs no wiring: without an index it shows the search as
  *       unavailable, so a project without this brick keeps working.
  *
- * Invariants (`catalog.test.ts`): the plan of every selection applies without conflict to an empty folder.
+ * Invariants, checked by `catalog.test.ts`:
+ *     - The plan of every selection applies without conflict to an empty folder.
  */
 import { defineFeature, type Feature, type FeatureContext } from '../features/define.js';
 

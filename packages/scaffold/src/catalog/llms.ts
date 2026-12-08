@@ -14,7 +14,8 @@
  *     - The base's proxy already serves `<page>.md`: the brick only adds the llms paths to its matcher.
  *     - No agent catalog: it describes skills a project writes for itself.
  *
- * Invariants (`catalog.test.ts`): the plan of every selection applies without conflict to an empty folder.
+ * Invariants, checked by `catalog.test.ts`:
+ *     - The plan of every selection applies without conflict to an empty folder.
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 

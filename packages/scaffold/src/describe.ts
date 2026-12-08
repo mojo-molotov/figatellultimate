@@ -8,7 +8,8 @@
  *     - Plain text, no colors nor layout: a command line styles and places it; a conflict's fragment, the code to
  *       add by hand, is printed by the command line after its message.
  *
- * Invariants (`describe.test.ts`): every code has a template naming the values it is about.
+ * Invariants, checked by `describe.test.ts`:
+ *     - Every code has a template naming the values it is about.
  */
 import type { ApplyConflict } from './apply/conflicts.js';
 import type { ScaffoldDiagnostic } from './plan/diagnostics.js';

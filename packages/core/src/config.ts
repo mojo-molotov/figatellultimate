@@ -16,7 +16,8 @@
  *     - Entries are `.mdx` files unless `extensions` says otherwise, opt-in: a project choosing Markdown lists `.md`,
  *       so that a stray `README.md` in a content folder never becomes a page by surprise.
  *
- * Invariants (`config.test.ts`): every invalid configuration throws `InvalidConfigError` with what to fix.
+ * Invariants, checked by `config.test.ts`:
+ *     - Every invalid configuration throws `InvalidConfigError` with what to fix.
  */
 import type { Collection } from './declarations/collection.js';
 import type { Locales } from './declarations/locales.js';

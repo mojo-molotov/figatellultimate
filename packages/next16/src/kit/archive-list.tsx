@@ -14,8 +14,9 @@
  *     - On a phone, an article opened from deep in the scroll-loaded list opens at its top, and back to the list its
  *       batches and the reader's place are given back (`useResponsiveBatches`): its links are the entries' own URLs.
  *
- * Invariants (`kit-views.test.tsx`): the whole archive fetched a few batches at a time, aborted once unmounted; the
- * reader's choice restored on the next visit, nothing fetched for a paginated one.
+ * Invariants, checked by `kit-views.test.tsx`:
+ *     - The whole archive fetched a few batches at a time, aborted once unmounted.
+ *     - The reader's choice restored on the next visit, nothing fetched for a paginated one.
  */
 import {
   BatchFailure,

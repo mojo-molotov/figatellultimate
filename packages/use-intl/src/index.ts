@@ -13,7 +13,9 @@
  *       grows with the messages. The generated lookup table types the calls instead, cheaply at any size.
  *     - A scope is a typed key path (`'content.blog'`), completed and checked; a typo does not compile.
  *
- * Invariants: the typed calls (`*.test-d.ts`), and translation end to end through the codegen's messages tests.
+ * Invariants, checked by the test each one names:
+ *     - The calls are typed by the registered messages (`*.test-d.ts`).
+ *     - Translation works end to end (the codegen's `messages.test.ts`).
  */
 import { createTranslator as createUseIntlTranslator, type AbstractIntlMessages, type IntlConfig } from 'use-intl/core';
 

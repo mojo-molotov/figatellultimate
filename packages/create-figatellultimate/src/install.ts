@@ -5,7 +5,9 @@
  * Key design decision: the user's manager, read from the agent string every package manager sets when it runs a
  * package's binary (`pnpm/10.0.0 npm/? node/v24…`), npm when there is none.
  *
- * Invariants (`install.test.ts`): the manager read from each agent; the run command of each manager.
+ * Invariants, checked by `install.test.ts`:
+ *     - The manager read from each agent.
+ *     - The run command of each manager.
  */
 import { spawn } from 'node:child_process';
 
