@@ -91,6 +91,42 @@ describe('parseCli', () => {
         command: { name: 'check', config: 'figatellultimate.config.ts', mode: 'production', unused: false },
       },
     ],
+    [
+      ['add', 'blog', 'search'],
+      {
+        kind: 'command',
+        command: {
+          name: 'add',
+          config: 'figatellultimate.config.ts',
+          mode: 'production',
+          add: { target: { kind: 'features', features: ['blog', 'search'] }, dryRun: false },
+        },
+      },
+    ],
+    [
+      ['add', 'locale', 'de', '--dry-run'],
+      {
+        kind: 'command',
+        command: {
+          name: 'add',
+          config: 'figatellultimate.config.ts',
+          mode: 'production',
+          add: { target: { kind: 'locale', locale: 'de' }, dryRun: true },
+        },
+      },
+    ],
+    [
+      ['add'],
+      {
+        kind: 'command',
+        command: {
+          name: 'add',
+          config: 'figatellultimate.config.ts',
+          mode: 'production',
+          add: { target: { kind: 'menu' }, dryRun: false },
+        },
+      },
+    ],
     [['--help'], { kind: 'help' }],
     [['build', '-h'], { kind: 'help' }],
     [['--version'], { kind: 'version' }],
@@ -99,7 +135,10 @@ describe('parseCli', () => {
   });
 
   it.each([
-    [[], 'Missing command.', ['build', 'check', 'watch', 'search', 'migrate']],
+    [[], 'Missing command.', ['build', 'check', 'watch', 'search', 'migrate', 'add']],
+    [['add', 'locale'], 'The locale to add is missing, e.g. add locale de.', []],
+    [['add', 'locale', 'de', 'it'], 'Unexpected argument "it": one locale at a time.', []],
+    [['build', '--dry-run'], 'The --dry-run option only applies to add.', []],
     [
       ['migrate'],
       'Missing migration: default-locale <locale> or notation <implicit|explicit>.',

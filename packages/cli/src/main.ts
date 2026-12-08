@@ -1,5 +1,5 @@
 /**
- * The `figatellultimate` command line: `build`, `check`, `watch`, `search` and `migrate`, dispatched from parsed
+ * The `figatellultimate` command line: `build`, `check`, `watch`, `search`, `migrate` and `add`, dispatched from parsed
  * arguments.
  *
  * Architecture:
@@ -7,6 +7,7 @@
  *                                      ├─> watch: createSerializedRunner(runOnce) on every content change
  *                                      ├─> runSearch: runOnce in production, then built HTML indexed per locale
  *                                      └─> runMigrate: plan, then with --write: moves, config edit, redirects.json
+ *     argv ──> parseCli ──> runAdd: sections, bricks or a locale added through @figatellultimate/scaffold
  *
  * Key design decisions:
  *     - figatellultimate drives: it lists paths, analyzes structure, joins the delegated tool's documents, emits and
@@ -33,12 +34,13 @@ import { basename, dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import type { Writable } from 'node:stream';
 
-import { isCI, isTTY } from '@clack/prompts';
+import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
 
 import { HELP, parseCli, type Command } from './input/args.js';
 import { loadConfig, type ConfigProblem, type LoadedConfig } from './input/load-config.js';
 import { countDiagnostics, reportLines } from './output/report.js';
 import { IMPORTS_MAPPING, runOnce } from './pipeline/run.js';
+import { runAdd, type AddSeams } from './pipeline/add.js';
 import { runMigrate } from './pipeline/migrate.js';
 import { runSearch, type SearchDiagnostic } from './pipeline/search.js';
 import { createSerializedRunner } from './pipeline/serialize.js';
@@ -55,6 +57,10 @@ export interface MainIo {
   readonly cwd?: string;
   /** Stops `watch` (tests); in a terminal, Ctrl+C does. */
   readonly signal?: AbortSignal;
+  /** `add`'s menu (tests); in a terminal, `@clack/prompts`' multiselect, and none elsewhere. */
+  readonly choose?: AddSeams['choose'];
+  /** `add`'s versions table (tests); default the one the scaffolder was built with. */
+  readonly versions?: AddSeams['versions'];
 }
 
 /** Exit codes: 0 no error, 1 content errors, 2 invalid config or usage, 3 unexpected failure. */
@@ -591,6 +597,11 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
             return await runSearchCommand(ui, parsed.command, cwd);
           case 'migrate':
             return await runMigrateCommand(ui, parsed.command, cwd);
+          case 'add':
+            return await runAdd(ui, parsed.command.add ?? { target: { kind: 'menu' }, dryRun: false }, cwd, {
+              choose: io.choose ?? (fancy ? chooseInTerminal(io.stdout) : undefined),
+              versions: io.versions,
+            });
           default:
             return await runCommand(ui, parsed.command, cwd);
         }
@@ -601,4 +612,18 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
 
     return EXIT.unexpected;
   }
+}
+
+/** `add`'s menu in a terminal: the features missing, none picked at first; a cancellation as `null`. */
+function chooseInTerminal(output: Writable): NonNullable<AddSeams['choose']> {
+  return async (choices) => {
+    const picked = await multiselect<string>({
+      message: 'What should be added?',
+      options: choices.map(({ value, label }) => ({ value, label })),
+      required: true,
+      output,
+    });
+
+    return isCancel(picked) ? null : picked;
+  };
 }

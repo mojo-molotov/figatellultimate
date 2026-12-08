@@ -118,7 +118,8 @@ describe('figatellultimate: help and usage', () => {
     expect(code).toBe(0);
     expect(output).toContain(USAGE);
 
-    for (const command of ['build', 'check', 'watch', 'search', 'migrate']) expect(output).toMatch(`\n  ${command} `);
+    for (const command of ['build', 'check', 'watch', 'search', 'migrate', 'add'])
+      expect(output).toMatch(`\n  ${command} `);
   });
 
   it('--version prints the package version and exits 0', async () => {
@@ -151,6 +152,16 @@ describe('figatellultimate: help and usage', () => {
 });
 
 describe('figatellultimate: commands', () => {
+  it('add names an unknown feature, writes nothing and exits 2', async () => {
+    const { code, output } = await figatellultimate('add', 'blgo');
+
+    expect([code, output.includes('Unknown feature "blgo"'), output.includes('Did you mean blog?')]).toEqual([
+      2,
+      true,
+      true,
+    ]);
+  });
+
   it('build writes the generated modules and exits 0; a second build rewrites nothing', async () => {
     const first = await figatellultimate('build');
 

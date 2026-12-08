@@ -12,7 +12,7 @@ import { suggest, type MigrationTarget } from '@figatellultimate/core';
  */
 export type Mode = 'production' | 'development';
 
-const COMMANDS = ['build', 'check', 'watch', 'search', 'migrate'] as const;
+const COMMANDS = ['build', 'check', 'watch', 'search', 'migrate', 'add'] as const;
 const MIGRATIONS = ['default-locale', 'notation'] as const;
 const NOTATIONS = ['implicit', 'explicit'] as const;
 
@@ -38,7 +38,15 @@ export interface Command {
   readonly unused?: false | undefined;
   /** `migrate` only: what to migrate to, and whether to apply the plan. */
   readonly migration?: { readonly target: MigrationTarget; readonly write: boolean } | undefined;
+  /** `add` only: what to add (features by name, a locale, or a menu when none), and whether to write nothing. */
+  readonly add?: { readonly target: AddTarget; readonly dryRun: boolean } | undefined;
 }
+
+/** What `add` adds: features of the scaffolder's catalog, a locale, or the ones picked from a menu. */
+export type AddTarget =
+  | { readonly kind: 'features'; readonly features: readonly string[] }
+  | { readonly kind: 'locale'; readonly locale: string }
+  | { readonly kind: 'menu' };
 
 /** A usage problem: always a value, never a crash. */
 interface UsageError {
@@ -61,6 +69,7 @@ const OPTIONS = {
   out: { type: 'string' },
   'locale-folders': { type: 'boolean' },
   write: { type: 'boolean' },
+  'dry-run': { type: 'boolean' },
   'no-unused': { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -114,7 +123,10 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
 
   if (!isCommand(name)) return usageError(`Unknown command "${name}".`, suggest(name, COMMANDS));
 
-  if (name !== 'migrate' && extra.length > 0) return usageError(`Unexpected argument "${extra.join(' ')}".`);
+  if (name !== 'migrate' && name !== 'add' && extra.length > 0)
+    return usageError(`Unexpected argument "${extra.join(' ')}".`);
+
+  if (name !== 'add' && values['dry-run'] === true) return usageError('The --dry-run option only applies to add.');
 
   if (name !== 'migrate' && values.write === true) return usageError('The --write option only applies to migrate.');
 
@@ -128,6 +140,14 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
   const config = values.config ?? DEFAULT_CONFIG;
 
   if (config.trim() === '') return usageError('The --config option needs a path.');
+
+  if (name === 'add') {
+    const target = addTarget(extra);
+
+    if ('message' in target) return target;
+
+    return { kind: 'command', command: { name, config, mode, add: { target, dryRun: values['dry-run'] === true } } };
+  }
 
   if (name === 'migrate') {
     const target = migrationTarget(extra);
@@ -169,6 +189,24 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
   return { kind: 'command', command: { name, config, mode, search: { sites, out, localeFolders } } };
 }
 
+/** `locale <code>`, feature names, or nothing for a menu: a target, or a usage error. */
+function addTarget(args: readonly string[]): AddTarget | UsageError {
+  const [first, ...rest] = args;
+
+  if (first === undefined) return { kind: 'menu' };
+
+  if (first !== 'locale') return { kind: 'features', features: args };
+
+  const [locale, ...more] = rest;
+
+  if (locale === undefined || locale.trim() === '')
+    return usageError('The locale to add is missing, e.g. add locale de.');
+
+  if (more.length > 0) return usageError(`Unexpected argument "${more.join(' ')}": one locale at a time.`);
+
+  return { kind: 'locale', locale };
+}
+
 /** `default-locale <locale>` or `notation <implicit|explicit>`: a target, or a usage error with suggestions. */
 function migrationTarget(args: readonly string[]): MigrationTarget | UsageError {
   const [kind, value, ...rest] = args;
@@ -206,6 +244,8 @@ Commands:
   watch    Build, then rebuild on every content or config change
   search   Index the built site with Pagefind, one bundle per locale (after the framework's build)
   migrate  default-locale <locale> | notation <implicit|explicit>: print the plan; --write applies it
+  add      [feature...] | locale <code>: add sections and bricks (blog, landing, search, llms, tailwind) or a
+           locale to a project; without one, a menu of those missing
 
 Options:
   -c, --config <path>   Config file (default: ${DEFAULT_CONFIG})
@@ -218,5 +258,6 @@ Options:
                         (e.g. next-intl's app/[locale]: /about is built as fr/about.html)
       --write           migrate: move the files, edit the config, write redirects.json (all or nothing)
       --no-unused       build, check: skip the scan of the app's unused messages (it compiles the app)
+      --dry-run         add: list the files it would create and change, write nothing
   -h, --help            Show this help
   -v, --version         Show the version`;

@@ -25,6 +25,7 @@ export {
   type Selection,
 } from './features/define.js';
 export { catalog, type CatalogFeature } from './catalog/registry.js';
+export { TAILWIND_CSS } from './catalog/tailwind.js';
 export { describeConflict, describeDiagnostic } from './describe.js';
 export { MissingVersionsError, readVersions } from './versions.js';
 export { applyPlan, type ApplyOptions, type ApplyReport, type PlanChanges } from './apply/apply.js';
