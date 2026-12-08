@@ -1,0 +1,98 @@
+# Next.js
+
+## Routes
+
+`splitRoutes`, required in the config, says how the app routes its pages. `false`: one optional catch-all per language serves every entry, folder page and term page, prerendered (below); simple, and any page may sit anywhere, but every page loads every page kind's client code. `true`: a route per base (`app/[locale]/blog/[[...url]]` with `generateStaticParams() { return routeParamsOf('blog'); }` and `findByUrl(urlOf(locale, ['blog', ...url]))`, the root route for base `''`), each page loading its own kind's code only; then a page under another route's prefix (a page at `/blog/about`) is a `route-shadowed` error: move it or change its collection's base.
+
+```tsx
+// app/[locale]/[[...url]]/page.tsx
+import { notFound } from 'next/navigation';
+
+import { isLocale } from '#figatellultimate/locales';
+import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return mountedUrls.map((item) => ({ locale: item.locale, url: segmentsOf(item.url, item.locale) }));
+}
+
+export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
+  const { locale, url = [] } = await props.params;
+
+  if (!isLocale(locale)) notFound();
+
+  const found = await findByUrl(urlOf(locale, url));
+
+  if (found === undefined) notFound();
+  // found.kind: 'entry' (found.entry.data, found.entry.body), 'folder' or 'term'
+}
+```
+
+`findByUrl` gives one of three kinds, each rendered by the app:
+
+- **`'entry'`**: `found.collection` and `found.entry`: its `url`, `locale`, `alternates`, `data` (the frontmatter, `data.mdx` the compiled MDX) and `body` (the MDX source).
+- **`'folder'`** (a collection's `folderPages`): `found.folder`: its `url`, `locale`, `segments`, `level` (`null` for the collection's own page), `messages` (the message keys of its title and description), `image`, `subfolders`, `entries` (light index items), and for a paginated listing `page`, `pages`, `first`, `index`.
+- **`'term'`** (a taxonomy's `pages`): `found.term`: its `taxonomy`, `term`, `entries`, `page`, `pages`, `first`, `metadata.description` (a message key) and `content` (the term's long text, when written).
+
+A folder or term page has no frontmatter: its title and description are messages, translated by the app, and its metadata comes from `pageMetadataOf`, not `metadataOf`:
+
+```tsx
+export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>): Promise<Metadata> {
+  const { locale, url } = await props.params;
+
+  if (!isLocale(locale)) return {};
+
+  const found = await findByUrl(urlOf(locale, url));
+
+  if (found === undefined) return {};
+
+  if (found.kind === 'entry') return toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site));
+
+  const t = await getTranslations({ locale });
+  const page = found.kind === 'folder' ? found.folder : found.term;
+  const described = page.metadata.description;
+  const description = described === undefined ? undefined : t(described);
+
+  // A folder's title is its `title` message; a term's, the message field its taxonomy declares (here `name`).
+  const title =
+    found.kind === 'folder'
+      ? found.folder.messages.title === undefined
+        ? undefined
+        : t(found.folder.messages.title)
+      : t(`taxonomies.${found.term.taxonomy}.${found.term.term}.name`);
+
+  return toNextMetadata(pageMetadataOf({ ...page, title, description }, site));
+}
+```
+
+## What `@figatellultimate/site` computes and `@figatellultimate/next16` maps to Next
+
+- **Metadata**: `toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site))` for an entry, `toNextPageMetadata` (over `pageMetadataOf`) for a folder or term page, with `site = { origin, name, defaultLocale }`.
+- **Sitemap and robots**: `toNextSitemap(sitemapOf(mountedUrls, site))`, `toNextRobots(site)`; `noindex` pages are left out.
+- **Structured data and feeds**: `structuredDataOf`, `breadcrumbListOf`, `translatedBreadcrumbListOf`, `jsonLd`, `rssOf`, and `blogRssOf`, `blogSeriesOf` of `@figatellultimate/site/blog`.
+- **oEmbed**: `oEmbedOf` gives an entry's oEmbed response (Discord shows its authors from it, never from Open Graph), served by `oembedRoute` and announced by `<link rel="alternate" type="application/json+oembed">` (`oembedUrlOf`).
+- **llms.txt**: `llmsTxtOf`, `llmsFullOf`, `isLlmsExposed`, `exposedPagesOf`, `createLlms` and `markdownUrlOf` of `@figatellultimate/site` collect the exposed pages and write the files; `llmsMarkdownOf(entry.body, { components })` of `@figatellultimate/content-collections/llms` gives each page's Markdown, served at the page's URL plus `.md`.
+- **Redirects**: `toNextRedirects` of the `redirects.json` that `migrate` writes.
+
+## Page and route factories
+
+- `@figatellultimate/next16/pages`: `contentPage` and `sectionPage` for App Router `page.tsx` files, without `generateStaticParams`, `pageAt`, `notFound()` or paged-section metadata to write.
+- `@figatellultimate/next16/routes`: `blogFeedRoute`, `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `ardRoute`, `aiCatalogRoute`, `localeTextRoute`, `createMarkdownProxy` and `createPageResolver`.
+
+## The kit
+
+`@figatellultimate/next16/kit` reduces every App Router file to a few lines, for sites with `splitRoutes: true`.
+
+- **Route handlers**, pure and free of React, safe in `route.ts`, `sitemap.ts` and `robots.ts`: `createNextSiteCore`, `createNextSectionBatches`, `createNextArchiveBatches` and `createNextBlogRoutes` of `@figatellultimate/next16/kit/routes`.
+- **Composition roots**: `createNextSite` (`@figatellultimate/next16/kit`), `createNextSections` (`@figatellultimate/next16/kit/sections`) and `createNextBlog` (`@figatellultimate/next16/kit/blog`).
+- **The layout**: wrap it in `NextLocaleDocument` or `NextUiProvider` (or `UiProvider` of `@figatellultimate/ui` directly).
+- **The header**: `NextSiteHeader` and `NextHeaderBar` of `@figatellultimate/next16/kit/header`.
+- **MDX**: `createNextMdxComponents` of `@figatellultimate/next16/kit/mdx` gives the MDX components, code groups, links and images included.
+- **Building blocks**: `NextSiteShell`, `NextSiteFooter`, `NextEntryPage`, `NextPostCard`, `NextSectionPages`, `NextArchivePages`, `NextArchiveList`, `NextBlogPosts`, `NextBlogFolderSections`, `NextBlogFolderPage`, `NextAuthorPage`, `NextSeriesPage`, `NextPostMeta`, `NextPostFooter`, `NextPostSeries`, `NextPostSeriesPager`.
+
+## Images and themes
+
+- `rehypeImageSizes` of `@figatellultimate/content-collections/images` measures content images at build time, so `next/image` reserves their room.
+- `SiteBackdrop`, `cardImagePriority` and `preloadDesktopCards` of `@figatellultimate/next16/images` render responsive server backdrops and preload the cards a desktop shows on arrival, without changing what a phone loads.
+- `themeStylesheetRoute` of `@figatellultimate/next16/themes` serves the layouts and palettes that are not the default, loaded on demand and matched by `siteAppearanceScript` and `AppearancePicker` (`stylesheetBase`).

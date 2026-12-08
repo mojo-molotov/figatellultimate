@@ -15,6 +15,9 @@
  *     - An export found in its package's sources (an exported declaration, or a name in an export list): cheaper than
  *       the compiler, and enough to tell a renamed or removed name.
  *
+ * The other way round, `unnamedApi` lists the commands and entries a document leaves out, for a document meant to
+ * cover them all (the agent skill): a command or an entry added later is then missing from it, not forgotten.
+ *
  * Limitations: a function's signature or an option's name in prose is not checked, only the names above.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -141,4 +144,37 @@ export function namedApi(text: string, modules: readonly string[] = []): NamedAp
     counts: { packages: named.length, imports: imports.length, modules: generated.length, commands: commands.length },
     missing: [...new Set(missing)],
   };
+}
+
+/**
+ * The API a document leaves out: each command of the CLI it never names as `` `figatellultimate <command>` ``, and each
+ * entry of a package it never names in full (`@figatellultimate/next16/kit/mdx`). Stylesheet entries are left aside:
+ * a theme ships one per layout and palette, named by their files.
+ *
+ * @param text - The document's text.
+ * @param internal - Packages a document needs not name, such as those only the CLI imports.
+ * @returns Each command and entry the document leaves out, as `kind: name`.
+ *
+ * @example
+ * unnamedApi('`figatellultimate build`', ['@figatellultimate/codegen']); // ['command: check', …, 'entry: …']
+ */
+export function unnamedApi(text: string, internal: readonly string[] = []): readonly string[] {
+  const names = (pattern: RegExp): ReadonlySet<string> =>
+    // A name closing a sentence keeps its period out.
+    new Set([...text.matchAll(pattern)].map(([, name]) => (name ?? '').replace(/\.+$/, '')));
+  const commands = names(/`figatellultimate ([a-z][a-z-]*)/g);
+  const entries = names(/((?:@figatellultimate\/)?[a-z0-9-]+(?:\/[a-z0-9.-]+)*)/g);
+
+  return [
+    ...COMMANDS.filter((command) => !commands.has(command)).map((command) => `command: ${command}`),
+    ...[...packages]
+      .filter(([name]) => !internal.includes(name))
+      .flatMap(([name, api]) =>
+        api.entries
+          .filter((entry) => entry !== './package.json' && !entry.endsWith('.css'))
+          .map((entry) => `${name}${entry.slice(1)}`),
+      )
+      .filter((entry) => !entries.has(entry))
+      .map((entry) => `entry: ${entry}`),
+  ];
 }

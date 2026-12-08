@@ -25,9 +25,10 @@ export const agentCatalog = (): AgentCatalog =>
         type: 'application/agent-skills+md',
         url: SKILL_URL,
         description:
-          'Build and maintain a typed MDX site with figatellultimate: configuration, content, CLI diagnostics, generated code, messages, Next.js, search, faceted listings and llms.txt.',
+          'Create, build and maintain a typed MDX site with figatellultimate: scaffolding, configuration, content, CLI diagnostics, generated code, messages, Next.js, search, faceted listings and llms.txt.',
         tags: ['figatellultimate', 'mdx', 'nextjs', 'content', 'i18n'],
         representativeQueries: [
+          'Create a figatellultimate site with a blog in French and English',
           'Add an English translation to my figatellultimate site',
           'Fix the errors figatellultimate build reports',
           'Add a blog collection with categories and tags',

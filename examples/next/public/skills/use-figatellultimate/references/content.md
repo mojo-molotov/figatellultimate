@@ -1,0 +1,125 @@
+# Configuration and content
+
+Everything is declared once in `figatellultimate.config.ts`, as data: each `define…` validates its part where it is written and throws, saying what to fix, on an invalid declaration. For standard sections, prefer the high-level business presets (`pagesCollection`, `blogPreset`, `landingPagesCollection` from `@figatellultimate/core`) over hand-assembling grammars, `folderPages` and taxonomies; they compile to the exact same validated collections and mix freely with `defineCollection` / `defineTaxonomy`.
+
+```ts
+import { join } from 'node:path';
+
+import { createContentCollectionsSource } from '@figatellultimate/content-collections';
+import {
+  blogPreset,
+  defineConfig,
+  defineLocales,
+  landingPagesCollection,
+  pagesCollection,
+} from '@figatellultimate/core';
+
+const blog = blogPreset({
+  pagination: { root: 4, category: 2, subcategory: 6 },
+  tags: ['release', 'guide'],
+  authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
+  series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
+  navLabel: 'nav.blog',
+});
+
+export default defineConfig({
+  locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: 'fr' }),
+  collections: {
+    pages: pagesCollection({ llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' } }),
+    ...blog.collections,
+    landingPages: landingPagesCollection(),
+  },
+  taxonomies: { ...blog.taxonomies },
+  navigation: [{ collection: 'pages', depth: 1, menus: false }, ...blog.navigation],
+  // Required: one route serves every page (`false`), or a route per base (`true`).
+  splitRoutes: true,
+  messages: { directory: 'messages', schema: 'schema.ts', runtime: 'use-intl' },
+  source: createContentCollectionsSource({
+    configPath: join(import.meta.dirname, 'content-collections.ts'),
+    projectRoot: import.meta.dirname,
+  }),
+});
+```
+
+## Collections and their grammar
+
+A collection gathers documents sharing a path shape. `entry` names its generated API (`blogPost` gives `getBlogPost`), `base` prefixes its URLs, and `grammar` says what each folder means:
+
+| Part                            | Meaning                                                          |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `segment('name')`               | One folder, its value named.                                     |
+| `rest('name')`                  | Any depth of folders, for free-form trees such as documentation. |
+| `locale({ optional: true })`    | The language folder; optional: the default language may omit it. |
+| `slug()`                        | The file name, always last.                                      |
+| `join('-', 'category', 'slug')` | In `route`: two parts joined into one URL segment.               |
+
+| Option                                        | Effect                                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `route`                                       | How the URL is composed from the grammar's parts.                                            |
+| `reserved`                                    | Keys served by a dedicated route instead of the shared one (`'pricing'`, `'lp/*'`).          |
+| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                                         |
+| `draft`                                       | The boolean field marking drafts, left out of production builds.                             |
+| `testOnly`                                    | Keys of test content, left out of production builds.                                         |
+| `shared`                                      | Fields translations take from the default language when they leave them out.                 |
+| `references`                                  | Frontmatter fields referencing a taxonomy.                                                   |
+| `metadata`                                    | The fields holding title, description, image, dates, robots, canonical URL and `order`.      |
+| `llms`                                        | What it exposes to LLMs: `{ include: ['docs', 'docs/*'], exclude: 'llmExclude' }`.           |
+| `searchable`                                  | Whether the local search indexes it (default `true`).                                        |
+| `folderPages`                                 | Folders with a page of their own (`root`, `levels`, `preview`, `perPage`, `index`, `images`). |
+| `mounted`                                     | `false`: no page at all, read through its getters only (a taxonomy's content).               |
+| `messages`                                    | Fields each folder must have in every language's messages (`$root` for the collection's own). |
+| `related` | Each entry's related entries, by shared terms weighed per reference field (`{ weights: { tags: 2, authors: 1 }, limit }`). |
+
+Key patterns (`reserved`, `testOnly`, `llms.include`, a navigation item's `exclude`) are an exact key, or `prefix/*` for the prefix's descendants only. A folder page has no frontmatter: its meta description is a field of the folder's messages (`folderPages.metadata.description`), which each paginated level must then declare in `messages`.
+
+## Locales, taxonomies, navigation, images
+
+- `defineLocales({ list, default })`: adding a language is one line, then following the diagnostics, which report every missing translation. `urls: { defaultLocale: 'implicit' | 'explicit', trailingSlash, page }`, an option of `defineConfig` (not of `defineLocales`), sets the URL strategy used everywhere: `implicit` (the default) leaves the default language unprefixed; `page` names the segment of a paginated listing's pages (`page` by default). `extensions: ['.mdx', '.md']` also reads Markdown (`.mdx` only by default).
+- `defineTaxonomy(terms, { messages, pages, content, ordered })`: tags and authors are closed lists; the frontmatter references terms by key and an unknown key is an error suggesting the closest one. A term may carry data (an avatar), message fields (a name), a page (`pages: { base: 'authors', perPage: 10 }`) and a long text (`content`, an unmounted collection keyed by term). A series is an ordered taxonomy (`ordered: 'seriesOrder'`): one series an entry, its place a positive whole number unique per series and language, its term page in reading order; `seriesOf` of `@figatellultimate/site` gives a post's parts and neighbours for `Series` and `Pager` of `@figatellultimate/ui`.
+- `navigation`: the collections in the navbar, their order and depth. A new folder appears by itself, in every language; `exclude` leaves entries out of it (still mounted), for the app to link elsewhere.
+- Images: every local image the content uses must exist in `publicDirectory` (`public`), or the build fails with `missing-image`, naming the file and suggesting the closest one.
+
+## Writing content
+
+The path of a file is its structure: no frontmatter field says which category or language it belongs to. With `[segment('category'), locale({ optional: true }), slug()]` under `blog`:
+
+| File                              | Language | URL                    |
+| --------------------------------- | -------- | ---------------------- |
+| `content/blog/news/launch.mdx`    | default  | `/blog/news/launch`    |
+| `content/blog/news/en/launch.mdx` | `en`     | `/en/blog/news/launch` |
+
+- Names are lowercase letters, digits and dashes; two names differing only by case are an error.
+- `index.mdx` is its folder's page (`content/pages/docs/index.mdx` is `/docs`).
+- A missing translation is not an error: the page exists in the languages it was written in.
+- A translation writes only what differs: fields listed in `shared` come from the default language's version, and `inherit: <locale>` takes every field it leaves out from another language.
+- The frontmatter is checked by the collection's schema in `content-collections.ts` (valibot, zod, any Standard Schema); add a field there before using it.
+- Callouts are GitHub's (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`, folded with `-` or `+`) through `rehypeCallouts`, shown by `Callout`; an image alone in its paragraph with a title becomes a figure, its title the caption (`rehypeFigures`). Both are plugins of `@figatellultimate/content-collections/config`.
+- `draft: true` (with the collection's `draft` option) keeps a file out of production builds; `figatellultimate watch` runs in development mode and keeps drafts.
+- A file leaves itself out of llms.txt with its collection's exclusion field (`llmExclude: true`); a passage with `<llm-exclude>`, blank lines around its content:
+
+```mdx
+<llm-exclude>
+
+Shown on the page, left out of its Markdown for LLMs.
+
+</llm-exclude>
+```
+
+
+To change the default language or the notation (implicit or explicit language folders), use `figatellultimate migrate default-locale <locale>` or `figatellultimate migrate notation explicit`: it prints its plan, and with `--write` moves every file, edits the config and writes `redirects.json`, all or nothing. Do not move many files by hand for that.
+
+## Code groups
+
+Consecutive code blocks marked alike become tabs: `rehypeCodeGroups` of `@figatellultimate/content-collections/config`, declared in `content-collections.ts`, rendered by `CodeTabs` through the MDX components (`codeGroup` of `createMdxComponents`, wired by `createNextMdxComponents`). Each marker belongs to one named group; a group the reader picks once for the whole site, such as the package manager, is `remembered`.
+
+```ts
+// content-collections.ts, in the MDX options' rehypePlugins
+[rehypeCodeGroups, {
+  groups: {
+    'package-manager': { tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' }, remembered: true },
+    routes: { label: 'Route layout', tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' } },
+  },
+}]
+```
+
+In the content, write each variant as its own block, its marker after the language (```` ```sh npm ````, then ```` ```sh pnpm ````). A marked block alone stays a plain block.
