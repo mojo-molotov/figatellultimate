@@ -10,8 +10,8 @@
  * Key design decisions:
  *     - The wiring of the example site, kit style (`createNextSiteCore`, `createNextSite`): a scaffolded project is
  *       the documented one, minus its demonstrations.
- *     - Every module a section changes leaves an empty place for it (`collections: {}`, `content: []`), and each
- *       section's edits fill it: the base never names a section.
+ *     - Every module a section changes leaves an empty place for it (`collections: {}`, `taxonomies: {}`,
+ *       `content: []`), and each section's edits fill it: the base never names a section.
  *     - Routes split per collection (`splitRoutes`): each section owns its route folder and can be added later.
  *     - The site's origin lives in its own module (`site-origin.ts`), read by the site and the MDX pipeline; a
  *       placeholder there says to change it.
@@ -144,6 +144,7 @@ export default defineConfig({
   locales: defineLocales(${locales}),
   splitRoutes: true,
   collections: {},
+  taxonomies: {},
   navigation: [],
   messages: { directory: 'messages', schema: 'schema.ts', runtime: 'use-intl' },
   source: createContentCollectionsSource({

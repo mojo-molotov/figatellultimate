@@ -6,8 +6,9 @@
  * Key design decisions:
  *     - The syntax tree, never the text: an edit finds its place whatever the file's layout, and a file a user
  *       rewrote is still edited where it means the same.
- *     - A root is followed through what wraps it: a call's first argument (`defineConfig({...})`), `as`,
- *       `satisfies`, parentheses, and a name (`export default config` goes to `const config`).
+ *     - A root is followed through what wraps it: a call's first object argument (`defineConfig({...})`,
+ *       `createNextSite(siteCore, {...})`), an arrow function's object body (`(t) => ({...})`), `as`, `satisfies`,
+ *       parentheses, and a name (`export default config` goes to `const config`).
  *     - A missing object or array on a path is created; a present one of another shape is a conflict, never
  *       replaced: the user's code is not overwritten.
  *     - New code is inserted through ts-morph with the project's style (two spaces, single quotes, trailing commas),
@@ -297,13 +298,20 @@ function rootOf(source: SourceFile, root: EditRoot): Node | undefined {
 }
 
 function unwrap(node: Node): Node {
+  const call = node.asKind(SyntaxKind.CallExpression);
   const inner =
     node.asKind(SyntaxKind.AsExpression)?.getExpression() ??
     node.asKind(SyntaxKind.SatisfiesExpression)?.getExpression() ??
     node.asKind(SyntaxKind.ParenthesizedExpression)?.getExpression() ??
-    node.asKind(SyntaxKind.CallExpression)?.getArguments()[0];
+    node.asKind(SyntaxKind.ArrowFunction)?.getBody().asKind(SyntaxKind.ParenthesizedExpression)?.getExpression() ??
+    (call === undefined ? undefined : firstObjectArgument(call.getArguments()));
 
   return inner === undefined ? node : unwrap(inner);
+}
+
+/** A call's first argument that is an object once unwrapped (`createNextSite(siteCore, {...})`), else its first. */
+function firstObjectArgument(argumentsOf: readonly Node[]): Node | undefined {
+  return argumentsOf.find((argument) => unwrap(argument).isKind(SyntaxKind.ObjectLiteralExpression)) ?? argumentsOf[0];
 }
 
 /** The property of an object with a key, written as a name or a string, assigned or shorthand. */

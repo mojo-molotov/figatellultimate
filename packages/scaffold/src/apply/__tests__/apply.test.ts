@@ -301,6 +301,51 @@ export default { nav } as const;
 `);
   });
 
+  it('reaches an object through a call’s first object argument and an arrow function’s body', async () => {
+    const kit = `export const siteKit = createNextSite(siteCore, {
+  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) },
+});
+`;
+    const registry = defineFeatures([
+      ...REGISTRY.list,
+      defineFeature({
+        id: 'kit',
+        kind: 'addon',
+        summary: 'The kit',
+        requires: ['base'],
+        files: () => [{ path: 'lib/site.tsx', content: kit }],
+      }),
+      defineFeature({
+        id: 'more',
+        kind: 'addon',
+        summary: 'One more collection',
+        requires: ['kit'],
+        edits: () => [
+          {
+            kind: 'entry',
+            file: 'lib/site.tsx',
+            root: { kind: 'const', name: 'siteKit' },
+            path: ['search', 'collections'],
+            key: 'blog',
+            value: "t('ui.collections.blog')",
+          },
+        ],
+      }),
+    ]);
+    const plan = resolve(registry, { name: 'my-site', features: ['pages', 'more'], locales: ['fr'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    expect(files.contents.get('lib/site.tsx')).toBe(`export const siteKit = createNextSite(siteCore, {
+  search: { collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }) },
+});
+`);
+  });
+
   it('reports a package.json that cannot be read as JSON', async () => {
     const files = memoryFiles({ 'package.json': '{ not json', [CONFIG]: CONFIG_TEMPLATE });
     const result = await applyPlan(planOf(['pages']), files, { installed: ['base'] });

@@ -23,7 +23,7 @@ const SELECTIONS: readonly [string, SelectionInput][] = [
   ],
   [
     'a locale without its own texts',
-    { name: 'site', features: ['pages'], locales: ['de', 'fr-ca'], defaultLocale: 'fr-ca' },
+    { name: 'site', features: ['blog'], locales: ['de', 'fr-ca'], defaultLocale: 'fr-ca' },
   ],
 ];
 

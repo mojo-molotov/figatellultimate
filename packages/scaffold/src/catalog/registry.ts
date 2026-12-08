@@ -8,10 +8,11 @@
 import { defineFeatures, type FeatureRegistry } from '../features/define.js';
 
 import { base } from './base.js';
+import { blog } from './blog.js';
 import { pages } from './pages.js';
 
 /** A feature of the catalog. */
-export type CatalogFeature = 'base' | 'pages';
+export type CatalogFeature = 'base' | 'pages' | 'blog';
 
 /** The features offered. */
-export const catalog: FeatureRegistry<CatalogFeature> = defineFeatures([base, pages]);
+export const catalog: FeatureRegistry<CatalogFeature> = defineFeatures([base, pages, blog]);

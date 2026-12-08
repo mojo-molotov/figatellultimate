@@ -11,8 +11,7 @@
  *       its apostrophes are typographic.
  */
 import type { Printable } from './code.js';
-
-type Texts = { readonly [key: string]: Printable };
+import type { Texts } from './messages.js';
 
 const FR: Texts = {
   archive: { showAll: 'Tout afficher', paginate: 'Paginer' },
@@ -186,7 +185,7 @@ const EN: Texts = {
  * interfaceTexts('fr-ca'); // the French texts
  */
 export function interfaceTexts(locale: string): Texts {
-  return locale === 'fr' || locale.startsWith('fr-') ? FR : EN;
+  return isFrench(locale) ? FR : EN;
 }
 
 /**
@@ -204,4 +203,110 @@ function holes(texts: Texts): Texts {
 
 function isTexts(value: Printable): value is Texts {
   return typeof value === 'object' && !Array.isArray(value);
+}
+
+const BLOG_FR: Texts = {
+  folder: { more: '{count, plural, one {Voir le billet} many {Voir les # billets} other {Voir les # billets}}' },
+  meta: { writtenBy: 'Écrit par' },
+  series: {
+    nav: 'Série\u00a0: {title}',
+    progress: 'Partie {position} sur {total}',
+    overview: 'Voir toute la série',
+    badge: '{title} · {position}/{total}',
+    pager: 'Parties précédente et suivante de la série',
+  },
+  article: { reading: '{minutes} min de lecture', updated: 'Mis à jour le {date}' },
+  share: { share: 'Partager', copy: 'Copier le lien', copied: 'Lien copié' },
+  related: { title: 'À lire aussi' },
+  feed: { title: 'Le blog', description: 'Les derniers billets.' },
+  collections: { blog: 'Blog' },
+  facets: {
+    tags: {
+      trigger: '{count, plural, =0 {Tags} one {Tags (#)} many {Tags (#)} other {Tags (#)}}',
+      filter: 'Filtrer les tags',
+      list: 'Tags',
+      empty: 'Aucun tag',
+      clear: 'Réinitialiser les tags',
+    },
+    authors: {
+      trigger: '{count, plural, =0 {Auteurs} one {Auteurs (#)} many {Auteurs (#)} other {Auteurs (#)}}',
+      filter: 'Filtrer les auteurs',
+      list: 'Auteurs',
+      empty: 'Aucun auteur',
+      clear: 'Réinitialiser les auteurs',
+    },
+    unit: '{count, plural, one {billet} many {billets} other {billets}}',
+    unavailable: 'Les filtres n’ont pas pu être chargés.',
+  },
+  listing: { total: '{count, plural, =0 {Aucun billet} one {# billet} many {# billets} other {# billets}}' },
+  reset: 'Réinitialiser les filtres',
+  options: {
+    trigger:
+      '{count, plural, =0 {Filtres et tri} one {Filtres et tri, # filtre actif} many {Filtres et tri, # filtres actifs} other {Filtres et tri, # filtres actifs}}',
+    content: 'Filtres et tri',
+  },
+  sort: { trigger: 'Trier les billets' },
+};
+
+const BLOG_EN: Texts = {
+  folder: { more: '{count, plural, one {See the post} other {See the # posts}}' },
+  meta: { writtenBy: 'Written by' },
+  series: {
+    nav: 'Series: {title}',
+    progress: 'Part {position} of {total}',
+    overview: 'See the whole series',
+    badge: '{title} · {position}/{total}',
+    pager: 'Previous and next parts of the series',
+  },
+  article: { reading: '{minutes} min read', updated: 'Updated on {date}' },
+  share: { share: 'Share', copy: 'Copy link', copied: 'Link copied' },
+  related: { title: 'Read next' },
+  feed: { title: 'The blog', description: 'The latest posts.' },
+  collections: { blog: 'Blog' },
+  facets: {
+    tags: {
+      trigger: '{count, plural, =0 {Tags} one {Tags (#)} other {Tags (#)}}',
+      filter: 'Filter tags',
+      list: 'Tags',
+      empty: 'No tag',
+      clear: 'Clear tags',
+    },
+    authors: {
+      trigger: '{count, plural, =0 {Authors} one {Authors (#)} other {Authors (#)}}',
+      filter: 'Filter authors',
+      list: 'Authors',
+      empty: 'No author',
+      clear: 'Clear authors',
+    },
+    unit: '{count, plural, one {post} other {posts}}',
+    unavailable: 'The filters could not load.',
+  },
+  listing: { total: '{count, plural, =0 {No posts} one {# post} other {# posts}}' },
+  reset: 'Reset filters',
+  options: {
+    trigger:
+      '{count, plural, =0 {Filters and sort} one {Filters and sort, # filter on} other {Filters and sort, # filters on}}',
+    content: 'Filters and sort',
+  },
+  sort: { trigger: 'Sort posts' },
+};
+
+/**
+ * The blog's interface texts of a locale, added to the base's.
+ *
+ * @param locale - A locale code.
+ * @returns The French texts for `fr` and its regions, the English ones otherwise.
+ */
+export function blogTexts(locale: string): Texts {
+  return isFrench(locale) ? BLOG_FR : BLOG_EN;
+}
+
+/**
+ * Whether a locale is French, or one of its regions: the locales that get the French texts.
+ *
+ * @param locale - A locale code.
+ * @returns Whether it is `fr` or `fr-*`.
+ */
+export function isFrench(locale: string): boolean {
+  return locale === 'fr' || locale.startsWith('fr-');
 }
