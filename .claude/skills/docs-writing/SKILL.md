@@ -52,6 +52,7 @@ These are the faults found most often in generated documentation, this project's
 **Every sentence earns its place by what the reader does with it.** Before keeping a sentence, ask whether the reader, following the page, would miss it. Cut, without asking:
 
 - an opening line that restates the title or the meta description (« Un site Next.js dont chaque page est un fichier MDX, vérifié au build. » under « Installation »); a page may open on its first heading or snippet;
+- a precondition the tool checks and explains on screen (« Le dossier doit être vide ou absent. »), or a rare context its own message covers (« Hors d’un terminal interactif, les options ou `--yes` remplacent les questions. »): the reader finds out in a second, at the moment it matters;
 - what the tool prints by itself (« Le site est servi sur `http://localhost:3000`. »);
 - reassurance about errors at the end of a step (« Une erreur de contenu arrête le build, avec son fichier et sa correction. »): diagnostics have their own page, and the reader meets them on screen;
 - a sentence another page already says, unless the reader needs it here to act;
