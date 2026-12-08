@@ -13,16 +13,18 @@
  *     - One choice for the whole site: picking "pnpm" in one block picks it in every block holding a "pnpm" tab, on
  *       this page and the next ones (remembered in `localStorage`, where it is allowed). Before hydration, and for a
  *       label a block does not have, its first tab.
+ *     - A block of its own, with no key: the choice of a one-off alternative (one route or one route per base) stays
+ *       on that block and is forgotten on reload, as sharing it would mean nothing elsewhere.
  *     - Every panel prerendered: the code is in the HTML without JavaScript; the hidden ones stay out of print.
  *     - The tabs' names out of a Pagefind index (`data-pagefind-ignore="all"`), as the search leaves code blocks out:
  *       an excerpt never reads « npm pnpm yarn bun » between two sentences.
  *
  * Invariants, checked by `code-tabs.test.tsx`:
- *     - The choice is synchronized between blocks and remembered.
+ *     - The choice is synchronized between blocks and remembered; without a key, it stays on its block.
  *     - The tabs' names stay out of a search index.
  */
 import { Tabs } from 'radix-ui';
-import { Children, isValidElement, useCallback, useSyncExternalStore, type ReactNode } from 'react';
+import { Children, isValidElement, useCallback, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { store, stored } from './browser.js';
 
@@ -109,17 +111,25 @@ export function CodeTabs({
 }: {
   readonly labels: CodeTabsLabels;
   readonly dir?: 'ltr' | 'rtl' | undefined;
-  /** Where the choice is remembered; default `CODE_TABS_STORAGE_KEY`. Blocks sharing a key share their choice. */
-  readonly storageKey?: string | undefined;
+  /**
+   * Where the choice is remembered; default `CODE_TABS_STORAGE_KEY`. Blocks sharing a key share their choice; `null`
+   * keeps it to this block, forgotten on reload.
+   */
+  readonly storageKey?: string | null | undefined;
   readonly children: ReactNode;
 }): ReactNode {
   const panels = panelsOf(children);
-  const subscribeKey = useCallback((onChange: () => void) => subscribe(storageKey, onChange), [storageKey]);
-  const chosen = useSyncExternalStore(
+  const [own, setOwn] = useState<string>();
+  const subscribeKey = useCallback(
+    (onChange: () => void) => (storageKey === null ? () => undefined : subscribe(storageKey, onChange)),
+    [storageKey],
+  );
+  const kept = useSyncExternalStore(
     subscribeKey,
-    () => read(storageKey),
+    () => (storageKey === null ? undefined : read(storageKey)),
     () => undefined,
   );
+  const chosen = storageKey === null ? own : kept;
   const first = panels[0]?.label ?? '';
   const value = panels.some((panel) => panel.label === chosen) ? (chosen ?? first) : first;
 
@@ -128,7 +138,8 @@ export function CodeTabs({
       data-slot="code-tabs"
       value={value}
       onValueChange={(label) => {
-        choose(storageKey, label);
+        if (storageKey === null) setOwn(label);
+        else choose(storageKey, label);
       }}
       {...(dir === undefined ? {} : { dir })}
     >

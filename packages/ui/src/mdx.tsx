@@ -9,12 +9,27 @@ import { CalloutAside } from './callout.js';
 import { Link } from './link.js';
 import { ScrollRegion } from './scroll-region.js';
 
-type CodeGroupDivProps = ComponentProps<'div'> & { readonly 'data-code-group'?: string | undefined };
+type CodeGroupDivProps = ComponentProps<'div'> & {
+  readonly 'data-code-group'?: string | undefined;
+  readonly 'data-code-group-label'?: string | undefined;
+  readonly 'data-code-group-remembered'?: string | boolean | undefined;
+};
+
+/** What the component of a `div[data-code-group]` receives: its tabs, and the group they belong to. */
+export interface CodeGroupProps {
+  readonly children: ReactNode;
+  /** The group's name, e.g. `package-manager`. */
+  readonly group: string;
+  /** The tab list's accessible name, when the group has its own. */
+  readonly label?: string | undefined;
+  /** The reader's choice is kept for the whole site, as for the package manager. */
+  readonly remembered: boolean;
+}
 
 /** Optional overrides passed to `createMdxComponents`. */
 export interface MdxComponentsOptions {
   /** Component rendering `<div data-code-group>` (e.g. a translated `<CodeTabs>` wrapper). */
-  readonly codeGroup?: ComponentType<{ readonly children: ReactNode }> | undefined;
+  readonly codeGroup?: ComponentType<CodeGroupProps> | undefined;
   /** Localized callout labels for `<aside data-callout="…">` when no custom `aside` override is provided. */
   readonly calloutLabels?: Readonly<Partial<Record<string, string>>> | undefined;
   /** Custom MDX element overrides (`pre`, `img`, `aside`, shortcodes, etc.). */
@@ -57,7 +72,7 @@ export type BaseMdxComponents = {
  */
 export function createMdxComponents<Extra extends Readonly<Record<string, unknown>> = BaseMdxComponents>(
   options: {
-    readonly codeGroup?: ComponentType<{ readonly children: ReactNode }> | undefined;
+    readonly codeGroup?: ComponentType<CodeGroupProps> | undefined;
     readonly calloutLabels?: Readonly<Partial<Record<string, string>>> | undefined;
     readonly overrides?: Extra | undefined;
   } = {},
@@ -91,8 +106,19 @@ export function createMdxComponents<Extra extends Readonly<Record<string, unknow
     td: (props) => <td data-slot="mdx-td" {...props} />,
     hr: (props) => <hr data-slot="mdx-hr" {...props} />,
     code: (props) => <code data-slot="mdx-code" {...props} />,
-    div: ({ 'data-code-group': group, ...props }) =>
-      group === undefined || CodeGroup === undefined ? <div {...props} /> : <CodeGroup>{props.children}</CodeGroup>,
+    div: ({
+      'data-code-group': group,
+      'data-code-group-label': label,
+      'data-code-group-remembered': remembered,
+      ...props
+    }) =>
+      group === undefined || CodeGroup === undefined ? (
+        <div {...props} />
+      ) : (
+        <CodeGroup group={group} label={label} remembered={remembered !== undefined && remembered !== false}>
+          {props.children}
+        </CodeGroup>
+      ),
     aside: (props) =>
       calloutLabels === undefined ? <aside {...props} /> : <CalloutAside {...props} labels={calloutLabels} />,
   };

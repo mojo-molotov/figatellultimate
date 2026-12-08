@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Suspense } from 'react';
+import { isValidElement, Suspense, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CodeGroupProps } from '@figatellultimate/ui';
 
 vi.mock('next/navigation.js', () => ({
   usePathname: () => '/archive',
@@ -131,15 +132,44 @@ describe('@figatellultimate/next16/kit', () => {
     });
     const callout = await components.aside({ 'data-callout': 'tip', children: 'Helpful tip' });
     const plainAside = await components.aside({ children: 'Plain aside' });
+    const tab = (label: string) => (
+      <div key={label} data-label={label}>
+        <pre>{label}</pre>
+      </div>
+    );
+    const isServerComponent = (type: unknown): type is (props: CodeGroupProps) => Promise<ReactNode> =>
+      typeof type === 'function';
+    /** A code group as the server renders it: its async component awaited. */
+    const group = async (props: Parameters<typeof components.div>[0]): Promise<ReactNode> => {
+      const element = components.div(props);
+
+      return isValidElement<CodeGroupProps>(element) && isServerComponent(element.type)
+        ? await element.type(element.props)
+        : element;
+    };
+    const remembered = await group({
+      'data-code-group': 'package-manager',
+      'data-code-group-remembered': '',
+      children: [tab('npm'), tab('pnpm')],
+    });
+    const routes = await group({
+      'data-code-group': 'routes',
+      'data-code-group-label': 'Routes',
+      children: [tab('One'), tab('Two')],
+    });
     const { container } = render(
       <>
         {callout}
         {plainAside}
+        {remembered}
+        {routes}
       </>,
     );
 
     expect(container.querySelector('[data-slot="callout"][data-kind="tip"]')?.textContent).toContain('Tip');
     expect(container.querySelector('aside')?.textContent).toBe('Plain aside');
+    expect(screen.getByRole('tablist', { name: 'Code tabs' })).toBeTruthy();
+    expect(screen.getByRole('tablist', { name: 'Routes' })).toBeTruthy();
   });
 
   it('renders NextSiteFooter and NextEntryPage with Pagefind metadata and LLM discovery links', () => {

@@ -15,7 +15,14 @@ const shape = (node: CodeGroupNode): unknown =>
   node.type === 'text'
     ? (node.value ?? '').trim() || undefined
     : node.properties?.['dataCodeGroup'] !== undefined
-      ? { group: (node.children ?? []).map((tab) => tab.properties?.['dataLabel']) }
+      ? {
+          group: node.properties['dataCodeGroup'],
+          ...(node.properties['dataCodeGroupLabel'] === undefined
+            ? {}
+            : { label: node.properties['dataCodeGroupLabel'] }),
+          ...(node.properties['dataCodeGroupRemembered'] === undefined ? {} : { remembered: true }),
+          tabs: (node.children ?? []).map((tab) => tab.properties?.['dataLabel']),
+        }
       : node.tagName === 'pre'
         ? 'pre'
         : { [node.tagName ?? node.type]: (node.children ?? []).map(shape).filter((child) => child !== undefined) };
@@ -31,7 +38,9 @@ describe('rehypeCodeGroups', () => {
   it('groups consecutive marked blocks, blank lines between them, each tab named by its marker', () => {
     expect(
       run([p('Installer :'), block('npm', 'npm i'), text('\n'), block('pnpm', 'pnpm add'), block('bun', 'bun add')]),
-    ).toEqual({ root: [{ p: ['Installer :'] }, { group: ['npm', 'pnpm', 'bun'] }] });
+    ).toEqual({
+      root: [{ p: ['Installer :'] }, { group: 'package-manager', remembered: true, tabs: ['npm', 'pnpm', 'bun'] }],
+    });
   });
 
   it.each([
@@ -53,13 +62,35 @@ describe('rehypeCodeGroups', () => {
 
   it('groups inside any element, e.g. a list item', () => {
     expect(run([{ type: 'element', tagName: 'li', children: [block('npm', 'a'), block('yarn', 'b')] }])).toEqual({
-      root: [{ li: [{ group: ['npm', 'yarn'] }] }],
+      root: [{ li: [{ group: 'package-manager', remembered: true, tabs: ['npm', 'yarn'] }] }],
     });
   });
 
-  it('takes the markers it is given, each with its tab’s name', () => {
-    expect(run([block('ts', 'a'), block('js', 'b')], { labels: { ts: 'TypeScript', js: 'JavaScript' } })).toEqual({
-      root: [{ group: ['TypeScript', 'JavaScript'] }],
+  const groups = {
+    routes: { label: 'Routes', tabs: { 'one-route': 'One route', 'per-base': 'One route per base' } },
+    package: { tabs: { npm: 'npm', pnpm: 'pnpm' }, remembered: true },
+  };
+
+  it('takes the groups it is given, each block grouped with the blocks of its own group', () => {
+    expect(
+      run([block('one-route', 'a'), block('per-base', 'b'), block('npm', 'c'), block('pnpm', 'd')], { groups }),
+    ).toEqual({
+      root: [
+        { group: 'routes', label: 'Routes', tabs: ['One route', 'One route per base'] },
+        { group: 'package', remembered: true, tabs: ['npm', 'pnpm'] },
+      ],
     });
+  });
+
+  it('leaves a block of another group alone between two', () => {
+    expect(run([block('one-route', 'a'), block('npm', 'b'), block('per-base', 'c')], { groups })).toEqual({
+      root: ['pre', 'pre', 'pre'],
+    });
+  });
+
+  it('throws when a marker belongs to two groups, as its tab would be ambiguous', () => {
+    expect(() => rehypeCodeGroups({ groups: { a: { tabs: { npm: 'npm' } }, b: { tabs: { npm: 'npm' } } } })).toThrow(
+      /"npm".*"a".*"b"/,
+    );
   });
 });

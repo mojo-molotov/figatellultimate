@@ -18,7 +18,7 @@ function Block({
   readonly name: string;
   readonly labels: readonly string[];
   readonly dir?: 'ltr' | 'rtl';
-  readonly storageKey?: string;
+  readonly storageKey?: string | null;
 }) {
   return (
     <section aria-label={name} {...(dir === undefined ? {} : { dir })}>
@@ -106,6 +106,27 @@ describe('CodeTabs', () => {
 
     expect(window.localStorage.getItem('docs-manager')).toBe('pnpm');
     expect(window.localStorage.getItem(CODE_TABS_STORAGE_KEY)).toBeNull();
+  });
+
+  it('without a key, keeps the choice to its own block and forgets it', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <>
+        <Block name="a" labels={['One route', 'Per base']} storageKey={null} />
+        <Block name="b" labels={['One route', 'Per base']} storageKey={null} />
+      </>,
+    );
+    await user.click(block('a').getByRole('tab', { name: 'Per base' }));
+
+    expect([selected('a'), selected('b')]).toEqual(['Per base', 'One route']);
+    expect(shown('a')).toBe('Per base install');
+    expect(window.localStorage.length).toBe(0);
+
+    cleanup();
+    render(<Block name="later" labels={['One route', 'Per base']} storageKey={null} />);
+
+    expect(selected('later')).toBe('One route');
   });
 
   it('moves through the tabs the reading way: in a right-to-left page, ← goes to the next one', async () => {

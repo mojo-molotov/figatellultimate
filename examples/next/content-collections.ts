@@ -36,6 +36,22 @@ const common = {
   llmExclude: v.optional(v.boolean(), false),
   content: v.string(),
 };
+const CODE_GROUPS = {
+  'package-manager': { tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' }, remembered: true },
+  'routes-fr': {
+    label: 'Organisation des routes',
+    tabs: { 'une-route': 'Une route', 'route-par-base': 'Une route par base' },
+  },
+  'routes-en': { label: 'Route layout', tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' } },
+  'formats-fr': {
+    label: 'Formats du contenu',
+    tabs: { 'mdx-seul': 'MDX seul', 'mdx-et-md': 'MDX et Markdown', 'md-seul': 'Markdown seul' },
+  },
+  'formats-en': {
+    label: 'Content formats',
+    tabs: { 'mdx-only': 'MDX only', 'mdx-and-md': 'MDX and Markdown', 'md-only': 'Markdown only' },
+  },
+};
 // The code and its headings compiled in one pass, cached together (`compileWithHeadings`): the ids in the HTML are
 // those of the table of contents.
 const transform = async <D extends { content: string; _meta: Meta }>(
@@ -47,8 +63,9 @@ const transform = async <D extends { content: string; _meta: Meta }>(
     compileMDX(cache, document, {
       remarkPlugins: [remarkGfm],
       rehypePlugins: [
-        // Consecutive blocks marked npm, pnpm, yarn, bun: one block in tabs.
-        rehypeCodeGroups,
+        // Consecutive blocks of one group (```sh pnpm, ```tsx one-route…): one block in tabs. The package manager is
+        // chosen once for the site; the other groups are a page's alternatives, one group per language for their names.
+        [rehypeCodeGroups, { groups: CODE_GROUPS }],
         // GitHub's callouts (`> [!NOTE]`, folded with `-` or `+`), shown by the design system's `Callout`.
         rehypeCallouts,
         // An image alone in its paragraph, with a title: a figure, its title its caption.

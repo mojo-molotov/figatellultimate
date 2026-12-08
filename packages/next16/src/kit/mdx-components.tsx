@@ -1,22 +1,31 @@
 /**
  * Server-side MDX component factory for Next.js 16: wires `@figatellultimate/ui`'s `createMdxComponents` with
  * server-translated `<CodeBlock>`, `<CodeTabs>`, `<ImageZoom>` (with `PROSE_IMAGE_SIZES`), and `<CalloutAside>`.
+ *
+ * Key design decisions:
+ *     - A remembered group of tabs (the package manager) keeps the reader's choice under a key of its own, so two
+ *       remembered groups never overwrite each other; any other group keeps it to its block.
+ *
+ * Invariants, checked by `kit.test.tsx`:
+ *     - A group's tab list is named by the group's label, else by the translated `code.tabs`.
  */
 import { PROSE_IMAGE_SIZES } from '@figatellultimate/themes';
 import {
   CalloutAside,
   CodeBlock,
+  CODE_TABS_STORAGE_KEY,
   CodeTabs,
   createMdxComponents,
   ImageZoom,
   type BaseMdxComponents,
   type CalloutAsideProps,
+  type CodeGroupProps,
 } from '@figatellultimate/ui';
 import type { ComponentProps, ReactNode } from 'react';
 
 /** Localized labels required by `createNextMdxComponents`. */
 export interface NextMdxLabels {
-  /** Labels for `<CodeBlock>` and `<CodeTabs>`. */
+  /** Labels for `<CodeBlock>` and `<CodeTabs>`; `tabs` names a group of tabs without a label of its own. */
   readonly code: {
     readonly copy: string;
     readonly copied: string;
@@ -81,12 +90,16 @@ export function createNextMdxComponents<Extra extends Readonly<Record<string, un
     return <CodeBlock {...props} labels={{ copy: code.copy, copied: code.copied }} />;
   }
 
-  async function CodeGroup({ children }: { readonly children: ReactNode }): Promise<ReactNode> {
+  async function CodeGroup({ children, group, label, remembered }: CodeGroupProps): Promise<ReactNode> {
     const { code } = await getLabels();
     const dir = getDir === undefined ? undefined : await getDir();
 
     return (
-      <CodeTabs labels={{ list: code.tabs }} {...(dir === undefined ? {} : { dir })}>
+      <CodeTabs
+        labels={{ list: label ?? code.tabs }}
+        storageKey={remembered ? `${CODE_TABS_STORAGE_KEY}-${group}` : null}
+        {...(dir === undefined ? {} : { dir })}
+      >
         {children}
       </CodeTabs>
     );

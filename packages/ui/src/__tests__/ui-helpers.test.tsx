@@ -99,7 +99,11 @@ describe('CalloutAside, createMdxComponents, StructuredDataScript and Archive', 
   it('builds standard MDX slot components with LinkProvider, ScrollRegion, codeGroup and calloutLabels', () => {
     const mdx = createMdxComponents({
       calloutLabels: { note: 'Note' },
-      codeGroup: ({ children }) => <section data-testid="group">{children}</section>,
+      codeGroup: ({ children, group, label, remembered }) => (
+        <section data-testid="group" aria-label={`${group} ${label ?? '-'} ${String(remembered)}`}>
+          {children}
+        </section>
+      ),
     });
     const CustomLink = ({ href, ...rest }: { readonly href: string }) => <a data-custom="1" href={href} {...rest} />;
     const { container } = render(
@@ -116,7 +120,7 @@ describe('CalloutAside, createMdxComponents, StructuredDataScript and Archive', 
             </tbody>
           ),
         })}
-        {mdx.div({ 'data-code-group': '', children: 'Tabs' })}
+        {mdx.div({ 'data-code-group': 'routes', 'data-code-group-label': 'Routes', children: 'Tabs' })}
         {mdx.div({ children: 'Plain' })}
       </LinkProvider>,
     );
@@ -128,6 +132,7 @@ describe('CalloutAside, createMdxComponents, StructuredDataScript and Archive', 
     );
     expect(container.querySelector('[data-slot="mdx-table"] table')).toBeTruthy();
     expect(screen.getByTestId('group').textContent).toBe('Tabs');
+    expect(screen.getByTestId('group').getAttribute('aria-label')).toBe('routes Routes false');
   });
 
   it('renders StructuredDataScript and Archive', () => {
