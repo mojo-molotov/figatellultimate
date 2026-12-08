@@ -2,6 +2,7 @@
  * `@figatellultimate/scaffold`: the engine behind `npm create figatellultimate` and `figatellultimate add`.
  *
  *     features/  the bricks, declared as data              (pure)
+ *     catalog/   the bricks offered, with their templates  (pure)
  *     plan/      a user's choice resolved into a plan      (pure)
  *     apply/     a plan carried out on a folder, ts-morph  (I/O through a file port)
  *
@@ -23,6 +24,7 @@ export {
   type PlannedFile,
   type Selection,
 } from './features/define.js';
+export { catalog, type CatalogFeature } from './catalog/registry.js';
 export { applyPlan, type ApplyOptions, type ApplyReport } from './apply/apply.js';
 export type {
   ApplyConflict,
@@ -49,6 +51,7 @@ export {
 export type {
   ConflictingFeaturesDiagnostic,
   InvalidLocaleDiagnostic,
+  InvalidOriginDiagnostic,
   InvalidProjectNameDiagnostic,
   NoLocaleDiagnostic,
   NoSectionDiagnostic,
@@ -57,4 +60,4 @@ export type {
   UnknownFeatureDiagnostic,
 } from './plan/diagnostics.js';
 export { InvalidPlanError, resolve, type Plan, type PlanEdit, type PlanFile } from './plan/resolve.js';
-export { readSelection, type SelectionInput } from './plan/selection.js';
+export { PLACEHOLDER_ORIGIN, readSelection, type SelectionInput } from './plan/selection.js';

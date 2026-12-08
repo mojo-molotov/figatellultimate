@@ -1,0 +1,17 @@
+/**
+ * The catalog: every feature `npm create figatellultimate` and `figatellultimate add` offer, in the order a user
+ * sees them.
+ *
+ * Key design decision: one module per feature, gathered here and checked together (`defineFeatures`): adding a
+ * brick is adding a module and a line.
+ */
+import { defineFeatures, type FeatureRegistry } from '../features/define.js';
+
+import { base } from './base.js';
+import { pages } from './pages.js';
+
+/** A feature of the catalog. */
+export type CatalogFeature = 'base' | 'pages';
+
+/** The features offered. */
+export const catalog: FeatureRegistry<CatalogFeature> = defineFeatures([base, pages]);

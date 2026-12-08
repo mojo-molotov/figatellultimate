@@ -40,6 +40,8 @@ export interface Selection<Id extends string = string> {
   readonly features: readonly Id[];
   readonly locales: readonly string[];
   readonly defaultLocale: string;
+  /** The site's public origin (`https://example.com`), `PLACEHOLDER_ORIGIN` until the user gives theirs. */
+  readonly origin: string;
 }
 
 /** What a feature's files are computed from: the selection, and which features the plan holds in the end. */

@@ -48,4 +48,8 @@ export type ScaffoldDiagnostic =
   | ConflictingFeaturesDiagnostic
   | NoLocaleDiagnostic
   | InvalidLocaleDiagnostic
-  | UnknownDefaultLocaleDiagnostic;
+  | UnknownDefaultLocaleDiagnostic
+  | InvalidOriginDiagnostic;
+
+/** A site origin that is not a bare `http` or `https` origin (no path, query or fragment). */
+export type InvalidOriginDiagnostic = DiagnosticOf<'invalid-origin', { readonly origin: string }>;

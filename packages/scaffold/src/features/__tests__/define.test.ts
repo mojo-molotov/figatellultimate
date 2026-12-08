@@ -53,4 +53,10 @@ describe('defineFeatures', () => {
   });
 });
 
-const SELECTION = { name: 'my-site', features: ['blog'], locales: ['fr'], defaultLocale: 'fr' };
+const SELECTION = {
+  name: 'my-site',
+  features: ['blog'],
+  locales: ['fr'],
+  defaultLocale: 'fr',
+  origin: 'https://example.com',
+};

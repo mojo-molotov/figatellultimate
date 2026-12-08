@@ -37,7 +37,13 @@ describe('resolve', () => {
 
     expect(result.ok).toBe(true);
     expect(result.ok ? result.value : undefined).toEqual({
-      selection: { name: 'my-site', features: ['blog', 'search'], locales: ['fr', 'en'], defaultLocale: 'fr' },
+      selection: {
+        name: 'my-site',
+        features: ['blog', 'search'],
+        locales: ['fr', 'en'],
+        defaultLocale: 'fr',
+        origin: 'https://example.com',
+      },
       features: ['messages', 'blog', 'search'],
       implied: [{ feature: 'messages', by: 'blog' }],
       // a package both features need is a dependency, never also a dev dependency

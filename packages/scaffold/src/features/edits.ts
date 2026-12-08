@@ -51,7 +51,10 @@ export interface ItemEdit {
   readonly value: string;
 }
 
-/** A statement inserted after a module's imports. */
+/**
+ * A statement inserted before a module's default export, or at its end without one: after the declarations it may
+ * read, before the export that reads it.
+ */
 export interface StatementEdit {
   readonly kind: 'statement';
   readonly file: string;

@@ -3,8 +3,9 @@
  * every problem at once.
  *
  *     SelectionInput ──> name     ─┐
- *                        features ─┼─ combine ──> Selection | ScaffoldDiagnostic[]
- *                        locales  ─┘
+ *                        features ─┤
+ *                        locales  ─┼─ combine ──> Selection | ScaffoldDiagnostic[]
+ *                        origin   ─┘
  *
  * Key design decisions:
  *     - Every problem is reported in one pass (`combine`): a user fixes their command once, not once per error.
@@ -14,9 +15,13 @@
  *     - Locale codes follow the rule the configuration applies (`isLocaleCode` of `@figatellultimate/core`), so a
  *       scaffolded configuration never throws on its own locales.
  *     - At least one section: a project of addons alone would have no page.
+ *     - The site's origin is optional: a project starts with `PLACEHOLDER_ORIGIN`, which a command line recognizes to
+ *       tell the user to change it before publishing; one person in a hurry should not need a domain to try the kit.
+ *       A given origin is kept in its bare form (`https://my-site.dev`), and one without its scheme gets `https://`
+ *       as a suggestion.
  *
  * Invariants (`selection.test.ts`): any input gives a selection or diagnostics, never a throw; a selection has a
- * valid name, at least one locale, its default among them, at least one section, and no duplicate.
+ * valid name, at least one locale, its default among them, at least one section, no duplicate, and a bare origin.
  */
 import { combine, err, isLocaleCode, ok, suggest, type Result } from '@figatellultimate/core';
 
@@ -31,7 +36,12 @@ export interface SelectionInput {
   readonly locales: readonly string[];
   /** The first locale when absent. */
   readonly defaultLocale?: string | undefined;
+  /** `PLACEHOLDER_ORIGIN` when absent. */
+  readonly origin?: string | undefined;
 }
+
+/** The origin of a project whose user has not given theirs yet. */
+export const PLACEHOLDER_ORIGIN = 'https://example.com';
 
 const PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 const MAX_PACKAGE_NAME = 214;
@@ -45,7 +55,7 @@ const MAX_PACKAGE_NAME = 214;
  *
  * @example
  * readSelection(registry, { name: 'my-site', features: ['blog'], locales: ['fr', 'en'] });
- * // { ok: true, value: { name: 'my-site', features: ['blog'], locales: ['fr', 'en'], defaultLocale: 'fr' } }
+ * // { ok: true, value: { name: 'my-site', features: ['blog'], locales: ['fr', 'en'], defaultLocale: 'fr', … } }
  */
 export function readSelection<Id extends string>(
   registry: FeatureRegistry<Id>,
@@ -54,13 +64,14 @@ export function readSelection<Id extends string>(
   const name = readName(input.name);
   const features = readFeatures(registry, input.features);
   const locales = readLocales(input.locales, input.defaultLocale);
-  const all = combine([name, features, locales] as const);
+  const origin = readOrigin(input.origin ?? PLACEHOLDER_ORIGIN);
+  const all = combine([name, features, locales, origin] as const);
 
   if (!all.ok) return all;
 
-  const [checkedName, checkedFeatures, checkedLocales] = all.value;
+  const [checkedName, checkedFeatures, checkedLocales, checkedOrigin] = all.value;
 
-  return ok(Object.freeze({ name: checkedName, features: checkedFeatures, ...checkedLocales }));
+  return ok(Object.freeze({ name: checkedName, features: checkedFeatures, ...checkedLocales, origin: checkedOrigin }));
 }
 
 function readName(name: string): Result<string, ScaffoldDiagnostic> {
@@ -135,6 +146,30 @@ function readLocales(
   if (first !== undefined || chosen === undefined) return err(first ?? NO_LOCALE, ...more);
 
   return ok(Object.freeze({ locales: Object.freeze(locales), defaultLocale: chosen }));
+}
+
+function readOrigin(origin: string): Result<string, ScaffoldDiagnostic> {
+  const bare = bareOrigin(origin);
+
+  if (bare !== undefined) return ok(bare);
+
+  const prefixed = origin.includes('://') ? undefined : bareOrigin(`https://${origin}`);
+
+  return err({ code: 'invalid-origin', data: { origin }, suggestions: prefixed === undefined ? [] : [prefixed] });
+}
+
+/** An `http` or `https` URL without path, query or fragment, as its origin; `undefined` for anything else. */
+function bareOrigin(text: string): string | undefined {
+  const url = URL.parse(text);
+
+  if (url === null || (url.protocol !== 'https:' && url.protocol !== 'http:')) return undefined;
+
+  if (url.pathname !== '/' || url.search !== '' || url.hash !== '' || url.username !== '' || url.password !== '') {
+    return undefined;
+  }
+
+  // Precondition of a bare origin: the text holds nothing more than it (a lone `?` or `#` parses as empty).
+  return /[?#]/.test(text) ? undefined : url.origin;
 }
 
 const NO_LOCALE: ScaffoldDiagnostic = { code: 'no-locale', data: {}, suggestions: [] };

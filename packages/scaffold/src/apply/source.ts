@@ -30,6 +30,7 @@ import {
   type SourceFile,
 } from 'ts-morph';
 
+import { printKey } from '../catalog/code.js';
 import { describeRoot, type EditRoot, type Probe, type SourceEdit } from '../features/edits.js';
 
 import type { ApplyConflict } from './conflicts.js';
@@ -70,10 +71,11 @@ export function applyEdit(source: SourceFile, edit: SourceEdit, feature: string)
 
     case 'statement': {
       if (!squeeze(source.getFullText()).includes(squeeze(edit.code))) {
-        const index = afterImports(source);
+        const exported = source.getExportAssignment((assignment) => !assignment.isExportEquals());
 
-        // A blank line keeps the statement apart from the imports above it.
-        source.insertStatements(index, index > 0 ? `\n${edit.code}` : edit.code);
+        // Inserted with a blank line above it; ts-morph keeps one below it when a statement follows.
+        if (exported === undefined) source.addStatements(`\n${edit.code}`);
+        else source.insertStatements(exported.getChildIndex(), `\n${edit.code}`);
       }
 
       return undefined;
@@ -388,11 +390,6 @@ function unexpected(
     data: { feature: where.feature, file: where.file, root: describeRoot(root), path, expected },
     fragment: where.fragment,
   };
-}
-
-/** A key as code: bare when it is a name, quoted otherwise. */
-function printKey(key: string): string {
-  return /^[A-Za-z_$][\w$]*$/.test(key) ? key : `'${key.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
 }
 
 /** Code without its whitespace, to compare two writings of one value. */

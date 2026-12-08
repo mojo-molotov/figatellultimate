@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { defineFeature, defineFeatures } from '../../features/define.js';
-import { readSelection, type SelectionInput } from '../selection.js';
+import { PLACEHOLDER_ORIGIN, readSelection, type SelectionInput } from '../selection.js';
 
 const REGISTRY = defineFeatures([
   defineFeature({ id: 'pages', kind: 'section', summary: 'Free pages' }),
@@ -22,7 +22,13 @@ describe('readSelection', () => {
 
     expect(result).toEqual({
       ok: true,
-      value: { name: 'my-site', features: ['blog', 'search'], locales: ['fr', 'en'], defaultLocale: 'fr' },
+      value: {
+        name: 'my-site',
+        features: ['blog', 'search'],
+        locales: ['fr', 'en'],
+        defaultLocale: 'fr',
+        origin: PLACEHOLDER_ORIGIN,
+      },
       warnings: [],
     });
   });
@@ -33,6 +39,7 @@ describe('readSelection', () => {
       features: ['blgo', 'search'],
       locales: ['fr', 'EN'],
       defaultLocale: 'fe',
+      origin: 'my-site.dev',
     });
 
     expect(result.ok).toBe(false);
@@ -41,6 +48,7 @@ describe('readSelection', () => {
       { code: 'unknown-feature', data: { feature: 'blgo', known: ['pages', 'blog', 'search'] }, suggestions: ['blog'] },
       { code: 'invalid-locale', data: { locale: 'EN' }, suggestions: ['en'] },
       { code: 'unknown-default-locale', data: { locale: 'fe', locales: ['fr', 'EN'] }, suggestions: ['fr'] },
+      { code: 'invalid-origin', data: { origin: 'my-site.dev' }, suggestions: ['https://my-site.dev'] },
     ]);
   });
 
@@ -49,10 +57,18 @@ describe('readSelection', () => {
     ['no locale', { ...VALID, locales: [] }, 'no-locale'],
     ['a name npm refuses', { ...VALID, name: '_private' }, 'invalid-project-name'],
     ['a name too long for npm', { ...VALID, name: 'a'.repeat(215) }, 'invalid-project-name'],
+    ['an origin with a path', { ...VALID, origin: 'https://my-site.dev/blog' }, 'invalid-origin'],
+    ['an origin other than http or https', { ...VALID, origin: 'ftp://my-site.dev' }, 'invalid-origin'],
   ])('refuses %s', (_, input, code) => {
     const result = readSelection(REGISTRY, input);
 
     expect(result.ok ? [] : result.errors.map((error) => error.code)).toEqual([code]);
+  });
+
+  it('keeps an origin as its bare form, without the trailing slash', () => {
+    const result = readSelection(REGISTRY, { ...VALID, origin: 'https://My-Site.dev/' });
+
+    expect(result.ok ? result.value.origin : undefined).toBe('https://my-site.dev');
   });
 
   it('accepts a scoped package name', () => {
@@ -67,6 +83,7 @@ describe('readSelection', () => {
           features: fc.array(fc.oneof(fc.constantFrom('pages', 'blog', 'search'), fc.string())),
           locales: fc.array(fc.oneof(fc.constantFrom('fr', 'en', 'pt-br'), fc.string())),
           defaultLocale: fc.option(fc.string(), { nil: undefined }),
+          origin: fc.option(fc.oneof(fc.webUrl(), fc.string()), { nil: undefined }),
         }),
         (input) => {
           const result = readSelection(REGISTRY, input);
@@ -79,11 +96,12 @@ describe('readSelection', () => {
             value.locales.length > 0 &&
             value.locales.includes(value.defaultLocale) &&
             value.features.some((id) => id === 'pages' || id === 'blog') &&
-            new Set(value.features).size === value.features.length
+            new Set(value.features).size === value.features.length &&
+            new URL(value.origin).origin === value.origin
           );
         },
       ),
-      { examples: [[{ name: '', features: [], locales: [], defaultLocale: undefined }]] },
+      { examples: [[{ name: '', features: [], locales: [], defaultLocale: undefined, origin: undefined }]] },
     );
   });
 });

@@ -1,0 +1,96 @@
+import { DiagnosticCategory } from 'ts-morph';
+import { describe, expect, it } from 'vitest';
+
+import { applyPlan } from '../../apply/apply.js';
+import { memoryFiles } from '../../apply/__tests__/memory-files.js';
+import { createSourceProject } from '../../apply/source.js';
+import { resolve } from '../../plan/resolve.js';
+import type { SelectionInput } from '../../plan/selection.js';
+import { catalog } from '../registry.js';
+
+/** Every package of the catalog at one version: the versions table is checked elsewhere. */
+const VERSIONS = Object.fromEntries(
+  catalog.list
+    .flatMap((feature) => [...feature.dependencies, ...feature.devDependencies])
+    .map((name) => [name, '1.0.0']),
+);
+
+const SELECTIONS: readonly [string, SelectionInput][] = [
+  ['one locale', { name: 'my-site', features: ['pages'], locales: ['en'] }],
+  [
+    'French first, then English',
+    { name: 'mon-site', features: ['pages'], locales: ['fr', 'en'], origin: 'https://mon-site.fr' },
+  ],
+  [
+    'a locale without its own texts',
+    { name: 'site', features: ['pages'], locales: ['de', 'fr-ca'], defaultLocale: 'fr-ca' },
+  ],
+];
+
+describe('the catalog', () => {
+  it.each(SELECTIONS)('scaffolds an empty folder without conflict, every module parsing (%s)', async (_, input) => {
+    const plan = resolve(catalog, input, VERSIONS);
+
+    if (!plan.ok) throw new Error(`Precondition: the plan resolves (${JSON.stringify(plan.errors)}).`);
+
+    const files = memoryFiles({});
+    const result = await applyPlan(plan.value, files);
+
+    expect(result.ok ? [] : result.errors).toEqual([]);
+
+    const project = createSourceProject();
+    const broken = [...files.contents]
+      .filter(([path]) => /\.tsx?$/.test(path))
+      .flatMap(([path, content]) =>
+        project
+          .createSourceFile(path, content, { overwrite: true })
+          .getPreEmitDiagnostics()
+          // Syntax errors only (codes below 2000): types need the generated code, checked by the weekly workflow.
+          .filter((diagnostic) => diagnostic.getCategory() === DiagnosticCategory.Error && diagnostic.getCode() < 2000)
+          .map((diagnostic) => {
+            const message = diagnostic.getMessageText();
+
+            return `${path}: ${typeof message === 'string' ? message : message.getMessageText()}`;
+          }),
+      );
+
+    expect(broken).toEqual([]);
+    expect(files.contents.get('package.json')).toContain(`"name": "${input.name}"`);
+  });
+
+  it.each([
+    ['my-site', "'My site'"],
+    ['@acme/mon_site', "'Mon site'"],
+  ])('names the site after the project %s', async (name, expected) => {
+    const plan = resolve(catalog, { name, features: ['pages'], locales: ['en'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    expect(files.contents.get('site.ts')).toContain(`name: ${expected}`);
+  });
+
+  it('says to replace the placeholder origin, and only the placeholder', async () => {
+    const origins = await Promise.all(
+      [undefined, 'https://mon-site.fr'].map(async (origin) => {
+        const plan = resolve(catalog, { name: 'site', features: ['pages'], locales: ['en'], origin }, VERSIONS);
+
+        if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+        const files = memoryFiles({});
+
+        await applyPlan(plan.value, files);
+
+        return files.contents.get('site-origin.ts') ?? '';
+      }),
+    );
+
+    expect(origins).toEqual([
+      "// The site's public address: replace it before publishing.\nexport const SITE_ORIGIN = 'https://example.com';\n",
+      "// The site's public address.\nexport const SITE_ORIGIN = 'https://mon-site.fr';\n",
+    ]);
+  });
+});
