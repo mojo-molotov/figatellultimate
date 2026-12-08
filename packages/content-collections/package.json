@@ -97,7 +97,7 @@
   "devDependencies": {
     "@content-collections/core": "0.15.3",
     "@figatellultimate/fs-node": "workspace:*",
-    "valibot": "1.5.0",
+    "valibot": "1.6.0",
     "zod": "4.6.7"
   }
 }
