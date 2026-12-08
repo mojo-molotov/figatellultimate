@@ -80,7 +80,7 @@ What stays is what changes what the reader types or decides. An index page such 
 
 **Jargon defined once.** A term the project uses with a precise meaning (an entry's « clé ») is defined in one sentence by example, where the reader first needs it, and other pages use it as defined. An internal API name (`skeleton`) is not a heading or a concept in prose: the heading names what the reader sees (« Clés du contenu »), and the API name appears in code.
 
-**One word per thing.** A thing keeps the same name across pages and languages (« article », never « billet » on one page and « article » on the next).
+**One word per thing.** A thing keeps the same name across pages and languages (« article », never « billet » on one page and « article » on the next). A feature is named so it cannot be read as an action: « la fonctionnalité de recherche », "the search feature", never « la recherche » or "search" alone, which also mean a reader's query or the act of searching.
 
 ## Across the documentation
 

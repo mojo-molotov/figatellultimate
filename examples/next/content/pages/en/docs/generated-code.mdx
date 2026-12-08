@@ -44,12 +44,12 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 // found.kind: 'entry', 'folder' or 'term'
 ```
 
-| Export                 | Result                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| `mountedUrls`          | Every page once, with its translations and route: static params, sitemap, search. |
-| `routeParamsOf(base)`  | A route’s static params, with `splitRoutes: true`.                                |
-| `pageAt(params, base)` | The page for a route’s Next.js params, language checked.                          |
-| `urlOf`, `segmentsOf`  | Writing and reading URLs.                                                         |
+| Export                 | Result                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `mountedUrls`          | Every page once, with its translations and route: static params, sitemap, search feature. |
+| `routeParamsOf(base)`  | A route’s static params, with `splitRoutes: true`.                                        |
+| `pageAt(params, base)` | The page for a route’s Next.js params, language checked.                                  |
+| `urlOf`, `segmentsOf`  | Writing and reading URLs.                                                                 |
 
 ## Locales, navigation, taxonomies
 

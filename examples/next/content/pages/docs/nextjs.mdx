@@ -150,7 +150,7 @@ import { siteCore } from '@/lib/routes';
 export const siteKit = createNextSite(siteCore, {
   appearance: THEME_APPEARANCE, // mises en page et palettes du bouton « Apparence »
   mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
-  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // filtres de la recherche
+  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // filtres de la fonctionnalité de recherche
 });
 ```
 
