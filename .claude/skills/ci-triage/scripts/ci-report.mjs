@@ -47,7 +47,8 @@ const json = (...args) => JSON.parse(gh(...args));
 const runIds = () => {
   if (values.runs) return values.runs.split(',').map((id) => id.trim());
 
-  const sha = values.sha ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  // `gh run list --commit` matches the full SHA only: a short one, or a ref, is resolved first.
+  const sha = execFileSync('git', ['rev-parse', values.sha ?? 'HEAD'], { encoding: 'utf8' }).trim();
   const runs = json('run', 'list', '--commit', sha, '--limit', '50', '--json', 'databaseId,workflowName,createdAt');
   // The latest run of each workflow on that commit: a re-run supersedes the one before.
   const latest = new Map();
