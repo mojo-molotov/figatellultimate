@@ -1,0 +1,77 @@
+name: Platforms
+
+# The CI's tests on every platform, macOS included: Linux, Windows and macOS, each with Node 24 and 26.
+# Weekly and on demand: a macOS runner costs several times a Linux one, so the CI of every push and pull request runs
+# Linux and Windows only, and this run covers the three side by side once a week.
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      # The command line's surface: the built binary in real processes.
+      - run: pnpm test:cli
+      - name: Upload the Allure results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: allure-results-platforms-${{ matrix.os }}-${{ matrix.node }}
+          path: allure-results/
+          retention-days: 1
+
+  # This workflow's Allure report, published under /platforms/ next to the others (see the reports-publish action).
+  report:
+    name: Publish the report
+    needs: test
+    if: always() && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # A family's publications one at a time; another family's may run meanwhile (the action pushes with a lease).
+    concurrency:
+      group: allure-reports-platforms
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: allure-results-platforms-*
+          path: allure-results
+          merge-multiple: true
+      - uses: ./.github/actions/reports-publish
+        with:
+          family: platforms
+          title: Every platform, macOS included (weekly)
+          frequency: weekly
