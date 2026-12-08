@@ -218,10 +218,15 @@ describe('AppearancePicker', () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 });
 
       await user.click(trigger);
-      // happy-dom lays nothing out: the option is given the box a browser would.
-      vi.spyOn(option(LABELS.colors, NAMES.palettes.calanque), 'getBoundingClientRect').mockReturnValue(
-        DOMRect.fromRect({ x: 100, y: 200, width: 80, height: 40 }),
-      );
+
+      // Every option gets a fixed box, in a row: happy-dom lays nothing out, and a browser's own layout would put
+      // another option under the press.
+      for (const [index, palette] of APPEARANCE.palettes.entries()) {
+        vi.spyOn(option(LABELS.colors, NAMES.palettes[palette]), 'getBoundingClientRect').mockReturnValue(
+          DOMRect.fromRect({ x: index * 100, y: 200, width: 80, height: 40 }),
+        );
+      }
+
       // The picker follows the root's marks through a mutation observer.
       await act(async () => {
         root.setAttribute(mark, '');
