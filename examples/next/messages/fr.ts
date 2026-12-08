@@ -249,12 +249,8 @@ const ui = {
     scandola: 'Scandola',
   },
   footer: { nav: 'Plan du site', made: 'Fait avec', love: 'amour' },
-  pager: {
-    nav: 'Pages précédente et suivante',
-    previous: 'Précédent',
-    next: 'Suivant',
-    progress: '{position} / {total}',
-  },
+  pager: { nav: 'Pages précédente et suivante', previous: 'Précédent', next: 'Suivant' },
+  section: { nav: 'Section : {title}', progress: 'Page {position} sur {total}', overview: 'Voir toute la section' },
   series: {
     nav: 'Série : {title}',
     progress: 'Partie {position} sur {total}',

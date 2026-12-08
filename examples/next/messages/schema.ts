@@ -42,7 +42,9 @@ export const schema = {
       scandola: _,
     },
     footer: { nav: _, made: _, love: _ },
-    pager: { nav: _, previous: _, next: _, progress: _ },
+    pager: { nav: _, previous: _, next: _ },
+    // A page of a section (a documentation's): its box's landmark, its place, and its section's link.
+    section: { nav: _, progress: _, overview: _ },
     // A post's series: its box's landmark and progress, its page's link, a card's badge, and the parts' pager.
     series: { nav: _, progress: _, overview: _, badge: _, pager: _ },
     // A post's line above its title: its reading time and its modification date.

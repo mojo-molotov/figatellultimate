@@ -1,17 +1,27 @@
 /**
  * High-level paged-section page factory (`createNextSections`) for Next.js 16: binds `sectionPage`,
- * `<NextSectionPages>`, optional `<NextArchivePages>`, and `<Pager>` (with the page's place in its section, the
- * `ui.pager.progress` message) to a `NextSiteKit` and pure
+ * `<NextSectionPages>`, optional `<NextArchivePages>`, a section's box and `<Pager>` to a `NextSiteKit` and pure
  * `NextSectionBatchesKit` in its own entry point (`@figatellultimate/next16/kit/sections`) so non-section routes never
  * pull batch pagination JS.
+ *
+ * Key design decisions:
+ *     - A page of a section (a documentation's) opens on the section's box, the series' own (`<Series>`, closed): its
+ *       place ("Page 2 of 12", `ui.section.progress`), the section's other pages in reading order and a link to the
+ *       section's page. Its end keeps the previous and next pages alone, as a series' post does. Rejected: the place
+ *       as "2 / 12" between the pager's links, a widget of its own beside one that already lists the pages.
+ *     - A page outside every section (the home page, a legal notice) has no box: its neighbours are no series.
+ *     - The box is navigation only: the page claims no series in its structured data.
+ *
+ * Invariants: the box, its place and its links, and the pager without a place, on the example's documentation
+ * (`examples/next/scripts/verify.ts`); the section's pages (`packages/site/src/__tests__/neighbours.test.ts`).
  */
 import {
   paginationLabelsFrom,
   type PaginationCompiledLoader,
   type PaginationStaticLabelKey,
 } from '@figatellultimate/facets/react';
-import { neighboursOf } from '@figatellultimate/site';
-import { entryCardLabelsFrom, Pager, type EntryCardLabelKey } from '@figatellultimate/ui';
+import { neighboursOf, sectionPagesOf, seriesOf } from '@figatellultimate/site';
+import { entryCardLabelsFrom, Pager, Series, type EntryCardLabelKey } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 
 import { sectionPage, type AppPageRoute } from '../pages.js';
@@ -29,6 +39,7 @@ export type SectionsStaticLabelKey =
   | 'ui.pager.nav'
   | 'ui.pager.previous'
   | 'ui.pager.next'
+  | 'ui.section.overview'
   | 'ui.batches.unavailable'
   | 'ui.batches.retry'
   | 'ui.batches.more'
@@ -38,7 +49,8 @@ export type SectionsStaticLabelKey =
 /** Translator shape required by `createNextSections`. */
 export interface SectionsTranslator<K extends string = string> extends SiteTranslator<K> {
   (key: SectionsStaticLabelKey): string;
-  (key: 'ui.pager.progress', values: { readonly position: number; readonly total: number }): string;
+  (key: 'ui.section.nav', values: { readonly title: string }): string;
+  (key: 'ui.section.progress', values: { readonly position: number; readonly total: number }): string;
 }
 
 /** Options of `createNextSections`. */
@@ -81,7 +93,8 @@ export function createNextSections<
 >(
   siteKit: NextSiteKit<L, Base, C, K, Found, T, Compiler>,
   sectionBatches: NextSectionBatchesKit<L, K>,
-  options: CreateNextSectionsOptions<Base, L> & RequiredMessages<T, SectionsStaticLabelKey | 'ui.pager.progress'>,
+  options: CreateNextSectionsOptions<Base, L> &
+    RequiredMessages<T, SectionsStaticLabelKey | 'ui.section.nav' | 'ui.section.progress'>,
 ): NextSectionsKit {
   const { base, archive } = options;
   const { batches, batchSize } = sectionBatches;
@@ -111,7 +124,10 @@ export function createNextSections<
     render: async ({ found, sectionPage: page, pageUrl, indexed }) => {
       const { entry } = found;
       const t = await i18n.getTranslations(entry.locale);
-      const { previous, next, progress } = neighboursOf(navigationOf(entry.locale), entry.url);
+      const navigation = navigationOf(entry.locale);
+      const { previous, next } = neighboursOf(navigation, entry.url);
+      const sectionPages = sectionPagesOf(navigation, entry.url);
+      const place = sectionPages === undefined ? undefined : seriesOf(sectionPages.pages, entry.url);
       const isArchive = archive !== undefined && entry.url === archive.pageUrlOf(entry.locale);
       const batchLabels = {
         unavailable: t('ui.batches.unavailable'),
@@ -170,6 +186,20 @@ export function createNextSections<
           pageUrl={pageUrl}
           indexed={indexed}
           section={section}
+          intro={
+            sectionPages === undefined || place === undefined ? undefined : (
+              <Series
+                title={t(sectionPages.label)}
+                parts={place.parts}
+                href={sectionPages.url}
+                labels={{
+                  nav: t('ui.section.nav', { title: t(sectionPages.label) }),
+                  progress: t('ui.section.progress', { position: place.position, total: place.total }),
+                  overview: t('ui.section.overview'),
+                }}
+              />
+            )
+          }
           footer={
             <Pager
               previous={previous}
@@ -178,7 +208,6 @@ export function createNextSections<
                 nav: t('ui.pager.nav'),
                 previous: t('ui.pager.previous'),
                 next: t('ui.pager.next'),
-                progress: progress === undefined ? undefined : t('ui.pager.progress', progress),
               }}
             />
           }

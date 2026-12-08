@@ -52,12 +52,8 @@ const FR: Texts = {
     scandola: 'Scandola',
   },
   footer: { nav: 'Plan du site', made: 'Fait avec', love: 'amour' },
-  pager: {
-    nav: 'Pages précédente et suivante',
-    previous: 'Précédent',
-    next: 'Suivant',
-    progress: '{position} / {total}',
-  },
+  pager: { nav: 'Pages précédente et suivante', previous: 'Précédent', next: 'Suivant' },
+  section: { nav: 'Section : {title}', progress: 'Page {position} sur {total}', overview: 'Voir toute la section' },
   callout: { note: 'Remarque', tip: 'Astuce', important: 'Important', warning: 'Attention', caution: 'Prudence' },
   notFound: {
     title: 'Page introuvable',
@@ -136,7 +132,8 @@ const EN: Texts = {
     scandola: 'Scandola',
   },
   footer: { nav: 'Site map', made: 'Made with', love: 'love' },
-  pager: { nav: 'Previous and next pages', previous: 'Previous', next: 'Next', progress: '{position} / {total}' },
+  pager: { nav: 'Previous and next pages', previous: 'Previous', next: 'Next' },
+  section: { nav: 'Section: {title}', progress: 'Page {position} of {total}', overview: 'View the whole section' },
   callout: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
   notFound: {
     title: 'Page not found',

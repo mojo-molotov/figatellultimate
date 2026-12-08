@@ -8,7 +8,8 @@
  *                                                                                    └─> toNextMetadata, toNextSitemap…
  *
  *     index.ts            metadataOf, pageMetadataOf, sitemapOf, catchAllParamsOf, localeLinksOf, sectionOf,
- *                         splitSectionBatches, pagedSectionsOf, breadcrumbOf, formatTrail, parseTrail
+ *                         splitSectionBatches, pagedSectionsOf, breadcrumbOf, formatTrail, parseTrail,
+ *                         neighboursOf, sectionPagesOf, seriesOf
  *     structured-data.ts  structuredDataOf, breadcrumbListOf, personOf, jsonLd
  *     feed.ts             rssOf
  *     llms.ts             llmsTxtOf, llmsFullOf, markdownUrlOf, pageUrlOfMarkdown, isLlmsExposed, exposedPagesOf
@@ -43,6 +44,7 @@
  *     - Each URL gives one params object (`site.test.ts`).
  *     - The locale switcher never links a URL that is not mounted (`locale-links.test.ts`).
  *     - Breadcrumbs and sections as documented on each function (`breadcrumb.test.ts`, `section.test.ts`).
+ *     - A page's neighbours and its section's pages, in the navigation's order (`neighbours.test.ts`).
  *     - No framework, Node builtin, `process` or external dependency (the `runtime` role's boundary rules).
  *
  * Limitations:
@@ -1132,6 +1134,49 @@ export function neighboursOf<K extends string>(items: readonly NavigationNode<K>
   }
 
   return { previous: undefined, next: undefined, progress: undefined };
+}
+
+/** The section a page belongs to: its label, its page when it has one, and its pages in reading order. */
+export interface SectionPages<K extends string = string> {
+  /** A message key, translated by the app. */
+  readonly label: K;
+  readonly url?: string | undefined;
+  readonly pages: readonly Neighbour[];
+}
+
+/**
+ * The section holding a page, for a box listing its pages as a series' (`seriesOf` reads its pages).
+ *
+ * @param items - The navigation tree of the page's locale.
+ * @param url - The page's URL.
+ * @returns The innermost section listing the page among its entries, with those entries in the navigation's order
+ *   (subsections skipped); `undefined` for a page outside every section, a section's own page, or one the
+ *   navigation does not list.
+ *
+ * @example
+ * const section = sectionPagesOf(navigationOf('fr'), '/docs/configuration');
+ * // { label: 'content.pages.docs.$.title', url: '/docs', pages: [{ url: '/docs/quick-start', … }, …] }
+ */
+export function sectionPagesOf<K extends string>(
+  items: readonly NavigationNode<K>[],
+  url: string,
+): SectionPages<K> | undefined {
+  for (const node of items) {
+    if (node.kind !== 'section') continue;
+
+    const pages = node.children.flatMap((child) =>
+      child.kind === 'entry' ? [{ url: child.url, title: child.title }] : [],
+    );
+
+    if (pages.some((page) => page.url === url))
+      return { label: node.label, ...(node.url === undefined ? {} : { url: node.url }), pages };
+
+    const inner = sectionPagesOf(node.children, url);
+
+    if (inner !== undefined) return inner;
+  }
+
+  return undefined;
 }
 
 /** One step of a breadcrumb: a message key to translate (a section) or a title (an entry, the page itself). */

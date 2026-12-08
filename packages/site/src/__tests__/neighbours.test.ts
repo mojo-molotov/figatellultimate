@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { neighboursOf, type NavigationNode } from '../index.js';
+import { neighboursOf, sectionPagesOf, type NavigationNode } from '../index.js';
 
 const entry = (url: string, title: string): NavigationNode => ({ kind: 'entry', url, title, key: url.slice(1) });
 
@@ -50,5 +50,30 @@ describe('neighboursOf', () => {
 
   it('gives nothing for a page the navigation does not list', () => {
     expect(neighboursOf(ITEMS, '/elsewhere')).toEqual({ previous: undefined, next: undefined, progress: undefined });
+  });
+});
+
+describe('sectionPagesOf', () => {
+  it('gives the section holding a page: its label, its URL and its pages in reading order, subsections skipped', () => {
+    expect(sectionPagesOf(ITEMS, '/docs/installation')).toEqual({
+      label: 'content.pages.docs.$.title',
+      url: '/docs',
+      pages: [
+        { url: '/docs/quick-start', title: 'Démarrage rapide' },
+        { url: '/docs/installation', title: 'Installation' },
+        { url: '/docs/configuration', title: 'Configuration' },
+      ],
+    });
+    expect(sectionPagesOf(ITEMS, '/docs/deep/inner')).toEqual({
+      label: 'content.pages.docs.deep.$.title',
+      url: '/docs/deep',
+      pages: [{ url: '/docs/deep/inner', title: 'Au fond' }],
+    });
+  });
+
+  it('gives nothing for a page outside every section, or one the navigation does not list', () => {
+    expect(sectionPagesOf(ITEMS, '/')).toBeUndefined();
+    expect(sectionPagesOf(ITEMS, '/docs')).toBeUndefined();
+    expect(sectionPagesOf(ITEMS, '/elsewhere')).toBeUndefined();
   });
 });

@@ -1277,7 +1277,8 @@ for (const url of ['/igor', '/en/igor', '/napoleon']) check(htmlOf(url) === unde
 for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
   check(/<div data-slot="mdx-table"[^>]*><table/.test(htmlOf(url) ?? ''), `${url}: a table left as text`);
 
-// The documentation in its reading order (`order`), and each page linking the previous and next ones, with its place.
+// The documentation in its reading order (`order`), and each page linking the previous and next ones; its place in
+// the section, and the section's other pages, in a box as a series' (closed, linking the section), never in the pager.
 {
   const order = hrefsOf(htmlOf('/docs') ?? '', 'entry-card-link');
 
@@ -1286,19 +1287,44 @@ for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
     `/docs: not in its reading order [${order.join(', ')}]`,
   );
 
-  const pager = (htmlOf('/docs/installation') ?? '').match(/<nav[^>]*data-slot="pager".*?<\/nav>/s)?.[0] ?? '';
+  for (const [prefix, progress] of [
+    ['', (total: number) => `Page 2 sur ${String(total)}`],
+    ['/en', (total: number) => `Page 2 of ${String(total)}`],
+  ] as const) {
+    const url = `${prefix}/docs/installation`;
+    const html = htmlOf(url) ?? '';
+    const pager = html.match(/<nav[^>]*data-slot="pager".*?<\/nav>/s)?.[0] ?? '';
 
-  check(
-    /href="\/docs\/quick-start"[^>]*rel="prev"|rel="prev"[^>]*href="\/docs\/quick-start"/.test(pager) &&
-      /href="\/docs\/configuration"[^>]*rel="next"|rel="next"[^>]*href="\/docs\/configuration"/.test(pager),
-    '/docs/installation: no previous and next pages',
-  );
-  const total = (sectionOf(navigationOf('fr'), '/docs')?.children ?? []).filter((node) => node.kind === 'entry').length;
+    check(
+      new RegExp(
+        `href="${prefix}/docs/quick-start"[^>]*rel="prev"|rel="prev"[^>]*href="${prefix}/docs/quick-start"`,
+      ).test(pager) &&
+        new RegExp(
+          `href="${prefix}/docs/configuration"[^>]*rel="next"|rel="next"[^>]*href="${prefix}/docs/configuration"`,
+        ).test(pager),
+      `${url}: no previous and next pages`,
+    );
+    check(!pager.includes('data-slot="pager-progress"'), `${url}: the pager still shows the page's place`);
 
-  check(
-    total > 2 && pager.includes(`>2 / ${String(total)}</span>`),
-    `/docs/installation: the pager does not show its place, 2 / ${String(total)}`,
-  );
+    const pages = (sectionOf(navigationOf(prefix === '' ? 'fr' : 'en'), `${prefix}/docs`)?.children ?? []).flatMap(
+      (node) => (node.kind === 'entry' ? [node.url] : []),
+    );
+
+    check(
+      pages.length > 2 && html.includes(`data-slot="series-progress">${progress(pages.length)}<`),
+      `${url}: no box with its place, ${progress(pages.length)}`,
+    );
+    check(
+      JSON.stringify(hrefsOf(html, 'series-link')) === JSON.stringify(pages.filter((other) => other !== url)),
+      `${url}: the box does not link every other page of the section in order`,
+    );
+    check(
+      html.includes(`data-slot="series-overview" href="${prefix}/docs"`) &&
+        html.includes('<details data-slot="series-details">') &&
+        !html.includes('"isPartOf":{"@type":"CreativeWorkSeries"'),
+      `${url}: the box does not link the section, starts open, or the page claims a series`,
+    );
+  }
 }
 
 // A section's own page is an index of its pages: the plain layout, never the article's table of contents.
@@ -1956,6 +1982,6 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the documentation's pages in reading order, each with its pager and its place (2 / 12), the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, the share button on blog posts only, in their footer, the archive out of the navbar and in the footer, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
+    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the documentation's pages in reading order, each with its pager and its section's box (Page 2 sur 12), the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, the share button on blog posts only, in their footer, the archive out of the navbar and in the footer, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
   );
 }
