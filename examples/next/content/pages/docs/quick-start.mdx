@@ -29,16 +29,55 @@ yarn create figatellultimate mon-site
 bun create figatellultimate mon-site
 ```
 
-La commande demande les sections, les langues, le thème et les briques (Tailwind CSS, recherche, llms.txt), puis installe les paquets. `--yes` garde les choix par défaut, et chaque choix a son option dans [Ligne de commande](/docs/cli).
+La commande pose quelques questions :
+
+- les sections en plus des pages : un blog, des pages d’atterrissage ;
+- les langues du site, et celle servie à la racine ;
+- le thème et sa palette de couleurs ;
+- les briques : Tailwind CSS, la recherche, llms.txt.
+
+Elle crée ensuite le dossier `mon-site` et y installe les paquets.
+
+Avec `--yes`, la commande garde les choix par défaut : un site complet, en français et en anglais.
+
+```sh npm
+npm create figatellultimate@latest mon-site -- --yes
+```
+
+```sh pnpm
+pnpm create figatellultimate mon-site --yes
+```
+
+```sh yarn
+yarn create figatellultimate mon-site --yes
+```
+
+```sh bun
+bun create figatellultimate mon-site --yes
+```
 
 ## Arborescence
 
-- `content/` : pages, billets et pages d’atterrissage en MDX
-- `messages/` : textes de l’interface, un fichier par langue
-- `app/` : routes Next.js
-- `figatellultimate.config.ts` : langues et collections
-
-L’URL d’une page suit son chemin dans `content/pages`.
+```text
+mon-site/
+├── app/                        # routes Next.js
+├── content/
+│   ├── pages/
+│   │   ├── index.mdx           # page d’accueil (/)
+│   │   ├── docs/               # documentation (/docs)
+│   │   └── en/                 # pages en anglais (/en/…)
+│   ├── blog/
+│   │   └── news/               # une catégorie, un billet par fichier
+│   └── landing-pages/
+│       └── launch/             # une campagne (/lp/launch-welcome)
+├── messages/
+│   ├── fr.ts                   # textes de l’interface, une langue par fichier
+│   └── en.ts
+├── public/                     # images servies telles quelles
+├── figatellultimate.config.ts  # langues et collections
+├── site.ts                     # nom du site
+└── site-origin.ts              # adresse publique, à remplacer avant publication
+```
 
 ## Développement
 
@@ -92,28 +131,32 @@ bun run build
 bun run start
 ```
 
-## Ajouts
-
-`figatellultimate add` ajoute une section, une brique ou une langue à un site déjà créé.
+## Sections, briques et langues supplémentaires
 
 ```sh npm
 npx figatellultimate add blog
 npx figatellultimate add locale de
+
+npx figatellultimate add --help
 ```
 
 ```sh pnpm
 pnpm figatellultimate add blog
 pnpm figatellultimate add locale de
+
+pnpm figatellultimate add --help
 ```
 
 ```sh yarn
 yarn figatellultimate add blog
 yarn figatellultimate add locale de
+
+yarn figatellultimate add --help
 ```
 
 ```sh bun
 bunx figatellultimate add blog
 bunx figatellultimate add locale de
-```
 
-Un projet Next.js existant s’équipe à la main, depuis l’[Installation](/docs/installation).
+bunx figatellultimate add --help
+```

@@ -4,6 +4,10 @@
  * `tooling/named-api.ts`, as for the agent skills), and every meta description at most 160 characters, the length
  * search engines show before cutting it.
  *
+ * Key design decisions:
+ *     - No page links another page of the documentation: each stands alone, saying the one fact it needs where a
+ *       link would send the reader elsewhere. Code blocks aside, which show code, not links.
+ *
  * Limitations: what the prose says of an option or a behavior is not checked; the names alone are.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -49,5 +53,11 @@ describe("the example's documentation", () => {
   it.each(pages)('$path: every package, entry, export, generated module and command it names exists', ({ text }) => {
     // `#figatellultimate/*` is the alias itself.
     expect(namedApi(text, [...collections, '*']).missing).toEqual([]);
+  });
+
+  it.each(pages)('$path: links no other page of the documentation', ({ text }) => {
+    const prose = text.replace(/^```[\s\S]*?^```/gm, '');
+
+    expect(prose.match(/\]\((?:\.{1,2}\/|\/(?:en\/)?docs)[^)]*\)|href="\/(?:en\/)?docs[^"]*"/g) ?? []).toEqual([]);
   });
 });
