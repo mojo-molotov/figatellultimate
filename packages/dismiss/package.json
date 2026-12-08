@@ -2,7 +2,7 @@
   "name": "@figatellultimate/dismiss",
   "version": "0.0.0",
   "private": true,
-  "description": "Internal dismissal model of figatellultimate: a popup closed by a tap on its own trigger stays closed, pure, with its React side (inlined at build time).",
+  "description": "Keeps a popup closed after a tap on its own trigger. Internal, bundled into @figatellultimate/facets and @figatellultimate/search.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

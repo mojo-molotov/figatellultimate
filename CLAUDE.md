@@ -13,7 +13,7 @@ There are no architecture, spec, roadmap or decision documents: **the code and t
 - A decision taken with the user goes into the header of the module it shapes, as a key design decision with its reason — state what the code does and why, never process traces like "as chosen with the user" or "as asked by the user" (checked by `tooling/__tests__/docs.test.ts`).
 - **No ids**: no decision, spec, step or bug numbers in code, tests, changesets or package metadata. A test title describes the behavior it checks; an invariant names the test file that checks it.
 - figatellultimate is a new project: comments describe what it does and why, never a comparison with a previous project.
-- Package READMEs are minimal, for npm: what the package does, its installation, one usage example.
+- Package READMEs are written for npm, minimal: the manifest's `description` word for word, a short paragraph, its installation, one usage example that compiles, a table of its entries when it has several, its license; no list of exports. Checked by `tooling/__tests__/readmes.test.ts`; the readme-writing skill holds the templates.
 - Never write `*/` inside a comment (e.g. a path like `.figatellultimate/*/index.js`): it closes the comment.
 
 ## Workflow

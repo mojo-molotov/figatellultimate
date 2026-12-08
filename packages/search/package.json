@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/search",
   "version": "0.0.0",
-  "description": "Local search of figatellultimate: headless client over Pagefind bundles, React hooks/components (`/react`), and shortcut script (`/scripts`).",
+  "description": "Local search for figatellultimate sites over Pagefind bundles: a headless client, a React hook and an accessible search dialog.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

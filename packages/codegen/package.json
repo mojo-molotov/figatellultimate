@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/codegen",
   "version": "0.0.0",
-  "description": "Code generator of figatellultimate: turns a validated assembly into typed modules (ts-morph, in memory).",
+  "description": "The code generator of figatellultimate: turns the analyzed content into the typed modules of .figatellultimate/.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

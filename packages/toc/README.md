@@ -1,16 +1,26 @@
 # @figatellultimate/toc
 
-The table of contents model: the tree of an entry's headings and the heading being read, pure and DOM-free.
+The table of contents of figatellultimate: the tree of an entry's headings and the heading being read, without the DOM.
+
+`TableOfContents` of `@figatellultimate/ui` renders it; the model is separate so that any component can.
+
+## Installation
 
 ```sh
 pnpm add @figatellultimate/toc
 ```
 
-```ts
-import { activeHeading, tocTree } from '@figatellultimate/toc';
+Node.js 24 or later, ESM only.
 
-const tree = tocTree(entry.data.headings); // <h2> and <h3>, nested
-const { active } = activeHeading({ tops, zone, viewport, scroll, maxScroll, phase: 'scroll' });
+## Usage
+
+```ts
+import { tocTree } from '@figatellultimate/toc';
+
+tocTree([{ id: 'a', text: 'A', depth: 2 }, { id: 'b', text: 'B', depth: 3 }]);
+// [{ id: 'a', index: 0, children: [{ id: 'b', index: 1, children: [] }] }]
 ```
 
-Tests: [Allure report](https://mojo-molotov.github.io/figatellultimate/ci/) · [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
+## License
+
+MIT

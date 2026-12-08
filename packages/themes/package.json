@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/themes",
   "version": "0.0.0",
-  "description": "Themes for figatellultimate apps: a shared base, layouts (maquis, scandola) and palettes (maquis, calanque, scandola), one stylesheet each, over @figatellultimate/ui and @figatellultimate/visual-effects, on their tokens and slots.",
+  "description": "Themes for figatellultimate sites: a base, layouts and palettes, one stylesheet each, over the design system and the effects.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

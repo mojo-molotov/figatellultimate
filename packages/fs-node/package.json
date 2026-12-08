@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/fs-node",
   "version": "0.0.0",
-  "description": "Node.js file system adapter of figatellultimate: lists content paths for the PathLister port.",
+  "description": "The Node.js file system adapter of figatellultimate: lists the content's files and writes the generated ones.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

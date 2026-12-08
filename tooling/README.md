@@ -1,3 +1,10 @@
 # tooling
 
-The repository's own checks, not published: the package role boundaries (ESLint and dependency-cruiser configurations built from each package's declared role), the workspace invariants and the styling contract between the code and the stylesheets. Their rules are documented in the code (`boundaries/roles.ts`, `__tests__/workspace.test.ts`, `slots.ts`, `styling-breaks.ts`).
+The repository's own checks, not published.
+
+- `boundaries/`: the roles of the packages and the dependencies each may have, enforced by ESLint and dependency-cruiser (`roles.ts`).
+- `__tests__/`: the workspace's invariants, the documentation, the READMEs, the GitHub workflows, the timeouts and the spelling.
+- `slots.ts`, `styling-breaks.ts`: the styling contract between the components and the stylesheets.
+- The vitest setups, the Allure reporting and the reports' index.
+
+Each file's header holds its rules.

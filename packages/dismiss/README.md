@@ -1,20 +1,17 @@
 # @figatellultimate/dismiss
 
-A popup closed by a tap on its own trigger stays closed: on a touch screen, a select closes at the tap's press and
-would open again at its click. Pure and DOM-free.
+Keeps a popup closed after a tap on its own trigger. Internal, bundled into @figatellultimate/facets and @figatellultimate/search.
 
-```sh
-pnpm add @figatellultimate/dismiss
-```
+On a touch screen, a select closes when the tap is pressed and would open again when the tap is released as a click. The package is not published: the two packages using it bundle it at build time.
 
 ```ts
 import { tapToClose, within } from '@figatellultimate/dismiss';
 
 const dismissal = tapToClose();
-// The popup's outside press: on the trigger?
+
+// On the popup's outside press: whether it landed on the trigger.
 dismissal.pressedOutside(within({ x: event.clientX, y: event.clientY }, trigger.getBoundingClientRect()), performance.now());
-// The trigger's click: the closing tap's?
+
+// On the trigger's click: the closing tap's own click is cancelled.
 if (dismissal.click(performance.now())) event.preventDefault();
 ```
-
-Tests: [Allure report](https://mojo-molotov.github.io/figatellultimate/ci/) · [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)

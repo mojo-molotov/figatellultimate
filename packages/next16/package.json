@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/next16",
   "version": "0.0.0",
-  "description": "Next.js 16 adapter and turnkey kit (`/kit`) of figatellultimate: metadata, sitemap, redirects, routes, pages, facets URL adapter, listing indexes, and site/blog/section composition roots.",
+  "description": "The Next.js 16 adapter of figatellultimate: metadata, sitemap, pages and routes from the generated modules, and a kit that assembles a whole site.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

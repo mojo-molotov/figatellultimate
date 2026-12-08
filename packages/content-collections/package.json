@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/content-collections",
   "version": "0.0.0",
-  "description": "Content Collections adapter of figatellultimate: the ContentSource port backed by Content Collections.",
+  "description": "The Content Collections adapter of figatellultimate: frontmatter, schemas and MDX by Content Collections, structure and diagnostics by figatellultimate.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

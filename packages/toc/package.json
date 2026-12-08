@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/toc",
   "version": "0.0.0",
-  "description": "Table of contents model of figatellultimate: the tree of headings and the active heading, pure.",
+  "description": "The table of contents of figatellultimate: the tree of an entry's headings and the heading being read, without the DOM.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

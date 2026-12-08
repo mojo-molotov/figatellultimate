@@ -1,20 +1,57 @@
 # @figatellultimate/next16
 
-The Next.js 16 adapter and turnkey kit of figatellultimate:
+The Next.js 16 adapter of figatellultimate: metadata, sitemap, pages and routes from the generated modules, and a kit that assembles a whole site.
 
-- **Low-level App Router adapter**: metadata (`toNextMetadata`, `toNextPageMetadata`), sitemap, robots and redirects (`.`), App Router page factories (`./pages`: `contentPage`, `sectionPage`), faceted-collection URL adapter (`./facets`), static listing and section batch routes (`./listing-index`: `listingIndexRoute`, `blogListingRoute`, `sectionBatchesRoute`), App Router route factories (`./routes`), server backdrop and desktop-only LCP image preloading (`./images`), build helpers (`./build`), config plugin (`./config`), and lazy theme stylesheet routes (`./themes`).
-- **Turnkey kit (`./kit*`)**: pure route-handler factories (`./kit/routes`: `createNextSiteCore`, `createNextSectionBatches`, `createNextArchiveBatches`, `createNextBlogRoutes`), UI composition roots (`./kit`: `createNextSite`, `NextLocaleDocument`, `NextUiProvider`, `NextSiteShell`, `NextEntryPage`, `NextErrorPage`; `./kit/sections`: `createNextSections`, `NextSectionPages`, `NextArchivePages`, `loadSectionBatch`, `loadArchiveBatch`; `./kit/blog`: `createNextBlog`, `BlogListingView`, `BlogFolderSectionsView`, `NextBlogPosts`, `NextBlogFolderSections`, `blogListingLabelsFrom`, `loadListingIndex`), MDX components (`./kit/mdx`), and header bars (`./kit/header`).
+The kit turns the generated `siteManifest` into the App Router's pages, layouts and routes (sitemap, robots, RSS, `llms.txt`). Lower-level entries give each piece alone.
+
+## Installation
 
 ```sh
-pnpm add @figatellultimate/next16
+pnpm add @figatellultimate/next16 next react react-dom
 ```
+
+Node.js 24 or later, ESM only.
+
+## Usage
 
 ```ts
-import { toNextMetadata, toNextSitemap } from '@figatellultimate/next16';
-import { createNextSite } from '@figatellultimate/next16/kit';
-import { createNextBlog } from '@figatellultimate/next16/kit/blog';
+// lib/routes.ts
+import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
 import { createNextSiteCore } from '@figatellultimate/next16/kit/routes';
-import { createNextSections } from '@figatellultimate/next16/kit/sections';
+import { getLocale, getTranslations } from 'next-intl/server';
+
+import { siteManifest } from '#figatellultimate/site';
+
+export const siteCore = createNextSiteCore(siteManifest, {
+  site,
+  i18n: { getTranslations: (locale) => getTranslations({ locale }), getLocale, compileFor },
+  toMarkdown: llmsMarkdownOf,
+});
+
+// app/sitemap.ts
+export default siteCore.sitemap;
 ```
 
-Tests: [Allure report](https://mojo-molotov.github.io/figatellultimate/ci/) · [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
+## Entries
+
+| Entry | Holds |
+| --- | --- |
+| `@figatellultimate/next16/kit` | The site's layout, shell and pages (`createNextSite`) |
+| `@figatellultimate/next16/kit/blog` | The blog's listings and posts (`createNextBlog`) |
+| `@figatellultimate/next16/kit/sections` | Paginated sections and archives (`createNextSections`) |
+| `@figatellultimate/next16/kit/routes` | Route handlers without React: sitemap, robots, feeds, batches |
+| `@figatellultimate/next16/kit/mdx` | The MDX components |
+| `@figatellultimate/next16/kit/header` | The header bars |
+| `@figatellultimate/next16` | Metadata, sitemap, robots and redirects, one by one |
+| `@figatellultimate/next16/pages` | Page factories (`contentPage`, `sectionPage`) |
+| `@figatellultimate/next16/routes` | Route factories |
+| `@figatellultimate/next16/listing-index` | The static indexes of paginated listings |
+| `@figatellultimate/next16/facets` | The URL adapter of `@figatellultimate/facets` |
+| `@figatellultimate/next16/images` | Backdrop and card image preloading |
+| `@figatellultimate/next16/config` | The Next configuration plugin |
+| `@figatellultimate/next16/build` | Build helpers |
+| `@figatellultimate/next16/themes` | Theme stylesheets loaded on demand |
+
+## License
+
+MIT

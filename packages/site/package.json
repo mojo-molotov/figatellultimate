@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/site",
   "version": "0.0.0",
-  "description": "Site helpers of figatellultimate: metadata, sitemap and static params, pure and framework-free.",
+  "description": "Framework-free site helpers for figatellultimate: metadata, sitemap, breadcrumbs, structured data, feeds, llms.txt and the blog's listings.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

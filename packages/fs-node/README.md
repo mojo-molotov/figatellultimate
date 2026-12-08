@@ -1,15 +1,28 @@
 # @figatellultimate/fs-node
 
-The Node.js file system adapter of figatellultimate: lists content files and writes generated ones.
+The Node.js file system adapter of figatellultimate: lists the content's files and writes the generated ones.
+
+The CLI uses it. A file is written only when its contents change, through a temporary file and a rename.
+
+## Installation
 
 ```sh
 pnpm add @figatellultimate/fs-node
 ```
 
-```ts
-import { createNodePathLister } from '@figatellultimate/fs-node';
+Node.js 24 or later, ESM only.
 
-const result = await createNodePathLister(projectRoot).list('content/blog');
+## Usage
+
+```ts
+import { join } from 'node:path';
+
+import { createNodeFileWriter, createNodePathLister } from '@figatellultimate/fs-node';
+
+const paths = await createNodePathLister(projectRoot).list('content/blog');
+const written = await createNodeFileWriter(join(projectRoot, '.figatellultimate')).commit(files);
 ```
 
-Tests: [Allure report](https://mojo-molotov.github.io/figatellultimate/ci/) · [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
+## License
+
+MIT

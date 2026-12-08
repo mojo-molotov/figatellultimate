@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/facets",
   "version": "0.0.0",
-  "description": "Faceted collections of figatellultimate: pure URL-driven engine (`.`) and accessible React bindings/components (`/react`).",
+  "description": "Faceted collections for figatellultimate: filters, sorts and pagination whose state lives in the URL, with accessible React components.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

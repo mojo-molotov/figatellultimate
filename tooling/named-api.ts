@@ -111,7 +111,7 @@ export function namedApi(text: string, modules: readonly string[] = []): NamedAp
     ),
   ];
   const generated = [...text.matchAll(/#figatellultimate\/([*<>a-zA-Z-]+)/g)].map(([, module]) => module ?? '');
-  const commands = [...text.matchAll(/`figatellultimate ([a-z-]+)/g)].map(([, command]) => command ?? '');
+  const commands = [...text.matchAll(/`figatellultimate ([a-z][a-z-]*)/g)].map(([, command]) => command ?? '');
   const missing = [
     // A package by its name alone (it exists), or one of its entries (`@figatellultimate/next16/build`).
     ...named.flatMap(([, name, entry]) => {

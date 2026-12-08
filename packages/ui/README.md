@@ -1,18 +1,36 @@
 # @figatellultimate/ui
 
-A minimal design system on top of figatellultimate: navbar, locale switcher, appearance picker (the layout, the brightness and the palette in one dialog, with optional lazy stylesheets and hydration-safe controlled brightness), entry cards, post chrome (`PostMeta`, `RelatedPosts`, `PostFooter`), breadcrumb, table of contents (`TableOfContents` and code-split `LazyTableOfContents`), code blocks, image zoom (`ImageZoom` with RSC-safe `openLabel`), print margins, framework `UiProvider`, conventional `ui.*` label builders (`appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`), and one stylesheet of tokens.
+A minimal design system for figatellultimate sites: a navbar generated from the content, a locale switcher, an appearance picker and one stylesheet of tokens.
+
+It also holds entry cards, a breadcrumb, a table of contents, code blocks, callouts and an image zoom. Every part carries a `data-slot` and is styled by tokens, so a theme of `@figatellultimate/themes` or the app changes its look.
+
+## Installation
 
 ```sh
-pnpm add @figatellultimate/ui react radix-ui
+pnpm add @figatellultimate/ui react react-dom
 ```
+
+Node.js 24 or later, ESM only.
+
+## Usage
 
 ```tsx
-import { AppearancePicker, Navbar } from '@figatellultimate/ui';
+import { Navbar } from '@figatellultimate/ui';
 import '@figatellultimate/ui/styles.css';
 
-<Navbar items={navigationOf(locale)} current={url} t={t} labels={{ nav: 'Navigation', menu: 'Menu' }}>
-  <AppearancePicker layouts={['maquis']} palettes={['maquis']} ownPalette={{ maquis: 'maquis' }} names={names} labels={labels} />
-</Navbar>
+import { navigationOf } from '#figatellultimate/navigation';
+
+<Navbar items={navigationOf(locale)} current={url} t={t} labels={{ nav: 'Navigation', menu: 'Menu' }} />;
 ```
 
-Tests: [Allure report](https://mojo-molotov.github.io/figatellultimate/ci/) · [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
+## Entries
+
+| Entry | Holds |
+| --- | --- |
+| `@figatellultimate/ui` | The components |
+| `@figatellultimate/ui/styles.css` | The stylesheet of tokens |
+| `@figatellultimate/ui/scripts` | The inline scripts run before the first paint: a remembered appearance, a navbar too wide made compact |
+
+## License
+
+MIT

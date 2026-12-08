@@ -1,42 +1,48 @@
 # figatellultimate
 
-Typed, filesystem-driven MDX content management, with an i18n layer whose schema is derived from your content, and a headless faceted-collection engine whose state lives in the URL.
+Typed MDX content in folders, translated, for Next.js sites: the routes, the URLs of every locale and typed getters are generated from the folders, and a mistake in the content fails the build with its fix.
 
-> **Status: pre-alpha.** Nothing is published yet.
+> **Status: pre-release.** No package is on npm yet.
 
-## What it aims to give you
+```sh
+npm create figatellultimate@latest
+```
 
-- **Write MDX in folders, get the rest at build time:** routes, i18n URLs, and generated getters (`getPage`, `getBlogPost`…) whose types make asking for a nonexistent document a compile error.
-- **Content-derived i18n:** adding a category or a tag breaks the typing of every locale until it is translated.
-- **Diagnostics instead of surprises:** every convention violation says where, why and how to fix it.
-- **Headless faceted collections:** multi-facet filters, sorts and pagination with all state in a compact, shareable URL, RSC-friendly.
-- **Local search:** the built site indexed with Pagefind, one bundle per locale with its stemming, and a headless client.
+## What it does
+
+- **Content in folders, types from them.** `figatellultimate build` reads the MDX and writes typed modules (`getPage`, `getBlogPost`…): asking for an entry that does not exist is a type error.
+- **Translations required by the content.** A new category or tag breaks the typecheck of every locale until its name is translated.
+- **Diagnostics.** Every problem in the content says where, why and how to fix it, all at once.
+- **Faceted listings.** Filters, sorts and pagination whose state lives in a short URL.
+- **Local search.** The built site indexed with Pagefind, one bundle per locale with its stemming.
 
 ## Packages
 
-| Package | Role | Status |
-|---|---|---|
-| [`@figatellultimate/core`](packages/core) | Pure core: content model, business presets (`blogPreset`, `pagesCollection`, `landingPagesCollection`), diagnostics, results, content source ports. No I/O. | in progress |
-| [`@figatellultimate/fs-node`](packages/fs-node) | Node.js `PathLister` adapter (lists content paths). | in progress |
-| [`@figatellultimate/content-collections`](packages/content-collections) | `ContentSource` adapter backed by Content Collections. | in progress |
-| [`@figatellultimate/codegen`](packages/codegen) | Generates the typed modules of `.figatellultimate/` (ts-morph, in memory). | in progress |
-| [`@figatellultimate/messages`](packages/messages) | Message analysis: required keys, ICU syntax, plurals and arguments, as diagnostics. | in progress |
-| [`@figatellultimate/use-intl`](packages/use-intl) | use-intl adapter: a translator typed by the generated messages. | in progress |
-| [`@figatellultimate/toc`](packages/toc) | Table of contents model: the tree of headings and the heading being read, pure. | in progress |
-| [`@figatellultimate/site`](packages/site) | Metadata, sitemap, static params and blog data helpers (`@figatellultimate/site/blog`), pure and framework-free. | in progress |
-| [`@figatellultimate/next16`](packages/next16) | Next.js 16 adapter and turnkey kit (`/kit`): metadata, sitemap, page and route factories (`contentPage`, `sectionPage`, `blogFeedRoute`, `llmsTxtRoute`, `llmsFullRoute`, `oembedRoute`, `blogListingRoute`, `sectionBatchesRoute`), image helpers (`SiteBackdrop`, `cardImagePriority`, `preloadDesktopCards`), facets URL adapter, plus opinionated domain composition roots (`@figatellultimate/next16/kit/routes`, `createNextSite`, `createNextSections`, `createNextBlog`) and turnkey blocks (`NextLocaleDocument`, `NextUiProvider`, `NextSiteShell`, `NextEntryPage`, `NextErrorPage`, `NextPostCard`, `NextSectionPages`, `NextArchivePages`, `NextBlogPosts`, `NextBlogFolderSections`, `createNextMdxComponents`, `NextHeaderBar`). | in progress |
-| [`@figatellultimate/dismiss`](packages/dismiss) | Shared tap-to-close popup dismissal primitive for touch and pointer UIs (`.` and `/react`). | in progress |
-| [`@figatellultimate/facets`](packages/facets) | Faceted collections: pure URL-driven engine (`.`) and accessible React bindings/components (`/react`). | in progress |
-| [`@figatellultimate/pagefind`](packages/pagefind) | Indexes built pages with Pagefind, one bundle per locale. | in progress |
-| [`@figatellultimate/search`](packages/search) | Local search over Pagefind bundles: headless client (`.`), React hook and accessible dialog/box (`/react`), and shortcut script (`/scripts`). | in progress |
-| [`@figatellultimate/ui`](packages/ui) | A minimal design system: navbar from the content, locale switcher, `AppearancePicker`, entry card, one stylesheet of tokens. | in progress |
-| [`@figatellultimate/visual-effects`](packages/visual-effects) | Decorative effects (cursor glow, sparkles, cards lit under the mouse), loaded on desktops only, every look a token. | in progress |
-| [`@figatellultimate/themes`](packages/themes) | Themes over the design system and the effects, a layout and a palette each a stylesheet, any with any. Layouts: maquis, scandola. Palettes: maquis, calanque, scandola. | in progress |
-| [`@figatellultimate/cli`](packages/cli) | The `figatellultimate` command: build, check, watch, search, migrate. | in progress |
+| Package | Holds |
+| --- | --- |
+| [`create-figatellultimate`](packages/create-figatellultimate) | `npm create figatellultimate`: a new site |
+| [`@figatellultimate/cli`](packages/cli) | The `figatellultimate` command: build, check, watch, search, add, migrate |
+| [`@figatellultimate/core`](packages/core) | The content model: locales, collections, taxonomies, presets, diagnostics |
+| [`@figatellultimate/content-collections`](packages/content-collections) | Frontmatter, schemas and MDX through Content Collections |
+| [`@figatellultimate/next16`](packages/next16) | Next.js 16 pages and routes, and a kit that assembles a whole site |
+| [`@figatellultimate/site`](packages/site) | Metadata, sitemap, feeds, structured data and the blog's listings, without a framework |
+| [`@figatellultimate/use-intl`](packages/use-intl) | Translators typed by the generated messages |
+| [`@figatellultimate/facets`](packages/facets) | Faceted listings with their state in the URL, and their React components |
+| [`@figatellultimate/search`](packages/search) | Local search: a client, a hook and a search dialog |
+| [`@figatellultimate/ui`](packages/ui) | A minimal design system: navbar, locale switcher, cards, table of contents |
+| [`@figatellultimate/themes`](packages/themes) | Layouts and palettes, one stylesheet each |
+| [`@figatellultimate/visual-effects`](packages/visual-effects) | Decorative effects on desktops |
+| [`@figatellultimate/toc`](packages/toc) | The table of contents model |
+| [`@figatellultimate/codegen`](packages/codegen) | The generator of `.figatellultimate/` |
+| [`@figatellultimate/messages`](packages/messages) | The checks of every locale's messages |
+| [`@figatellultimate/pagefind`](packages/pagefind) | The Pagefind indexing |
+| [`@figatellultimate/fs-node`](packages/fs-node) | Node's file system: content listing, generated files |
+| [`@figatellultimate/scaffold`](packages/scaffold) | The features of a project, resolved into files |
+| [`@figatellultimate/dismiss`](packages/dismiss) | Internal: popups closed by a tap on their trigger stay closed |
 
-## Requirements
+[`examples/next`](examples/next) is a site built with every package.
 
-Node.js ≥ 24, ESM only.
+Node.js 24 or later, ESM only.
 
 ## Contributing
 
@@ -45,18 +51,9 @@ pnpm install
 pnpm check   # format, lint, boundaries, dead code, typecheck, tests, build, package checks
 ```
 
-### Tests
+The design is documented in the code: each module opens with its decisions and invariants, each export carries its JSDoc, and the tests check the rest. Package roles and their allowed dependencies: [`tooling/boundaries/roles.ts`](tooling/boundaries/roles.ts). Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 
-Every pull request runs the scenarios (every package, happy-dom, type tests and properties) and the command line's surface against the built binary, on Linux and Windows; real browsers, the watch lab, the example's build and the load test run weekly. The reports of `main`:
-
-- [CI report](https://mojo-molotov.github.io/figatellultimate/ci/): every test of the last build on main, with its trend.
-- [Coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/): branches included, on the pure code (`pnpm test:coverage`).
-- [Real browsers](https://mojo-molotov.github.io/figatellultimate/browsers/) and [watch lab](https://mojo-molotov.github.io/figatellultimate/watch-lab/): the weekly runs, each with its own history.
-- [figatellultimate test reports](https://mojo-molotov.github.io/figatellultimate/): every report.
-
-Locally: `pnpm test`, `pnpm test:cli` (after `pnpm build`), `pnpm test:coverage`, then `pnpm allure` to open the report.
-
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/); changes to a package need a changeset (`pnpm changeset`). The design lives in the code: each module opens with its architecture, its design decisions and its invariants, each export carries its JSDoc, and the tests check the rest. Package roles and boundaries: [`tooling/boundaries/roles.ts`](tooling/boundaries/roles.ts).
+Each pull request runs the tests of every package and of the command line, on Linux and Windows. Real browsers, the watch under bursts of changes, the example's build and the load test run weekly. Reports of `main`: [tests](https://mojo-molotov.github.io/figatellultimate/ci/), [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/), [real browsers](https://mojo-molotov.github.io/figatellultimate/browsers/), [watch lab](https://mojo-molotov.github.io/figatellultimate/watch-lab/), [all reports](https://mojo-molotov.github.io/figatellultimate/).
 
 ## License
 

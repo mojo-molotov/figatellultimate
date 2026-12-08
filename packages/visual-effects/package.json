@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/visual-effects",
   "version": "0.0.0",
-  "description": "Decorative effects for figatellultimate apps: a cursor glow, sparkles in the margins, cards lighting up under the mouse, loaded on desktops only; every look a token, for a theme to set.",
+  "description": "Decorative effects for figatellultimate sites: a glow under the cursor, sparkles in the margins, cards lit under the mouse, on desktops only.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",
