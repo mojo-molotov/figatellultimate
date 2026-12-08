@@ -14,9 +14,11 @@
  *       (`--scandola-sheen`, `--scandola-ink`, `--scandola-bar`, `--scandola-raised`), each derived from the tokens
  *       there under another palette.
  *
- * Invariants (`themes.test.ts`, replayed on every palette): every rule gated; the same dark looks from the system's
- * preference and from `data-theme="dark"`; the cursor glow on a desktop screen in the dark theme only; WCAG AA
- * contrast in every palette; ink on white on paper.
+ * Invariants, checked by `themes.test.ts`, replayed on every palette:
+ *     - Every rule applies alone, or when its attribute names it.
+ *     - The system's dark preference and `data-theme="dark"` give the same looks.
+ *     - The cursor glow shows on a desktop screen, in the dark theme only.
+ *     - Every palette meets WCAG AA contrast, and paper gets ink on white.
  */
 
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;

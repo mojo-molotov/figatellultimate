@@ -5,7 +5,6 @@
  * names differing only by case, which collide on a case-insensitive file system such as Windows', cannot exist. A
  * leading `_` or `$` is impossible, which leaves `$` free for a node's own fields in the message keys.
  */
-/** Naming rule for every segment and slug. Tested on the name as is: uppercase is rejected. */
 const NAME_PATTERN = /^[a-z0-9][-a-z0-9]*$/;
 
 /**

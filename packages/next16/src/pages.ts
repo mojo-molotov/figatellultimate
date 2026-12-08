@@ -144,7 +144,6 @@ export interface SectionPageOptions<
   readonly entryMetadata: (found: EntryFound) => Metadata | Promise<Metadata>;
   /** Optional additional paginated entries outside the navigation tree (e.g. a paginated `/archive` page). */
   readonly extraPaged?: ((locale: L) => readonly { readonly url: string; readonly batches: number }[]) | undefined;
-  /** Renders the resolved page slice. */
   readonly render: (context: SectionPageRenderContext<EntryFound>) => ReactNode | Promise<ReactNode>;
 }
 

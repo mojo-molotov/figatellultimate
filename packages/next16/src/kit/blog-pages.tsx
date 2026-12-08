@@ -232,11 +232,9 @@ export interface NextAuthorPageProps<
   /** Optional long-form biography rendered under the header (e.g. `<Body code={bio.data.mdx} />`). */
   readonly bioContent?: ReactNode;
   readonly header: ReactNode;
-  /** Post items on the current page. */
   readonly items: readonly PostItem[];
   /** Serializable card data keyed by canonical URL. */
   readonly cards: Readonly<Record<string, CardData>>;
-  /** Serializable precompiled listing labels. */
   readonly labels: BlogListingLabelsInput<
     Precompiled<KCount>,
     Precompiled<KPage>,
@@ -325,11 +323,8 @@ export interface NextSeriesPageProps {
   /** Site descriptor used for print URLs and schema.org `CreativeWorkSeries`. */
   readonly site: Site;
   readonly locale: string;
-  /** Series page URL. */
   readonly url: string;
-  /** Localized series title. */
   readonly title: string;
-  /** Localized series description. */
   readonly description: string;
   readonly header: ReactNode;
   /** Ordered posts belonging to the series. */

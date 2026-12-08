@@ -8,8 +8,10 @@
  * Surfaces stay opaque and minimal: decorative looks (glass, glows) belong to a theme (`@figatellultimate/themes`) or the
  * app's own stylesheet, loaded after this one, on the same selectors.
  *
- * Invariants (`styles.test.ts`): every rule targets a `data-slot` (or defines tokens); the same dark tokens from the
- * system's preference and from `data-theme="dark"`; Shiki's code follows them.
+ * Invariants, checked by `styles.test.ts`:
+ *     - Every rule targets a `data-slot`, or defines tokens.
+ *     - The system's dark preference and `data-theme="dark"` give the same tokens.
+ *     - Shiki's code follows the tokens.
  */
 
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;

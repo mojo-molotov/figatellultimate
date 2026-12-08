@@ -70,7 +70,6 @@ export interface NextHeaderBarProps<
   readonly links: readonly LocaleLink[];
   /** Serializable map from locale code to native display label (e.g. `{ fr: 'Français', en: 'English' }`). */
   readonly localeNames: Readonly<Record<string, string>>;
-  /** Serializable header labels. */
   readonly labels: NextHeaderLabels<Precompiled<KTooShort>, Precompiled<KFound>>;
   /** Site appearance definition passed to `<AppearancePicker>`. */
   readonly appearance: SiteAppearance<SiteTheme, SitePalette>;

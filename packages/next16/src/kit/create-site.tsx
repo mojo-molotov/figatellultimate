@@ -100,7 +100,6 @@ export interface CreateNextSiteOptions<L extends string, T> {
     /** Responsive `sizes` for `<ImageZoom>`. */
     readonly imageSizes?: string | undefined;
   };
-  /** Search dialog collection labels. */
   readonly search: {
     /** Localized collection names shown on search results (e.g. `(t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') })`). */
     readonly collections: (t: T) => Readonly<Partial<Record<string, string>>>;

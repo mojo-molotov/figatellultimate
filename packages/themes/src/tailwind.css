@@ -20,8 +20,10 @@
  *       layout or a palette styles, it holds whatever the visitor picks. That is the point of a utility, and why its
  *       colors should come from the tokens.
  *
- * Invariants (`themes.test.ts`): the layer order declared; the tokens, the spacing unit and the text width bound;
- * the `dark:` variant defined.
+ * Invariants, checked by `themes.test.ts`:
+ *     - The layer order is declared.
+ *     - Tailwind's spacing and text width follow the system's, so a layout changing them moves utilities too.
+ *     - `dark:` reads the system's dark on the root alone.
  */
 
 @layer theme, base, fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette, components, utilities;

@@ -36,7 +36,6 @@ export interface NextSiteHeaderProps<
   readonly links: readonly LocaleLink[];
   /** Serializable map from locale code to native display label. */
   readonly localeNames: Readonly<Record<string, string>>;
-  /** Serializable client header labels. */
   readonly labels: NextHeaderLabels<Precompiled<KTooShort>, Precompiled<KFound>>;
   /** Accessible landmark label for `<Breadcrumb>`. */
   readonly breadcrumbLabel: string;

@@ -52,20 +52,17 @@ export function NextPostMeta({ date, locale, updated, formatUpdated, reading }: 
 export interface NextPostFooterProps {
   /** Site descriptor used to build the absolute share URL. */
   readonly site: Site;
-  /** Post URL path. */
   readonly url: string;
   /** Post title passed to the Web Share API. */
   readonly title: string;
   /** ISO publication date. */
   readonly date: string;
   readonly locale: string;
-  /** Localized post tags. */
   readonly tags: PostFooterProps['tags'];
   /** Post authors resolved via `@figatellultimate/site/blog`. */
   readonly authors: readonly BlogAuthor[];
   /** Related posts in display order. */
   readonly related: PostFooterProps['related'];
-  /** Localized share button labels. */
   readonly shareLabels: ShareButtonLabels;
   /** Localized tags, authors and related section labels. */
   readonly labels: PostFooterLabels;
@@ -115,7 +112,6 @@ export interface NextPostSeriesProps {
   readonly series: BlogPostSeries;
   /** Whether the series box starts expanded. */
   readonly defaultOpen?: boolean | undefined;
-  /** Localized series box labels. */
   readonly labels: SeriesLabels;
 }
 

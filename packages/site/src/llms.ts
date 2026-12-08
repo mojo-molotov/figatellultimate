@@ -229,7 +229,6 @@ export interface CreateLlmsOptions {
 
 /** Bound LLM exposure helpers returned by `createLlms`. */
 export interface LlmsHelpers {
-  /** Whether a URL is exposed to LLMs. */
   readonly isExposed: (url: string) => boolean;
   /** Loads one page's LLM Markdown when it is exposed. */
   readonly exposedMarkdownOf: (url: string) => Promise<string | undefined>;

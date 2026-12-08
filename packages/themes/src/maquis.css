@@ -9,8 +9,10 @@
  * theme applies alone, or when `<html data-site-theme="maquis">` picks it among several loaded; `:where` keeps the
  * specificity of the rules it gates.
  *
- * Invariants (`themes.test.ts`, replayed on every layout): every rule gated; the same dark looks from the system's
- * preference and from `data-theme="dark"`; no color of its own beyond neutral ones; no effect shown, no transition.
+ * Invariants, checked by `themes.test.ts`, replayed on every layout:
+ *     - Every rule applies alone, or when its attribute names it.
+ *     - The system's dark preference and `data-theme="dark"` give the same looks.
+ *     - It sets no color of its own beyond neutral ones, and shows no effect and no transition.
  */
 
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;

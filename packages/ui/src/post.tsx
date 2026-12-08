@@ -137,7 +137,6 @@ export interface PostFooterProps {
   /** Optional list of related posts rendered via `RelatedPosts`. */
   readonly related?: readonly RelatedPostItem[] | undefined;
   readonly share?: PostFooterShare | undefined;
-  /** Localized accessible labels. */
   readonly labels: PostFooterLabels;
 }
 

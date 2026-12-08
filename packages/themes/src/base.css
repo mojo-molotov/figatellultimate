@@ -9,8 +9,10 @@
  * Tokens of its own, for a theme to set:
  *     --fig-heading-font   the headings' font (default: the text's)
  *
- * Invariants (`themes.test.ts`): no theme gate, no color of its own; the effects hidden; the MDX slots styled; the
- * article printed alone, with its title and address in the margins.
+ * Invariants, checked by `themes.test.ts`:
+ *     - It is shared: no theme gate, and no color of its own.
+ *     - The effects are hidden, for a theme to show them.
+ *     - The article prints alone, with its title and address in the margins.
  */
 
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
