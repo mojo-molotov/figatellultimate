@@ -5,7 +5,11 @@
  *     mini   above the answer, aligned with its text:   [face] ◁ question bubble
  *            the face 72 pixels wide, on the bubble's inline start (its left, in a left-to-right page);
  *            `CorsicamonAsks` alone, the same face and bubble, in a frequently asked question (`faq.tsx`)
- *     big    centered across the page, 14 to 18rem high, an optional bubble above it
+ *     big    centered across the page, 14 to 18rem high, an optional bubble above it, an optional caption under it:
+ *                       ◁ bubble ▷
+ *                        [sprite]
+ *                 Castagnu vous félicite !
+ *            the page's closing recap, on a documentation page whose questions it asked
  *
  * Key design decisions:
  *     - A mini's face is shown at 72 pixels, never less: below that, its expression can no longer be read. It casts a
@@ -26,6 +30,9 @@
  *       it follows the palette, light and dark, as the page does.
  *     - On a computer, a sprite wobbles like jelly each time the pointer comes over it (`gelatine.tsx`), a touch of
  *       play that a phone, with no pointer hovering, and a reader asking for less motion do without.
+ *
+ *     - A big one's bubble is a block of the figure and its caption the `<figcaption>`: the caption names the
+ *       character, as a comic strip's panel names who speaks, and a figure has one caption only.
  *
  * When a page shows one, and which one, is an editorial rule: the docs-writing skill's `references/mascots.md`.
  */
@@ -49,6 +56,8 @@ export interface CorsicamonProps {
   readonly mood: string;
   /** What it says, in its bubble: required for a mini, optional for a big one. One sentence. */
   readonly children?: ReactNode;
+  /** A big one's line under its sprite, naming it (« Castagnu vous félicite&nbsp;! »); ignored for a mini. */
+  readonly caption?: string | undefined;
 }
 
 /** The bubble's tail: a square turned 45°, two of its sides bordered, over the bubble's own border. */
@@ -112,27 +121,27 @@ export function CorsicamonAsks({
 /**
  * A Corsicamon, small above the paragraph answering its question, or big across the page.
  *
- * @param props - Who, at which size, its mood, and what it says.
+ * @param props - Who, at which size, its mood, what it says, and a big one's caption.
  * @returns The mini's face and bubble (`data-corsicamon="mini"`), or the big one's figure (`data-corsicamon="big"`).
  * @throws {Error} When a mini has nothing to say.
  *
  * @example
  * <Corsicamon who="donkey" size="mini" mood="confused">And if a translation is missing?</Corsicamon>
  */
-export function Corsicamon({ who, size, mood, children }: CorsicamonProps): ReactNode {
+export function Corsicamon({ who, size, mood, children, caption }: CorsicamonProps): ReactNode {
   const src = `/corsicamojis/${who}/${size}/${mood}.png`;
 
   if (size === 'big') {
     return (
       <figure data-corsicamon="big" className="mx-auto my-8 flex w-fit max-w-full flex-col items-center gap-4">
         {children === undefined ? null : (
-          <figcaption
+          <div
             data-slot="corsicamon-bubble"
             className="relative max-w-md rounded-fig border border-border bg-surface px-4 py-2 text-center text-fg shadow-fig [&_p]:m-0"
           >
             {children}
             <span aria-hidden="true" className={`${TAIL} -bottom-[7px] left-1/2 -ml-1.5 border-r border-b`} />
-          </figcaption>
+          </div>
         )}
         <Gelatine className="relative block h-56 w-[21rem] max-w-full sm:h-72 sm:w-[27rem]">
           <Image
@@ -144,6 +153,11 @@ export function Corsicamon({ who, size, mood, children }: CorsicamonProps): Reac
             className="object-contain"
           />
         </Gelatine>
+        {caption === undefined ? null : (
+          <figcaption data-slot="corsicamon-caption" className="text-center text-sm font-semibold text-muted">
+            {caption}
+          </figcaption>
+        )}
       </figure>
     );
   }

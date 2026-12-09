@@ -181,15 +181,11 @@ pages: defineCollection({
 }),
 ```
 
-To leave out a whole page, add `llmExclude: true` to its frontmatter. For a single passage, wrap it in an `<llm-exclude>` tag, with a blank line on each side. The page still shows the passage, but its Markdown version drops it.
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Can I hide a passage from AIs without hiding it from my readers?
+</Corsicamon>
 
-```mdx
----
-# content/pages/notes.mdx
-title: 'Internal notes'
-llmExclude: true # the whole page
----
-```
+Yes. Wrap the passage in an `<llm-exclude>` tag, with a blank line on each side: the page still shows it, but its Markdown version drops it. To leave out a whole page, add `llmExclude: true` to its frontmatter.
 
 ```mdx
 {/* content/pages/docs/tailwind.mdx */}
@@ -199,6 +195,14 @@ llmExclude: true # the whole page
 This passage stays on the page and leaves its Markdown version.
 
 </llm-exclude>
+```
+
+```mdx
+---
+# content/pages/notes.mdx
+title: 'Internal notes'
+llmExclude: true # the whole page
+---
 ```
 
 In Markdown, the page loses its imports, exports, expressions and comments.  
@@ -217,7 +221,14 @@ export const siteCore = createNextSiteCore(siteManifest, {
 
 ## Taxonomies
 
-Tags, authors and series are closed lists that you declare once. The frontmatter points to them by key, and an unknown key stops the build with a message suggesting the closest declared key.
+Tags, authors and series are closed lists that you declare once.  
+The frontmatter points to them by key.
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  If I misspell a tag, will it go unnoticed?
+</Corsicamon>
+
+No. An unknown key stops the build, and its message suggests the closest declared key.
 
 ```ts
 // figatellultimate.config.ts
@@ -323,3 +334,7 @@ If yours live elsewhere, name their folder with `publicDirectory`:
 // figatellultimate.config.ts
 export default defineConfig({ publicDirectory: 'static', locales, collections, source }); // `public` by default
 ```
+
+<Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa congratulates you!">
+  You can now declare the languages, the collections and their taxonomies, and the build checks each of them.
+</Corsicamon>

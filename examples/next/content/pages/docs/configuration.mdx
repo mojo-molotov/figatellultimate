@@ -183,15 +183,11 @@ pages: defineCollection({
 }),
 ```
 
-Pour écarter une page entière, ajoutez `llmExclude: true` à son frontmatter. Pour un seul passage, entourez-le de la balise `<llm-exclude>`, avec une ligne vide de chaque côté. La page affiche toujours ce passage, mais sa version Markdown l’omet.
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Est-ce que je peux cacher un passage aux IA sans le cacher à mes lecteurs&nbsp;?
+</Corsicamon>
 
-```mdx
----
-# content/pages/notes.mdx
-title: 'Notes internes'
-llmExclude: true # toute la page
----
-```
+Oui. Entourez ce passage de la balise `<llm-exclude>`, avec une ligne vide de chaque côté&nbsp;: la page l’affiche toujours, mais sa version Markdown l’omet. Pour écarter une page entière, ajoutez `llmExclude: true` à son frontmatter.
 
 ```mdx
 {/* content/pages/docs/tailwind.mdx */}
@@ -201,6 +197,14 @@ llmExclude: true # toute la page
 Ce passage reste sur la page et sort de sa version Markdown.
 
 </llm-exclude>
+```
+
+```mdx
+---
+# content/pages/notes.mdx
+title: 'Notes internes'
+llmExclude: true # toute la page
+---
 ```
 
 En Markdown, la page perd ses imports, ses exports, ses expressions et ses commentaires.  
@@ -219,7 +223,14 @@ export const siteCore = createNextSiteCore(siteManifest, {
 
 ## Taxonomies
 
-Les tags, les auteurs et les séries sont des listes fermées, que vous déclarez une fois. Le frontmatter y renvoie par clé, et une clé inconnue arrête le build avec un message qui propose la clé déclarée la plus proche.
+Les tags, les auteurs et les séries sont des listes fermées, que vous déclarez une fois.  
+Le frontmatter y renvoie par clé.
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Si je fais une faute de frappe dans un tag, est-ce qu’elle passera inaperçue&nbsp;?
+</Corsicamon>
+
+Non. Une clé inconnue arrête le build, et son message propose la clé déclarée la plus proche.
 
 ```ts
 // figatellultimate.config.ts
@@ -325,3 +336,7 @@ Si elles sont ailleurs, nommez leur dossier avec `publicDirectory`&nbsp;:
 // figatellultimate.config.ts
 export default defineConfig({ publicDirectory: 'static', locales, collections, source }); // `public` par défaut
 ```
+
+<Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa vous félicite&nbsp;!">
+  Vous savez déclarer les langues, les collections et leurs taxonomies, et le build vérifie chacune de ces déclarations.
+</Corsicamon>

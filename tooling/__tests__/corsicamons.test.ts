@@ -7,7 +7,9 @@
  *
  * The rules, from the docs-writing skill's `references/mascots.md`:
  *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page; the
- *       questions of a `<Faq>` (`<FaqItem>`, one mini each) aside;
+ *       questions of a `<Faq>` (`<FaqItem>`, one mini each) and the closing recap aside;
+ *     - a documentation page whose minis ask questions ends on its recap: a big Corsicamon, last on the page, one of
+ *       those who asked, whose caption names it; no other page has one;
  *     - a mini asks one question, in one paragraph ending with "?";
  *     - its answer, the paragraph right under it or the `<FaqItem>`'s children, opens as an answer does ("Oui", "Non",
  *       "En effet", "Yes", …), and is prose: never a heading, a code block, a table or another component;
@@ -33,6 +35,8 @@ interface Placement {
   readonly size: string;
   readonly mood: string;
   readonly says: string;
+  /** A big one's line under its sprite (`caption`), empty when it has none. */
+  readonly caption: string;
   /** A `<FaqItem>`'s answer, its children; empty for a `<Corsicamon>`, whose answer is the paragraph after it. */
   readonly answer: string;
   readonly line: number;
@@ -59,6 +63,7 @@ function placementsOf(text: string): Placement[] {
       size: faq ? 'mini' : (attributes['size'] ?? ''),
       mood: attributes['mood'] ?? '',
       says: faq ? (attributes['question'] ?? '') : (match[3] ?? '').trim(),
+      caption: attributes['caption'] ?? '',
       answer: faq ? (match[3] ?? '').trim() : '',
       line: text.slice(0, match.index).split('\n').length - 1,
       endLine: text.slice(0, match.index + match[0].length).split('\n').length - 1,
@@ -86,6 +91,16 @@ const pages = readdirSync(CONTENT, { recursive: true, encoding: 'utf8' })
   .map((page) => ({ ...page, placements: placementsOf(page.text) }));
 
 const shown = pages.filter((page) => page.placements.length > 0);
+
+/** The closing recap of a page: a big Corsicamon with a caption. */
+const isRecap = (placement: Placement): boolean => placement.size === 'big' && placement.caption !== '';
+
+/** A Corsicamon's name as a caption writes it: `casu-martzu` is "Casu Martzu". */
+const nameOf = (who: string): string =>
+  who
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 
 describe("the example's Corsicamons", () => {
   it('reads the sprites, the content, and the pages that show a Corsicamon', () => {
@@ -115,7 +130,9 @@ describe("the example's Corsicamons", () => {
           .slice(0, line)
           .reverse()
           .find((row) => row.startsWith('## ')) ?? '';
-      const sections = placements.filter(({ answer }) => answer === '').map(({ line }) => headingOf(line));
+      const sections = placements
+        .filter((placement) => placement.answer === '' && !isRecap(placement))
+        .map(({ line }) => headingOf(line));
 
       expect(new Set(sections).size).toBe(sections.length);
       expect(placements.filter(({ size }) => size === 'big').length).toBeLessThanOrEqual(1);
@@ -132,6 +149,31 @@ describe("the example's Corsicamons", () => {
       expect(after, `${who} ${mood}: answered`).toMatch(ANSWER);
     }
   });
+
+  it.each(shown)(
+    '$path: ends on a recap by one of its questioners when it is a documentation page with questions',
+    ({ path, text, placements }) => {
+      const questioners = new Set(placements.filter(({ size }) => size === 'mini').map(({ who }) => who));
+      const recaps = placements.filter(isRecap);
+      const wanted = /(^|\/)docs\//.test(path) && questioners.size > 0;
+
+      expect(recaps.length, 'one recap where the page asks questions').toBe(wanted ? 1 : 0);
+
+      for (const recap of recaps) {
+        expect(
+          text
+            .split('\n')
+            .slice(recap.endLine + 1)
+            .join('')
+            .trim(),
+          'nothing after the recap',
+        ).toBe('');
+        expect(questioners.has(recap.who), `${recap.who}: one of those who asked`).toBe(true);
+        expect(recap.caption, 'the caption names it').toContain(nameOf(recap.who));
+        expect(recap.says, 'the recap speaks').not.toBe('');
+      }
+    },
+  );
 
   it('shows the same Corsicamons on a page and its translation, in the same order', () => {
     const byEntry = new Map<string, string[]>();

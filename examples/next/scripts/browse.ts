@@ -1176,8 +1176,9 @@ try {
   // at the text's edge, its face 72 pixels, never less, before its bubble, at every width; the home page's questions
   // open as an accordion, every answer in the page and hidden until its question is pressed, unfolding and folding back
   // as an animation, the question with no tap highlight and each face on its own layer (iOS flashes them otherwise);
-  // on a phone, every question's bubble is as wide as the others. Every sprite loads, resized by next/image, and on a
-  // computer each pointer entry replays a face's wobble from its start.
+  // on a phone, every question's bubble is as wide as the others. A documentation page ends on its recap, a big one
+  // centered under its bubble, its caption under it, the pager after it. Every sprite loads, resized by next/image, and
+  // on a computer each pointer entry replays a face's wobble from its start.
   {
     const misplaced: string[] = [];
     const facesLoaded = async (page: Page): Promise<void> => {
@@ -1204,8 +1205,10 @@ try {
             sprite.naturalWidth > 0 &&
             sprite.currentSrc.includes('/_next/image?url=');
 
+          const mini = sprite.closest('[data-corsicamon="big"]') === null;
+
           return [
-            ...(size === '72x72' ? [] : [`face #${String(index + 1)} ${size}`]),
+            ...(size === '72x72' || !mini ? [] : [`face #${String(index + 1)} ${size}`]),
             ...(resized ? [] : [`face #${String(index + 1)} not loaded through next/image`]),
           ];
         }),
@@ -1247,6 +1250,34 @@ try {
       }
 
       misplaced.push(...(await facesOf(page)).map((fault) => `/docs/installation ${device}: ${fault}`));
+
+      const recap = await page.evaluate(() => {
+        const figure = document.querySelector('[data-corsicamon="big"]');
+        const box = (slot: string): DOMRect | undefined =>
+          figure?.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
+        const bubble = box('corsicamon-bubble');
+        const sprite = box('corsicamon-sprite');
+        const caption = box('corsicamon-caption');
+        const pager = document.querySelector('[data-slot="pager"]')?.getBoundingClientRect();
+        const middle = (rect: DOMRect | undefined): number => (rect ? rect.left + rect.width / 2 : NaN);
+
+        return {
+          found: figure !== null && bubble !== undefined && sprite !== undefined && caption !== undefined,
+          stacked:
+            (bubble?.bottom ?? Infinity) <= (sprite?.top ?? -Infinity) + 1 &&
+            (sprite?.bottom ?? Infinity) <= (caption?.top ?? -Infinity) + 1,
+          centered: Math.abs(middle(bubble) - middle(sprite)) <= 2 && Math.abs(middle(caption) - middle(sprite)) <= 2,
+          beforePager: (caption?.bottom ?? Infinity) <= (pager?.top ?? -Infinity),
+        };
+      });
+
+      if (!recap.found) misplaced.push(`/docs/installation ${device}: no recap with its bubble, sprite and caption`);
+
+      if (!recap.stacked) misplaced.push(`/docs/installation ${device}: the recap not bubble, sprite, then caption`);
+
+      if (!recap.centered) misplaced.push(`/docs/installation ${device}: the recap's parts not centered on each other`);
+
+      if (!recap.beforePager) misplaced.push(`/docs/installation ${device}: the pager not after the recap`);
 
       await page.goto(`${base}/`, { waitUntil: 'networkidle' });
       await facesLoaded(page);
