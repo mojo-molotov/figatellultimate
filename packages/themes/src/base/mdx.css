@@ -58,8 +58,8 @@
   font-size: 1rem;
 }
 
-/* rehype-autolink-headings links each heading to itself. The icon is decorative, since the heading's text names the
-   link, and absent on touch screens. */
+/* A section heading links to itself when the MDX components are asked to (`headingLinks`). The icon is decorative,
+   since the heading's text names the link, and absent on touch screens. */
 :is([data-slot='mdx-h2'], [data-slot='mdx-h3'], [data-slot='mdx-h4']) > [data-slot='mdx-a'] {
   --fig-heading-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244'/%3E%3C/svg%3E");
   color: inherit;
