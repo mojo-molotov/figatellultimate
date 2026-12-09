@@ -145,7 +145,11 @@ $ figatellultimate build
 ▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
 ```
 
-Le bilan distingue trois niveaux. Une erreur, marquée ✖, arrête le build avant toute écriture. Le code généré garde alors son dernier état valide. Un avertissement laisse le build aller au bout. Il signale par exemple une réservation qui ne correspond à aucune entrée. Une information, marquée ℹ, explique un choix du build. Ici, le dossier `news` n’a pas d’image déclarée, donc il montre celle de son article le plus récent.
+Le bilan distingue trois niveaux&nbsp;:
+
+- une erreur, marquée ✖, arrête le build avant toute écriture, et le code généré garde son dernier état valide&nbsp;;
+- un avertissement, marqué ▲, laisse le build aller au bout, par exemple sur une réservation qui ne correspond à aucune entrée&nbsp;;
+- une information, marquée ℹ, explique un choix du build, comme ici pour le dossier `news`&nbsp;: faute d’image déclarée, il montre celle de son article le plus récent.
 
 ## Encadrés
 

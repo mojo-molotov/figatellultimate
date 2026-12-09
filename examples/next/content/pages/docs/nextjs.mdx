@@ -38,7 +38,8 @@ export const site = { origin: 'https://example.com', name: 'Mon site', defaultLo
 
 ## Routes
 
-La configuration doit dire comment le site répartit ses pages entre les routes. Avec `splitRoutes: false`, une seule route sert toutes les pages. Avec `splitRoutes: true`, chaque base a sa propre route.
+L’option `splitRoutes` de la configuration répartit les pages entre les routes.  
+Avec `false`, une seule route les sert toutes, et avec `true`, chaque base a la sienne.
 
 ### Une route pour toutes les pages
 
@@ -132,7 +133,7 @@ export const { generateMetadata } = own;
 export default own.Page;
 ```
 
-`own` reçoit la langue de l’URL et renvoie l’entrée, le plus souvent par son getter généré. Ce getter type l’entrée&nbsp;: un segment mal orthographié, ou une langue où l’entrée n’est pas écrite, ne compile pas. La page rend l’entrée comme la route commune, puis ajoute à la fin les enfants passés à `own`. Une langue que le site ne connaît pas répond 404.
+La fonction passée à `own` reçoit la langue de l’URL et renvoie l’entrée, le plus souvent par son getter généré. Ce getter type l’entrée&nbsp;: un segment mal orthographié, ou une langue où l’entrée n’est pas écrite, ne compile pas. La page rend l’entrée comme la route commune, puis ajoute à la fin les enfants passés à `own`. Une langue que le site ne connaît pas répond 404.
 
 Chaque kit a son `own`&nbsp;:
 
@@ -142,7 +143,7 @@ Chaque kit a son `own`&nbsp;:
 
 Si vous écrivez votre propre kit, `ownPage`, de `@figatellultimate/next16/pages`, fait le même travail.
 
-L’entrée reste montée partout&nbsp;: dans le sitemap, les listes, le sélecteur de langue, la fonctionnalité de recherche et llms.txt. C’est la différence avec l’option `reserved`, qui la retire de tout cela. Choisissez `own` pour enrichir une entrée qui garde sa place dans le site, et `reserved` pour une entrée que seule sa route dédiée doit servir.
+L’entrée reste présente partout&nbsp;: dans le sitemap, les listes, le sélecteur de langue, la fonctionnalité de recherche et llms.txt. C’est la différence avec l’option `reserved`, qui la retire de tout cela. Choisissez `own` pour enrichir une entrée qui garde sa place dans le site, et `reserved` pour une entrée que seule sa route dédiée doit servir.
 
 Sur l’article [Faire évoluer Castagnu sans renverser son kvas](/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass), Castagnu traverse la page de temps en temps&nbsp;: c’est ce fichier `page.tsx` qui ajoute cette promenade.
 
@@ -243,7 +244,7 @@ Vous pouvez ainsi en remplacer une sans réécrire le reste.
 
 ### Liens des titres
 
-Sur chaque page, les titres `h2` à `h4` sont des liens vers eux-mêmes, donc un lecteur peut copier l’adresse d’une section. L’accueil de chaque langue n’a ni ces liens ni table des matières&nbsp;: ses titres sont ses parties. Pour lier d’autres niveaux, donnez-les à `mdx.headingLinks`&nbsp;:
+Sur chaque page, les titres `h2` à `h4` sont des liens vers eux-mêmes, donc un lecteur peut copier l’adresse d’une section. L’accueil de chaque langue n’a ni ces liens ni table des matières, car il ne se lit pas comme un article. Pour lier d’autres niveaux, donnez-les à `mdx.headingLinks`&nbsp;:
 
 ```tsx
 // lib/site-kit.tsx

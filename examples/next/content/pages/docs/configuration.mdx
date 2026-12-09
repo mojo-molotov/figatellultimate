@@ -219,7 +219,7 @@ export const siteCore = createNextSiteCore(siteManifest, {
 
 ## Taxonomies
 
-Les tags, les auteurs et les séries sont des listes fermées, que vous déclarez une fois. Le frontmatter y renvoie par clé. Une clé inconnue arrête le build. Son message propose alors la clé déclarée la plus proche.
+Les tags, les auteurs et les séries sont des listes fermées, que vous déclarez une fois. Le frontmatter y renvoie par clé, et une clé inconnue arrête le build avec un message qui propose la clé déclarée la plus proche.
 
 ```ts
 // figatellultimate.config.ts

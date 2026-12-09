@@ -143,7 +143,11 @@ $ figatellultimate build
 ▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
 ```
 
-The report has three levels. An error, marked ✖, stops the build before anything is written. The generated code then keeps its last valid state. A warning lets the build finish. It flags, for instance, a reservation that matches no entry. An info, marked ℹ, explains a choice the build made. Here, the `news` folder has no declared image, so it shows its newest post’s image.
+The report has three levels:
+
+- an error, marked ✖, stops the build before anything is written, and the generated code keeps its last valid state;
+- a warning, marked ▲, lets the build finish, for instance on a reservation that matches no entry;
+- an info, marked ℹ, explains a choice the build made, as here for the `news` folder: with no declared image, it shows its newest post’s image.
 
 ## Callouts
 
