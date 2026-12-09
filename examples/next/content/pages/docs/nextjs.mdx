@@ -254,7 +254,9 @@ Vous pouvez ainsi en remplacer une sans réécrire le reste.
 
 Non. L’option `footer` de `createNextSite` ajoute au pied de page des liens par langue et un élément final. Pour un pied de page entièrement à vous, écrivez la mise en page de la langue avec `NextLocaleDocument` et passez votre composant à sa prop `footer`. L’en-tête, les pages et la recherche restent ceux du kit.
 
-### Liens des titres
+### Titres et sommaire
+
+#### Liens des titres
 
 Sur chaque page, les titres `h2` à `h4` sont des liens vers eux-mêmes, donc un lecteur peut copier l’adresse d’une section. L’accueil de chaque langue n’a ni ces liens ni table des matières, car il ne se lit pas comme un article. Pour lier d’autres niveaux, donnez-les à `mdx.headingLinks`&nbsp;:
 
@@ -276,6 +278,11 @@ Avec `true` ou `false`, il impose le choix à cette page, accueil compris&nbsp;:
 // app/[locale]/lp/[slug]/page.tsx
 <siteKit.EntryPage found={found} headingLinks={false} />
 ```
+
+#### Profondeur du sommaire
+
+Le sommaire affiche les titres `h2` et `h3` par défaut.  
+Dans les options de `createNextSite`, réglez `toc.maxDepth` sur `4` pour y inclure les `h4` et `toc.minDepth` pour choisir le premier niveau affiché.
 
 ## Composants MDX interactifs
 

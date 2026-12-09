@@ -28,6 +28,7 @@ import {
   type SeriesRef,
 } from '@figatellultimate/site';
 import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
+import type { TocOptions } from '@figatellultimate/toc';
 import {
   appearanceLabelsFrom,
   calloutLabelsFrom,
@@ -106,6 +107,8 @@ export interface SiteTranslator<K extends string = string> extends SiteCoreTrans
 export interface CreateNextSiteOptions<L extends string, T> {
   /** Theme layouts, palettes and stylesheet base path. */
   readonly appearance: SiteAppearance<SiteTheme, SitePalette>;
+  /** Heading depths included in the table of contents. Defaults to `h2` through `h3`. */
+  readonly toc?: TocOptions | undefined;
   /** MDX rendering and custom shortcodes. */
   readonly mdx: {
     /** Renders compiled MDX `code` with the generated component map (e.g. `(code, components) => <MDXContent code={code} components={components} />`). */
@@ -232,7 +235,7 @@ export interface NextSiteKit<
  * Keeps the core bundle free of blog and section-batch client code so `splitRoutes: true` stays strictly isolated.
  *
  * @param core - Pure server core returned by `createNextSiteCore`.
- * @param options - Appearance, MDX renderer/shortcodes, search labels, and optional header, footer and head slots.
+ * @param options - Appearance, MDX renderer, table of contents, search labels and optional page slots.
  * @returns Bound React components, metadata helpers and entry-page factory.
  *
  * @example
@@ -253,7 +256,7 @@ export function createNextSite<
   options: CreateNextSiteOptions<L, T> & RequiredMessages<T, SiteStaticLabelKey | 'ui.image.open'>,
 ): NextSiteKit<L, Base, C, K, Found, T, Compiler> {
   const { site, locales, urls, navigationOf, i18n, llms, hasAgents, isEntry } = core;
-  const { appearance, mdx, search, header, footer, head } = options;
+  const { appearance, mdx, toc, search, header, footer, head } = options;
   const searchable = searchableCollectionsOf(urls.mounted);
 
   const localeNames: Readonly<Record<string, string>> = Object.fromEntries(
@@ -493,6 +496,7 @@ export function createNextSite<
         translate={(key) => t(key)}
         dir={locales.info[entry.locale].dir}
         renderHeader={(ctx) => <SiteHeader locale={entry.locale} {...ctx} />}
+        toc={toc}
         tocLabels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }}
         breadcrumbLabel={t('ui.breadcrumb.nav')}
         body={

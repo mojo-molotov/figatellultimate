@@ -626,16 +626,15 @@ check(
   '/blog/empire/decrees/imperial-decree-on-banning-of-cors-errors: a breadcrumb step without a link',
 );
 
-// Table of contents: every post and documentation page prerenders one whose links are exactly its h2
-// and h3 ids, in order,
-// and every heading links to itself.
+// Every post and documentation page prerenders a table of contents matching its h2 to h4 ids in order.
+// These headings also link to themselves.
 for (const item of mountedUrls.filter(
   (entry) => entry.kind === 'entry' && (entry.collection === 'blog' || entry.key.startsWith('docs/')),
 )) {
   const html = htmlOf(item.url) ?? '';
   const toc = html.match(/<nav[^>]*data-slot="toc".*?<\/nav>/s)?.[0] ?? '';
   const body = html.match(/data-pagefind-body.*/s)?.[0] ?? '';
-  const ids = [...body.matchAll(/<h[23][^>]*\bid="([^"]+)"/g)].map((m) => m[1] ?? '');
+  const ids = [...body.matchAll(/<h[2-4][^>]*\bid="([^"]+)"/g)].map((m) => m[1] ?? '');
   const links = [...toc.matchAll(/href="#([^"]+)"/g)].map((m) => decodeURIComponent(m[1] ?? ''));
 
   check(

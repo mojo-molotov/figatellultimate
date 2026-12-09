@@ -230,11 +230,14 @@ describe('@figatellultimate/next16/kit', () => {
   });
 
   it.each([
-    [undefined, true],
-    [true, true],
-    [false, false],
-  ])('lays out a page with headings as an article when article is %s: %s', async (article, expected) => {
+    [undefined, 2, undefined, true],
+    [true, 2, undefined, true],
+    [false, 2, undefined, false],
+    [undefined, 4, undefined, false],
+    [undefined, 4, 4, true],
+  ])('sets article and TOC for layout %s, h%s, max %s: %s', async (article, depth, maxDepth, expected) => {
     const navigation = [{ kind: 'entry' as const, url: '/', title: 'Home', key: '' }];
+    const Heading = depth === 2 ? 'h2' : 'h4';
     let container: HTMLElement | undefined;
 
     await act(async () => {
@@ -246,13 +249,14 @@ describe('@figatellultimate/next16/kit', () => {
             entry={{ url: '/about', locale: 'en', alternates: {}, data: { title: 'About' } }}
             fields={{ title: 'title' }}
             title="About"
-            headings={[{ id: 'team', text: 'Team', depth: 2 }]}
+            headings={[{ id: 'team', text: 'Team', depth }]}
             navigation={navigation}
             translate={(key) => key}
             renderHeader={() => <header>Header</header>}
+            toc={{ maxDepth }}
             tocLabels={{ title: 'On this page', toggle: 'Table of contents' }}
             breadcrumbLabel="Breadcrumb"
-            body={<h2 id="team">Team</h2>}
+            body={<Heading id="team">Team</Heading>}
             {...(article === undefined ? {} : { article })}
           />
         </Suspense>,
@@ -260,7 +264,13 @@ describe('@figatellultimate/next16/kit', () => {
       await Promise.resolve();
     });
 
-    expect(container?.querySelector('[data-layout="article"]') !== null).toBe(expected);
+    expect(container?.querySelector('#team')?.textContent).toBe('Team');
+    expect(container?.querySelector('[data-layout="article"]')?.getAttribute('data-layout')).toBe(
+      expected ? 'article' : undefined,
+    );
+    expect(container?.querySelector('[data-slot="toc-link"][href="#team"]')?.textContent).toBe(
+      expected ? 'Team' : undefined,
+    );
   });
 
   it('renders NextSeriesPage and post chrome components', () => {
@@ -650,28 +660,40 @@ describe('@figatellultimate/next16/kit', () => {
     );
   });
 
-  it("builds an app's own page at a post's URL as the blog route does, its children added, any other locale a 404", async () => {
-    const translator = (key: string): string => key;
-
+  function blogWithSeries() {
     const post = {
       url: '/blog/news/launch',
       locale: 'en' as const,
-      terms: { tags: [], authors: [] },
+      terms: { tags: [], authors: [], series: ['releases'] as const },
       reading: { minutes: 3 },
       data: { title: 'Launch', date: '2026-05-01' },
       related: [],
     };
 
-    const entry = {
+    const next = { ...post, url: '/blog/news/update', data: { title: 'Update', date: '2026-05-02' } };
+    const posts = new Map([post, next].map((item) => [item.url, item]));
+
+    const entryOf = (item: typeof post) => ({
       kind: 'entry' as const,
       collection: 'blog' as const,
       entry: {
-        url: post.url,
-        locale: 'en' as const,
+        url: item.url,
+        locale: item.locale,
         alternates: {},
-        data: { title: 'Launch', headings: [] },
+        data: { title: item.data.title, headings: [] },
         body: '',
       },
+    });
+
+    const series = {
+      url: '/series/releases',
+      locale: post.locale,
+      term: 'releases' as const,
+      alternates: {},
+      entries: [post, next].map((item) => ({ item })),
+      page: 1,
+      pages: 1,
+      first: '/series/releases',
     };
 
     const siteCore = createNextSiteCore(
@@ -679,7 +701,11 @@ describe('@figatellultimate/next16/kit', () => {
         locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
         urls: {
           mounted: [],
-          findByUrl: (url) => Promise.resolve(url === post.url ? entry : undefined),
+          findByUrl: (url) => {
+            const item = posts.get(url);
+
+            return Promise.resolve(item === undefined ? undefined : entryOf(item));
+          },
           pageAt: () => Promise.resolve(undefined),
           routeParamsOf: () => [],
           segmentsOf: (url) => url.split('/').filter(Boolean),
@@ -692,7 +718,7 @@ describe('@figatellultimate/next16/kit', () => {
       {
         site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
         i18n: {
-          getTranslations: () => Promise.resolve(translator),
+          getTranslations: () => Promise.resolve(testTranslator),
           getLocale: () => Promise.resolve('en'),
           compileFor: () => Promise.resolve(<K extends string>(key: K) => ({ key, message: '' })),
         },
@@ -712,7 +738,7 @@ describe('@figatellultimate/next16/kit', () => {
         collection: 'blog',
         base: 'blog',
         index: [],
-        findByUrl: (url) => Promise.resolve(url === post.url ? post : undefined),
+        findByUrl: (url) => Promise.resolve(posts.get(url)),
         findFolderByUrl: () => undefined,
         listingIndexes: () => [],
         folderBatches: () => [],
@@ -726,17 +752,29 @@ describe('@figatellultimate/next16/kit', () => {
             termUrl: () => undefined,
             listingIndexes: () => [],
           },
+          series: {
+            base: 'series',
+            terms: ['releases'],
+            findByUrl: (url) => (url === series.url ? series : undefined),
+            termUrl: () => series.url,
+          },
         },
       }),
     );
 
+    return { blog, post, next };
+  }
+
+  it("builds an app's own page at a post's URL as the blog route does, its children added, any other locale a 404", async () => {
+    const { blog, post } = blogWithSeries();
     const own = blog.own(() => Promise.resolve(post), <i data-testid="castagna" />);
     const props = { params: Promise.resolve({ locale: 'en' }) };
     const page = await own.Page(props);
 
-    expect(isValidElement<{ readonly found: typeof entry; readonly footer: ReactNode }>(page)).toBe(true);
+    type EntryPageProps = { readonly found: { readonly entry: { readonly url: string } }; readonly footer: ReactNode };
+    expect(isValidElement<EntryPageProps>(page)).toBe(true);
 
-    if (isValidElement<{ readonly found: typeof entry; readonly footer: ReactNode }>(page)) {
+    if (isValidElement<EntryPageProps>(page)) {
       expect(page.props.found.entry.url).toBe('/blog/news/launch');
       render(page.props.footer);
       expect(screen.getByTestId('castagna')).toBeTruthy();
@@ -747,6 +785,33 @@ describe('@figatellultimate/next16/kit', () => {
     await expect(blog.own(() => Promise.resolve({ ...post, url: '/blog/news/gone' })).Page(props)).rejects.toThrow(
       'NEXT_NOT_FOUND',
     );
+  });
+
+  it('resets the native series disclosure on a different post while preserving it on the same post', async () => {
+    const { blog, post, next } = blogWithSeries();
+    const props = { params: Promise.resolve({ locale: 'en' }) };
+
+    const introOf = async (item: typeof post): Promise<ReactNode> => {
+      const page = await blog.own(() => Promise.resolve(item)).Page(props);
+
+      if (!isValidElement<{ readonly intro: ReactNode }>(page)) throw new Error('Expected a blog entry page');
+
+      return page.props.intro;
+    };
+
+    const { container, rerender } = render(await introOf(post));
+    const details = container.querySelector('details');
+
+    if (details === null) throw new Error('Expected a series disclosure');
+
+    expect(details.open).toBe(false);
+    details.open = true;
+    rerender(await introOf(post));
+    expect(container.querySelector('details')?.open).toBe(true);
+
+    rerender(await introOf(next));
+    expect(container.querySelector('[data-slot="series-current"]')?.textContent).toBe('Update');
+    expect(container.querySelector('details')?.open).toBe(false);
   });
 
   it("builds an app's own page at a page's or a landing page's URL as its route does, its children added", async () => {

@@ -252,7 +252,9 @@ You can replace one of them without rewriting the rest.
 
 No. The `footer` option of `createNextSite` adds links per language and a final element to the footer. For a footer entirely your own, write the language’s layout with `NextLocaleDocument` and pass your component to its `footer` prop. The header, the pages and the search stay the kit’s.
 
-### Heading links
+### Headings and table of contents
+
+#### Heading links
 
 On every page, `h2` to `h4` headings link to themselves, so a reader can copy the address of a section. A language’s home page has neither these links nor a table of contents, since it isn’t read as an article. To link other levels, pass them to `mdx.headingLinks`:
 
@@ -274,6 +276,11 @@ With `true` or `false`, it forces the choice on that page, home pages included:
 // app/[locale]/lp/[slug]/page.tsx
 <siteKit.EntryPage found={found} headingLinks={false} />
 ```
+
+#### Table of contents depth
+
+The table of contents shows `h2` and `h3` headings by default.  
+In the `createNextSite` options, set `toc.maxDepth` to `4` to include `h4` headings and use `toc.minDepth` to choose the first level shown.
 
 ## Interactive MDX components
 

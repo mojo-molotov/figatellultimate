@@ -5,7 +5,7 @@
  *
  * Key design decision: `article` decides the layout when given, `true` the article's two columns and table of
  * contents, `false` the plain one whatever the headings (a home page, whose headings are its parts, not a reading
- * order); left out, a page with headings that is not a section's is an article.
+ * order); left out, a page outside the section listings is an article when it has headings within the TOC depths.
  */
 import { SearchableContent } from '@figatellultimate/search/react';
 import {
@@ -23,7 +23,7 @@ import {
   type Site,
   type SiteEntryWithData,
 } from '@figatellultimate/site';
-import { keptHeadings, type Heading } from '@figatellultimate/toc';
+import { keptHeadings, type Heading, type TocOptions } from '@figatellultimate/toc';
 import { Breadcrumb, type TableOfContentsLabels } from '@figatellultimate/ui';
 import type { ReactNode } from 'react';
 
@@ -63,6 +63,8 @@ export interface NextEntryPageProps<K extends string = string> {
   readonly dir?: 'ltr' | 'rtl' | undefined;
   /** Renders the page header given the computed URL, listing and breadcrumb placement. */
   readonly renderHeader: (context: NextEntryHeaderContext) => ReactNode;
+  /** Heading depths used for article detection and the table of contents. */
+  readonly toc?: TocOptions | undefined;
   /** Translated labels for `<LazyTableOfContents>`. */
   readonly tocLabels: TableOfContentsLabels;
   /** Accessible landmark label for the article `<Breadcrumb>`. */
@@ -132,6 +134,7 @@ export function NextEntryPage<K extends string = string>({
   translate,
   dir = 'ltr',
   renderHeader,
+  toc,
   tocLabels,
   breadcrumbLabel,
   body,
@@ -152,7 +155,7 @@ export function NextEntryPage<K extends string = string>({
   const currentUrl = pageUrl ?? entry.url;
   const trail = formatTrail(breadcrumbOf(navigation, entry.url), translate, dir);
   const isSection = sectionOf(navigation, entry.url) !== undefined;
-  const useArticle = article ?? (!isSection && keptHeadings(headings).length > 0);
+  const useArticle = article ?? (!isSection && keptHeadings(headings, toc).length > 0);
   const resolvedUrl = useArticle ? entry.url : currentUrl;
   const resolvedListing = useArticle ? undefined : listing;
 
@@ -195,6 +198,7 @@ export function NextEntryPage<K extends string = string>({
         useArticle
           ? {
               headings,
+              toc,
               tocLabels,
               crumbs: (
                 <Breadcrumb

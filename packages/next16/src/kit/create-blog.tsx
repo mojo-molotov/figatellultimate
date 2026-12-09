@@ -230,6 +230,7 @@ export function createNextBlog<
               series: { name: postSeries.title, url: postSeries.url, position: postSeries.navigation.position },
               intro: (
                 <NextPostSeries
+                  key={post.url}
                   series={postSeries}
                   defaultOpen={post.data.seriesOpened}
                   labels={{

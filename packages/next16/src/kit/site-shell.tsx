@@ -3,7 +3,7 @@
  * two-column article layout (`<LazyTableOfContents>` + margin breadcrumbs), and `<main id="content">`.
  */
 import { absoluteUrl, type Site, type StructuredData } from '@figatellultimate/site';
-import type { Heading } from '@figatellultimate/toc';
+import type { Heading, TocOptions } from '@figatellultimate/toc';
 import {
   LazyTableOfContents,
   PrintMargins,
@@ -25,6 +25,8 @@ export interface MainAttributes {
 export interface NextSiteShellArticle {
   /** Headings extracted for the floating/sidebar table of contents. */
   readonly headings: readonly Heading[];
+  /** Heading depths included in the table of contents. */
+  readonly toc?: TocOptions | undefined;
   /** Translated labels for `<LazyTableOfContents>`. */
   readonly tocLabels: TableOfContentsLabels;
   /** Optional breadcrumb element rendered inside `<main id="content">` above the article body. */
@@ -89,7 +91,12 @@ export function NextSiteShell({
       <div data-layout="article">
         {chrome}
         {header}
-        <LazyTableOfContents headings={article.headings} labels={article.tocLabels} />
+        <LazyTableOfContents
+          headings={article.headings}
+          labels={article.tocLabels}
+          minDepth={article.toc?.minDepth}
+          maxDepth={article.toc?.maxDepth}
+        />
         <main id="content" {...main}>
           {article.crumbs}
           {children}

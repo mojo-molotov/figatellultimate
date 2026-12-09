@@ -21,6 +21,7 @@ import { siteCore } from './routes';
 /** Bound React site kit shared by every page and layout route of the example app. */
 export const siteKit = createNextSite(siteCore, {
   appearance: APPEARANCE,
+  toc: { maxDepth: 4 },
   mdx: {
     render: (code, components) => <MDXContent code={code} components={components} />,
     components: { CallToAction, Corsicamon, StylingReference, TailwindDemo },
