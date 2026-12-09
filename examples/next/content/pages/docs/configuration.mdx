@@ -182,7 +182,30 @@ pages: defineCollection({
 }),
 ```
 
-Si une clé de `reserved` ou de `testOnly` ne désigne aucune entrée, le build affiche un avertissement qui propose la clé la plus proche.
+Si une clé de `reserved` ou de `testOnly` ne désigne aucune entrée, le build affiche un avertissement qui propose la clé la plus proche. Il écrit tout de même le code généré&nbsp;:
+
+```ts correct
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  reserved: ['news/launch'], // `content/blog/news/launch.mdx` existe
+}),
+```
+
+```ts erreur
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  reserved: ['news/lauch'], // faute de frappe : aucune entrée n’a cette clé
+}),
+
+// figatellultimate build
+//   blog (collection)
+//     ▲ the reservation "news/lauch" matches no entry  [unused-reservation]
+//       → did you mean "news/launch"?
+```
+
+Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `unused-test-only`.
 
 ### Grammaire
 

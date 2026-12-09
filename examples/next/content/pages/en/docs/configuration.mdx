@@ -180,7 +180,30 @@ pages: defineCollection({
 }),
 ```
 
-If a key of `reserved` or `testOnly` points to no entry, the build shows a warning that suggests the closest key.
+If a key of `reserved` or `testOnly` points to no entry, the build shows a warning that suggests the closest key. It still writes the generated code:
+
+```ts valid
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  reserved: ['news/launch'], // `content/blog/news/launch.mdx` exists
+}),
+```
+
+```ts invalid
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  reserved: ['news/lauch'], // typo: no entry has this key
+}),
+
+// figatellultimate build
+//   blog (collection)
+//     ▲ the reservation "news/lauch" matches no entry  [unused-reservation]
+//       → did you mean "news/launch"?
+```
+
+A key of `testOnly` with no entry gives the same warning, under the `unused-test-only` code.
 
 ### Grammar
 
