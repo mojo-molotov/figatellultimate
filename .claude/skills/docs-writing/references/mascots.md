@@ -112,7 +112,7 @@ Each Corsicamon embodies one kind of passage, from what it is (worms in a cheese
 | `pietra` | the visitor | what a site's reader meets: search, languages, feeds, sharing |
 | `casu-martzu` | the bug | an error, a diagnostic, a pitfall, troubleshooting |
 
-A question about the content's structure, asked by a newcomer, is the structure's (`coppa`) when it is about the structure, the newcomer's (`donkey`) when it is about not knowing yet. When two roles fit, the passage's subject wins over the reader's state. A documentation page has one Corsicamon, the role of its subject, for every question and its recap: the reader follows one character through the page. Other pages, such as a blog post, may change Corsicamon where the passage changes subject.
+A question about the content's structure, asked by a newcomer, is the structure's (`coppa`) when it is about the structure, the newcomer's (`donkey`) when it is about not knowing yet. When two roles fit, the passage's subject wins over the reader's state. A documentation page has one Corsicamon, the role of its subject, for every question and its recap: the reader follows one character through the page. From one page to the next, in reading order, the Corsicamon changes, and none shows on more than two pages: with eight characters for a dozen pages, the role that fits the subject gives way, when a neighbor already has it, to the next closest one (`figatellu` for writing content, `donkey` for a first translation). Other pages, such as a blog post, may change Corsicamon where the passage changes subject.
 
 ## 5. Moods: which face
 
@@ -158,6 +158,7 @@ A question takes the mood of the reader asking it (`confused`, `thinking`, `surp
 - a mini's words are more than one paragraph, or do not end with `?`;
 - a section shows two (the questions of a `<Faq>` and the closing recap aside), or a page two big ones;
 - a documentation page but its index asks no question, or shows two different Corsicamons;
+- two documentation pages next to each other in reading order show the same Corsicamon, or one shows on more than two pages;
 - a documentation page with minis does not end on its recap, or its caption does not name it; or another page has one;
 - the paragraph after a mini is a heading, a code block, a table or a component, or does not open as an answer (« Oui », « Non », « Si », « Rien », « En effet », « Bien sûr », « Pas du tout », « Tout à fait », "Yes", "No", "Nothing", "Indeed", "Of course", "Not at all");
 - a page and its translation show different Corsicamons, or in another order.
