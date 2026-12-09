@@ -110,6 +110,14 @@ defineCollection({ /* … */ include: '**/*.md' });
 `splitRoutes` decides how many Next routes serve the content’s pages.  
 The option has no default, because each value has its cost.
 
+```ts
+// figatellultimate.config.ts
+export default defineConfig({
+  /* locales, collections, source… */
+  splitRoutes: true, // one route per base; `false`: a single route
+});
+```
+
 With `false`, a single route, `app/[locale]/[[...url]]/page.tsx`, serves every page. It is the simplest to set up. In return, every page also loads the client code of the other page kinds, such as the blog’s faceted listings.
 
 With `true`, each collection base gets its own route, such as `app/[locale]/blog/[[...url]]/page.tsx` for the blog. Each page then loads only its own kind’s client code. The build checks that each page is served by its own route, and reports `route-shadowed` for a page that falls under another route’s base.
