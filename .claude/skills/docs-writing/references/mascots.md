@@ -89,7 +89,7 @@ Its line, when there is one, is a short fact said by the character (« Le build 
 
 ### Closing recap
 
-A documentation page whose minis ask questions ends on a big Corsicamon, the last thing on the page, right before the previous and next buttons. It is one of the page's questioners (the one who asked most, or the page's main subject's), `grinning`, its bubble saying in a sentence what the reader can now do (« Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la production. »), its `caption` naming it under the sprite (« Castagnu vous félicite&nbsp;! », "Castagnu congratulates you!"). The bubble is the one summing-up line a page keeps, and the caption the one cheer: they close the comic strip the questions opened. Never on the home page, which ends on its call to action, nor on a page without questions.
+A documentation page whose minis ask questions ends on a big Corsicamon, the last thing on the page, right before the previous and next buttons. It is the Corsicamon who asked the page's questions, `grinning`, its bubble saying in a sentence what the reader can now do (« Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la production. »), its `caption` naming it under the sprite (« Castagnu vous félicite&nbsp;! », "Castagnu congratulates you!"). The bubble is the one summing-up line a page keeps, and the caption the one cheer: they close the comic strip the questions opened. Never on the home page, which ends on its call to action, nor on a page without questions.
 
 ```mdx
 <Corsicamon who="castagnu" size="big" mood="grinning" caption="Castagnu vous félicite&nbsp;!">
@@ -112,7 +112,7 @@ Each Corsicamon embodies one kind of passage, from what it is (worms in a cheese
 | `pietra` | the visitor | what a site's reader meets: search, languages, feeds, sharing |
 | `casu-martzu` | the bug | an error, a diagnostic, a pitfall, troubleshooting |
 
-A question about the content's structure, asked by a newcomer, is the structure's (`coppa`) when it is about the structure, the newcomer's (`donkey`) when it is about not knowing yet. When two roles fit, the passage's subject wins over the reader's state. A page about one subject keeps mostly its Corsicamon; the others appear where the passage changes subject.
+A question about the content's structure, asked by a newcomer, is the structure's (`coppa`) when it is about the structure, the newcomer's (`donkey`) when it is about not knowing yet. When two roles fit, the passage's subject wins over the reader's state. A documentation page has one Corsicamon, the role of its subject, for every question and its recap: the reader follows one character through the page. Other pages, such as a blog post, may change Corsicamon where the passage changes subject.
 
 ## 5. Moods: which face
 
@@ -157,7 +157,8 @@ A question takes the mood of the reader asking it (`confused`, `thinking`, `surp
 - a sprite a page names does not exist (the MDX is not type-checked, so this is the check);
 - a mini's words are more than one paragraph, or do not end with `?`;
 - a section shows two (the questions of a `<Faq>` and the closing recap aside), or a page two big ones;
-- a documentation page with minis does not end on its recap, or the recap is not one of its questioners, or its caption does not name it; or another page has one;
+- a documentation page shows two different Corsicamons;
+- a documentation page with minis does not end on its recap, or its caption does not name it; or another page has one;
 - the paragraph after a mini is a heading, a code block, a table or a component, or does not open as an answer (« Oui », « Non », « Si », « Rien », « En effet », « Bien sûr », « Pas du tout », « Tout à fait », "Yes", "No", "Nothing", "Indeed", "Of course", "Not at all");
 - a page and its translation show different Corsicamons, or in another order.
 
