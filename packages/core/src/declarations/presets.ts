@@ -9,6 +9,8 @@
  *     - Field names stay driven by `metadata`: no frontmatter key is hardcoded when the user declares their own fields.
  *     - Every default is overrideable, and the low-level `defineCollection` / `defineTaxonomy` APIs remain available
  *       alongside presets in the same config.
+ *     - What a preset is given is passed on, never dropped: a blog's listing index named without a paginated leaf
+ *       level reaches the collection, which refuses it with its reason, rather than vanishing.
  */
 import {
   defineCollection,
@@ -292,44 +294,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
       ? undefined
       : (options.related ?? (Object.keys(defaultWeights).length > 0 ? { weights: defaultWeights } : undefined));
 
-  const hasFolderPages = options.folderPages !== false && levels.length > 0;
-  const messages: Record<string, readonly string[]> = {};
-
-  if (hasFolderPages) {
-    messages['$root'] = ['description'];
-
-    for (const level of levels) messages[level] = ['title', 'description'];
-  }
-
-  let perPage: Readonly<Record<string, number>> | undefined;
-
-  if (typeof options.pagination === 'number') {
-    const map: Record<string, number> = { root: options.pagination };
-
-    for (const level of levels) map[level] = options.pagination;
-
-    perPage = map;
-  } else {
-    perPage = options.pagination;
-  }
-
-  const leafLevel = levels.at(-1);
-  const hasLeafPagination = perPage !== undefined && leafLevel !== undefined && Object.hasOwn(perPage, leafLevel);
-  const folderPages: FolderPagesInput | undefined = hasFolderPages
-    ? {
-        root: true,
-        levels,
-        metadata: { description: 'description' },
-        preview: options.preview ?? 2,
-        ...(perPage === undefined
-          ? {}
-          : {
-              perPage,
-              ...(hasLeafPagination || options.index !== undefined ? { index: options.index ?? 'listing' } : {}),
-            }),
-        ...(options.images === undefined ? {} : { images: options.images }),
-      }
-    : undefined;
+  const folders = options.folderPages !== false && levels.length > 0 ? folderPagesOf(levels, options) : undefined;
 
   const collections: Record<string, Collection> = {
     [name]: defineCollection({
@@ -338,13 +303,13 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
       grammar,
       ...(levels.length > 0 ? { indexForbiddenUnder: levels } : {}),
       ...(Object.keys(references).length > 0 ? { references } : {}),
-      ...(Object.keys(messages).length > 0 ? { messages } : {}),
+      ...(folders === undefined ? {} : { messages: folders.messages }),
       draft: options.draft === undefined ? 'draft' : options.draft,
       metadata,
       ...(options.shared === undefined ? {} : { shared: options.shared }),
       ...(options.strict === undefined ? {} : { strict: options.strict }),
       ...(related === undefined ? {} : { related }),
-      ...(folderPages === undefined ? {} : { folderPages }),
+      ...(folders === undefined ? {} : { folderPages: folders.pages }),
     }),
   };
 
@@ -355,39 +320,11 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
   }
 
   if (options.authors !== undefined) {
-    const bioCollection =
-      options.authors.bios === true
-        ? 'authorBios'
-        : typeof options.authors.bios === 'string'
-          ? options.authors.bios
-          : undefined;
+    const authors = authorsOf(options.authors);
 
-    if (bioCollection !== undefined) {
-      collections[bioCollection] = defineCollection({
-        entry: bioCollection.endsWith('s') ? bioCollection.slice(0, -1) : `${bioCollection}Entry`,
-        base: '',
-        grammar: [locale({ optional: true }), slug()],
-        mounted: false,
-        searchable: false,
-      });
-    }
+    if (authors.bios !== undefined) collections[authors.bios.name] = authors.bios.collection;
 
-    const authorPerPage = options.authors.perPage ?? 12;
-    const authorMessages = options.authors.messages ?? ['name', 'bio'];
-    const authorOptions = {
-      messages: authorMessages,
-      pages: {
-        base: options.authors.base ?? 'authors',
-        perPage: authorPerPage,
-        index: options.authors.index ?? 'author-listing',
-        ...(authorMessages.includes('bio') ? { metadata: { description: 'bio' } } : {}),
-      },
-      ...(bioCollection === undefined ? {} : { content: bioCollection }),
-    };
-
-    taxonomies['authors'] = isTermList(options.authors.terms)
-      ? defineTaxonomy(options.authors.terms, authorOptions)
-      : defineTaxonomy(options.authors.terms, authorOptions);
+    taxonomies['authors'] = authors.taxonomy;
   }
 
   if (options.series !== undefined) {
@@ -413,4 +350,85 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
     taxonomies: Object.freeze(taxonomies),
     navigation: Object.freeze(navigation),
   });
+}
+
+/**
+ * The blog's folder pages and the messages they read: a `pagination` given as a number paginates the root and every
+ * level; a listing index when the leaf level is paginated, or when one is named (refused by the collection without a
+ * paginated leaf level).
+ */
+function folderPagesOf(
+  levels: readonly string[],
+  options: BlogPresetOptions,
+): { readonly messages: CollectionMessages; readonly pages: FolderPagesInput } {
+  const messages: Record<string, readonly string[]> = { $root: ['description'] };
+
+  for (const level of levels) messages[level] = ['title', 'description'];
+
+  const { pagination } = options;
+  const perPage =
+    typeof pagination === 'number'
+      ? Object.fromEntries(['root', ...levels].map((level) => [level, pagination]))
+      : pagination;
+  const leafLevel = levels.at(-1);
+  const hasLeafPagination = perPage !== undefined && leafLevel !== undefined && Object.hasOwn(perPage, leafLevel);
+
+  return {
+    messages,
+    pages: {
+      root: true,
+      levels,
+      metadata: { description: 'description' },
+      preview: options.preview ?? 2,
+      ...(perPage === undefined
+        ? {}
+        : {
+            perPage,
+            ...(hasLeafPagination || options.index !== undefined ? { index: options.index ?? 'listing' } : {}),
+          }),
+      ...(options.images === undefined ? {} : { images: options.images }),
+    },
+  };
+}
+
+/**
+ * The authors' taxonomy, and the unmounted collection of their long bios when asked: `true` names it `authorBios`, its
+ * entry named in the singular when the name ends with an `s`, with an `Entry` suffix otherwise.
+ */
+function authorsOf(authors: BlogAuthorsOptions): {
+  readonly taxonomy: Taxonomy;
+  readonly bios?: { readonly name: string; readonly collection: Collection } | undefined;
+} {
+  const bios = authors.bios === true ? 'authorBios' : typeof authors.bios === 'string' ? authors.bios : undefined;
+  const messages = authors.messages ?? ['name', 'bio'];
+  const taxonomyOptions = {
+    messages,
+    pages: {
+      base: authors.base ?? 'authors',
+      perPage: authors.perPage ?? 12,
+      index: authors.index ?? 'author-listing',
+      ...(messages.includes('bio') ? { metadata: { description: 'bio' } } : {}),
+    },
+    ...(bios === undefined ? {} : { content: bios }),
+  };
+
+  return {
+    // Two calls for the overloads: a list of keys and a map of their data type differently.
+    taxonomy: isTermList(authors.terms)
+      ? defineTaxonomy(authors.terms, taxonomyOptions)
+      : defineTaxonomy(authors.terms, taxonomyOptions),
+    bios:
+      bios === undefined
+        ? undefined
+        : {
+            name: bios,
+            collection: defineCollection({
+              entry: bios.endsWith('s') ? bios.slice(0, -1) : `${bios}Entry`,
+              base: '',
+              grammar: [locale({ optional: true }), slug()],
+              mounted: false,
+              searchable: false,
+            }),
+          },
+  };
 }

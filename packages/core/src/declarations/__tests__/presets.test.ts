@@ -90,6 +90,64 @@ describe('presets', () => {
     expect(blog.navigation).toEqual([]);
   });
 
+  it.each<[string, Parameters<typeof blogPreset>[0], (blog: ReturnType<typeof blogPreset>) => unknown, unknown]>([
+    [
+      'a pagination given as a number paginates the root and every level, with a listing index',
+      { pagination: 5 },
+      (blog) => blog.collections['blog']?.folderPages,
+      expect.objectContaining({ perPage: { root: 5, category: 5, subcategory: 5 }, index: 'listing' }),
+    ],
+    [
+      'folderPages: false leaves the blog without folder pages, and without their messages',
+      { folderPages: false },
+      (blog) => [blog.collections['blog']?.folderPages, blog.collections['blog']?.messages],
+      [null, {}],
+    ],
+    [
+      'related: false relates nothing, even with tags and authors',
+      { related: false, tags: ['nextjs'], authors: { terms: ['igor'] } },
+      (blog) => blog.collections['blog']?.related,
+      null,
+    ],
+    [
+      'a renamed tags field is the reference, the related weight and the metadata field',
+      { tags: { terms: ['nextjs'], field: 'topics' } },
+      (blog) => [
+        blog.collections['blog']?.references,
+        blog.collections['blog']?.related?.weights,
+        blog.collections['blog']?.metadata.tags,
+      ],
+      [{ topics: 'tags' }, { topics: 2 }, 'topics'],
+    ],
+    ['draft: null declares no draft field', { draft: null }, (blog) => blog.collections['blog']?.draft, null],
+    [
+      'bios named in the plural name their entry in the singular',
+      { authors: { terms: ['igor'], bios: 'authorProfiles' } },
+      (blog) => [blog.collections['authorProfiles']?.entry, blog.taxonomies['authors']?.content],
+      ['authorProfile', 'authorProfiles'],
+    ],
+    [
+      'bios named otherwise name their entry with an Entry suffix',
+      { authors: { terms: ['igor'], bios: 'authorText' } },
+      (blog) => blog.collections['authorText']?.entry,
+      'authorTextEntry',
+    ],
+    [
+      'a series without a description has no description for its pages',
+      { series: { terms: ['vigils'], messages: ['title'] } },
+      (blog) => blog.taxonomies['series']?.pages,
+      { base: 'series' },
+    ],
+  ])('%s', (_, options, select, expected) => {
+    expect(select(blogPreset(options))).toEqual(expected);
+  });
+
+  it('refuses an index without a paginated leaf level, which only a paginated listing has', () => {
+    expect(() => blogPreset({ pagination: { root: 4 }, index: 'by-folder' })).toThrow(
+      /folderPages\.index needs the level listing entries \("subcategory"\)/,
+    );
+  });
+
   it('allows partial folder pagination without leaf level and defaults authors.perPage to 12', () => {
     const blog = blogPreset({
       pagination: { root: 4 },
