@@ -9,12 +9,16 @@
  *
  * Key design decisions:
  *     - A mini's face is shown at 72 pixels, never less: below that, its expression can no longer be read. It casts a
- *       light shadow toward the bottom and the inline end, so that it stands on the page.
+ *       light shadow toward the bottom and the inline end, so that it stands on the page. Its face is painted on a
+ *       layer of its own (`will-change: transform`): iOS otherwise repaints that shadow, and the sprite flashes, each
+ *       time the page's height changes under it, as when a question of `faq.tsx` opens.
  *     - The question stands on its own line, the answer below it, at every width, both starting at the text's edge:
  *       the reader meets the question first, as in a comic strip, and reads on down one straight margin.
  *     - Each sprite is shown in a box of a fixed size (`next/image`'s `fill`, `object-contain`), so that no table of
  *       its dimensions has to follow the files; `corsicamons.test.ts` checks that each sprite a page names exists.
  *     - The sprite says nothing a reader needs (`alt=""`): the bubble carries the words, the face the tone.
+ *     - In a list of questions (`faq.tsx`), every bubble fills the width on a phone (`stretch`), so that the bubbles of
+ *       short and long questions line up instead of ending at ragged edges; on a wider screen, each fits its words.
  *     - The bubble is a block, not a paragraph: Prettier puts its words on their own line in the MDX, which MDX then
  *       wraps in a paragraph of their own, kept without margins. Inside a button (a question of `faq.tsx`), the
  *       face and the bubble are spans, as a button's content must be.
@@ -59,21 +63,29 @@ export interface CorsicamonAsksProps {
   readonly children: ReactNode;
   /** `span` inside a button, whose content is phrasing only; `div` (the default) where the words are paragraphs. */
   readonly as?: 'div' | 'span' | undefined;
+  /** On a phone (below Tailwind's `sm`), the bubble takes all the width left by the face. Default: `false`. */
+  readonly stretch?: boolean | undefined;
 }
 
 /**
  * A mini Corsicamon's face and its bubble, side by side: the reader's question.
  *
- * @param props - Who, its mood, the question, and the elements to render.
+ * @param props - Who, its mood, the question, the elements to render, and whether the bubble fills a phone's width.
  * @returns The face, then the bubble pointing at it.
  *
  * @example
  * <CorsicamonAsks who="pietra" mood="thinking" as="span">Will visitors be able to search the site?</CorsicamonAsks>
  */
-export function CorsicamonAsks({ who, mood, children, as: Element = 'div' }: CorsicamonAsksProps): ReactNode {
+export function CorsicamonAsks({
+  who,
+  mood,
+  children,
+  as: Element = 'div',
+  stretch = false,
+}: CorsicamonAsksProps): ReactNode {
   return (
-    <Element className="flex max-w-full items-center gap-4">
-      <Gelatine className="relative block size-[72px] shrink-0">
+    <Element className={`flex max-w-full items-center gap-4 ${stretch ? 'max-sm:min-w-0 max-sm:flex-1' : ''}`}>
+      <Gelatine className="relative block size-[72px] shrink-0 will-change-transform">
         <Image
           data-slot="corsicamon-sprite"
           src={`/corsicamojis/${who}/mini/${mood}.png`}
@@ -85,7 +97,7 @@ export function CorsicamonAsks({ who, mood, children, as: Element = 'div' }: Cor
       </Gelatine>
       <Element
         data-slot="corsicamon-bubble"
-        className="relative m-0 block rounded-fig border border-border bg-surface px-4 py-2 text-fg shadow-fig [&_p]:m-0"
+        className={`relative m-0 block rounded-fig border border-border bg-surface px-4 py-2 text-fg shadow-fig [&_p]:m-0 ${stretch ? 'max-sm:flex-1' : ''}`}
       >
         {children}
         <span

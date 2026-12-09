@@ -1174,8 +1174,10 @@ try {
 
   // The Corsicamons (`components/content/corsicamon.tsx`, `faq.tsx`): a mini stands above its answer, both starting
   // at the text's edge, its face 72 pixels, never less, before its bubble, at every width; the home page's questions
-  // open as an accordion, every answer in the page and hidden until its question is pressed. Every sprite loads,
-  // resized by next/image, and on a computer each pointer entry replays a face's wobble from its start.
+  // open as an accordion, every answer in the page and hidden until its question is pressed, unfolding and folding back
+  // as an animation, the question with no tap highlight and each face on its own layer (iOS flashes them otherwise);
+  // on a phone, every question's bubble is as wide as the others. Every sprite loads, resized by next/image, and on a
+  // computer each pointer entry replays a face's wobble from its start.
   {
     const misplaced: string[] = [];
     const facesLoaded = async (page: Page): Promise<void> => {
@@ -1265,19 +1267,69 @@ try {
       if (!before.every(({ hidden, words }) => hidden && words))
         misplaced.push(`/ ${device}: an answer shown before its question is pressed, or missing from the page`);
 
+      const settled = async (): Promise<void> => {
+        await answer.evaluate(async (element) => {
+          await Promise.all(element.getAnimations({ subtree: true }).map(async (animation) => animation.finished));
+        });
+      };
+      const looks = await page.evaluate(() => {
+        const content = document.querySelector('[data-slot="faq-fold"]');
+        const trigger = document.querySelector('[data-slot="faq-question"]');
+        const face = trigger?.querySelector('[data-slot="corsicamon-face"]');
+        const bubbles = [...document.querySelectorAll('[data-slot="faq-question"] [data-slot="corsicamon-bubble"]')];
+        const widths = new Set(bubbles.map((bubble) => Math.round(bubble.getBoundingClientRect().width)));
+
+        return {
+          animated:
+            content !== null &&
+            getComputedStyle(content).transitionProperty.includes('grid-template-rows') &&
+            Number.parseFloat(getComputedStyle(content).transitionDuration) > 0,
+          highlight: trigger === null ? '' : getComputedStyle(trigger).getPropertyValue('-webkit-tap-highlight-color'),
+          layer: face === null || face === undefined ? '' : getComputedStyle(face).willChange,
+          widths: widths.size,
+        };
+      });
+
+      if (!looks.animated) misplaced.push(`/ ${device}: an answer does not unfold as an animation`);
+
+      if (looks.highlight !== 'rgba(0, 0, 0, 0)')
+        misplaced.push(`/ ${device}: a question has a tap highlight (${looks.highlight})`);
+
+      if (looks.layer !== 'transform') misplaced.push(`/ ${device}: a question's face is not on its own layer`);
+
+      if (device === 'phone' && looks.widths !== 1)
+        misplaced.push(`/ phone: the questions' bubbles have ${String(looks.widths)} widths, expected one`);
+
       await question.click();
+      await settled();
 
       if ((await question.getAttribute('aria-expanded')) !== 'true' || !(await answer.isVisible()))
         misplaced.push(`/ ${device}: pressing a question does not open its answer`);
 
       const edges = await page.evaluate(() => {
         const trigger = document.querySelector('[data-slot="faq-question"]')?.getBoundingClientRect();
-        const opened = document.querySelector('[data-slot="faq-answer"] > *')?.getBoundingClientRect();
+        const opened = document.querySelector('[data-slot="faq-answer"] p')?.getBoundingClientRect();
 
         return Math.abs((trigger?.left ?? Infinity) - (opened?.left ?? -Infinity));
       });
 
       if (edges > 1) misplaced.push(`/ ${device}: an opened answer not aligned with its question`);
+
+      // Folding back: still shown while it folds, then hidden, of no height.
+      await question.click();
+      const folding = await answer.isVisible();
+
+      await settled();
+      const folded = await answer.evaluate(
+        (element) =>
+          element.getBoundingClientRect().height === 0 &&
+          getComputedStyle(element.querySelector('[data-slot="faq-fold"]') ?? element).visibility === 'hidden',
+      );
+
+      if (!folding || !folded) misplaced.push(`/ ${device}: a closed answer does not fold back, then hide`);
+
+      await question.click();
+      await settled();
 
       misplaced.push(...(await facesOf(page)).map((fault) => `/ ${device}: ${fault}`));
 

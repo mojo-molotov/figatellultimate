@@ -7,7 +7,7 @@
  *     <Faq>                      Radix's Accordion, several answers open at once
  *       <FaqItem who mood question>
  *         answer                 ──>  ▸ [face] ◁ question   (the trigger, in a heading)
- *       </FaqItem>                      answer             (hidden until opened, aligned with the trigger)
+ *       </FaqItem>                      answer             (folded until opened, aligned with the trigger)
  *     </Faq>
  *
  * Key design decisions:
@@ -15,6 +15,13 @@
  *       repository's other disclosures use Radix.
  *     - Every answer is in the HTML, hidden while closed (`forceMount`): search engines and the site's search read it,
  *       and opening it fetches nothing.
+ *     - An answer unfolds and folds back, its grid row going from `0fr` to `1fr`: any answer's height is animated
+ *       without measuring it, both ways, which Radix's measured height cannot do for content kept mounted. The fold is
+ *       an element inside Radix's content, which sets its own content's transitions to none while it measures it.
+ *       Closed, it is also `invisible`, out of the accessibility tree and the tab order, switched at the end of the
+ *       fold. A reader asking for less motion gets the answer at once.
+ *     - Tapped on a phone, the question shows no highlight of its own: iOS would otherwise flash the whole button, face
+ *       included (the face itself is kept from flashing by `corsicamon.tsx`).
  *     - The question is an attribute and the answer the children: the answer may hold paragraphs and links, the
  *       question is one sentence that a button can hold.
  *     - The face and bubble are `CorsicamonAsks` (`corsicamon.tsx`), so a question looks the same in a FAQ and in a
@@ -77,9 +84,9 @@ export function FaqItem({ who, mood, question, children }: FaqItemProps): ReactN
       <Accordion.Header data-slot="faq-heading" className="m-0 text-base font-normal">
         <Accordion.Trigger
           data-slot="faq-question"
-          className="group flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent px-0 py-3 text-start font-[inherit] text-[length:inherit] text-fg"
+          className="group flex w-full cursor-pointer items-center [-webkit-tap-highlight-color:transparent] justify-between gap-4 border-0 bg-transparent px-0 py-3 text-start font-[inherit] text-[length:inherit] text-fg"
         >
-          <CorsicamonAsks who={who} mood={mood} as="span">
+          <CorsicamonAsks who={who} mood={mood} as="span" stretch>
             {question}
           </CorsicamonAsks>
           <svg
@@ -91,12 +98,15 @@ export function FaqItem({ who, mood, question, children }: FaqItemProps): ReactN
           </svg>
         </Accordion.Trigger>
       </Accordion.Header>
-      <Accordion.Content
-        forceMount
-        data-slot="faq-answer"
-        className="pt-1 pb-4 data-[state=closed]:hidden [&>p:first-child]:mt-0"
-      >
-        {children}
+      <Accordion.Content forceMount data-slot="faq-answer" className="group/answer">
+        <div
+          data-slot="faq-fold"
+          className="grid grid-rows-[1fr] transition-[grid-template-rows,visibility] duration-300 ease-in-out group-data-[state=closed]/answer:invisible group-data-[state=closed]/answer:grid-rows-[0fr] motion-reduce:transition-none"
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="pt-1 pb-4 [&>p:first-child]:mt-0">{children}</div>
+          </div>
+        </div>
       </Accordion.Content>
     </Accordion.Item>
   );
