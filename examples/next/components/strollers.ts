@@ -1,0 +1,173 @@
+/**
+ * The Corsicamons that stroll across a page (`corsicamon-walk.tsx`), and the rule that picks the next one of the home
+ * page's parade (`corsicamon-parade.tsx`): pure data and functions, the randomness passed in.
+ *
+ *     who walks next ──> one not on screen, drawn ──> the way opposite to the last one's ──> a height clear of theirs
+ *
+ * Key design decisions:
+ *     - Each Corsicamon walks with the moods of its sheet drawn on about the same frame (within a few pixels): the
+ *       sprites are trimmed one by one, so a mood on a wider or taller frame would make it jump sideways or shrink as
+ *       its mood changes. The frame is the box its moods are shown in.
+ *     - Never two of the same on screen: the next one is drawn among those not walking, and none starts when all are.
+ *     - Each crossing goes the way opposite to the previous one's, the first drawn: two Corsicamons on screen at once
+ *       walk toward each other, and a reader who saw one leave by an edge sees the next come from it.
+ *     - A height clear of the others' when one can be drawn, so that two walkers do not cover each other.
+ *
+ * Invariants, checked by `tooling/__tests__/strollers.test.ts`:
+ *     - The next walker is never one already walking, and there is none when every Corsicamon walks.
+ *     - Each crossing goes the way opposite to the previous one's.
+ *     - Each walker's moods are sprites of its sheet, drawn on its frame.
+ */
+/** The Corsicamons of the Corsicadex, in a fixed order the parade's draws pick from. */
+export const WALKERS = [
+  'castagna',
+  'casu-martzu',
+  'coppa',
+  'donkey-sausage',
+  'fiadone',
+  'figatellu',
+  'pietra',
+  'prisuttu',
+] as const;
+
+/** A Corsicamon's name, as its sprites' folder in `public/corsicamojis`. */
+export type CorsicamonName = (typeof WALKERS)[number];
+
+/** A Corsicamon's walk: the moods it goes through, the first one shown on arrival, and the frame they are drawn on. */
+export interface Stroller {
+  readonly moods: readonly [string, ...string[]];
+  /** Width and height of the frame, in pixels of the big sprites. */
+  readonly frame: readonly [number, number];
+}
+
+/** Every Corsicamon of the Corsicadex, with the moods it walks with. */
+export const STROLLERS = {
+  castagna: {
+    moods: [
+      'grinning',
+      'smiling',
+      'winking',
+      'surprised',
+      'in-love',
+      'smug',
+      'scheming',
+      'shy',
+      'suspicious',
+      'evil',
+      'sleepy',
+      'neutral',
+    ],
+    frame: [361, 333],
+  },
+  'casu-martzu': {
+    moods: ['grinning', 'smiling', 'winking', 'smug', 'scheming', 'suspicious', 'shy', 'surprised', 'neutral', 'evil'],
+    frame: [396, 350],
+  },
+  coppa: { moods: ['smiling', 'smug', 'scheming', 'suspicious'], frame: [317, 340] },
+  'donkey-sausage': { moods: ['grinning', 'smiling', 'winking', 'in-love', 'smug', 'neutral'], frame: [274, 395] },
+  fiadone: {
+    moods: [
+      'grinning',
+      'smiling',
+      'winking',
+      'in-love',
+      'surprised',
+      'smug',
+      'scheming',
+      'shy',
+      'suspicious',
+      'evil',
+      'neutral',
+      'tears-of-joy',
+    ],
+    frame: [391, 264],
+  },
+  figatellu: {
+    moods: [
+      'grinning',
+      'smiling',
+      'winking',
+      'shy',
+      'surprised',
+      'tears-of-joy',
+      'suspicious',
+      'scheming',
+      'sleepy',
+      'smug',
+      'neutral',
+      'in-love',
+      'evil',
+    ],
+    frame: [356, 398],
+  },
+  pietra: { moods: ['grinning', 'smiling', 'winking', 'smug', 'scheming'], frame: [294, 388] },
+  prisuttu: { moods: ['grinning', 'surprised', 'evil'], frame: [374, 383] },
+} as const satisfies Record<CorsicamonName, Stroller>;
+
+/** The home page's parade: milliseconds before the first walker, between two starts, and of a crossing. */
+export const PARADE = {
+  first: [3000, 6000],
+  between: [5000, 12000],
+  crossing: [8000, 11000],
+} as const satisfies Record<string, readonly [number, number]>;
+
+/**
+ * A number drawn in a range.
+ *
+ * @param range - The smallest and the largest value.
+ * @param random - A draw in [0, 1), `Math.random` in the page.
+ * @returns A value between the two bounds.
+ */
+export function drawIn([min, max]: readonly [number, number], random: () => number): number {
+  return min + random() * (max - min);
+}
+
+/**
+ * The next walker of the parade and its way.
+ *
+ * @param walking - The Corsicamons on screen.
+ * @param lastRightward - The way of the previous crossing, `undefined` before the first.
+ * @param random - A draw in [0, 1), `Math.random` in the page.
+ * @returns A Corsicamon not on screen and the way opposite to the previous one's, or `null` when all are walking.
+ *
+ * @example
+ * nextWalker(['pietra'], true, Math.random); // { who: 'coppa', rightward: false }, say
+ */
+export function nextWalker(
+  walking: readonly CorsicamonName[],
+  lastRightward: boolean | undefined,
+  random: () => number,
+): { readonly who: CorsicamonName; readonly rightward: boolean } | null {
+  const free = WALKERS.filter((who) => !walking.includes(who));
+  const who = free[Math.min(free.length - 1, Math.floor(random() * free.length))];
+
+  if (who === undefined) return null;
+
+  return { who, rightward: lastRightward === undefined ? random() < 0.5 : !lastRightward };
+}
+
+/**
+ * A walker's top in the document: inside the screen, and clear of the others' when a few draws find room.
+ *
+ * @param others - The tops of the walkers on screen, in pixels from the document's top.
+ * @param view - The scroll offset, the screen's height and the walker's height, in pixels.
+ * @param random - A draw in [0, 1), `Math.random` in the page.
+ * @returns The top, in pixels from the document's top.
+ *
+ * @example
+ * walkerTop([], { scrollY: 0, screen: 800, height: 160 }, Math.random); // between 0 and 640
+ */
+export function walkerTop(
+  others: readonly number[],
+  { scrollY, screen, height }: { readonly scrollY: number; readonly screen: number; readonly height: number },
+  random: () => number,
+): number {
+  const band = Math.max(0, screen - height);
+  let top = scrollY + band * random();
+
+  for (let tries = 0; tries < 6 && others.some((other) => Math.abs(other - top) < height); tries += 1) {
+    top = scrollY + band * random();
+  }
+
+  return top;
+}

@@ -1,0 +1,86 @@
+/**
+ * The Corsicamons strolling across the example's pages (`examples/next/components/strollers.ts`): who walks next in the
+ * home page's parade, which way and at which height, and the moods each one walks with.
+ *
+ *     walkers on screen, last way, draws ──> nextWalker ──> one not on screen, the other way
+ *     others' tops, screen, draws        ──> walkerTop  ──> a top inside the screen, clear of theirs when possible
+ *
+ * Key design decision: the rule is pure, the randomness passed in, so that properties drive it with every draw;
+ * the walk itself (the animation, the reduced-motion stop) is checked in Chromium by the example's `example:browse`.
+ */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { STROLLERS, WALKERS, nextWalker, walkerTop } from '../../examples/next/components/strollers.ts';
+
+const SPRITES = join(import.meta.dirname, '..', '..', 'examples', 'next', 'public', 'corsicamojis');
+
+/** A sequence of draws in [0, 1), replayed in a loop. */
+const draws = fc.array(fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }), { minLength: 1 });
+
+const replay = (values: readonly number[]): (() => number) => {
+  let index = 0;
+
+  return () => values[index++ % values.length] ?? 0;
+};
+
+describe("the example's strolling Corsicamons", () => {
+  it('never sends a Corsicamon already walking, and none when all are', () => {
+    fc.assert(
+      fc.property(
+        fc.subarray([...WALKERS]),
+        fc.option(fc.boolean(), { nil: undefined }),
+        draws,
+        (walking, last, values) => {
+          const next = nextWalker(walking, last, replay(values));
+
+          if (walking.length === WALKERS.length) {
+            expect(next).toBeNull();
+
+            return;
+          }
+
+          expect(next).not.toBeNull();
+          expect(walking).not.toContain(next?.who);
+        },
+      ),
+    );
+  });
+
+  it('sends each walker the way opposite to the previous one', () => {
+    fc.assert(
+      fc.property(fc.boolean(), draws, (last, values) => {
+        expect(nextWalker([], last, replay(values))?.rightward).toBe(!last);
+      }),
+    );
+  });
+
+  it('places a walker inside the screen, clear of the others when it finds room', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 0, max: 2000 }), { maxLength: 3 }),
+        fc.integer({ min: 0, max: 5000 }),
+        draws,
+        (others, scrollY, values) => {
+          const view = { scrollY, screen: 800, height: 160 };
+          const top = walkerTop(others, view, replay(values));
+
+          expect(top).toBeGreaterThanOrEqual(scrollY);
+          expect(top).toBeLessThanOrEqual(scrollY + view.screen - view.height);
+        },
+      ),
+    );
+
+    // An empty screen but one walker: a draw on it is retried, and the next one, clear of it, kept.
+    expect(walkerTop([400], { scrollY: 0, screen: 800, height: 160 }, replay([0.625, 0]))).toBe(0);
+  });
+
+  it.each(Object.entries(STROLLERS))('walks %s with moods of its sheet', (who, { moods }) => {
+    for (const mood of moods) {
+      expect(existsSync(join(SPRITES, who, 'big', `${mood}.png`)), `${who}/big/${mood}.png`).toBe(true);
+    }
+  });
+});

@@ -8,8 +8,9 @@
  * The rules, from the docs-writing skill's `references/mascots.md`:
  *     - only the Corsicamons of the Corsicadex exist: the sprites' folders, each post about a Corsicamon and each
  *       table of them name no other;
- *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page; the
- *       questions of a `<Faq>` (`<FaqItem>`, one mini each) and the closing recap aside;
+ *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page but
+ *       the home page, which gives life to several; the questions of a `<Faq>` (`<FaqItem>`, one mini each) and the
+ *       closing recap aside;
  *     - a documentation page but its index asks at least one question, and shows one Corsicamon, the one who asks
  *       all its questions; two pages next to each other in reading order show different ones, and none shows on more
  *       than two pages;
@@ -166,8 +167,8 @@ describe("the example's Corsicamons", () => {
   });
 
   it.each(shown)(
-    '$path: at most one Corsicamon per section but the questions, and one big per page',
-    ({ text, placements }) => {
+    '$path: at most one Corsicamon per section but the questions, and one big per page but the home page',
+    ({ path, text, placements }) => {
       const lines = text.split('\n');
       const headingOf = (line: number): string =>
         lines
@@ -179,7 +180,9 @@ describe("the example's Corsicamons", () => {
         .map(({ line }) => headingOf(line));
 
       expect(new Set(sections).size).toBe(sections.length);
-      expect(placements.filter(({ size }) => size === 'big').length).toBeLessThanOrEqual(1);
+      const home = /^pages\/(?:en\/)?index\.mdx$/.test(path);
+
+      expect(placements.filter(({ size }) => size === 'big').length).toBeLessThanOrEqual(home ? Infinity : 1);
     },
   );
 

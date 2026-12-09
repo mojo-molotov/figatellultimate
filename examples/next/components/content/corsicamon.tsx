@@ -39,11 +39,10 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 
+import type { CorsicamonName } from '../strollers';
 import { Gelatine } from './gelatine';
 
-/** A Corsicamon's name, as its sprites' folder in `public/corsicamojis`. */
-export type CorsicamonName =
-  'castagna' | 'casu-martzu' | 'coppa' | 'donkey-sausage' | 'fiadone' | 'figatellu' | 'pietra' | 'prisuttu';
+export type { CorsicamonName } from '../strollers';
 
 /** A sprite's size: `mini` above the paragraph answering it, `big` across the page. */
 export type CorsicamonSize = 'mini' | 'big';

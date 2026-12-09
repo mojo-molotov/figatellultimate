@@ -11,6 +11,7 @@ import { urlOf } from '#figatellultimate/urls';
 
 import { CallToAction } from '../components/content/call-to-action';
 import { Corsicamon } from '../components/content/corsicamon';
+import { CorsicamonParade } from '../components/corsicamon-parade-lazy';
 import { Faq, FaqItem } from '../components/content/faq';
 import { StylingReference } from '../components/content/styling-reference';
 import { TailwindDemo } from '../components/content/tailwind-demo';
@@ -23,7 +24,7 @@ export const siteKit = createNextSite(siteCore, {
   appearance: APPEARANCE,
   mdx: {
     render: (code, components) => <MDXContent code={code} components={components} />,
-    components: { CallToAction, Corsicamon, Faq, FaqItem, StylingReference, TailwindDemo },
+    components: { CallToAction, Corsicamon, CorsicamonParade, Faq, FaqItem, StylingReference, TailwindDemo },
   },
   search: {
     collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),
