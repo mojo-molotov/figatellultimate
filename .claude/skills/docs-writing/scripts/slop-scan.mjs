@@ -464,6 +464,9 @@ const excerpt = (text, index, length) =>
 const NOT_GERUNDS =
   /^(?:string|thing|nothing|something|troubleshooting|existing|missing|remaining|upcoming|heading|setting)s?\b/iu;
 
+/** Lines a page with questions may run without one: past it, the reader goes a long way with no use case. */
+const QUESTION_GAP = 150;
+
 function scan(file) {
   const text = readFileSync(file, 'utf8');
   const lang = languageOf(file, text);
@@ -588,6 +591,27 @@ function scan(file) {
         `${String(colons)} colons in one paragraph`,
         'one colon per paragraph at most',
       );
+  }
+
+  // A page whose Corsicamons ask questions keeps its rhythm: a long stretch with none is a gap a use case could fill.
+  const lines = text.split('\n');
+  const questions = lines.flatMap((line, index) => (/<Corsicamon\b.*size="mini"/.test(line) ? [index] : []));
+
+  if (questions.length > 0) {
+    const recap = lines.findLastIndex((line) => /<Corsicamon\b.*size="big"/.test(line));
+    const stops = [0, ...questions, recap === -1 ? lines.length : recap];
+
+    for (const [index, from] of stops.slice(0, -1).entries()) {
+      const gap = (stops[index + 1] ?? from) - from;
+
+      if (gap > QUESTION_GAP)
+        add(
+          from + 1,
+          'question-gap',
+          `${String(gap)} lines without a question`,
+          'a use case of the reader’s own site in one of these sections (references/mascots.md)',
+        );
+    }
   }
 
   return findings.sort((a, b) => a.line - b.line);
