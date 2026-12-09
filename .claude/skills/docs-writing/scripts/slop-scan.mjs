@@ -460,7 +460,8 @@ const excerpt = (text, index, length) =>
     .trim();
 
 // Words in -ing that are nouns or adjectives, not a gerund heading a task: a troubleshooting page, an existing project.
-const NOT_GERUNDS = /^(?:string|thing|nothing|something|troubleshooting|existing|missing|remaining|upcoming)\b/iu;
+const NOT_GERUNDS =
+  /^(?:string|thing|nothing|something|troubleshooting|existing|missing|remaining|upcoming|heading|setting)s?\b/iu;
 
 function scan(file) {
   const text = readFileSync(file, 'utf8');
