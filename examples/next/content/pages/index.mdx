@@ -29,11 +29,12 @@ Les gabarits s’écrivaient dans un langage à part, que l’éditeur de code n
 
 ### Statique et serverless
 
-Comme un générateur de sites statiques, figatellultimate construit chaque page à partir de fichiers. Il n’y a aucune base de données à installer ni à sauvegarder. Un générateur statique tourne pourtant sans aucun serveur, donc tout ce qui ne tient pas dans un fichier HTML lui échappe. figatellultimate s’appuie sur Next.js, qui garde un serveur serverless&nbsp;: il existe, mais vous n’avez jamais à vous en occuper. Chaque partie d’une page tourne alors là où elle marche le mieux. Le serveur prépare le HTML et les textes, déjà traduits. Le navigateur ne reçoit que le code de ce qui réagit à vos lecteurs, comme la recherche et les filtres.
+Comme un générateur de sites statiques, figatellultimate construit chaque page à partir de fichiers. Il n’y a aucune base de données à installer ni à sauvegarder. De plus, figatellultimate s’appuie sur Next.js, qui garde un serveur serverless&nbsp;: il existe, mais vous n’avez jamais à vous en occuper. Chaque partie d’une page tourne alors là où elle marche le mieux.
 
-Plusieurs moteurs ont été écrits exprès pour le projet. Les filtres d’une liste d’articles tournent dans le navigateur. L’URL garde leur état, donc une vue filtrée se partage par un lien. Une longue liste n’envoie que les articles de la page affichée. La table des matières suit la lecture, jusqu’à la dernière section d’une page. Vous gardez ainsi l’approche d’un générateur de sites statiques, avec une couche moderne intégrée&nbsp;: React, TypeScript et Next.js.
+Plusieurs moteurs ont été écrits exprès pour le projet.  
+Vous gardez ainsi l’approche d’un générateur de sites statiques, avec une couche moderne intégrée&nbsp;: React, Tailwind, TypeScript et Next.js.
 
-## Public visé
+## Est-ce fait pour vous&nbsp;?
 
 ### Pour qui
 
@@ -44,7 +45,7 @@ C’est un outil pour les développeurs et les équipes qui tiennent une documen
 Si vos rédacteurs travaillent depuis une interface d’administration en ligne, mieux vaut choisir un autre outil.  
 Ici, tout le contenu s’écrit dans des fichiers.
 
-## Questions fréquentes
+## Avant de vous lancer
 
 <Faq>
   <FaqItem who="donkey" mood="confused" question="Je viens de Hugo, est-ce que je vais retrouver mes repères&nbsp;?">
