@@ -6,6 +6,8 @@
  *                                                └─> placed and worded by the rules below
  *
  * The rules, from the docs-writing skill's `references/mascots.md`:
+ *     - only the Corsicamons of the Corsicadex exist: the sprites' folders, each post about a Corsicamon and each
+ *       table of them name no other;
  *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page; the
  *       questions of a `<Faq>` (`<FaqItem>`, one mini each) and the closing recap aside;
  *     - a documentation page but its index asks at least one question, and shows one Corsicamon, the one who asks
@@ -81,6 +83,21 @@ const NOT_AFTER = /^(?:#|```|\||<)/;
 const ANSWER =
   /^(?:Oui|Non|Si|Rien|En effet|Bien sûr|Pas du tout|Tout à fait|Yes|No|Nothing|Indeed|Of course|Not at all)\b/u;
 
+/**
+ * The Corsicadex: the only Corsicamons that exist, as `mojo-molotov/tests-workers` defines them
+ * (`consts/corsicadexData.ts`), each with the name the site's text writes.
+ */
+const CORSICADEX = {
+  castagna: 'Castagna',
+  'casu-martzu': 'Casu Martzu',
+  coppa: 'Coppa',
+  'donkey-sausage': 'Donkey Sausage',
+  fiadone: 'Fiadone',
+  figatellu: 'Figatellu',
+  pietra: 'Pietra',
+  prisuttu: 'Prisuttu',
+} as const;
+
 const sprites = readdirSync(SPRITES, { recursive: true, encoding: 'utf8' })
   .map((path) => path.split('\\').join('/'))
   .filter((path) => path.endsWith('.png'));
@@ -111,6 +128,30 @@ describe("the example's Corsicamons", () => {
     expect(sprites.length).toBe(400);
     expect(pages.length).toBeGreaterThan(50);
     expect(shown.length).toBeGreaterThan(2);
+  });
+
+  it('names only the Corsicamons of the Corsicadex, in the sprites, the posts about them and their tables', () => {
+    const names: readonly string[] = Object.values(CORSICADEX);
+    const folders = readdirSync(SPRITES).sort();
+    const posts = pages.filter(({ path }) => path.startsWith('blog/maquis/corsicamon/'));
+    const untitled = posts
+      .filter(({ text }) => !names.some((name) => (/^title: '(.*)'$/m.exec(text)?.[1] ?? '').includes(name)))
+      .map(({ path }) => path);
+    const rows = pages.flatMap(({ path, text }) =>
+      [...text.matchAll(/^\| Corsicamon[^\n]*\n\|[^\n]*\n((?:\|[^\n]*\n?)+)/gm)].flatMap((table) =>
+        (table[1] ?? '')
+          .split('\n')
+          .map((row) => row.split('|')[1]?.trim() ?? '')
+          .filter((cell) => cell !== '' && !names.includes(cell))
+          .map((cell) => `${path}: ${cell}`),
+      ),
+    );
+
+    // Precondition: the posts about the Corsicamons were read.
+    expect(posts.length).toBeGreaterThan(8);
+    expect(folders).toEqual(Object.keys(CORSICADEX).sort());
+    expect(untitled).toEqual([]);
+    expect(rows).toEqual([]);
   });
 
   it.each(shown)('$path: names existing sprites, each mini asking one question', ({ placements }) => {

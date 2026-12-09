@@ -112,10 +112,10 @@ Si les pages de votre site se ressemblent, gardez une seule route. Si une sectio
 Chaque fichier du dossier `content/` a une URL. Pour donner à une seule entrée une page à part, placez un fichier `page.tsx` au même chemin dans le dossier `app/`. Next.js sert d’abord la route la plus précise, donc cette page passe avant la route commune. Il n’y a rien à déclarer dans figatellultimate.
 
 ```tsx
-// app/[locale]/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass/page.tsx
+// app/[locale]/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass/page.tsx
 import { getBlogPost } from '#figatellultimate/blog';
 
-import { LazyCastagnuStroll } from '../../../../../../components/castagnu-stroll-lazy';
+import { LazyCastagnaStroll } from '../../../../../../components/castagna-stroll-lazy';
 import { blog } from '../../../../../../lib/blog';
 
 const own = blog.own(
@@ -124,9 +124,9 @@ const own = blog.own(
       locale,
       category: 'maquis',
       subcategory: 'corsicamon',
-      slug: 'evolving-castagnu-without-spilling-your-kvass',
+      slug: 'evolving-castagna-without-spilling-your-kvass',
     }),
-  <LazyCastagnuStroll />, // ajouté à la fin de l’article
+  <LazyCastagnaStroll />, // ajouté à la fin de l’article
 );
 
 export const { generateMetadata } = own;
@@ -149,7 +149,7 @@ Si vous écrivez votre propre kit, `ownPage`, de `@figatellultimate/next16/pages
 
 Non. L’entrée reste présente partout&nbsp;: dans le sitemap, les listes, le sélecteur de langue, la fonctionnalité de recherche et llms.txt. C’est la différence avec l’option `reserved`, qui la retire de tout cela. Choisissez `own` pour enrichir une entrée qui garde sa place dans le site, et `reserved` pour une entrée que seule sa route dédiée doit servir.
 
-Sur l’article [Faire évoluer Castagnu sans renverser son kvas](/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass), Castagnu traverse la page de temps en temps&nbsp;: c’est ce fichier `page.tsx` qui ajoute cette promenade.
+Sur l’article [Faire évoluer Castagna sans renverser son kvas](/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass), Castagna traverse la page de temps en temps&nbsp;: c’est ce fichier `page.tsx` qui ajoute cette promenade.
 
 ### Fabriques
 

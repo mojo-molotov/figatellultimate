@@ -82,13 +82,13 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 
 ## An entry's own page
 
-An app gives one entry a page of its own by putting a `page.tsx` under `app/` at the entry's URL (`app/[locale]/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass/page.tsx`): Next serves the most specific route first, so it wins over the catch-all, with nothing to declare in figatellultimate. Each kit's `own(get, children?)` returns its `{ generateMetadata, Page }`: `get` receives the URL's locale and returns the entry, usually through the generated getter (`getBlogPost`, `getPage`, `getLandingPage`), which types it, so a misspelled segment or a language the entry is not written in does not compile; the entry is rendered as its route renders it, `children` added at its end; a locale outside the site's is a 404. `blog.own` serves a post, `sections.own` a page (a docs page, a section's first page), `siteKit.own` an entry route (landing pages); `ownPage` of `@figatellultimate/next16/pages` is the same for an app's own kit.
+An app gives one entry a page of its own by putting a `page.tsx` under `app/` at the entry's URL (`app/[locale]/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass/page.tsx`): Next serves the most specific route first, so it wins over the catch-all, with nothing to declare in figatellultimate. Each kit's `own(get, children?)` returns its `{ generateMetadata, Page }`: `get` receives the URL's locale and returns the entry, usually through the generated getter (`getBlogPost`, `getPage`, `getLandingPage`), which types it, so a misspelled segment or a language the entry is not written in does not compile; the entry is rendered as its route renders it, `children` added at its end; a locale outside the site's is a 404. `blog.own` serves a post, `sections.own` a page (a docs page, a section's first page), `siteKit.own` an entry route (landing pages); `ownPage` of `@figatellultimate/next16/pages` is the same for an app's own kit.
 
 ```tsx
-// app/[locale]/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass/page.tsx
+// app/[locale]/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass/page.tsx
 import { getBlogPost } from '#figatellultimate/<collection>'; // the blog collection's module
 
-import { LazyCastagnuStroll } from '@/components/castagnu-stroll-lazy';
+import { LazyCastagnaStroll } from '@/components/castagna-stroll-lazy';
 import { blog } from '@/lib/blog';
 
 const own = blog.own(
@@ -97,9 +97,9 @@ const own = blog.own(
       locale,
       category: 'maquis',
       subcategory: 'corsicamon',
-      slug: 'evolving-castagnu-without-spilling-your-kvass',
+      slug: 'evolving-castagna-without-spilling-your-kvass',
     }),
-  <LazyCastagnuStroll />,
+  <LazyCastagnaStroll />,
 );
 
 export const { generateMetadata } = own;

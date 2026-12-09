@@ -8,7 +8,7 @@
  *     big    centered across the page, 14 to 18rem high, an optional bubble above it, an optional caption under it:
  *                       ◁ bubble ▷
  *                        [sprite]
- *                 Castagnu vous félicite !
+ *                 Castagna vous félicite !
  *            the page's closing recap, on a documentation page whose questions it asked
  *
  * Key design decisions:
@@ -43,7 +43,7 @@ import { Gelatine } from './gelatine';
 
 /** A Corsicamon's name, as its sprites' folder in `public/corsicamojis`. */
 export type CorsicamonName =
-  'castagnu' | 'casu-martzu' | 'coppa' | 'donkey' | 'fiadone' | 'figatellu' | 'pietra' | 'prisuttu';
+  'castagna' | 'casu-martzu' | 'coppa' | 'donkey-sausage' | 'fiadone' | 'figatellu' | 'pietra' | 'prisuttu';
 
 /** A sprite's size: `mini` above the paragraph answering it, `big` across the page. */
 export type CorsicamonSize = 'mini' | 'big';
@@ -56,7 +56,7 @@ export interface CorsicamonProps {
   readonly mood: string;
   /** What it says, in its bubble: required for a mini, optional for a big one. One sentence. */
   readonly children?: ReactNode;
-  /** A big one's line under its sprite, naming it (« Castagnu vous félicite&nbsp;! »); ignored for a mini. */
+  /** A big one's line under its sprite, naming it (« Castagna vous félicite&nbsp;! »); ignored for a mini. */
   readonly caption?: string | undefined;
 }
 
@@ -126,7 +126,7 @@ export function CorsicamonAsks({
  * @throws {Error} When a mini has nothing to say.
  *
  * @example
- * <Corsicamon who="donkey" size="mini" mood="confused">And if a translation is missing?</Corsicamon>
+ * <Corsicamon who="donkey-sausage" size="mini" mood="confused">And if a translation is missing?</Corsicamon>
  */
 export function Corsicamon({ who, size, mood, children, caption }: CorsicamonProps): ReactNode {
   const src = `/corsicamojis/${who}/${size}/${mood}.png`;

@@ -2049,7 +2049,7 @@ try {
   {
     const drawer = await browser.newPage({ viewport: { width: 1100, height: 800 } });
 
-    await drawer.goto(`${base}/blog/maquis/corsicamon/corsicadex-entry-castagnu`, { waitUntil: 'networkidle' });
+    await drawer.goto(`${base}/blog/maquis/corsicamon/corsicadex-entry-castagna`, { waitUntil: 'networkidle' });
     await pick(drawer, 'scandola');
     // The theme applied, its switching transition over.
     await drawer.waitForFunction(

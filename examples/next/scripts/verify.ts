@@ -139,7 +139,7 @@ for (const item of mountedUrls) {
   }
 }
 
-check(htmlOf('/blog/maquis/corsicamon/how-to-catch-pulendix') === undefined, 'the draft is published in production');
+check(htmlOf('/blog/maquis/corsicamon/castagna-in-a-tournament') === undefined, 'the draft is published in production');
 
 // The page sizes, as the configuration sets them (`perPage` of `folderPages`): the checks follow it.
 const sizeOf = (url: string): number => {
