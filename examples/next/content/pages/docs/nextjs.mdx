@@ -7,7 +7,7 @@ order: 6
 
 # Next.js
 
-`@figatellultimate/next16` relie le code généré à l’App Router de Next.js, pour les routes, les métadonnées, le sitemap, les flux RSS et llms.txt. Avec son kit, chaque route tient en quelques lignes. Si vous préférez écrire une route vous-même, comme le sitemap, ses fonctions s’utilisent aussi une à une.
+`@figatellultimate/next16` relie le code généré à l’App Router de Next.js, pour les routes, les métadonnées, le sitemap, les flux RSS et llms.txt. Avec son kit, une route se résume souvent à un export, comme `export default siteCore.sitemap`. Si vous préférez écrire une route vous-même, comme le sitemap, ses fonctions s’utilisent aussi une à une.
 
 ```sh npm
 npm install @figatellultimate/next16 @figatellultimate/site
@@ -248,7 +248,42 @@ export default siteCore.sitemap;
 Chaque partie de la mise en page existe aussi en composant, comme `NextSiteShell`, `NextEntryPage` ou `NextSiteHeader`.  
 Vous pouvez ainsi en remplacer une sans réécrire le reste.
 
-### Composants MDX interactifs
+<Corsicamon who="coppa" size="mini" mood="suspicious">
+  Je veux changer seulement le pied de page, est-ce que je dois réécrire toute la mise en page&nbsp;?
+</Corsicamon>
+
+Non. L’option `footer` de `createNextSite` ajoute au pied de page des liens par langue et un élément final. Pour un pied de page entièrement à vous, écrivez la mise en page de la langue avec `NextLocaleDocument` et passez votre composant à sa prop `footer`. L’en-tête, les pages et la recherche restent ceux du kit.
+
+### Liens des titres
+
+Sur chaque page, les titres `h2` à `h4` sont des liens vers eux-mêmes, donc un lecteur peut copier l’adresse d’une section. L’accueil de chaque langue n’a ni ces liens ni table des matières, car il ne se lit pas comme un article. Pour lier d’autres niveaux, donnez-les à `mdx.headingLinks`&nbsp;:
+
+```tsx
+// lib/site-kit.tsx
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  mdx: {
+    render: (code, components) => <MDXContent code={code} components={components} />,
+    headingLinks: [2, 3], // `false` : aucun titre lié
+  },
+});
+```
+
+Dans une route que vous écrivez vous-même, `siteKit.EntryPage` prend aussi `headingLinks`.  
+Avec `true` ou `false`, il impose le choix à cette page, accueil compris&nbsp;:
+
+```tsx
+// app/[locale]/lp/[slug]/page.tsx
+<siteKit.EntryPage found={found} headingLinks={false} />
+```
+
+## Composants MDX interactifs
+
+<Corsicamon who="coppa" size="mini" mood="in-love">
+  Est-ce que je peux mettre une FAQ qui s’ouvre au clic dans un de mes articles&nbsp;?
+</Corsicamon>
+
+Oui. Écrivez-la en composant client, déclarez-la dans `mdx.clientComponents`, puis utilisez-la dans le MDX comme une balise. Les étapes suivent, de la déclaration au rendu.
 
 Un composant client s’utilise dans le MDX comme une balise.  
 Prenons une FAQ dont les réponses s’ouvrent au clic, écrite dans `components/content/faq.tsx`&nbsp;:
@@ -377,30 +412,14 @@ CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', s
 
 Sur ce site, la [page d’accueil](/) utilise les deux&nbsp;: sa FAQ est prérendue, et sa parade de Corsicamons ne s’affiche que dans le navigateur.
 
-### Liens des titres
-
-Sur chaque page, les titres `h2` à `h4` sont des liens vers eux-mêmes, donc un lecteur peut copier l’adresse d’une section. L’accueil de chaque langue n’a ni ces liens ni table des matières, car il ne se lit pas comme un article. Pour lier d’autres niveaux, donnez-les à `mdx.headingLinks`&nbsp;:
-
-```tsx
-// lib/site-kit.tsx
-export const siteKit = createNextSite(siteCore, {
-  /* … */
-  mdx: {
-    render: (code, components) => <MDXContent code={code} components={components} />,
-    headingLinks: [2, 3], // `false` : aucun titre lié
-  },
-});
-```
-
-Dans une route que vous écrivez vous-même, `siteKit.EntryPage` prend aussi `headingLinks`.  
-Avec `true` ou `false`, il impose le choix à cette page, accueil compris&nbsp;:
-
-```tsx
-// app/[locale]/lp/[slug]/page.tsx
-<siteKit.EntryPage found={found} headingLinks={false} />
-```
-
 ## Métadonnées
+
+<Corsicamon who="coppa" size="mini" mood="smiling">
+  Quand je partage un article sur LinkedIn, est-ce que son image et son résumé s’affichent&nbsp;?
+</Corsicamon>
+
+Oui, si son frontmatter les donne et que `metadata` de la collection les déclare, par exemple `metadata: { title: 'title', description: 'description', image: 'image' }`.  
+`toNextMetadata` en fait les balises Open Graph que lisent LinkedIn et les autres réseaux.
 
 ```ts
 // app/[locale]/[[...url]]/page.tsx
@@ -452,6 +471,12 @@ export default function robots() {
 }
 ```
 
+<Corsicamon who="coppa" size="mini" mood="sleepy">
+  Est-ce que Google trouvera mes nouvelles pages sans que je les déclare une à une&nbsp;?
+</Corsicamon>
+
+Oui. `sitemapOf` lit toutes les URL du site à chaque build et liste ses pages indexables, avec leurs traductions et leurs dates. Une page ajoutée au contenu entre dans le sitemap au build suivant.
+
 ## Données structurées et flux
 
 | Fonction                                         | Résultat                                                         |
@@ -468,6 +493,12 @@ export default function robots() {
 
 Importez les fonctions `blog…` de `@figatellultimate/site/blog`, et les autres de `@figatellultimate/site`.
 
+<Corsicamon who="coppa" size="mini" mood="smug">
+  Est-ce que mes lecteurs pourront suivre mon blog dans leur lecteur de flux&nbsp;?
+</Corsicamon>
+
+Oui. Le blog a un flux RSS par langue. Exportez `blogRoutes.feedRoute` depuis `app/[locale]/feed.xml/route.ts`, ou écrivez le flux avec `blogRssOf` hors du kit. Chaque page l’annonce dans son `<head>`, où les lecteurs de flux le trouvent.
+
 ## llms.txt
 
 Trois routes servent les pages pour les LLM&nbsp;: `llms.txt` par langue, `llms-full.txt` avec toutes les pages, et la version Markdown de chaque page.
@@ -483,6 +514,12 @@ Trois routes servent les pages pour les LLM&nbsp;: `llms.txt` par langue, `llms-
 
 `createMarkdownProxy` réécrit `/docs/cli.md` vers la route `app/[locale]/llms/[[...url]]`.  
 Chaque page publiée annonce aussi, par des balises `<link>`, sa version Markdown et le `llms.txt` de sa langue.
+
+<Corsicamon who="coppa" size="mini" mood="surprised">
+  Est-ce qu’un assistant IA peut lire ma documentation sans se perdre dans la mise en page&nbsp;?
+</Corsicamon>
+
+Oui. Chaque page publiée a sa version Markdown, à son URL suivie de `.md`, sans menu ni pied de page. `llms.txt` les liste toutes, et `llms-full.txt` les réunit en un seul fichier.
 
 ## Agents (ARD)
 

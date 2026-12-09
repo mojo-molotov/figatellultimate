@@ -189,6 +189,12 @@ const pages = withFigatellultimate(
 export default defineConfig({ content: [pages] });
 ```
 
+<Corsicamon who="castagna" size="mini" mood="confused">
+  Mes articles sont déjà en MDX dans un autre dossier, est-ce que je dois les déplacer&nbsp;?
+</Corsicamon>
+
+Non. Dans `content-collections.ts`, remplacez `content/pages` par leur dossier dans l’option `directory`. Le chemin part du dossier de ce fichier.
+
 ```ts
 // figatellultimate.config.ts
 import { join } from 'node:path';

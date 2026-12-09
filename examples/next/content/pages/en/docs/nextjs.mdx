@@ -5,7 +5,7 @@ metadescription: 'Publish your site with Next.js, with SEO metadata and RSS feed
 
 # Next.js
 
-`@figatellultimate/next16` connects the generated code to the Next.js App Router, for routes, metadata, the sitemap, RSS feeds and llms.txt. With its kit, each route takes a few lines. If you’d rather write a route yourself, such as the sitemap, its functions also work one by one.
+`@figatellultimate/next16` connects the generated code to the Next.js App Router, for routes, metadata, the sitemap, RSS feeds and llms.txt. With its kit, a route is often a single export, such as `export default siteCore.sitemap`. If you’d rather write a route yourself, such as the sitemap, its functions also work one by one.
 
 ```sh npm
 npm install @figatellultimate/next16 @figatellultimate/site
@@ -246,7 +246,42 @@ export default siteCore.sitemap;
 Each part of the layout also exists as a component, such as `NextSiteShell`, `NextEntryPage` or `NextSiteHeader`.  
 You can replace one of them without rewriting the rest.
 
-### Interactive MDX components
+<Corsicamon who="coppa" size="mini" mood="suspicious">
+  I only want to change the footer, do I have to rewrite the whole layout?
+</Corsicamon>
+
+No. The `footer` option of `createNextSite` adds links per language and a final element to the footer. For a footer entirely your own, write the language’s layout with `NextLocaleDocument` and pass your component to its `footer` prop. The header, the pages and the search stay the kit’s.
+
+### Heading links
+
+On every page, `h2` to `h4` headings link to themselves, so a reader can copy the address of a section. A language’s home page has neither these links nor a table of contents, since it isn’t read as an article. To link other levels, pass them to `mdx.headingLinks`:
+
+```tsx
+// lib/site-kit.tsx
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  mdx: {
+    render: (code, components) => <MDXContent code={code} components={components} />,
+    headingLinks: [2, 3], // `false`: no heading linked
+  },
+});
+```
+
+In a route you write yourself, `siteKit.EntryPage` takes `headingLinks` too.  
+With `true` or `false`, it forces the choice on that page, home pages included:
+
+```tsx
+// app/[locale]/lp/[slug]/page.tsx
+<siteKit.EntryPage found={found} headingLinks={false} />
+```
+
+## Interactive MDX components
+
+<Corsicamon who="coppa" size="mini" mood="in-love">
+  Can I put a FAQ that opens on click in one of my posts?
+</Corsicamon>
+
+Yes. Write it as a client component, declare it in `mdx.clientComponents`, then use it in the MDX as a tag. The steps follow, from the declaration to the rendering.
 
 A client component is used in MDX as a tag.  
 Take an FAQ whose answers open on click, written in `components/content/faq.tsx`:
@@ -375,30 +410,14 @@ CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', s
 
 On this site, the [home page](/en) uses both: its FAQ is prerendered, and its Corsicamon parade only shows in the browser.
 
-### Heading links
-
-On every page, `h2` to `h4` headings link to themselves, so a reader can copy the address of a section. A language’s home page has neither these links nor a table of contents, since it isn’t read as an article. To link other levels, pass them to `mdx.headingLinks`:
-
-```tsx
-// lib/site-kit.tsx
-export const siteKit = createNextSite(siteCore, {
-  /* … */
-  mdx: {
-    render: (code, components) => <MDXContent code={code} components={components} />,
-    headingLinks: [2, 3], // `false`: no heading linked
-  },
-});
-```
-
-In a route you write yourself, `siteKit.EntryPage` takes `headingLinks` too.  
-With `true` or `false`, it forces the choice on that page, home pages included:
-
-```tsx
-// app/[locale]/lp/[slug]/page.tsx
-<siteKit.EntryPage found={found} headingLinks={false} />
-```
-
 ## Metadata
+
+<Corsicamon who="coppa" size="mini" mood="smiling">
+  When I share a post on LinkedIn, do its image and summary show?
+</Corsicamon>
+
+Yes, if its frontmatter gives them and the collection’s `metadata` declares them, for example `metadata: { title: 'title', description: 'description', image: 'image' }`.  
+`toNextMetadata` turns them into the Open Graph tags that LinkedIn and the other networks read.
 
 ```ts
 // app/[locale]/[[...url]]/page.tsx
@@ -450,6 +469,12 @@ export default function robots() {
 }
 ```
 
+<Corsicamon who="coppa" size="mini" mood="sleepy">
+  Will Google find my new pages without my listing them one by one?
+</Corsicamon>
+
+Yes. `sitemapOf` reads every URL of the site at each build and lists its indexable pages, with their translations and dates. A page added to the content enters the sitemap at the next build.
+
 ## Structured data and feeds
 
 | Function                                         | Result                                                          |
@@ -466,6 +491,12 @@ export default function robots() {
 
 Import the `blog…` functions from `@figatellultimate/site/blog`, and the others from `@figatellultimate/site`.
 
+<Corsicamon who="coppa" size="mini" mood="smug">
+  Will my readers be able to follow my blog in their feed reader?
+</Corsicamon>
+
+Yes. The blog has one RSS feed per language. Export `blogRoutes.feedRoute` from `app/[locale]/feed.xml/route.ts`, or write the feed with `blogRssOf` outside the kit. Every page points to it in its `<head>`, where feed readers find it.
+
 ## llms.txt
 
 Three routes serve the pages for LLMs: `llms.txt` per language, `llms-full.txt` with every page, and each page’s Markdown version.
@@ -481,6 +512,12 @@ Three routes serve the pages for LLMs: `llms.txt` per language, `llms-full.txt` 
 
 `createMarkdownProxy` rewrites `/docs/cli.md` to the `app/[locale]/llms/[[...url]]` route.  
 Each published page also points to its Markdown version and its language’s `llms.txt` through `<link>` tags.
+
+<Corsicamon who="coppa" size="mini" mood="surprised">
+  Can an AI assistant read my documentation without getting lost in the layout?
+</Corsicamon>
+
+Yes. Every published page has its Markdown version, at its URL followed by `.md`, with no menu or footer. `llms.txt` lists them all, and `llms-full.txt` gathers them in one file.
 
 ## Agents (ARD)
 
