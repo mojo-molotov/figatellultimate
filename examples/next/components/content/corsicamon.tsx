@@ -18,8 +18,8 @@
  *       time the page's height changes under it, as when a question of `faq.tsx` opens.
  *     - The question stands on its own line, the answer below it, at every width, both starting at the text's edge:
  *       the reader meets the question first, as in a comic strip, and reads on down one straight margin.
- *     - Each sprite is shown in a box of a fixed size (`next/image`'s `fill`, `object-contain`), so that no table of
- *       its dimensions has to follow the files; `corsicamons.test.ts` checks that each sprite a page names exists.
+ *     - A big sprite's hover box follows the image's width at its display height. The stroller's frame reserves
+ *       space before the image loads; `corsicamons.test.ts` checks that each sprite a page names exists.
  *     - The sprite says nothing a reader needs (`alt=""`): the bubble carries the words, the face the tone.
  *     - In a list of questions (`faq.tsx`), every bubble fills the width on a phone (`stretch`), so that the bubbles of
  *       short and long questions line up instead of ending at ragged edges; on a wider screen, each fits its words.
@@ -39,7 +39,7 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 
-import type { CorsicamonName } from '../strollers';
+import { STROLLERS, type CorsicamonName } from '../strollers';
 import { Gelatine } from './gelatine';
 
 export type { CorsicamonName } from '../strollers';
@@ -131,6 +131,8 @@ export function Corsicamon({ who, size, mood, children, caption }: CorsicamonPro
   const src = `/corsicamojis/${who}/${size}/${mood}.png`;
 
   if (size === 'big') {
+    const [width, height] = STROLLERS[who].frame;
+
     return (
       <figure data-corsicamon="big" className="mx-auto my-8 flex w-fit max-w-full flex-col items-center gap-4">
         {children === undefined ? null : (
@@ -142,14 +144,15 @@ export function Corsicamon({ who, size, mood, children, caption }: CorsicamonPro
             <span aria-hidden="true" className={`${TAIL} -bottom-[7px] left-1/2 -ml-1.5 border-r border-b`} />
           </div>
         )}
-        <Gelatine className="relative block h-56 w-[21rem] max-w-full sm:h-72 sm:w-[27rem]">
+        <Gelatine className="block h-56 w-fit max-w-full sm:h-72">
           <Image
             data-slot="corsicamon-sprite"
             src={src}
             alt=""
-            fill
+            width={width}
+            height={height}
             sizes="(min-width: 40rem) 27rem, 21rem"
-            className="object-contain"
+            className="block h-full w-auto max-w-full object-contain"
           />
         </Gelatine>
         {caption === undefined ? null : (

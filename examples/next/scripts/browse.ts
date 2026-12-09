@@ -1235,10 +1235,18 @@ try {
             sprite.currentSrc.includes('/_next/image?url=');
 
           const mini = sprite.closest('[data-corsicamon="big"]') === null;
+          const hitbox = sprite.closest('[data-slot="corsicamon-face"]')?.getBoundingClientRect();
+          const extraWidth =
+            !mini && sprite instanceof HTMLImageElement && sprite.naturalHeight > 0 && hitbox !== undefined
+              ? hitbox.width - Math.min(width, (height * sprite.naturalWidth) / sprite.naturalHeight)
+              : 0;
 
           return [
             ...(size === '72x72' || !mini ? [] : [`face #${String(index + 1)} ${size}`]),
             ...(resized ? [] : [`face #${String(index + 1)} not loaded through next/image`]),
+            ...(extraWidth <= 4
+              ? []
+              : [`face #${String(index + 1)} has ${String(Math.round(extraWidth))}px extra hover width`]),
           ];
         }),
       );
