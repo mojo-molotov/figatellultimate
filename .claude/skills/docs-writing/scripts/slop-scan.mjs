@@ -2,7 +2,7 @@
 // Flags, in Markdown and MDX prose, the patterns of generated text that a machine can find (references/anti-slop.md):
 // inflated and filler words, false ease, announcements, staged contrasts, negative definitions, stiff verbs, the tics
 // of addressing the reader (chains of "you can", piled-up possessives, the French « on »), colon chains, long sentences,
-// paragraphs of sentences all the same length, runs of one-sentence paragraphs, em dashes, spatial references, pointers
+// paragraphs of sentences all the same length, runs of one-sentence paragraphs, two short sentences left on one line, em dashes, spatial references, pointers
 // to other pages, vague link text, and headings that explain, ask, count, run long, start with a French infinitive or
 // an English gerund, or use title case. An English heading may be an imperative: a tutorial's steps are.
 //
@@ -351,11 +351,12 @@ function filesOf(target) {
     .flatMap((name) => filesOf(join(target, name)));
 }
 
-/** A line's prose: inline code, tags, URLs and link targets removed, `&nbsp;` read as the space it stands for. */
+/** A line's prose: inline code as a one-letter word (so sentences still split and count it), tags, URLs and link targets
+ * removed, `&nbsp;` read as the space it stands for. */
 function proseOf(line) {
   return line
     .replaceAll('&nbsp;', '\u00a0')
-    .replace(/`[^`]*`/g, ' ')
+    .replace(/`[^`]*`/g, ' X ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\]\([^)]*\)/g, ']')
     .replace(/https?:\/\/\S+/g, ' ')
@@ -519,6 +520,21 @@ function scan(file) {
     const sentences = sentencesOf(paragraph);
     const lengths = sentences.map(lengthOf);
     const chains = (paragraph.text.match(youCan) ?? []).length;
+
+    // A paragraph of two short sentences on one line: the first ends its line with two spaces (`<br />`).
+    if (
+      !paragraph.quoted &&
+      paragraph.last === paragraph.line &&
+      lengths.length === 2 &&
+      Math.max(...lengths) <= 20 &&
+      (lengths[0] ?? 0) > 1
+    )
+      add(
+        paragraph.line,
+        'two-sentence-line',
+        excerpt(paragraph.text, 0, 60),
+        'break the line after the first sentence',
+      );
 
     if (chains >= 2)
       add(
