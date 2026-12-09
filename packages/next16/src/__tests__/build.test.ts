@@ -6,34 +6,60 @@ import { join } from 'node:path';
 import { FileSystem } from '@japa/file-system';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { copyIntoOutput, prerenderedPages } from '../build.js';
+import { copyIntoOutput, prerenderedSites } from '../build.js';
 
-const ROUTE = '/[locale]/[[...url]]/page';
-const HASHED = join('server', 'route-cache', 'APP_PAGE', createHash('sha256').update(ROUTE).digest('hex'), '$');
+const ROOT = '/[locale]/[[...url]]';
+const OWN = '/[locale]/blog/news/launch';
+const hashed = (route: string): string =>
+  join('server', 'route-cache', 'APP_PAGE', createHash('sha256').update(`${route}/page`).digest('hex'), '$');
 const project = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
 const next = (): string => join(project.basePath, '.next');
+const PLAIN = join('server', 'app');
+
+/** Next's prerender manifest: the root route's pages, an app's own page, and a feed (a route handler). */
+async function manifest(): Promise<void> {
+  await project.create(
+    join('.next', 'prerender-manifest.json'),
+    JSON.stringify({
+      routes: {
+        '/fr': { routeType: 'page', srcRoute: ROOT },
+        '/fr/docs': { routeType: 'page', srcRoute: ROOT },
+        '/fr/blog/news/launch': { routeType: 'page', srcRoute: OWN },
+        '/fr/feed.xml': { routeType: 'route', srcRoute: '/[locale]/feed.xml' },
+      },
+    }),
+  );
+}
 
 afterEach(() => project.cleanup());
 
-describe('prerenderedPages', () => {
-  it.each([
-    ['without a deployment adapter', join('server', 'app')],
-    ['with one, under its route’s hashed folder', HASHED],
-  ])('finds the pages %s', async (_, folder) => {
-    await project.create(join('.next', folder, 'fr.html'), '<html></html>');
+describe('prerenderedSites', () => {
+  it('finds every page in one folder without a deployment adapter', async () => {
+    await manifest();
+    await project.create(join('.next', PLAIN, 'fr.html'), '<html></html>');
+    await project.create(join('.next', PLAIN, 'fr', 'blog', 'news', 'launch.html'), '<html></html>');
 
-    expect(prerenderedPages({ next: next(), route: ROUTE, home: 'fr.html' })).toBe(join(next(), folder));
+    expect(prerenderedSites({ next: next() })).toEqual([join(next(), PLAIN)]);
   });
 
-  it('takes the folder holding the home, never a hashed one left over from an earlier build', async () => {
-    await project.create(join('.next', HASHED, 'en.html'), '<html></html>');
-    await project.create(join('.next', 'server', 'app', 'fr.html'), '<html></html>');
+  it('finds each route’s folder under one, an app’s own page at an entry’s URL included', async () => {
+    await manifest();
+    await project.create(join('.next', hashed(ROOT), 'fr.html'), '<html></html>');
+    await project.create(join('.next', hashed(OWN), 'fr', 'blog', 'news', 'launch.html'), '<html></html>');
 
-    expect(prerenderedPages({ next: next(), route: ROUTE, home: 'fr.html' })).toBe(join(next(), 'server', 'app'));
+    expect(prerenderedSites({ next: next() })).toEqual([join(next(), hashed(ROOT)), join(next(), hashed(OWN))]);
   });
 
-  it('answers the plain folder when none holds the home, for the search to report it', () => {
-    expect(prerenderedPages({ next: next(), route: ROUTE, home: 'fr.html' })).toBe(join(next(), 'server', 'app'));
+  it('takes the folder holding the pages, never a hashed one left over from an earlier build', async () => {
+    await manifest();
+    await project.create(join('.next', hashed(ROOT), 'en.html'), '<html></html>');
+    await project.create(join('.next', PLAIN, 'fr.html'), '<html></html>');
+
+    expect(prerenderedSites({ next: next() })).toEqual([join(next(), PLAIN)]);
+  });
+
+  it('answers the plain folder when none holds the pages, for the search to report them', () => {
+    expect(prerenderedSites({ next: next() })).toEqual([join(next(), PLAIN)]);
   });
 });
 

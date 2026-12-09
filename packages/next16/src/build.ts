@@ -7,50 +7,78 @@
  *                                      and the deployment assembled in .next/output during `next build`
  *
  * Key design decisions:
- *     - The folder holding the home page wins: a hashed folder can be left over from an earlier build, so its presence
- *       alone says nothing.
+ *     - The routes come from Next's prerender manifest (`.next/prerender-manifest.json`), so that every route is
+ *       found, an app's own `page.tsx` at a content entry's URL included: under an adapter it writes its pages in a
+ *       folder of its own. Rejected: listing the routes in the app's script, which misses such a page.
+ *     - The folder holding a route's page wins: a hashed folder can be left over from an earlier build, so its
+ *       presence alone says nothing.
  *     - A file a step adds after the build is copied into the adapter's output too (`copyIntoOutput`): written to
  *       `public/` only, it would not be deployed.
  *     - Rejected: pointing the search at the hashed folder from a script (the hash is Next's internal layout, and a
  *       shell substitution does not run on Windows); turning the adapter off (it is how Vercel serves Next).
  *
  * Invariants, checked by `build.test.ts`:
- *     - The pages found with or without an adapter, the folder holding the home winning over a leftover one.
+ *     - Every route's pages found with or without an adapter, the folder holding them winning over a leftover one.
  *     - A copy into the output only when there is one.
  *
  * Limitation: Next's internal layout, read as Next 16 writes it; a new major version of Next is a new adapter.
  */
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * The folder where `next build` wrote a route's prerendered pages.
+ * The folders where `next build` wrote the prerendered pages, one per route under an adapter.
  *
- * @param options - `next`: the build's folder (`.next`); `route`: the route's source, e.g. `/[locale]/[[...url]]/page`,
- *   which names its folder under an adapter; `home`: a page it holds, relative to the folder (e.g. `fr.html`).
- * @returns The folder holding `home`: `<next>/server/app`, or the route's under an adapter; `<next>/server/app` when
- *   neither holds it, for the step reading it to report what is missing.
+ * @param options - `next`: the build's folder (`.next`).
+ * @returns Each route's folder holding its pages, read from Next's prerender manifest: `<next>/server/app` without
+ *   an adapter, the route's own under one; `[<next>/server/app]` when none is found, for the step reading it to
+ *   report what is missing.
  *
  * @example
- * const site = prerenderedPages({ next: '.next', route: '/[locale]/[[...url]]/page', home: 'fr.html' });
+ * const sites = prerenderedSites({ next: '.next' });
  */
-export function prerenderedPages(options: {
-  readonly next: string;
-  readonly route: string;
-  readonly home: string;
-}): string {
+export function prerenderedSites(options: { readonly next: string }): string[] {
   const plain = join(options.next, 'server', 'app');
-  const hashed = join(
-    options.next,
-    'server',
-    'route-cache',
-    'APP_PAGE',
-    createHash('sha256').update(options.route).digest('hex'),
-    '$',
-  );
+  const firstPages = new Map<string, string>();
 
-  return [plain, hashed].find((folder) => existsSync(join(folder, options.home))) ?? plain;
+  for (const [url, route] of manifestRoutes(join(options.next, 'prerender-manifest.json'))) {
+    if (!firstPages.has(route)) firstPages.set(route, url === '/' ? 'index.html' : `${url.slice(1)}.html`);
+  }
+
+  const sites = [...firstPages].flatMap(([route, page]) => {
+    const hashed = join(
+      options.next,
+      'server',
+      'route-cache',
+      'APP_PAGE',
+      createHash('sha256').update(`${route}/page`).digest('hex'),
+      '$',
+    );
+
+    return [plain, hashed].filter((folder) => existsSync(join(folder, page))).slice(0, 1);
+  });
+
+  return sites.length === 0 ? [plain] : [...new Set(sites)];
+}
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null;
+
+/** Each prerendered page's URL and source route (`/[locale]/[[...url]]`), from Next's prerender manifest. */
+function manifestRoutes(path: string): (readonly [url: string, route: string])[] {
+  if (!existsSync(path)) return [];
+
+  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  const routes = isRecord(manifest) ? manifest['routes'] : undefined;
+
+  if (!isRecord(routes)) return [];
+
+  return Object.entries(routes).flatMap(([url, route]) =>
+    isRecord(route) && route['routeType'] === 'page' && typeof route['srcRoute'] === 'string'
+      ? [[url, route['srcRoute']] as const]
+      : [],
+  );
 }
 
 /**
