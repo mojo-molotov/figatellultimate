@@ -166,10 +166,10 @@ describe('@figatellultimate/next16/kit', () => {
       </>,
     );
 
+    expect(await screen.findByRole('tablist', { name: 'Code tabs' })).toBeTruthy();
+    expect(await screen.findByRole('tablist', { name: 'Routes' })).toBeTruthy();
     expect(container.querySelector('[data-slot="callout"][data-kind="tip"]')?.textContent).toContain('Tip');
     expect(container.querySelector('aside')?.textContent).toBe('Plain aside');
-    expect(screen.getByRole('tablist', { name: 'Code tabs' })).toBeTruthy();
-    expect(screen.getByRole('tablist', { name: 'Routes' })).toBeTruthy();
   });
 
   it('renders NextSiteFooter and NextEntryPage with Pagefind metadata and LLM discovery links', () => {
@@ -383,7 +383,12 @@ describe('@figatellultimate/next16/kit', () => {
     const siteKit = createNextSite(siteCore, {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: {
-        render: () => <p>Rendered</p>,
+        lazyComponents: { Faq: () => null, Demo: () => null },
+        render: (code, components) => (
+          <p>
+            {code}: {['Faq', 'Demo'].filter((name) => Object.hasOwn(components, name)).join(', ') || 'none'}
+          </p>
+        ),
       },
       search: {
         collections: () => ({ pages: 'Pages' }),
@@ -459,6 +464,17 @@ describe('@figatellultimate/next16/kit', () => {
     );
 
     expect(container.querySelector('[data-slot="archive-link"]')?.textContent).toBe('A');
+
+    render(
+      <>
+        <siteKit.Body code="Static" componentNames={[]} />
+        <siteKit.Body code="Selective" componentNames={['Faq']} />
+        <siteKit.Body code="Legacy" />
+      </>,
+    );
+    expect(screen.getByText('Static: none')).toBeTruthy();
+    expect(screen.getByText('Selective: Faq')).toBeTruthy();
+    expect(screen.getByText('Legacy: Faq, Demo')).toBeTruthy();
   });
 
   describe('heading links', () => {

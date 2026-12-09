@@ -32,6 +32,15 @@ export const siteCore = createNextSiteCore(siteManifest, {
 export default siteCore.sitemap;
 ```
 
+### Interactive MDX components
+
+Declare custom interactive shortcodes as dynamic imports in a `'use client'` module and register their exports in
+`createNextSite` under `mdx.lazyComponents`. With Content Collections, use `compileWithMdxMetadata` from
+`@figatellultimate/content-collections/config` in the collection transform and add its result to the document. Place its
+component collector last in `rehypePlugins`. The kit uses `data.mdxComponents` to select the shortcodes for each page.
+When calling `Body` directly, pass the same list as `componentNames`. Older documents and MDX with embedded JavaScript
+use the full registry.
+
 ## Entries
 
 | Entry | Holds |

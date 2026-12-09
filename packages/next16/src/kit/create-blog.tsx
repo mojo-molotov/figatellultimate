@@ -442,7 +442,9 @@ export function createNextBlog<
           name={name}
           bio={t(`taxonomies.authors.${term}.bio`)}
           avatar={taxonomies.authors.data[term].avatar}
-          bioContent={bio === undefined ? undefined : <Body code={bio.data.mdx} />}
+          bioContent={
+            bio === undefined ? undefined : <Body code={bio.data.mdx} componentNames={bio.data.mdxComponents} />
+          }
           header={<SiteHeader locale={locale} url={page.url} title={name} listing={authorListing} />}
           items={itemsOf(posts, locale, blogFields)}
           cards={await cardDataOf(posts, locale, term)}

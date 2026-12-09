@@ -88,6 +88,7 @@ export interface NextSiteEntry<L extends string = string> extends SiteEntryWithD
     readonly title?: string | undefined;
     readonly headings?: readonly Heading[] | undefined;
     readonly mdx?: string | undefined;
+    readonly mdxComponents?: readonly string[] | undefined;
     readonly featuredPictureUrl?: string | undefined;
   };
   readonly body: string;
@@ -640,7 +641,13 @@ export interface NextAuthorTermPage<
   readonly perPage?: number | undefined;
   readonly index?: string | undefined;
   readonly metadata: { readonly description?: K | undefined };
-  readonly content?: { readonly load: () => Promise<{ readonly data: { readonly mdx: string } }> } | undefined;
+  readonly content?:
+    | {
+        readonly load: () => Promise<{
+          readonly data: { readonly mdx: string; readonly mdxComponents?: readonly string[] };
+        }>;
+      }
+    | undefined;
 }
 
 /** Generated series term page shape consumed by `createNextBlogRoutes` and `createNextBlog`. */

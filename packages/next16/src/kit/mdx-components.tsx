@@ -12,11 +12,11 @@
 import { PROSE_IMAGE_SIZES } from '@figatellultimate/themes';
 import {
   CalloutAside,
-  CodeBlock,
   CODE_TABS_STORAGE_KEY,
-  CodeTabs,
   createMdxComponents,
-  ImageZoom,
+  LazyCodeBlock,
+  LazyCodeTabs,
+  LazyImageZoom,
   type BaseMdxComponents,
   type CalloutAsideProps,
   type CodeGroupProps,
@@ -92,7 +92,7 @@ export function createNextMdxComponents<Extra extends Readonly<Record<string, un
   async function Code(props: ComponentProps<'pre'>): Promise<ReactNode> {
     const { code } = await getLabels();
 
-    return <CodeBlock {...props} labels={{ copy: code.copy, copied: code.copied }} />;
+    return <LazyCodeBlock {...props} labels={{ copy: code.copy, copied: code.copied }} />;
   }
 
   async function CodeGroup({ children, group, label, remembered }: CodeGroupProps): Promise<ReactNode> {
@@ -100,13 +100,13 @@ export function createNextMdxComponents<Extra extends Readonly<Record<string, un
     const dir = getDir === undefined ? undefined : await getDir();
 
     return (
-      <CodeTabs
+      <LazyCodeTabs
         labels={{ list: label ?? code.tabs }}
         storageKey={remembered ? `${CODE_TABS_STORAGE_KEY}-${group}` : null}
         {...(dir === undefined ? {} : { dir })}
       >
         {children}
-      </CodeTabs>
+      </LazyCodeTabs>
     );
   }
 
@@ -114,7 +114,7 @@ export function createNextMdxComponents<Extra extends Readonly<Record<string, un
     const { image } = await getLabels();
 
     return (
-      <ImageZoom
+      <LazyImageZoom
         sizes={imageSizes}
         {...props}
         labels={{ openLabel: image.open(props.alt ?? ''), close: image.close }}

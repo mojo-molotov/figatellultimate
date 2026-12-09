@@ -179,4 +179,11 @@ export {
   type ExternalLinksOptions,
 } from './external-links.js';
 export { rehypeLlmExclude, type LlmExcludeNode } from './llm-exclude.js';
-export { compileWithHeadings, type CacheFn, type HeadingsPlugin, type MdxHeading } from './mdx.js';
+export {
+  compileWithHeadings,
+  compileWithMdxMetadata,
+  type CacheFn,
+  type HeadingsPlugin,
+  type MdxComponentsPlugin,
+  type MdxHeading,
+} from './mdx.js';

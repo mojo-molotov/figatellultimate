@@ -2742,9 +2742,8 @@ try {
         localStorage.setItem('figatellultimate-site-theme', layout);
         localStorage.setItem('figatellultimate-site-palette', palette);
       }, look);
-      await page.goto(`${base}${url}`, { waitUntil: 'load' });
-      // The rendered page itself, never a document between two (a 404 rendered on demand, a slow runner): its main
-      // content and its title there before axe reads it.
+      await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+      // Wait for the page and its deferred controls before axe checks keyboard access to scrollable code blocks.
       await page.locator('main').first().waitFor();
       await page.waitForFunction(() => document.title !== '' && document.documentElement.lang !== '');
       await page.addScriptTag({ path: axePath });

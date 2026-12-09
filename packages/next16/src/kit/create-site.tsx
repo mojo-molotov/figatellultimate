@@ -112,6 +112,8 @@ export interface CreateNextSiteOptions<L extends string, T> {
     readonly render: (code: string, components: BaseMdxComponents & NextMdxCoreComponents) => ReactNode;
     /** Optional custom MDX shortcodes or overrides (e.g. `{ Archive, TailwindDemo }`). */
     readonly components?: Readonly<Record<string, unknown>> | undefined;
+    /** Client shortcodes with separate import boundaries. Only those named by the document's metadata are passed to MDX. */
+    readonly lazyComponents?: Readonly<Record<string, unknown>> | undefined;
     /** Responsive `sizes` for `<ImageZoom>`. */
     readonly imageSizes?: string | undefined;
     /**
@@ -194,7 +196,11 @@ export interface NextSiteKit<
   Compiler,
 > extends NextSiteCore<L, Base, C, K, Found, T, Compiler> {
   /** Renders compiled MDX body inside `<div data-slot="mdx">`, its headings linking to themselves unless `headingLinks` is `false`. */
-  readonly Body: (props: { readonly code: string; readonly headingLinks?: boolean | undefined }) => ReactNode;
+  readonly Body: (props: {
+    readonly code: string;
+    readonly headingLinks?: boolean | undefined;
+    readonly componentNames?: readonly string[] | undefined;
+  }) => ReactNode;
   /** Server header bound to this site's navigation, search, locale switcher and appearance picker. */
   readonly SiteHeader: (props: BoundSiteHeaderProps<L>) => Promise<ReactNode>;
   /** Server footer bound to this site's navigation and signature. */
@@ -279,15 +285,29 @@ export function createNextSite<
     headingLinks: mdx.headingLinks === false ? [] : (mdx.headingLinks ?? DEFAULT_HEADING_LINKS),
   });
   const plainComponents = createNextMdxComponents(mdxOptions);
+  const lazyComponents = Object.entries(mdx.lazyComponents ?? {});
 
   function Body({
     code,
     headingLinks = true,
+    componentNames,
   }: {
     readonly code: string;
     readonly headingLinks?: boolean | undefined;
+    readonly componentNames?: readonly string[] | undefined;
   }): ReactNode {
-    return <div data-slot="mdx">{mdx.render(code, headingLinks ? linkedComponents : plainComponents)}</div>;
+    const base = headingLinks ? linkedComponents : plainComponents;
+    const components =
+      lazyComponents.length === 0
+        ? base
+        : {
+            ...base,
+            ...Object.fromEntries(
+              lazyComponents.filter(([name]) => componentNames === undefined || componentNames.includes(name)),
+            ),
+          };
+
+    return <div data-slot="mdx">{mdx.render(code, components)}</div>;
   }
 
   async function SiteHeader({
@@ -471,7 +491,13 @@ export function createNextSite<
         renderHeader={(ctx) => <SiteHeader locale={entry.locale} {...ctx} />}
         tocLabels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }}
         breadcrumbLabel={t('ui.breadcrumb.nav')}
-        body={<Body code={entry.data.mdx ?? ''} headingLinks={headingLinks ?? !home} />}
+        body={
+          <Body
+            code={entry.data.mdx ?? ''}
+            headingLinks={headingLinks ?? !home}
+            componentNames={entry.data.mdxComponents}
+          />
+        }
         article={article ?? (home ? false : undefined)}
         authors={authors}
         series={series}

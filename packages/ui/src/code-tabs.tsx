@@ -27,9 +27,9 @@ import { Tabs } from 'radix-ui';
 import { Children, isValidElement, useCallback, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { store, stored } from './browser.js';
+import { CODE_TABS_STORAGE_KEY } from './code-tabs-key.js';
 
-/** Where the chosen label is remembered by default (`storageKey`). */
-export const CODE_TABS_STORAGE_KEY = 'figatellultimate-code-tab';
+export { CODE_TABS_STORAGE_KEY } from './code-tabs-key.js';
 
 const listeners = new Set<() => void>();
 /** The choice when `localStorage` is not allowed (private browsing, blocked storage): this page only, by key. */

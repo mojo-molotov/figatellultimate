@@ -4,7 +4,7 @@ import rehypeShiki from '@shikijs/rehype';
 import { compileMDX } from '@content-collections/mdx';
 import remarkGfm from 'remark-gfm';
 import {
-  compileWithHeadings,
+  compileWithMdxMetadata,
   rehypeCallouts,
   rehypeCodeGroups,
   rehypeExternalLinks,
@@ -15,6 +15,7 @@ import {
 import { rehypeImageSizes } from '@figatellultimate/content-collections/images';
 import { resolve } from 'node:path';
 
+import { generateMdxComponents } from './lib/generate-mdx-components.ts';
 import { SITE_ORIGIN } from './site-origin.ts';
 import * as v from 'valibot';
 
@@ -56,14 +57,13 @@ const CODE_GROUPS = {
     tabs: { 'mdx-only': 'MDX only', 'mdx-and-md': 'MDX and Markdown', 'md-only': 'Markdown only' },
   },
 };
-// The code and its headings compiled in one pass, cached together (`compileWithHeadings`): the ids in the HTML are
-// those of the table of contents.
+// Compile the code, table of contents and component names in one pass and cache them together.
 const transform = async <D extends { content: string; _meta: Meta }>(
   document: D,
   context: Parameters<typeof compileMDX>[0],
 ) => ({
   ...document,
-  ...(await compileWithHeadings(context, document, (cache, headings) =>
+  ...(await compileWithMdxMetadata(context, document, (cache, headings, components) =>
     compileMDX(cache, document, {
       remarkPlugins: [remarkGfm],
       rehypePlugins: [
@@ -90,6 +90,7 @@ const transform = async <D extends { content: string; _meta: Meta }>(
           rehypeShiki,
           { themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }, defaultColor: false },
         ],
+        components,
       ],
     }),
   )),
@@ -102,6 +103,7 @@ const pages = withFigatellultimate(
     include: '**/*.mdx',
     schema: v.object(common),
     transform,
+    onSuccess: generateMdxComponents,
   }),
 );
 const blog = withFigatellultimate(

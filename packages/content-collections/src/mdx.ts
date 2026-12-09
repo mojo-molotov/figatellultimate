@@ -28,8 +28,77 @@ export type MdxHeading = { id: string; text: string; depth: number };
 /** The headings plugin with its list, ready for `rehypePlugins`. */
 export type HeadingsPlugin = [typeof rehypeHeadings, { readonly into: MdxHeading[] }];
 
+interface MdxNode {
+  readonly type: string;
+  readonly tagName?: string | undefined;
+  readonly name?: string | null | undefined;
+  readonly attributes?: readonly { readonly type: string; readonly value?: unknown }[] | undefined;
+  readonly children?: readonly MdxNode[] | undefined;
+}
+
+interface ComponentUsage {
+  readonly names: Set<string>;
+  complete: boolean;
+}
+
+function isExpressionAttribute({ type, value }: { readonly type: string; readonly value?: unknown }): boolean {
+  return type === 'mdxJsxExpressionAttribute' || (typeof value === 'object' && value !== null);
+}
+
+function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
+  const visit = (node: MdxNode): void => {
+    if (
+      node.type === 'mdxFlowExpression' ||
+      node.type === 'mdxTextExpression' ||
+      node.type === 'mdxjsEsm' ||
+      node.attributes?.some(isExpressionAttribute) === true
+    )
+      usage.complete = false;
+
+    const name =
+      node.type === 'element'
+        ? node.tagName
+        : node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement'
+          ? node.name?.split('.')[0]
+          : undefined;
+
+    if (name !== undefined) usage.names.add(name);
+
+    for (const child of node.children ?? []) visit(child);
+  };
+
+  return (tree) => {
+    usage.complete = true;
+    visit(tree);
+  };
+}
+
+/** The component collector, placed after other rehype plugins so it sees their generated elements. */
+export type MdxComponentsPlugin = [typeof rehypeMdxComponents, ComponentUsage];
+
 /** The key the code and its headings are cached under. */
 const KEY = '__figatellultimate_mdx';
+
+function compileCached<R>(
+  context: { readonly cache: CacheFn },
+  document: { readonly content: string; readonly _meta: unknown },
+  key: string,
+  compile: (passThrough: { readonly cache: CacheFn }, headings: HeadingsPlugin) => Promise<R>,
+): Promise<{ readonly mdx: R; readonly headings: MdxHeading[] }> {
+  return context.cache(
+    { content: document.content, _meta: document._meta },
+    async () => {
+      const headings: MdxHeading[] = [];
+      const mdx = await compile({ cache: async (input, compute) => compute(input) }, [
+        rehypeHeadings,
+        { into: headings },
+      ]);
+
+      return { mdx, headings };
+    },
+    { key },
+  );
+}
 
 /**
  * Compiles a document's MDX with its headings, both cached together.
@@ -48,22 +117,47 @@ const KEY = '__figatellultimate_mdx';
  *   )),
  * }),
  */
-export async function compileWithHeadings<R>(
+export function compileWithHeadings<R>(
   context: { readonly cache: CacheFn },
   document: { readonly content: string; readonly _meta: unknown },
   compile: (passThrough: { readonly cache: CacheFn }, headings: HeadingsPlugin) => Promise<R>,
 ): Promise<{ readonly mdx: R; readonly headings: MdxHeading[] }> {
-  return context.cache(
-    { content: document.content, _meta: document._meta },
-    async () => {
-      const headings: MdxHeading[] = [];
-      const mdx = await compile({ cache: async (input, compute) => compute(input) }, [
-        rehypeHeadings,
-        { into: headings },
-      ]);
+  return compileCached(context, document, KEY, compile);
+}
 
-      return { mdx, headings };
+/**
+ * Compiles MDX and caches its code, headings and component usage together. Put the component collector last in
+ * `rehypePlugins`. Expressions can render components outside the traversed tree, so such documents keep the full registry.
+ *
+ * @param context - Content Collections' transform context.
+ * @param document - Source and metadata identifying the document.
+ * @param compile - Compiler receiving the pass-through cache, headings plugin and component collector.
+ * @returns Compiled code, headings and sorted component names when they can be determined statically.
+ * @example
+ * const data = await compileWithMdxMetadata(context, document, (cache, headings, components) =>
+ *   compileMDX(cache, document, { rehypePlugins: [headings, rehypeShiki, components] }),
+ * );
+ */
+export async function compileWithMdxMetadata<R>(
+  context: { readonly cache: CacheFn },
+  document: { readonly content: string; readonly _meta: unknown },
+  compile: (
+    passThrough: { readonly cache: CacheFn },
+    headings: HeadingsPlugin,
+    components: MdxComponentsPlugin,
+  ) => Promise<R>,
+): Promise<{ readonly mdx: R; readonly headings: MdxHeading[]; readonly mdxComponents?: string[] }> {
+  const { mdx, headings } = await compileCached(
+    context,
+    document,
+    `${KEY}_components`,
+    async (cache, headingPlugin) => {
+      const usage: ComponentUsage = { names: new Set(), complete: false };
+      const code = await compile(cache, headingPlugin, [rehypeMdxComponents, usage]);
+
+      return { code, mdxComponents: usage.complete ? [...usage.names].sort() : undefined };
     },
-    { key: KEY },
   );
+
+  return { mdx: mdx.code, headings, ...(mdx.mdxComponents === undefined ? {} : { mdxComponents: mdx.mdxComponents }) };
 }
