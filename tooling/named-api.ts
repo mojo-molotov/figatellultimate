@@ -26,8 +26,8 @@ import { join } from 'node:path';
 const ROOT = join(import.meta.dirname, '..');
 const PACKAGES = join(ROOT, 'packages');
 
-/** The generated modules every project has. */
-const GENERATED = ['urls', 'locales', 'navigation', 'taxonomies', 'terms', 'messages', 'site'];
+/** The generated modules a project may have: every project's, and `mdx` when its configuration declares `mdx`. */
+const GENERATED = ['urls', 'locales', 'navigation', 'taxonomies', 'terms', 'messages', 'site', 'mdx'];
 
 /** The CLI's commands, read from its argument parser so that a new command is known as soon as it exists. */
 const COMMANDS: readonly string[] = [
