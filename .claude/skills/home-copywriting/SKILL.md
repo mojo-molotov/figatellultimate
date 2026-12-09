@@ -25,10 +25,10 @@ The test: could a reader who has never opened a terminal understand every senten
 
 ## Order of the page
 
-1. **Headline** (the `h1`): what the project is, as a category and a difference. "A Next.js content site, checked before it goes online." Not the project's name alone, not a slogan, not a promise of speed. It is the one heading that is a sentence: the scanner's `heading-long` finding on it is expected.
+1. **Headline** (the `h1`): what the project is, as a category and a difference. "A Next.js content site, checked before it goes live." Not the project's name alone, not a slogan, not a promise of speed. It is the one heading that is a sentence: the scanner's `heading-long` finding on it is expected.
 2. **Lead** (one or two sentences under it): for whom, and the main problem settled, in concrete words. Then the **button**.
-3. **Problems**: why the project exists. The irritations it was built against, told as the reader meets them ("a misspelled tag silently made a page of its own"), each followed by what happens now, in one sentence. Three or four, the ones the project's code settles most clearly.
-4. **Audience** (« Public visé », "Audience"): who it is for (the teams, the sites, the situations), and, in the same section, who it is not for. Saying where a tool does not fit is what makes the rest believable.
+3. **Problems** (« Problèmes réglés », "Problems solved"): why the project exists. The irritations it was built against, told as the reader meets them ("a misspelled tag silently made a page of its own"), each followed by what happens now, in one sentence. Three or four, the ones the project's code settles most clearly.
+4. **Audience** (« Public visé », "What’s in it for me?", the English phrase a reader would type, the one question-shaped heading besides the closing one): who it is for (the teams, the sites, the situations), and, in the same section, who it is not for. Saying where a tool does not fit is what makes the rest believable.
 5. **Questions**: the frequently asked questions, in the order a newcomer thinks of them (below).
 6. **Closing call to action**: the same destination as the first, in one line, under a heading in the reader's voice that points at the button (« Je me lance&nbsp;! », "I’m diving in!"). It is the one section heading that speaks as the reader and ends with an exclamation mark: the exception marks the end of the page.
 
@@ -60,16 +60,18 @@ Group the problems into two or three paragraphs of related problems (the content
 
 ## Audience
 
-Two short paragraphs or two short lists: for whom (who writes the content, in which languages, which kind of site, with which framework), and not for whom (a site edited through an administration interface, a framework the project does not serve). Each "not for" is a fact, said once, without apology.
+Two short paragraphs: for whom (who writes the content, in which languages, which kind of site, with which framework), and not for whom (a site edited through an administration interface, a framework the project does not serve). Both speak to the reader, who is deciding: « Si vous et votre équipe tenez une documentation ou un blog sous Next.js… », "If your writers work in an online admin interface, though, you’re better off with another tool." Each "not for" is a fact, said once, without apology.
 
 ## Questions
 
 The FAQ follows the reader's train of thought: each question is the one the previous answer raises. A newcomer asks, in roughly this order: will I find my way (coming from another tool); do I need to know X to write; what about my languages; will it hold my size; what will my visitors get; can I make it look like mine; how much will it cost me (« Rien », and what remains the site's own cost, its hosting).
 
 - **Simple questions**, in the reader's voice, first person, as they would say them: « Avec mille articles, est-ce que mon site tiendra la charge ? », « Est-ce que mes visiteurs peuvent chercher facilement ce qu’ils veulent sur mon site ? », not « Quelle est la complexité du chargement des entrées ? ».
-- **Reassuring answers**, opening as an answer does: « Oui », « Non », « En effet », "Yes", "No". The answer says what the reader wants to know, in a sentence or two, with confidence. It does not justify itself technically: the claim must be true and backed by the code, but the proof lives in the documentation.
-  - Before: « Les données et le corps d’une entrée se chargent à sa lecture. Elle ne charge que l’index. »
-  - After: « Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu, d’une page à des milliers. »
+- **Reassuring answers**, opening as an answer does: « Oui », « Non », « Rien », « En effet », "Yes", "No", "Nothing", "Indeed", in the same sequence in both languages. The answer speaks to the person who asked (« Vous écrivez vos articles en Markdown »), says what they want to know in a sentence or two, with confidence, and gives the concrete case rather than a category. It does not justify itself technically: the claim must be true and backed by the code, but the proof lives in the documentation.
+  - Before: « Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu, d’une page à des milliers. »
+  - After: « Oui. Chaque page de la liste du blog reste aussi légère avec mille articles qu’avec dix. La page d’un article, elle, ne charge que cet article. »
+  - Before: "No, except in strict mode."
+  - After: "No. A post written only in French is published only in French. […] If you want every post in every language instead, one setting makes it required."
 - **A closed question when the answer is yes or no**, so that the answer can open on it; an open question (« Et si… ? ») only when its answer still opens as an answer does.
 - Five to eight questions, as an accordion: a reader opens the ones they have, and the page stays short. On the example site, `<Faq>` holds one `<FaqItem>` per question, each asked by a Corsicamon in its bubble, the answer unfolding under it (docs-writing's `references/mascots.md`: the role table picks the Corsicamon).
 
@@ -87,7 +89,8 @@ Present the project; do not push it. A reader who leaves because it is not for t
 - No urgency, no scarcity, no fear of missing out ("don't miss", "join thousands", « ne ratez pas »).
 - No invented proof: no testimonial, no user count, no star count, no logo wall that the project does not really have.
 - No superlatives and no comparisons that belittle another tool.
-- Plain verbs, short sentences, the docs-writing skill's French typography, no « vous » nor "you" in the text the project writes. The reader speaks in the bubbles and on the button, so those say « je », « mon », "I", "my".
+- Plain verbs, one idea per sentence in dense paragraphs, the docs-writing skill's French typography.
+- The page speaks to the reader where they decide or act (the audience, the answers, "Its message tells you which file to fix."), and describes the project with the project as the subject. No chain of « vous pouvez » / "you can", no « votre » / "your" on every noun. The reader's own voice is in the bubbles and on the button, which say « je », « mon », "I", "my".
 
 ## Checklist
 
@@ -96,7 +99,7 @@ Present the project; do not push it. A reader who leaves because it is not for t
 - [ ] No command, code, file tree or configuration anywhere on the page; no table of contents.
 - [ ] Each problem is one irritation and one outcome, true in the code today.
 - [ ] The audience section says who it is not for.
-- [ ] The questions follow one another as a newcomer's thoughts do; each answer opens on « Oui », « Non », "Yes", "No" or their nuances, and reassures in a sentence or two.
+- [ ] The questions follow one another as a newcomer's thoughts do; each answer opens on « Oui », « Non », "Yes", "No" or their nuances, speaks to the reader, and reassures in a sentence or two with a concrete case.
 - [ ] One centered button, in the first person (« Créer mon premier site »), toward the getting-started page, with no second link beside it.
 - [ ] Nothing urgent, invented or superlative.
 - [ ] The French and English pages say the same things, each in its own idiom.

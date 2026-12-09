@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Flags, in Markdown and MDX prose, the patterns of generated text that a machine can find (references/anti-slop.md):
-// inflated and filler words, false ease, announcements, staged contrasts, negative definitions, stiff verbs, colon
-// chains, long sentences, em dashes, spatial references, pointers to other pages, vague link text, and headings that
-// explain, ask, count, run long, start with a verb or a gerund, or use title case.
+// inflated and filler words, false ease, announcements, staged contrasts, negative definitions, stiff verbs, the tics
+// of addressing the reader (chains of "you can", piled-up possessives, the French « on »), colon chains, long sentences,
+// paragraphs of sentences all the same length, runs of one-sentence paragraphs, em dashes, spatial references, pointers
+// to other pages, vague link text, and headings that explain, ask, count, run long, start with a French infinitive or
+// an English gerund, or use title case. An English heading may be an imperative: a tutorial's steps are.
 //
 //   node slop-scan.mjs <file-or-folder>... [--summary] [--strict] [--lang fr|en]
 //
@@ -241,6 +243,7 @@ const RULES = [
       'facilitat(?:e|es|ing)',
       'allows? you to',
       'enables? you to',
+      'lets you',
     ]),
     hint: 'is, has, uses, gives',
   },
@@ -251,16 +254,10 @@ const RULES = [
     hint: 'est, a, donne, sert à',
   },
   {
-    name: 'direct-address',
+    name: 'impersonal-on',
     lang: 'fr',
-    re: /(?<![\p{L}])(?:vous|votre|vos)(?![\p{L}])|(?:^|[.!?:]\s+)[A-ZÉ]\p{Ll}+ez(?![\p{L}])/gu,
-    hint: 'tournure neutre : l’outil ou la chose décrite pour sujet, un nom d’action pour une étape (« Installation »)',
-  },
-  {
-    name: 'direct-address',
-    lang: 'en',
-    re: words(['you', 'your', 'yours', 'yourself']),
-    hint: 'neutral phrasing: the tool or the thing described as the subject',
+    re: /(?<![\p{L}’'-])(?:l’)?on(?=[\s\u00a0]+(?:ne |n’|peut|doit|a |obtient|écrit|ajoute|trouve|voit|lance|utilise|définit|crée|passe|garde|fait|dit|met))/giu,
+    hint: '« vous » là où le lecteur agit, sinon la chose décrite pour sujet',
   },
   {
     name: 'spatial-reference',
@@ -324,14 +321,20 @@ const HEADING_RULES = [
     re: /^(?:comment|ce que|ce qu’|où |pourquoi|quand )/iu,
     hint: 'un groupe nominal : un nom d’action pour une tâche (« Installation »)',
   },
-  { name: 'heading-article', re: /^(?:(?:le|la|les)\s|l[’'])\p{L}/iu, hint: 'pas d’article en tête de titre' },
+  {
+    name: 'heading-article',
+    lang: 'fr',
+    re: /^(?:(?:le|la|les)\s|l[’'])\p{L}/iu,
+    hint: 'pas d’article en tête de titre',
+  },
   { name: 'heading-question', re: /\?\s*$/u, hint: 'name the subject' },
   { name: 'heading-punctuation', re: /[.:!;]\s*$/u, hint: 'no trailing punctuation' },
   { name: 'heading-count', re: /^\d+\s+\p{L}+.*\b(?:ways|reasons|things|façons|raisons|choses)\b/iu, hint: 'no count' },
   {
     name: 'heading-verb',
-    re: /^(?:\d+\.\s+)?(?:installer|ajouter|créer|configurer|lancer|définir|utiliser|générer|déployer|écrire|choisir|migrer|vérifier|monter|publier|traduire|filtrer|trier|démarrer|exécuter|install|add|create|configure|run|define|use|generate|deploy|write|set up|choose|migrate|publish|translate|start)\b/iu,
-    hint: 'un nom d’action (« Installation », « Création d’une page ») ; an action noun ("Installation", "Page creation")',
+    lang: 'fr',
+    re: /^(?:\d+\.\s+)?(?:installer|ajouter|créer|configurer|lancer|définir|utiliser|générer|déployer|écrire|choisir|migrer|vérifier|monter|publier|traduire|filtrer|trier|démarrer|exécuter)\b/iu,
+    hint: 'un nom d’action (« Installation », « Création d’une page »)',
   },
   { name: 'heading-long', re: /^(?:\S+\s+){7,}\S+/u, hint: 'one to five words; at most 60 characters' },
   { name: 'heading-emoji', re: /\p{Extended_Pictographic}/u, hint: 'no emoji' },
@@ -388,10 +391,16 @@ function linesOf(text) {
 
     if (/^\s*(```|~~~)/.test(raw)) {
       fenced = !fenced;
+      prose.push({ line: index + 1, separator: true, text: '' });
       continue;
     }
 
-    if (fenced || /^\s*(import|export)\s/.test(raw) || /^\s*[<{})]/.test(raw)) continue;
+    if (fenced || /^\s*(import|export)\s/.test(raw)) continue;
+
+    if (/^\s*[<{})]/.test(raw)) {
+      prose.push({ line: index + 1, separator: true, text: '' });
+      continue;
+    }
 
     const heading = /^#{1,6}\s+(.*)$/.exec(raw);
 
@@ -401,19 +410,39 @@ function linesOf(text) {
   return prose;
 }
 
-/** Paragraphs of consecutive prose lines, for sentence-level checks. */
+/**
+ * Paragraphs of consecutive prose lines, for sentence-level checks. Paragraphs between two headings, code blocks or
+ * components share a `run`: only blank lines part them.
+ */
 function paragraphsOf(prose) {
   const paragraphs = [];
   let current;
+  let run = 0;
 
   for (const entry of prose) {
-    if (entry.heading || entry.text.trim() === '' || entry.text.trim().startsWith('|')) {
+    if (
+      entry.heading ||
+      entry.separator ||
+      entry.text.trim().startsWith('|') ||
+      /^\s*([-*+]|\d+\.)\s/.test(entry.text)
+    ) {
+      current = undefined;
+      run += 1;
+      continue;
+    }
+
+    if (entry.text.trim() === '') {
       current = undefined;
       continue;
     }
 
+    const quoted = entry.text.trimStart().startsWith('>');
+
     if (current === undefined || entry.line !== current.last + 1) {
-      current = { line: entry.line, last: entry.line, text: entry.text };
+      // A blockquote, a callout among them, stands apart from the paragraphs around it.
+      if (paragraphs.at(-1)?.quoted !== quoted) run += 1;
+
+      current = { line: entry.line, last: entry.line, text: entry.text, run, quoted };
       paragraphs.push(current);
     } else {
       current.text += ` ${entry.text}`;
@@ -444,14 +473,15 @@ function scan(file) {
     if (entry.heading) {
       const heading = entry.text.trim();
 
-      for (const rule of HEADING_RULES) if (rule.re.test(heading)) add(entry.line, rule.name, heading, rule.hint);
+      for (const rule of HEADING_RULES)
+        if ((rule.lang ?? lang) === lang && rule.re.test(heading)) add(entry.line, rule.name, heading, rule.hint);
 
       if (lang === 'en' && /^\p{L}+ing\b/u.test(heading) && !NOT_GERUNDS.test(heading))
         add(
           entry.line,
           'heading-gerund',
           heading,
-          'an action noun for a task ("Page creation"), a noun phrase for a concept',
+          'an imperative for a tutorial’s step ("Create a page"), a noun phrase for a concept',
         );
 
       const capitalized = heading.split(/\s+/).filter((word) => /^\p{Lu}\p{Ll}/u.test(word));
@@ -468,11 +498,60 @@ function scan(file) {
     }
   }
 
-  for (const paragraph of paragraphsOf(prose)) {
-    const sentences = paragraph.text.split(/(?<=[.!?…])\s+(?=[\p{Lu}«"`(])/u);
+  const paragraphs = paragraphsOf(prose);
+  const sentencesOf = (paragraph) => paragraph.text.split(/(?<=[.!?…])\s+(?=[\p{Lu}«"`(])/u);
+  const lengthOf = (sentence) => sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word)).length;
+  const youCan = lang === 'fr' ? /(?<![\p{L}])vous pouvez(?![\p{L}])/giu : /(?<![\p{L}])you can(?![\p{L}])/giu;
+  const yours = lang === 'fr' ? /(?<![\p{L}])(?:votre|vos)(?![\p{L}])/giu : /(?<![\p{L}])your(?![\p{L}])/giu;
+
+  // Three one-sentence paragraphs in a row read as a list of slogans: group the sentences into a paragraph.
+  for (let index = 0; index + 2 < paragraphs.length; index += 1) {
+    const trio = paragraphs.slice(index, index + 3);
+
+    if (trio.every((paragraph) => paragraph.run === trio[0].run && sentencesOf(paragraph).length === 1)) {
+      add(trio[0].line, 'short-paragraphs', excerpt(trio[0].text, 0, 60), 'group these one-sentence paragraphs');
+      index += 2;
+    }
+  }
+
+  for (const paragraph of paragraphs) {
+    const sentences = sentencesOf(paragraph);
+    const lengths = sentences.map(lengthOf);
+    const chains = (paragraph.text.match(youCan) ?? []).length;
+
+    if (chains >= 2)
+      add(
+        paragraph.line,
+        'address-chain',
+        `${String(chains)} × ${lang === 'fr' ? 'vous pouvez' : 'you can'}`,
+        lang === 'fr' ? 'l’impératif, ou la chose pour sujet' : 'the imperative, or the thing as the subject',
+      );
+
+    // Four sentences or more within a few words of one another: a metronome, generated rather than written.
+    if (lengths.length >= 4) {
+      const mean = lengths.reduce((sum, length) => sum + length, 0) / lengths.length;
+      const spread = Math.sqrt(lengths.reduce((sum, length) => sum + (length - mean) ** 2, 0) / lengths.length);
+
+      if (spread / mean < 0.15)
+        add(
+          paragraph.line,
+          'uniform-sentences',
+          `lengths ${lengths.join(', ')}`,
+          'join two related sentences with a connective, or let one run longer',
+        );
+    }
 
     for (const sentence of sentences) {
-      const length = sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word)).length;
+      const length = lengthOf(sentence);
+      const possessives = (sentence.match(yours) ?? []).length;
+
+      if (possessives >= 3)
+        add(
+          paragraph.line,
+          'possessive-chain',
+          excerpt(sentence, 0, 60),
+          lang === 'fr' ? 'un article suffit le plus souvent' : 'an article is usually enough',
+        );
       const colons = (sentence.match(/:(?=[\s\u00a0])/g) ?? []).length;
 
       if (length > 35)

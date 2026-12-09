@@ -34,7 +34,11 @@ These are the faults found most often in generated documentation, this project's
 
 **Say what a thing is and does, positively.** Defining by negation ("no server, no external service", "never a command", « jamais », « sans », « aucun », « rien ne ») is the commonest tic of dense technical prose. A negative is worth writing only when a reader would otherwise assume the opposite, and then once, with its reason, in its own sentence.
 
-**One fact per sentence, and few colons.** A sentence that chains `statement: consequence: example` or stacks appositions ("each X, its Y, the Z included, as W does") makes the reader parse instead of read. Split it. As a rough budget, a paragraph keeps at most one colon, and a colon introduces a list, a quotation or an example, not the rest of the argument.
+**One idea per sentence, and few colons.** A sentence that chains `statement: consequence: example` or stacks appositions ("each X, its Y, the Z included, as W does") makes the reader parse instead of read. Split it. As a rough budget, a paragraph keeps at most one colon, and a colon introduces a list, a quotation or an example, not the rest of the argument.
+
+**Dense paragraphs, not short sentences.** One idea per sentence is not a length rule. The sentences of one subject are grouped in a paragraph, and each says how it follows from the last, with a connective where the link is a consequence, a contrast or a condition (« donc », « mais », « pourtant », « sinon », "so", "but", "still", "otherwise"). Native documentation averages 14 to 22 words a sentence, and a fifth to a half of its sentences carry a connective; a page of juxtaposed ten-word sentences reads as generated. A paragraph of one sentence is fine once; three in a row are a list of slogans.
+
+**Write as a native technical writer, not a translator.** Open a sentence on what the reader wants, then name the code (« Pour placer une page parmi ses voisines, donnez-lui un `order`. »), not on the option name. Say the concrete case rather than a precise-sounding category (« aussi légère avec mille articles qu’avec dix », not « s’adapte à la taille du contenu »). No calques: no trailing absolute clause ("…the default one included"), no gerund list for an English meta description, no « de » stacked the English way (« forme de chemin »). Write the sentence a native writer would write first, then check it carries the same fact.
 
 **No inflation.** No "powerful", "seamless", "robust", "blazing", « puissant », « fluide », « robuste », no "plays a key role", no "a testament to". Replace an adjective by the fact that would justify it: not "fast search" but "results appear as you type, from an index in the browser".
 
@@ -46,7 +50,7 @@ These are the faults found most often in generated documentation, this project's
 
 **Plain verbs and the copula.** "is", "has", "uses", "returns" rather than "serves as", "boasts", "leverages", "empowers", « permet de » chains.
 
-**Never address the reader.** Most French documentation does the opposite (Astro, React and Stripe write « vous » and « Installez », the OQLF recommends it): do not copy it here. No « vous », « votre », « vos », no "you", "your", and no imperative aimed at someone (« Installez », "Install"). Documentation describes: the subject of a sentence is the tool, the file or the thing described. French procedures use the infinitive (« Installer la CLI : »), English ones a neutral form ("The CLI is installed with:", "Installation:"). No "simply", "just", "easily", « il suffit de », « facilement » either: they are false for the reader who is stuck.
+**Address the reader where they act.** An instruction, a condition or a choice speaks to the reader, as French and English documentation does (React, Astro, Python, PostgreSQL, Stripe, the OQLF): « vous » and the imperative (« Lancez cette commande après le build : », « Si vous préférez écrire une route vous-même… »), "you" and the imperative ("Run this command after the framework’s build:"). A description keeps the thing as its subject (« Le build vérifie chaque image locale. »). Avoid the tics of address: no chain of « vous pouvez » / "you can", no « vous permet de » / "allows you to" / "lets you", no « votre » / "your" on every noun (an article usually does), and no « on ». No "simply", "just", "easily", « il suffit de », « facilement » either: they are false for the reader who is stuck.
 
 **One useful fact, then stop.** A run of short sentences of the same shape, each restating something obvious ("X is added to an existing project. It reads your folders. Your framework keeps its configuration."), is filler however clean each sentence is. Keep the one sentence that tells the reader something they did not know, and write it densely.
 
@@ -120,7 +124,7 @@ The documentation has one troubleshooting page, indexed by symptom: a reader arr
 
 ## Headings
 
-Short, in sentence case, naming the section's subject with a noun. Tasks and tutorial steps take an action noun, never a verb: « 1. Initialisation », « 2. Installation », « 3. Configuration du projet », « Création d’une page », "Project configuration", "Page creation"; never « Créer le projet », « Installer figatellultimate », "Install the CLI". Concepts take a noun phrase without a leading article ("Search index", « Index de recherche »). Never an explainer heading ("How it works", "What you get", "Where the page lands", « Comment ça marche »), a question, a count ("Five reasons"), a conclusion, an emoji, or a gerund at the start of an English heading. Details and examples from Google's guide, Vite, Next.js, React, Tailwind and Stripe are in `references/structure.md`.
+Short, in sentence case, naming the section's subject. Tasks and tutorial steps take an action noun in French (« 1. Initialisation », « 2. Installation », « 3. Configuration du projet », « Création d’une page »; never « Créer le projet ») and an imperative in English, as Tailwind's do ("Install the packages", "Configure the project", "Create a page"; never "Page creation", which reads as translated). Concepts take a noun phrase without a leading article ("Search index", « Index de recherche »). Never an explainer heading ("How it works", "What you get", "Where the page lands", « Comment ça marche »), a question, a count ("Five reasons"), a conclusion, an emoji, or a gerund at the start of an English heading. Details and examples from Google's guide, Vite, Next.js, React, Tailwind and Stripe are in `references/structure.md`.
 
 ## Editorial pages
 
@@ -128,7 +132,7 @@ The home page and landing pages follow the home-copywriting skill: what the proj
 
 ## The scanner
 
-`scripts/slop-scan.mjs` reads Markdown and MDX (prose only: frontmatter, code blocks, inline code, JSX tags and URLs are skipped) and reports, per line, the patterns of `references/anti-slop.md` a machine can find, in French and English: inflated and filler words, announcements, staged contrasts, negative definitions, colon chains, em dashes, long sentences, spatial references (« ci-dessous », "below"), pointers to other pages (« pour en savoir plus », "see the"), vague link text, and headings that explain, ask, run long or start with a verb.
+`scripts/slop-scan.mjs` reads Markdown and MDX (prose only: frontmatter, code blocks, inline code, JSX tags and URLs are skipped) and reports, per line, the patterns of `references/anti-slop.md` a machine can find, in French and English: inflated and filler words, announcements, staged contrasts, negative definitions, the tics of address (two « vous pouvez » or "you can" in a paragraph, three possessives in a sentence, « on »), colon chains, em dashes, long sentences, paragraphs whose sentences all have the same length, runs of one-sentence paragraphs, spatial references (« ci-dessous », "below"), pointers to other pages (« pour en savoir plus », "see the"), vague link text, and headings that explain, ask, run long, or start with a French infinitive or an English gerund.
 
 ```sh
 node .claude/skills/docs-writing/scripts/slop-scan.mjs examples/next/content/pages
@@ -154,6 +158,8 @@ Read the whole page once for each, fixing as you go:
 8. **Across the section**: every command, file, option and snippet of the page appears on no other page, and no paragraph describes what a user only sees on screen.
 9. **Mascots, as a comic strip**: read the page's Corsicamons alone, in order. Each asks a question a reader would ask there, the one the previous answer raises, answered by the next paragraph opening on « Oui », « Non » or their nuances; cut any other.
 10. **Mirror**: every sentence that describes a tree, a terminal output, a configuration or where a value comes from is replaced by that view; what remains is what no view can show.
+11. **Links between sentences**: in each paragraph, the reader sees how every sentence follows from the one before. Where they cannot, add the connective, or move the sentence to the paragraph it belongs to.
+12. **Register**: where the reader acts, the sentence speaks to them; where a thing is described, the thing is the subject. No passive hides who acts, and no « vous pouvez » / "you can" chain fills the gaps.
 
 When a passage still reads as generated and no rule names why, describe the fault in one sentence and add it to `references/anti-slop.md`.
 

@@ -51,9 +51,9 @@ Non. Une page reste publiée dans les langues où elle existe.
 - **The bubble** is the reader's own words, always in the first person, about their own site and readers: « je », « mon », « mes », "I", "my" (« Est-ce que mes visiteurs peuvent chercher facilement ce qu’ils veulent sur mon site ? »), never addressing the reader (no « vous », no "you"). One question, one sentence, short enough for a bubble (about 80 characters), ending with `?`. A simple question, as a person would ask it: « Avec mille articles, est-ce que mon site tiendra la charge ? », not « Quel est le coût du chargement des entrées ? ». No « Euh… », no doubled punctuation, no « hé ».
 - **A closed question** when the answer is yes or no, so that the answer can open on it; « Et si… ? » only when the answer still opens as one does.
 - **French typography** applies inside the bubble: `&nbsp;` before `?`, as everywhere in an MDX body. The English page asks the same question in its own idiom.
-- **The answer** opens as an answer does, logically with the question: « Oui », « Non », « Si » (to a negative question: « Le paquet n’est pas installé ? » « Si, il l’est. »), « En effet », "Yes", "No". Then it says what the reader wants to know, in a sentence or two, with confidence. It reassures without justifying itself: the claim is true and backed by the code, and the technical detail, when the page needs it, comes in the paragraphs after.
+- **The answer** opens as an answer does, logically with the question: « Oui », « Non », « Si » (to a negative question: « Le paquet n’est pas installé ? » « Si, il l’est. »), « En effet », "Yes", "No". Then it says what the reader wants to know, in a sentence or two, with confidence, speaking to the reader (« vous », "you") since the question was theirs. It gives the concrete case, not a category (« aussi légère avec mille articles qu’avec dix », not « s’adapte à la taille du contenu »). It reassures without justifying itself: the claim is true and backed by the code, and the technical detail, when the page needs it, comes in the paragraphs after.
   - Before: « Et une liste de mille articles ? » answered by « Elle ne charge que l’index. »
-  - After: « Avec mille articles, est-ce que mon site tiendra la charge ? » answered by « Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu d’un site. »
+  - After: « Avec mille articles, est-ce que mon site tiendra la charge ? » answered by « Oui. Chaque page de la liste du blog reste aussi légère avec mille articles qu’avec dix. »
 - It does not quote the question or reply to the mascot (« Bonne question : … »).
 
 ### Frequently asked questions
@@ -62,8 +62,12 @@ A list of questions, such as the home page's, is an accordion: each question a m
 
 ```mdx
 <Faq>
-  <FaqItem who="pietra" mood="thinking" question="Les visiteurs pourront chercher dans le site&nbsp;?">
-    Oui, dans chaque langue, et les résultats s’affichent pendant la frappe.
+  <FaqItem
+    who="pietra"
+    mood="thinking"
+    question="Est-ce que mes visiteurs pourront faire une recherche sur mon site&nbsp;?"
+  >
+    Oui, dans leur langue. Les résultats s’affichent pendant qu’ils tapent.
   </FaqItem>
 </Faq>
 ```

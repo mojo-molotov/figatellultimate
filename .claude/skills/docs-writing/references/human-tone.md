@@ -1,6 +1,6 @@
 # Human tone in technical pages
 
-Cutting hard removes repetition and filler. It must not remove the reasoning: a page that is only snippets and tables reads like a dump, and a reader cannot tell why a step exists or which option fits their case. The best hand-written technical articles share a handful of moves that keep them short and still human. Each is listed with how it applies here, under this skill's other rules (no « vous » / "you", no smileys, no jokes, no exclamation marks).
+Cutting hard removes repetition and filler. It must not remove the reasoning: a page that is only snippets and tables reads like a dump, and a reader cannot tell why a step exists or which option fits their case. The best hand-written technical articles share a handful of moves that keep them short and still human. Each is listed with how it applies here, under this skill's other rules (the reader addressed where they act, no smileys, no jokes, no exclamation marks).
 
 ## The arc of a page that builds something
 
@@ -39,6 +39,24 @@ A fact true only for one version, one framework or one mode carries its scope at
 
 A page that continues another opens on two sentences of what the earlier one established, so it can be read alone, and ends with what the next one will build.
 
+## Write as a native technical writer
+
+French and English technical writers who write their own language share a few habits that generated text lacks. Measured on React, Astro, Python, PostgreSQL, Tailwind and Stripe, in both languages, they come down to four.
+
+- **One idea per sentence, several sentences per paragraph.** The sentences stay simple, and the paragraph groups those of one subject. Density comes from that grouping, never from a sentence that piles commas, appositions and « et ».
+- **Connectives.** A fifth to a half of the sentences say how they follow from the last one: « donc », « mais », « pourtant », « alors », « sinon », "so", "but", "still", "then", "otherwise".
+- **The reader where they act.** An instruction, a condition, a choice addresses the reader (« vous » and the imperative, "you" and the imperative); a description keeps the thing as its subject.
+- **The purpose before the code.** A sentence opens on what the reader wants (« Pour garder une page hors de la production, », "To place a page among its siblings,") and names the option after.
+
+- Before: « Une liste filtrée, triée et paginée, dont tout l’état tient dans l’URL. »
+- After: « Une collection à facettes est une liste que le lecteur filtre, trie et parcourt page par page. Tout son état tient dans l’URL, donc une vue filtrée se partage par un simple lien. »
+- Before: "A list filtered, sorted and paginated, with its whole state in the URL."
+- After: "A faceted collection is a list that readers filter, sort and page through. Its whole state lives in the URL, so a filtered view can be shared with a plain link."
+- Before: « `watch` garde le dernier code généré valide tant que le build suivant échoue. »
+- After: « Quand un build échoue, `watch` garde le dernier code généré valide. Votre site continue donc de tourner pendant que vous corrigez. »
+- Before: "`watch` keeps the last valid generated code while the next build fails."
+- After: "When a build fails, `watch` keeps the last valid generated code. Your site keeps running while you fix the error."
+
 ## Open on the reader's problem
 
 The first sentence names what is tedious, fragile or impossible without the thing, then what the thing changes. Not a definition, not a feature list.
@@ -64,7 +82,7 @@ A page is a path. When one section depends on the previous one, its first senten
 
 ## Answer the question the reader is about to ask
 
-Where a reader stops and wonders ("which pixel of the sprite is its position?", « pourquoi la page change-t-elle quand on filtre ? »), the next sentence answers it, plainly, as a fact. Do it at the one or two places in a page where confusion is real, not as a rhetorical device every paragraph. On the example site, those places are where a Corsicamon may ask the question in a bubble (`mascots.md`); the answer stays in the text.
+Where a reader stops and wonders ("which pixel of the sprite is its position?", « pourquoi la page change-t-elle quand je filtre ? »), the next sentence answers it, plainly, as a fact. Do it at the one or two places in a page where confusion is real, not as a rhetorical device every paragraph. On the example site, those places are where a Corsicamon may ask the question in a bubble (`mascots.md`); the answer stays in the text.
 
 ## When to use which
 
