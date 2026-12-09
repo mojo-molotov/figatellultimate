@@ -104,11 +104,51 @@ The downside is that a page can’t live under another route’s base. For examp
 
 If your site’s pages look alike, keep one route. If a heavy section, such as a faceted blog, sits beside light pages, pick one route per base. The light pages then stop loading that section’s code.
 
+### An entry’s own page
+
+Every file in the `content/` folder has a URL. To give a single entry a page of its own, put a `page.tsx` file at the same path in the `app/` folder. Next.js serves the most specific route first, so that page wins over the shared route. There is nothing to declare in figatellultimate.
+
+```tsx
+// app/[locale]/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass/page.tsx
+import { getBlogPost } from '#figatellultimate/blog';
+
+import { LazyCastagnuStroll } from '../../../../../../components/castagnu-stroll-lazy';
+import { blog } from '../../../../../../lib/blog';
+
+const own = blog.own(
+  (locale) =>
+    getBlogPost({
+      locale,
+      category: 'maquis',
+      subcategory: 'corsicamon',
+      slug: 'evolving-castagnu-without-spilling-your-kvass',
+    }),
+  <LazyCastagnuStroll />, // added at the end of the post
+);
+
+export const { generateMetadata } = own;
+export default own.Page;
+```
+
+`own` receives the URL’s language and returns the entry, usually through its generated getter. That getter types the entry: a misspelled segment, or a language the entry isn’t written in, won’t compile. The page renders the entry as the shared route does, then adds the children passed to `own` at the end. A language the site doesn’t know answers 404.
+
+Each kit has its own `own`:
+
+- `blog.own`, for a post;
+- `sections.own`, for a page, such as a documentation page or a section’s first page;
+- `siteKit.own`, for an entry route, such as the landing pages’ one.
+
+If you write your own kit, `ownPage`, from `@figatellultimate/next16/pages`, does the same job.
+
+The entry stays mounted everywhere: in the sitemap, the listings, the language switcher, the search feature and llms.txt. That is the difference with the `reserved` option, which takes it out of all of these. Pick `own` to enrich an entry that keeps its place in the site, and `reserved` for an entry that only its dedicated route should serve.
+
+On the post [Evolving Castagnu without spilling your kvass](/en/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass), Castagnu strolls across the page now and then: this `page.tsx` file adds that stroll.
+
 ### Factories
 
 | Module                                   | Factories                                                                                                                                                           |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@figatellultimate/next16/pages`         | `contentPage`, `sectionPage` (with `/page/2` onward)                                                                                                                |
+| `@figatellultimate/next16/pages`         | `contentPage`, `sectionPage` (with `/page/2` onward), `ownPage` (an entry’s own page)                                                                               |
 | `@figatellultimate/next16/routes`        | `blogFeedRoute`, `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `localeTextRoute`, `createMarkdownProxy`, `createPageResolver` |
 | `@figatellultimate/next16/listing-index` | `blogListingRoute`, `sectionBatchesRoute`, `listingIndexRoute`                                                                                                      |
 
