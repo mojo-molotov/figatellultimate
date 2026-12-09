@@ -117,19 +117,23 @@ describe('the catalog', () => {
     expect(manifest).toMatchObject({ scripts: { build, ...(search === undefined ? {} : { search }) } });
   });
 
-  it.each([
-    [['pages'], false],
-    [['blog'], true],
-  ])('indexes the blog when there is one (%j)', async (features, blog) => {
-    const plan = resolve(catalog, { name: 'site', features: [...features, 'search'], locales: ['en'] }, VERSIONS);
+  it('indexes the pages of every route, the same script with or without the blog', async () => {
+    const scripts = await Promise.all(
+      [['pages'], ['blog']].map(async (features) => {
+        const plan = resolve(catalog, { name: 'site', features: [...features, 'search'], locales: ['en'] }, VERSIONS);
 
-    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+        if (!plan.ok) throw new Error('Precondition: the plan resolves.');
 
-    const files = memoryFiles({});
+        const files = memoryFiles({});
 
-    await applyPlan(plan.value, files);
+        await applyPlan(plan.value, files);
 
-    expect(files.contents.get('scripts/search.ts')?.includes("'/[locale]/blog/[[...url]]/page'")).toBe(blog);
+        return files.contents.get('scripts/search.ts');
+      }),
+    );
+
+    expect(scripts[0]).toContain('prerenderedSites({ next })');
+    expect(scripts[1]).toBe(scripts[0]);
   });
 
   it.each([
