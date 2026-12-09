@@ -79,7 +79,9 @@ Les résultats s’affichent pendant qu’ils tapent.
 
 ## 3. Big: a moment of the page
 
-A big Corsicamon takes room: centered, 14 to 18rem high, with an optional line above it. It marks a moment of the page rather than a question: the home page's welcome, the result a tutorial reaches, the reaction to a costly pitfall. One per page at most, and most pages have none.
+A big Corsicamon takes room: centered, 14 to 18rem high, with an optional line above it. It marks a moment of the page rather than a question: the home page's welcome, the result a tutorial reaches, the reaction to a costly pitfall. One per page at most, and most pages have none. The home page is the exception: it gives life to several, one per section at most (its welcome under the headline, a moment of the why, the closing call to action), each saying a short fact, besides the minis of its FAQ.
+
+On the home page only, Corsicamons also stroll across the screen now and then (`<CorsicamonParade />`, `components/corsicamon-parade.tsx`): several may be out at once, never two starting together, never the same one twice on screen, walking different ways; nothing strolls for a reader who asks for less motion. A post may have one Corsicamon of its own strolling (Castagna on its post), shown to every reader.
 
 ```mdx
 <Corsicamon who="figatellu" size="big" mood="grinning">
@@ -159,7 +161,7 @@ A question takes the mood of the reader asking it (`confused`, `thinking`, `surp
 - a sprite folder, a post about a Corsicamon or a table of them names one the Corsicadex does not have;
 - a sprite a page names does not exist (the MDX is not type-checked, so this is the check);
 - a mini's words are more than one paragraph, or do not end with `?`;
-- a section shows two (the questions of a `<Faq>` and the closing recap aside), or a page two big ones;
+- a section shows two (the questions of a `<Faq>` and the closing recap aside), or a page but the home page two big ones;
 - a documentation page but its index asks no question, or shows two different Corsicamons;
 - two documentation pages next to each other in reading order show the same Corsicamon, or one shows on more than two pages;
 - a documentation page with minis does not end on its recap, or its caption does not name it; or another page has one;
