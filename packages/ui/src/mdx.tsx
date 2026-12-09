@@ -2,6 +2,14 @@
  * Default MDX slot component registry for `@figatellultimate/themes`: maps every standard Markdown HTML element to its
  * `data-slot="mdx-*"` counterpart, routes internal links through `LinkProvider`, wraps tables in `ScrollRegion`, and
  * optionally dispatches `div[data-code-group]` and `aside[data-callout]`.
+ *
+ * Key design decision: a heading of a level listed in `headingLinks` links to itself, its text the link's name
+ * (`<h2 id><a data-slot="mdx-a" href="#id">`), when it has an id. The links are drawn when rendering, not compiled
+ * into the MDX, so that one page can do without them (a site's home) while another keeps them, with no plugin per
+ * page; none by default.
+ *
+ * Invariants, checked by `ui-helpers.test.tsx`:
+ *     - A heading links to itself only at a listed level, and only with an id.
  */
 import type { ComponentProps, ComponentType, ReactNode } from 'react';
 
@@ -26,8 +34,13 @@ export interface CodeGroupProps {
   readonly remembered: boolean;
 }
 
+/** A heading level a section heading can link to itself at, `2` for `h2`. */
+export type MdxHeadingLevel = 2 | 3 | 4 | 5 | 6;
+
 /** Optional overrides passed to `createMdxComponents`. */
 export interface MdxComponentsOptions {
+  /** The heading levels whose headings link to themselves (e.g. `[2, 3, 4]`). Default: none. */
+  readonly headingLinks?: readonly MdxHeadingLevel[] | undefined;
   /** Component rendering `<div data-code-group>` (e.g. a translated `<CodeTabs>` wrapper). */
   readonly codeGroup?: ComponentType<CodeGroupProps> | undefined;
   /** Localized callout labels for `<aside data-callout="…">` when no custom `aside` override is provided. */
@@ -64,27 +77,59 @@ export type BaseMdxComponents = {
  * Builds the standard `data-slot="mdx-*"` component map for MDX content, merged with app-specific interactive wrappers
  * (`pre`, `img`, `aside`, `codeGroup`, shortcodes).
  *
- * @param options - Optional `codeGroup`, `calloutLabels`, and additional component overrides.
+ * @param options - Optional `codeGroup`, `calloutLabels`, the heading levels linking to themselves, and additional
+ *   component overrides.
  * @returns MDX component registry ready for `@content-collections/mdx/react` or `@mdx-js/react`.
  *
  * @example
- * const components = createMdxComponents({ codeGroup: CodeGroup, overrides: { pre: Code } });
+ * const components = createMdxComponents({ codeGroup: CodeGroup, headingLinks: [2, 3], overrides: { pre: Code } });
  */
 export function createMdxComponents<Extra extends Readonly<Record<string, unknown>> = BaseMdxComponents>(
   options: {
     readonly codeGroup?: ComponentType<CodeGroupProps> | undefined;
     readonly calloutLabels?: Readonly<Partial<Record<string, string>>> | undefined;
+    readonly headingLinks?: readonly MdxHeadingLevel[] | undefined;
     readonly overrides?: Extra | undefined;
   } = {},
 ): BaseMdxComponents & Extra {
-  const { codeGroup: CodeGroup, calloutLabels, overrides } = options;
+  const { codeGroup: CodeGroup, calloutLabels, headingLinks = [], overrides } = options;
+  /** A heading's content: a link to itself at a listed level with an id, its own children otherwise. */
+  const titled = (level: MdxHeadingLevel, { id, children }: ComponentProps<'h2'>): ReactNode =>
+    headingLinks.includes(level) && id !== undefined && id !== '' ? (
+      <a data-slot="mdx-a" href={`#${id}`}>
+        {children}
+      </a>
+    ) : (
+      children
+    );
+
   const base: BaseMdxComponents = {
     h1: (props) => <h1 data-slot="mdx-h1" {...props} />,
-    h2: (props) => <h2 data-slot="mdx-h2" {...props} />,
-    h3: (props) => <h3 data-slot="mdx-h3" {...props} />,
-    h4: (props) => <h4 data-slot="mdx-h4" {...props} />,
-    h5: (props) => <h5 data-slot="mdx-h5" {...props} />,
-    h6: (props) => <h6 data-slot="mdx-h6" {...props} />,
+    h2: (props) => (
+      <h2 data-slot="mdx-h2" {...props}>
+        {titled(2, props)}
+      </h2>
+    ),
+    h3: (props) => (
+      <h3 data-slot="mdx-h3" {...props}>
+        {titled(3, props)}
+      </h3>
+    ),
+    h4: (props) => (
+      <h4 data-slot="mdx-h4" {...props}>
+        {titled(4, props)}
+      </h4>
+    ),
+    h5: (props) => (
+      <h5 data-slot="mdx-h5" {...props}>
+        {titled(5, props)}
+      </h5>
+    ),
+    h6: (props) => (
+      <h6 data-slot="mdx-h6" {...props}>
+        {titled(6, props)}
+      </h6>
+    ),
     p: (props) => <p data-slot="mdx-p" {...props} />,
     a: ({ href, ...props }) =>
       href?.startsWith('/') === true && !href.startsWith('//') ? (

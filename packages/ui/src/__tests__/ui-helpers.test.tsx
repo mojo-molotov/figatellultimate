@@ -135,6 +135,19 @@ describe('CalloutAside, createMdxComponents, StructuredDataScript and Archive', 
     expect(screen.getByTestId('group').getAttribute('aria-label')).toBe('routes Routes false');
   });
 
+  it.each([
+    ['no level listed', undefined, { id: 'setup' }, null],
+    ['its level listed', [2, 3] as const, { id: 'setup' }, '#setup'],
+    ['another level listed', [3] as const, { id: 'setup' }, null],
+    ['its level listed but no id', [2] as const, {}, null],
+  ])('links a heading to itself only at a listed level, with an id: %s', (_, headingLinks, props, href) => {
+    const mdx = createMdxComponents(headingLinks === undefined ? {} : { headingLinks });
+    const { container } = render(mdx.h2({ ...props, children: 'Setup' }));
+
+    expect(container.querySelector('h2[data-slot="mdx-h2"]')?.textContent).toBe('Setup');
+    expect(container.querySelector('h2 > a[data-slot="mdx-a"]')?.getAttribute('href') ?? null).toBe(href);
+  });
+
   it('renders StructuredDataScript and Archive', () => {
     const { container } = render(
       <>
