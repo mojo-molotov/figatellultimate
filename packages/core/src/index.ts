@@ -52,6 +52,8 @@ export {
   type FigatellultimateConfig,
   type NavigationItem,
   type MessagesOptions,
+  type MdxOptions,
+  type MdxClientComponent,
 } from './config.js';
 export type {
   CannotListDirectoryDiagnostic,

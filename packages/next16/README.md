@@ -34,12 +34,26 @@ export default siteCore.sitemap;
 
 ### Interactive MDX components
 
-Declare custom interactive shortcodes as dynamic imports in a `'use client'` module and register their exports in
-`createNextSite` under `mdx.lazyComponents`. With Content Collections, use `compileWithMdxMetadata` from
-`@figatellultimate/content-collections/config` in the collection transform and add its result to the document. Place its
-component collector last in `rehypePlugins`. The kit uses `data.mdxComponents` to select the shortcodes for each page.
-When calling `Body` directly, pass the same list as `componentNames`. Older documents and MDX with embedded JavaScript
-use the full registry.
+Declare the client components available to MDX in `figatellultimate.config.ts`.
+
+```ts
+mdx: {
+  runtime: 'next',
+  clientComponents: {
+    Faq: './components/faq',
+    Chart: { from: './components/chart', export: 'default' },
+  },
+},
+```
+
+The build exposes their `lazyMdxComponents` registry from `#figatellultimate/mdx`. Pass it to `createNextSite` as
+`mdx.lazyComponents`. A string specifier uses the export with the same name as the MDX tag. The components prerender by
+default. Set `ssr: false` on a component that requires the browser.
+
+With Content Collections, use `compileWithMdxMetadata` from `@figatellultimate/content-collections/config` in the
+collection transform and add its result to the document. Place its component collector last in `rehypePlugins`. The kit
+reads `data.mdxComponents` to select the shortcodes for each page. When calling `Body` directly, pass the same list as
+`componentNames`. Older documents and MDX with embedded JavaScript use the full registry.
 
 ## Entries
 

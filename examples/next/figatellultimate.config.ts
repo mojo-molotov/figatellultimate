@@ -94,6 +94,14 @@ export default defineConfig({
   taxonomies: { ...blog.taxonomies },
   navigation: [{ collection: 'pages', depth: 1, menus: false, exclude: ['archive'] }, ...blog.navigation],
   messages: { directory: 'messages', schema: 'schema.ts', runtime: 'use-intl' },
+  mdx: {
+    runtime: 'next',
+    clientComponents: {
+      CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', ssr: false },
+      Faq: './components/content/faq',
+      FaqItem: './components/content/faq',
+    },
+  },
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),
     projectRoot: import.meta.dirname,

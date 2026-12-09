@@ -25,6 +25,7 @@ import { folderData } from './folders.js';
 import { pageSeo } from './seo.js';
 import { indexFile } from './files/index-module.js';
 import { localesFile } from './files/locales.js';
+import { mdxFiles } from './files/mdx.js';
 import { navigationFile } from './files/navigation.js';
 import { siteFile } from './files/site.js';
 import { taxonomiesFile } from './files/taxonomies.js';
@@ -117,6 +118,8 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
   files.push(...navigationFile(project, config, assembly.entries, folders, messageKeys));
   files.push(...taxonomiesFile(project, config));
   files.push(...siteFile(project, config, models, folders));
+
+  if (config.mdx !== undefined) files.push(...mdxFiles(project, config.mdx, config.output ?? '.figatellultimate'));
 
   if (config.messages !== undefined && input.messages !== undefined) {
     files.push(

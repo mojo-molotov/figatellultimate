@@ -132,6 +132,7 @@ function recorder(): { readonly builder: ModuleBuilder; readonly statements: Sta
  * @param path - The module's path in the output, POSIX, ending in `.ts`.
  * @param output - `module` (`.js` and `.d.ts`), `types` (`.d.ts` only) or `data` (`.js` only).
  * @param build - Adds the declarations, recorded then printed once.
+ * @param directive - A directive placed before the JavaScript statements.
  * @returns The files, each starting with the generated header.
  * @throws {Error} When a declaration cannot be emitted in isolation: a broken contract of the code generator.
  */
@@ -140,6 +141,7 @@ export function render(
   path: string,
   output: Output,
   build: (file: ModuleBuilder) => void,
+  directive?: 'use client',
 ): GeneratedFile[] {
   const base = path.replace(/\.ts$/, '');
   const { builder, statements } = recorder();
@@ -150,7 +152,7 @@ export function render(
     { statements },
     { overwrite: true },
   );
-  const text = file.getFullText();
+  const text = `${directive === undefined ? '' : `'${directive}';\n`}${file.getFullText()}`;
 
   project.removeSourceFile(file);
 

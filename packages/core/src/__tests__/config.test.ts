@@ -135,6 +135,41 @@ describe('defineConfig: messages', () => {
   });
 });
 
+describe('defineConfig: MDX components', () => {
+  it('accepts named and default exports with immutable options', () => {
+    const mdx = {
+      runtime: 'next',
+      clientComponents: {
+        Faq: './components/faq',
+        Chart: { from: './components/chart', export: 'default', ssr: false },
+      },
+    } as const;
+    const config = defineConfig({ ...valid, mdx });
+
+    expect(config.mdx).toEqual(mdx);
+    expect(Object.isFrozen(config.mdx?.clientComponents)).toBe(true);
+    expect(Object.isFrozen(config.mdx?.clientComponents['Chart'])).toBe(true);
+  });
+
+  it.each([
+    { runtime: 'unknown', clientComponents: {} },
+    { runtime: 'next', clientComponents: { 'Faq.Item': './components/faq' } },
+    { runtime: 'next', clientComponents: { Faq: '../components/faq' } },
+    { runtime: 'next', clientComponents: { Faq: { from: './components/faq', ssr: 'false' } } },
+  ])('rejects invalid client module declarations (%j)', (mdx) => {
+    expect(() => parseConfig({ ...valid, mdx })).toThrow(/`mdx/);
+  });
+
+  it('reserves the generated MDX module only when configured', () => {
+    const collections = { mdx: pages, blog };
+
+    expect(defineConfig({ ...valid, collections }).collections['mdx']).toBe(pages);
+    expect(() => defineConfig({ ...valid, collections, mdx: { runtime: 'next', clientComponents: {} } })).toThrow(
+      /"mdx" is reserved/,
+    );
+  });
+});
+
 describe('defineConfig: navigation', () => {
   const metadata = { title: 'title' } as const;
   const titled = {

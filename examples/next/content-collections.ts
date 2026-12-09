@@ -15,7 +15,6 @@ import {
 import { rehypeImageSizes } from '@figatellultimate/content-collections/images';
 import { resolve } from 'node:path';
 
-import { generateMdxComponents } from './lib/generate-mdx-components.ts';
 import { SITE_ORIGIN } from './site-origin.ts';
 import * as v from 'valibot';
 
@@ -103,7 +102,6 @@ const pages = withFigatellultimate(
     include: '**/*.mdx',
     schema: v.object(common),
     transform,
-    onSuccess: generateMdxComponents,
   }),
 );
 const blog = withFigatellultimate(

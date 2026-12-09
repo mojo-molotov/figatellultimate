@@ -2,7 +2,7 @@
 
 /**
  * The home page's parade: now and then, a Corsicamon crosses the page (`corsicamon-walk.tsx`), and several may be out
- * at once, walking different ways. Loaded on demand (`corsicamon-parade-lazy.tsx`).
+ * at once, walking different ways. Loaded on demand through the generated MDX component registry.
  *
  *     arrival ──3 to 6 s──> a start ──5 to 12 s──> a start ──5 to 12 s──> …   (each crossing 8 to 11 s)
  *                             │                      │

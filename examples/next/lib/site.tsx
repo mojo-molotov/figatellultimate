@@ -6,13 +6,12 @@
 import { MDXContent } from '@content-collections/mdx/react';
 import { createNextSite } from '@figatellultimate/next16/kit';
 
+import { lazyMdxComponents } from '#figatellultimate/mdx';
 import { findPageByUrl } from '#figatellultimate/pages';
 import { urlOf } from '#figatellultimate/urls';
 
-import { lazyMdxComponents } from '../.content-collections/mdx-components';
 import { CallToAction } from '../components/content/call-to-action';
 import { Corsicamon } from '../components/content/corsicamon';
-import { CorsicamonParade } from '../components/corsicamon-parade-lazy';
 import { StylingReference } from '../components/content/styling-reference';
 import { TailwindDemo } from '../components/content/tailwind-demo';
 import { GitHubIcon } from '../components/layout/github-icon';
@@ -25,7 +24,7 @@ export const siteKit = createNextSite(siteCore, {
   mdx: {
     render: (code, components) => <MDXContent code={code} components={components} />,
     components: { CallToAction, Corsicamon, StylingReference, TailwindDemo },
-    lazyComponents: { ...lazyMdxComponents, CorsicamonParade },
+    lazyComponents: lazyMdxComponents,
   },
   search: {
     collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),
