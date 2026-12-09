@@ -141,7 +141,11 @@ Each kit has its own `own`:
 
 If you write your own kit, `ownPage`, from `@figatellultimate/next16/pages`, does the same job.
 
-The entry still appears everywhere: in the sitemap, the listings, the language switcher, the search feature and llms.txt. That is the difference with the `reserved` option, which takes it out of all of these. Pick `own` to enrich an entry that keeps its place in the site, and `reserved` for an entry that only its dedicated route should serve.
+<Corsicamon who="prisuttu" size="mini" mood="thinking">
+  If a post has a page of its own, does it leave the listings and the sitemap?
+</Corsicamon>
+
+No. The entry still appears everywhere: in the sitemap, the listings, the language switcher, the search feature and llms.txt. That is the difference with the `reserved` option, which takes it out of all of these. Pick `own` to enrich an entry that keeps its place in the site, and `reserved` for an entry that only its dedicated route should serve.
 
 On the post [Evolving Castagnu without spilling your kvass](/en/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass), Castagnu strolls across the page now and then: this `page.tsx` file adds that stroll.
 
@@ -355,8 +359,11 @@ This site lists its skill there, [use-figatellultimate](/skills/use-figatellulti
 
 ## Redirects
 
-When URLs change, `figatellultimate migrate` writes the `redirects.json` file.  
-Next.js turns it into permanent redirects:
+<Corsicamon who="prisuttu" size="mini" mood="scared">
+  If I change the default language, will my old links break?
+</Corsicamon>
+
+No. The migration writes the `redirects.json` file, and Next.js turns it into permanent redirects:
 
 ```ts
 // next.config.ts
@@ -403,3 +410,7 @@ A remote image stays a plain `<img>`.
 ## Themes on demand
 
 `themeStylesheetRoute`, from `@figatellultimate/next16/themes`, serves each theme other than the default as a static stylesheet, `/themes/<name>.css`. The browser only loads it when the reader picks that theme. Pass `stylesheetBase` to `siteAppearanceScript` and `AppearancePicker` to tell them where these stylesheets live.
+
+<Corsicamon who="prisuttu" size="big" mood="grinning" caption="Prisuttu congratulates you!">
+  You can now wire the content into Next.js, from its routes to its sitemap, feeds and redirects.
+</Corsicamon>

@@ -30,7 +30,13 @@ export const schema = {
 
 ## Language files
 
-`messages/fr.ts` and `messages/en.ts` fill this schema, no more and no less. A missing or extra key won’t compile. `figatellultimate check` then tells you the key and the file.
+`messages/fr.ts` and `messages/en.ts` fill this schema, no more and no less.
+
+<Corsicamon who="coppa" size="mini" mood="scared">
+  If I forget to translate a button, will I find out before going live?
+</Corsicamon>
+
+Yes. A missing or extra key won’t compile, and `figatellultimate check` tells you the key and the file.
 
 ## ICU
 
@@ -59,7 +65,11 @@ In a Next.js app, next-intl reads the same messages, with the same types.
 
 ## Unused keys
 
-`figatellultimate build` and `check` report every schema key your code no longer uses.  
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Will the texts my code no longer shows stick around?
+</Corsicamon>
+
+No. `figatellultimate build` and `check` report every schema key your code no longer uses.  
 A key counts as used as soon as it appears somewhere typed as a message key:
 
 - `t('ui.toc.title')`;
@@ -130,3 +140,7 @@ formatPrecompiled(found, locale, { count: results.length });
 
 A date shows in the browser’s time zone.  
 For a named date style on the server, such as `{day, date, long}`, declare it in next-intl’s `formats`.
+
+<Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa congratulates you!">
+  You can now translate the interface into every language, and the build spots every missing or unused key.
+</Corsicamon>

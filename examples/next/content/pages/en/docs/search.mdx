@@ -43,7 +43,14 @@ yarn figatellultimate search --site .next/server/app --out public/pagefind --loc
 bunx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
 
-`--locale-folders` matches builds that write each language to its own folder, as next-intl does. With one route per base, repeat `--site` for each route to index. A collection marked `searchable: false` stays out of the index.
+`--locale-folders` matches builds that write each language to its own folder, as next-intl does.  
+With one route per base, repeat `--site` for each route to index.
+
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Can I keep some pages out of the search results?
+</Corsicamon>
+
+Yes. A collection marked `searchable: false` stays out of the index, as this site’s landing pages do.
 
 In your pages, `SearchableContent`, from `@figatellultimate/search/react`, marks out the text to index.  
 It also attaches the page’s breadcrumb and image to it.
@@ -79,8 +86,13 @@ The other sorts are `title-asc`, `title-desc`, `date-desc` and `date-asc`.
 
 ## Search dialog
 
-`@figatellultimate/search/react` provides a search field and dialog that work with a keyboard and a screen reader.  
-They come with no styles of their own.
+`@figatellultimate/search/react` provides a search field and dialog that work with a keyboard and a screen reader.
+
+<Corsicamon who="pietra" size="mini" mood="suspicious">
+  Will the search dialog clash with my site’s style?
+</Corsicamon>
+
+No. It comes with no styles of its own, so it takes whatever your theme or your stylesheet gives it.
 
 ```tsx
 // app/[locale]/layout.tsx: server component
@@ -120,3 +132,7 @@ const { dialog, box, sort } = formatSearchLabels(labels, {
   onNavigate={(url) => router.push(url)}
 />;
 ```
+
+<Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra congratulates you!">
+  Your readers can now search the whole site, in their own language, right in their browser.
+</Corsicamon>

@@ -5,7 +5,16 @@ metadescription: 'Let readers filter and sort a long list of posts, and share an
 
 # Faceted collections
 
-A faceted collection is a list that readers filter, sort and page through. Its whole state lives in the URL, so a filtered view can be shared with a plain link. A static site can’t prerender every combination of filters. Only the default view is prerendered, and the browser works out the others from the URL.
+A faceted collection is a list that readers filter, sort and page through.
+
+<Corsicamon who="prisuttu" size="mini" mood="confused">
+  Can my readers share a filtered list with a plain link?
+</Corsicamon>
+
+Yes. The list’s whole state lives in the URL: its filters, its sort and its page.
+
+A static site can’t prerender every combination of filters.  
+Only the default view is prerendered, and the browser works out the others from the URL.
 
 ```sh npm
 npm install @figatellultimate/facets react radix-ui cmdk

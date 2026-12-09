@@ -143,7 +143,11 @@ Chaque kit a son `own`&nbsp;:
 
 Si vous écrivez votre propre kit, `ownPage`, de `@figatellultimate/next16/pages`, fait le même travail.
 
-L’entrée reste présente partout&nbsp;: dans le sitemap, les listes, le sélecteur de langue, la fonctionnalité de recherche et llms.txt. C’est la différence avec l’option `reserved`, qui la retire de tout cela. Choisissez `own` pour enrichir une entrée qui garde sa place dans le site, et `reserved` pour une entrée que seule sa route dédiée doit servir.
+<Corsicamon who="prisuttu" size="mini" mood="thinking">
+  Si un article a sa propre page, est-ce qu’il quitte les listes et le sitemap&nbsp;?
+</Corsicamon>
+
+Non. L’entrée reste présente partout&nbsp;: dans le sitemap, les listes, le sélecteur de langue, la fonctionnalité de recherche et llms.txt. C’est la différence avec l’option `reserved`, qui la retire de tout cela. Choisissez `own` pour enrichir une entrée qui garde sa place dans le site, et `reserved` pour une entrée que seule sa route dédiée doit servir.
 
 Sur l’article [Faire évoluer Castagnu sans renverser son kvas](/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass), Castagnu traverse la page de temps en temps&nbsp;: c’est ce fichier `page.tsx` qui ajoute cette promenade.
 
@@ -355,8 +359,11 @@ Chaque page publiée annonce aussi, par des balises `<link>`, sa version Markdow
 
 ## Redirections
 
-Quand des URL changent, `figatellultimate migrate` écrit le fichier `redirects.json`.  
-Next.js en tire ses redirections permanentes&nbsp;:
+<Corsicamon who="prisuttu" size="mini" mood="scared">
+  Si je change la langue par défaut, est-ce que mes anciens liens vont casser&nbsp;?
+</Corsicamon>
+
+Non. La migration écrit le fichier `redirects.json`, et Next.js en tire ses redirections permanentes&nbsp;:
 
 ```ts
 // next.config.ts
@@ -403,3 +410,7 @@ Une image distante reste une simple `<img>`.
 ## Thèmes à la demande
 
 `themeStylesheetRoute`, de `@figatellultimate/next16/themes`, sert chaque thème autre que celui par défaut comme une feuille statique, `/themes/<nom>.css`. Le navigateur ne la charge que lorsque le lecteur choisit ce thème. Passez `stylesheetBase` à `siteAppearanceScript` et à `AppearancePicker` pour leur indiquer où trouver ces feuilles.
+
+<Corsicamon who="prisuttu" size="big" mood="grinning" caption="Prisuttu vous félicite&nbsp;!">
+  Vous savez brancher le contenu sur Next.js, de ses routes à son sitemap, ses flux et ses redirections.
+</Corsicamon>

@@ -53,7 +53,13 @@ Votre site continue donc de tourner pendant que vous corrigez.
 
 ## Migrations
 
-`migrate` change la langue par défaut, ou la notation des dossiers de langue. Sans `--write`, il se contente d’afficher son plan. Avec `--write`, il déplace les fichiers, modifie la configuration et écrit le fichier `redirects.json`. Il applique tout le plan, ou rien du tout.
+`migrate` change la langue par défaut, ou la notation des dossiers de langue.
+
+<Corsicamon who="castagnu" size="mini" mood="scared">
+  Est-ce que je peux voir le plan de la migration avant qu’elle déplace mes fichiers&nbsp;?
+</Corsicamon>
+
+Oui. Sans `--write`, la commande se contente d’afficher son plan. Avec `--write`, elle déplace les fichiers, modifie la configuration et écrit le fichier `redirects.json`. Elle applique tout le plan, ou rien du tout.
 
 ```sh npm
 npx figatellultimate migrate default-locale en
@@ -106,5 +112,13 @@ bunx figatellultimate add blog search
 bunx figatellultimate add locale de --dry-run
 ```
 
-Si un fichier que vous avez modifié à la main contredit l’ajout, la commande s’arrête avant d’écrire quoi que ce soit.  
+<Corsicamon who="castagnu" size="mini" mood="suspicious">
+  Est-ce que l’ajout risque d’écraser un fichier que j’ai modifié à la main&nbsp;?
+</Corsicamon>
+
+Non. Si un fichier que vous avez modifié à la main contredit l’ajout, la commande s’arrête avant d’écrire quoi que ce soit.  
 Sinon, elle affiche à la fin les étapes qui vous restent, comme l’installation des paquets.
+
+<Corsicamon who="castagnu" size="big" mood="grinning" caption="Castagnu vous félicite&nbsp;!">
+  Vous savez lancer chaque commande, migrer le contenu sans casser un lien, puis ajouter ce qui manque au projet.
+</Corsicamon>

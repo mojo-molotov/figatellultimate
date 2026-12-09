@@ -32,7 +32,13 @@ export const schema = {
 
 ## Fichiers de langue
 
-`messages/fr.ts` et `messages/en.ts` remplissent ce schéma, ni plus ni moins. Une clé oubliée ou en trop ne compile pas. `figatellultimate check` vous indique alors la clé et le fichier.
+`messages/fr.ts` et `messages/en.ts` remplissent ce schéma, ni plus ni moins.
+
+<Corsicamon who="coppa" size="mini" mood="scared">
+  Si j’oublie de traduire un bouton, est-ce que je le verrai avant la mise en ligne&nbsp;?
+</Corsicamon>
+
+Oui. Une clé oubliée ou en trop ne compile pas, et `figatellultimate check` vous indique la clé et le fichier.
 
 ## ICU
 
@@ -61,7 +67,11 @@ Dans une application Next.js, next-intl lit les mêmes messages, avec les mêmes
 
 ## Clés inutilisées
 
-`figatellultimate build` et `check` signalent chaque clé du schéma que votre code n’utilise plus.  
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Est-ce que les textes que mon code n’affiche plus vont traîner&nbsp;?
+</Corsicamon>
+
+Non. `figatellultimate build` et `check` signalent chaque clé du schéma que votre code n’utilise plus.  
 Une clé compte comme utilisée dès qu’elle apparaît à un endroit typé comme clé de message&nbsp;:
 
 - `t('ui.toc.title')`&nbsp;;
@@ -132,3 +142,7 @@ formatPrecompiled(found, locale, { count: results.length });
 
 Une date s’affiche dans le fuseau du navigateur.  
 Pour un style de date nommé côté serveur, comme `{day, date, long}`, déclarez-le dans les `formats` de next-intl.
+
+<Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa vous félicite&nbsp;!">
+  Vous savez traduire l’interface dans chaque langue, et le build repère chaque clé oubliée ou inutile.
+</Corsicamon>

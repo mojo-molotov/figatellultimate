@@ -51,7 +51,13 @@ Your site keeps running while you fix the error.
 
 ## Migrations
 
-`migrate` changes the default language, or the notation of the language folders. Without `--write`, it only prints its plan. With `--write`, it moves the files, updates the configuration and writes the `redirects.json` file. It applies the whole plan or nothing at all.
+`migrate` changes the default language, or the notation of the language folders.
+
+<Corsicamon who="castagnu" size="mini" mood="scared">
+  Can I see the migration’s plan before it moves my files?
+</Corsicamon>
+
+Yes. Without `--write`, the command only prints its plan. With `--write`, it moves the files, updates the configuration and writes the `redirects.json` file. It applies the whole plan or nothing at all.
 
 ```sh npm
 npx figatellultimate migrate default-locale en
@@ -104,5 +110,13 @@ bunx figatellultimate add blog search
 bunx figatellultimate add locale de --dry-run
 ```
 
-If a file you edited by hand contradicts the addition, the command stops before writing anything.  
+<Corsicamon who="castagnu" size="mini" mood="suspicious">
+  Could the addition overwrite a file I edited by hand?
+</Corsicamon>
+
+No. If a file you edited by hand contradicts the addition, the command stops before writing anything.  
 Otherwise, it ends by printing the steps left to you, such as installing the packages.
+
+<Corsicamon who="castagnu" size="big" mood="grinning" caption="Castagnu congratulates you!">
+  You can now run every command, migrate the content without breaking a link, then add what the project is missing.
+</Corsicamon>

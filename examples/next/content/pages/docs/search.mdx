@@ -45,7 +45,14 @@ yarn figatellultimate search --site .next/server/app --out public/pagefind --loc
 bunx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
 
-`--locale-folders` correspond aux builds qui écrivent chaque langue dans son propre dossier, comme ceux de next-intl. Avec une route par base, répétez `--site` pour chaque route à indexer. Une collection marquée `searchable: false` reste hors de l’index.
+`--locale-folders` correspond aux builds qui écrivent chaque langue dans son propre dossier, comme ceux de next-intl.  
+Avec une route par base, répétez `--site` pour chaque route à indexer.
+
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Est-ce que je peux garder certaines pages hors des résultats de recherche&nbsp;?
+</Corsicamon>
+
+Oui. Une collection marquée `searchable: false` reste hors de l’index, comme les landing pages de ce site.
 
 Dans vos pages, `SearchableContent`, de `@figatellultimate/search/react`, délimite le texte à indexer.  
 Il y joint aussi le fil d’Ariane et l’image de la page.
@@ -81,8 +88,13 @@ Les autres tris sont `title-asc`, `title-desc`, `date-desc` et `date-asc`.
 
 ## Fenêtre de recherche
 
-`@figatellultimate/search/react` fournit un champ et une fenêtre de recherche, utilisables au clavier et avec un lecteur d’écran.  
-Ils n’ont aucun style propre.
+`@figatellultimate/search/react` fournit un champ et une fenêtre de recherche, utilisables au clavier et avec un lecteur d’écran.
+
+<Corsicamon who="pietra" size="mini" mood="suspicious">
+  Est-ce que la fenêtre de recherche va jurer avec le style de mon site&nbsp;?
+</Corsicamon>
+
+Non. Elle n’a aucun style propre, donc elle prend celui que lui donne votre thème ou votre feuille de style.
 
 ```tsx
 // app/[locale]/layout.tsx : composant serveur
@@ -122,3 +134,7 @@ const { dialog, box, sort } = formatSearchLabels(labels, {
   onNavigate={(url) => router.push(url)}
 />;
 ```
+
+<Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra vous félicite&nbsp;!">
+  Vos lecteurs cherchent maintenant dans tout le site, dans leur langue, depuis leur navigateur.
+</Corsicamon>
