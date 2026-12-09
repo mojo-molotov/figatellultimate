@@ -1,0 +1,274 @@
+#!/usr/bin/env node
+/**
+ * Reusable Lighthouse runner for figatellultimate (production or local `next start`).
+ *
+ * Usage:
+ *   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs [options]
+ *
+ * Options:
+ *   --origin <url>       Target origin (default: https://figatellultimate.vercel.app)
+ *   --modes <list>       Comma-separated presets: desktop,mobile (default: desktop,mobile)
+ *   --paths <list>       Comma-separated URL paths (default: 5 representative routes)
+ *   --out <dir>          Directory for raw Lighthouse JSON reports (default: temp dir)
+ *   --chrome <path>      Explicit Chrome/Chromium binary path
+ *   --strict             Exit 1 if any category < 99 or CLS > 0.01
+ */
+import { spawnSync } from 'node:child_process';
+import console from 'node:console';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import process from 'node:process';
+
+const DEFAULT_ORIGIN = 'https://figatellultimate.vercel.app';
+const DEFAULT_MODES = ['desktop', 'mobile'];
+const DEFAULT_PATHS = [
+  '/',
+  '/docs',
+  '/archive',
+  '/blog/maquis/corsicamon',
+  '/blog/maquis/corsicamon/bastiax-strengths-and-weaknesses',
+];
+
+function parseArgs(argv) {
+  const options = {
+    origin: DEFAULT_ORIGIN,
+    modes: DEFAULT_MODES,
+    paths: DEFAULT_PATHS,
+    out: undefined,
+    chrome: undefined,
+    strict: false,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+
+    if (arg === '--strict') {
+      options.strict = true;
+    } else if (arg === '--origin' && argv[i + 1]) {
+      options.origin = argv[++i].replace(/\/+$/, '');
+    } else if (arg === '--modes' && argv[i + 1]) {
+      options.modes = argv[++i]
+        .split(',')
+        .map((m) => m.trim())
+        .filter(Boolean);
+    } else if (arg === '--paths' && argv[i + 1]) {
+      options.paths = argv[++i]
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean);
+    } else if (arg === '--out' && argv[i + 1]) {
+      options.out = argv[++i];
+    } else if (arg === '--chrome' && argv[i + 1]) {
+      options.chrome = argv[++i];
+    } else if (arg === '--help' || arg === '-h') {
+      console.log(
+        'Usage: node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs [--origin URL] [--modes desktop,mobile] [--paths /,/docs,...] [--out DIR] [--chrome PATH] [--strict]',
+      );
+      process.exit(0);
+    }
+  }
+
+  return options;
+}
+
+function findPlaywrightChromium() {
+  const roots = [join(homedir(), 'Library', 'Caches', 'ms-playwright'), join(homedir(), '.cache', 'ms-playwright')];
+
+  for (const root of roots) {
+    if (!existsSync(root)) continue;
+
+    const dirs = readdirSync(root)
+      .filter((name) => /^chromium-\d+$/.test(name))
+      .sort((a, b) => Number(b.slice('chromium-'.length)) - Number(a.slice('chromium-'.length)));
+
+    for (const dir of dirs) {
+      const candidates = [
+        join(
+          root,
+          dir,
+          'chrome-mac-arm64',
+          'Google Chrome for Testing.app',
+          'Contents',
+          'MacOS',
+          'Google Chrome for Testing',
+        ),
+        join(root, dir, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+        join(root, dir, 'chrome-linux', 'chrome'),
+      ];
+
+      for (const candidate of candidates) {
+        if (existsSync(candidate)) return candidate;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+function resolveChrome(explicit) {
+  if (explicit) return explicit;
+
+  if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
+
+  const playwright = findPlaywrightChromium();
+
+  if (playwright) return playwright;
+
+  const systemCandidates = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+
+  for (const candidate of systemCandidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+
+  return undefined;
+}
+
+function runOne(origin, path, mode, outDir, chromePath) {
+  const slug = `${path === '/' ? 'home' : path.slice(1).replaceAll('/', '_')}-${mode}`;
+  const outFile = join(outDir, `${slug}.json`);
+  const args = [
+    '--yes',
+    'lighthouse',
+    `${origin}${path}`,
+    '--output=json',
+    `--output-path=${outFile}`,
+    '--chrome-flags=--headless=new --no-sandbox --disable-gpu',
+    '--quiet',
+    '--only-categories=performance,accessibility,best-practices,seo',
+  ];
+
+  if (mode === 'desktop') args.push('--preset=desktop');
+
+  const env = chromePath ? { ...process.env, CHROME_PATH: chromePath } : process.env;
+  const res = spawnSync('npx', args, { encoding: 'utf8', env, timeout: 120_000 });
+
+  if (res.status !== 0) {
+    return { path, mode, error: res.stderr.slice(-400) || `exit ${String(res.status)}` };
+  }
+
+  const report = JSON.parse(readFileSync(outFile, 'utf8'));
+  const cat = (id) => Math.round((report.categories[id]?.score ?? 0) * 100);
+  const audit = (id) => report.audits[id];
+  const imgWastedBytes =
+    audit('image-delivery-insight')?.details?.overallSavingsBytes ??
+    audit('uses-responsive-images')?.details?.overallSavingsBytes ??
+    0;
+
+  const nonPerfect = [];
+
+  for (const [catId, catObj] of Object.entries(report.categories)) {
+    for (const ref of catObj.auditRefs) {
+      if (ref.weight === 0 && catId === 'performance') continue;
+
+      const a = report.audits[ref.id];
+
+      if (a && a.score !== null && a.score < 1 && a.scoreDisplayMode !== 'notApplicable') {
+        nonPerfect.push({ cat: catId, id: ref.id, score: a.score, display: a.displayValue ?? a.title });
+      }
+    }
+  }
+
+  const imgInsight = audit('image-delivery-insight');
+
+  if (imgInsight && imgInsight.score !== null && imgInsight.score < 1) {
+    const items = (imgInsight.details?.items ?? []).map((it) => ({
+      url: it.url,
+      wastedBytes: it.wastedBytes,
+      reasons: it.subItems?.items?.map((s) => s.reason),
+    }));
+
+    nonPerfect.push({ cat: 'insight', id: 'image-delivery-insight', score: imgInsight.score, items });
+  }
+
+  const images = (audit('network-requests')?.details?.items ?? [])
+    .filter((item) => item.url.includes('/_next/image'))
+    .map((item) => ({
+      w: /w=(\d+)/.exec(item.url)?.[1] ?? '?',
+      type: item.mimeType ?? '?',
+      kb: +((item.transferSize ?? 0) / 1024).toFixed(1),
+    }));
+
+  return {
+    path,
+    mode,
+    perf: cat('performance'),
+    a11y: cat('accessibility'),
+    bp: cat('best-practices'),
+    seo: cat('seo'),
+    fcp: audit('first-contentful-paint')?.displayValue ?? '-',
+    lcp: audit('largest-contentful-paint')?.displayValue ?? '-',
+    tbt: audit('total-blocking-time')?.displayValue ?? '-',
+    cls: +(audit('cumulative-layout-shift')?.numericValue ?? 0),
+    imgWastedKiB: +(imgWastedBytes / 1024).toFixed(1),
+    images,
+    nonPerfect,
+  };
+}
+
+const options = parseArgs(process.argv.slice(2));
+const outDir = options.out
+  ? (mkdirSync(options.out, { recursive: true }), options.out)
+  : mkdtempSync(join(tmpdir(), 'fig-lh-'));
+const chromePath = resolveChrome(options.chrome);
+
+console.log(`Target: ${options.origin}`);
+console.log(`Chrome: ${chromePath ?? 'default (auto)'}`);
+console.log(`Reports: ${outDir}\n`);
+
+const results = [];
+
+for (const mode of options.modes) {
+  for (const path of options.paths) {
+    results.push(runOne(options.origin, path, mode, outDir, chromePath));
+  }
+}
+
+console.log('| Page | Mode | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted |');
+console.log('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+
+let hasError = false;
+let hasStrictFailure = false;
+
+for (const r of results) {
+  if (r.error) {
+    hasError = true;
+    console.log(`| \`${r.path}\` | ${r.mode} | ERROR | - | - | - | - | - | - | - | - |`);
+    console.error(`Error on [${r.mode}] ${r.path}: ${r.error}`);
+    continue;
+  }
+
+  console.log(
+    `| \`${r.path}\` | ${r.mode} | ${r.perf} | ${r.a11y} | ${r.bp} | ${r.seo} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${r.imgWastedKiB} KiB |`,
+  );
+
+  if (options.strict && (r.perf < 99 || r.a11y < 100 || r.bp < 100 || r.seo < 100 || r.cls > 0.01)) {
+    hasStrictFailure = true;
+  }
+}
+
+console.log('\n### Downloaded `/_next/image` widths');
+for (const r of results) {
+  if (!r.images?.length) continue;
+
+  const summary = r.images.map((i) => `w=${i.w} (${i.type}, ${i.kb} kB)`).join(', ');
+
+  console.log(`- [${r.mode}] \`${r.path}\`: ${summary}`);
+}
+
+const flagged = results.filter((r) => r.nonPerfect?.length);
+
+if (flagged.length > 0) {
+  console.log('\n### Non-perfect audits');
+  for (const r of flagged) {
+    console.log(`\n[${r.mode}] \`${r.path}\`:`);
+    for (const np of r.nonPerfect) console.log(`- ${JSON.stringify(np)}`);
+  }
+}
+
+if (hasError || hasStrictFailure) process.exit(1);
