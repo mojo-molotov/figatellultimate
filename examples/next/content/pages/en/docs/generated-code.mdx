@@ -66,7 +66,7 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 | `pageAt(params, base)` | The page for a route’s Next.js params, language checked.                                  |
 | `urlOf`, `segmentsOf`  | Writing and reading URLs.                                                                 |
 
-## Locales, navigation, taxonomies
+## Other modules
 
 | Module                         | Result                                                                                  |
 | ------------------------------ | --------------------------------------------------------------------------------------- |
@@ -75,6 +75,9 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 | `#figatellultimate/taxonomies` | Each taxonomy’s terms and data.                                                         |
 | `#figatellultimate/terms`      | Term pages (`findAuthorsTermByUrl`, `authorsTermUrl`), with each term’s content.        |
 | `#figatellultimate/messages`   | The content keys (`skeleton`), the messages’ types and loader.                          |
+| `#figatellultimate/mdx`        | `lazyMdxComponents`, the registry of the `mdx.clientComponents`, loaded on demand.      |
+
+The Next.js guide shows how to pass this registry to the kit.
 
 <Corsicamon who="prisuttu" size="big" mood="grinning" caption="Prisuttu congratulates you!">
   You can now read your content through the generated code, which won’t compile a page that doesn’t exist.

@@ -532,6 +532,16 @@ export default defineConfig({
 });
 ```
 
+## Composants MDX
+
+`mdx` déclare les composants clients que le MDX utilise comme balises, chacun chargé seulement par les pages qui s’en servent.  
+Le guide Next.js suit le parcours complet, de cette déclaration jusqu’à la balise dans une page.
+
+```ts
+// figatellultimate.config.ts
+mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
+```
+
 ## Images
 
 Le build vérifie chaque image locale, qu’elle vienne des métadonnées, des dossiers ou du texte.  

@@ -531,6 +531,16 @@ export default defineConfig({
 });
 ```
 
+## MDX components
+
+`mdx` declares the client components that MDX uses as tags, each loaded only by the pages that use it.  
+The Next.js guide follows the whole path, from this declaration to the tag in a page.
+
+```ts
+// figatellultimate.config.ts
+mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
+```
+
 ## Images
 
 The build checks every local image, whether it comes from the metadata, a folder or the text.  

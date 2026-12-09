@@ -244,6 +244,135 @@ export default siteCore.sitemap;
 Each part of the layout also exists as a component, such as `NextSiteShell`, `NextEntryPage` or `NextSiteHeader`.  
 You can replace one of them without rewriting the rest.
 
+### Interactive MDX components
+
+A client component is used in MDX as a tag.  
+Take an FAQ whose answers open on click, written in `components/content/faq.tsx`:
+
+```tsx
+// components/content/faq.tsx
+'use client';
+
+import { useState, type ReactNode } from 'react';
+
+export function Faq({ children }: { readonly children: ReactNode }): ReactNode {
+  return <div>{children}</div>;
+}
+
+export function FaqItem({
+  question,
+  children,
+}: {
+  readonly question: string;
+  readonly children: ReactNode;
+}): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {question}
+      </button>
+      {open && <div>{children}</div>}
+    </div>
+  );
+}
+```
+
+First declare each tag in `mdx.clientComponents`. The key is the tag’s name, and the path starts from the configuration file’s folder. With a path alone, the build imports the export named like the tag; for a default export, name it with `export: 'default'`:
+
+```ts
+// figatellultimate.config.ts
+export default defineConfig({
+  /* locales, collections, source… */
+  mdx: {
+    runtime: 'next',
+    clientComponents: {
+      Faq: './components/content/faq', // <Faq> tag, `Faq` export
+      FaqItem: './components/content/faq', // <FaqItem> tag, `FaqItem` export
+      Chart: { from: './components/chart', export: 'default' }, // default export
+    },
+  },
+});
+```
+
+With Content Collections, then compile the MDX with `compileWithMdxMetadata`. Its result, spread into the document, adds the list of components the page uses (`mdxComponents`) to the compiled code (`mdx`) and the headings (`headings`). Its third argument is the collector of these components, placed last in `rehypePlugins` so that it sees the final tree:
+
+```ts
+// content-collections.ts
+import { defineCollection, type Meta } from '@content-collections/core';
+import { compileMDX } from '@content-collections/mdx';
+import { compileWithMdxMetadata, withFigatellultimate } from '@figatellultimate/content-collections/config';
+import * as v from 'valibot';
+
+const transform = async <D extends { content: string; _meta: Meta }>(
+  document: D,
+  context: Parameters<typeof compileMDX>[0],
+) => ({
+  ...document,
+  ...(await compileWithMdxMetadata(
+    context,
+    document,
+    (cache, headings, components) => compileMDX(cache, document, { rehypePlugins: [headings, components] }), // the collector last
+  )),
+});
+
+const pages = withFigatellultimate(
+  defineCollection({
+    name: 'pages',
+    directory: 'content/pages',
+    include: '**/*.mdx',
+    schema: v.object({ title: v.string(), content: v.string() }),
+    transform,
+  }),
+);
+```
+
+`figatellultimate build` then generates the `lazyMdxComponents` registry in `#figatellultimate/mdx`. Pass it to the kit as `mdx.lazyComponents`. `mdx.components` stays for the components you import yourself, such as a server component with no client code:
+
+```tsx
+// lib/site-kit.tsx
+import { MDXContent } from '@content-collections/mdx/react';
+import { createNextSite } from '@figatellultimate/next16/kit';
+
+import { lazyMdxComponents } from '#figatellultimate/mdx';
+import { siteCore } from '@/lib/routes';
+
+export const siteKit = createNextSite(siteCore, {
+  mdx: {
+    render: (code, components) => <MDXContent code={code} components={components} />,
+    components: {}, // the components you import yourself, given to every page
+    lazyComponents: lazyMdxComponents, // `mdx.clientComponents`, loaded on demand
+  },
+});
+```
+
+Finally, write the FAQ in any page:
+
+```mdx
+{/* content/pages/help.mdx */}
+
+<Faq>
+  <FaqItem question="Is the site free?">Yes, under the MIT license.</FaqItem>
+</Faq>
+```
+
+For each page, the kit reads `data.mdxComponents` and gives only the registry entries the page uses. A page without an FAQ therefore does not load its code. A document without this metadata gets the full registry: a document compiled before this setup, or MDX containing JavaScript expressions, whose components are only known when it runs. Even then, each import stays deferred until the component renders. If you call `siteKit.Body` yourself, pass it the same list:
+
+```tsx
+// app/[locale]/help/page.tsx
+<siteKit.Body code={entry.data.mdx} componentNames={entry.data.mdxComponents} />
+```
+
+Components prerender by default: their HTML is in the page before React makes them interactive. A component that depends on the browser, because it measures the window or animates a canvas, takes `ssr: false` and only appears once the page has loaded:
+
+```ts
+// figatellultimate.config.ts
+CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', ssr: false },
+```
+
+On this site, the [home page](/en) uses both: its FAQ is prerendered, and its Corsicamon parade only shows in the browser.
+
 ### Heading links
 
 On every page, `h2` to `h4` headings link to themselves, so a reader can copy the address of a section. A language’s home page has neither these links nor a table of contents, since it isn’t read as an article. To link other levels, pass them to `mdx.headingLinks`:
