@@ -501,7 +501,9 @@ function scan(file) {
   }
 
   const paragraphs = paragraphsOf(prose);
-  const sentencesOf = (paragraph) => paragraph.text.split(/(?<=[.!?…])\s+(?=[\p{Lu}«"`(])/u);
+  // A sentence may open in lowercase (a project's name); an abbreviation's period ends none.
+  const sentencesOf = (paragraph) =>
+    paragraph.text.split(/(?<=[.!?…])(?<!\b(?:e\.g|i\.e|etc|cf|vs|ex|p)\.)\s+(?=[\p{L}«"`(X])/u);
   const lengthOf = (sentence) => sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word)).length;
   const youCan = lang === 'fr' ? /(?<![\p{L}])vous pouvez(?![\p{L}])/giu : /(?<![\p{L}])you can(?![\p{L}])/giu;
   const yours = lang === 'fr' ? /(?<![\p{L}])(?:votre|vos)(?![\p{L}])/giu : /(?<![\p{L}])your(?![\p{L}])/giu;
