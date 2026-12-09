@@ -67,13 +67,6 @@ defineConfig({
 
 ## URLs
 
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  My old site’s addresses end with a slash, can I keep them?
-</Corsicamon>
-
-Yes. With `trailingSlash: true`, every address the site generates ends with a slash.  
-Give `trailingSlash` the same value in `next.config.ts`, so that Next serves them as they are.
-
 The `urls` block sets the shape of the site’s addresses:
 
 ```ts
@@ -87,6 +80,32 @@ defineConfig({
   },
 });
 ```
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  My old site’s addresses end with a slash, can I keep them?
+</Corsicamon>
+
+Yes. Set `trailingSlash` to the same value in both files.
+
+```ts
+// figatellultimate.config.ts
+defineConfig({
+  /* … */
+  urls: { trailingSlash: true },
+});
+
+// next.config.ts
+const nextConfig = {
+  /* … */
+  trailingSlash: true,
+};
+
+export default nextConfig;
+```
+
+Next.js redirects the version without a trailing slash to the generated address.
+
+- `/blog/news` → `/blog/news/`
 
 ## Files
 

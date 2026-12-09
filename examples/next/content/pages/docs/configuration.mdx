@@ -69,13 +69,6 @@ defineConfig({
 
 ## URL
 
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Les adresses de mon ancien site finissent par une barre oblique, est-ce que je peux les garder&nbsp;?
-</Corsicamon>
-
-Oui. Avec `trailingSlash: true`, chaque adresse que le site génère finit par une barre oblique.  
-Donnez la même valeur à `trailingSlash` dans `next.config.ts`, pour que Next les serve telles quelles.
-
 Le bloc `urls` règle la forme des adresses du site&nbsp;:
 
 ```ts
@@ -89,6 +82,32 @@ defineConfig({
   },
 });
 ```
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Les adresses de mon ancien site finissent par une barre oblique, est-ce que je peux les garder&nbsp;?
+</Corsicamon>
+
+Oui. Donnez la même valeur à `trailingSlash` dans les deux fichiers.
+
+```ts
+// figatellultimate.config.ts
+defineConfig({
+  /* … */
+  urls: { trailingSlash: true },
+});
+
+// next.config.ts
+const nextConfig = {
+  /* … */
+  trailingSlash: true,
+};
+
+export default nextConfig;
+```
+
+Next.js redirige la version sans barre oblique vers l’adresse générée.
+
+- `/blog/news` → `/blog/news/`
 
 ## Fichiers
 
