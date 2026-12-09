@@ -34,34 +34,102 @@ describe('defineCollection', () => {
 
   const valid = { entry: 'post', base: 'blog', grammar: [segment('category'), slug()] } as const;
 
-  it.each<[string, unknown]>([
-    ['an entry name that is not camelCase', { ...valid, entry: 'blog-post' }],
-    ['a reserved entry name ("locale")', { ...valid, entry: 'locale' }],
-    ['a reserved entry name ("urlItem")', { ...valid, entry: 'urlItem' }],
-    ['a reserved entry name ("urlEntry")', { ...valid, entry: 'urlEntry' }],
-    ['a reserved entry name ("folderData")', { ...valid, entry: 'folderData' }],
-    ['an invalid base', { ...valid, base: 'Blog' }],
-    ['a grammar not ending with slug()', { ...valid, grammar: [slug(), segment('category')] }],
-    ['two slug() parts', { ...valid, grammar: [slug(), slug()] }],
-    ['two locale() parts', { ...valid, grammar: [locale(), locale(), slug()] }],
-    ['two rest() parts', { ...valid, grammar: [rest('a'), rest('b'), slug()] }],
-    ['duplicate segment names', { ...valid, grammar: [segment('a'), segment('a'), slug()] }],
-    ['a reserved segment name', { ...valid, grammar: [segment('slug'), slug()] }],
-    ['a segment name that is not an identifier', { ...valid, grammar: [segment('sub-category'), slug()] }],
-    ['a locale after a rest segment', { ...valid, grammar: [rest('path'), locale(), slug()] }],
-    ['a route naming an unknown segment', { ...valid, route: ['nope'] }],
-    ['a join naming an unknown segment', { ...valid, route: [join('-', 'category', 'nope')] }],
-    ['an empty join', { ...valid, route: [join('-')] }],
-    ['indexForbiddenUnder naming an unknown segment', { ...valid, indexForbiddenUnder: ['nope'] }],
-    ['indexForbiddenUnder naming the root', { ...valid, indexForbiddenUnder: [''] }],
-    ['a non-boolean indexForbiddenAtRoot', { ...valid, indexForbiddenAtRoot: 'yes' }],
-    ['a maxNameLength below 1', { ...valid, maxNameLength: 0 }],
-    ['an invalid reserved pattern', { ...valid, reserved: ['lp/Sign-Up'] }],
-  ])('throws InvalidCollectionError on %s', (_, input) => {
+  it.each<[string, unknown, string]>([
+    [
+      'an entry name that is not camelCase',
+      { ...valid, entry: 'blog-post' },
+      'the entry name must be a camelCase identifier (e.g. "blogPost")',
+    ],
+    [
+      'a reserved entry name ("locale")',
+      { ...valid, entry: 'locale' },
+      'the entry name "locale" is reserved by generated types',
+    ],
+    [
+      'a reserved entry name ("urlItem")',
+      { ...valid, entry: 'urlItem' },
+      'the entry name "urlItem" is reserved by generated types',
+    ],
+    [
+      'a reserved entry name ("urlEntry")',
+      { ...valid, entry: 'urlEntry' },
+      'the entry name "urlEntry" is reserved by generated types',
+    ],
+    [
+      'a reserved entry name ("folderData")',
+      { ...valid, entry: 'folderData' },
+      'the entry name "folderData" is reserved by generated types',
+    ],
+    ['an invalid base', { ...valid, base: 'Blog' }, 'invalid base "Blog"'],
+    [
+      'a grammar not ending with slug()',
+      { ...valid, grammar: [slug(), segment('category')] },
+      'the grammar must end with slug()',
+    ],
+    ['two slug() parts', { ...valid, grammar: [slug(), slug()] }, 'the grammar must contain a single slug()'],
+    [
+      'two locale() parts',
+      { ...valid, grammar: [locale(), locale(), slug()] },
+      'the grammar must contain at most one locale()',
+    ],
+    [
+      'two rest() parts',
+      { ...valid, grammar: [rest('a'), rest('b'), slug()] },
+      'the grammar must contain at most one rest()',
+    ],
+    [
+      'duplicate segment names',
+      { ...valid, grammar: [segment('a'), segment('a'), slug()] },
+      'duplicate segment names: a',
+    ],
+    ['a reserved segment name', { ...valid, grammar: [segment('slug'), slug()] }, 'segment name "slug" is reserved'],
+    [
+      'a segment name that is not an identifier',
+      { ...valid, grammar: [segment('sub-category'), slug()] },
+      'segment name "sub-category" must be a camelCase identifier',
+    ],
+    [
+      'a locale after a rest segment',
+      { ...valid, grammar: [rest('path'), locale(), slug()] },
+      'with a rest() segment, locale() must be the first part of the grammar',
+    ],
+    [
+      'a route naming an unknown segment',
+      { ...valid, route: ['nope'] },
+      'the route references "nope", which is not category, slug',
+    ],
+    [
+      'a join naming an unknown segment',
+      { ...valid, route: [join('-', 'category', 'nope')] },
+      'the route references "nope", which is not category, slug',
+    ],
+    ['an empty join', { ...valid, route: [join('-')] }, 'a join() in the route must name at least one value'],
+    [
+      'indexForbiddenUnder naming an unknown segment',
+      { ...valid, indexForbiddenUnder: ['nope'] },
+      'indexForbiddenUnder references unknown "nope"',
+    ],
+    [
+      'indexForbiddenUnder naming the root',
+      { ...valid, indexForbiddenUnder: [''] },
+      'indexForbiddenUnder cannot name the root: use indexForbiddenAtRoot',
+    ],
+    [
+      'a non-boolean indexForbiddenAtRoot',
+      { ...valid, indexForbiddenAtRoot: 'yes' },
+      'indexForbiddenAtRoot must be a boolean',
+    ],
+    ['a maxNameLength below 1', { ...valid, maxNameLength: 0 }, 'maxNameLength must be a positive integer'],
+    ['an invalid reserved pattern', { ...valid, reserved: ['lp/Sign-Up'] }, 'invalid reserved pattern "lp/Sign-Up"'],
+  ])('throws InvalidCollectionError on %s', (_, input, message) => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
       defineCollection(input),
     ).toThrow(InvalidCollectionError);
+    expect(() =>
+      // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
+      defineCollection(input),
+    ).toThrow(message);
   });
 
   it('keeps references, the draft field and test-only patterns', () => {
@@ -78,19 +146,39 @@ describe('defineCollection', () => {
     expect(blog.shared).toEqual([]);
   });
 
-  it.each<[string, unknown]>([
-    ['an empty reference field', { ...valid, references: { '': 'tags' } }],
-    ['an empty referenced taxonomy', { ...valid, references: { tags: '' } }],
-    ['an empty draft field', { ...valid, draft: '' }],
-    ['an invalid test-only pattern', { ...valid, testOnly: ['Test/*'] }],
-    ['an empty shared field', { ...valid, shared: [''] }],
-    ['the inheritance marker as a shared field', { ...valid, shared: ['inherit'] }],
-    ['a shared field listed twice', { ...valid, shared: ['date', 'date'] }],
-  ])('throws InvalidCollectionError on %s', (_, input) => {
+  it.each<[string, unknown, string]>([
+    [
+      'an empty reference field',
+      { ...valid, references: { '': 'tags' } },
+      'references must map non-empty fields to non-empty taxonomies',
+    ],
+    [
+      'an empty referenced taxonomy',
+      { ...valid, references: { tags: '' } },
+      'references must map non-empty fields to non-empty taxonomies',
+    ],
+    ['an empty draft field', { ...valid, draft: '' }, 'the draft field must be a non-empty frontmatter field name'],
+    ['an invalid test-only pattern', { ...valid, testOnly: ['Test/*'] }, 'invalid testOnly pattern "Test/*"'],
+    [
+      'an empty shared field',
+      { ...valid, shared: [''] },
+      'shared must list non-empty frontmatter fields, never "inherit" (the inheritance marker)',
+    ],
+    [
+      'the inheritance marker as a shared field',
+      { ...valid, shared: ['inherit'] },
+      'shared must list non-empty frontmatter fields, never "inherit" (the inheritance marker)',
+    ],
+    ['a shared field listed twice', { ...valid, shared: ['date', 'date'] }, 'shared lists a field twice'],
+  ])('throws InvalidCollectionError on %s', (_, input, message) => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
       defineCollection(input),
     ).toThrow(InvalidCollectionError);
+    expect(() =>
+      // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
+      defineCollection(input),
+    ).toThrow(message);
   });
 
   it('accepts reserved keys and key prefixes', () => {
@@ -117,18 +205,26 @@ describe('defineCollection: required message fields', () => {
     expect(defineCollection({ entry: 'blogPost', base: 'blog', grammar }).messages).toEqual({});
   });
 
-  it.each<[string, unknown]>([
-    ['an unknown segment', { slug: ['title'] }],
-    ['an empty field list', { category: [] }],
-    ['an empty field name', { category: [''] }],
-    ['a dotted field name', { category: ['seo.title'] }],
-    ['the reserved `$`', { category: ['$'] }],
-    ['a duplicate field', { category: ['title', 'title'] }],
-  ])('throws InvalidCollectionError on %s', (_, messages) => {
+  it.each<[string, unknown, string]>([
+    ['an unknown segment', { slug: ['title'] }, 'messages references unknown segment "slug"'],
+    ['an empty field list', { category: [] }, 'messages.category: declare at least one field, or none at all'],
+    ['an empty field name', { category: [''] }, 'messages.category: invalid field "" (no dot, not "$")'],
+    [
+      'a dotted field name',
+      { category: ['seo.title'] },
+      'messages.category: invalid field "seo.title" (no dot, not "$")',
+    ],
+    ['the reserved `$`', { category: ['$'] }, 'messages.category: invalid field "$" (no dot, not "$")'],
+    ['a duplicate field', { category: ['title', 'title'] }, 'messages.category: duplicate fields: title'],
+  ])('throws InvalidCollectionError on %s', (_, messages, message) => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
       defineCollection({ entry: 'blogPost', base: 'blog', grammar, messages }),
     ).toThrow(InvalidCollectionError);
+    expect(() =>
+      // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
+      defineCollection({ entry: 'blogPost', base: 'blog', grammar, messages }),
+    ).toThrow(message);
   });
 });
 
@@ -165,17 +261,29 @@ describe('defineCollection: metadata fields', () => {
     expect(defineCollection({ entry: 'page', base: '', grammar, metadata }).metadata).toEqual(metadata);
   });
 
-  it.each<[string, unknown]>([
-    ['an empty field name', { title: '' }],
-    ['an unknown key', { subtitle: 'subtitle' }],
-    ['an unknown Open Graph type', { type: 'video' }],
-    ['an unknown schema.org type', { schema: 'Recipe' }],
-    ['an empty robots field', { robots: '' }],
-  ])('throws InvalidCollectionError on %s', (_, metadata) => {
+  it.each<[string, unknown, string]>([
+    ['an empty field name', { title: '' }, 'metadata.title must name a frontmatter field'],
+    [
+      'an unknown key',
+      { subtitle: 'subtitle' },
+      'unknown metadata key "subtitle" (expected title, metaTitle, description, image, publishedTime, modifiedTime, tags, robots, canonical, order, type, schema)',
+    ],
+    ['an unknown Open Graph type', { type: 'video' }, 'metadata.type must be "website" or "article"'],
+    [
+      'an unknown schema.org type',
+      { schema: 'Recipe' },
+      'metadata.schema must be one of WebPage, Article, BlogPosting, TechArticle, NewsArticle',
+    ],
+    ['an empty robots field', { robots: '' }, 'metadata.robots must name a frontmatter field'],
+  ])('throws InvalidCollectionError on %s', (_, metadata, message) => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
       defineCollection({ entry: 'page', base: '', grammar, metadata }),
     ).toThrow(InvalidCollectionError);
+    expect(() =>
+      // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
+      defineCollection({ entry: 'page', base: '', grammar, metadata }),
+    ).toThrow(message);
   });
 });
 
