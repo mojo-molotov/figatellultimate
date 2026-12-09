@@ -56,7 +56,7 @@ A collection gathers documents sharing a path shape. `entry` names its generated
 | Option                                        | Effect                                                                                       |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `route`                                       | How the URL is composed from the grammar's parts.                                            |
-| `reserved`                                    | Keys served by a dedicated route instead of the shared one (`'pricing'`, `'lp/*'`).          |
+| `reserved` | Keys served by a dedicated route only (`'pricing'`, `'lp/*'`), taken out of the sitemap, listings, navigation and search; to keep an entry everywhere and still give it a page of its own, use a kit's `own` (`references/nextjs.md`). |
 | `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                                         |
 | `draft`                                       | The boolean field marking drafts, left out of production builds.                             |
 | `testOnly`                                    | Keys of test content, left out of production builds.                                         |

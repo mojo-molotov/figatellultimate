@@ -95,5 +95,6 @@ The generated code is wired once in `package.json`: `"imports": { "#figatellulti
 - **Add a blog, landing pages, search, llms.txt or Tailwind**: `figatellultimate add <feature>`.
 - **Add a tag or an author**: add the term to its `defineTaxonomy`, then its message fields in every language; reference it by key in the frontmatter.
 - **Add a collection**: declare it in `content-collections.ts` (schema, `withFigatellultimate`) and in `figatellultimate.config.ts` (`entry`, `base`, `grammar`, `metadata`); build, then import `#figatellultimate/<collection>`.
+- **Give one entry a page of its own**: a `page.tsx` at its URL under `app/`, built by the kit's `own` from the generated getter; the entry stays in listings, sitemap and search (`references/nextjs.md`).
 - **Change the default language or the notation**: `figatellultimate migrate default-locale <locale>` or `figatellultimate migrate notation explicit`; never move many files by hand (`references/content.md`).
 - **Fix a diagnostic**: read its file, cause and fix line; it often suggests the closest valid name. Rebuild until none is left.

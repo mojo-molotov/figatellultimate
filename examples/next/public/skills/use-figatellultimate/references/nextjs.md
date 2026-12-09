@@ -77,8 +77,36 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 
 ## Page and route factories
 
-- `@figatellultimate/next16/pages`: `contentPage` and `sectionPage` for App Router `page.tsx` files, without `generateStaticParams`, `pageAt`, `notFound()` or paged-section metadata to write.
+- `@figatellultimate/next16/pages`: `contentPage` and `sectionPage` for App Router `page.tsx` files, without `generateStaticParams`, `pageAt`, `notFound()` or paged-section metadata to write; `ownPage` for an entry's own page (below).
 - `@figatellultimate/next16/routes`: `blogFeedRoute`, `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `ardRoute`, `aiCatalogRoute`, `localeTextRoute`, `createMarkdownProxy` and `createPageResolver`.
+
+## An entry's own page
+
+An app gives one entry a page of its own by putting a `page.tsx` under `app/` at the entry's URL (`app/[locale]/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass/page.tsx`): Next serves the most specific route first, so it wins over the catch-all, with nothing to declare in figatellultimate. Each kit's `own(get, children?)` returns its `{ generateMetadata, Page }`: `get` receives the URL's locale and returns the entry, usually through the generated getter (`getBlogPost`, `getPage`, `getLandingPage`), which types it, so a misspelled segment or a language the entry is not written in does not compile; the entry is rendered as its route renders it, `children` added at its end; a locale outside the site's is a 404. `blog.own` serves a post, `sections.own` a page (a docs page, a section's first page), `siteKit.own` an entry route (landing pages); `ownPage` of `@figatellultimate/next16/pages` is the same for an app's own kit.
+
+```tsx
+// app/[locale]/blog/maquis/corsicamon/evolving-castagnu-without-spilling-your-kvass/page.tsx
+import { getBlogPost } from '#figatellultimate/<collection>'; // the blog collection's module
+
+import { LazyCastagnuStroll } from '@/components/castagnu-stroll-lazy';
+import { blog } from '@/lib/blog';
+
+const own = blog.own(
+  (locale) =>
+    getBlogPost({
+      locale,
+      category: 'maquis',
+      subcategory: 'corsicamon',
+      slug: 'evolving-castagnu-without-spilling-your-kvass',
+    }),
+  <LazyCastagnuStroll />,
+);
+
+export const { generateMetadata } = own;
+export default own.Page;
+```
+
+The entry stays mounted everywhere: sitemap, listings, language switcher, search and llms.txt. `reserved` (a collection option) instead takes an entry out of all of these, for an entry only its dedicated route serves; use `own` to enrich an entry that keeps its place in the site.
 
 ## The kit
 
