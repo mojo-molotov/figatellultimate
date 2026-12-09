@@ -18,6 +18,8 @@
  *       time the page's height changes under it, as when a question of `faq.tsx` opens.
  *     - The question stands on its own line, the answer below it, at every width, both starting at the text's edge:
  *       the reader meets the question first, as in a comic strip, and reads on down one straight margin.
+ *     - A big sprite stands in front of its bubble's shadow, which a dark theme casts 50 pixels down, past the gap:
+ *       the bubble is positioned (for its tail), so the sprite is too, and comes after it, at rest as while it wobbles.
  *     - A big sprite's hover box follows the image's width at its display height. The stroller's frame reserves
  *       space before the image loads; `corsicamons.test.ts` checks that each sprite a page names exists.
  *     - The sprite says nothing a reader needs (`alt=""`): the bubble carries the words, the face the tone.
@@ -144,7 +146,7 @@ export function Corsicamon({ who, size, mood, children, caption }: CorsicamonPro
             <span aria-hidden="true" className={`${TAIL} -bottom-[7px] left-1/2 -ml-1.5 border-r border-b`} />
           </div>
         )}
-        <Gelatine className="block h-56 w-fit max-w-full sm:h-72">
+        <Gelatine className="relative block h-56 w-fit max-w-full sm:h-72">
           <Image
             data-slot="corsicamon-sprite"
             src={src}

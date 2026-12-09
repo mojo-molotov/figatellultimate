@@ -209,6 +209,31 @@ try {
     await page.close();
   }
 
+  // A big Corsicamon's bubble is positioned, so its shadow, 50 pixels deep in a dark theme, once painted over the
+  // sprite under it, a static box: the sprite must be positioned too, after the bubble, to stand in front of it.
+  {
+    const page = await open('/docs/configuration');
+
+    const stacking = await page.evaluate(() =>
+      [...document.querySelectorAll('figure[data-corsicamon="big"]')].flatMap((figure) => {
+        const bubble = figure.querySelector('[data-slot="corsicamon-bubble"]');
+        const face = figure.querySelector('[data-slot="corsicamon-face"]');
+
+        return bubble === null || face === null
+          ? []
+          : [{ face: getComputedStyle(face).position, after: bubble.compareDocumentPosition(face) === 4 }];
+      }),
+    );
+
+    // Precondition: the page has a big Corsicamon with a bubble.
+    check(stacking.length > 0, '/docs/configuration: no big Corsicamon with a bubble to check');
+
+    for (const { face, after } of stacking)
+      check(face !== 'static' && after, `/docs/configuration: a big sprite is ${face}, under its bubble's shadow`);
+
+    await page.close();
+  }
+
   // A filter in the URL, of a term the page's own posts lack: read before the index, which then loads; the
   // unfiltered list's pages never show. The engine, holding the slice alone, once dropped the term.
   const harp = blogIndex.filter(
