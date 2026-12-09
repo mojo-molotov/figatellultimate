@@ -24,6 +24,8 @@
  *       included (the face itself is kept from flashing by `corsicamon.tsx`).
  *     - The question is an attribute and the answer the children: the answer may hold paragraphs and links, the
  *       question is one sentence that a button can hold.
+ *     - A rule under each question, none above the first: the section's heading, ruled under it, already opens the
+ *       list, and a second rule right under it would double the line.
  *     - The face and bubble are `CorsicamonAsks` (`corsicamon.tsx`), so a question looks the same in a FAQ and in a
  *       page; the answer starts at the text's edge, as the trigger does.
  *
@@ -51,7 +53,7 @@ export interface FaqProps {
  */
 export function Faq({ children }: FaqProps): ReactNode {
   return (
-    <Accordion.Root type="multiple" data-slot="faq" className="my-6 border-t border-border">
+    <Accordion.Root type="multiple" data-slot="faq" className="my-6">
       {children}
     </Accordion.Root>
   );
