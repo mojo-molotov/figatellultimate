@@ -81,6 +81,7 @@ const row = (name: string, counts: Counts, bold = false): string =>
 export function coverageMarkdown(summary: unknown, root: string, reportUrl?: string): CoverageMarkdown {
   const expected =
     'expected vitest\'s coverage-summary.json: a "total" and, per file, lines, branches, functions and statements';
+
   const total = countsOf(field(summary, 'total'));
 
   if (typeof summary !== 'object' || summary === null || total === undefined) return { ok: false, error: expected };
@@ -124,6 +125,7 @@ export function coverageMarkdown(summary: unknown, root: string, reportUrl?: str
 
 if (import.meta.main) {
   const [path = 'coverage/coverage-summary.json', reportUrl] = process.argv.slice(2);
+
   const result = coverageMarkdown(
     JSON.parse(readFileSync(path, 'utf8')),
     process.cwd(),

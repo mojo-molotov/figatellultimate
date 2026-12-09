@@ -148,6 +148,7 @@ export function SearchDialog<C extends string>({
       window.removeEventListener('keydown', onKey);
     };
   }, [hotkey]);
+
   const navigate =
     onNavigate ??
     ((url: string) => {

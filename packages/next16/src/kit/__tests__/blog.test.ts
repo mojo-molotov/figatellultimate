@@ -82,6 +82,7 @@ describe('@figatellultimate/next16/kit/blog loaders', () => {
   it('formats serialized pagination and blog listing labels through one formatter', () => {
     const fmt = (template: string, values: Readonly<Record<string, number>>): string =>
       template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+
     const pagination = {
       nav: 'Pages',
       previous: 'Prev',
@@ -93,6 +94,7 @@ describe('@figatellultimate/next16/kit/blog loaders', () => {
       short: '{page}/{pages}',
       spoken: 'Page {page} of {pages}',
     };
+
     const formatted = formatPaginationLabels(pagination, fmt);
 
     expect(formatted.pageSelect.current(2, 5)).toBe('2/5');
@@ -108,6 +110,7 @@ describe('@figatellultimate/next16/kit/blog loaders', () => {
       unit: '{count} posts',
       terms: { ts: 'TypeScript' },
     };
+
     const listing = formatBlogListingLabels(
       {
         facets: { tags: facet, authors: facet },
@@ -135,8 +138,10 @@ describe('@figatellultimate/next16/kit/blog loaders', () => {
         : K extends 'pageOf'
           ? { readonly page: number; readonly pages: number }
           : { readonly from: number; readonly to: number };
+
     const typedFmt = <K extends 'count' | 'page' | 'pageOf' | 'range'>(msg: Tagged<K>, values: Args<K>): string =>
       fmt(msg.tpl, values);
+
     const typedPagination = {
       ...pagination,
       page: { key: 'page' as const, tpl: 'Page {page}' },

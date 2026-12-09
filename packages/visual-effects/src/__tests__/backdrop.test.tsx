@@ -15,6 +15,7 @@ describe('Backdrop', () => {
         <Backdrop src="/covers/maquis.jpeg" />
       </section>,
     );
+
     const slot = container.querySelector('[data-slot="backdrop"]');
     const image = slot?.querySelector('img[data-slot="backdrop-image"]');
 
@@ -29,6 +30,7 @@ describe('Backdrop', () => {
     const AppImage = ({ fill, ...props }: BackdropImageProps): ReactNode => (
       <img data-app="" {...(fill === true ? { 'data-fill': '' } : {})} {...props} />
     );
+
     const { container } = render(<Backdrop src="/covers/maquis.jpeg" image={AppImage} />);
     const image = container.querySelector('[data-slot="backdrop-image"]');
 

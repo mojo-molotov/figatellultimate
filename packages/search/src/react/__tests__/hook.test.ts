@@ -9,6 +9,7 @@ import { useSearch, type SearchBinding } from '../index.js';
 // The hook's tests need React's act environment.
 
 type Collection = 'blog' | 'pages';
+
 const result = (i: number): SearchResult<Collection> => ({
   url: `/r/${String(i)}`,
   title: `R${String(i)}`,
@@ -28,6 +29,7 @@ interface Pending {
 function controlledSearch(): { search: Search<Collection>; pending: Pending[]; preloaded: string[] } {
   const pending: Pending[] = [];
   const preloaded: string[] = [];
+
   const search: Search<Collection> = {
     minLength: 3,
     query: (term, options) =>

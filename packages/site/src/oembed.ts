@@ -53,6 +53,7 @@ export interface OEmbed {
 export function oEmbedOf(entry: OEmbedInput, site: Site): OEmbed {
   const absolute = absoluteOn(site);
   const [first] = entry.authors;
+
   const names = new Intl.ListFormat(entry.locale, { type: 'conjunction' }).format(
     entry.authors.map((author) => plainSpaces(author.name)),
   );

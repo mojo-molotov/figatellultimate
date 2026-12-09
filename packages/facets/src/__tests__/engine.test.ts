@@ -229,6 +229,7 @@ describe('the counts, against their definition', () => {
         fc.subarray(['red', 'green', 'blue']),
         (items, tags, colors) => {
           const keyed = items.map((values, index) => ({ ...values, key: String(index) }));
+
           const engine = defineFacetedCollection({
             items: keyed,
             key: (post) => post.key,
@@ -236,12 +237,15 @@ describe('the counts, against their definition', () => {
             sorts: { given: () => 0 },
             perPage: 5,
           });
+
           const facets = { tags, colors };
+
           const passes = (post: (typeof keyed)[number], facet: 'tags' | 'colors', selected: readonly string[]) =>
             selected.length === 0 ||
             (facet === 'colors'
               ? selected.every((value) => post.colors.includes(value))
               : selected.some((value) => post.tags.includes(value)));
+
           // The definition, one value at a time: the other facet applied, this one with the value added.
           const reference = (facet: 'tags' | 'colors', other: 'tags' | 'colors') =>
             Object.fromEntries(
@@ -254,6 +258,7 @@ describe('the counts, against their definition', () => {
                 ];
               }),
             );
+
           const { counts } = engine.view({ facets, sort: 'given', page: 1 });
 
           expect(counts['tags']).toEqual(reference('tags', 'colors'));
@@ -268,6 +273,7 @@ describe('facet values are term keys, stable by construction', () => {
   it('a term added to the content does not change the meaning of an existing URL', () => {
     const search = '?tags=release';
     const before = engine().view(engine().read(search)).keys;
+
     const added: Post = {
       url: '/blog/news/sub/new',
       title: 'New',
@@ -275,6 +281,7 @@ describe('facet values are term keys, stable by construction', () => {
       tags: ['aardvark'],
       authors: ['gustave'],
     };
+
     const withNewTerm = [...POSTS, added];
     const after = defineWith(withNewTerm).view(defineWith(withNewTerm).read(search)).keys;
 

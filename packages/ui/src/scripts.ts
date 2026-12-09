@@ -109,6 +109,7 @@ export function siteAppearanceScript<L extends string, P extends string>(appeara
 
   const layoutKey = literal(storageKeys.layout ?? SITE_THEME_STORAGE_KEY);
   const paletteKey = literal(storageKeys.palette ?? SITE_PALETTE_STORAGE_KEY);
+
   const sheet =
     stylesheetBase === undefined
       ? 'function a(){}'

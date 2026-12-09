@@ -46,6 +46,7 @@ export function versionsOf(workspace: readonly Manifest[], example: Manifest): R
   const own = workspace.flatMap(({ name, version, private: unpublished }): [string, string][] =>
     typeof name === 'string' && typeof version === 'string' && unpublished !== true ? [[name, version]] : [],
   );
+
   const third = [example.dependencies, example.devDependencies].flatMap((group) =>
     Object.entries(recordOf(group)).filter(
       (entry): entry is [string, string] => typeof entry[1] === 'string' && !entry[1].startsWith('workspace:'),

@@ -49,6 +49,7 @@ describe('@figatellultimate/next16/kit', () => {
   });
 
   const testTranslator = (key: string): string => key;
+
   const testCompiler = <K extends string>(key: K): { readonly key: K; readonly message: string } => ({
     key,
     message: '',
@@ -77,6 +78,7 @@ describe('@figatellultimate/next16/kit', () => {
 
   it('renders NextSiteShell in default and article modes', async () => {
     const site = { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' };
+
     const { container: defaultContainer } = render(
       <NextSiteShell
         site={site}
@@ -130,15 +132,19 @@ describe('@figatellultimate/next16/kit', () => {
       }),
       getDir: () => 'ltr',
     });
+
     const callout = await components.aside({ 'data-callout': 'tip', children: 'Helpful tip' });
     const plainAside = await components.aside({ children: 'Plain aside' });
+
     const tab = (label: string) => (
       <div key={label} data-label={label}>
         <pre>{label}</pre>
       </div>
     );
+
     const isServerComponent = (type: unknown): type is (props: CodeGroupProps) => Promise<ReactNode> =>
       typeof type === 'function';
+
     /** A code group as the server renders it: its async component awaited. */
     const group = async (props: Parameters<typeof components.div>[0]): Promise<ReactNode> => {
       const element = components.div(props);
@@ -147,16 +153,19 @@ describe('@figatellultimate/next16/kit', () => {
         ? await element.type(element.props)
         : element;
     };
+
     const remembered = await group({
       'data-code-group': 'package-manager',
       'data-code-group-remembered': '',
       children: [tab('npm'), tab('pnpm')],
     });
+
     const routes = await group({
       'data-code-group': 'routes',
       'data-code-group-label': 'Routes',
       children: [tab('One'), tab('Two')],
     });
+
     const { container } = render(
       <>
         {callout}
@@ -174,10 +183,12 @@ describe('@figatellultimate/next16/kit', () => {
 
   it('renders NextSiteFooter and NextEntryPage with Pagefind metadata and LLM discovery links', () => {
     const site = { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' };
+
     const navigation = [
       { kind: 'entry' as const, url: '/', title: 'Home', key: '' },
       { kind: 'section' as const, label: 'nav.docs', url: '/docs', children: [] },
     ];
+
     const { container: footerContainer } = render(
       <NextSiteFooter
         navigation={navigation}
@@ -254,6 +265,7 @@ describe('@figatellultimate/next16/kit', () => {
 
   it('renders NextSeriesPage and post chrome components', () => {
     const site = { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' };
+
     const card = {
       href: '/blog/part-1',
       title: 'Part 1',
@@ -262,6 +274,7 @@ describe('@figatellultimate/next16/kit', () => {
       authors: [],
       labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
     };
+
     const series = {
       key: 'type-discipline',
       title: 'Type Discipline',
@@ -278,6 +291,7 @@ describe('@figatellultimate/next16/kit', () => {
         ],
       },
     };
+
     const { container } = render(
       <>
         <NextSeriesPage
@@ -321,10 +335,12 @@ describe('@figatellultimate/next16/kit', () => {
 
   it('creates bound site and section kits via createNextSite and createNextSections', () => {
     const translator = (key: string): string => key;
+
     const compiler = <K extends string>(key: K): { readonly key: K; readonly message: string } => ({
       key,
       message: '',
     });
+
     const entry = {
       kind: 'entry' as const,
       collection: 'pages' as const,
@@ -340,6 +356,7 @@ describe('@figatellultimate/next16/kit', () => {
     type Found = typeof entry | { readonly kind: 'folder' | 'term' };
 
     const localesList = ['en'] as const;
+
     const siteCore = createNextSiteCore(
       {
         locales: { list: localesList, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
@@ -375,11 +392,13 @@ describe('@figatellultimate/next16/kit', () => {
         toMarkdown: (body) => body,
       },
     );
+
     const sectionBatches = createNextSectionBatches(
       siteCore,
       { collection: 'pages', findByUrl: () => Promise.resolve({ data: { title: 'A' } }) },
       { batchSize: 1 },
     );
+
     const siteKit = createNextSite(siteCore, {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: {
@@ -394,6 +413,7 @@ describe('@figatellultimate/next16/kit', () => {
         collections: () => ({ pages: 'Pages' }),
       },
     });
+
     const archiveBatches = createNextArchiveBatches(
       siteCore,
       {
@@ -421,6 +441,7 @@ describe('@figatellultimate/next16/kit', () => {
       },
       { segments: ['archive'], batchSize: 2 },
     );
+
     const sections = createNextSections(siteKit, sectionBatches, { base: '', archive: archiveBatches });
 
     expect(siteKit.generateLocaleStaticParams()).toEqual([{ locale: 'en' }]);
@@ -479,6 +500,7 @@ describe('@figatellultimate/next16/kit', () => {
 
   describe('heading links', () => {
     const translator = (key: string): string => key;
+
     const entryAt = (url: string) => ({
       kind: 'entry' as const,
       collection: 'pages' as const,
@@ -490,6 +512,7 @@ describe('@figatellultimate/next16/kit', () => {
         body: '',
       },
     });
+
     const kitWith = (headingLinks?: readonly (2 | 3 | 4)[] | false) =>
       createNextSite(
         createNextSiteCore(
@@ -531,6 +554,7 @@ describe('@figatellultimate/next16/kit', () => {
           search: { collections: () => ({ pages: 'Pages' }) },
         },
       );
+
     const linksIn = (body: ReactNode): (string | null)[] =>
       [...render(body).container.querySelectorAll('h2, h3')].map(
         (heading) => heading.querySelector(':scope > a[data-slot="mdx-a"]')?.getAttribute('href') ?? null,
@@ -564,6 +588,7 @@ describe('@figatellultimate/next16/kit', () => {
 
   it('serves a blog configured without series, its series route prerendering nothing and answering 404', () => {
     const translator = (key: string): string => key;
+
     const siteCore = createNextSiteCore(
       {
         locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
@@ -589,11 +614,13 @@ describe('@figatellultimate/next16/kit', () => {
         toMarkdown: (body) => body,
       },
     );
+
     const siteKit = createNextSite(siteCore, {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: { render: () => <p>Rendered</p> },
       search: { collections: () => ({ blog: 'Blog' }) },
     });
+
     const blogRoutes = createNextBlogRoutes(siteCore, {
       collection: 'blog',
       base: 'blog',
@@ -614,6 +641,7 @@ describe('@figatellultimate/next16/kit', () => {
         },
       },
     });
+
     const blog = createNextBlog(siteKit, blogRoutes);
 
     expect(blog.seriesRoute.generateStaticParams()).toEqual([]);
@@ -624,6 +652,7 @@ describe('@figatellultimate/next16/kit', () => {
 
   it("builds an app's own page at a post's URL as the blog route does, its children added, any other locale a 404", async () => {
     const translator = (key: string): string => key;
+
     const post = {
       url: '/blog/news/launch',
       locale: 'en' as const,
@@ -632,6 +661,7 @@ describe('@figatellultimate/next16/kit', () => {
       data: { title: 'Launch', date: '2026-05-01' },
       related: [],
     };
+
     const entry = {
       kind: 'entry' as const,
       collection: 'blog' as const,
@@ -643,6 +673,7 @@ describe('@figatellultimate/next16/kit', () => {
         body: '',
       },
     };
+
     const siteCore = createNextSiteCore(
       {
         locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
@@ -668,11 +699,13 @@ describe('@figatellultimate/next16/kit', () => {
         toMarkdown: (body) => body,
       },
     );
+
     const siteKit = createNextSite(siteCore, {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: { render: () => <p>Rendered</p> },
       search: { collections: () => ({ blog: 'Blog' }) },
     });
+
     const blog = createNextBlog(
       siteKit,
       createNextBlogRoutes(siteCore, {
@@ -696,6 +729,7 @@ describe('@figatellultimate/next16/kit', () => {
         },
       }),
     );
+
     const own = blog.own(() => Promise.resolve(post), <i data-testid="castagna" />);
     const props = { params: Promise.resolve({ locale: 'en' }) };
     const page = await own.Page(props);
@@ -717,6 +751,7 @@ describe('@figatellultimate/next16/kit', () => {
 
   it("builds an app's own page at a page's or a landing page's URL as its route does, its children added", async () => {
     const translator = (key: string): string => key;
+
     const entry = {
       kind: 'entry' as const,
       collection: 'pages' as const,
@@ -728,6 +763,7 @@ describe('@figatellultimate/next16/kit', () => {
         body: '',
       },
     };
+
     const siteCore = createNextSiteCore(
       {
         locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
@@ -753,11 +789,13 @@ describe('@figatellultimate/next16/kit', () => {
         toMarkdown: (body) => body,
       },
     );
+
     const siteKit = createNextSite(siteCore, {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: { render: () => <p>Rendered</p> },
       search: { collections: () => ({ pages: 'Pages' }) },
     });
+
     const sections = createNextSections(
       siteKit,
       createNextSectionBatches(
@@ -767,9 +805,11 @@ describe('@figatellultimate/next16/kit', () => {
       ),
       { base: '' },
     );
+
     const own = () => Promise.resolve({ url: '/docs/install' });
     const gone = () => Promise.resolve({ url: '/docs/gone' });
     const props = { params: Promise.resolve({ locale: 'en' }) };
+
     const kits = [
       { own: sections.own(own, <i data-testid="page-extra" />), gone: sections.own(gone) },
       { own: siteKit.own(own, <i data-testid="entry-extra" />), gone: siteKit.own(gone) },
@@ -879,6 +919,7 @@ describe('@figatellultimate/next16/kit', () => {
 
   it('evicts rejected archive batch promises so subsequent calls can retry', async () => {
     let fail = true;
+
     const siteCore = createNextSiteCore(
       {
         locales: { list: ['en'] as const, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
@@ -904,6 +945,7 @@ describe('@figatellultimate/next16/kit', () => {
         toMarkdown: (body) => body,
       },
     );
+
     const archive = createNextArchiveBatches(
       siteCore,
       {

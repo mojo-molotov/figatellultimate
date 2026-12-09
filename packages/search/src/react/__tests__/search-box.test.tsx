@@ -18,14 +18,17 @@ const DOCUMENTS = Array.from({ length: 7 }, (_, i) => ({
 }));
 
 const sorts: unknown[] = [];
+
 /** Pagefind's browser module, simulated: the shape `@figatellultimate/search` reads. */
 const pagefind = {
   search: (term: string, options?: { filters?: { collection?: { any?: readonly string[] } }; sort?: unknown }) => {
     sorts.push(options?.sort);
     const allowed = options?.filters?.collection?.any;
+
     const matching = DOCUMENTS.filter(
       (d) => d.text.includes(term) && (allowed === undefined || allowed.includes(d.collection)),
     );
+
     // Titles descending: the order reversed, so that a sort that does nothing cannot pass.
     const descending = JSON.stringify(options?.sort) === JSON.stringify({ title: 'desc' });
     const found = descending ? [...matching].reverse() : matching;
@@ -80,6 +83,7 @@ function renderBox(
   const opened: string[] = [];
   const highlighted: string[] = [];
   const tabs: string[] = [];
+
   const search =
     options.search ??
     createSearch<Collection>({
@@ -88,6 +92,7 @@ function renderBox(
       debounce: 0,
       load: () => Promise.resolve(pagefind),
     });
+
   const user = userEvent.setup();
 
   render(
@@ -115,6 +120,7 @@ function renderBox(
 
 const status = (): string => screen.getByRole('status').textContent;
 const options = (): HTMLElement[] => screen.queryAllByRole('option');
+
 const active = (): string | null =>
   options()
     .find((o) => o.getAttribute('aria-selected') === 'true')
@@ -702,6 +708,7 @@ describe('SearchBox', () => {
       debounce: 0,
       load: () => Promise.reject(new Error('404')),
     });
+
     const { user, field } = renderBox({ search });
 
     await user.type(field(), 'chevaux');
@@ -785,6 +792,7 @@ describe('SearchBox', () => {
       debounce: 0,
       load: () => Promise.resolve(pagefind),
     });
+
     const user = userEvent.setup();
 
     render(<SearchBox search={search} labels={LABELS} trail={(result) => result.meta['breadcrumb']} />);
@@ -815,6 +823,7 @@ describe('SearchBox', () => {
       debounce: 0,
       load: () => Promise.resolve(pagefind),
     });
+
     const user = userEvent.setup();
 
     render(
@@ -859,6 +868,7 @@ describe('SearchBox', () => {
       debounce: 0,
       load: () => Promise.resolve(pagefind),
     });
+
     const user = userEvent.setup();
 
     render(<SearchBox search={search} labels={LABELS} current="/doc/1" />);
@@ -904,12 +914,14 @@ describe('SearchBox', () => {
           ],
         }),
     };
+
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
       debounce: 0,
       load: () => Promise.resolve(anchored),
     });
+
     const navigated: string[] = [];
     const opened: string[] = [];
     const user = userEvent.setup();
@@ -945,6 +957,7 @@ describe('SearchBox', () => {
       debounce: 0,
       load: () => Promise.resolve(pagefind),
     });
+
     const user = userEvent.setup();
 
     render(
@@ -1000,6 +1013,7 @@ describe('SearchBox', () => {
             }),
         }),
     });
+
     const user = userEvent.setup();
 
     render(
@@ -1027,6 +1041,7 @@ describe('SearchBox', () => {
       url: `/blog/post-${String(index)}`,
       title: `Post ${String(index)}`,
     }));
+
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
@@ -1048,6 +1063,7 @@ describe('SearchBox', () => {
             }),
         }),
     });
+
     const user = userEvent.setup();
 
     render(<SearchBox search={search} labels={LABELS} />);
@@ -1100,6 +1116,7 @@ describe('SearchBox', () => {
       url: `/blog/post-${String(index)}`,
       title: `Post ${String(index)}`,
     }));
+
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
@@ -1121,6 +1138,7 @@ describe('SearchBox', () => {
             }),
         }),
     });
+
     const user = userEvent.setup();
 
     render(
@@ -1179,6 +1197,7 @@ describe('SearchBox', () => {
 
   it('renders <mark> highlights and HTML entities safely without interpreting arbitrary HTML or unsafe URLs', async () => {
     const navigate = vi.fn();
+
     const customSearch: Search<Collection> = {
       minLength: 1,
       preload: () => Promise.resolve(),
@@ -1205,6 +1224,7 @@ describe('SearchBox', () => {
           more: undefined,
         }),
     };
+
     const user = userEvent.setup();
     const { container } = render(<SearchBox search={customSearch} labels={LABELS} onNavigate={navigate} />);
 

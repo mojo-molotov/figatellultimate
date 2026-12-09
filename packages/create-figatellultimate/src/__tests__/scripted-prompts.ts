@@ -10,6 +10,7 @@ export type Answer = string | boolean | readonly string[] | typeof CANCELLED;
 export function scriptedPrompts(answers: readonly Answer[]): Prompts & { readonly asked: string[] } {
   const asked: string[] = [];
   const queue = [...answers];
+
   const next = (message: string): Answer => {
     asked.push(message);
 

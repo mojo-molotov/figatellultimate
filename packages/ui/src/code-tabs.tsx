@@ -48,6 +48,7 @@ function choose(key: string, label: string): void {
 
 function subscribe(key: string, onChange: () => void): () => void {
   listeners.add(onChange);
+
   // Another tab or window chose: follow it.
   const onStorage = (event: StorageEvent): void => {
     if (event.key !== null && event.key !== key) return;
@@ -120,15 +121,18 @@ export function CodeTabs({
 }): ReactNode {
   const panels = panelsOf(children);
   const [own, setOwn] = useState<string>();
+
   const subscribeKey = useCallback(
     (onChange: () => void) => (storageKey === null ? () => undefined : subscribe(storageKey, onChange)),
     [storageKey],
   );
+
   const kept = useSyncExternalStore(
     subscribeKey,
     () => (storageKey === null ? undefined : read(storageKey)),
     () => undefined,
   );
+
   const chosen = storageKey === null ? own : kept;
   const first = panels[0]?.label ?? '';
   const value = panels.some((panel) => panel.label === chosen) ? (chosen ?? first) : first;

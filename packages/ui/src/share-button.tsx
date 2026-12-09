@@ -93,6 +93,7 @@ export function ShareButton({ url, title, labels, ...props }: ShareButtonProps):
       setCopied(false);
     }, COPIED_MS);
   };
+
   const share = async (): Promise<void> => {
     try {
       await navigator.share({ title, url });
@@ -103,6 +104,7 @@ export function ShareButton({ url, title, labels, ...props }: ShareButtonProps):
       await copy();
     }
   };
+
   const Icon = shares ? ShareIcon : LinkIcon;
 
   return (

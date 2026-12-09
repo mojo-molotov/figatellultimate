@@ -16,6 +16,7 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 
 /** Nested texts, as use-intl takes them. */
 type Texts = { readonly [key: string]: string | Texts };
+
 const isMessages = (value: unknown): value is Texts =>
   isRecord(value) && Object.values(value).every((child) => typeof child === 'string' || isMessages(child));
 
@@ -59,6 +60,7 @@ export default defineConfig({
 /** A message module: the blog's categories, plus the app's own keys. */
 function messages(locale: 'fr' | 'en', categories: Readonly<Record<string, readonly string[]>>): string {
   const type = locale === 'fr' ? 'ReferenceMessages' : 'Messages';
+
   const blog = Object.fromEntries(
     Object.entries(categories).map(([category, subcategories]) => [
       category,
@@ -68,6 +70,7 @@ function messages(locale: 'fr' | 'en', categories: Readonly<Record<string, reado
       },
     ]),
   );
+
   const home = {
     posts:
       locale === 'fr'
@@ -82,12 +85,14 @@ const project = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
 
 async function run(command: 'build' | 'check'): Promise<{ code: number; output: string }> {
   let output = '';
+
   const stdout = new Writable({
     write(chunk: Buffer, _encoding, done) {
       output += chunk.toString();
       done();
     },
   });
+
   const code = await main([command, '--config', join(project.basePath, 'figatellultimate.config.ts')], {
     stdout,
     fancy: false,
@@ -231,6 +236,7 @@ const t = createTranslator({ locale: 'en', messages });
 console.log(JSON.stringify({ url: post.url, title: post.data.title, label: localeInfo.fr.label, posts: t('home.posts', { count: 2 }) }));
 `,
     );
+
     const { stdout } = await promisify(execFile)(process.execPath, [join(project.basePath, 'run.js')], {
       cwd: project.basePath,
     });

@@ -47,6 +47,7 @@ describe('Callout', () => {
         «Texte»
       </Callout>,
     );
+
     const details = container.querySelector('details[data-slot="callout"]');
 
     expect(details?.hasAttribute('open')).toBe(open);
@@ -64,6 +65,7 @@ describe('Callout', () => {
         </Callout>
       </>,
     );
+
     const [warning, custom] = screen.getAllByRole('note');
 
     expect(warning?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');

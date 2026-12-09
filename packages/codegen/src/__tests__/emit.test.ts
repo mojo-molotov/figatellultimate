@@ -57,6 +57,7 @@ function assembly(order: 'forward' | 'reverse' = 'forward') {
   const sources = Object.entries(files).flatMap(([collection, paths]) =>
     paths.map((sourcePath) => ({ collection, sourcePath })),
   );
+
   const documents: SourceDocument[] = sources.map(({ collection, sourcePath }) => ({
     collection,
     sourcePath,
@@ -123,6 +124,7 @@ function typecheck(app: string): string[] {
 describe('emit', () => {
   it('generates the Next client imports and typed MDX registry under a custom output folder', () => {
     const output = 'generated/content';
+
     const configured = defineConfig({
       ...config,
       output,
@@ -135,6 +137,7 @@ describe('emit', () => {
         },
       },
     });
+
     const generated = [...emit({ config: configured, assembly: assembly(), outputDirectory: `/project/${output}` })];
     const client = file(generated, 'mdx/client.js');
 
@@ -301,6 +304,7 @@ export async function rejected(): Promise<void> {
 describe('generated getters at scale', () => {
   it('typecheck 2,000 posts × 2 locales without "union type too complex" (TS2590), with every guarantee', () => {
     const blogOnly = defineConfig({ ...config, collections: { blog: blogCollection } });
+
     const sources = Array.from({ length: 2000 }, (_, i) => [
       { collection: 'blog', sourcePath: `cat-${String(i % 20)}/sub-${String(i % 7)}/post-${String(i)}.mdx` },
       // post-0 has no English version.
@@ -308,6 +312,7 @@ describe('generated getters at scale', () => {
         ? []
         : [{ collection: 'blog', sourcePath: `cat-${String(i % 20)}/sub-${String(i % 7)}/en/post-${String(i)}.mdx` }]),
     ]).flat();
+
     const big = assemble({
       analysis: analyze({ locales: blogOnly.locales, collections: blogOnly.collections, sources }),
       documents: sources.map((s) => ({ ...s, data: {}, body: '' })),
@@ -319,6 +324,7 @@ describe('generated getters at scale', () => {
 
     // Precondition: the scenario is big.
     expect(big.entries).toHaveLength(3999);
+
     const project = new Project({
       useInMemoryFileSystem: true,
       compilerOptions: {
@@ -354,6 +360,7 @@ export async function app(): Promise<void> {
 }
 `,
     );
+
     const diagnostics = project
       .getPreEmitDiagnostics()
       .map((d) => ts.flattenDiagnosticMessageText(d.compilerObject.messageText, ' '));

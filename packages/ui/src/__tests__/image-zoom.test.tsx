@@ -169,6 +169,7 @@ describe('ImageZoom', () => {
 
     render(<ImageZoom labels={LABELS} src={SRC} alt={ALT} />);
     await user.click(trigger());
+
     const full = (): HTMLElement => {
       const element = document.querySelector('[data-slot="image-zoom-full"]');
 
@@ -176,6 +177,7 @@ describe('ImageZoom', () => {
 
       return element;
     };
+
     const frame = document.querySelector('[data-slot="image-zoom-frame"]');
 
     if (!(frame instanceof HTMLElement)) throw new Error('no frame');

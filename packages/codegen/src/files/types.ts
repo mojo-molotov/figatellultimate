@@ -29,6 +29,7 @@ export function typesFile(
   const { name, type, parameters, levels } = model;
   const typeSource = config.source.typeSource?.(name, join(outputDirectory, name));
   const data = `${type}Data`;
+
   // Each reference field's terms: checked against its taxonomy at build time, so typed by its terms.
   const terms = Writers.objectType({
     properties: Object.entries(model.collection.references).map(([field, taxonomy]) => {

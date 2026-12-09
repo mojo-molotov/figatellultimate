@@ -186,6 +186,7 @@ export function defineFeatures<const F extends readonly Feature[]>(features: F):
 
   for (const feature of features) {
     const reach = closureOf(feature.id, byId);
+
     const clash = [...reach].flatMap((id) =>
       (byId.get(id)?.conflicts ?? []).filter((other) => reach.has(other)).map((other) => `${id} and ${other}`),
     );

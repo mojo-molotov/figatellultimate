@@ -33,6 +33,7 @@ export function watchFiles(
   onPath: (absolutePath: string) => void,
 ): { close(): void } {
   const watchers: FSWatcher[] = [];
+
   const add = (watcher: FSWatcher): void => {
     // A root removed while watched: the next listing reports it; the watch itself keeps running.
     watcher.on('error', () => undefined);

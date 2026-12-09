@@ -5,6 +5,7 @@ import { rssOf } from '../index.js';
 import type { MetadataFields, Site, SiteEntryWithData } from '../types.js';
 
 const site: Site = { origin: 'https://example.com', name: 'figatellultimate', defaultLocale: 'fr' };
+
 const fields: MetadataFields = {
   title: 'title',
   description: 'description',
@@ -12,12 +13,14 @@ const fields: MetadataFields = {
   tags: 'tags',
   robots: 'robots',
 };
+
 const entry = (slug: string, data: Record<string, unknown>): SiteEntryWithData => ({
   url: `/blog/news/${slug}`,
   locale: 'fr',
   alternates: { fr: `/blog/news/${slug}` },
   data: { title: slug, description: `About ${slug}`, ...data },
 });
+
 const channel = { title: 'Blog', description: 'Les nouvelles', url: '/blog', feed: '/feed.xml', locale: 'fr' };
 
 /** The values of a tag, in document order. */
@@ -71,6 +74,7 @@ describe('rssOf', () => {
 
   it('escapes every text, so that any title gives a well-formed feed', () => {
     const tricky = 'Q&A <bot> "quotes" ]]> \'s';
+
     const xml = rssOf({
       channel: { ...channel, title: tricky },
       entries: [entry('a', { title: tricky, date: '2026-01-01' })],
@@ -122,6 +126,7 @@ describe('rssOf', () => {
 
   it("keeps the French spacing of each description: a feed reader shows it to a reader, as the page's previews", () => {
     const typeset = 'Tout sur Pietra\u00a0: son habitat\u202f!';
+
     const xml = rssOf({
       entries: [entry('typeset', { date: '2026-01-01', description: typeset })],
       fields,

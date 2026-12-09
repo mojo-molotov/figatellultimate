@@ -36,6 +36,7 @@ export function useOverflowFocus(ref: RefObject<HTMLElement | null>): 0 | undefi
     if (element === null) return undefined;
 
     let active = true;
+
     // A pixel aside: fractional sizes round either way.
     const measure = (): void => {
       if (!active) return;

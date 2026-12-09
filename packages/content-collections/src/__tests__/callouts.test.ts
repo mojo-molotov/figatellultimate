@@ -4,12 +4,14 @@ import { CALLOUT_KINDS, rehypeCallouts, type CalloutNode } from '../callouts.js'
 
 const text = (value: string): CalloutNode => ({ type: 'text', value });
 const element = (tagName: string, children: CalloutNode[]): CalloutNode => ({ type: 'element', tagName, children });
+
 /** A quotation as MDX gives it: its paragraphs between line breaks. */
 const quote = (...paragraphs: CalloutNode[][]): CalloutNode =>
   element(
     'blockquote',
     paragraphs.flatMap((children) => [text('\n'), element('p', children)]),
   );
+
 /** The tree after the plugin, as tags, attributes and texts: what a reader of the HTML sees. */
 const shape = (node: CalloutNode): unknown =>
   node.type === 'text'
@@ -18,6 +20,7 @@ const shape = (node: CalloutNode): unknown =>
         [node.tagName ?? node.type]: (node.children ?? []).map(shape).filter((child) => child !== undefined),
         ...(node.properties === undefined ? {} : { properties: node.properties }),
       };
+
 const run = (...children: CalloutNode[]): unknown => {
   const tree: CalloutNode = { type: 'root', children };
 

@@ -184,6 +184,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
   const allowed = new Map<string, ReadonlySet<string>>(
     [...members].map(([facet, byValue]) => [facet, new Set(byValue.keys())]),
   );
+
   // Each item's values, per facet, from the same index (generated or computed): the counts read an item's own values
   // instead of testing every value against every item.
   const valuesOf = new Map<string, ReadonlyMap<string, readonly string[]>>(
@@ -235,6 +236,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
     const filtered = pairs.filter((pair) =>
       facetNames.every((facet) => passes(pair.key, facet, state.facets[facet] ?? [])),
     );
+
     const compare = Object.hasOwn(definition.sorts, state.sort)
       ? definition.sorts[state.sort]
       : definition.sorts[defaultSort];
@@ -246,8 +248,10 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
   };
 
   const pagesOf = (count: number): number => Math.max(1, Math.ceil(count / perPage));
+
   const clampPage = (page: number, max: number): number =>
     Math.min(Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1, max);
+
   const sliceOf = (sorted: readonly string[], page: number): string[] =>
     sorted.slice((page - 1) * perPage, page * perPage);
 
@@ -255,6 +259,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
     const sorted = order(state);
     const pages = pagesOf(sorted.length);
     const page = clampPage(state.page, pages);
+
     // Per value, what the view would hold with that value checked too ("what do I get if I click"): the other facets
     // applied, and this facet's selection with the value added. One pass over the items, each adding to its own values.
     // With P the items passing this facet's selection, `any` counts P plus the items outside P that have the value;
@@ -331,6 +336,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
       // asks for it (as `keepReadingPosition` keeps it), whatever the strategy, which only decides filters and sorts.
       if (action.type === 'page') {
         const selected = Object.values(state.facets).some((values) => values.length > 0);
+
         const paged: SelectionState = Object.freeze({
           facets: state.facets,
           sort: state.sort,
@@ -346,6 +352,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
       // each): a transition only needs its keys. The order after, once.
       const before = order(state);
       const nextOrder = order(after);
+
       const { page, remembered } = reconcile({
         before: state,
         after,
@@ -355,6 +362,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
         nextOrder,
         perPage,
       });
+
       const next: SelectionState = Object.freeze({
         facets: Object.freeze(facets),
         sort,

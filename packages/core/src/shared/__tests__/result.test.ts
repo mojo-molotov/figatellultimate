@@ -33,6 +33,7 @@ describe('Result', () => {
 
   it('andThen chains dependent steps and keeps the warnings of both steps', () => {
     const first = ok<string, string>('42', ['from first']);
+
     const result = andThen(first, (s) => {
       const parsed = parseNumber(s);
 
@@ -44,6 +45,7 @@ describe('Result', () => {
 
   it('andThen short-circuits: the next step never runs after a failure', () => {
     let called = false;
+
     const result = andThen(err<string, string>('first failed'), () => {
       called = true;
 

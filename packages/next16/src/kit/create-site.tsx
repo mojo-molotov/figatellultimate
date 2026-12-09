@@ -255,6 +255,7 @@ export function createNextSite<
   const { site, locales, urls, navigationOf, i18n, llms, hasAgents, isEntry } = core;
   const { appearance, mdx, search, header, footer, head } = options;
   const searchable = searchableCollectionsOf(urls.mounted);
+
   const localeNames: Readonly<Record<string, string>> = Object.fromEntries(
     locales.list.map((code) => [code, locales.info[code].label]),
   );
@@ -280,10 +281,12 @@ export function createNextSite<
     imageSizes: mdx.imageSizes,
     overrides: mdx.components,
   } as const satisfies Parameters<typeof createNextMdxComponents>[0];
+
   const linkedComponents = createNextMdxComponents({
     ...mdxOptions,
     headingLinks: mdx.headingLinks === false ? [] : (mdx.headingLinks ?? DEFAULT_HEADING_LINKS),
   });
+
   const plainComponents = createNextMdxComponents(mdxOptions);
   const lazyComponents = Object.entries(mdx.lazyComponents ?? {});
 
@@ -297,6 +300,7 @@ export function createNextSite<
     readonly componentNames?: readonly string[] | undefined;
   }): ReactNode {
     const base = headingLinks ? linkedComponents : plainComponents;
+
     const components =
       lazyComponents.length === 0
         ? base

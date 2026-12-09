@@ -149,6 +149,7 @@ describe('usePagedLocaleLinks', () => {
     { locale: 'fr', url: '/blog/news/page/2', kind: 'entry', current: true },
     { locale: 'en', url: '/en/blog/news/page/2', kind: 'entry', current: false },
   ] as const;
+
   const listing = { fr: { first: '/blog/news', pages: 9 }, en: { first: '/en/blog/news', pages: 4 } };
 
   it.each([
@@ -207,6 +208,7 @@ describe('NextUrlBoundary', () => {
 
   it("renders the landed page under the project's own names", () => {
     at.prerendering = true;
+
     const { container } = render(
       createElement(NextUrlBoundary, {
         first: '/blog/news',

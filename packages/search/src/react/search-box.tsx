@@ -346,6 +346,7 @@ export function SearchBox<C extends string>({
     setHovered('');
     onTermChange?.(next);
   };
+
   const value =
     active.kind === 'index'
       ? (binding.results[active.index]?.url ?? '')
@@ -354,11 +355,13 @@ export function SearchBox<C extends string>({
         : binding.results.some((result) => result.url === active.value)
           ? active.value
           : (binding.results[0]?.url ?? '');
+
   const shown = inputFocused ? value : hovered;
   // Reports the active or hovered result once per change. The callback is read through `useEffectEvent`, so that a
   // new callback does not report the same result again.
   const highlighted = shown !== '' && binding.results.some((result) => result.url === shown) ? shown : '';
   const activeDescendant = inputFocused ? highlighted : '';
+
   const announce = useEffectEvent((url: string) => {
     onHighlight?.(url);
   });
@@ -473,6 +476,7 @@ export function SearchBox<C extends string>({
     }
 
     const currentIndex = results.findIndex((result) => result.url === value);
+
     const selectAt = (index: number): void => {
       setActive({ kind: 'index', index });
       items.current.get(results[index]?.url ?? '')?.scrollIntoView({ block: 'nearest' });
@@ -557,6 +561,7 @@ export function SearchBox<C extends string>({
   };
 
   const { collection, ...rest } = labels;
+
   const context: SearchBoxContext = {
     binding,
     labels: rest,
@@ -641,6 +646,7 @@ export function SearchBox<C extends string>({
     },
     dir,
   };
+
   const root = (
     <Context value={context}>
       <Command
@@ -867,6 +873,7 @@ export function SearchBoxInput({
 }: ComponentProps<typeof Command.Input>): ReactNode {
   const { labels, term, setTerm, input, autoFocus, activeHref, openInNewTab, onInputFocusChange } =
     use('SearchBoxInput');
+
   const description = useId();
   const spoken = labels.spoken?.placeholder;
 
@@ -977,6 +984,7 @@ export function SearchBoxCollections({
  */
 export function SearchBoxStatus(props: ComponentProps<'div'>): ReactNode {
   const { binding, labels, minLength } = use('SearchBoxStatus');
+
   const text = {
     idle: '',
     'too-short': labels.status.tooShort(minLength),
@@ -1070,6 +1078,7 @@ export function SearchBoxResult({
     unhoverResult,
     registerItem,
   } = use('SearchBoxResult');
+
   const resolvedDir = Direction.useDirection(dir);
   const excerptId = useId();
   const trail = trailOf(result.url);
@@ -1237,6 +1246,7 @@ export function SearchBoxMore({
     if (node === null) return;
 
     let requested = false;
+
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.some((entry) => entry.isIntersecting);

@@ -61,6 +61,7 @@ describe('locale metadata', () => {
       list: { he: {}, 'fa-ir': {}, 'az-arab': {}, 'az-latn': {}, ug: { dir: 'ltr' } },
       default: 'he',
     });
+
     const dirs = Object.fromEntries(locales.list.map((code) => [code, locales.info[code].dir]));
 
     expect(dirs).toEqual({ he: 'rtl', 'fa-ir': 'rtl', 'az-arab': 'rtl', 'az-latn': 'ltr', ug: 'ltr' });

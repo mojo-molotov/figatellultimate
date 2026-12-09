@@ -37,13 +37,16 @@ interface Manifest {
 /** A manifest's fields, read without trusting their types. */
 function manifestOf(folder: string): Manifest {
   const json: unknown = JSON.parse(readFileSync(join(ROOT, 'packages', folder, 'package.json'), 'utf8'));
+
   const field = (key: string): unknown =>
     typeof json === 'object' && json !== null ? Reflect.get(json, key) : undefined;
+
   const text = (key: string): string => {
     const value = field(key);
 
     return typeof value === 'string' ? value : '';
   };
+
   const exports = field('exports');
 
   return {
@@ -69,7 +72,9 @@ const packages = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
       readme: readFileSync(join(ROOT, 'packages', entry.name, 'README.md'), 'utf8'),
     };
   });
+
 const published = packages.filter((pkg) => !pkg.private);
+
 const readmes = [
   { path: 'README.md', text: readFileSync(join(ROOT, 'README.md'), 'utf8') },
   { path: 'examples/next/README.md', text: readFileSync(join(ROOT, 'examples', 'next', 'README.md'), 'utf8') },

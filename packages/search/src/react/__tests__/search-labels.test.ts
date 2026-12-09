@@ -6,6 +6,7 @@ describe('searchLabelsFrom and formatSearchLabels', () => {
   it('builds serializable search labels and formats them into SearchDialog props', () => {
     const t = (key: string): string => `t:${key}`;
     const compile = <K extends 'ui.search.tooShort' | 'ui.search.found'>(key: K): { readonly key: K } => ({ key });
+
     const serialized = searchLabelsFrom({
       t,
       compile,

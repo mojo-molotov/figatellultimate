@@ -10,6 +10,7 @@ const BUILD = 'phase-production-build';
 function fakeCli(buildCode = 0) {
   let notify: ((ok: boolean) => void) | undefined;
   let stopWatch: ((code: number) => void) | undefined;
+
   const run = vi.fn<NextPluginRun>((argv, onRun) => {
     if (argv[0] === 'build') return Promise.resolve(buildCode);
 

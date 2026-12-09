@@ -121,12 +121,14 @@ const project = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
 
 async function run(command: 'build' | 'check', ...options: string[]): Promise<{ code: number; output: string }> {
   let output = '';
+
   const stdout = new Writable({
     write(chunk: Buffer, _encoding, done) {
       output += chunk.toString();
       done();
     },
   });
+
   const code = await main([command, '--config', join(project.basePath, 'figatellultimate.config.ts'), ...options], {
     stdout,
     fancy: false,

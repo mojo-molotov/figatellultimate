@@ -6,12 +6,14 @@ const state = (held: string[], skipped: string[] = []): SyncState => ({
   held: new Map([['blog', new Set(held)]]),
   skipped: new Map([['blog', new Set(skipped)]]),
 });
+
 const input = (listed: string[], current: SyncState, changed: string[] = [], threshold = 100): SyncInput => ({
   ...current,
   listed: { blog: listed },
   changed: changed.map((sourcePath) => ({ collection: 'blog', sourcePath })),
   threshold,
 });
+
 const operations = (plan: ReturnType<typeof planSync>): string[] =>
   plan.kind === 'sync' ? plan.operations.map((o) => `${o.modification} ${o.sourcePath}`) : ['rescan'];
 
@@ -72,6 +74,7 @@ describe('planSync', () => {
 describe('stateAfterBuild', () => {
   it('skips listed files the source did not take, keeps collections that were not listed', () => {
     const previous = { held: new Map(), skipped: new Map([['pages', new Set(['logo.svg'])]]) };
+
     const next = stateAfterBuild(previous, { blog: ['a.mdx', 'cover.png'] }, [
       { collection: 'blog', sourcePath: 'a.mdx' },
     ]);

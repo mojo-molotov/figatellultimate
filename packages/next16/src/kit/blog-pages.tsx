@@ -354,6 +354,7 @@ export function NextSeriesPage({
   cards,
 }: NextSeriesPageProps): ReactNode {
   const renderedCards = renderBlogCards(cards);
+
   const series = creativeWorkSeriesOf(
     {
       name: title,

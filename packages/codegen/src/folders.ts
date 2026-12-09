@@ -97,6 +97,7 @@ export function folderData(
 
   const images = declared.images;
   const fields: Readonly<Record<string, readonly string[] | undefined>> = collection.messages;
+
   // The collection's own page reads `messages.$root`, its keys under the collection's `$`.
   const messagesOf = (level: string | null, values: readonly string[]): Record<string, string> => {
     const key = level ?? '$root';
@@ -104,11 +105,13 @@ export function folderData(
 
     return Object.fromEntries(declaredFields.map((field) => [field, keyOf(name, values, field)]));
   };
+
   const all = folders.filter((folder) => folder.collection === name);
   // A folder's data once, at its first page; its further pages are slices of it.
   const mine = all.filter((folder) => folder.page === 1);
   const named = collection.grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : []));
   const dateField = collection.metadata.publishedTime;
+
   const moments = new Map<Entry, number>(
     entries.map((entry) => {
       const value = dateField === undefined ? undefined : entry.data[dateField];
@@ -117,6 +120,7 @@ export function folderData(
       return [entry, date?.getTime() ?? Number.NEGATIVE_INFINITY];
     }),
   );
+
   // Newest first; without a date field (or equal dates), the content's order (by key).
   const newestFirst = (a: Entry, b: Entry): number => {
     const ma = moments.get(a) ?? Number.NEGATIVE_INFINITY;
@@ -124,12 +128,15 @@ export function folderData(
 
     return (ma === mb ? 0 : mb > ma ? 1 : -1) || compareText(a.descriptor.key, b.descriptor.key);
   };
+
   // The facets a listing offers: the reference fields its entries carry a term of.
   const facetsOf = (listed: readonly Entry[]): string[] =>
     Object.keys(collection.references).filter((field) => listed.some((entry) => (entry.terms[field] ?? []).length > 0));
+
   const byRoute = new Map(mine.map((folder) => [`${folder.locale}\u0000${folder.route}`, folder]));
   // A folder's image: declared for its path, else its newest entry's (the collection's image field).
   const imageField = collection.metadata.image;
+
   const imageOf = (path: readonly string[], folderEntries: readonly Entry[]): { image?: string } => {
     const at = path.join('/');
     // Only own keys count: otherwise a folder named `constructor` would find `Object.prototype`'s function.
@@ -147,6 +154,7 @@ export function folderData(
   };
 
   const byPrefix = new Map<string, Entry[]>();
+
   const addToPrefix = (key: string, entry: Entry): void => {
     const bucket = byPrefix.get(key);
 
@@ -238,9 +246,11 @@ export function folderData(
         },
       ];
     });
+
     const alternates = { ...(mineAlternates.get(folder.route) ?? {}) };
     const levelKey = folder.level ?? 'root';
     const perPage = Object.hasOwn(declared.perPage, levelKey) ? declared.perPage[levelKey] : undefined;
+
     const slices = (slicesByFirst.get(folder.url) ?? []).map((slice) => ({
       url: slice.url,
       page: slice.page,

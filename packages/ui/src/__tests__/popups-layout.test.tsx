@@ -69,6 +69,7 @@ describe.skipIf(!inBrowser)('popups holding many items, with styles.css', () => 
 
   it("keeps a navbar section's menu of eighty pages within the screen, scrolling", async () => {
     const user = userEvent.setup();
+
     const items: NavigationNode[] = [
       {
         kind: 'section',
@@ -90,6 +91,7 @@ describe.skipIf(!inBrowser)('popups holding many items, with styles.css', () => 
 
   it("keeps a compact navbar's menu, a section of eighty pages open in it, within the screen, scrolling", async () => {
     const user = userEvent.setup();
+
     const items: NavigationNode[] = [
       ...Array.from({ length: 6 }, (_, index) => ({
         kind: 'entry' as const,
@@ -150,6 +152,7 @@ describe.skipIf(!inBrowser)('popups holding many items, with styles.css', () => 
   // The listing's popups (`@figatellultimate/facets/react`), styled by this stylesheet.
   const TERMS = Array.from({ length: 300 }, (_, index) => `t${String(index)}`);
   const SORTS = Array.from({ length: 60 }, (_, index) => `s${String(index)}`);
+
   const engine = defineFacetedCollection<string>({
     items: TERMS,
     key: String,

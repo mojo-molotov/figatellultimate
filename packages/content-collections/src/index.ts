@@ -157,6 +157,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
     return best?.match;
   };
+
   const absoluteOf = ({ collection, sourcePath }: CollectionFile): string =>
     join(options.projectRoot, ...(directories?.[collection] ?? '').split('/'), ...sourcePath.split('/'));
 
@@ -187,6 +188,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
     const nativeRoot = options.projectRoot.replace(/[\\/]+$/, '');
     const posixRoot = toPosix(nativeRoot);
+
     const sanitizeMessage = (message: string): string =>
       nativeRoot === ''
         ? message
@@ -260,6 +262,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
     async *documents(documentOptions) {
       await prepare();
+
       // Content Collections cannot interrupt a build: the signal is only checked before starting one.
       // Content Collections 0.15 hands every document of a collection at once (`onSuccess`): this adapter streams
       // what it receives; the memory gain is on figatellultimate's side.
@@ -299,9 +302,11 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     async watch(onChange) {
       await prepare();
       let active = true;
+
       const roots = Object.values(directories ?? {}).map((directory) =>
         join(options.projectRoot, ...directory.split('/')),
       );
+
       // figatellultimate's own watcher: Content Collections' one rebuilds concurrently on every event and can
       // lose or duplicate files, and its per-folder handles lock folder renames on Windows; changes are applied by
       // the next run instead.

@@ -38,12 +38,14 @@ async function add(...args: string[]): Promise<{ code: number; output: string }>
 
 async function run(argv: string[], io: Partial<MainIo> = {}): Promise<{ code: number; output: string }> {
   let output = '';
+
   const stdout = new Writable({
     write: (chunk: Buffer, _, done) => {
       output += chunk.toString();
       done();
     },
   });
+
   const code = await main(argv, { stdout, fancy: false, cwd: project.basePath, versions: VERSIONS, ...io });
 
   return { code, output };

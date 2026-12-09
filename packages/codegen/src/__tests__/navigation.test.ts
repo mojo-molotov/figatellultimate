@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 import { navigationTrees, type NavigationNode } from '../navigation.js';
 
 const locales = defineLocales({ list: ['fr', 'en'], default: 'fr' });
+
 const collections: Readonly<Record<string, Collection>> = {
   pages: defineCollection({
     entry: 'page',
@@ -66,7 +67,9 @@ function entries(): readonly Entry[] {
   const sources = Object.entries(FILES).flatMap(([collection, paths]) =>
     paths.map((sourcePath) => ({ collection, sourcePath })),
   );
+
   const analysis = analyze({ locales, collections, sources });
+
   const assembly = assemble({
     analysis,
     documents: sources.map((s) => ({ ...s, data: { title: titleOf(s.sourcePath) }, body: '' })),
@@ -96,6 +99,7 @@ const tree = (
     blogPages === undefined
       ? collections
       : { ...collections, blog: defineCollection({ ...blog, folderPages: blogPages }) };
+
   const kept = entries();
   const folders = folderPagesOf({ locales, collections: declared, entries: kept.map((entry) => entry.descriptor) });
 
@@ -126,8 +130,10 @@ describe('navigationTrees', () => {
       { collection: 'pages', depth: 2, menus: false },
       { collection: 'blog', depth: 2, label: 'nav.blog' },
     ]);
+
     const sections = (list: readonly NavigationNode[]): Extract<NavigationNode, { kind: 'section' }>[] =>
       list.flatMap((node) => (node.kind === 'section' ? [node, ...sections(node.children)] : []));
+
     const docs = sections(nodes).filter((node) => node.label.startsWith('content.pages.'));
     const blog = sections(nodes).filter((node) => !node.label.startsWith('content.pages.'));
 
@@ -253,6 +259,7 @@ describe('navigationTrees', () => {
         metadata: { title: 'title', order: 'order' },
       }),
     };
+
     // The declared order contradicts the titles' alphabetical one: a sort by title alone would fail.
     const files: readonly (readonly [string, string, number?])[] = [
       ['index.mdx', 'Home'],
@@ -261,7 +268,9 @@ describe('navigationTrees', () => {
       ['gamma.mdx', 'Gamma'],
       ['beta.mdx', 'Beta'],
     ];
+
     const sources = files.map(([sourcePath]) => ({ collection: 'pages', sourcePath }));
+
     const assembly = assemble({
       analysis: analyze({ locales, collections: ordered, sources }),
       documents: files.map(([sourcePath, title, order]) => ({
@@ -275,6 +284,7 @@ describe('navigationTrees', () => {
       taxonomies: {},
       environment: { drafts: 'include', testContent: 'include' },
     });
+
     const nodes =
       navigationTrees({
         locales,

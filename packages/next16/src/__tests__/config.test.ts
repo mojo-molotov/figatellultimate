@@ -7,13 +7,16 @@ import { withPrecompiledMessages } from '../config.js';
 
 // Absolute on every system (a drive letter on Windows): the alias is the same everywhere.
 const cwd = absolute('/app');
+
 // The app's next-intl, and its own use-intl, as Node would resolve them in a pnpm tree.
 const modules: Readonly<Record<string, string>> = {
   'next-intl/plugin': absolute('/app/node_modules/next-intl/dist/esm/plugin.js'),
   'use-intl/format-message/format-only': absolute('/store/use-intl/dist/esm/format-message/format-only.js'),
 };
+
 // An app's configuration, typed by its own Next.
 const empty: NextConfig = {};
+
 const resolve = (specifier: string): string => {
   const path = modules[specifier];
 

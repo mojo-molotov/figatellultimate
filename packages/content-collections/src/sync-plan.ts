@@ -64,6 +64,7 @@ export function planSync(input: SyncInput): SyncPlan {
     const held = input.held.get(collection) ?? EMPTY;
     const skipped = input.skipped.get(collection) ?? EMPTY;
     const changed = new Set(input.changed.filter((file) => file.collection === collection).map((f) => f.sourcePath));
+
     const candidates = new Set([
       ...changed,
       ...files.filter((path) => !held.has(path) && !skipped.has(path)),
@@ -73,6 +74,7 @@ export function planSync(input: SyncInput): SyncPlan {
     for (const sourcePath of [...candidates].sort()) {
       const exists = onDisk.has(sourcePath);
       const isHeld = held.has(sourcePath);
+
       const modification: Modification | undefined = exists
         ? isHeld
           ? 'update'

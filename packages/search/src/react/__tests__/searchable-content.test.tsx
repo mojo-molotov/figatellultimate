@@ -13,6 +13,7 @@ describe('SearchableContent', () => {
         <p>Body</p>
       </SearchableContent>,
     );
+
     const root = container.firstElementChild;
 
     expect(root?.hasAttribute('data-pagefind-body')).toBe(true);
@@ -28,6 +29,7 @@ describe('SearchableContent', () => {
         <p>Page 2</p>
       </SearchableContent>,
     );
+
     const root = container.firstElementChild;
 
     expect(root?.hasAttribute('data-pagefind-body')).toBe(false);

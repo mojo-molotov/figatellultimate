@@ -26,6 +26,7 @@ describe('fittingTags', () => {
         fc.integer({ min: 1, max: 60 }),
         (widths, room, gap, pill) => {
           const shown = fittingTags(widths, room, gap, pill);
+
           const width = (count: number): number =>
             widths.slice(0, count).reduce((sum, w) => sum + w, 0) + gap * Math.max(0, count - 1);
 

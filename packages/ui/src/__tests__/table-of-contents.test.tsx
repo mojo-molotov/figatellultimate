@@ -110,6 +110,7 @@ describe('TableOfContents', () => {
   it('passes axe, the panel closed and open', async () => {
     wideScreen(false);
     const { user, nav } = renderToc();
+
     // Within `act`: the list measures what is on screen on the next frame, while axe runs.
     const run = async (): Promise<string[]> => {
       let ids: string[] = [];
@@ -208,6 +209,7 @@ describe('TableOfContents', () => {
     expect(location.hash).toBe('#configurer');
     expect(history.length).toBe(before);
     expect(document.activeElement?.id).toBe('configurer');
+
     const current = within(nav)
       .getAllByRole('link', { hidden: true })
       .filter((link) => link.hasAttribute('aria-current'));
@@ -263,6 +265,7 @@ describe('TableOfContents', () => {
 
   it('renders no text of its own: every text comes from the headings or the labels', () => {
     const { nav } = renderToc();
+
     const texts = [nav, ...nav.querySelectorAll('*')].flatMap((element) => [
       ...[...element.childNodes].flatMap((node) =>
         node.nodeType === 3 && node.textContent?.trim() ? [node.textContent.trim()] : [],

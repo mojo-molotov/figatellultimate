@@ -11,6 +11,7 @@ import { ImageProvider, ImageZoom, type ImageProps } from '../index.js';
 
 const inBrowser = !navigator.userAgent.includes('HappyDOM');
 const LABELS = { open: (alt: string) => `«agrandir : ${alt}»`, close: '«fermer»' };
+
 // A 2×1 PNG: its natural width is far below the column's, so a shrinking button would show.
 const SRC =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR42mP8z8DwnwEIGGEMAEWbBAHd6SflAAAAAElFTkSuQmCC';

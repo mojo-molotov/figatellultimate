@@ -21,6 +21,7 @@ describe('the pure part of the engine', () => {
 
     // The module's own imports, parsed: a template's text may hold imports of the project it writes.
     const project = new Project({ useInMemoryFileSystem: true });
+
     const offending = files.filter((file) =>
       project
         .createSourceFile(file, readFileSync(join(SRC, file), 'utf8'))

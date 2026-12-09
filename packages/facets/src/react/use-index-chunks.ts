@@ -117,6 +117,7 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
     },
     [load],
   );
+
   // Compared by content: a view recomputed with the same chunks asks for nothing.
   const neededKey = needed.join(',');
   const aheadKey = ahead.join(',');

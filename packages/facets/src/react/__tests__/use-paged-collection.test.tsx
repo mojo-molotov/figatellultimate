@@ -17,6 +17,7 @@ const POSTS: readonly Post[] = Array.from({ length: 12 }, (_, i) => ({
   date: `2026-10-${String(30 - i).padStart(2, '0')}`,
   tags: i >= 10 ? ['harp'] : ['bot'],
 }));
+
 const engineOf = (items: readonly Post[], params?: { readonly page: string }): Engine<Post> =>
   defineFacetedCollection<Post>({
     items,
@@ -26,6 +27,7 @@ const engineOf = (items: readonly Post[], params?: { readonly page: string }): E
     perPage: 5,
     ...(params === undefined ? {} : { params }),
   });
+
 const SLICE = POSTS.slice(0, 5);
 const PAGED: PagedSlice = { page: 1, pages: 3, total: 12 };
 
@@ -43,6 +45,7 @@ function setup(search: string, options: { readonly paged?: PagedSlice; readonly 
   const prefetched: string[] = [];
   let resolve: (index: Index) => void = () => undefined;
   let reject: (error: Error) => void = () => undefined;
+
   const load = vi.fn(
     () =>
       new Promise<Index>((res, rej) => {
@@ -50,7 +53,9 @@ function setup(search: string, options: { readonly paged?: PagedSlice; readonly 
         reject = rej;
       }),
   );
+
   const at = { search };
+
   const url = (): UrlAdapter => ({
     search: at.search,
     navigate(next, { mode }) {
@@ -61,6 +66,7 @@ function setup(search: string, options: { readonly paged?: PagedSlice; readonly 
       prefetched.push(next);
     },
   });
+
   const hook = renderHook(
     ({ adapter }: { readonly adapter: UrlAdapter }) =>
       usePagedCollection({
@@ -115,6 +121,7 @@ describe('usePagedCollection', () => {
 
   it("reads its engine's own page parameter: a default page, never a selection loading the index", () => {
     const load = vi.fn(() => Promise.resolve(INDEX));
+
     const { result } = renderHook(() =>
       usePagedCollection({
         engine: (items: readonly Post[]) => engineOf(items, { page: 'p' }),
@@ -230,11 +237,13 @@ describe('createIndexLoader', () => {
 
   it('fetches each URL once, its body checked by the parser', async () => {
     const fetch = vi.fn(() => response({ items: [1, 2] }));
+
     const parse = vi.fn((json: unknown) => {
       if (typeof json !== 'object' || json === null || !('items' in json)) throw new TypeError('no items');
 
       return json;
     });
+
     const load = createIndexLoader(parse, { fetch });
 
     expect(await load('/listing/a')).toEqual({ items: [1, 2] });
@@ -249,6 +258,7 @@ describe('createIndexLoader', () => {
     ['does not match the parser', () => response({ nothing: true }), /no items/],
   ])('rejects an index that %s, and fetches it again next time', async (_, answer, message) => {
     const fetch = vi.fn(answer);
+
     const load = createIndexLoader(
       (json: unknown) => {
         if (typeof json !== 'object' || json === null || !('items' in json)) throw new TypeError('no items');
@@ -271,6 +281,7 @@ describe('usePagedCollection: batches', () => {
     date: `2026-${String(12 - Math.floor(i / 28)).padStart(2, '0')}-${String(28 - (i % 28)).padStart(2, '0')}`,
     tags: ['bot'],
   }));
+
   const keysOf = (from: number, to: number): string[] => MANY.slice((from - 1) * 5, to * 5).map((post) => post.url);
 
   /** A listing on a page, its batches loaded by a recorder; the address as an in-memory URL. */
@@ -282,6 +293,7 @@ describe('usePagedCollection: batches', () => {
     const prefetched: string[] = [];
     const asked: number[] = [];
     const at = { search: options.search ?? (page === 1 ? '' : `?page=${String(page)}`) };
+
     const url = (): UrlAdapter => ({
       search: at.search,
       navigate(next, { mode, local }) {
@@ -292,6 +304,7 @@ describe('usePagedCollection: batches', () => {
         prefetched.push(next);
       },
     });
+
     const batches = {
       size: 5,
       load: (from: number) => {
@@ -300,6 +313,7 @@ describe('usePagedCollection: batches', () => {
         return Promise.resolve({ keys: keysOf(from, Math.min(12, from + 4)) });
       },
     };
+
     const hook = renderHook(
       ({ adapter }: { readonly adapter: UrlAdapter }) =>
         usePagedCollection({
@@ -400,6 +414,7 @@ describe('usePagedCollection: batches', () => {
 
   it('loads at once the batch of an address its props do not hold, and shows that page from it', async () => {
     const { result, asked, rerender, navigated } = batched(2);
+
     const restored: UrlAdapter = {
       search: '?page=4',
       navigate: (next, { mode }) => navigated.push({ search: next, mode, local: false }),
@@ -433,6 +448,7 @@ describe('usePagedCollection: batches', () => {
 
   it('without batches, takes back to the server an address its props do not hold', () => {
     const { navigated, rerender } = batched(2, { batches: false });
+
     const moved: UrlAdapter = {
       search: '?page=4',
       navigate: (next, { mode }) => navigated.push({ search: next, mode, local: false }),

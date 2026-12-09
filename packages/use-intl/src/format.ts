@@ -209,6 +209,7 @@ export function formatPrecompiled<K extends keyof RegisteredTable>(
 ): string {
   const [values] = args;
   const safeMessage = hydrateMessage(message.message);
+
   const text = format(safeMessage, locale, valuesFor(safeMessage, values ?? {}), {
     formatters,
     formats: FORMATS,

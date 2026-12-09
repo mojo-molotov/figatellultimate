@@ -68,6 +68,7 @@ function homePages(selection: Selection): PlannedFile[] {
   return selection.locales.map((locale) => {
     const folder = localeFolder(selection, locale);
     const french = locale === 'fr' || locale.startsWith('fr-');
+
     const [title, description, body] = french
       ? [
           'Accueil',

@@ -11,6 +11,7 @@ const LINKS: readonly LocaleLink[] = [
   { locale: 'en', url: '/en/docs', kind: 'ancestor', current: false },
   { locale: 'ar', url: '/ar', kind: 'home', current: false },
 ];
+
 const NAMES: Readonly<Record<string, string>> = { fr: '«Français»', en: '«English»', ar: '«العربية»' };
 const LABELS: LocaleSwitcherLabels = { language: '«Langue»' };
 

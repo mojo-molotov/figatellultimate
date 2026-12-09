@@ -482,6 +482,7 @@ export function defineCollection<const E extends string, const G extends readonl
   for (const [name, fields] of Object.entries(messages)) {
     if (name === '$root') {
       const folderPages: unknown = input.folderPages;
+
       const hasRoot =
         typeof folderPages === 'object' && folderPages !== null && Reflect.get(folderPages, 'root') === true;
 
@@ -693,9 +694,11 @@ function validateFolderPages<E extends string, G extends readonly GrammarPart[]>
 
   const segments = grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : []));
   const names = segmentNamesOf(grammar);
+
   // A level is one of the grammar's named segments: checked, and typed so.
   const isLevel = (value: unknown): value is SegmentNames<G> =>
     typeof value === 'string' && segments.includes(value) && names.some((name) => name === value);
+
   const rests = grammar.flatMap((part) => (part.kind === 'rest' ? [part.name] : []));
 
   if (!Array.isArray(levels)) fail(entry, 'folderPages.levels must list segment names');

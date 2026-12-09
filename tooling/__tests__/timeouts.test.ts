@@ -129,6 +129,7 @@ describe('test timeouts', () => {
     const own = TESTS.flatMap((file) => {
       const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
       const found: string[] = [];
+
       const visit = (node: ts.Node): void => {
         if ((ts.isCallExpression(node) && hasOwnTimeout(node)) || isShortWait(node)) {
           found.push(
@@ -180,6 +181,7 @@ describe('test timeouts', () => {
   ])('tells a short wait in %s', (code, expected) => {
     const source = ts.createSourceFile('a.ts', code, ts.ScriptTarget.Latest, true);
     let short = false;
+
     const visit = (node: ts.Node): void => {
       short ||= isShortWait(node);
       ts.forEachChild(node, visit);

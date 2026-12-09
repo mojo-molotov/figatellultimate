@@ -47,12 +47,14 @@ function readManifest(root: string, dir: string): Readonly<Record<string, unknow
 function dependencyConfigs(root: string): Linter.Config[] {
   const packages = discoverPackages(root);
   const manifests = new Map(packages.map((pkg) => [pkg.name, readManifest(root, pkg.dir)]));
+
   const privatePackages = new Set(
     packages.filter((pkg) => manifests.get(pkg.name)?.['private'] === true).map((pkg) => pkg.name),
   );
 
   return packages.flatMap((pkg) => {
     const devDeps = manifests.get(pkg.name)?.['devDependencies'];
+
     const bundledPrivate =
       typeof devDeps === 'object' && devDeps !== null
         ? Object.keys(devDeps).filter((name) => privatePackages.has(name))
@@ -95,16 +97,19 @@ function boundaryConfigs(root: string): Linter.Config[] {
   return packages.map((pkg) => {
     const forbidden = forbiddenPackagesFor(pkg, packages);
     const universal = UNIVERSAL_ROLES.includes(pkg.role);
+
     const patterns = forbidden.map((other) => ({
       group: [other.name, `${other.name}/*`],
       message: `A "${pkg.role}" package must not import "${other.name}" (role "${other.role}"). See tooling/boundaries/roles.ts.`,
     }));
+
     const paths = universal
       ? NODE_BUILTINS.map((name) => ({
           name,
           message: `A "${pkg.role}" package must run anywhere: no Node builtins (use a port).`,
         }))
       : [];
+
     const config: Linter.Config = {
       name: `figatellultimate/boundaries/${pkg.name}`,
       files: [`${pkg.dir}/**/*.{ts,tsx}`],

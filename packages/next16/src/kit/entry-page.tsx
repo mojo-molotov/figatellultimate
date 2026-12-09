@@ -155,6 +155,7 @@ export function NextEntryPage<K extends string = string>({
   const useArticle = article ?? (!isSection && keptHeadings(headings).length > 0);
   const resolvedUrl = useArticle ? entry.url : currentUrl;
   const resolvedListing = useArticle ? undefined : listing;
+
   const head = (
     <>
       {llmsExposed ? (
@@ -168,6 +169,7 @@ export function NextEntryPage<K extends string = string>({
       )}
     </>
   );
+
   const structuredData = [
     structuredDataOf({ ...entry, url: currentUrl }, fields, site, { authors, series }),
     translatedBreadcrumbListOf(navigation, entry.url, translate, site, title),

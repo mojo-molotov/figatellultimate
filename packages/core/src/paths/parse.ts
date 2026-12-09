@@ -73,6 +73,7 @@ export function parseEntryPath(
   const isFree = collection.grammar.some((part) => part.kind === 'rest');
 
   const shape = isFree ? shapeFree(ctx, folders, slug) : shapeFixed(ctx, folders, slug);
+
   // Independent checks, all reported together (`combine`), in the reading order of the path.
   const checked = combine([
     shape.assignment,

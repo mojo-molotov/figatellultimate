@@ -34,12 +34,14 @@ interface Post {
   readonly date: string;
   readonly tags: readonly string[];
 }
+
 // 20 posts, two per page: ten pages, so the pagination has gaps; three tags with different counts.
 const POSTS: readonly Post[] = Array.from({ length: 20 }, (_, i) => ({
   url: `/p/${String(i).padStart(2, '0')}`,
   date: `2026-10-${String(i + 1).padStart(2, '0')}`,
   tags: i % 4 === 0 ? ['bot', 'release'] : [i % 4 === 1 ? 'release' : 'guide'],
 }));
+
 const engine: Engine<Post> = defineFacetedCollection<Post>({
   items: POSTS,
   key: (post) => post.url,
@@ -65,18 +67,23 @@ const FACET: FacetOptionsLabels = {
   clear: '«effacer»',
   unavailable: '«indisponible»',
 };
+
 /** The browser family runs these tests in real browsers, where `react-dom/server` does not run. */
 const inBrowser = !navigator.userAgent.includes('HappyDOM');
 const KIND: FacetOptionsLabels = { ...FACET, trigger: (n) => `«genre ${String(n)}»`, filter: '«filtrer les genres»' };
+
 const OPTIONS: ListingOptionsLabels = {
   trigger: (n) => `«options ${String(n)}»`,
   content: '«options de la liste»',
 };
+
 const SORT: SortSelectLabels = { trigger: '«trier»', sort: (sort) => `«tri ${sort}»` };
+
 const JUMP: PageSelectLabels = {
   trigger: '«aller à la page»',
   current: (page, pages) => `«page ${String(page)}/${String(pages)}»`,
 };
+
 const PAGES: PaginationLabels = {
   nav: '«pagination»',
   previous: '«précédent»',
@@ -100,6 +107,7 @@ function renderListing(
 
   function Listing(): ReactNode {
     const [search, setSearch] = useState(initial);
+
     const binding = useFacetedCollection(engine, {
       search,
       navigate(next) {
@@ -300,6 +308,7 @@ describe('facet options', () => {
     const { user } = renderListing();
 
     await user.click(screen.getByRole('button', { name: '«déclencheur 0»' }));
+
     const counts = Object.fromEntries(
       screen
         .getAllByRole('option')
@@ -312,6 +321,7 @@ describe('facet options', () => {
 
 describe('facets reset', () => {
   const RESET = { reset: '«réinitialiser»' };
+
   const withReset = (binding: FacetedCollectionBinding): ReactNode => (
     <>
       <FacetOptions binding={binding} facet="tags" labels={FACET} locale="fr" />
@@ -319,6 +329,7 @@ describe('facets reset', () => {
       <FacetsReset binding={binding} labels={RESET} />
     </>
   );
+
   const reset = (): HTMLElement | null => screen.queryByRole('button', { name: '«réinitialiser»' });
 
   it('passes axe with a selection', async () => {
@@ -423,6 +434,7 @@ describe('sort select', () => {
     const { user } = renderListing('', (binding) => (
       <SortSelect binding={binding} labels={{ ...SORT, spoken: (sort) => `«nom ${sort}»` }} />
     ));
+
     const trigger = screen.getByRole('combobox', { name: '«trier»' });
 
     // Shown: the short text, hidden from assistive technologies; read: the spoken name, visually hidden.
@@ -576,6 +588,7 @@ describe('pagination', () => {
   it('runs no transition to render a pagination of hundreds of pages, its ellipsis menus closed or open', async () => {
     // A transition once ran for every page a link or a closed menu named: half a second a render at 500 pages.
     let transitions = 0;
+
     const big = defineFacetedCollection<number>({
       items: Array.from({ length: 1000 }, (_, i) => i),
       key: String,
@@ -583,6 +596,7 @@ describe('pagination', () => {
       sorts: { given: () => 0 },
       perPage: 2,
     });
+
     const counted: Engine<number> = {
       ...big,
       transition: (state, action) => {
@@ -731,6 +745,7 @@ describe('pagination', () => {
     const { user, history } = renderListing('?page=5');
     // After the component's handler, keep a real browser from following the link in the test page itself.
     let prevented = false;
+
     const stop = (event: Event): void => {
       prevented = !event.defaultPrevented;
       event.preventDefault();
@@ -799,6 +814,7 @@ describe('listing options', () => {
 
     function SinglePage({ initial = '' }: { readonly initial?: string }): ReactNode {
       const [search, setSearch] = useState(initial);
+
       const binding = useFacetedCollection(singlePageEngine, {
         search,
         navigate: setSearch,
@@ -934,6 +950,7 @@ describe('conventions', () => {
   it('renders no text of its own: every text and aria attribute comes from the labels', async () => {
     const { user } = renderListing('?tags=bot&page=2');
     const seen = new Set<string>();
+
     const collect = (): void => {
       for (const text of texts()) seen.add(text);
     };
@@ -971,6 +988,7 @@ describe('conventions', () => {
     ));
 
     await user.click(screen.getByRole('button', { name: '«déclencheur 0»' }));
+
     const slots: Readonly<Record<string, string>> = {
       'facet-options-trigger': 't',
       'facet-options-content': 'c',

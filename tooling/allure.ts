@@ -134,6 +134,7 @@ export function allureReporter(family: TestFamily): Reporter {
     reportMatchers: false,
     globalLabels: runnerLabels(),
   });
+
   const roles = Object.fromEntries(discoverPackages(ROOT).map((pkg) => [pkg.dir.replace(/^packages\//, ''), pkg.role]));
 
   return {

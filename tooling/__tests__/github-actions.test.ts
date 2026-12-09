@@ -75,6 +75,7 @@ describe('GitHub Actions', () => {
 
   it('publishes each family on its own: the branch read again, the report laid over it, pushed only if unchanged', () => {
     const publish = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'action.yml'), 'utf8');
+
     const publishers = files.filter((file) =>
       readFileSync(file, 'utf8').includes('uses: ./.github/actions/reports-publish'),
     );
@@ -155,13 +156,16 @@ describe('GitHub Actions', () => {
 
   it("runs Playwright's image pinned by digest, of the repository's playwright release, so that its browsers match", () => {
     const manifest: unknown = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+
     const dependencies: unknown =
       typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'devDependencies') : undefined;
+
     const version: unknown =
       typeof dependencies === 'object' && dependencies !== null ? Reflect.get(dependencies, 'playwright') : undefined;
 
     // Precondition: the repository's playwright was read.
     expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+
     const images = files.flatMap((file) => [
       ...readFileSync(file, 'utf8').matchAll(/image: (mcr\.microsoft\.com\/playwright\S*)/g),
     ]);

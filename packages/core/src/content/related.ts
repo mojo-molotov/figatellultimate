@@ -57,6 +57,7 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
   const ordered = Object.entries(collection.references)
     .filter(([, taxonomy]) => (taxonomies[taxonomy]?.ordered ?? null) !== null)
     .map(([field]) => field);
+
   const weightEntries = Object.entries(related.weights);
   const dateField = collection.metadata.publishedTime;
   const dateInfo = new Map<Entry, { readonly raw: string; readonly time: number }>();

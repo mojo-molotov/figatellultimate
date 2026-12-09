@@ -38,10 +38,12 @@ function Block({
 }
 
 const block = (name: string) => within(screen.getByRole('region', { name }));
+
 const selected = (name: string): string | undefined =>
   block(name)
     .getAllByRole('tab')
     .find((tab) => tab.getAttribute('aria-selected') === 'true')?.textContent ?? undefined;
+
 /** What a block shows: its active panel's code. */
 const shown = (name: string): string | undefined =>
   screen.getByRole('region', { name }).querySelector('[data-slot="code-tabs-content"][data-state="active"] pre')

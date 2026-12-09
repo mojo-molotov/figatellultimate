@@ -99,11 +99,13 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
     const from = walk.rightward ? -width : page;
     const to = walk.rightward ? page : -width;
     const mirror = walk.rightward ? -1 : 1;
+
     const crossing = element.animate([{ translate: `${String(from)}px 0` }, { translate: `${String(to)}px 0` }], {
       duration: walk.duration,
       easing: 'linear',
       fill: 'forwards',
     });
+
     const hops = body.current?.animate(
       [
         { translate: '0 0', scale: `${String(mirror * 1.06)} 0.94`, easing: 'cubic-bezier(0.3, 0.7, 0.5, 1)' },
@@ -112,6 +114,7 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
       ],
       { duration: HOP, iterations: Infinity },
     );
+
     const shade = shadow.current?.animate(
       [
         { scale: '1', opacity: 0.35, easing: 'cubic-bezier(0.3, 0.7, 0.5, 1)' },
@@ -120,8 +123,10 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
       ],
       { duration: HOP, iterations: Infinity },
     );
+
     let held = 0;
     let hold = Math.round(drawIn(MOOD_HOPS, Math.random));
+
     const changes = setInterval(() => {
       held += 1;
 

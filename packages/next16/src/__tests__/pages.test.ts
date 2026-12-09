@@ -67,6 +67,7 @@ describe('sectionPage', () => {
         data: { title: 'Docs', description: 'Guide' },
       },
     };
+
     const route = sectionPage({
       base: '',
       locales: ['fr'] as const,
@@ -128,6 +129,7 @@ describe('sectionPage', () => {
         data: { title: 'Archives' },
       },
     };
+
     const route = sectionPage({
       base: '',
       locales: ['fr'] as const,
@@ -170,6 +172,7 @@ describe('sectionPage', () => {
         data: { title: 'Archives' },
       },
     };
+
     const route = sectionPage({
       base: '',
       locales: ['fr'] as const,

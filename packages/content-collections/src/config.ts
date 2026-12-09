@@ -113,6 +113,7 @@ function channel(): Channel {
  */
 export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T> {
   const shared = channel();
+
   const run = shared.queue.then(async () => {
     const session: Session = { directories: new Map(), documents: new Map(), schemas: new Map() };
 

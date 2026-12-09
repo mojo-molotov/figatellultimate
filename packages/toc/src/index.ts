@@ -346,8 +346,10 @@ export function activeHeading(state: ReadingState): Reading {
   if (tops.length === 0) return { active: -1, target: undefined, baseline: undefined, anchor: undefined, done: true };
 
   const last = tops.length - 1;
+
   const valid = (index: number | undefined): index is number =>
     index !== undefined && Number.isInteger(index) && index >= 0 && index <= last;
+
   // Settling (load, resize) measures a new layout: an earlier landing's scroll means nothing there.
   const anchor = phase !== 'settle' ? usableAnchor(state.anchor, tops.length, state.maxScroll) : undefined;
   const candidate = reading({ ...state, anchor });
@@ -360,6 +362,7 @@ export function activeHeading(state: ReadingState): Reading {
 
       return { active: target, target, baseline: reading({ ...state, anchor: at }), anchor: at, done: true };
     };
+
     const top = tops[target] ?? Number.NaN;
 
     if (phase === 'land' || (phase === 'settle' && top >= 0 && top < state.viewport)) return land();

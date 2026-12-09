@@ -62,6 +62,7 @@ function placementsOf(text: string): Placement[] {
     const attributes = Object.fromEntries(
       [...(match[2] ?? '').matchAll(/(\w+)="([^"]*)"/g)].map(([, name = '', value = '']) => [name, value]),
     );
+
     const faq = match[1] === 'FaqItem';
 
     return {
@@ -135,9 +136,11 @@ describe("the example's Corsicamons", () => {
     const names: readonly string[] = Object.values(CORSICADEX);
     const folders = readdirSync(SPRITES).sort();
     const posts = pages.filter(({ path }) => path.startsWith('blog/maquis/corsicamon/'));
+
     const untitled = posts
       .filter(({ text }) => !names.some((name) => (/^title: '(.*)'$/m.exec(text)?.[1] ?? '').includes(name)))
       .map(({ path }) => path);
+
     const rows = pages.flatMap(({ path, text }) =>
       [...text.matchAll(/^\| Corsicamon[^\n]*\n\|[^\n]*\n((?:\|[^\n]*\n?)+)/gm)].flatMap((table) =>
         (table[1] ?? '')
@@ -170,11 +173,13 @@ describe("the example's Corsicamons", () => {
     '$path: at most one Corsicamon per section but the questions, and one big per page but the home page',
     ({ path, text, placements }) => {
       const lines = text.split('\n');
+
       const headingOf = (line: number): string =>
         lines
           .slice(0, line)
           .reverse()
           .find((row) => row.startsWith('## ')) ?? '';
+
       const sections = placements
         .filter((placement) => placement.answer === '' && !isRecap(placement))
         .map(({ line }) => headingOf(line));
@@ -239,11 +244,13 @@ describe("the example's Corsicamons", () => {
         who: placements[0]?.who ?? '',
       }))
       .sort((a, b) => a.order - b.order);
+
     const neighbors = docs.slice(1).flatMap((page, index) => {
       const previous = docs[index];
 
       return previous?.who === page.who ? [`${previous.path} and ${page.path}: ${page.who}`] : [];
     });
+
     const worn = docs.map(({ who }) => who);
     const overused = [...new Set(worn)].filter((who) => worn.filter((one) => one === who).length > 2);
 

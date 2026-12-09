@@ -33,6 +33,7 @@ describe('llmsMarkdownOf', () => {
       '',
       '## Suite',
     ].join('\n');
+
     const markdown = llmsMarkdownOf(source);
 
     expect(markdown).toContain('`<llm-exclude>`');
@@ -86,6 +87,7 @@ describe('llmsMarkdownOf', () => {
 
   it('writes a mapped component with its props, literal expressions read, and its content as Markdown', () => {
     const seen: unknown[] = [];
+
     const markdown = llmsMarkdownOf(
       [
         '<Callout type="warning" open count={3} tags={[\'a\', "b"]} meta={{ level: -1 }} computed={value} {...rest}>',
@@ -133,6 +135,7 @@ describe('llmsMarkdownOf', () => {
       'npm install -D @figatellultimate/cli',
       '```',
     ].join('\n');
+
     const markdown = llmsMarkdownOf(source);
 
     expect(markdown).toContain('Un texte\u00a0: espacé\u202f!');

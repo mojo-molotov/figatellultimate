@@ -86,11 +86,14 @@ export function termPagesOf(input: TermPagesInput): readonly TermPage[] {
       for (const term of entry.terms[field] ?? []) {
         const route = `/${declared.base}/${term}`;
         const url = urls.url({ locale: descriptor.locale, route });
+
         const index =
           declared.index === undefined
             ? {}
             : { index: urls.url({ locale: descriptor.locale, route: `/${declared.index}/${term}` }) };
+
         const key = `${taxonomy}\u0000${url}`;
+
         const known = firsts.get(key) ?? {
           page: { taxonomy, term, locale: descriptor.locale, route, url, page: 1, first: url, ...index },
           entries: new Set<string>(),
@@ -141,6 +144,7 @@ export function termPageCollisions(
 ): TermPageCollisionDiagnostic[] {
   const byUrl = new Map<string, TermPage>();
   const collisions: TermPageCollisionDiagnostic[] = [];
+
   const collision = (page: TermPage, collection: string, sourcePath: string | null): TermPageCollisionDiagnostic =>
     diagnostic({
       code: 'term-page-collision',

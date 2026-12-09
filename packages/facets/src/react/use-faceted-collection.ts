@@ -72,11 +72,14 @@ export function useFacetedCollection<I>(
   const option = options.mode;
   const [remembered, setRemembered] = useState<number | undefined>(undefined);
   const read = useMemo(() => engine.read(url.search), [engine, url.search]);
+
   const state = useMemo<SelectionState>(
     () => (remembered === undefined ? read : { ...read, remembered }),
     [read, remembered],
   );
+
   const view = useMemo(() => engine.view(state), [engine, state]);
+
   const dispatch = useCallback(
     (action: Action) => {
       const next = engine.transition(state, action);
@@ -86,6 +89,7 @@ export function useFacetedCollection<I>(
     },
     [engine, state, url, option],
   );
+
   // A page change's query string is written at once: it always goes to the page asked for, clamped, and forgets the
   // remembered page (`reconcile.ts`). A transition would order the list twice, and a pagination asks for one per page
   // it links to.
@@ -96,6 +100,7 @@ export function useFacetedCollection<I>(
         : engine.transition(state, action).search,
     [engine, state, view.pages],
   );
+
   const hrefFor = useCallback(
     (action: Action) => {
       const search = searchOf(action);
@@ -105,6 +110,7 @@ export function useFacetedCollection<I>(
     },
     [searchOf, url],
   );
+
   const prefetchFor = useCallback(
     (action: Action) => {
       url.prefetch?.(searchOf(action));
@@ -122,7 +128,9 @@ const subscribe = (onChange: () => void): (() => void) => {
     window.removeEventListener('popstate', onChange);
   };
 };
+
 const listeners = new Set<() => void>();
+
 const subscribeAll = (onChange: () => void): (() => void) => {
   listeners.add(onChange);
   const stop = subscribe(onChange);

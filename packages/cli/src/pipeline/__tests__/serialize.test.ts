@@ -9,6 +9,7 @@ describe('createSerializedRunner', () => {
     let running = 0;
     let overlapped = false;
     let runs = 0;
+
     const runner = createSerializedRunner(async () => {
       running += 1;
       overlapped ||= running > 1;
@@ -28,6 +29,7 @@ describe('createSerializedRunner', () => {
 
   it('aborts the run in progress when a newer trigger arrives, then runs a fresh one to the end', async () => {
     const outcomes: string[] = [];
+
     const runner = createSerializedRunner(async (signal) => {
       for (let step = 0; step < 5; step += 1) {
         await tick(5);
@@ -48,6 +50,7 @@ describe('createSerializedRunner', () => {
 
   it('accepts new triggers after a run that threw, and reports errors that are not cancellations', async () => {
     let runs = 0;
+
     const runner = createSerializedRunner(() => {
       runs += 1;
 

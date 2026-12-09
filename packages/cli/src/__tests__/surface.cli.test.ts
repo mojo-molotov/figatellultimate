@@ -32,6 +32,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 const PACKAGE = join(import.meta.dirname, '..', '..');
 const BIN = join(PACKAGE, 'dist', 'bin.js');
 const manifest: unknown = JSON.parse(readFileSync(join(PACKAGE, 'package.json'), 'utf8'));
+
 const version =
   typeof manifest === 'object' && manifest !== null && 'version' in manifest ? manifest.version : undefined;
 
@@ -83,6 +84,7 @@ const start = (...args: string[]): Promise<RenderResult> =>
 /** Runs the binary to its end: its exit code and everything it printed. */
 async function figatellultimate(...args: string[]): Promise<{ readonly code: number; readonly output: string }> {
   const instance = await start(...args);
+
   const code = await vi.waitFor(
     () => {
       const exit = instance.hasExit();
@@ -244,6 +246,7 @@ describe('figatellultimate: commands', () => {
     expect(await dev.findByText(/command \d+/, {}, { timeout: 30_000 })).toBeTruthy();
 
     const pid = Number(/command (\d+)/.exec(dev.getStdallStr())?.[1]);
+
     const alive = (): boolean => {
       try {
         process.kill(pid, 0);
@@ -258,6 +261,7 @@ describe('figatellultimate: commands', () => {
     expect(alive()).toBe(true);
 
     dev.process.kill('SIGTERM');
+
     const exit = await vi.waitFor(
       () => {
         const exited = dev.hasExit();
@@ -303,6 +307,7 @@ describe('figatellultimate: commands', () => {
       );
 
       watch.process.kill('SIGTERM');
+
       const exit = await vi.waitFor(
         () => {
           const exited = watch.hasExit();

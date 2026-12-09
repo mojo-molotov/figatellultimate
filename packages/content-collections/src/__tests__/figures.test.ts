@@ -5,6 +5,7 @@ import { rehypeFigures, type FigureNode } from '../figures.js';
 const text = (value: string): FigureNode => ({ type: 'text', value });
 const img = (properties: Record<string, unknown>): FigureNode => ({ type: 'element', tagName: 'img', properties });
 const element = (tagName: string, children: FigureNode[]): FigureNode => ({ type: 'element', tagName, children });
+
 /** The tree after the plugin, as tags, attributes and texts. */
 const shape = (node: FigureNode): unknown =>
   node.type === 'text'
@@ -13,6 +14,7 @@ const shape = (node: FigureNode): unknown =>
         [node.tagName ?? node.type]: (node.children ?? []).map(shape).filter((child) => child !== undefined),
         ...(node.properties === undefined ? {} : { properties: node.properties }),
       };
+
 const run = (...children: FigureNode[]): unknown => {
   const tree: FigureNode = { type: 'root', children };
 

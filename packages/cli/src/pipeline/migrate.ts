@@ -94,9 +94,11 @@ export function editLocalesConfig(text: string, target: MigrationTarget): Config
   const value = target.kind === 'default-locale' ? target.locale : target.notation;
   const notLiteral: ConfigEdit = { kind: 'not-literal', property, value };
   const file = new Project({ useInMemoryFileSystem: true }).createSourceFile('figatellultimate.config.ts', text);
+
   const call = file
     .getDescendantsOfKind(SyntaxKind.CallExpression)
     .find((node) => node.getExpression().getText() === 'defineLocales');
+
   const argument = call?.getArguments()[0];
 
   if (argument === undefined || !Node.isObjectLiteralExpression(argument)) return notLiteral;
@@ -105,6 +107,7 @@ export function editLocalesConfig(text: string, target: MigrationTarget): Config
   const assignments = properties.filter(Node.isPropertyAssignment);
   const shorthands = properties.filter(Node.isShorthandPropertyAssignment);
   const hasSpread = properties.some(Node.isSpreadAssignment);
+
   const nameOf = (assignment: (typeof assignments)[number]): string => {
     const raw = assignment.getName();
 
@@ -112,11 +115,13 @@ export function editLocalesConfig(text: string, target: MigrationTarget): Config
       ? raw.slice(1, -1)
       : raw;
   };
+
   const literal = (name: string) => {
     const initializer = assignments.find((p) => nameOf(p) === name)?.getInitializer();
 
     return initializer !== undefined && Node.isStringLiteral(initializer) ? initializer : undefined;
   };
+
   const quote = literal('default')?.getText().charAt(0) ?? "'";
   const existing = assignments.find((p) => nameOf(p) === property);
   const shorthand = shorthands.find((p) => p.getName() === property);
@@ -179,6 +184,7 @@ export async function applyMoves(
 
   const temporary = (index: number, move: ProjectMove): string =>
     `${abs(move.from)}.figatellultimate-migrate-${String(index)}`;
+
   const parked: number[] = [];
   const placed: number[] = [];
 
@@ -226,6 +232,7 @@ export async function applyMoves(
 
   // Folders a move emptied, deepest first, up to (never including) the project root.
   const removed: string[] = [];
+
   const folders = [...new Set(moves.map((m) => posix.dirname(m.from)))].sort(
     (a, b) => b.split('/').length - a.split('/').length,
   );
@@ -300,6 +307,7 @@ export async function runMigrate(input: MigrateInput): Promise<MigrateResult> {
   if (run.hasErrors) return { run, moves: [], appRoutes: [] };
 
   const previous = await readRedirects(join(directory, REDIRECTS_FILE), fs);
+
   const plan = planMigration({
     locales: config.locales,
     collections: config.collections,
@@ -313,15 +321,20 @@ export async function runMigrate(input: MigrateInput): Promise<MigrateResult> {
 
   const appRoutes =
     target.kind === 'default-locale' ? await localeRouteFolders(directory, config.locales.list, fs) : [];
+
   const invalidRedirects = previous === 'invalid';
+
   const moves = plan.value.moves.map((m) => {
     const base = run.directories[m.collection] ?? m.collection;
 
     return { from: posix.join(base, m.from), to: posix.join(base, m.to) };
   });
+
   const configText = await fs.readFile(loaded.path);
+
   const edit =
     plan.value.moves.length === 0 && plan.warnings.length > 0 ? undefined : editLocalesConfig(configText, target);
+
   const planned = { run, plan, moves, config: edit, appRoutes, invalidRedirects };
 
   if (!write || edit === undefined || invalidRedirects) return planned;

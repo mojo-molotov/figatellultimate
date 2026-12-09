@@ -13,6 +13,7 @@ import { termPageCollisions, termPagesOf, type TermsOf } from '../term-pages.js'
 const authors = defineTaxonomy(['gustave', 'arnaud', 'nadia'], { pages: { base: 'authors' } });
 const tags = defineTaxonomy(['bot', 'release']);
 const taxonomies = { authors, tags };
+
 const collections = {
   blog: defineCollection({ ...blog, references: { authors: 'authors', tags: 'tags' } }),
   pages: defineCollection({ ...pages, references: { authors: 'authors' } }),
@@ -36,6 +37,7 @@ const kept = (): TermsOf[] => {
     ...src('blog', 'news/bot/post-01.mdx', 'news/bot/en/post-01.mdx', 'news/bot/post-02.mdx'),
     ...src('pages', 'docs/setup.mdx', 'lp/sign-up.mdx'),
   ];
+
   const analysis = analyze({ locales, collections, sources });
 
   // Precondition: the scenario is valid.
@@ -73,6 +75,7 @@ describe('termPagesOf', () => {
       }),
       tags,
     };
+
     const found = termPagesOf({ locales, collections, taxonomies: indexed, entries: kept() });
 
     expect(found.filter((page) => page.term === 'gustave').map((page) => `${page.url} ${page.index ?? '-'}`)).toEqual([
@@ -91,6 +94,7 @@ describe('termPagesOf', () => {
       authors: defineTaxonomy(['gustave', 'arnaud', 'nadia'], { pages: { base: 'authors', perPage: 1 } }),
       tags,
     };
+
     const found = termPagesOf({ locales, collections, taxonomies: paged, entries: kept() });
 
     // Two entries for each author in French (an entry naming both counts once for each), one for gustave in English.
@@ -145,6 +149,7 @@ describe('termPageCollisions', () => {
       ['term-page-collision', 'pages', 'authors/gustave.mdx', '/authors/gustave'],
     ]);
     const blogAtAuthors = defineCollection({ ...blog, base: 'authors', folderPages: { levels: ['category'] } });
+
     const folders = folderPagesOf({
       locales,
       collections: { blog: blogAtAuthors },

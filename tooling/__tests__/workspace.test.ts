@@ -70,8 +70,10 @@ describe('workspace invariants', () => {
   it("keeps the shared tsconfig's strictness in the example app, but exact optional property types", () => {
     const read = (path: string): Readonly<Record<string, unknown>> =>
       objectAt(ts.parseConfigFileTextToJson(path, readFileSync(join(ROOT, path), 'utf8')).config, 'compilerOptions');
+
     const base = read('tsconfig.base.json');
     const example = read('examples/next/tsconfig.json');
+
     const strictness = [
       'strict',
       'noImplicitOverride',
@@ -100,6 +102,7 @@ describe('workspace invariants', () => {
     it('resolves through its sources in the workspace, and only through dist once published', () => {
       const manifest = readJson(`${pkg.dir}/package.json`);
       const exports = Object.entries(objectAt(manifest, 'exports'));
+
       const conditional = exports.filter(
         (entry): entry is [string, Record<string, unknown>] => typeof entry[1] === 'object',
       );

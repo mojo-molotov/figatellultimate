@@ -162,6 +162,7 @@ describe('parseEntryPath: diagnostics', () => {
   it('index yields the folder URL in every collection that allows it', () => {
     // A blog-like fixed-depth grammar that allows index files under the subcategory (`/index` kept).
     const blogWithIndex = defineCollection({ ...blog, indexForbiddenUnder: ['category'] });
+
     const routes = [
       parse('pages', 'docs/index.mdx'),
       parseEntryPath('blogWithIndex', blogWithIndex, locales, 'patch-notes/dashboard/index.mdx'),

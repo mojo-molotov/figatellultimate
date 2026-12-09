@@ -67,6 +67,7 @@ export function useBatchPagination(options: BatchPaginationOptions): FacetedColl
 
       return Math.min(Math.max(1, normalized), pages);
     };
+
     const searchOf = (target: number): string => (target <= 1 ? '' : `?${encodeURIComponent(param)}=${String(target)}`);
     const targetOf = (action: Action): number => (action.type === 'page' ? clamp(action.page) : 1);
 

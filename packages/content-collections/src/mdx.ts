@@ -89,6 +89,7 @@ function compileCached<R>(
     { content: document.content, _meta: document._meta },
     async () => {
       const headings: MdxHeading[] = [];
+
       const mdx = await compile({ cache: async (input, compute) => compute(input) }, [
         rehypeHeadings,
         { into: headings },

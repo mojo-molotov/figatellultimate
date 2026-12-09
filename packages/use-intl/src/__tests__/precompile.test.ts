@@ -46,6 +46,7 @@ describe('precompiled messages', () => {
 
   it('is plain data: every object has the plain prototype, as React passes it to a client component', () => {
     const objects: object[] = [];
+
     const walk = (value: unknown): void => {
       if (typeof value !== 'object' || value === null) return;
 

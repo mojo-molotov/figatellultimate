@@ -3,17 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { rehypeLlmExclude, type LlmExcludeNode } from '../llm-exclude.js';
 
 const text = (value: string): LlmExcludeNode => ({ type: 'text', value });
+
 const element = (tagName: string, children: LlmExcludeNode[]): LlmExcludeNode => ({
   type: 'element',
   tagName,
   children,
 });
+
 /** An MDX JSX element, as the compilation keeps it in the tree: a block (flow) or within a line (text). */
 const jsx = (type: 'mdxJsxFlowElement' | 'mdxJsxTextElement', name: string, children: LlmExcludeNode[]) => ({
   type,
   name,
   children,
 });
+
 /** The tree as tags and texts: what a reader of the HTML sees. */
 const shape = (node: LlmExcludeNode): unknown =>
   node.type === 'text' ? node.value : { [node.tagName ?? node.name ?? node.type]: (node.children ?? []).map(shape) };

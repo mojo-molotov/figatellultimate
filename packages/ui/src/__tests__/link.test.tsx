@@ -12,6 +12,7 @@ const RouterLink = (props: LinkProps): ReactNode => <a data-router="" {...props}
 /** Every internal link figatellultimate's components render, inside a provider or not. */
 function renderAll(provided: boolean) {
   const user = userEvent.setup();
+
   const components = (
     <>
       <Navbar

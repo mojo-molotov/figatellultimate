@@ -195,6 +195,7 @@ const transitionMarks = {
 
 type AppearanceTransition = keyof typeof transitionMarks;
 const longTransitions: readonly AppearanceTransition[] = ['layout', 'brightness'];
+
 const changing = (kinds: readonly AppearanceTransition[]): boolean =>
   kinds.some((kind) => document.documentElement.hasAttribute(transitionMarks[kind]));
 
@@ -218,6 +219,7 @@ const notifyBrightness = (): void => {
 
 const subscribeBrightness = (onChange: () => void): (() => void) => {
   brightnessListeners.add(onChange);
+
   const onStorage = (event: StorageEvent): void => {
     if (event.key !== null && event.key !== THEME_STORAGE_KEY) return;
 
@@ -277,10 +279,13 @@ export function AppearancePicker<L extends string, P extends string>({
   const busy = useSyncExternalStore(subscribe, blocked, () => false);
   const [shownTheme, shownPalette] = attributes?.split(' ') ?? [];
   const layout = layouts.find((candidate) => candidate === shownTheme) ?? layouts[0];
+
   const palette =
     palettes.find((candidate) => candidate === shownPalette) ?? (layout === undefined ? undefined : ownPalette[layout]);
+
   const controlledBrightness: Brightness | undefined =
     given === 'system' || given === 'light' || given === 'dark' ? given : undefined;
+
   const brightness = onBrightnessChange === undefined ? own : controlledBrightness;
 
   // Keep `<html data-theme>` aligned with cross-tab storage updates when uncontrolled.
@@ -330,6 +335,7 @@ export function AppearancePicker<L extends string, P extends string>({
   const apply = (next: { readonly layout: L; readonly palette: P }, remember: () => void): void => {
     const play = next.layout === layout ? paletteTransition : transition;
     const ticket = newChoice();
+
     const show = (): void => {
       if (blocked()) return;
 
@@ -339,6 +345,7 @@ export function AppearancePicker<L extends string, P extends string>({
         document.documentElement.dataset['sitePalette'] = next.palette;
       });
     };
+
     const tasks = load(next);
 
     if (tasks.length === 0) {
@@ -398,6 +405,7 @@ export function AppearancePicker<L extends string, P extends string>({
   const chooseBrightness = (next: Brightness): void => {
     const before = currentTheme();
     const after = next === 'system' ? (matches(DARK_MEDIA) ? 'dark' : 'light') : next;
+
     const set = (): void => {
       if (onBrightnessChange !== undefined) {
         onBrightnessChange(next);
@@ -447,6 +455,7 @@ export function AppearancePicker<L extends string, P extends string>({
       <span data-slot="appearance-option-label">{name}</span>
     </button>
   );
+
   /**
    * The palette under a press that a palette's fade took: during a view transition the browser hands every press to
    * the page's root, whatever lies under it, so the option is found by the press's position.
@@ -469,6 +478,7 @@ export function AppearancePicker<L extends string, P extends string>({
 
     return undefined;
   };
+
   /** A palette's swatch: a small page, its bar on top, its day and its night side by side, each with its accent. */
   const swatch = (colors: AppearanceSwatch): ReactNode => {
     const style: CSSProperties & Record<`--${string}`, string> = {
@@ -481,6 +491,7 @@ export function AppearancePicker<L extends string, P extends string>({
 
     return <span data-slot="appearance-swatch" aria-hidden style={style} />;
   };
+
   /** Moves the focus within a group's options on Left, Right, Home or End, as a horizontal toolbar does. */
   const roam = (event: KeyboardEvent<HTMLSpanElement>): void => {
     const options = [...event.currentTarget.children].filter((child) => child instanceof HTMLButtonElement);
@@ -489,6 +500,7 @@ export function AppearancePicker<L extends string, P extends string>({
     const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
     const steps: Readonly<Record<string, number>> = { [forward]: 1, [backward]: -1 };
     const step = steps[event.key];
+
     const next =
       event.key === 'Home'
         ? 0
@@ -503,6 +515,7 @@ export function AppearancePicker<L extends string, P extends string>({
     event.preventDefault();
     options[next]?.focus();
   };
+
   const group = (
     name: string,
     kind: string,

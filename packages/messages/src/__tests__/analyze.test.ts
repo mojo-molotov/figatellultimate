@@ -28,6 +28,7 @@ function group(parent: unknown, ...path: readonly string[]): Record<string, unkn
 }
 
 const locales = defineLocales({ list: ['fr', 'en', 'ar'], default: 'fr' });
+
 const blog = defineCollection({
   entry: 'blogPost',
   base: 'blog',
@@ -57,6 +58,7 @@ const complete = (title: string, posts: string): Record<string, unknown> => ({
   taxonomies: { tags: { bot: { label: 'Bot' } } },
   home: { posts, welcome: 'Hello {name}' },
 });
+
 const VALID = {
   'fr.ts': complete('Notes', '{count, plural, one {# billet} many {# billets} other {# billets}}'),
   'en.ts': complete('Patch notes', '{count, plural, one {# post} other {# posts}}'),
@@ -181,12 +183,14 @@ describe('analyzeMessages', () => {
     const fr = complete('Notes', '{count, plural, one {# billet de {author}} other {{count} billets le {day, date}}}');
 
     group(fr, 'home')['welcome'] = '{gender, select, female {Elle} male {Il} other {On}} {name}';
+
     const en = complete(
       'Patch notes',
       '{count, plural, one {# post by {author}} other {{count} posts on {day, date}}}',
     );
 
     group(en, 'home')['welcome'] = '{gender, select, female {She} male {He} other {They}} {name}';
+
     const { model, diagnostics } = analyzeMessages({
       locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
       tree: TREE,
@@ -217,10 +221,12 @@ describe('analyzeMessages', () => {
 
   it('rejects message keys containing dots to avoid path collisions', () => {
     const base = complete('Patch notes', '{count, plural, one {# post} other {# posts}}');
+
     const dotted = {
       ...base,
       home: { ...group(base, 'home'), 'a.b': 'oops' },
     };
+
     const { diagnostics } = analyzeMessages({
       locales,
       tree: TREE,

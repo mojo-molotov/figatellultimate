@@ -27,6 +27,7 @@ const hasSelection = (facets: Readonly<Record<string, readonly string[]>>): bool
 
 const pageOf = (index: number, perPage: number): number => Math.floor(index / perPage) + 1;
 const pagesOf = (count: number, perPage: number): number => Math.max(1, Math.ceil(count / perPage));
+
 const sliceOf = (order: readonly string[], page: number, perPage: number): readonly string[] =>
   order.slice((page - 1) * perPage, page * perPage);
 
@@ -42,10 +43,12 @@ function follow({ previousKeys, previousOrder, nextOrder, perPage }: ReconcileIn
 
   const positions = new Map(nextOrder.map((key, index) => [key, index]));
   const after = previousOrder.slice(start).find((key) => positions.has(key));
+
   const before = previousOrder
     .slice(0, start)
     .reverse()
     .find((key) => positions.has(key));
+
   const index = positions.get(after ?? before ?? '');
 
   return index === undefined ? 1 : pageOf(index, perPage);
@@ -106,6 +109,7 @@ export const keepReadingPosition: Reconcile = (input) => {
 
   // The page before the first selection, kept while a selection lasts.
   const remembered = selectedBefore ? before.remembered : before.page;
+
   const removed =
     action.type === 'clear' || (before.facets[action.facet] ?? []).length > (after.facets[action.facet] ?? []).length;
 

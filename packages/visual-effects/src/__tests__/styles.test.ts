@@ -75,6 +75,7 @@ describe('styles.css', () => {
     );
 
     expect(own.length).toBeGreaterThan(0);
+
     const layers = rules.filter(
       ({ selector, body }) => selector.includes(`[data-slot='${slot}']`) && /position: (fixed|absolute)/.test(body),
     );
@@ -87,6 +88,7 @@ describe('styles.css', () => {
       /@media \((?:hover: hover\) and \(pointer: fine|prefers-reduced-motion: reduce)\) \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,
       '',
     );
+
     const hovered = [...rest.matchAll(/([^{}]+)\{/g)]
       .map(([, selector]) => (selector ?? '').trim())
       .filter((selector) => selector.includes(':hover') && /entry-card|collector/.test(selector));
@@ -100,6 +102,7 @@ describe('styles.css', () => {
     const animated = rules.filter(
       ({ selector, body }) => selector.includes("[data-slot='backdrop-image']") && body.includes('animation:'),
     );
+
     const still = [...SOURCE.matchAll(/@media \(prefers-reduced-motion: reduce\) \{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)]
       .map(([, body]) => body ?? '')
       .join('');

@@ -151,6 +151,7 @@ export function createNodeFileWriter(outputDirectory: string): FileWriter {
           else producedList.push(file.path);
 
           const target = join(outputDirectory, ...file.path.split('/'));
+
           const sameDirCaseMatch = existingSet.has(file.path)
             ? undefined
             : existingByLower.get(lower)?.find((path) => path !== file.path && dirname(path) === dirname(file.path));

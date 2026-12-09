@@ -52,6 +52,7 @@ const state = (tops: readonly number[], extra: Partial<ReadingState> = {}): Read
   phase: 'settle',
   ...extra,
 });
+
 const active = (input: ReadingState): number => activeHeading(input).active;
 
 describe('activeHeading: the reading line', () => {
@@ -312,6 +313,7 @@ describe('total, whatever it is given', () => {
     fc.double({ noNaN: false }),
     fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0.5),
   );
+
   /** A page as the browser measures it: finite tops, a screen, a scroll within its range (none when it cannot scroll). */
   const page = fc
     .record({

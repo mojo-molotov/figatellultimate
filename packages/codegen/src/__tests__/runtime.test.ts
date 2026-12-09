@@ -77,15 +77,18 @@ const FILES: Readonly<Record<string, readonly string[]>> = {
 
 // The generated modules are checked against what the tests read, not cast.
 const NavigationModule = v.looseObject({ navigationOf: v.function() });
+
 const NavigationItems = v.array(
   v.looseObject({ kind: v.string(), url: v.optional(v.string()), title: v.optional(v.string()) }),
 );
+
 const Found = v.optional(
   v.looseObject({
     collection: v.string(),
     entry: v.looseObject({ data: v.unknown(), url: v.string(), alternates: v.unknown() }),
   }),
 );
+
 const UrlsModule = v.looseObject({
   findByUrl: v.function(),
   mountedUrls: v.array(
@@ -105,6 +108,7 @@ const UrlsModule = v.looseObject({
 
 let navigation: { readonly navigationOf: (locale: string) => v.InferOutput<typeof NavigationItems> };
 const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+
 let urls: {
   readonly findByUrl: (url: string) => Promise<v.InferOutput<typeof Found>>;
   readonly mountedUrls: v.InferOutput<typeof UrlsModule>['mountedUrls'];
@@ -115,6 +119,7 @@ beforeAll(async () => {
   const sources = Object.entries(FILES).flatMap(([collection, paths]) =>
     paths.map((sourcePath) => ({ collection, sourcePath })),
   );
+
   const assembly = assemble({
     analysis: analyze({ locales: config.locales, collections: config.collections, sources }),
     documents: sources.map((s) => ({
@@ -145,6 +150,7 @@ beforeAll(async () => {
     metadataFields: urlsModule.metadataFields,
     findByUrl: async (url) => v.parse(Found, await urlsModule.findByUrl(url)),
   };
+
   const navigationModule = v.parse(
     NavigationModule,
     await import(pathToFileURL(join(folder.basePath, 'navigation', 'index.js')).href),

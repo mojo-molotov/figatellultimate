@@ -5,6 +5,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { toNextMetadata, toNextRedirects, toNextRobots, toNextSitemap } from '../index.js';
 
 const site = { origin: 'https://example.com', name: 'RTM', defaultLocale: 'fr' };
+
 const post = {
   url: '/en/blog/patch-notes/bot/post-02',
   locale: 'en',
@@ -54,6 +55,7 @@ describe('toNextMetadata (Next 16.4)', () => {
 describe('toNextMetadata: SEO overrides', () => {
   it('maps the robots directives and the modification date', () => {
     const data = { ...post.data, robots: 'noindex, nofollow', updated: '2026-11-15' };
+
     const metadata = toNextMetadata(
       metadataOf(
         { ...post, data },

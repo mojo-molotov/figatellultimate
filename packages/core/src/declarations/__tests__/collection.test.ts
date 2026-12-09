@@ -329,6 +329,7 @@ describe('defineCollection: llms', () => {
 
   it('exposes nothing by default; keeps what it exposes and its exclusion field, frozen', () => {
     expect(defineCollection({ entry: 'page', base: '', grammar }).llms).toBeNull();
+
     const collection = defineCollection({
       entry: 'page',
       base: '',
@@ -391,6 +392,7 @@ describe('defineCollection: related', () => {
 
   it('relates nothing by default; keeps the weight of each reference field and the limit, 3 by default, frozen', () => {
     expect(defineCollection({ entry: 'post', base: '', grammar, references }).related).toBeNull();
+
     const collection = defineCollection({
       entry: 'post',
       base: '',
@@ -464,6 +466,7 @@ describe('defineCollection: mounted', () => {
 
 describe('defineCollection: folderPages', () => {
   const blogGrammar = [segment('category'), segment('subcategory'), locale({ optional: true }), slug()] as const;
+
   const define = (folderPages: unknown, extra: Record<string, unknown> = {}) =>
     // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
     defineCollection({ entry: 'blogPost', base: 'blog', grammar: blogGrammar, folderPages, ...extra });

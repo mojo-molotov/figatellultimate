@@ -160,6 +160,7 @@ function MoreTags({
   // How it opened: a hover keeps the focus and closes as the pointer leaves; a press stays until dismissed.
   const via = useRef<'hover' | 'press'>('press');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
   const later = (delay: number, action: () => void): void => {
     clearTimeout(timer.current);
     timer.current = setTimeout(action, delay);
@@ -187,6 +188,7 @@ function MoreTags({
       setOpen(true);
     });
   };
+
   const leave = (event: PointerEvent): void => {
     if (event.pointerType !== 'mouse') return;
 

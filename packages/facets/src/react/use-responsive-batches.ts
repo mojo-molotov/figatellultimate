@@ -121,6 +121,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     phoneMedia = DEFAULT_PHONE_MEDIA,
     rootMargin = '200px',
   } = options;
+
   // Keyed by 1-based page number so page 1 (`firstBatchUrl`) and pages 2..N (`batchUrls`) share one cache.
   const [batches, setBatches] = useState<Readonly<Record<number, T>>>({});
   const [page, setPage] = useState(initialPage);
@@ -215,6 +216,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     if (typeof window.matchMedia !== 'function') return;
 
     const query = window.matchMedia(phoneMedia);
+
     const update = (): void => {
       setPhone(query.matches);
     };
@@ -274,6 +276,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
     const from = window.location.pathname;
     let leaving = false;
+
     const click = (event: MouseEvent): void => {
       leaving =
         event.button === 0 &&
@@ -283,6 +286,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
         !event.altKey &&
         event.composedPath().some((target) => target instanceof HTMLAnchorElement && target.hasAttribute('href'));
     };
+
     const traverse = (): void => {
       leaving = false;
     };
@@ -417,6 +421,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
       return items === undefined ? [] : [items];
     });
   }, [batchUrls, batches, loadedCount]);
+
   const activeDesktopBatch = renderedPage === initialPage ? undefined : batches[renderedPage];
 
   return {

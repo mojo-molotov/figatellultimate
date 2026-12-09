@@ -27,6 +27,7 @@ let loads = 0;
  */
 function withoutAbsolutePaths(message: string, directory: string): string {
   const url = pathToFileURL(directory);
+
   const spellings = [
     url.href,
     url.pathname,
@@ -34,6 +35,7 @@ function withoutAbsolutePaths(message: string, directory: string): string {
     directory,
     directory.split(sep).join('/'),
   ];
+
   let result = message;
 
   // Longest first: a URL contains the path spellings.

@@ -68,7 +68,9 @@ const lab = createLab({
   'messages/fr.ts': messages('fr', INITIAL, APP),
   'messages/en.ts': messages('en', INITIAL, APP),
 });
+
 const at = (path: string): string => lab.at(path);
+
 const write = (locale: 'fr' | 'en', categories: Categories, app: Readonly<Record<string, string>>): Promise<void> =>
   writeFile(at(`messages/${locale}.ts`), messages(locale, categories, app));
 

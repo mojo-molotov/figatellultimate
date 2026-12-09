@@ -82,8 +82,10 @@ const element = (name: string, value: string | undefined): string[] =>
 export function rssOf(input: FeedInput): string {
   const { channel, fields, site } = input;
   const absolute = absoluteOn(site);
+
   const read = (entry: SiteEntryWithData, field: string | undefined): unknown =>
     field === undefined ? undefined : entry.data[field];
+
   const dated = input.entries
     .filter((entry) => !forbidsIndexing(text(read(entry, fields.robots))))
     .map((entry) => {
@@ -97,6 +99,7 @@ export function rssOf(input: FeedInput): string {
         (a.entry.url < b.entry.url ? -1 : a.entry.url > b.entry.url ? 1 : 0),
     )
     .slice(0, Math.max(0, input.limit ?? 20));
+
   const items = dated.map(({ entry, date }) => {
     const link = absolute(entry.url);
 
@@ -114,6 +117,7 @@ export function rssOf(input: FeedInput): string {
       '</item>',
     ].join('');
   });
+
   const newest = dated[0]?.date;
 
   return [

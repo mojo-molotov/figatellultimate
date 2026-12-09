@@ -315,24 +315,30 @@ export function TableOfContents({
   ...props
 }: TableOfContentsProps): ReactNode {
   const tree = useMemo(() => tocTree(headings, { minDepth, maxDepth }), [headings, minDepth, maxDepth]);
+
   const ids = useMemo(
     () => keptHeadings(headings, { minDepth, maxDepth }).map((heading) => heading.id),
     [headings, minDepth, maxDepth],
   );
+
   const [active, setActive] = useState(-1);
   const [visible, setVisible] = useState<readonly number[]>([]);
+
   // Before hydration the stylesheet decides (open on wide screens): links work without JS.
   const mounted = useSyncExternalStore(
     noSubscription,
     () => true,
     () => false,
   );
+
   const wide = useMedia(TOC_WIDE_MEDIA);
+
   const stored = useSyncExternalStore(
     noSubscription,
     () => remembered(storageKey),
     () => null,
   );
+
   // The reader's choice in this mode: wide screens start from the remembered one, narrow screens closed.
   const [chosen, setChosen] = useState<{ readonly wide: boolean; readonly open: boolean } | null>(null);
   const [indicator, setIndicator] = useState<CSSProperties | undefined>(undefined);
@@ -340,10 +346,12 @@ export function TableOfContents({
   const target = useRef<number | undefined>(undefined);
   // The heading current now, read by the next measure: the highlight moves from it one heading at a time.
   const current = useRef(-1);
+
   const mark = useCallback((index: number): void => {
     current.current = index;
     setActive(index);
   }, []);
+
   const mute = useRef(false);
   const landing = useRef(false);
   // What the reading gave where the followed heading landed.
@@ -373,11 +381,13 @@ export function TableOfContents({
 
       target.current = index === -1 ? undefined : index;
     };
+
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     // Which way the reader scrolls: every scroll event compares the position with the last one, muted or not.
     let direction: 'down' | 'up' = 'down';
     let last = window.scrollY;
+
     const track = (): void => {
       const now = window.scrollY;
 
@@ -386,6 +396,7 @@ export function TableOfContents({
       last = now;
       setScrolled(now >= FADE_AFTER);
     };
+
     const update = (phase: 'scroll' | 'land' | 'settle'): void => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -436,10 +447,13 @@ export function TableOfContents({
       timer = setTimeout(ended.current, QUIET_MS);
     };
     const native = 'onscrollend' in window;
+
     const syncPanel = (): void => {
       fitPanel(nav.current, panel.current, links.current.get(current.current));
     };
+
     let panelFrame = 0;
+
     const schedulePanel = (): void => {
       if (panelFrame !== 0) return;
 
@@ -448,6 +462,7 @@ export function TableOfContents({
         syncPanel();
       });
     };
+
     const onScroll = (): void => {
       track();
       schedulePanel();
@@ -457,23 +472,28 @@ export function TableOfContents({
 
       if (!mute.current) update('scroll');
     };
+
     // The reader's own scrolling (wheel, touch, keys) never waits for a click's scroll to end.
     const unmute = (): void => {
       if (mute.current) ended.current();
     };
+
     const onEnd = (): void => {
       syncPanel();
       ended.current();
     };
+
     const onSettle = (): void => {
       syncPanel();
       update('settle');
     };
+
     const onHash = (): void => {
       fromHash();
       syncPanel();
       update('settle');
     };
+
     // A heading's own link in the article (each heading links to itself): followed the same way.
     const onClick = (event: globalThis.MouseEvent): void => {
       if (modified(event)) return;
@@ -491,6 +511,7 @@ export function TableOfContents({
 
       if (index !== -1 && followHeading(ids, index, follower)) event.preventDefault();
     };
+
     // A drawer over the content (narrow screens) closes on Escape or an outside pointer press, as a menu does.
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented || matches(TOC_WIDE_MEDIA)) return;
@@ -499,6 +520,7 @@ export function TableOfContents({
 
       setChosen((prev) => (prev?.open === true ? { wide: false, open: false } : prev));
     };
+
     const onPointerDown = (event: PointerEvent): void => {
       if (matches(TOC_WIDE_MEDIA)) return;
 
@@ -507,6 +529,7 @@ export function TableOfContents({
       if (clicked instanceof Node && nav.current !== null && !nav.current.contains(clicked))
         setChosen((prev) => (prev?.open === true ? { wide: false, open: false } : prev));
     };
+
     const media = window.matchMedia(TOC_WIDE_MEDIA);
     const parent = nav.current?.parentElement;
     const observed = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(syncPanel);
@@ -597,6 +620,7 @@ export function TableOfContents({
   if (ids.length === 0) return null;
 
   const shown = new Set(visible);
+
   const follow = (event: MouseEvent<HTMLAnchorElement>, index: number): void => {
     if (modified(event) || !followHeading(ids, index, follower)) return;
 

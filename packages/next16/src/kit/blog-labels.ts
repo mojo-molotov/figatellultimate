@@ -86,6 +86,7 @@ export function formatBlogListingLabels<MCount, MPage = MCount, MPageOf = MCount
           range: (message, values) => format(message, values),
         }
       : format;
+
   const facet = (text: FacetLabelsInput<MCount>) => ({
     trigger: (count: number) => fmt.count(text.trigger, { count }),
     filter: text.filter,

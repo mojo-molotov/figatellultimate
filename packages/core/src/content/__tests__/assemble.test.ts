@@ -11,10 +11,12 @@ import { authors, blogWithContent, locales, tags } from '../../__tests__/scenari
 
 /** The withTestContent blog with test-only content. */
 const withTestContent: Readonly<Record<string, Collection>> = { blog: blogWithContent };
+
 /** Same without `testOnly`: focused tests only see the diagnostics they are about. */
 const collections: Readonly<Record<string, Collection>> = {
   blog: defineCollection({ ...blogWithContent, testOnly: [] }),
 };
+
 const taxonomies = { tags, authors };
 const production: Environment = { drafts: 'exclude', testContent: 'exclude' };
 const development: Environment = { drafts: 'include', testContent: 'include' };
@@ -113,11 +115,13 @@ describe('assemble', () => {
 
   it('excludes drafts and test content in production, keeps them in development', () => {
     const paths = ['cat/sub/draft.mdx', 'cat/sub/published.mdx', 'blog-testing-category/sub/t.mdx'];
+
     const documents = [
       post('cat/sub/draft.mdx', { draft: true }),
       post('cat/sub/published.mdx', { draft: false }),
       post('blog-testing-category/sub/t.mdx'),
     ];
+
     const prod = run(paths, documents, { environment: production, collections: withTestContent });
 
     expect(prod.entries.map((e) => e.descriptor.sourcePath)).toEqual(['cat/sub/published.mdx']);
@@ -152,10 +156,12 @@ describe('assemble', () => {
         },
       }),
     };
+
     const documents = [
       post('cat/sub/ok.mdx', { title: 'Ok', metadescription: 'Fine', date: '2026-11-12' }),
       post('cat/sub/bad.mdx', { title: 3, metaTitle: false, metadescription: ['no'], draft: 'yes' }),
     ];
+
     const result = run(['cat/sub/ok.mdx', 'cat/sub/bad.mdx'], documents, { collections: withMetadata });
 
     expect(result.entries.map((e) => e.descriptor.slug)).toEqual(['ok']);
@@ -176,6 +182,7 @@ describe('assemble', () => {
         metadata: { modifiedTime: 'updated', robots: 'robots', canonical: 'canonical' },
       }),
     };
+
     const documents = [
       post('cat/sub/ok.mdx', {
         updated: '2026-11-12',
@@ -186,6 +193,7 @@ describe('assemble', () => {
       // A day past its month's end, which `Date` would roll over to March; a port no URL can have.
       post('cat/sub/rolled.mdx', { updated: '2026-02-31', canonical: 'https://example.com:99999/page' }),
     ];
+
     const result = run(['cat/sub/ok.mdx', 'cat/sub/bad.mdx', 'cat/sub/rolled.mdx'], documents, {
       collections: withSeo,
     });
@@ -260,12 +268,14 @@ describe("assemble: a taxonomy's content", () => {
     grammar: [locale({ optional: true }), slug()],
     mounted: false,
   });
+
   const team = defineTaxonomy(['gustave', 'arnaud'], { pages: { base: 'authors' }, content: 'authorBios' });
   const bio = (sourcePath: string): SourceDocument => ({ collection: 'authorBios', sourcePath, data: {}, body: '' });
 
   it("keeps a term's content, and reports a file named after no term, with the closest terms", () => {
     const paths = ['gustave.mdx', 'en/gustave.mdx', 'gustav.mdx'];
     const sources = paths.map((sourcePath) => ({ collection: 'authorBios', sourcePath }));
+
     const assembly = assemble({
       analysis: analyze({ locales, collections: { authorBios: bios }, sources }),
       documents: paths.map(bio),
@@ -286,6 +296,7 @@ describe("assemble: a taxonomy's content", () => {
 
   it("never gives its entries a URL: one may share a page's path without colliding", () => {
     const page = defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), slug()] });
+
     const analysis = analyze({
       locales,
       collections: { pages: page, authorBios: bios },
@@ -305,12 +316,14 @@ describe("assemble: a taxonomy's content", () => {
 
 describe('ordered taxonomies (series)', () => {
   const series = defineTaxonomy(['saga', 'guide'], { ordered: 'seriesOrder', pages: { base: 'series' } });
+
   const posts = defineCollection({
     entry: 'post',
     base: 'blog',
     grammar: [locale({ optional: true }), slug()],
     references: { series: 'series' },
   });
+
   const run = (docs: readonly { readonly sourcePath: string; readonly data: Readonly<Record<string, unknown>> }[]) =>
     assemble({
       analysis: analyze({

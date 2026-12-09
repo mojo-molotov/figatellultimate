@@ -135,10 +135,12 @@ export function NextHeaderBar<
   const wideSearch = useMedia(SCANDOLA_SEARCH_COVER_MEDIA);
   const siteTheme = useSiteTheme();
   const showSearchCovers = scandolaSearchCovers && wideSearch && siteTheme === 'scandola';
+
   const search = useMemo(
     () => createSearch({ locale, collections: searchable, batch: searchBatch }),
     [locale, searchable, searchBatch],
   );
+
   const formattedSearch = useMemo(
     () =>
       formatSearchLabels(labels.search, {

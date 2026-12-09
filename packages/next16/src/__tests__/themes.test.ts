@@ -5,6 +5,7 @@ import { themeStylesheetRoute } from '../themes.js';
 describe('themeStylesheetRoute', () => {
   const read = vi.fn((theme: 'calanque' | 'granite') => Promise.resolve(`/* ${theme} */`));
   const route = themeStylesheetRoute({ themes: ['calanque', 'granite'] as const, read });
+
   const get = (name: string) =>
     route.GET(new Request(`https://example.org/themes/${name}`), { params: Promise.resolve({ name }) });
 

@@ -81,12 +81,14 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
   const missingOther: string[] = [];
   const missingCategories: { argument: string; categories: readonly string[] }[] = [];
   let unsupportedTag: { problem: string; offset: number } | undefined;
+
   // A plain argument is the weakest type: a number or a date seen elsewhere in the message wins.
   const add = (name: string, type: ArgumentType): void => {
     const known = args.get(name);
 
     if (known === undefined || (known.kind === 'text' && type.kind !== 'text')) args.set(name, type);
   };
+
   const walk = (list: readonly MessageFormatElement[]): void => {
     for (const element of list) {
       switch (element.type) {

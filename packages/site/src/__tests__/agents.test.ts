@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { agentCatalogOf, type AgentCatalogEntry, type AgentResource } from '../index.js';
 
 const site = { origin: 'https://docs.example.dev', name: 'Exemple', defaultLocale: 'fr' };
+
 const skill: AgentResource = {
   name: 'skills:use-figatellultimate',
   displayName: 'Utiliser figatellultimate',
@@ -16,6 +17,7 @@ const skill: AgentResource = {
 
 /** ARD v0.91's entry schema: its identifier pattern, its required terms, exactly one of `url` and `data`. */
 const ARD_IDENTIFIER = /^urn:air:[a-zA-Z0-9.-]+(:[a-zA-Z0-9._-]+)+$/;
+
 const ardEntryProblems = (entry: AgentCatalogEntry): string[] => [
   ...(ARD_IDENTIFIER.test(entry.identifier) ? [] : ['identifier']),
   ...(entry.displayName === '' ? ['displayName'] : []),

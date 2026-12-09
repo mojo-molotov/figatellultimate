@@ -30,6 +30,7 @@ describe('Sparkles', () => {
 describe('Sparkles, on resize', () => {
   // The browser's edges: a 2D context that records arcs drawn, the canvas's box, and a ResizeObserver fired by hand.
   let drawn: { readonly x: number; readonly y: number; readonly radius: number }[] = [];
+
   const context = {
     setTransform: (): void => undefined,
     clearRect: (): void => {
@@ -43,6 +44,7 @@ describe('Sparkles, on resize', () => {
     fillStyle: '',
     globalAlpha: 1,
   };
+
   let boxWidth = 1000;
   let boxHeight = 800;
   let resized: (() => void)[] = [];

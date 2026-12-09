@@ -147,11 +147,13 @@ export function render(
   const { builder, statements } = recorder();
 
   build(builder);
+
   const file = project.createSourceFile(
     `/${base}.${output === 'data' ? 'js' : 'ts'}`,
     { statements },
     { overwrite: true },
   );
+
   const text = `${directive === undefined ? '' : `'${directive}';\n`}${file.getFullText()}`;
 
   project.removeSourceFile(file);

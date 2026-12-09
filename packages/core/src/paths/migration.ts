@@ -123,6 +123,7 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
       ? { ...locales, default: target.locale }
       : { ...locales, notation: target.notation },
   );
+
   const unchanged = migrated.default === locales.default && migrated.notation === locales.notation;
 
   if (unchanged) {
@@ -138,6 +139,7 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
   }
 
   const moves: MigrationMove[] = [];
+
   const sources = entries.map((entry) => {
     const collection = collections[entry.collection];
 
@@ -189,13 +191,17 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
   const oldUrls = createUrlBuilder(locales, input.urls);
   const oldFolders = folderPagesOf({ locales, collections, urls: oldUrls, entries });
   const newFolders = folderPagesOf({ locales: migrated, collections, urls: newUrls, entries });
+
   const folderIdOf = (page: (typeof oldFolders)[number]): string =>
     `${page.collection}\u0000${page.locale}\u0000${page.level ?? ''}\u0000${page.route}\u0000${String(page.page)}`;
+
   const newFolderUrlById = new Map(newFolders.map((page) => [folderIdOf(page), page.url]));
+
   const used = new Set([
     ...entries.filter((entry) => collections[entry.collection]?.mounted !== false).map((entry) => newUrls.url(entry)),
     ...newFolders.map((page) => page.url),
   ]);
+
   const redirects: MigrationRedirect[] = [];
   const reused = new Set<string>();
 

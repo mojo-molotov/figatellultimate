@@ -20,6 +20,7 @@ const run = (script: string): void => {
   // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- the inline script's own text, run as the page would (happy-dom runs no inline script).
   new Function(script)();
 };
+
 const root = document.documentElement;
 
 afterEach(() => {

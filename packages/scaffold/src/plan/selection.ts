@@ -136,6 +136,7 @@ function readFeatures<Id extends string>(
   const unknown = [...new Set(asked)].filter((id) => !known.some((candidate) => candidate === id));
   const chosen = registry.list.filter((feature) => asked.includes(feature.id));
   const sections = registry.list.filter((feature) => feature.kind === 'section').map((feature) => feature.id);
+
   const errors: ScaffoldDiagnostic[] = unknown.map((feature) => ({
     code: 'unknown-feature',
     data: { feature, known },

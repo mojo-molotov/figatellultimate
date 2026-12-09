@@ -162,6 +162,7 @@ const TAGS = [
   'violin',
   'xylophone',
 ] as const;
+
 const AUTHORS = [['igor'], ['napoleon'], ['igor', 'napoleon']] as const;
 const COVERS = 260;
 
@@ -181,6 +182,7 @@ function random(seed: number): () => number {
 }
 
 const draw = random(2026);
+
 const pick = <T>(list: readonly T[]): T => {
   const value = list[Math.floor(draw() * list.length)];
 
@@ -188,6 +190,7 @@ const pick = <T>(list: readonly T[]): T => {
 
   return value;
 };
+
 const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 const quote = (text: string): string => `'${text}'`;
 
@@ -208,11 +211,13 @@ for (const [subjectSlug, subjectFr, subjectEn] of SUBJECTS)
 
     const date = new Date(Date.UTC(2021, 0, 1) + day * 86_400_000).toISOString().slice(0, 10);
     const tags = [...new Set([pick(TAGS), pick(TAGS), pick(TAGS)].slice(0, 1 + Math.floor(draw() * 3)))].sort();
+
     // Six distinct sentences: a shuffle of the pool, its first six.
     const sentences = SENTENCES.map((sentence) => ({ sentence, order: draw() }))
       .sort((a, b) => a.order - b.order)
       .slice(0, 6)
       .map(({ sentence }) => sentence);
+
     const text = (index: number, language: 0 | 1): string =>
       `${sentences[index * 2]?.[language] ?? ''} ${sentences[index * 2 + 1]?.[language] ?? ''}`;
 

@@ -118,8 +118,10 @@ export function blogCardsOf<
       const description = readField(post.data, fields?.description, 'description');
       const image = readField(post.data, fields?.image, 'image');
       const date = readField(post.data, fields?.publishedTime, 'date');
+
       const reading =
         options.reading === undefined || post.reading === undefined ? undefined : options.reading(post.reading.minutes);
+
       const series = options.series?.(post);
 
       return [
@@ -172,6 +174,7 @@ export async function blogArchiveOf(
       .filter((item) => item.locale === locale && !item.reserved)
       .map(async (item) => ({ url: item.url, data: (await item.load()).data })),
   );
+
   const dated = loaded.flatMap(({ url, data }) => {
     const date = readField(data, fields?.publishedTime, 'date');
 
@@ -207,16 +210,20 @@ export function itemsOf(posts: readonly BlogListingPost[], locale: string, field
       ];
     }),
   );
+
   const titles = new Map<BlogListingPost, string>(
     posts.map((post) => [post, readField(post.data, fields?.title, 'title') ?? post.url]),
   );
+
   const collator = new Intl.Collator(locale);
+
   const byDate = ranksOf(posts, (a, b) => {
     const ta = times.get(a) ?? Number.NEGATIVE_INFINITY;
     const tb = times.get(b) ?? Number.NEGATIVE_INFINITY;
 
     return ta === tb ? 0 : ta < tb ? -1 : 1;
   });
+
   const byTitle = ranksOf(posts, (a, b) => collator.compare(titles.get(a) ?? a.url, titles.get(b) ?? b.url));
 
   return posts.map((post, index) => ({
@@ -559,8 +566,10 @@ export async function blogRssOf<
     authors,
     limit,
   } = options;
+
   const items = index.filter((item) => item.locale === locale && item.reserved !== true);
   const loaded = await Promise.all(items.map(async (item) => ({ item, data: (await item.load()).data })));
+
   const selected = loaded
     .filter(({ data }) => {
       const robots = fields.robots === undefined ? undefined : data[fields.robots];
@@ -569,6 +578,7 @@ export async function blogRssOf<
     })
     .map((entry) => {
       const raw = fields.publishedTime === undefined ? undefined : entry.data[fields.publishedTime];
+
       const time =
         typeof raw === 'string' ? (parseDate(raw)?.getTime() ?? Number.NEGATIVE_INFINITY) : Number.NEGATIVE_INFINITY;
 
@@ -578,6 +588,7 @@ export async function blogRssOf<
       a.time === b.time ? (a.item.url < b.item.url ? -1 : a.item.url > b.item.url ? 1 : 0) : b.time - a.time,
     )
     .slice(0, Math.max(0, limit ?? 20));
+
   const folderLabelsOf = (item: BlogFeedIndexItem<L, T, A, S>): readonly string[] => {
     if (findFolder === undefined || urlOf === undefined || label === undefined) return [];
 
@@ -592,6 +603,7 @@ export async function blogRssOf<
 
     return out;
   };
+
   const categoriesByUrl = new Map<string, readonly string[]>(
     selected.map(({ item }) => [
       item.url,
@@ -602,6 +614,7 @@ export async function blogRssOf<
       ],
     ]),
   );
+
   const authorsByUrl =
     authors === undefined
       ? undefined
@@ -613,6 +626,7 @@ export async function blogRssOf<
             ]),
           ),
         );
+
   const entries: SiteEntryWithData[] = selected.map(({ item, data }) => ({
     url: item.url,
     locale: item.locale,
@@ -697,6 +711,7 @@ export async function blogSeriesOf<L extends string, S extends string>(
   if (page === undefined) return undefined;
 
   const [parts, info] = await Promise.all([loadPosts(page.entries), describe(page.locale, page.term)]);
+
   const navigation = seriesOf(
     parts.map((part) => {
       const title = readField(part.data, fields?.title, 'title') ?? part.url;
@@ -817,6 +832,7 @@ export async function blogSectionsOf<
         const descriptionKey = subfolder.messages.description;
         const posts = root ? [] : await loadPosts(subfolder.latest);
         const cards = posts.length === 0 ? {} : await cardsOf(posts);
+
         const moreLink =
           more !== undefined &&
           subfolder.url !== undefined &&

@@ -161,6 +161,7 @@ export async function runAdd(
   report(ui, applied.value, add.dryRun);
 
   const added = plan.value.features.filter((id) => !installed.features.includes(id));
+
   const steps = [
     ...(applied.value.changed.includes('package.json') ? [`${manager(cwd)} install`] : []),
     ...(added.includes('search')

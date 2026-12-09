@@ -72,6 +72,7 @@ let items: v.InferOutput<typeof Index>['blogIndex'] = [];
 
 beforeAll(async () => {
   const sources = Object.keys(POSTS).map((sourcePath) => ({ collection: 'blog', sourcePath }));
+
   const assembly = assemble({
     analysis: analyze({ locales: config.locales, collections: config.collections, sources }),
     documents: sources.map((s) => {

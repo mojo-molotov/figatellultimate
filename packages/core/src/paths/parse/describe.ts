@@ -23,6 +23,7 @@ export function describe(ctx: Context, assignment: Assignment): EntryDescriptor 
 
   const slugValue = isIndex ? '' : assignment.slug;
   const valueOf = (name: string): string => (name === 'slug' ? slugValue : (segments[name] ?? ''));
+
   const routeValue = (part: RoutePart): string =>
     typeof part === 'string'
       ? valueOf(part)

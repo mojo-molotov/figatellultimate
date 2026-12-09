@@ -17,6 +17,7 @@ import { createNextBlogRoutes, createNextSiteCore } from '../routes.js';
 import { NextArchiveList, NextSectionList } from '../sections.js';
 
 const testTranslator = (key: string): string => key;
+
 const testCompiler = <K extends string>(key: K): { readonly key: K; readonly message: string } => ({
   key,
   message: '',
@@ -211,6 +212,7 @@ describe('@figatellultimate/next16/kit views and blog routes', () => {
       { url: '/blog/css-1', tags: ['css'], authors: ['ada'], byDate: 1, byTitle: 1 },
       { url: '/blog/ts-2', tags: ['ts'], authors: ['grace'], byDate: 2, byTitle: 2 },
     ];
+
     const labels: BlogListingViewLabels = {
       total: (count) => `${String(count)} posts`,
       sort: {
@@ -260,6 +262,7 @@ describe('@figatellultimate/next16/kit views and blog routes', () => {
 
     function Harness() {
       const [search, setSearch] = useState('');
+
       const url: UrlAdapter = {
         search,
         navigate: (next) => {
@@ -326,6 +329,7 @@ describe('@figatellultimate/next16/kit views and blog routes', () => {
       data: { title: 'TypeScript Intro', description: 'Learn TS', date: '2026-05-01' },
       related: [] as const,
     };
+
     const siteCore = createNextSiteCore(
       {
         locales: { list: ['en'] as const, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
@@ -412,9 +416,11 @@ describe('@figatellultimate/next16/kit views and blog routes', () => {
     });
 
     expect(blogRoutes.feedRoute.generateStaticParams()).toEqual([{ locale: 'en' }]);
+
     const feedRes = await blogRoutes.feedRoute.GET(new Request('https://example.com/en/feed.xml'), {
       params: Promise.resolve({ locale: 'en' }),
     });
+
     const feedXml = await feedRes.text();
 
     expect(feedRes.status).toBe(200);
@@ -424,12 +430,14 @@ describe('@figatellultimate/next16/kit views and blog routes', () => {
     expect(blogRoutes.oembedRoute.generateStaticParams()).toEqual([
       { locale: 'en', url: ['blog', 'guides', 'ts-intro'] },
     ]);
+
     const oembedRes = await blogRoutes.oembedRoute.GET(
       new Request('https://example.com/en/oembed/blog/guides/ts-intro'),
       {
         params: Promise.resolve({ locale: 'en', url: ['blog', 'guides', 'ts-intro'] }),
       },
     );
+
     const oembedJson: unknown = await oembedRes.json();
 
     expect(oembedRes.status).toBe(200);

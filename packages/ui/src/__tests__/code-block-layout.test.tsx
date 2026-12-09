@@ -40,6 +40,7 @@ describe('CodeBlock, styled with Shiki’s two themes', () => {
 
     token.style.setProperty('--shiki-light', '#d73a49');
     token.style.setProperty('--shiki-dark', '#f97583');
+
     const looks = (theme: 'light' | 'dark') => {
       document.documentElement.dataset['theme'] = theme;
 
@@ -53,6 +54,7 @@ describe('CodeBlock, styled with Shiki’s two themes', () => {
         color: getComputedStyle(token).color,
       };
     };
+
     const light = looks('light');
 
     expect(light.block).toBe('rgb(255, 255, 255)');
@@ -75,6 +77,7 @@ describe('CodeBlock, styled with Shiki’s two themes', () => {
       </CodeBlock>,
     );
     const button = screen.getByRole('button', { name: '«copier»' });
+
     const look = () => {
       for (const animation of button.getAnimations()) animation.finish();
 

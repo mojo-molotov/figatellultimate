@@ -144,6 +144,7 @@ describe('defineConfig: MDX components', () => {
         Chart: { from: './components/chart', export: 'default', ssr: false },
       },
     } as const;
+
     const config = defineConfig({ ...valid, mdx });
 
     expect(config.mdx).toEqual(mdx);
@@ -172,10 +173,12 @@ describe('defineConfig: MDX components', () => {
 
 describe('defineConfig: navigation', () => {
   const metadata = { title: 'title' } as const;
+
   const titled = {
     pages: defineCollection({ ...pages, messages: { path: ['title'] }, metadata }),
     blog: defineCollection({ ...blog, messages: { category: ['title'], subcategory: ['title'] }, metadata }),
   };
+
   const withNavigation = (navigation: unknown, collections: FigatellultimateConfig['collections'] = titled) =>
     parseConfig({ ...valid, collections, messages: { directory: 'messages' }, navigation });
 
@@ -259,6 +262,7 @@ describe('defineConfig: navigation', () => {
 
 describe("defineConfig: a taxonomy's content", () => {
   const authors = defineTaxonomy(['gustave'], { pages: { base: 'authors' }, content: 'authorBios' });
+
   const bios = (extra: Record<string, unknown> = {}) =>
     defineCollection({
       entry: 'authorBio',

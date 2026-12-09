@@ -20,6 +20,7 @@ import {
 /** Reads a CSS entrypoint with local `@import` partials expanded in order, comments and layer headers stripped. */
 function readEntryCss(entryPath: string): string {
   const dir = dirname(entryPath);
+
   const expanded = readFileSync(entryPath, 'utf8').replace(/@import\s+['"](\.[^'"]+)['"][^;]*;/g, (_, target: string) =>
     readEntryCss(join(dir, target)),
   );
@@ -70,6 +71,7 @@ const mediaOf = (source: string) =>
   }));
 
 const gateOf = (theme: string): string => `:root:where(:not([data-site-theme]), [data-site-theme='${theme}'])`;
+
 const paletteGateOf = (palette: string): string =>
   `:root:where(:not([data-site-palette]), [data-site-palette='${palette}'])`;
 
@@ -209,6 +211,7 @@ describe.each(['maquis', 'scandola'])('the %s layout', (theme) => {
     // Black and white, or a near-black shadow: every other color is a token, or a palette's variable.
     for (const [color] of source.matchAll(/#[0-9a-f]{3,8}\b|rgb\([^)]*\)/gi)) {
       const channels = /^rgb\((\d+) (\d+) (\d+)/.exec(color)?.slice(1).map(Number);
+
       const neutral = channels
         ? channels.every((channel) => channel <= 30) || channels.every((channel) => channel === 255)
         : /^#(000|fff)(\1)?$/i.test(color);
@@ -235,6 +238,7 @@ describe('base.css', () => {
     const start = source.indexOf(
       '@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
     );
+
     const motion = source.slice(start);
 
     // Precondition: the blur sits in that block.
@@ -285,9 +289,11 @@ describe('base.css', () => {
       /@media \((?:hover: hover\) and \(pointer: fine|prefers-reduced-motion: reduce)\) \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,
       '',
     );
+
     const hovered = [...rest.matchAll(/([^{}]+)\{/g)]
       .map(([, selector]) => (selector ?? '').trim())
       .filter((selector) => selector.includes(':hover'));
+
     const mark = (state: string) =>
       source.includes(
         `:is([data-slot='mdx-h2'], [data-slot='mdx-h3'], [data-slot='mdx-h4']) > [data-slot='mdx-a']:${state}::after {`,
@@ -405,6 +411,7 @@ describe('base.css', () => {
     const cards = rules.filter(
       (rule) => /^main(\[data-|:is\()/.test(rule.selector) && rule.selector.includes("[data-slot='entry-card"),
     );
+
     const shared = "main:is([data-folder='category'], [data-listing]) ";
     const sized = cards.filter((rule) => !rule.selector.startsWith(shared));
 
@@ -502,6 +509,7 @@ function contrast(a: string, b: string): number {
 
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
   };
+
   const [lighter = 0, darker = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
 
   return (lighter + 0.05) / (darker + 0.05);
@@ -511,12 +519,14 @@ describe('palette-calanque.css', () => {
   const source = sourceOf('palette-calanque');
   const rules = rulesOf(source);
   const gate = paletteGateOf('calanque');
+
   const tokensOf = (selector: string): Readonly<Record<string, string>> =>
     Object.fromEntries(
       [
         ...(rules.find((rule) => rule.selector.endsWith(selector))?.body ?? '').matchAll(/(--fig-[\w-]+): ([^;]+);/g),
       ].map(([, name, value]) => [name ?? '', value ?? '']),
     );
+
   const palettes = {
     light: tokensOf(gate),
     dark: tokensOf(`${gate}[data-theme='dark']`),
@@ -578,12 +588,14 @@ describe('palette-scandola.css', () => {
   const source = sourceOf('palette-scandola');
   const rules = rulesOf(source);
   const gate = paletteGateOf('scandola');
+
   const tokensOf = (selector: string): Readonly<Record<string, string>> =>
     Object.fromEntries(
       [
         ...(rules.find((rule) => rule.selector.endsWith(selector))?.body ?? '').matchAll(/(--fig-[\w-]+): ([^;]+);/g),
       ].map(([, name, value]) => [name ?? '', value ?? '']),
     );
+
   const palettes = {
     light: tokensOf(gate),
     dark: tokensOf(`${gate}[data-theme='dark']`),
@@ -661,6 +673,7 @@ describe('scandola.css, the layout', () => {
     const reserved = rules.find((rule) =>
       rule.selector.endsWith("header:has(> [data-slot='navbar']:not([data-compact]):not([data-cramped]))"),
     )?.body;
+
     const drawer = rules.find((rule) =>
       rule.selector
         .replace(/\(\s+/g, '(')
@@ -669,6 +682,7 @@ describe('scandola.css, the layout', () => {
           "[data-layout='article']:has(> header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-scrolled])) > [data-slot='toc']",
         ),
     )?.body;
+
     const height = /padding-block-start: ([^;]+);/.exec(reserved ?? '')?.[1];
 
     // Precondition: the header reserves the attached bar's height.
@@ -689,6 +703,7 @@ describe('scandola.css, the layout', () => {
         rule.selector.includes("[data-slot='entry-card-tag']") &&
         rule.selector.includes("[data-slot='entry-card-author']"),
     );
+
     const controls = rules.find((rule) =>
       rule.selector.startsWith(`${gate}[data-theme='dark'] [data-slot='listing-controls'] :is(`),
     );
@@ -707,6 +722,7 @@ describe('scandola.css, the layout', () => {
 
   it('aligns bottom listing pagination to the start once the grid has multiple columns, keeping flex-end on single-column screens', () => {
     const multiCol = mediaOf(source).find(({ condition }) => condition === 'screen and (min-width: 42rem)');
+
     const pagination = rulesOf(multiCol?.body ?? '').find(
       (rule) =>
         rule.selector ===
@@ -729,12 +745,16 @@ describe('scandola.css, the layout', () => {
       ({ condition }) =>
         condition === 'screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
     );
+
     const pagerRules = hoverMotion.flatMap(({ body }) => rulesOf(body));
+
     const track =
       pagerRules.find((rule) => rule.selector === `${gate}[data-theme='dark'] [data-slot='pager-border']`)?.body ?? '';
+
     const comet =
       pagerRules.find((rule) => rule.selector === `${gate}[data-theme='dark'] [data-slot='pager-border']::before`)
         ?.body ?? '';
+
     const hoveredTrack =
       pagerRules.find(
         (rule) =>
@@ -754,29 +774,35 @@ describe('scandola.css, the layout', () => {
     const desktop = mediaOf(source).filter(
       ({ condition }) => condition === 'screen and (hover: hover) and (pointer: fine)',
     );
+
     const desktopRules = desktop.flatMap(({ body }) => rulesOf(body));
+
     const pinned =
       desktopRules.find(
         (rule) => rule.selector === `${gate} header > [data-slot='navbar']:not([data-compact]):not([data-cramped])`,
       )?.body ?? '';
+
     const detached =
       desktopRules.find(
         (rule) =>
           rule.selector ===
           `${gate} header > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-cramped])[data-scrolled]`,
       )?.body ?? '';
+
     const articleDetached =
       desktopRules.find(
         (rule) =>
           rule.selector ===
           `${gate} [data-layout='article']:has(> [data-slot='toc']) > header > [data-slot='navbar']:not([data-compact]):not([data-measuring]):not([data-cramped])[data-scrolled]`,
       )?.body ?? '';
+
     const motion = mediaOf(source)
       .filter(
         ({ condition }) =>
           condition === 'screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
       )
       .flatMap(({ body }) => rulesOf(body));
+
     const transitions =
       motion.find(
         (rule) =>
@@ -797,6 +823,7 @@ describe('scandola.css, the layout', () => {
     const wideRules = mediaOf(source)
       .filter(({ condition }) => condition === '(min-width: 64rem)')
       .flatMap(({ body }) => rulesOf(body));
+
     const footer = wideRules.find((rule) => rule.selector === `${gate} [data-slot='site-footer']`)?.body ?? '';
     const links = wideRules.find((rule) => rule.selector === `${gate} [data-slot='site-footer-links']`)?.body ?? '';
     const repo = wideRules.find((rule) => rule.selector === `${gate} [data-slot='site-footer-repo']`)?.body ?? '';
@@ -821,12 +848,15 @@ describe('base.css and the design system', () => {
 
   it("focuses the footer's links as the design system focuses every component, never with the browser's ring", () => {
     const ui = uiCss();
+
     const outline = (body: string | undefined): string[] =>
       (body ?? '')
         .split(';')
         .filter((declaration) => /^\s*outline/.test(declaration))
         .map((d) => d.trim());
+
     const component = rulesOf(ui).find((rule) => rule.selector === '[data-slot]:focus-visible')?.body;
+
     const footer = rulesOf(sourceOf('base')).find(
       (rule) => rule.selector === "[data-slot='site-footer'] a:focus-visible",
     )?.body;
@@ -886,6 +916,7 @@ describe('base.css and the design system', () => {
 describe('exported metadata (index.ts)', () => {
   it('keeps THEME_SWATCHES synchronized with the stylesheets and design system tokens', () => {
     const ui = readEntryCss(join(import.meta.dirname, '..', '..', '..', 'ui', 'src', 'styles.css'));
+
     const token = (source: string, selector: string, name: string): string | undefined => {
       const start = source.indexOf(`${selector} {`);
       const block = start === -1 ? '' : source.slice(start, source.indexOf('}', start));
@@ -895,8 +926,10 @@ describe('exported metadata (index.ts)', () => {
 
     for (const palette of SITE_PALETTES) {
       const source = palette === 'maquis' ? ui : sourceOf(`palette-${palette}`);
+
       const gate =
         palette === 'maquis' ? ':root' : `:root:where(:not([data-site-palette]), [data-site-palette='${palette}'])`;
+
       const light = token(source, gate, '--fig-bg');
 
       expect(THEME_SWATCHES[palette], palette).toEqual({
@@ -933,10 +966,12 @@ describe('exported metadata (index.ts)', () => {
 describe('scandola: the floating navbar', () => {
   it('draws its surface from its tokens alone, which the light and both dark themes redefine', () => {
     const rules = rulesOf(sourceOf('scandola'));
+
     const surfaces = rules.filter(
       ({ selector, body }) =>
         /\[data-slot='navbar'\][^,]*\[data-scrolled\]$/.test(selector) && /(^|; )(background|box-shadow):/.test(body),
     );
+
     const tokens = rules.filter(({ body }) => body.includes('--scandola-float-bg:'));
 
     // Precondition: the floating bar has a surface.

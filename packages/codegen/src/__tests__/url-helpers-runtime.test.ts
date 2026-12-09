@@ -45,7 +45,9 @@ async function helpersFor(urls: UrlOptions) {
     source,
     splitRoutes: false,
   });
+
   const sources = [{ collection: 'pages', sourcePath: 'index.mdx' }];
+
   const assembly = assemble({
     analysis: analyze({ locales, collections: config.collections, sources }),
     documents: sources.map((s) => ({ ...s, data: {}, body: '' })),
@@ -54,6 +56,7 @@ async function helpersFor(urls: UrlOptions) {
     taxonomies: {},
     environment: { drafts: 'include', testContent: 'include' },
   });
+
   const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
 
   folders.push(folder);

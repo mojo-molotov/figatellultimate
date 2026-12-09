@@ -4,6 +4,7 @@ import { catchAllParamsOf, metadataOf, pageMetadataOf, sitemapOf } from '../inde
 import type { MetadataFields, Site, SiteEntryWithData } from '../types.js';
 
 const site: Site = { origin: 'https://example.com/', name: 'RTM', defaultLocale: 'fr' };
+
 const fields: MetadataFields = {
   title: 'title',
   description: 'metadescription',
@@ -156,12 +157,14 @@ describe('metadataOf: the title carries the site’s name', () => {
 
   it('takes a declared meta title as written, on any page: the tab’s and Open Graph’s, never templated', () => {
     const withMeta = { ...fields, metaTitle: 'metaTitle' };
+
     const home = {
       url: '/',
       locale: 'fr',
       alternates: { fr: '/' },
       data: { title: 'Accueil', metaTitle: 'RTM, le bot qui parle' },
     };
+
     const page = { ...english, data: { ...english.data, metaTitle: 'Bots that speak, a guide' } };
 
     expect([metadataOf(home, withMeta, site).title, metadataOf(home, withMeta, site).openGraph.title]).toEqual([
@@ -216,10 +219,12 @@ describe('metadataOf: robots and canonical overrides', () => {
 
   it('passes the robots directives on, and replaces the canonical by the declared one', () => {
     const elsewhere = 'https://other.example.org/the-original';
+
     const entry = {
       ...english,
       data: { ...english.data, robots: 'noindex', canonical: elsewhere, updated: '2026-11-15' },
     };
+
     const computed = metadataOf(english, seoFields, site);
     const result = metadataOf(entry, seoFields, site);
 
@@ -249,6 +254,7 @@ describe('pageMetadataOf', () => {
       locale: 'en',
       alternates: { fr: '/blog/news', en: '/en/blog/news' },
     };
+
     const metadata = pageMetadataOf(
       { ...page, title: 'News', description: 'What is new', image: '/covers/news.jpeg' },
       site,

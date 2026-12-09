@@ -395,6 +395,7 @@ export function createNextSectionBatches<
   const { batchSize, batchesBase } = options;
   const { locales, urls, navigationOf, i18n } = siteCore;
   const fields: MetadataFields = urls.metadataFields[collection];
+
   const batches = createSectionBatches({
     locales: locales.list,
     navigationOf,
@@ -499,12 +500,15 @@ export function createNextArchiveBatches<
   const cache = new Map<L, Promise<readonly (readonly ArchiveBatchItem[])[]>>();
 
   const pageUrlOf = (locale: L): string => urls.urlOf(locale, segments);
+
   const batchCountOf = (locale: L): number => {
     const count = source.index.filter((item) => item.locale === locale && !item.reserved).length;
 
     return count === 0 ? 0 : Math.ceil(count / batchSize);
   };
+
   const batchUrl = (locale: L, batchIndex: number): string => urls.urlOf(locale, [batchesBase, String(batchIndex)]);
+
   const batchesOf = (locale: L): Promise<readonly (readonly ArchiveBatchItem[])[]> => {
     const cached = cache.get(locale);
 
@@ -522,6 +526,7 @@ export function createNextArchiveBatches<
 
     return pending;
   };
+
   const listingLocales = (alternates: Readonly<Partial<Record<string, string>>>): ListingLocales =>
     Object.fromEntries(
       locales.list.flatMap((locale) => {

@@ -73,6 +73,7 @@ export function useSearch<C extends string>(
 
     loadingMore.current = false;
     const prev = previous.current;
+
     const immediate =
       prev !== undefined && prev.trimmed === trimmed && (prev.collections !== collections || prev.sort !== sort);
 
@@ -103,6 +104,7 @@ export function useSearch<C extends string>(
   const page = trimmed === '' || answer?.search !== search ? undefined : answer.page;
 
   const loadMore = answered ? answer.page.more : undefined;
+
   const more = useCallback(() => {
     if (loadMore === undefined || loadingMore.current) return;
 

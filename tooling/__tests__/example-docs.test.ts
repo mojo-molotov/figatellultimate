@@ -25,6 +25,7 @@ const PAGES = join(EXAMPLE, 'content', 'pages');
 
 /** The example's collections: each has its generated module (`#figatellultimate/blog`). */
 const configSource = readFileSync(join(EXAMPLE, 'figatellultimate.config.ts'), 'utf8');
+
 const collections = [
   ...new Set([
     ...[...configSource.matchAll(/^ {4}(\w+): (?:defineCollection|pagesCollection|landingPagesCollection)\(/gm)].map(

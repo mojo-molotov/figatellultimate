@@ -28,6 +28,7 @@ function exampleVersion(name: string): unknown {
   const manifest: unknown = JSON.parse(
     readFileSync(join(PACKAGE, '..', '..', 'examples', 'next', 'package.json'), 'utf8'),
   );
+
   const dependencies =
     typeof manifest === 'object' && manifest !== null && 'dependencies' in manifest ? manifest.dependencies : undefined;
 
@@ -44,6 +45,7 @@ async function createFigatellultimate(...args: string[]): Promise<{ readonly cod
     cwd: folder.basePath,
     spawnOpts: { env: { ...process.env, NO_COLOR: '1', CI: '1' } },
   });
+
   const code = await vi.waitFor(
     () => {
       const exit = instance.hasExit();

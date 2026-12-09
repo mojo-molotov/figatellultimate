@@ -136,6 +136,7 @@ describe('rehypeExternalLinks', () => {
         attr('rel', { type: 'mdxJsxAttributeValueExpression', value: 'rel' }),
       ]),
     ]);
+
     const relOf = (node: ExternalLinkNode | undefined): unknown =>
       node?.attributes?.find((item) => item.name === 'rel')?.value;
 

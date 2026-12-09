@@ -84,6 +84,7 @@ describe('CodeBlock', () => {
       },
     };
   };
+
   const wait = (ms: number): void => {
     act(() => {
       vi.advanceTimersByTime(ms);

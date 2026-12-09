@@ -27,6 +27,7 @@ const page = (
 describe('indexSite, with the real Pagefind', () => {
   it('writes one bundle per locale, with its language and only its pages', async () => {
     const out = join(folder.basePath, 'pagefind');
+
     const result = await indexSite({
       outputDirectory: out,
       pages: [
@@ -48,6 +49,7 @@ describe('indexSite, with the real Pagefind', () => {
     expect(en).toMatchObject({ languages: { en: { page_count: 1 } } });
     expect(en).not.toHaveProperty(['languages', 'fr']);
     expect(await folder.exists('pagefind/fr/pagefind.js')).toBe(true);
+
     // The collection filter is indexed.
     const filters = (await folder.readDir('pagefind/fr'))
       .map((entry) => entry.path)
@@ -110,6 +112,7 @@ describe('indexSite, with the real Pagefind', () => {
 
   it('preserves an existing valid bundle on disk when a subsequent indexing run reports errors', async () => {
     const out = join(folder.basePath, 'preserve');
+
     const first = await indexSite({
       outputDirectory: out,
       pages: [page('/ok', 'fr', 'pages', 'Bien', 'Du contenu valide.')],

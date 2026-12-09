@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { rehypeCodeGroups, type CodeGroupNode } from '../code-groups.js';
 
 const text = (value: string): CodeGroupNode => ({ type: 'text', value });
+
 /** A highlighted block as MDX gives it: `<pre><code>` with the fence's meta (```sh pnpm). */
 const block = (meta: string | undefined, code: string): CodeGroupNode => ({
   type: 'element',
   tagName: 'pre',
   children: [{ type: 'element', tagName: 'code', data: { meta }, children: [text(code)] }],
 });
+
 const p = (value: string): CodeGroupNode => ({ type: 'element', tagName: 'p', children: [text(value)] });
+
 /** The tree after the plugin, as tags and labels: what a reader of the HTML sees. */
 const shape = (node: CodeGroupNode): unknown =>
   node.type === 'text'
@@ -26,6 +29,7 @@ const shape = (node: CodeGroupNode): unknown =>
       : node.tagName === 'pre'
         ? 'pre'
         : { [node.tagName ?? node.type]: (node.children ?? []).map(shape).filter((child) => child !== undefined) };
+
 const run = (children: CodeGroupNode[], options?: Parameters<typeof rehypeCodeGroups>[0]): unknown => {
   const tree: CodeGroupNode = { type: 'root', children };
 

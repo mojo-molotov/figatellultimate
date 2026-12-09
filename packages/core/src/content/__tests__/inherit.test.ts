@@ -6,6 +6,7 @@ import { defineLocales } from '../../declarations/locales.js';
 import { completeFrontmatter, type WrittenVersion } from '../inherit.js';
 
 const locales = defineLocales({ list: ['fr', 'en', 'de'], default: 'fr' });
+
 const blog = defineCollection({
   entry: 'blogPost',
   base: 'blog',
@@ -29,6 +30,7 @@ function entry(frontmatters: Readonly<Record<string, Readonly<Record<string, unk
       },
     ]),
   );
+
   const complete = (code: string) => {
     const version = versions.get(code);
 
@@ -73,6 +75,7 @@ describe('completeFrontmatter', () => {
       en: { inherit: 'fr', title: 'The lesson' },
       de: { inherit: 'en', title: 'Die Lektion' },
     });
+
     const completed = complete('de');
 
     expect(completed).toMatchObject({ ok: true, value: { frontmatter: { ...french, title: 'Die Lektion' } } });

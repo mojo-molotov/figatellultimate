@@ -91,31 +91,38 @@ export function navigationTrees(input: NavigationInput): Readonly<Record<string,
       if (collection === undefined) continue;
 
       const titleField = collection.metadata.title;
+
       const title = (entry: Entry): string => {
         const value = titleField === undefined ? undefined : entry.data[titleField];
 
         return typeof value === 'string' && value !== '' ? value : entry.descriptor.slug;
       };
+
       const orderField = collection.metadata.order;
+
       // The declared order, lower first; an entry without one after every ordered one.
       const orderOf = (entry: Entry | undefined): number => {
         const value = entry === undefined || orderField === undefined ? undefined : entry.data[orderField];
 
         return typeof value === 'number' && Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
       };
+
       const byOrder = (a: Entry | undefined, b: Entry | undefined): number => {
         const left = orderOf(a);
         const right = orderOf(b);
 
         return left === right ? 0 : left < right ? -1 : 1;
       };
+
       const routeOf = (folders: readonly string[]): string =>
         `/${[...(collection.base === '' ? [] : [collection.base]), ...folders].join('/')}`;
+
       const pages = new Map(
         (input.folders ?? [])
           .filter((page) => page.collection === item.collection && page.locale === locale)
           .map((page) => [page.route, page.url]),
       );
+
       const root = folder([]);
 
       for (const entry of input.entries) {
@@ -150,8 +157,10 @@ export function navigationTrees(input: NavigationInput): Readonly<Record<string,
       }
 
       const menu = item.menus === false ? ({ menu: false } as const) : {};
+
       const labelOf = (folders: readonly string[]): string =>
         ['content', item.collection, ...folders, '$', 'title'].join('.');
+
       const render = (node: Folder): NavigationNode[] => {
         const entries = [...node.entries]
           .sort((a, b) =>
@@ -169,11 +178,13 @@ export function navigationTrees(input: NavigationInput): Readonly<Record<string,
               key: entry.descriptor.key,
             }),
           );
+
         // Sections by their own page's order, then by folder name.
         const sections = [...node.children.keys()]
           .sort((a, b) => byOrder(node.children.get(a)?.index, node.children.get(b)?.index) || compareText(a, b))
           .map((value): NavigationNode => {
             const child = node.children.get(value) ?? folder([]);
+
             const url =
               child.index === undefined ? pages.get(routeOf(child.folders)) : urls.url(child.index.descriptor);
 
@@ -188,6 +199,7 @@ export function navigationTrees(input: NavigationInput): Readonly<Record<string,
 
         return [...entries, ...sections];
       };
+
       const items = render(root);
 
       if (item.label === undefined) nodes.push(...items);

@@ -16,6 +16,7 @@ const INITIAL = [
   { key: '1', node: <span>Item 1</span> },
   { key: '2', node: <span>Item 2</span> },
 ];
+
 const BATCHES: Readonly<Record<string, readonly TestItem[]>> = {
   '/batches/1': [
     { id: '3', label: 'Item 3' },
@@ -23,10 +24,12 @@ const BATCHES: Readonly<Record<string, readonly TestItem[]>> = {
   ],
   '/batches/2': [{ id: '5', label: 'Item 5' }],
 };
+
 const SELECT_LABELS = {
   trigger: 'Go to page',
   current: (page: number, pages: number) => `${String(page)} / ${String(pages)}`,
 };
+
 const PAGINATION_LABELS = {
   nav: 'Pagination',
   previous: 'Previous',
@@ -57,6 +60,7 @@ const LABELS = { unavailable: '«indisponible»', retry: '«réessayer»' };
 /** A batch loader over a connection that is down until `restore()`, as a dropped network would be. */
 function outage() {
   let down = true;
+
   const load = vi.fn((url: string): Promise<readonly TestItem[]> =>
     down ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(BATCHES[url] ?? []),
   );
@@ -125,6 +129,7 @@ function stubObserver() {
 
 function Demo({ load }: { readonly load: (url: string) => Promise<readonly TestItem[]> }) {
   const [search, setSearch] = useState('');
+
   const url: UrlAdapter = {
     search,
     navigate: (next) => {
@@ -262,6 +267,7 @@ describe('ResponsiveBatchList and BatchPagination', () => {
 
   it('keeps pagination mounted on phones when landed on page 2 and navigates locally back to page 1 via firstBatchUrl', async () => {
     stubMatchMedia(true);
+
     const load = vi.fn((url: string) =>
       Promise.resolve(
         url === '/batches/0'
@@ -272,10 +278,12 @@ describe('ResponsiveBatchList and BatchPagination', () => {
           : (BATCHES[url] ?? []),
       ),
     );
+
     const calls: { readonly search: string; readonly local: boolean | undefined }[] = [];
 
     function Page2Demo() {
       const [search, setSearch] = useState('?page=2');
+
       const url: UrlAdapter = {
         search,
         navigate: (next, options) => {
@@ -330,6 +338,7 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     stubMatchMedia(true);
     stubObserver();
     let shouldFail = true;
+
     const load = vi.fn((): Promise<readonly TestItem[]> =>
       shouldFail ? Promise.reject(new Error('offline')) : Promise.resolve([{ id: '3', label: 'Card 3' }]),
     );
@@ -372,6 +381,7 @@ describe('ResponsiveBatchList and BatchPagination', () => {
 
   it('LazyBatchPagination reserves fallback slots while loading and loads BatchPagination asynchronously', async () => {
     const url: UrlAdapter = { search: '', navigate: () => undefined };
+
     const { container } = render(
       <>
         <BatchPaginationPreload skipMedia={null} fallbackDelay={10} />
@@ -417,12 +427,14 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     stubMatchMedia(false);
     let resolveBatch: ((items: readonly TestItem[]) => void) | undefined;
     let navTop = 500;
+
     const load = vi.fn(
       () =>
         new Promise<readonly TestItem[]>((resolve) => {
           resolveBatch = resolve;
         }),
     );
+
     const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
 
     render(<Demo load={load} />);

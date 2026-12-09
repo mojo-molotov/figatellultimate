@@ -8,6 +8,7 @@ const COLLECTIONS = ['blog', 'pages'] as const;
 function setup(options: { debounce?: number; batch?: number } = {}) {
   const bundle = fakeBundle(DOCUMENTS);
   const loads: string[] = [];
+
   const search = createSearch({
     collections: COLLECTIONS,
     locale: 'fr',
@@ -47,6 +48,7 @@ describe('createSearch', () => {
 
   it('honours a custom base, without a double slash', async () => {
     const loads: string[] = [];
+
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'en',
@@ -182,6 +184,7 @@ describe('createSearch', () => {
   it('retries a missing bundle on the next query (it may have been built since)', async () => {
     let attempts = 0;
     const bundle = fakeBundle(DOCUMENTS);
+
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
@@ -226,12 +229,14 @@ describe('createSearch', () => {
           ],
         }),
     };
+
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
       debounce: 0,
       load: () => Promise.resolve(module),
     });
+
     const page = done(await search.query('anything'));
 
     expect(page.results).toEqual([{ url: '/ok', title: '', excerpt: 'x', collection: 'blog', meta: {} }]);
@@ -249,6 +254,7 @@ describe('createSearch', () => {
     ['only the title', 'Le bot démarre.', ''],
   ])('drops the title the excerpt starts with (the body repeats its heading): %s', async (_, excerpt, expected) => {
     const title = excerpt.startsWith('Q&amp;') ? 'Q&A <bot>' : 'Le bot démarre';
+
     const module = {
       search: () =>
         Promise.resolve({
@@ -259,6 +265,7 @@ describe('createSearch', () => {
           ],
         }),
     };
+
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
@@ -290,6 +297,7 @@ describe('createSearch', () => {
           ],
         }),
     };
+
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
@@ -317,6 +325,7 @@ describe('createSearch', () => {
           ],
         }),
     };
+
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
@@ -334,6 +343,7 @@ describe('createSearch', () => {
     const result = (url: string, meta: Record<string, unknown>) => ({
       data: () => Promise.resolve({ url, excerpt: '', meta, filters: { collection: ['blog'] } }),
     });
+
     const module = {
       search: () =>
         Promise.resolve({
@@ -344,6 +354,7 @@ describe('createSearch', () => {
           ],
         }),
     };
+
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
@@ -363,7 +374,9 @@ describe('createSearch', () => {
       data: () =>
         Promise.resolve({ url: `/${collection}`, excerpt: '', meta: {}, filters: { collection: [collection] } }),
     });
+
     const module = { search: () => Promise.resolve({ results: [result('docs'), result('blog')] }) };
+
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
@@ -385,6 +398,7 @@ describe('createSearch', () => {
           ...(sub_results === undefined ? {} : { sub_results }),
         }),
     });
+
     const module = {
       search: () =>
         Promise.resolve({
@@ -405,6 +419,7 @@ describe('createSearch', () => {
           ],
         }),
     };
+
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',

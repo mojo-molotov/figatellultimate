@@ -226,6 +226,7 @@ export function Sparkles(): ReactNode {
     };
 
     let last = 0;
+
     const step = (time: number): void => {
       move(last === 0 ? 0 : Math.min(0.1, (time - last) / 1000));
       last = time;
@@ -278,10 +279,12 @@ export function Sparkles(): ReactNode {
     });
     // Re-size canvas backing store when the window moves between displays with different pixel densities.
     let dprMedia: MediaQueryList | undefined;
+
     const onDprChange = (): void => {
       watchDpr();
       update();
     };
+
     const watchDpr = (): void => {
       dprMedia?.removeEventListener('change', onDprChange);
       dprMedia = window.matchMedia(`(resolution: ${String(window.devicePixelRatio || 1)}dppx)`);

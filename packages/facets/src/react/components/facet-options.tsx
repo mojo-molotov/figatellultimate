@@ -148,6 +148,7 @@ export function FacetOptions({
   const format = useMemo(() => numberFormat(locale), [locale]);
   const [uncontrolled, setUncontrolled] = useState(props.defaultOpen ?? false);
   const open = props.open ?? uncontrolled;
+
   const root = (
     <Context value={{ binding, facet, labels, triggerId, format }}>
       <Popover.Root

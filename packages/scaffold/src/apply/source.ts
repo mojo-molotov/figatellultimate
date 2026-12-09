@@ -120,6 +120,7 @@ export function applyEdit(source: SourceFile, edit: SourceEdit, feature: string)
 
     case 'item': {
       const spread = edit.value.startsWith('...');
+
       const reached = reach(source, edit.root, edit.path, 'array', {
         feature,
         file: edit.file,
@@ -186,6 +187,7 @@ export function readObject(
 
       const key = name.asKind(SyntaxKind.StringLiteral)?.getLiteralValue() ?? name.getText();
       const initializer = assignment.getInitializer();
+
       const text =
         initializer?.asKind(SyntaxKind.StringLiteral)?.getLiteralValue() ??
         initializer?.asKind(SyntaxKind.NoSubstitutionTemplateLiteral)?.getLiteralValue();
@@ -226,6 +228,7 @@ function objectAt(source: SourceFile, root: EditRoot, path: readonly string[]): 
 
   for (const key of path) {
     const object = current?.asKind(SyntaxKind.ObjectLiteralExpression);
+
     const initializer =
       object === undefined
         ? undefined
@@ -277,6 +280,7 @@ function importNames(
       namedImports: [],
       isTypeOnly: typeOnly,
     });
+
   const all = [...declaration.getNamedImports().map((specifier) => specifier.getText()), ...missing];
   const inline = `import ${typeOnly ? 'type ' : ''}{ ${all.join(', ')} } from '${from}';`;
 
@@ -373,6 +377,7 @@ function rootOf(source: SourceFile, root: EditRoot): Node | undefined {
 
 function unwrap(node: Node): Node {
   const call = node.asKind(SyntaxKind.CallExpression);
+
   const inner =
     node.asKind(SyntaxKind.AsExpression)?.getExpression() ??
     node.asKind(SyntaxKind.SatisfiesExpression)?.getExpression() ??
@@ -458,10 +463,13 @@ function addMember(
  */
 function spread(literal: Node, members: readonly string[], [open, close]: readonly [string, string]): void {
   const line = literal.getStartLineNumber();
+
   const enclosing = literal.getFirstAncestor(
     (node) => node.isKind(SyntaxKind.ObjectLiteralExpression) || node.isKind(SyntaxKind.ArrayLiteralExpression),
   );
+
   const flat = enclosing?.getStartLineNumber() === line && enclosing.getEndLineNumber() === line;
+
   // ts-morph indents the new lines to the literal's own line.
   const written = literal.replaceWithText(
     `${open}\n${members.map((text) => `  ${indented(text)},`).join('\n')}\n${close}`,
@@ -472,6 +480,7 @@ function spread(literal: Node, members: readonly string[], [open, close]: readon
   const outer = written.getFirstAncestor(
     (node) => node.isKind(SyntaxKind.ObjectLiteralExpression) || node.isKind(SyntaxKind.ArrayLiteralExpression),
   );
+
   const object = outer?.asKind(SyntaxKind.ObjectLiteralExpression);
   const array = outer?.asKind(SyntaxKind.ArrayLiteralExpression);
   const inner = (object?.getProperties() ?? array?.getElements() ?? []).map((node) => node.getText());

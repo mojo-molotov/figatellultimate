@@ -93,6 +93,7 @@ describe('the Scaffolding workflow', () => {
 
   it('builds every feature, theme, palette and notation, and a locale without texts of its own', async () => {
     const all = await Promise.all(matrix.map(built));
+
     const covered = (pick: (one: Awaited<ReturnType<typeof built>>) => readonly string[]): string[] =>
       [...new Set(all.flatMap(pick))].sort();
 

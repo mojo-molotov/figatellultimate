@@ -53,11 +53,13 @@ export function paginationItems(input: PaginationInput): readonly PaginationItem
   // boundaries and a gap's slot, and ends before the last ones.
   const from = Math.max(Math.min(page - siblings, pages - boundaries - 2 * siblings - 1), boundaries + 2);
   const to = Math.min(Math.max(page + siblings, boundaries + 2 * siblings + 2), pages - boundaries - 1);
+
   const shown = (n: number): boolean =>
     n === page || n <= boundaries || n > pages - boundaries || (n >= from && n <= to);
 
   const items: PaginationItem[] = [];
   let hidden: number[] = [];
+
   const flush = (): void => {
     if (hidden.length === 1) items.push(Object.freeze({ type: 'page', page: hidden[0] ?? 1, current: false }));
     else if (hidden.length > 1) items.push(Object.freeze({ type: 'gap', pages: Object.freeze(hidden) }));
@@ -119,8 +121,10 @@ export function responsivePaginationItems(input: PaginationInput): readonly Resp
   // Each narrow gap's pages as a set: whether a gap lies in another is then linear, not quadratic.
   const narrowSets = new Map(narrowGaps.map((gap) => [gap, new Set(gap)]));
   const shownNarrow = new Set(narrow.flatMap((item) => (item.type === 'page' ? [item.page] : [])));
+
   const containing = (pages: readonly number[]): readonly number[] =>
     narrowGaps.find((gap) => pages.every((page) => narrowSets.get(gap)?.has(page) === true)) ?? pages;
+
   const keyed: { readonly key: number; readonly item: ResponsivePaginationItem }[] = wide.map((item) =>
     item.type === 'page'
       ? { key: item.page, item: Object.freeze({ ...item, narrow: shownNarrow.has(item.page) }) }
@@ -129,6 +133,7 @@ export function responsivePaginationItems(input: PaginationInput): readonly Resp
           item: Object.freeze({ type: 'gap', pages: item.pages, narrowPages: containing(item.pages), wide: true }),
         },
   );
+
   // A narrow gap no wide gap lies in: the wide layout shows its pages, the narrow one hides them behind it.
   const covered = (gap: readonly number[]): boolean =>
     wide.some((item) => item.type === 'gap' && item.pages.every((page) => narrowSets.get(gap)?.has(page) === true));

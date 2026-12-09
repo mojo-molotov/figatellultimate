@@ -116,8 +116,10 @@ export function ResponsiveBatchList<TItem>({
     prefetchPage,
     retry,
   } = useResponsiveBatches({ batchUrls, load, initialPage, firstBatchUrl, phoneMedia, rootMargin });
+
   const listRef = useRef<HTMLUListElement>(null);
   const scrollCount = initial.length + loadedScrollBatches.reduce((sum, batch) => sum + batch.length, 0);
+
   const focus = useScrollBatchFocus({
     itemCount: scrollCount,
     hasMoreScroll,
@@ -143,6 +145,7 @@ export function ResponsiveBatchList<TItem>({
         : null}
     </ul>
   );
+
   const controls = { onPageChange: selectPage, onPrefetchPage: prefetchPage, renderedPage };
 
   return (

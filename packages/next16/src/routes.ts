@@ -173,6 +173,7 @@ export function createMarkdownProxy(
   options: MarkdownProxyOptions,
 ): (request: NextRequest) => Response | Promise<Response> {
   const { locales, defaultLocale, base, exclude, fallback } = options;
+
   const isExcluded = (pathname: string): boolean =>
     exclude === undefined ? false : typeof exclude === 'function' ? exclude(pathname) : exclude.includes(pathname);
 
@@ -509,6 +510,7 @@ export function blogFeedRoute<
     contentType: CONTENT_TYPES.rss,
     build: async (locale) => {
       const texts = await forLocale(locale);
+
       const blogRoot =
         urls.find(
           (page) =>

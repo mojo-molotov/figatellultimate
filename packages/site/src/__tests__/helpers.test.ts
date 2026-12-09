@@ -60,6 +60,7 @@ describe('translateNavigation and searchableCollectionsOf', () => {
         ],
       },
     ];
+
     const translated = translateNavigation(tree, (key) => (key === 'nav.docs' ? 'Documentation' : 'Guides'));
 
     expect(translated).toEqual([
@@ -133,6 +134,7 @@ describe('paged section helpers', () => {
         },
       ],
     };
+
     const pagesOf = (locale: string, first: string): number =>
       locale === 'fr' && first === '/docs' ? 3 : locale === 'en' && first === '/en/docs' ? 2 : 0;
 

@@ -37,6 +37,7 @@ export interface Explanation {
 }
 
 const quote = (value: unknown): string => `"${String(value)}"`;
+
 const didYouMean = (suggestions: readonly string[]): string | undefined =>
   suggestions.length === 0 ? undefined : `did you mean ${suggestions.map(quote).join(' or ')}?`;
 
@@ -380,6 +381,7 @@ export function reportLines(
       location: `${messages?.directory ?? 'messages'}/${d.file}`,
     })),
   ];
+
   const groups = new Map<string, typeof keyed>();
 
   for (const item of keyed) {
@@ -391,8 +393,10 @@ export function reportLines(
   }
 
   const summarized = new Set([...groups.values()].filter((g) => g.length >= GROUPING_THRESHOLD).flat());
+
   const mark = (d: Reported): string =>
     d.severity === 'error' ? style.red('✖') : d.severity === 'warning' ? style.yellow('▲') : style.cyan('ℹ');
+
   const lines: string[] = [];
 
   for (const group of groups.values()) {

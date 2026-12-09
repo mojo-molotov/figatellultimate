@@ -16,10 +16,12 @@ const APPEARANCE = {
   palettes: ['maquis', 'calanque', 'scandola'],
   ownPalette: { maquis: 'maquis', scandola: 'scandola' },
 } as const satisfies Pick<AppearancePickerProps<Layout, Palette>, 'layouts' | 'palettes' | 'ownPalette'>;
+
 const NAMES = {
   layouts: { maquis: '«Maquis»', scandola: '«Scandola»' },
   palettes: { maquis: '«Palette Maquis»', calanque: '«Palette Calanque»', scandola: '«Palette Scandola»' },
 };
+
 const LABELS = {
   trigger: '«Apparence»',
   layouts: '«Mise en page»',
@@ -30,6 +32,7 @@ const LABELS = {
   colors: '«Couleurs»',
   close: '«Fermer»',
 };
+
 const root = document.documentElement;
 /** happy-dom holds the stylesheets' requests (`heldStylesheets`); a real browser does not. */
 const inBrowser = !navigator.userAgent.includes('HappyDOM');
@@ -54,6 +57,7 @@ function renderPicker(props: Partial<AppearancePickerProps<Layout, Palette>> = {
 }
 
 const dialog = (): HTMLElement => screen.getByRole('dialog', { name: LABELS.trigger });
+
 /** An option of a group (layouts and palettes share names: each found in its group). */
 const option = (group: string, name: string): HTMLElement =>
   within(screen.getByRole('group', { name: group })).getByRole('button', { name });
@@ -114,6 +118,7 @@ describe('AppearancePicker', () => {
         ?.getAttribute('aria-hidden'),
     ).toBe('true');
     expect(option(LABELS.brightness, LABELS.dark).querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+
     const swatch = option(LABELS.colors, NAMES.palettes.calanque).querySelector<HTMLElement>(
       '[data-slot="appearance-swatch"]',
     );
@@ -130,6 +135,7 @@ describe('AppearancePicker', () => {
     const transition = vi.fn((apply: () => void) => {
       apply();
     });
+
     const { user, trigger } = renderPicker({ transition });
 
     await user.click(trigger);
@@ -148,9 +154,11 @@ describe('AppearancePicker', () => {
     const transition = vi.fn((apply: () => void) => {
       apply();
     });
+
     const paletteTransition = vi.fn((apply: () => void) => {
       apply();
     });
+
     const { user, trigger } = renderPicker({ transition, paletteTransition });
 
     await user.click(trigger);
@@ -183,6 +191,7 @@ describe('AppearancePicker', () => {
       root.dataset[way] = 'to-dark';
       // A press beside the dialog: the page under a modal takes no pointer (Radix), a mouse reaches it all the same.
       const beside = userEvent.setup({ pointerEventsCheck: 0 });
+
       const pressOutside = async (): Promise<void> => {
         await beside.pointer({ keys: '[MouseLeft]', target: document.body });
       };

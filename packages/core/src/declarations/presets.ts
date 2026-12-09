@@ -262,6 +262,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
 
   const tagsConfig: BlogTagsOptions | undefined =
     options.tags === undefined ? undefined : 'terms' in options.tags ? options.tags : { terms: options.tags };
+
   const tagsField = tagsConfig?.field ?? 'tags';
   const authorsField = options.authors?.field ?? 'authors';
   const seriesField = options.series?.field ?? 'series';
@@ -366,10 +367,12 @@ function folderPagesOf(
   for (const level of levels) messages[level] = ['title', 'description'];
 
   const { pagination } = options;
+
   const perPage =
     typeof pagination === 'number'
       ? Object.fromEntries(['root', ...levels].map((level) => [level, pagination]))
       : pagination;
+
   const leafLevel = levels.at(-1);
   const hasLeafPagination = perPage !== undefined && leafLevel !== undefined && Object.hasOwn(perPage, leafLevel);
 
@@ -401,6 +404,7 @@ function authorsOf(authors: BlogAuthorsOptions): {
 } {
   const bios = authors.bios === true ? 'authorBios' : typeof authors.bios === 'string' ? authors.bios : undefined;
   const messages = authors.messages ?? ['name', 'bio'];
+
   const taxonomyOptions = {
     messages,
     pages: {

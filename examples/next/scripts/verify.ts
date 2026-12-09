@@ -27,9 +27,11 @@ import { listingFacets } from '@figatellultimate/site/blog';
 const ORIGIN = site.origin;
 const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
 const problems: string[] = [];
+
 const check = (condition: boolean, problem: string): void => {
   if (!condition) problems.push(problem);
 };
+
 /**
  * The prerendered HTML of a public URL. With next-intl's `app/[locale]`, Next writes every locale under its own
  * folder, the default one included: `/docs` is `fr/docs.html`, `/en/docs` is `en/docs.html`.
@@ -41,7 +43,9 @@ const htmlOf = (url: string): string | undefined => {
 
   return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 };
+
 const absolute = (url: string): string => `${ORIGIN}${url}`;
+
 /** A text as XML writes it, its five special characters escaped. */
 const xmlEscaped = (text: string): string =>
   text
@@ -60,6 +64,7 @@ const hrefsOf = (html: string, slot: string): string[] =>
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
+
 /** A JSON object's object field, `{}` when absent: read files are checked, not cast. */
 const objectAt = (value: unknown, key: string): Readonly<Record<string, unknown>> => {
   const field = isRecord(value) ? value[key] : undefined;
@@ -149,6 +154,7 @@ const sizeOf = (url: string): number => {
 
   return size;
 };
+
 const perPost = sizeOf('/blog/empire/decrees');
 const perSection = sizeOf('/blog/empire');
 
@@ -186,9 +192,11 @@ check(french.includes('href="/blog/empire/decrees/page/2"'), '/blog/empire/decre
 const decrees = blogIndex.filter(
   (item) => item.locale === 'fr' && !item.reserved && item.url.startsWith('/blog/empire/decrees/'),
 );
+
 const keysOf = (html: string): string[] => [...html.matchAll(/data-key="([^"]*)"/g)].map((match) => match[1] ?? '');
 const second = htmlOf('/blog/empire/decrees/page/2') ?? '';
 const last = Math.ceil(decrees.length / perPost);
+
 const englishLast = Math.ceil(
   blogIndex.filter((item) => item.locale === 'en' && !item.reserved && item.url.startsWith('/en/blog/empire/decrees/'))
     .length / perPost,
@@ -214,6 +222,7 @@ check(
 check(htmlOf(`/blog/empire/decrees/page/${String(last + 1)}`) === undefined, '/blog/empire/decrees: a page too many');
 
 const index: unknown = JSON.parse(readFileSync(join(app, 'fr', 'listing', 'empire', 'decrees.body'), 'utf8'));
+
 const indexed =
   typeof index === 'object' && index !== null && 'items' in index && Array.isArray(index.items) ? index.items : [];
 
@@ -228,6 +237,7 @@ check(
   const registry = blogIndex.filter(
     (item) => item.locale === 'fr' && !item.reserved && item.url.startsWith('/blog/empire/registry/'),
   );
+
   const read = (...path: string[]): unknown => {
     try {
       return JSON.parse(readFileSync(join(app, 'fr', 'listing', 'empire', ...path), 'utf8'));
@@ -235,16 +245,22 @@ check(
       return undefined;
     }
   };
+
   const split = read('registry.body');
+
   const field = (value: unknown, name: string): unknown =>
     typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
+
   const base = String(field(split, 'base'));
   const rows = field(split, 'items');
+
   const urls = Array.isArray(rows)
     ? rows.map((row: unknown) => `${base}${String(Array.isArray(row) ? row[0] : '')}`)
     : [];
+
   const size = Number(field(split, 'chunk'));
   const chunks = Math.ceil(urls.length / size);
+
   const chunked = Array.from({ length: chunks }, (_, chunk) =>
     Object.keys(field(read('registry', 'cards', `${String(chunk)}.body`), 'cards') ?? {}),
   ).flat();
@@ -273,6 +289,7 @@ check(
 {
   const folder = findBlogFolderByUrl('/blog/empire/decrees');
   const pages = folder?.pages ?? 0;
+
   const batchOf = (from: number): unknown => {
     try {
       return JSON.parse(
@@ -282,10 +299,13 @@ check(
       return undefined;
     }
   };
+
   const starts = Array.from({ length: Math.ceil(pages / 10) }, (_, index) => index * 10 + 1);
   const first = batchOf(1);
+
   const keys =
     typeof first === 'object' && first !== null && 'keys' in first && Array.isArray(first.keys) ? first.keys : [];
+
   const pageOne = [...(htmlOf('/blog/empire/decrees') ?? '').matchAll(/data-key="([^"]+)"/g)].map((match) => match[1]);
 
   check(pages > 0, '/blog/empire/decrees: no page');
@@ -304,6 +324,7 @@ check(
 for (const url of ['/blog', '/blog/maquis']) {
   const folder = findBlogFolderByUrl(url);
   const segments = Object.values(folder?.segments ?? {});
+
   const batchOf = (from: number): unknown => {
     try {
       return JSON.parse(readFileSync(join(app, 'fr', 'listing', ...segments, 'pages', `${String(from)}.body`), 'utf8'));
@@ -311,17 +332,22 @@ for (const url of ['/blog', '/blog/maquis']) {
       return undefined;
     }
   };
+
   const first = batchOf(1);
+
   const keys =
     typeof first === 'object' && first !== null && 'keys' in first && Array.isArray(first.keys) ? first.keys : [];
+
   const sections: unknown =
     typeof first === 'object' && first !== null && 'sections' in first ? first.sections : undefined;
+
   const hrefs = keys.map((key: unknown) => {
     const section: unknown =
       typeof sections === 'object' && sections !== null ? Reflect.get(sections, String(key)) : undefined;
 
     return typeof section === 'object' && section !== null && 'href' in section ? section.href : undefined;
   });
+
   const page = (number: number): string => htmlOf(number === 1 ? url : `${url}/page/${String(number)}`) ?? '';
   const perPage = folder?.perPage ?? 1;
 
@@ -463,6 +489,7 @@ for (const item of mountedUrls.filter((entry) => entry.kind === 'folder' || entr
   if (listing === undefined || html === undefined || listing.pages <= 1) continue;
 
   const offered = listingFacets(listing.facets).length;
+
   const shown = ['listing-options-trigger', 'facet-options-trigger'].some((slot) =>
     html.includes(`data-slot="${slot}"`),
   );
@@ -498,21 +525,25 @@ const allPagesOf = (url: string): string =>
   Array.from({ length: findBlogFolderByUrl(url)?.pages ?? 1 }, (_, index) =>
     htmlOf(index === 0 ? url : `${url}/page/${String(index + 1)}`),
   ).join('');
+
 const blogHome = allPagesOf('/blog');
 
 // Images: every one served, and none twice within a category, its posts' covers and bodies alike (a post and its
 // translation share theirs); the categories' own images all differ.
 const blogDir = join(import.meta.dirname, '..', 'content', 'blog');
+
 /** A post's path under the blog, from its file, with forward slashes whatever the system (`/academy/linting/x`). */
 const postPathOf = (file: string): string =>
   `/${relative(blogDir, file)
     .split(sep)
     .join('/')
     .replace(/\.mdx$/, '')}`;
+
 const imagesOf = (file: string): string[] =>
   [...readFileSync(file, 'utf8').matchAll(/^featuredPictureUrl: '?([^'\n]+)'?$|\]\((\/covers\/[^)]+)\)/gm)].map(
     (match) => match[1] ?? match[2] ?? '',
   );
+
 const frenchFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()
@@ -545,6 +576,7 @@ check(
 );
 
 check(blogHome.includes('href="/blog/empire"') && blogHome.includes('data-folder="root"'), '/blog: no category');
+
 // "See the n posts" only leads to a list of posts: a category's section links its page by its heading alone.
 const moreOf = (url: string): string[] =>
   [...(htmlOf(url) ?? '').matchAll(/data-slot="folder-more"[^>]*>([^<]*)</g)].map((m) => m[1] ?? '');
@@ -577,6 +609,7 @@ check(
   moreOf('/en/blog/empire').length > 0 && moreOf('/en/blog/empire').every((text) => /^See the \d+ posts$/.test(text)),
   "/en/blog/empire: a subcategory's link does not count its posts",
 );
+
 const crumbs =
   (htmlOf('/blog/empire/decrees/imperial-decree-on-banning-of-cors-errors') ?? '').match(
     /data-slot="breadcrumb-list".*?<\/ol>/s,
@@ -641,10 +674,12 @@ for (const author of taxonomies.authors.terms) {
     const posts = blogIndex.filter(
       (item) => item.locale === locale && !item.reserved && item.terms.authors.includes(author),
     );
+
     const pages = authorPages
       .filter((item) => item.key === author && item.locale === locale)
       .flatMap((item) => findAuthorsTermByUrl(item.url) ?? [])
       .sort((a, b) => a.page - b.page);
+
     const perPage = pages[0]?.perPage ?? posts.length;
 
     check(pages.length > 0 === posts.length > 0, `${locale} ${author}: an author page iff they wrote a post`);
@@ -743,6 +778,7 @@ for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
   check(body !== '', `${item.url}: no MDX body`);
   primitives += [...body.matchAll(/<(?:h[1-6]|p|a|ul|ol|li|blockquote|table|tr|th|td|hr)\b[^>]*data-slot="mdx-/g)]
     .length;
+
   // A table is the registry's own wrapper's child (`mdx-table`, which scrolls it): bare there, by design.
   const bare = body
     .replaceAll(/(<div data-slot="mdx-table"[^>]*>)<table\b[^>]*>/g, '$1')
@@ -765,6 +801,7 @@ for (const post of blogIndex.filter((item) => !item.reserved)) {
 
   check(tags.join() === post.terms.tags.join(), `${post.url}: its footer shows tags [${tags.join()}]`);
   const links = hrefsOf(footer, 'entry-card-author');
+
   const expected = post.terms.authors.map(
     (author) => authorPages.find((page) => page.key === author && page.locale === post.locale)?.url ?? '?',
   );
@@ -842,6 +879,7 @@ globalThis.fetch = async (input, init) => {
 
   return new Response(await readFile(fileURLToPath(url.split('?')[0] ?? url)));
 };
+
 const searchers = Object.fromEntries(
   ['fr', 'en'].map((locale) => [
     locale,
@@ -854,6 +892,7 @@ const searchers = Object.fromEntries(
     }),
   ]),
 );
+
 const found = async (locale: string, term: string, collections?: readonly ('pages' | 'blog')[]): Promise<string[]> => {
   const page = await searchers[locale]?.query(term, { collections });
 
@@ -861,6 +900,7 @@ const found = async (locale: string, term: string, collections?: readonly ('page
 
   return page.results.map((result) => result.url).sort();
 };
+
 const expectations: readonly [string, string, readonly string[], (readonly ('pages' | 'blog')[])?][] = [
   ['fr', 'gabarits', ['/']],
   ['en', 'gabarits', []],
@@ -930,15 +970,18 @@ const everything = async (sort: SearchSort): Promise<readonly SearchResult<'page
 
   return page?.status === 'done' ? page.results : [];
 };
+
 const plain = (title: string): string =>
   title
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
+
 const isOrdered = (values: readonly string[], order: 'asc' | 'desc'): boolean =>
   values.every(
     (value, index) => index === 0 || (order === 'asc' ? values[index - 1]! <= value : values[index - 1]! >= value),
   );
+
 const titlesAsc = (await everything('title-asc')).map((result) => plain(result.title));
 
 check(titlesAsc.length > 3 && isOrdered(titlesAsc, 'asc'), `search: A → Z not in order [${titlesAsc.join(' | ')}]`);
@@ -949,11 +992,14 @@ check(
   ),
   'search: Z → A not in order',
 );
+
 const dates = new Map(
   await Promise.all(blogIndex.map(async (item) => [item.url, String((await item.load()).data.date)] as const)),
 );
+
 const dated = (results: readonly SearchResult<'pages' | 'blog'>[]): string[] =>
   results.map((result) => dates.get(result.url) ?? '');
+
 const newest = dated(await everything('date-desc'));
 
 check(
@@ -990,6 +1036,7 @@ const structuredDataOf = (html: string): Readonly<Record<string, unknown>>[] =>
 for (const item of mountedUrls) {
   const html = htmlOf(item.url) ?? '';
   const types = structuredDataOf(html).map((data) => data['@type']);
+
   const expected =
     item.kind === 'term'
       ? // An author described as a person, a series as a series of works.
@@ -1025,6 +1072,7 @@ check(
 // The messages are precompiled (`i18n/precompile.ts`): no client chunk ships the ICU parser, whose error kinds are
 // strings in its code.
 const chunks = join(import.meta.dirname, '..', '.next', 'static', 'chunks');
+
 const parsing = readdirSync(chunks).filter(
   (name) => name.endsWith('.js') && readFileSync(join(chunks, name), 'utf8').includes('EXPECT_ARGUMENT_CLOSING_BRACE'),
 );
@@ -1107,6 +1155,7 @@ for (const locale of locales) {
   // read from the app's messages.
   const messages = locale === 'fr' ? fr : en;
   const blogTitles: Readonly<Record<string, unknown>> = messages.content.blog;
+
   const titleAt = (path: readonly string[]): string | undefined => {
     const folder: unknown = path.reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), blogTitles);
     const own = isRecord(folder) ? folder['$'] : undefined;
@@ -1114,17 +1163,20 @@ for (const locale of locales) {
 
     return typeof title === 'string' ? title : undefined;
   };
+
   const items = [...feed.matchAll(/<item><title>[^<]*<\/title><link>([^<]*)<\/link>.*?<\/item>/gs)];
 
   for (const [whole, link = ''] of items) {
     const url = link.slice(ORIGIN.length);
     const post = posts.find((item) => item.url === url);
     const { category = '', subcategory = '' } = post?.segments ?? {};
+
     const expected = [
       titleAt([category]),
       titleAt([category, subcategory]),
       ...(post?.terms.series ?? []).map((key) => messages.taxonomies.series[key].title),
     ];
+
     const filed = [...whole.matchAll(/<category>([^<]*)<\/category>/g)].map((match) => match[1] ?? '');
 
     check(
@@ -1155,6 +1207,7 @@ for (const locale of locales) {
   const full = readBody(join(app, locale, 'llms-full.txt.body'));
   const lines = llms.split('\n');
   const links = [...llms.matchAll(/^- \[[^\]]+\]\(([^)]+)\): \S/gm)].map((match) => match[1] ?? '');
+
   const expected = exposed
     .filter((item) => item.locale === locale)
     .map((item) => absolute(markdownUrlOf(item.url)))
@@ -1217,8 +1270,10 @@ const ard = readBody(join(app, '.well-known', 'ard.json.body'));
 const catalog: unknown = ard === '' ? undefined : JSON.parse(ard);
 const entries: unknown = typeof catalog === 'object' && catalog !== null ? Reflect.get(catalog, 'entries') : undefined;
 const [entry]: readonly unknown[] = Array.isArray(entries) ? entries : [];
+
 const field = (name: string): unknown =>
   typeof entry === 'object' && entry !== null ? Reflect.get(entry, name) : undefined;
+
 const skillPath = join(import.meta.dirname, '..', 'public', 'skills', 'use-figatellultimate', 'SKILL.md');
 const skillFile = existsSync(skillPath) ? readFileSync(skillPath, 'utf8') : '';
 
@@ -1388,6 +1443,7 @@ for (const item of mountedUrls) {
 {
   const imagesOf = (html: string, slot: string): string[] =>
     [...html.matchAll(new RegExp(`<img[^>]*data-slot="${slot}"[^>]*>`, 'g'))].map((match) => match[0]);
+
   const listing = htmlOf('/blog/maquis/corsicamon') ?? '';
   const covers = imagesOf(listing, 'entry-card-image');
   const avatars = imagesOf(listing, 'entry-card-avatar');
@@ -1412,10 +1468,12 @@ for (const item of mountedUrls) {
   // for a desktop only, with its own `srcset` and `sizes`, so that the browser fetches it once.
   const attributeOf = (tag: string, name: string): string | undefined =>
     new RegExp(`\\s${name}="([^"]*)"`, 'i').exec(tag)?.[1];
+
   const preloadsOf = (html: string): string[] =>
     [...html.matchAll(/<link[^>]*rel="preload"[^>]*>/g)]
       .map((match) => match[0])
       .filter((tag) => attributeOf(tag, 'as') === 'image' && attributeOf(tag, 'media') !== undefined);
+
   let preloaded = 0;
 
   for (const item of mountedUrls) {
@@ -1518,7 +1576,9 @@ for (const item of mountedUrls) {
 {
   const descriptionOf = (html: string): string | undefined =>
     /<meta name="description" content="([^"]*)"/.exec(html)?.[1];
+
   const described = mountedUrls.filter((item) => item.kind === 'folder' || item.kind === 'term');
+
   const missing = described.filter((item) => {
     const html = htmlOf(item.url);
 
@@ -1554,9 +1614,11 @@ for (const item of mountedUrls) {
 {
   const mdxLinksOf = (html: string): string[] =>
     [...html.matchAll(/<a\b[^>]*data-slot="mdx-a"[^>]*>/g)].map((match) => match[0]);
+
   const external = mountedUrls
     .flatMap((item) => mdxLinksOf(htmlOf(item.url) ?? ''))
     .filter((tag) => /href="https?:\/\//i.test(tag) && !tag.includes(`href="${site.origin}`));
+
   const internal = mountedUrls
     .flatMap((item) => mdxLinksOf(htmlOf(item.url) ?? ''))
     .filter((tag) => /href="(?:\/(?!\/)|#)/.test(tag));
@@ -1606,6 +1668,7 @@ check(
 {
   const css = (path: string): string =>
     readFileSync(join(import.meta.dirname, '..', 'node_modules', '@figatellultimate', path), 'utf8');
+
   const normalizeHex = (raw: string | undefined): string | undefined => {
     if (raw === undefined) return undefined;
 
@@ -1617,6 +1680,7 @@ check(
 
     return raw.toLowerCase();
   };
+
   const token = (source: string, selector: RegExp, name: string): string | undefined => {
     const match = selector.exec(source);
 
@@ -1630,11 +1694,14 @@ check(
 
   for (const [palette, swatch] of Object.entries(SWATCHES)) {
     const source = palette === 'maquis' ? css('ui/dist/styles.css') : css(`themes/dist/palette-${palette}.css`);
+
     const gate =
       palette === 'maquis'
         ? ':root'
         : `:root:where\\(:not\\(\\[data-site-palette\\]\\),\\s*\\[data-site-palette=['"]?${palette}['"]?\\]\\)`;
+
     const light = token(source, new RegExp(`${gate}\\s*\\{`), '--fig-bg');
+
     const actual = {
       light,
       dark: token(source, new RegExp(`${gate}\\[data-theme=['"]?dark['"]?\\]\\s*\\{`), '--fig-bg'),
@@ -1775,11 +1842,13 @@ check(coWritten > 0, 'oEmbed: no post with several authors to check');
 // post with related posts.
 const frontmatterOf = (file: string) => {
   const text = readFileSync(file, 'utf8');
+
   const list = (field: string): string[] =>
     (new RegExp(`^${field}: \\[([^\\]]*)\\]$`, 'm').exec(text)?.[1] ?? '')
       .split(',')
       .map((term) => term.trim())
       .filter((term) => term !== '');
+
   const value = (field: string): string | undefined => new RegExp(`^${field}: '?([^'\\n]+)'?$`, 'm').exec(text)?.[1];
 
   return {
@@ -1790,10 +1859,12 @@ const frontmatterOf = (file: string) => {
     updated: value('updated'),
   };
 };
+
 const frenchPosts = frenchFiles(blogDir).map((file) => ({
   url: `/blog${postPathOf(file)}`,
   ...frontmatterOf(file),
 }));
+
 const frenchPost = new Map(frenchPosts.map((one) => [one.url, one]));
 let withRelated = 0;
 let updatedShown = 0;
@@ -1914,6 +1985,7 @@ for (const [prefix, language] of [
   const expected = mountedUrls
     .filter((entry) => entry.kind === 'entry' && entry.collection === 'blog' && entry.locale === language)
     .map((entry) => entry.url);
+
   const pages = Math.ceil(expected.length / 50);
   const page1Html = htmlOf(`${prefix}/archive`) ?? '';
 

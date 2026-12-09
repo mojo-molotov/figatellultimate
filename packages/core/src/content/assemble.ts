@@ -129,6 +129,7 @@ function metadataProblem(kind: MetadataExpectation, value: unknown): MetadataExp
 function checkMetadata(entry: EntryDescriptor, collection: Collection, data: SourceDocument['data']) {
   const { title, metaTitle, description, image, publishedTime, modifiedTime, tags, robots, canonical, order } =
     collection.metadata;
+
   const checks: readonly (readonly [string | undefined, MetadataExpectation])[] = [
     [title, 'text'],
     [metaTitle, 'text'],
@@ -141,6 +142,7 @@ function checkMetadata(entry: EntryDescriptor, collection: Collection, data: Sou
     [canonical, 'absolute URL'],
     [order, 'number'],
   ];
+
   const problems: FileErrorDiagnostic[] = checks.flatMap(([field, kind]) => {
     if (field === undefined) return [];
 
@@ -157,6 +159,7 @@ function checkMetadata(entry: EntryDescriptor, collection: Collection, data: Sou
           }),
         ];
   });
+
   const [first, ...rest] = problems;
 
   return first === undefined ? ok(null) : err(first, ...rest);
@@ -199,6 +202,7 @@ function checkReference(
         }),
       ),
     );
+
   const duplicates = [...new Set(terms.filter((term, index) => terms.indexOf(term) !== index))].map((term) =>
     err<FileErrorDiagnostic>(
       located(entry, { code: 'duplicate-taxonomy-term', severity: 'error', data: { field, term }, suggestions: [] }),
@@ -446,6 +450,7 @@ export function joinEntry(
       ? []
       : [checkReference(descriptor, field, taxonomyName, taxonomy, document.data[field])];
   });
+
   const checked = combine([
     checkDraft(descriptor, collection, document.data),
     combine(references),

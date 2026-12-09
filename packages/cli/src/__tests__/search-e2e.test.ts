@@ -61,6 +61,7 @@ export default defineConfig({
 /** The HTML a static build would write for each mounted URL, its body marked for Pagefind. */
 const page = (lang: string, body: string): string =>
   `<!doctype html><html><head><title>t</title></head><body><nav>Menu</nav><main lang="${lang}" data-pagefind-body>${body}</main></body></html>`;
+
 const BUILT: Readonly<Record<string, string>> = {
   '/': page('fr', '<h1>Accueil</h1><p>Les chevaux galopent dans la prairie.</p>'),
   '/en': page('en', '<h1>Home</h1><p>The horses are running across the meadow.</p>'),
@@ -73,12 +74,14 @@ const project = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
 
 async function run(...argv: string[]): Promise<{ code: number; output: string }> {
   let output = '';
+
   const stdout = new Writable({
     write(chunk: Buffer, _encoding, done) {
       output += chunk.toString();
       done();
     },
   });
+
   const code = await main([...argv, '--config', join(project.basePath, 'figatellultimate.config.ts')], {
     stdout,
     fancy: false,

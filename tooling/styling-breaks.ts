@@ -130,6 +130,7 @@ export function stylingBreaks({ before, after, versions, bumps }: StylingChange)
 /** The surface a JSON text holds, an empty one when it holds none. */
 function surfaceOf(text: string | undefined): StylingSurface {
   const value: unknown = text === undefined ? undefined : JSON.parse(text);
+
   const part = (key: string): Record<string, string[]> => {
     const entries: unknown = typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
 
@@ -167,15 +168,18 @@ if (import.meta.main) {
         .flatMap((entry) => {
           const manifest: unknown = JSON.parse(readFileSync(join('packages', entry.name, 'package.json'), 'utf8'));
           const name: unknown = typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'name') : '';
+
           const version: unknown =
             typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'version') : '';
 
           return typeof name === 'string' && typeof version === 'string' ? [[name, version]] : [];
         }),
     );
+
     const changesets = readdirSync('.changeset')
       .filter((file) => file.endsWith('.md') && file !== 'README.md')
       .map((file) => readFileSync(join('.changeset', file), 'utf8'));
+
     const findings = stylingBreaks({
       before: surfaceOf(previous),
       after: surfaceOf(readFileSync(SURFACE, 'utf8')),

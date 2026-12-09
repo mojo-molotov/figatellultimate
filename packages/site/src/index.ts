@@ -205,6 +205,7 @@ export function metadataOf(
   // A declared canonical replaces the computed one. Translations and x-default still come from the build.
   const canonical = text(read(fields.canonical)) ?? absolute(entry.url);
   const type = fields.type ?? 'website';
+
   const authors = (extra.authors ?? []).map((author) =>
     Object.freeze({
       name: author.name,
@@ -287,6 +288,7 @@ export interface PageMetadataInput extends SiteEntry {
  */
 export function pageMetadataOf(page: PageMetadataInput, site: Site): EntryMetadata {
   const { title, description, image, ...entry } = page;
+
   const data = Object.fromEntries(
     Object.entries({ title, description, image }).filter(([, value]) => value !== undefined),
   );
@@ -426,6 +428,7 @@ export function localeLinksOf(
   const { byUrl, byPlace, homes } = localeIndexOf(urls);
   const current = byUrl.get(url);
   const homeOf = (locale: string): string | undefined => homes.get(locale);
+
   const links = locales.flatMap((locale): LocaleLink[] => {
     const link = (target: string | undefined, kind: LocaleLink['kind']): LocaleLink[] =>
       target === undefined ? [] : [Object.freeze({ locale, url: target, kind, current: target === url })];
@@ -658,6 +661,7 @@ export function pagedSectionsOf<K extends string>(
     throw new Error(`pagedSectionsOf requires a positive integer batchSize, got ${String(batchSize)}.`);
 
   const found: PagedSection[] = [];
+
   const visit = (items: readonly NavigationNode<K>[]): void => {
     for (const node of items) {
       if (node.kind !== 'section') continue;
@@ -868,6 +872,7 @@ export async function sectionBatchItemsOf<K extends string>(options: {
 
   const descriptionField = options.fields?.description ?? 'description';
   const imageField = options.fields?.image ?? 'image';
+
   const pages = await Promise.all(
     section.children.map(async (node) => (node.kind === 'entry' ? options.find(node.url) : undefined)),
   );
@@ -884,6 +889,7 @@ export async function sectionBatchItemsOf<K extends string>(options: {
         page !== undefined && Object.hasOwn(page.data, descriptionField)
           ? text(page.data[descriptionField])
           : undefined;
+
       const image =
         page !== undefined && Object.hasOwn(page.data, imageField) ? text(page.data[imageField]) : undefined;
 
@@ -1005,8 +1011,10 @@ export function createSectionBatches<L extends string, K extends string>(
   options: CreateSectionBatchesOptions<L, K>,
 ): SectionBatchHelpers<L, K> {
   const { locales, navigationOf, find, fields, segmentsOf, urlOf, batchSize, base = 'section-batches' } = options;
+
   const pagesOf = (locale: L, url: string): number =>
     pagedSectionsOf(navigationOf(locale), batchSize).find((entry) => entry.url === url)?.batches ?? 0;
+
   const helpers: SectionBatchHelpers<L, K> = {
     batchSize,
     batchUrl: (locale, url, batchIndex) => urlOf(locale, [base, ...segmentsOf(url, locale), String(batchIndex)]),
@@ -1243,6 +1251,7 @@ export function breadcrumbOf<K extends string>(
   // A page no section lists belongs to the deepest section whose URL holds it.
   let deepest: NavigationNode<K>[] = [];
   let deepestUrlLength = -1;
+
   const visit = (nodes: readonly NavigationNode<K>[], chain: NavigationNode<K>[]): void => {
     for (const node of nodes) {
       if (node.kind !== 'section') continue;
@@ -1318,6 +1327,7 @@ export function formatTrail<K extends string>(
   dir: 'ltr' | 'rtl' = 'ltr',
 ): string | undefined {
   const withoutHome = crumbs[0]?.home === true ? crumbs.slice(1) : crumbs;
+
   const steps = withoutHome
     .filter((crumb) => !crumb.current)
     .map((crumb) => (crumb.message ? translate(crumb.label) : crumb.label));

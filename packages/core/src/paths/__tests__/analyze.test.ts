@@ -9,6 +9,7 @@ import { createUrlBuilder, type UrlBuilder, type UrlOptions } from '../url.js';
 
 /** The three scenario collections, `pages` reserving `lp/sign-up`. */
 const reservingSignUp: Readonly<Record<string, Collection>> = { pages, blog, landingPages };
+
 /** Same, without the reservation: focused tests then only see the diagnostics they are about. */
 const focused: Readonly<Record<string, Collection>> = {
   ...reservingSignUp,
@@ -20,6 +21,7 @@ const src = (collection: string, ...paths: string[]): SourceInput[] =>
 
 const run = (sources: readonly SourceInput[], urls?: UrlBuilder, collections = focused) =>
   analyze({ locales, collections, sources, urls });
+
 const runReserving = (sources: readonly SourceInput[], urls?: UrlBuilder) => run(sources, urls, reservingSignUp);
 
 /** A valid content tree of demo content. */
@@ -170,6 +172,7 @@ describe('analyze', () => {
     // A collection without locale part: `en/x.mdx` is the default-locale (fr) route `/en/x`.
     const docs = defineCollection({ entry: 'doc', base: '', grammar: [segment('section'), slug()] });
     const sources = [...src('docs', 'en/x.mdx'), ...src('pages', 'en/x.mdx')];
+
     const codes = (urls: UrlBuilder) =>
       analyze({ locales, collections: { ...focused, docs }, sources, urls }).diagnostics.map((d) => d.code);
 
@@ -192,6 +195,7 @@ describe('analyze', () => {
 
   describe('strict translations', () => {
     const strictLocales = defineLocales({ list: ['fr', 'en'], default: 'fr', strict: true });
+
     const strictRun = (sources: readonly SourceInput[], collections = focused) =>
       analyze({ locales: strictLocales, collections, sources }).diagnostics.map((d) => [d.sourcePath, d.code, d.data]);
 

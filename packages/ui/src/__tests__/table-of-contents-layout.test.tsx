@@ -139,6 +139,7 @@ describe('TableOfContents while reading', () => {
     const user = userEvent.setup();
     const nav = renderPage();
     const passed = new Set<string>();
+
     const watch = (): void => {
       const text = current(nav);
 
@@ -162,6 +163,7 @@ describe('TableOfContents while reading', () => {
 
     // The end of section 3 and the start of section 4 share the screen.
     await scrollToY(topOf('section-4') - window.innerHeight / 2);
+
     const lit = (): string[] =>
       [...nav.querySelectorAll('[data-slot="toc-link"][data-visible]')].map((link) => link.textContent);
 
@@ -273,6 +275,7 @@ describe('TableOfContents while reading', () => {
 
   it.skipIf(!inBrowser)("the current heading's bar sits on the track at every depth (h2 to h4)", async () => {
     const user = userEvent.setup();
+
     const nested: readonly Heading[] = [
       { id: 'a', text: 'A', depth: 2 },
       { id: 'a1', text: 'A.1', depth: 3 },
@@ -329,6 +332,7 @@ describe('TableOfContents while reading', () => {
     'short last sections: after a click, a little scrolling gives the next heading, the last only at the bottom',
     async () => {
       const user = userEvent.setup();
+
       const tail: readonly Heading[] = [
         { id: 'one', text: 'One', depth: 2 },
         { id: 'two', text: 'Two', depth: 2 },

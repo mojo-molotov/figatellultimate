@@ -108,6 +108,7 @@ function mergeRel(existing: readonly string[], additions: readonly string[], fol
   const optOut = followed || existing.some((token) => FOLLOW_OPT_OUT.has(token.toLowerCase()));
   const result: string[] = [];
   const seen = new Set<string>();
+
   const add = (token: string): void => {
     const lower = token.toLowerCase();
 
@@ -161,6 +162,7 @@ function updateElement(
     typeof properties['target'] === 'string' && properties['target'].toLowerCase() === '_blank'
       ? [...rel, 'noopener']
       : rel;
+
   const existing = parseRel(node.properties?.['rel']);
   const nextRel = mergeRel(existing, effectiveRel, isFollowed(url, follow));
 
@@ -198,6 +200,7 @@ function updateJsxLink(
     nextAttributes.push({ type: 'mdxJsxAttribute', name: 'target', value: target });
 
   const effectiveTarget = targetAttr === undefined ? target : targetAttr.value;
+
   const effectiveRel =
     typeof effectiveTarget === 'string' && effectiveTarget.toLowerCase() === '_blank' ? [...rel, 'noopener'] : rel;
 

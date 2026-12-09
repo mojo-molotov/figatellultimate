@@ -29,6 +29,7 @@ describe('gather', () => {
 
   it('asks the rest when it is customized, never a question a flag answered', async () => {
     const prompts = scriptedPrompts([true, '', 'scandola', 'calanque', ['search'], 'explicit']);
+
     const gathered = await gather(
       { directory: 'site', sections: [], locales: ['de'], tailwind: false, yes: false },
       prompts,

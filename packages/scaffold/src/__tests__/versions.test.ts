@@ -45,6 +45,7 @@ describe('the scaffolded projects’ versions', () => {
       readWorkspace(join(ROOT, 'packages')),
       manifest(join(ROOT, 'examples', 'next', 'package.json')),
     );
+
     const needed = catalog.list.flatMap((feature) => [...feature.dependencies, ...feature.devDependencies]);
 
     expect(needed.length).toBeGreaterThan(0);

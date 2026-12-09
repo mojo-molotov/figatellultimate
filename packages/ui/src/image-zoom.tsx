@@ -88,6 +88,7 @@ export function ImageZoom({ labels, media = IMAGE_ZOOM_MEDIA, ...props }: ImageZ
   const height = pixelsOf(givenHeight);
   // Through the app's image component with its size only: `next/image` fails without one.
   const measured = typeof src === 'string' && width !== undefined && height !== undefined ? src : undefined;
+
   const image =
     measured !== undefined ? (
       <Image
@@ -101,9 +102,11 @@ export function ImageZoom({ labels, media = IMAGE_ZOOM_MEDIA, ...props }: ImageZ
     ) : (
       <img {...props} data-slot="image-zoom-image" />
     );
+
   const alt = props.alt?.trim() ?? '';
   // Wanted once the pointer comes over the image, or the keyboard to it: the enlarged one then preloads.
   const [warm, setWarm] = useState(false);
+
   const want = (): void => {
     setWarm(true);
   };
@@ -178,6 +181,7 @@ export function ImageZoom({ labels, media = IMAGE_ZOOM_MEDIA, ...props }: ImageZ
 /** Where the pressed point is in the frame, as a share of its size, kept inside it. */
 function originOf(event: PointerEvent<HTMLElement>): { readonly x: number; readonly y: number } {
   const box = event.currentTarget.getBoundingClientRect();
+
   const share = (offset: number, size: number): number =>
     size <= 0 ? 50 : Math.min(100, Math.max(0, (offset / size) * 100));
 
@@ -207,6 +211,7 @@ function ImageZoomLens({
   // The point the zoom is around: kept after the release, so that the zoom out shrinks the image around it.
   const [origin, setOrigin] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const [zoomed, setZoomed] = useState(false);
+
   const release = (): void => {
     setZoomed(false);
   };

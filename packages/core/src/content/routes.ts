@@ -97,15 +97,18 @@ export interface RouteShadowingsInput {
  */
 export function routeShadowings(input: RouteShadowingsInput): RouteShadowedDiagnostic[] {
   const { collections, taxonomies } = input;
+
   // Longest first: the first base a route starts with is the one serving it.
   const bases = routesOf(collections, taxonomies)
     .map((route) => route.base)
     .sort((a, b) => segmentsOf(b).length - segmentsOf(a).length);
+
   const servingOf = (route: string): string | undefined => {
     const path = segmentsOf(route);
 
     return bases.find((base) => segmentsOf(base).every((segment, index) => path[index] === segment));
   };
+
   const check = (
     own: string,
     route: string,

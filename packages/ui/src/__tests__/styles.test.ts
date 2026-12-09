@@ -130,6 +130,7 @@ describe('styles.css', () => {
         .replace(/\s+/g, ' ')
         .trim();
     };
+
     const fromSystem = body(":root:not([data-theme='light']) [data-slot='code-block-pre'].shiki span");
 
     expect(fromSystem).toContain('var(--shiki-dark)');
@@ -179,6 +180,7 @@ describe('styles.css', () => {
   it('only styles figatellultimate components: every rule targets a data-slot (or defines tokens; keyframes aside)', () => {
     // A keyframe's steps (`from`, `to`) style no element: an animation's own, named by a rule that does.
     const rules = CSS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+
     const selectors = [...rules.matchAll(/(^|})\s*([^{}@]+?)\s*\{/g)]
       .map((m) => (m[2] ?? '').trim())
       .filter((selector) => selector !== '' && !selector.startsWith('@'));
@@ -275,6 +277,7 @@ describe('styles.css', () => {
     expect(CSS).toMatch(
       /@media \(hover: hover\) and \(pointer: fine\) \{\s*\[data-slot='entry-card-media'\]:hover \[data-slot='entry-card-image'\] \{\s*transform: scale\(1\.08\);/,
     );
+
     const reduced = CSS.slice(
       CSS.indexOf('@media (prefers-reduced-motion: reduce)', CSS.indexOf("[data-slot='entry-card-image']")),
     );
@@ -301,6 +304,7 @@ describe('styles.css', () => {
       /@media \((?:hover: hover\) and \(pointer: fine|prefers-reduced-motion: reduce)\) \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,
       '',
     );
+
     const hovered = [...rest.matchAll(/([^{}]+)\{/g)]
       .map(([, selector]) => (selector ?? '').trim())
       .filter((selector) => selector.includes(':hover'));
@@ -317,6 +321,7 @@ describe('styles.css', () => {
         /@media \(hover: hover\) and \(pointer: fine\) \{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g,
       ),
     ];
+
     const selectors = blocks.flatMap(([, body]) =>
       [...(body ?? '').matchAll(/([^{}]+)\{/g)].map(([, selector]) => (selector ?? '').trim()),
     );
@@ -333,6 +338,7 @@ describe('styles.css', () => {
       property: property ?? '',
       value: value ?? '',
     }));
+
     const unfollowed = declarations.filter(
       ({ property, value }, index) =>
         /\d(?:\.\d+)?vh\b/.test(value) &&
@@ -353,6 +359,7 @@ describe('styles.css', () => {
       selector: (selector ?? '').trim(),
       body: body ?? '',
     }));
+
     const overflowing = rules.filter(
       ({ body }) =>
         /(?:^|[;\s])width:\s*100%/.test(body) &&
@@ -394,12 +401,14 @@ describe('styles.css', () => {
       background: 'var(--fig-bg)',
       color: 'var(--fig-muted)',
     });
+
     const narrow = CSS.slice(
       CSS.indexOf(
         '@media (max-width: 36rem)',
         CSS.indexOf(":is([data-slot='search-dialog-content'], [data-slot='appearance-dialog']) {"),
       ),
     );
+
     const block = narrow.slice(0, narrow.indexOf('\n}\n'));
 
     expect(block).toMatch(/\[data-slot='appearance-dialog'\]\) \{[^}]*overflow-y: auto;/);
@@ -448,6 +457,7 @@ describe('styles.css', () => {
     const narrow = CSS.slice(
       CSS.indexOf('@media (max-width: 36rem)', CSS.indexOf("[data-slot='pagination-item'][data-layout='narrow']")),
     );
+
     const block = narrow.slice(0, narrow.indexOf('\n}\n'));
 
     expect(propertiesOf("[data-slot='pagination-item'][data-layout='narrow']")).toEqual({ display: 'none' });
@@ -463,6 +473,7 @@ describe('styles.css', () => {
 
     expect(CSS).toMatch(/\[data-slot='pagination-step-icon'\] \{\s*display: none;/);
     expect(narrow).toMatch(/\[data-slot='pagination-step-icon'\] \{\s*display: inline-flex;/);
+
     // Visually hidden, never `display: none`: the label stays the link's accessible name.
     const label =
       /\[data-slot='pagination-step-icon'\] \+ \[data-slot='pagination-step-label'\] \{([^}]*)\}/.exec(narrow)?.[1] ??

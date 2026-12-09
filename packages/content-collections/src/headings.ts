@@ -42,6 +42,7 @@ export function rehypeHeadings(options: { readonly into: Heading[] }): (tree: Ha
     const slugger = new GithubSlugger();
     // Reserve explicit author-supplied ids up front so generated slugs never collide with them.
     const used = new Set<string>();
+
     const collectExplicit = (node: HastNode): void => {
       if (node.type === 'element' && HEADING.test(node.tagName ?? '')) {
         const own = node.properties?.['id'];

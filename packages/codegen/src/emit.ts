@@ -68,12 +68,14 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
   const urls = createUrlBuilder(config.locales, config.urls);
   const files: GeneratedFile[] = [...localesFile(project, config)];
   const models: CollectionModel[] = [];
+
   const folders = folderPagesOf({
     locales: config.locales,
     collections: config.collections,
     urls,
     entries: assembly.entries.map((entry) => entry.descriptor),
   });
+
   const messageKeys = config.messages !== undefined && input.messages !== undefined;
 
   for (const [name, collection] of Object.entries(config.collections)) {
@@ -108,6 +110,7 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
     urls,
     entries: assembly.entries,
   });
+
   const url = (entry: (typeof assembly.entries)[number]): string => urls.url(entry.descriptor);
   const termPages = termData(config, assembly.entries, terms, url);
 

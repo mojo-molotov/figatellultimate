@@ -52,6 +52,7 @@ describe('llmsMarkdownRoute', () => {
       { url: '/about', locale: 'fr', collection: 'pages', key: 'about', alternates: {}, llms: false },
       { url: '/en/docs/cli', locale: 'en', collection: 'pages', key: 'docs/cli', alternates: {}, llms: true },
     ];
+
     const route = llmsMarkdownRoute({
       locales: ['fr', 'en'] as const,
       urls,
@@ -104,6 +105,7 @@ describe('createMarkdownProxy', () => {
 describe('createPageResolver', () => {
   it('validates the locale, prepends base segments, and looks up the built URL', async () => {
     const findByUrl = vi.fn((url: string) => (url === '/blog/post' ? { id: 1 } : undefined));
+
     const pageAt = createPageResolver<'fr' | 'en', { readonly id: number }>({
       locales: ['fr', 'en'] as const,
       urlOf: (locale, segments) => (locale === 'fr' ? `/${segments.join('/')}` : `/${locale}/${segments.join('/')}`),
@@ -118,19 +120,23 @@ describe('createPageResolver', () => {
 
 describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
   const site = { origin: 'https://example.dev', name: 'Example', defaultLocale: 'fr' };
+
   const urlOf = (locale: 'fr' | 'en', segments: readonly string[] = []): string =>
     locale === 'fr' ? `/${segments.join('/')}` : `/${locale}${segments.length > 0 ? `/${segments.join('/')}` : ''}`;
+
   const segmentsOf = (url: string, locale: 'fr' | 'en'): string[] =>
     url.split('/').filter((part) => part !== '' && part !== locale);
 
   it('serves llms.txt and llms-full.txt per locale', async () => {
     const pages = [{ url: '/docs/cli', title: 'CLI', description: 'Commands', markdown: '# CLI\n' }];
+
     const txt = llmsTxtRoute({
       locales: ['fr', 'en'] as const,
       pagesOf: () => pages,
       site,
       forLocale: () => ({ summary: 'Docs', sectionTitle: 'Documentation' }),
     });
+
     const full = llmsFullRoute({
       locales: ['fr', 'en'] as const,
       pagesOf: () => pages,
@@ -177,6 +183,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
         authors: (keys) => keys.map((key) => key),
       }),
     });
+
     const res = await feed.GET(new Request('https://example.dev/fr/feed.xml'), {
       params: Promise.resolve({ locale: 'fr' }),
     });
@@ -195,6 +202,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
       host: { displayName: 'Example' },
       entries: [],
     });
+
     const ard = ardRoute(catalog).GET();
     const ai = aiCatalogRoute(catalog).GET();
 

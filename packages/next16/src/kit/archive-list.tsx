@@ -179,15 +179,18 @@ export function NextArchiveList<
     prefetchPage,
     retry,
   } = useResponsiveBatches({ batchUrls, load: loadArchiveBatch, initialPage: page, firstBatchUrl });
+
   const batchIdentity = `${firstBatchUrl}\u0000${batchUrls.join('\u0000')}`;
   // The reader's choice on this page, the remembered one until then; the whole archive and its failure kept with the
   // batches they come from, so that new batches (a locale) load it again rather than show the old one.
   const [choice, setChoice] = useState<boolean | undefined>(undefined);
+
   const remembered = useSyncExternalStore(
     noSubscription,
     () => rememberedAll(storageKey),
     () => false,
   );
+
   const [all, setAll] = useState<{ readonly of: string; readonly items: readonly ArchiveBatchItem[] } | undefined>();
   const [failedOf, setFailedOf] = useState<string | undefined>(undefined);
   const archiveRef = useRef<HTMLDivElement>(null);
@@ -239,6 +242,7 @@ export function NextArchiveList<
   const retryAll = (): void => {
     setFailedOf(undefined);
   };
+
   const onToggleAll = (): void => {
     remember(storageKey, !wantsAll);
     setChoice(!wantsAll);
@@ -246,6 +250,7 @@ export function NextArchiveList<
   };
 
   const showingAll = wantsAll && allItems !== undefined;
+
   const visibleItems = showingAll
     ? allItems
     : scrollMode
@@ -253,6 +258,7 @@ export function NextArchiveList<
       : renderedPage === page
         ? initial
         : (activeDesktopBatch ?? initial);
+
   const focus = useScrollBatchFocus({
     itemCount: visibleItems.length,
     hasMoreScroll,
@@ -261,10 +267,12 @@ export function NextArchiveList<
     retry,
     itemAt: (index) => archiveItemAt(archiveRef.current, index),
   });
+
   const { pageSelect, pagination } = useMemo(
     () => formatPaginationLabels(paginationLabels, createPrecompiledFormatter(locale)),
     [paginationLabels, locale],
   );
+
   const groups = groupArchiveItems(visibleItems);
   const effectiveStatus = loadingAll ? 'loading' : status;
   const effectiveError = allFailed || status === 'error';

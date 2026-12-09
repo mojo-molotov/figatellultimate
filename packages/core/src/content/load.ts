@@ -104,6 +104,7 @@ async function listSources(input: LoadContentInput): Promise<{
   checkSameCollections(Object.keys(collections), Object.keys(directories));
   const diagnostics: Diagnostic[] = [];
   const listedPaths: Record<string, readonly string[]> = {};
+
   const listed = await Promise.all(
     Object.entries(directories).map(async ([collection, directory]) => {
       const result = await paths.list(directory, { signal });
@@ -154,6 +155,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   resolveTaxonomies(collections, taxonomies);
 
   const listing = await listSources(input);
+
   const analysis = analyze({
     locales,
     collections,
@@ -161,6 +163,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     urls: input.urls,
     extensions: input.extensions,
   });
+
   const descriptors = new Map<string, EntryDescriptor>(analysis.entries.map((d) => [idOf(d), d]));
 
   const diagnostics: Diagnostic[] = [...listing.diagnostics, ...analysis.diagnostics];
@@ -173,6 +176,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   const versionId = (collection: string, key: string, locale: string): string => `${collection}\0${key}\0${locale}`;
   // What term pages and ordered-taxonomy checks need of the kept entries: never their full data or body.
   const kept: OrderedEntry[] = [];
+
   /** A join's outcome recorded: the entry kept (and returned), excluded, or its errors reported. */
   const settle = (outcome: ReturnType<typeof joinEntry>, document: SourceDocument): Entry | undefined => {
     if (outcome.kind === 'entry') {
@@ -416,6 +420,7 @@ async function completeDocument(
       Object.hasOwn(written, field) &&
       Object.is(frontmatter[field], written[field]) &&
       Object.hasOwn(document.data, field);
+
     const addedByTransform =
       value === undefined && !Object.hasOwn(frontmatter, field) && Object.hasOwn(document.data, field);
 

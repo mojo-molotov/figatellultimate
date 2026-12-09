@@ -115,7 +115,9 @@ export function BlogListingView({
     (all: readonly PostItem[]) => postsEngine(all, paged?.perPage ?? defaultPerPage),
     [paged?.perPage, defaultPerPage],
   );
+
   const load = useCallback(() => loadListingIndex(paged?.index ?? ''), [paged?.index]);
+
   const batchesOf = useMemo(
     () =>
       paged === undefined
@@ -123,6 +125,7 @@ export function BlogListingView({
         : { load: (from: number) => loadListingBatch(`${paged.index}/${batchPath(from).join('/')}`) },
     [paged],
   );
+
   const { binding, index, prefetch, batches, error } = usePagedCollection({
     engine,
     items,
@@ -131,10 +134,12 @@ export function BlogListingView({
     url,
     batches: batchesOf,
   });
+
   const selecting = !isDefaultView(url.search);
   const failed = paged !== undefined && index === undefined && error !== undefined;
   const size = index?.chunk;
   const positions = useMemo(() => new Map(index?.items.map((item, position) => [item.url, position])), [index]);
+
   const chunksFor = (keys: readonly string[]): number[] =>
     size === undefined
       ? []
@@ -142,7 +147,9 @@ export function BlogListingView({
           keys.flatMap((key) => positions.get(key) ?? []),
           size,
         );
+
   const nextEngine = useMemo(() => (index === undefined ? undefined : engine(index.items)), [index, engine]);
+
   const next = useMemo(
     () =>
       nextEngine === undefined || size === undefined
@@ -150,6 +157,7 @@ export function BlogListingView({
         : nextEngine.view({ ...binding.state, page: binding.state.page + 1 }).keys,
     [nextEngine, size, binding.state],
   );
+
   const loadChunk = useMemo(
     () =>
       paged === undefined || size === undefined
@@ -157,13 +165,16 @@ export function BlogListingView({
         : (chunk: number) => loadListingChunk(`${paged.index}/${chunkPath(chunk).join('/')}`),
     [paged, size],
   );
+
   const {
     chunks,
     error: chunkError,
     retry: retryChunks,
   } = useIndexChunks({ load: loadChunk, needed: chunksFor(binding.view.keys), ahead: chunksFor(next) });
+
   const dataOf = (key: string): CardData | undefined => {
     const position = positions.get(key);
+
     const fromChunk =
       size === undefined || position === undefined ? undefined : chunks.get(chunkOf(position, size))?.cards[key];
 
@@ -284,6 +295,7 @@ export function BlogFolderSectionsView({
 }: BlogFolderSectionsViewProps): ReactNode {
   const engine = useMemo(() => folderEngineOf(paged.perPage), [paged.perPage]);
   const base = paged.batches;
+
   const scrollBatchUrls = useMemo(
     () =>
       paged.page === 1 && paged.pages > 1 && base !== undefined
@@ -295,6 +307,7 @@ export function BlogFolderSectionsView({
         : [],
     [base, paged.page, paged.pages],
   );
+
   const loadScrollPage = useCallback(
     async (entry: string): Promise<readonly { readonly key: string; readonly section: SectionData }[]> => {
       const hash = entry.lastIndexOf('#');
@@ -311,11 +324,14 @@ export function BlogFolderSectionsView({
     },
     [paged.perPage],
   );
+
   const { phone, loadedScrollBatches, hasMoreScroll, status, loadMore, retry, sentinelRef } = useResponsiveBatches({
     batchUrls: scrollBatchUrls,
     load: loadScrollPage,
   });
+
   const scrollMode = phone && scrollBatchUrls.length > 0;
+
   const pagedBatches = useMemo(
     () =>
       base === undefined
@@ -323,6 +339,7 @@ export function BlogFolderSectionsView({
         : { load: (from: number) => loadFolderBatch(`${base}/${batchPath(from).join('/')}`) },
     [base],
   );
+
   const { binding, batches } = usePagedCollection({
     engine,
     items: keys,
@@ -330,6 +347,7 @@ export function BlogFolderSectionsView({
     url,
     batches: scrollMode ? undefined : pagedBatches,
   });
+
   const scrollItems = useMemo(() => {
     if (!scrollMode) return undefined;
 
@@ -341,8 +359,10 @@ export function BlogFolderSectionsView({
 
     return [...initial, ...loadedScrollBatches.flat()];
   }, [scrollMode, keys, sections, loadedScrollBatches]);
+
   const sectionOf = (key: string): SectionData | undefined =>
     sections[key] ?? batches.find((batch) => key in batch.sections)?.sections[key];
+
   const shown =
     scrollItems ??
     binding.view.keys.flatMap((key) => {
@@ -350,12 +370,15 @@ export function BlogFolderSectionsView({
 
       return section === undefined ? [] : [{ key, section }];
     });
+
   const itemNodes = useRef<(HTMLElement | null)[]>([]);
+
   const bindItem =
     (index: number) =>
     (node: HTMLElement | null): void => {
       itemNodes.current[index] = node;
     };
+
   const focus = useScrollBatchFocus({
     itemCount: shown.length,
     hasMoreScroll,
@@ -364,9 +387,11 @@ export function BlogFolderSectionsView({
     retry,
     itemAt: (index) => itemNodes.current[index] ?? undefined,
   });
+
   const pagination = scrollMode ? null : (
     <Pagination binding={binding} labels={labels.pagination} locale={locale} dir={dir} icons={paginationIcons} />
   );
+
   const sentinel =
     scrollMode && (hasMoreScroll || status === 'loading') ? (
       <BatchStatus
@@ -379,16 +404,19 @@ export function BlogFolderSectionsView({
         onMoreBlur={focus.onMoreBlur}
       />
     ) : null;
+
   const failure =
     scrollMode && status === 'error' ? (
       <BatchFailure labels={labels.failure} onRetry={focus.onRetry} retryRef={focus.retryRef} />
     ) : null;
+
   const withPageSelect = (heading: ReactNode): ReactNode => (
     <div data-slot="folder-heading">
       {heading}
       {scrollMode ? null : <PageSelect binding={binding} labels={labels.pageSelect} locale={locale} dir={dir} />}
     </div>
   );
+
   const more = (section: SectionData): ReactNode =>
     section.more === undefined ? null : renderLink(section.more.href, section.more.text, 'folder-more');
 
@@ -414,6 +442,7 @@ export function BlogFolderSectionsView({
       <h1>{title}</h1>
       {shown.map(({ key, section }, index) => {
         const before = shown.slice(0, index).reduce((sum, above) => sum + above.section.posts.length, 0);
+
         const heading = (
           <h2>
             {section.href === undefined ? section.title : renderLink(section.href, section.title, 'folder-title-link')}

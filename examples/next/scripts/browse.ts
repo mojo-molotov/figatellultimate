@@ -22,9 +22,11 @@ declare global {
 const { values } = parseArgs({ options: { port: { type: 'string', default: '3198' } } });
 const base = `http://localhost:${values.port}`;
 const problems: string[] = [];
+
 const check = (condition: boolean, problem: string): void => {
   if (!condition) problems.push(problem);
 };
+
 const LISTING = '/blog/maquis/corsicamon';
 const perPage = findBlogFolderByUrl(LISTING)?.perPage ?? 0;
 const posts = blogIndex.filter((item) => item.locale === 'fr' && item.url.startsWith(`${LISTING}/`)).length;
@@ -52,6 +54,7 @@ const htmlOf = (url: string): string | undefined => {
     return undefined;
   }
 };
+
 const placeOf = (page: Page, slot: string) =>
   page.evaluate((name) => {
     const element = document.querySelector(`[data-slot="${name}"]`);
@@ -114,6 +117,7 @@ try {
 
   browser = await chromium.launch();
   const launched = browser;
+
   const open = async (url: string): Promise<Page> => {
     const page = await launched.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -128,12 +132,14 @@ try {
     calanque: { layout: 'maquis', palette: 'calanque' },
     scandola: { layout: 'scandola', palette: 'scandola' },
   } as const;
+
   /**
    * Picks a look as a visitor does: the header's appearance button, a layout and a palette in its dialog, closed
    * again, the look applied and its blur over.
    */
   const pick = async (page: Page, look: keyof typeof LOOKS): Promise<void> => {
     const { layout, palette } = LOOKS[look];
+
     const settled = (): Promise<unknown> =>
       page.waitForFunction(
         () =>
@@ -208,6 +214,7 @@ try {
   const harp = blogIndex.filter(
     (item) => item.locale === 'fr' && item.url.startsWith(`${LISTING}/`) && item.terms.tags.includes('harp'),
   ).length;
+
   const filtered = await open(`${LISTING}?tags=harp`);
 
   check(harp > 0 && harp <= perPage, `${LISTING}: ${String(harp)} posts with harp, the check needs 1 to a page`);
@@ -242,6 +249,7 @@ try {
 
     const titles = async (): Promise<string[]> =>
       page.locator('[data-slot="listing-cards"] [data-slot="entry-card-title"]').allInnerTexts();
+
     const shown = await titles();
 
     // Precondition: the registry is split (`verify.ts` checks its files), and the filter leaves more than a page.
@@ -301,10 +309,12 @@ try {
   {
     const paging = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const asked: string[] = [];
+
     const cardsOn = (html: string): string[] =>
       [...html.slice(html.indexOf('data-slot="listing-cards"')).matchAll(/data-key="([^"]+)"/g)]
         .map((match) => match[1] ?? '')
         .slice(0, 3);
+
     const shown = (): Promise<string[]> =>
       paging.evaluate(() =>
         [...(document.querySelector('[data-slot="listing-cards"]')?.querySelectorAll('[data-key]') ?? [])]
@@ -317,6 +327,7 @@ try {
 
       if (request.headers()['rsc'] !== undefined || path.includes('/pages/')) asked.push(path);
     });
+
     const batch = paging.waitForResponse(
       (response) => new URL(response.url()).pathname.includes('/listing/') && response.url().includes('/pages/'),
     );
@@ -366,10 +377,12 @@ try {
   {
     const category = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const asked: string[] = [];
+
     const headings = (html: string): string[] =>
       [...html.matchAll(/data-slot="folder-section".*?<h2[^>]*>(?:<a[^>]*>)?([^<]*)</gs)].map(
         (match) => match[1] ?? '',
       );
+
     const shown = (): Promise<string[]> =>
       category.evaluate(() =>
         [...document.querySelectorAll('[data-slot="folder-section"] h2')].map((heading) => heading.textContent),
@@ -385,6 +398,7 @@ try {
     await category.goto(`${base}/blog/maquis`, { waitUntil: 'networkidle' });
     await batch;
     await category.keyboard.press('Shift');
+
     const subcategoryFocus = await category
       .locator('[data-slot="folder-section"] h2 a')
       .first()
@@ -447,6 +461,7 @@ try {
     await arrival.evaluate(() => {
       const frames: [string, boolean][] = [];
       const start = performance.now();
+
       const sample = (): void => {
         frames.push([location.pathname, (document.querySelector('main')?.textContent ?? '').trim() !== '']);
 
@@ -480,9 +495,11 @@ try {
     const bar = await browser.newPage({ viewport: { width, height: 800 } });
 
     await bar.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+
     const state = await bar.evaluate(() => {
       const navbar = document.querySelector('[data-slot="navbar"]');
       const toggle = document.querySelector('[data-slot="navbar-toggle"]');
+
       const tops = [...document.querySelectorAll('[data-slot="navbar"] > *')]
         .filter((part) => getComputedStyle(part).display !== 'none')
         .map((part) => Math.round(part.getBoundingClientRect().top + part.getBoundingClientRect().height / 2));
@@ -514,6 +531,7 @@ try {
       '/docs/installation: Tab from the tabs does not reach the copy button',
     );
     await keyboard.goto(`${base}/docs/configuration`, { waitUntil: 'networkidle' });
+
     const stops = (): Promise<(string | null)[]> =>
       keyboard.evaluate(() =>
         [...document.querySelectorAll('[data-slot="mdx-table"], [data-slot="code-block-pre"]')].map((region) =>
@@ -522,12 +540,14 @@ try {
             : region.getAttribute('tabindex'),
         ),
       );
+
     const overflowing = (): Promise<boolean[]> =>
       keyboard.evaluate(() =>
         [...document.querySelectorAll('[data-slot="mdx-table"], [data-slot="code-block-pre"]')].map(
           (region) => region.scrollWidth > region.clientWidth + 1,
         ),
       );
+
     const consistent = async (): Promise<boolean> => {
       const [regions, wide] = [await stops(), await overflowing()];
 
@@ -580,9 +600,11 @@ try {
     await mirrored.evaluate(() => {
       document.documentElement.dir = 'rtl';
     });
+
     const layout = await mirrored.evaluate(() => {
       const box = (slot: string): DOMRect | undefined =>
         document.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
+
       const code = document.querySelector('[data-slot="code-block"]');
 
       return {
@@ -626,6 +648,7 @@ try {
     const preloaded = fetched.length;
 
     await zoomPage.locator('[data-slot="image-zoom-trigger"]').first().click();
+
     const complete = await zoomPage.evaluate(
       () =>
         new Promise<boolean>((resolve) => {
@@ -653,6 +676,7 @@ try {
   // (the transition's layer takes the pointer), and closes on Escape.
   {
     const picker = await open('/docs');
+
     const frame = (dialog: string, veil: string, close: string) =>
       picker.evaluate(
         ([box, under, button]) => {
@@ -682,6 +706,7 @@ try {
       if (look !== 'maquis') await pick(picker, look);
 
       await picker.getByRole('button', { name: 'Rechercher' }).click();
+
       const search = await frame(
         '[data-slot="search-dialog-content"]',
         '[data-slot="search-dialog-overlay"]',
@@ -690,6 +715,7 @@ try {
 
       await picker.keyboard.press('Escape');
       await picker.locator('header [data-slot="appearance-trigger"]').click();
+
       const appearance = await frame(
         '[data-slot="appearance-dialog"]',
         '[data-slot="appearance-overlay"]',
@@ -701,6 +727,7 @@ try {
         `${look}: the appearance dialog framed unlike the search dialog (${appearance} vs ${search})`,
       );
       check(search.includes('blur('), `${look}: no blur behind the dialogs (${search})`);
+
       // Centered on the screen, both ways (the search dialog stays near the top, growing with its results).
       const offset = await picker.evaluate(() => {
         const box = document.querySelector('[data-slot="appearance-dialog"]')?.getBoundingClientRect();
@@ -736,6 +763,7 @@ try {
         )
         .click();
       await picker.waitForFunction((name) => document.documentElement.hasAttribute(name), way);
+
       // Inside the page's transition, never captured on its own.
       const captured = await picker.evaluate(
         () =>
@@ -770,6 +798,7 @@ try {
       picker.locator(
         `[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="${value}"]`,
       );
+
     const next = await palette('maquis').boundingBox();
 
     await palette('scandola').click();
@@ -821,6 +850,7 @@ try {
           await page.locator('header [data-slot="appearance-trigger"]').click();
           await page.locator('[data-slot="appearance-dialog"]').waitFor();
           await page.addScriptTag({ path: axePath });
+
           const violations = await page.evaluate(async () => {
             const results = await window.axe.run(
               { include: [['[data-slot="appearance-dialog"]']] },
@@ -905,6 +935,7 @@ try {
   // the page without changing its margins.
   {
     const problems: string[] = [];
+
     const urls = [
       '/',
       '/docs',
@@ -930,6 +961,7 @@ try {
           hasTouch: true,
           isMobile: true,
         });
+
         const page = await context.newPage();
 
         await page.addInitScript(
@@ -942,9 +974,11 @@ try {
 
         for (const url of urls) {
           await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+
           const found = await page.evaluate(() => {
             const width = document.documentElement.clientWidth;
             const issues: string[] = [];
+
             // Inside a box scrolling or clipping sideways (a code block, a table): its own business.
             const contained = (element: Element): boolean => {
               for (
@@ -1070,6 +1104,7 @@ try {
         await page.locator('header [data-slot="search-dialog-trigger"]').click();
         await page.locator('[data-slot="search-box-input"]').fill('décret');
         await page.locator('[data-slot="search-box-result-date"]').first().waitFor();
+
         const shown = await page.evaluate(() =>
           [...document.querySelectorAll('[data-slot="search-box-result-line"]')].flatMap((line) => {
             const date = line.querySelector('[data-slot="search-box-result-date"]');
@@ -1122,8 +1157,10 @@ try {
           [LOOKS[look].layout, LOOKS[look].palette, forced] as const,
         );
         await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
+
         const seen = await page.evaluate(() => {
           const block = document.querySelector('[data-tailwind-demo]');
+
           // A token's value as the page computes a color from it.
           const token = (name: string): string => {
             const probe = document.createElement('span');
@@ -1136,10 +1173,13 @@ try {
 
             return color;
           };
+
           const background = (selector: string): string =>
             getComputedStyle(block?.querySelector(selector) ?? block ?? document.body).backgroundColor;
+
           const shown = (element: Element | undefined): boolean =>
             element !== undefined && getComputedStyle(element).display !== 'none';
+
           const [day, night] = [...(block?.querySelectorAll('span > span') ?? [])];
 
           return block === null
@@ -1181,6 +1221,7 @@ try {
     await moving.waitForFunction(
       () => document.querySelector('[data-slot="corsicamon-parade"] [data-slot="corsicamon-walk"]') !== null,
     );
+
     const walkers = await moving.evaluate(() =>
       [...document.querySelectorAll('[data-slot="corsicamon-walk"]')].map((walk) => walk.getAttribute('data-who')),
     );
@@ -1210,6 +1251,7 @@ try {
   // on a computer each pointer entry replays a face's wobble from its start.
   {
     const misplaced: string[] = [];
+
     const facesLoaded = async (page: Page): Promise<void> => {
       // Lazy sprites load as they come into view.
       await page.evaluate(async () => {
@@ -1224,11 +1266,13 @@ try {
         ),
       );
     };
+
     const facesOf = async (page: Page): Promise<string[]> =>
       page.evaluate(() =>
         [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].flatMap((sprite, index) => {
           const { width, height } = sprite.getBoundingClientRect();
           const size = `${String(Math.round(width))}x${String(Math.round(height))}`;
+
           const resized =
             sprite instanceof HTMLImageElement &&
             sprite.naturalWidth > 0 &&
@@ -1236,6 +1280,7 @@ try {
 
           const mini = sprite.closest('[data-corsicamon="big"]') === null;
           const hitbox = sprite.closest('[data-slot="corsicamon-face"]')?.getBoundingClientRect();
+
           const extraWidth =
             !mini && sprite instanceof HTMLImageElement && sprite.naturalHeight > 0 && hitbox !== undefined
               ? hitbox.width - Math.min(width, (height * sprite.naturalWidth) / sprite.naturalHeight)
@@ -1259,6 +1304,7 @@ try {
 
       await page.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
       await facesLoaded(page);
+
       const minis = await page.evaluate(() =>
         [...document.querySelectorAll('[data-corsicamon="mini"]')].map((element) => {
           const box = element.getBoundingClientRect();
@@ -1290,8 +1336,10 @@ try {
 
       const recap = await page.evaluate(() => {
         const figure = document.querySelector('[data-corsicamon="big"]');
+
         const box = (slot: string): DOMRect | undefined =>
           figure?.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
+
         const bubble = box('corsicamon-bubble');
         const sprite = box('corsicamon-sprite');
         const caption = box('corsicamon-caption');
@@ -1320,6 +1368,7 @@ try {
       await facesLoaded(page);
       const question = page.locator('[data-slot="faq-question"]').first();
       const answer = page.locator('[data-slot="faq-answer"]').first();
+
       const before = await page.evaluate(() =>
         [...document.querySelectorAll('[data-slot="faq-answer"]')].map((element) => ({
           hidden: element.getBoundingClientRect().height === 0,
@@ -1340,6 +1389,7 @@ try {
           await Promise.all(element.getAnimations({ subtree: true }).map(async (animation) => animation.finished));
         });
       };
+
       const looks = await page.evaluate(() => {
         const content = document.querySelector('[data-slot="faq-fold"]');
         const trigger = document.querySelector('[data-slot="faq-question"]');
@@ -1388,6 +1438,7 @@ try {
       const folding = await answer.isVisible();
 
       await settled();
+
       const folded = await answer.evaluate(
         (element) =>
           element.getBoundingClientRect().height === 0 &&
@@ -1403,6 +1454,7 @@ try {
 
       if (device === 'desktop') {
         const face = page.locator('[data-slot="corsicamon-face"]').nth(1);
+
         const playing = async (): Promise<number> =>
           face.evaluate((element) => {
             const time = element.getAnimations().find((animation) => animation.playState === 'running')?.currentTime;
@@ -1540,6 +1592,7 @@ try {
   ] as const) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
+
     const reachable = async (frame: string, item: string): Promise<string> =>
       page.evaluate(
         ([frameSlot, itemSlot]) => {
@@ -1634,6 +1687,7 @@ try {
   // A listing's gear, wrapped by its whirl: drawn at its size, never collapsed to nothing.
   {
     const page = await open(LISTING);
+
     const size = await page.evaluate(() => {
       const box = document.querySelector('[data-slot="listing-options-icon"] svg')?.getBoundingClientRect();
 
@@ -1666,6 +1720,7 @@ try {
       await page.keyboard.press('ArrowDown');
       // At a reader's pace: the focus moved before the next key.
       await page.waitForFunction((previous) => (document.activeElement?.textContent ?? '') !== previous, before.text);
+
       const after = await page.evaluate(() => {
         const focused = document.activeElement;
         const container = document.querySelector('[data-slot="pagination-ellipsis-content"]');
@@ -1730,9 +1785,11 @@ try {
     const stable = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
     await stable.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+
     const accentBeforeHover = await stable.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
     );
+
     const scandola = stable.locator(
       '[data-slot="appearance-group"][data-group="layout"] [data-slot="appearance-option"][value="scandola"]',
     );
@@ -1740,6 +1797,7 @@ try {
     await stable.locator('header [data-slot="appearance-trigger"]').click();
     await scandola.hover();
     await stable.waitForTimeout(300);
+
     const afterHover = await stable.evaluate(() => ({
       siteTheme: document.documentElement.dataset['siteTheme'] ?? null,
       accent: getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
@@ -1768,6 +1826,7 @@ try {
     await stable.reload({ waitUntil: 'networkidle' });
     await stable.waitForTimeout(100);
     const firstPaintAccent: unknown = await stable.evaluate(() => Reflect.get(window, '__firstPaintAccent'));
+
     const settledAccent = await stable.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
     );
@@ -1838,6 +1897,7 @@ try {
     // phone), never each line wrapping on its own.
     for (const width of [1280, 700, 390]) {
       await unfolding.setViewportSize({ width, height: 900 });
+
       const below = await unfolding.evaluate(async () => {
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
@@ -1898,6 +1958,7 @@ try {
 
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
+
       const linksFitText = await page.locator(`[data-slot="${slot}"]`).evaluateAll(
         (links) =>
           links.length > 0 &&
@@ -1936,6 +1997,7 @@ try {
         localStorage.removeItem('figatellultimate-toc');
       }, site);
       await sliding.goto(`${base}/blog/academy/linting/workshop-on-airy-lines`, { waitUntil: 'networkidle' });
+
       const steps = await sliding.evaluate(async () => {
         const toc = document.querySelector('[data-layout="article"] > [data-slot="toc"]');
         const toggle = toc?.querySelector('[data-slot="toc-toggle"]');
@@ -1967,6 +2029,7 @@ try {
   // the screen's top once the bar floats aside, never an empty band above it (it once stayed in the header's row).
   {
     const docked = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+
     const tocTop = () =>
       docked.evaluate(async () => {
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -1994,6 +2057,7 @@ try {
     // The article stays under the attached bar: its breadcrumb never under it, at every width the table docks at.
     for (const width of [1280, 1440, 1710]) {
       await docked.setViewportSize({ width, height: 900 });
+
       const { bar, crumb } = await docked.evaluate(async () => {
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
@@ -2038,6 +2102,7 @@ try {
   // its detaching: the bar's measurement (`data-measuring`, at full width) never shows, nor starts a transition.
   {
     const floating = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
     const state = () =>
       floating.evaluate(async () => {
         // Two frames: a transition the resize started is running by then.
@@ -2132,6 +2197,7 @@ try {
                 (selector) => (document.querySelector(selector)?.getAnimations({ subtree: true }) ?? []).length === 0,
               ),
           );
+
           const covered = await drawer.evaluate(() => {
             const title = document.querySelector('[data-slot="toc-title"]');
             const toc = document.querySelector('[data-slot="toc"]');
@@ -2190,6 +2256,7 @@ try {
           (document.querySelector('header > [data-slot="navbar"]')?.getAnimations({ subtree: true }) ?? []).length ===
           0,
       );
+
       const out = await narrow.evaluate(() => {
         const navbar = document.querySelector('header > [data-slot="navbar"]');
         const toggle = navbar?.querySelector('[data-slot="appearance-trigger"]');
@@ -2247,6 +2314,7 @@ try {
 
       // A key pressed: a focus given afterwards is a keyboard's (`:focus-visible`).
       await focus.keyboard.press('Shift');
+
       const outlines = await focus.evaluate(() =>
         ['[data-slot="breadcrumb"] a', '[data-slot="site-footer"] a'].map((selector) => {
           const link = document.querySelector(selector);
@@ -2275,6 +2343,7 @@ try {
 
       return { status: response.status, type: response.headers.get('content-type') ?? '', text: await response.text() };
     };
+
     const [llms, english, markdown, englishMarkdown, left] = await Promise.all([
       served('/llms.txt'),
       served('/en/llms.txt'),
@@ -2342,6 +2411,7 @@ try {
     const shortcut = search.locator('[data-slot="search-dialog-shortcut"]');
     const apple = /Mac|iPhone|iPad|iPod/.test(await search.evaluate(() => navigator.userAgent));
     const keys = (await shortcut.isVisible()) ? await shortcut.innerText() : '';
+
     const [label, kbd] = await Promise.all([
       search.locator('[data-slot="search-dialog-label"]').boundingBox(),
       shortcut.boundingBox(),
@@ -2371,6 +2441,7 @@ try {
     const field = dialog.getByRole('combobox', { name: 'Termes de recherche' });
 
     await field.waitFor();
+
     const placed = await dialog.evaluate(() => {
       const input = document.querySelector('[data-slot="search-box-input"]');
       const shown = document.querySelector('[data-slot="search-box-placeholder"]');
@@ -2387,6 +2458,7 @@ try {
         attribute: input.hasAttribute('placeholder'),
       };
     });
+
     const described = await field.evaluate((input) =>
       (input.getAttribute('aria-describedby') ?? '')
         .split(' ')
@@ -2408,6 +2480,7 @@ try {
     // floating close button stays anchored on the outer top-right corner even while scrolling.
     await field.fill('figatellu');
     await dialog.locator('[data-slot="search-box-result"]').first().waitFor();
+
     const layout = await dialog.evaluate(() => {
       const content = document.querySelector('[data-slot="search-dialog-content"]');
       const body = document.querySelector('[data-slot="search-dialog-body"]');
@@ -2429,6 +2502,7 @@ try {
       // The field's focus outline sits 4px outside its border (2px offset + 2px width); check clearance between the
       // rounded corners of the close button and the focus outline.
       const outlineCornerRadius = fieldBorderRadius + 4;
+
       const clearOfOutline =
         Math.hypot(
           closeBox.left + closeBorderRadius - (fieldBox.right - fieldBorderRadius),
@@ -2463,6 +2537,7 @@ try {
     // ↓ past the last result focuses "see more" alone (no result highlighted); Enter activates it instead of navigating.
     await dialog.keyboard.press('End');
     await dialog.keyboard.press('ArrowDown');
+
     const onMore = await dialog.evaluate(() => ({
       focused: document.activeElement === document.querySelector('[data-slot="search-box-more"]'),
       selected: document.querySelector('[data-slot="search-box-result"][aria-selected="true"]') !== null,
@@ -2486,6 +2561,7 @@ try {
     const total = await dialog.locator('[data-slot="search-box-result"]').count();
 
     await dialog.keyboard.press('End');
+
     const scrolledAway = await dialog.evaluate(() => {
       const body = document.querySelector('[data-slot="search-dialog-body"]');
       const row = document.querySelector('[data-slot="search-box-field"]');
@@ -2539,6 +2615,7 @@ try {
     await pick(dialog, 'calanque');
     // With the Calanque palette, dark: tags and author pills inside a card stand out from the card's own background.
     await dialog.goto(`${base}/blog/maquis/corsicamon`, { waitUntil: 'networkidle' });
+
     const darkCardPills = await dialog.evaluate(() => {
       document.documentElement.dataset['siteTheme'] = 'maquis';
       document.documentElement.dataset['sitePalette'] = 'calanque';
@@ -2564,6 +2641,7 @@ try {
     // Switching to Scandola loads `/themes/scandola.css`, expands listings into a multi-column adaptive grid of
     // uniform cards, and keeps dark card pills contrasted against the card surface.
     await pick(dialog, 'scandola');
+
     const scandolaLayout = await dialog.evaluate(() => {
       document.documentElement.dataset['theme'] = 'dark';
       const main = document.querySelector('main');
@@ -2615,6 +2693,7 @@ try {
     // On an article in Scandola, the table of contents docks on the right edge beside the full-width article and
     // collapses without horizontal overflow.
     await dialog.goto(`${base}/blog/maquis/chestnut-grove/harvest-that-delayed-work`, { waitUntil: 'networkidle' });
+
     const scandolaArticleOpen = await dialog.evaluate(() => {
       const main = document.querySelector('[data-layout="article"] > main')?.getBoundingClientRect();
       const toc = document.querySelector('[data-slot="toc"]')?.getBoundingClientRect();
@@ -2635,6 +2714,7 @@ try {
       () => document.querySelector('[data-slot="toc"]')?.getAttribute('data-open') === 'false',
     );
     await dialog.waitForTimeout(300);
+
     const scandolaArticleClosed = await dialog.evaluate(() => {
       const main = document.querySelector('[data-layout="article"] > main')?.getBoundingClientRect();
       const toggle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
@@ -2667,12 +2747,14 @@ try {
     await scandolaInput.fill('figatellu');
     await dialog.locator('[data-slot="search-box-result"]').first().waitFor();
     await dialog.waitForTimeout(200);
+
     const activeIndex = (): Promise<number> =>
       dialog.evaluate(() =>
         [...document.querySelectorAll('[data-slot="search-box-result"]')].findIndex(
           (item) => item.getAttribute('aria-selected') === 'true',
         ),
       );
+
     const step0 = await activeIndex();
 
     await dialog.keyboard.press('ArrowRight');
@@ -2703,6 +2785,7 @@ try {
     const article = '/blog/academy/linting/rule-written-then-checked';
 
     type Look = readonly ['maquis' | 'scandola', 'maquis' | 'calanque' | 'scandola'];
+
     const audits: readonly (readonly [string, Look, 'light' | 'dark'])[] = [
       ...[
         '/',
@@ -2730,6 +2813,7 @@ try {
 
     for (const [url, look, scheme] of audits) {
       const site = look.join(' + ');
+
       // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
@@ -2747,6 +2831,7 @@ try {
       await page.locator('main').first().waitFor();
       await page.waitForFunction(() => document.title !== '' && document.documentElement.lang !== '');
       await page.addScriptTag({ path: axePath });
+
       const { passed, violations } = await page.evaluate(async () => {
         const results = await window.axe.run(document, {
           runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
@@ -2792,6 +2877,7 @@ try {
         const { checked, failing, unmeasured } = await code.evaluate(async (colorTheme) => {
           // The look picked above: only the brightness set here.
           document.documentElement.dataset['theme'] = colorTheme;
+
           const results = await window.axe.run(
             { include: [['[data-slot="code-block-pre"]']] },
             { runOnly: ['color-contrast'] },
@@ -2877,6 +2963,7 @@ try {
     // the pagination below when they do not: always at the end of its line.
     {
       await phone.goto(`${base}${LISTING}`, { waitUntil: 'networkidle' });
+
       const placed = await phone.evaluate(() => {
         const row = document.querySelector('[data-slot="listing-toolbar"]')?.getBoundingClientRect();
         const heading = document.querySelector('[data-slot="listing-toolbar"] > h1')?.getBoundingClientRect();
@@ -2904,19 +2991,24 @@ try {
       const categoryUrl = revealed ? '/blog/maquis' : '/blog/maquis/page/2';
 
       await phone.goto(`${base}${categoryUrl}`, { waitUntil: 'networkidle' });
+
       const placed = await phone.evaluate(() => {
         const row = document.querySelector('[data-slot="folder-heading"]')?.getBoundingClientRect();
         const heading = document.querySelector('[data-slot="folder-heading"] > h2')?.getBoundingClientRect();
         const select = document.querySelector('[data-slot="folder-heading"] > [data-slot="page-select-trigger"]');
         const box = select?.getBoundingClientRect();
         const end = document.querySelector('[data-slot="folder-end"]')?.getBoundingClientRect();
+
         const more = document
           .querySelector('[data-slot="folder-end"] [data-slot="folder-more"]')
           ?.getBoundingClientRect();
+
         const pagination = document
           .querySelector('[data-slot="folder-end"] > [data-slot="pagination"] [data-slot="pagination-content"]')
           ?.getBoundingClientRect();
+
         const center = (rect: DOMRect): number => rect.top + rect.height / 2;
+
         // Each section's "see more" as far below its cards: the last one's, beside the pagination, too.
         const gaps = [...document.querySelectorAll('[data-slot="folder-section"]')].flatMap((section) => {
           const cards = section.querySelector('[data-slot="listing-cards"]')?.getBoundingClientRect();
@@ -2958,6 +3050,7 @@ try {
     // where page 1 scroll-loads), an author's.
     for (const url of [revealed ? '/blog' : '/blog/page/2', '/authors/napoleon']) {
       await phone.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+
       const gap = await phone.evaluate(() => {
         const pagination = [...document.querySelectorAll('main [data-slot="pagination"]')].at(-1);
         const last = pagination?.querySelector('[data-slot="pagination-content"] > :last-child');
@@ -2977,6 +3070,7 @@ try {
     // gear holding the filters at the end (the longest sort's name once pushed the page select onto a line of its own).
     if (!revealed) {
       await phone.goto(`${base}${LISTING}?sort=title-asc`, { waitUntil: 'networkidle' });
+
       const line = await phone.evaluate(() => {
         const row = document.querySelector('[data-slot="listing-controls"]')?.getBoundingClientRect();
         const box = (slot: string) => document.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
@@ -3031,9 +3125,11 @@ try {
       // Once the dialog's field is there: a keystroke before it would be lost.
       await phone.locator('[data-slot="search-box-input"]').fill('figatellu');
       await phone.locator('[data-slot="search-box-result"]').first().waitFor();
+
       const fits = await phone.evaluate(() => {
         const box = (slot: string): DOMRect | undefined =>
           document.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
+
         const dialog = box('search-dialog-content');
         const field = box('search-box-field');
         const close = box('search-dialog-close');
@@ -3060,6 +3156,7 @@ try {
     await phone.goto(`${base}/blog`, { waitUntil: 'networkidle' });
     await phone.locator('[data-slot="entry-card-media"]').first().hover();
     await phone.waitForTimeout(500);
+
     const [zoom, rim] = await phone.evaluate(() => [
       getComputedStyle(document.querySelector('[data-slot="entry-card-image"]') ?? document.body).transform,
       getComputedStyle(document.querySelector('[data-slot="collector"]') ?? document.body, '::after').opacity,
@@ -3076,6 +3173,7 @@ try {
     if (!revealed) {
       await phone.goto(`${base}/authors/igor/page/10`, { waitUntil: 'networkidle' });
       const pagination = phone.getByRole('navigation', { name: 'Pagination' }).last();
+
       const lines = await pagination.evaluate((nav) => {
         const shown = [...nav.querySelectorAll('[data-slot="pagination-item"]')].filter(
           (item) => getComputedStyle(item).display !== 'none',
@@ -3085,9 +3183,11 @@ try {
       });
 
       check(lines === 1, `/authors/igor/page/10 on ${device}: its pagination wraps onto ${String(lines)} lines`);
+
       // At the end of the line: its last item on the list's own end.
       const [listEnd, lastEnd] = await pagination.evaluate((nav) => {
         const content = nav.querySelector('[data-slot="pagination-content"]');
+
         const shown = [...nav.querySelectorAll('[data-slot="pagination-item"]')].filter(
           (item) => getComputedStyle(item).display !== 'none',
         );
@@ -3110,6 +3210,7 @@ try {
     // On a phone, a compact card's tags on the same center line as its avatars, side by side.
     if (!revealed) {
       await phone.goto(`${base}/blog/academy`, { waitUntil: 'networkidle' });
+
       const [tagMiddle, authorMiddle] = await phone.evaluate(() => {
         const middle = (slot: string): number => {
           const box = document.querySelector(`[data-slot="entry-card"] [data-slot="${slot}"]`)?.getBoundingClientRect();
@@ -3137,6 +3238,7 @@ try {
 
           return Math.round((Math.atan2(b, a) * 180) / Math.PI);
         });
+
       const closed = await lineAngle();
 
       await phone.locator('[data-slot="navbar-toggle"]').tap();
@@ -3170,11 +3272,13 @@ try {
       const edges = await phone.evaluate(() => {
         const box = (slot: string): DOMRect | undefined =>
           document.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
+
         const navbar = document.querySelector('[data-slot="navbar"]');
         const padding = navbar === null ? 0 : Number.parseFloat(getComputedStyle(navbar).paddingInlineEnd);
 
         return { toggle: box('navbar-toggle'), extras: box('navbar-extras'), navbar: box('navbar'), padding };
       });
+
       const { toggle, extras, navbar } = edges;
 
       check(
@@ -3280,6 +3384,7 @@ try {
     await phone.close();
 
     const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
     const titles = (): Promise<string[]> =>
       desktop.evaluate(() =>
         [...document.querySelectorAll('[data-slot="folder-list"] [data-slot="entry-card-title"]')].map(
@@ -3318,8 +3423,10 @@ try {
         (await desktop.locator('[data-slot="section-list"] [data-slot="pagination"]').isVisible()),
       '/docs on a desktop: pagination controls should be visible',
     );
+
     const sameLine = await desktop.evaluate(() => {
       const heading = document.querySelector('[data-slot="mdx-h1"]')?.getBoundingClientRect();
+
       const select = document
         .querySelector('[data-slot="section-list"] [data-slot="page-select-trigger"]')
         ?.getBoundingClientRect();
@@ -3387,6 +3494,7 @@ try {
       window.dispatchEvent(new Event('scroll'));
     });
     await desktop.waitForTimeout(300);
+
     const tocAboveFooter = await desktop.evaluate(() => {
       const panel = document.querySelector<HTMLElement>('[data-slot="toc-panel"]');
       const reveal = document.querySelector<HTMLElement>('[data-slot="reveal"]');
@@ -3447,6 +3555,7 @@ try {
     );
     await phone.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await phone.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length >= 100);
+
     const afterScroll = await phone.evaluate(() => {
       const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
 
@@ -3485,6 +3594,7 @@ try {
       beforeFailureCount,
     );
     await phone.unroute('**/archive-batches/**');
+
     const afterRetry = await phone.evaluate(() => {
       const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
 
@@ -3530,6 +3640,7 @@ try {
     const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
     await desktop.goto(`${base}/archive`, { waitUntil: 'networkidle' });
+
     const firstPageLinks = await desktop
       .locator('[data-slot="archive-link"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
@@ -3545,6 +3656,7 @@ try {
     check((await toggle.getAttribute('aria-pressed')) === 'false', '/archive on a desktop: toggle initially pressed');
     await toggle.click();
     await desktop.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length > 100);
+
     const allView = await desktop.evaluate(() => {
       const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
 
@@ -3571,6 +3683,7 @@ try {
         (await desktop.locator('[data-slot="section-list"] [data-slot="pagination"]').count()) === 1,
       '/archive on a desktop: toggling back to paginated mode failed',
     );
+
     // The archive's layout: the pagination at least 24px below the last entry, entries at least 16px apart, and Next
     // keeping its button under the mouse, the viewport left where it was.
     const archiveSpacing = await desktop.evaluate(() => {
@@ -3610,6 +3723,7 @@ try {
       Math.abs(afterArchiveNext.top - beforeArchiveNext.top) <= 1,
       `/archive on a desktop: clicking Next shifted the pagination (${JSON.stringify(beforeArchiveNext)} → ${JSON.stringify(afterArchiveNext)})`,
     );
+
     const secondPageLinks = await desktop
       .locator('[data-slot="archive-link"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
@@ -3619,6 +3733,7 @@ try {
       `/archive on a desktop: page 2 did not replace page 1 posts`,
     );
     await desktop.goto(`${base}/archive/page/2`, { waitUntil: 'networkidle' });
+
     const directPage2Links = await desktop
       .locator('[data-slot="archive-link"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
@@ -3635,6 +3750,7 @@ try {
   // (hamburger) menu, ArrowDown on a closed section trigger moves down without opening its submenu.
   {
     const wide = await open('/');
+
     const activeControl = (): Promise<{ slot: string | null; label: string }> =>
       wide.evaluate(() => {
         const active = document.activeElement;
@@ -3694,6 +3810,7 @@ try {
     for (const slot of ['navbar-toggle', 'search-dialog-trigger', 'locale-switcher', 'appearance-trigger'] as const) {
       await compact.locator(`[data-slot="${slot}"]`).focus();
       await compact.keyboard.press('ArrowDown');
+
       const landed = await compact.evaluate(() => ({
         slot: document.activeElement?.getAttribute('data-slot') ?? null,
         href: document.activeElement?.getAttribute('href') ?? null,

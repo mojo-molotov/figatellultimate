@@ -6,13 +6,16 @@
  * Key design decisions:
  *     - A lint rule, not a convention: it is checked with `--max-warnings 0` and fixed mechanically, so it never
  *       drifts.
- *     - Consecutive declarations stay together: a group of `const` reads as one step.
+ *     - Consecutive one-line declarations stay together: a group of `const` reads as one step. A declaration over
+ *       several lines (an object, a function, a call broken across lines) stands apart, a blank line on each side:
+ *       glued to its neighbors, it hides where the next one starts.
  */
 import stylistic from '@stylistic/eslint-plugin';
 import type { Linter } from 'eslint';
 
 const CONTROL_FLOW = ['if', 'for', 'while', 'do', 'switch', 'try'];
 const DECLARATIONS = ['const', 'let', 'var'];
+const MULTILINE_DECLARATIONS = ['multiline-const', 'multiline-let', 'multiline-var'];
 
 /**
  * The airy-code configuration for the given files.
@@ -34,6 +37,8 @@ export function airy(files: readonly string[]): Linter.Config {
         { blankLine: 'always', prev: '*', next: 'return' },
         { blankLine: 'always', prev: DECLARATIONS, next: '*' },
         { blankLine: 'any', prev: DECLARATIONS, next: DECLARATIONS },
+        { blankLine: 'always', prev: MULTILINE_DECLARATIONS, next: '*' },
+        { blankLine: 'always', prev: '*', next: MULTILINE_DECLARATIONS },
         { blankLine: 'always', prev: '*', next: CONTROL_FLOW },
         { blankLine: 'always', prev: CONTROL_FLOW, next: '*' },
         { blankLine: 'always', prev: 'directive', next: '*' },

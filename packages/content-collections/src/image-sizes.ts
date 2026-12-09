@@ -27,6 +27,7 @@ import type { HastNode } from './headings.js';
 type Dimensions = { readonly width: number; readonly height: number };
 /** Initial bytes read for image headers; falls back to full read only for oversized headers/SVGs. */
 const HEADER_BYTES = 65_536;
+
 const sizeCache = new Map<
   string,
   { readonly mtimeMs: number; readonly bytes: number; readonly size: Dimensions | undefined }
@@ -114,10 +115,12 @@ export function rehypeImageSizes(options: { readonly publicDirectory: string }):
     const visit = (node: HastNode): void => {
       if (node.type === 'element' && node.tagName === 'img') {
         const { src, width, height } = node.properties ?? {};
+
         const file =
           typeof src === 'string' && width === undefined && height === undefined
             ? fileOf(src, options.publicDirectory)
             : undefined;
+
         const size = file === undefined ? undefined : sizeOf(file);
 
         if (size !== undefined) node.properties = { ...node.properties, width: size.width, height: size.height };

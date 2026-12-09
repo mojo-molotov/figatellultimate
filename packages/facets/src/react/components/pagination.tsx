@@ -552,8 +552,10 @@ function revealNextMenuItem(event: KeyboardEvent<HTMLElement>): void {
   const containerRect = list.getBoundingClientRect();
   const itemRect = next.getBoundingClientRect();
   const style = getComputedStyle(list);
+
   const topEdge =
     containerRect.top + (Number.parseFloat(style.borderTopWidth) || 0) + (Number.parseFloat(style.paddingTop) || 0);
+
   const bottomEdge =
     containerRect.bottom -
     (Number.parseFloat(style.borderBottomWidth) || 0) -
@@ -578,16 +580,19 @@ export function PaginationEllipsis({
 }: PaginationEllipsisProps): ReactNode {
   const { labels, consumeNavigated } = use('PaginationEllipsis');
   const trigger = useRef<HTMLButtonElement>(null);
+
   const setTrigger = (element: HTMLButtonElement | null): void => {
     trigger.current = element;
 
     if (typeof ref === 'function') ref(element);
     else if (ref !== undefined && ref !== null) ref.current = element;
   };
+
   // The layout the stylesheet shows, synced after mount and on resize so the closed trigger's `aria-label` also names
   // the sibling pages hidden beside it on narrow screens (WCAG 4.1.2).
   const [narrow, setNarrow] = useState(false);
   const listed = narrow ? narrowPages : pages;
+
   const syncNarrow = (): void => {
     if (trigger.current !== null)
       setNarrow(getComputedStyle(trigger.current).getPropertyValue(LAYOUT_PROPERTY).trim() === 'narrow');

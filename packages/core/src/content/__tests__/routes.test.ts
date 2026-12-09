@@ -77,6 +77,7 @@ describe('routeShadowings', () => {
   it("reports a page under another route's prefix, in every locale, whatever kind it is", () => {
     // `/blog/news` is the blog's prefix and more: a collection based there takes the blog's news category over.
     const news = defineCollection({ ...landingPages, entry: 'newsPage', base: 'blog/news' });
+
     const found = shadowings(
       { pages, blog: defineCollection({ ...posts, folderPages: { levels: ['category'] } }), news },
       [...src('pages', 'blog/about.mdx', 'en/blog/about.mdx'), ...src('blog', 'news/bot/post.mdx')],

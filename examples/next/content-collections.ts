@@ -35,6 +35,7 @@ const common = {
   llmExclude: v.optional(v.boolean(), false),
   content: v.string(),
 };
+
 const CODE_GROUPS = {
   'package-manager': { tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' }, remembered: true },
   'routes-fr': {
@@ -64,6 +65,7 @@ const CODE_GROUPS = {
     tabs: { 'mdx-only': 'MDX only', 'mdx-and-md': 'MDX and Markdown', 'md-only': 'Markdown only' },
   },
 };
+
 // Compile the code, table of contents and component names in one pass and cache them together.
 const transform = async <D extends { content: string; _meta: Meta }>(
   document: D,
@@ -112,6 +114,7 @@ const pages = withFigatellultimate(
     transform,
   }),
 );
+
 const blog = withFigatellultimate(
   defineCollection({
     name: 'blog',
@@ -130,6 +133,7 @@ const blog = withFigatellultimate(
     transform,
   }),
 );
+
 const landingPages = withFigatellultimate(
   defineCollection({
     name: 'landingPages',

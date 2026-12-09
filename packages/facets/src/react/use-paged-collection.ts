@@ -178,6 +178,7 @@ export function usePagedCollection<
     },
     [batched, paged],
   );
+
   const batchKeys = useCallback(
     (page: number): readonly string[] | undefined => {
       const from = batchStart(page, size);
@@ -189,6 +190,7 @@ export function usePagedCollection<
     },
     [batches, size, perPage],
   );
+
   const [index, setIndex] = useState<I | undefined>(undefined);
   const [error, setError] = useState<unknown>(undefined);
   // An action chosen before the index, applied once it is here.
@@ -213,8 +215,10 @@ export function usePagedCollection<
         loading.current = false;
       });
   }, [paged, index, load]);
+
   const all = index?.items ?? items;
   const engine = useMemo(() => engineOf(all), [engineOf, all]);
+
   // Every item at hand: any default page is shown here, only the address moves, nothing loaded ahead.
   const everywhere = useMemo(
     (): UrlAdapter => ({
@@ -226,6 +230,7 @@ export function usePagedCollection<
     }),
     [url],
   );
+
   const live = useFacetedCollection(engine, everywhere);
   // Without an index, nothing to select: a query it never writes is read as the default view.
   const selecting = load !== undefined && !isDefaultView(url.search, { param: engine.params.page });
@@ -237,6 +242,7 @@ export function usePagedCollection<
     if (batched === undefined || paged === undefined || selecting) return undefined;
 
     const from = batchStart(current, size);
+
     const near = (): void => {
       loadBatch(from);
 
@@ -321,6 +327,7 @@ export function usePagedCollection<
       sorts: engine.sorts,
     };
   }, [paged, index, live, engine, selecting, url, prefetch, current, batchKeys]);
+
   const loaded = useMemo(() => [...batches.values()], [batches]);
 
   return { binding, index, prefetch, error, batches: loaded };

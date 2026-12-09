@@ -12,12 +12,14 @@ interface Chunk {
 /** The hook over a loader whose chunks resolve when the test says so: `settle(n)` answers chunk n, `fail(n)` refuses it. */
 function setup(initial: Omit<IndexChunksOptions<Chunk>, 'load'>) {
   const answers = new Map<number, { resolve: (chunk: Chunk) => void; reject: (error: Error) => void }>();
+
   const load = vi.fn(
     (chunk: number) =>
       new Promise<Chunk>((resolve, reject) => {
         answers.set(chunk, { resolve, reject });
       }),
   );
+
   const hook = renderHook((props: Omit<IndexChunksOptions<Chunk>, 'load'>) => useIndexChunks({ ...props, load }), {
     initialProps: initial,
   });

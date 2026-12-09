@@ -39,6 +39,7 @@ describe('archiveOf', () => {
         ),
         (posts) => {
           const archive = archiveOf(posts, (post) => post.date);
+
           const placed = archive.flatMap(({ year, entries }) =>
             entries.map((entry) => ({ entry, year, date: entry.date ?? '' })),
           );
@@ -81,6 +82,7 @@ describe('archiveOf', () => {
       ],
       (entry) => entry.date,
     );
+
     const batches = splitArchiveBatches(years, 2, 'en');
 
     expect(batches).toHaveLength(2);

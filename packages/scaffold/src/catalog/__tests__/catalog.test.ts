@@ -45,6 +45,7 @@ describe('the catalog', () => {
     expect(result.ok ? [] : result.errors).toEqual([]);
 
     const project = createSourceProject();
+
     const broken = [...files.contents]
       .filter(([path]) => /\.tsx?$/.test(path))
       .flatMap(([path, content]) =>

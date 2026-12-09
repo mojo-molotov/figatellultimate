@@ -7,6 +7,7 @@ describe('cardImagePriority', () => {
     const getImageProps = vi.fn(({ src, sizes }: { readonly src: string; readonly sizes: string }) => ({
       props: { src: `/_next/image?url=${encodeURIComponent(src)}&w=640`, srcSet: `${src} 1x, ${src} 2x`, sizes },
     }));
+
     const preload = vi.fn();
 
     return { getImageProps, preload };
@@ -14,6 +15,7 @@ describe('cardImagePriority', () => {
 
   it('returns true for ranks below the mobile count without emitting a desktop preload', () => {
     const seams = makeSeams();
+
     const eager = cardImagePriority(
       { rank: 0, mobile: 1, desktop: 4, src: '/covers/a.jpg', sizes: '(max-width: 36rem) 100vw, 14rem' },
       seams,
@@ -26,6 +28,7 @@ describe('cardImagePriority', () => {
 
   it('preloads with next/image srcset and sizes for ranks between mobile and desktop, returning false', () => {
     const seams = makeSeams();
+
     const eager = cardImagePriority(
       { rank: 2, mobile: 1, desktop: 4, src: '/covers/b.jpg', sizes: '(max-width: 36rem) 5.5rem, 8rem' },
       seams,

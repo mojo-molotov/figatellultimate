@@ -91,7 +91,9 @@ const program = ts.createProgram({
     skipLibCheck: true,
   },
 });
+
 const checker = program.getTypeChecker();
+
 const sourceOf = (file: string): ts.SourceFile => {
   const source = program.getSourceFile(join(ROOT, file));
 
@@ -171,6 +173,7 @@ function headerOf(file: string): string | undefined {
     .text.replace(/^#!.*\n/, '')
     .replace(/^\s*['"]use client['"];?\s*/, '')
     .trimStart();
+
   const match = /^\/\*[\s\S]*?\*\//.exec(afterDirectives);
 
   return match === null ? undefined : match[0];
@@ -234,6 +237,7 @@ describe('documentation', () => {
 
       return header === undefined ? [] : [{ file, lines: header.split(/\r?\n/) }];
     });
+
     const wrong = headers.flatMap(({ file, lines }) => {
       const start = lines.findIndex((line) => /^ \* Invariants\b/.test(line));
 
@@ -242,12 +246,15 @@ describe('documentation', () => {
       // The lead-in runs to the line ending with a colon; the bullets follow, each with its continuation lines.
       const end = lines.findIndex((line, index) => index >= start && line.endsWith(':'));
       const leadIn = lines.slice(start, end + 1).join(' ');
+
       const bullets = lines
         .slice(end + 1)
         .filter((line) => line.startsWith(' *     '))
         .join('\n')
         .split(/\n(?= \* {5}- )/);
+
       const names = (text: string): boolean => /`[^`]*(?:\.test|verify|browse)[^`]*`|test|lab|boundary/.test(text);
+
       const problems = [
         ...(end === -1 || !leadIn.startsWith(' * Invariants, checked by ') ? ['not "Invariants, checked by …:"'] : []),
         ...(/^ \* {5}- /.test(lines[end + 1] ?? '') ? [] : ['no bullet after the lead-in']),
@@ -290,6 +297,7 @@ describe('documentation', () => {
         if (signature === undefined || doc === undefined) return [];
 
         const params = tagsOf(doc, 'param').filter((tag) => ts.isJSDocParameterTag(tag) && ts.isIdentifier(tag.name));
+
         const problems = [
           ...(params.length < signature.parameters.length ? ['@param'] : []),
           ...(tagsOf(doc, 'returns').length === 0 && !returnsNothing(signature) ? ['@returns'] : []),
@@ -322,6 +330,7 @@ describe('documentation', () => {
 
     const missing = files.flatMap((file) => {
       const declared = exportsOf(file);
+
       const examples = declared
         .flatMap(({ doc }) => (doc === undefined ? [] : tagsOf(doc, 'example')))
         .map((tag) => tag.getText());

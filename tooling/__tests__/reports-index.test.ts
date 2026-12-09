@@ -11,6 +11,7 @@ import {
 } from '../reports-index.ts';
 
 const NOW = new Date('2026-11-19T06:12:34Z');
+
 const ENV = {
   GITHUB_SERVER_URL: 'https://github.com',
   GITHUB_REPOSITORY: 'owner/repo',
@@ -163,6 +164,7 @@ describe('renderIndex', () => {
     const html = renderIndex(REPORTS);
 
     expect(html).toContain('<span class="count failed" title="2 failed">2<span class="sr"> failed</span></span>');
+
     // What is shown: the table's body, without the words kept for screen readers, the tooltips and the classes.
     const shown = (/<tbody>([\s\S]*)<\/tbody>/.exec(html)?.[1] ?? '').replace(
       /<span class="sr">[^<]*<\/span>|title="[^"]*"|class="[^"]*"/g,
@@ -229,6 +231,7 @@ describe('renderMarkdownPage', () => {
         { name: '16', published: '2026-11-10T06:00:00Z', counts: { passed: 3, failed: 1 } },
       ],
     });
+
     const previous = html.slice(html.indexOf('<h2>Previous runs</h2>'));
 
     expect(previous).toContain('<a href="runs/17/">#17/</a>');

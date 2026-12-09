@@ -105,6 +105,7 @@ function literal(node: unknown): unknown {
     }
     case 'ObjectExpression': {
       const properties = field(node, 'properties');
+
       const entries = (Array.isArray(properties) ? properties : [undefined]).map((property): [unknown, unknown] => {
         const key = field(property, 'key');
         const name = field(key, 'type') === 'Identifier' ? field(key, 'name') : field(key, 'value');
@@ -140,6 +141,7 @@ function propsOf(node: MdNode): LlmsProps {
     if (attribute.type !== 'mdxJsxAttribute' || attribute.name === undefined) continue;
 
     const { value } = attribute;
+
     const read =
       value === null || value === undefined
         ? true
@@ -189,6 +191,7 @@ function joined(children: readonly MdNode[], trimmed: boolean): MdNode[] {
 }
 
 const STRINGIFY_OPTIONS = { bullet: '-', fences: true, rule: '-', emphasis: '_' } as const;
+
 const mdxProcessor = unified()
   .use(remarkParse)
   .use(remarkMdx)

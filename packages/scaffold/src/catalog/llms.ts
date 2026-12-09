@@ -73,9 +73,11 @@ function docsPages(selection: Selection): PlannedFile[] {
   return selection.locales.flatMap((locale) => {
     const folder = localeFolder(selection, locale);
     const french = isFrench(locale);
+
     const index = french
       ? ['Documentation', 'La documentation du site.', 'Chaque page de `content/pages/docs` est lisible en Markdown.']
       : ['Documentation', 'The site’s documentation.', 'Each page under `content/pages/docs` can be read as Markdown.'];
+
     const first = french
       ? [
           'Premiers pas',

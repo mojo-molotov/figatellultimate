@@ -178,6 +178,7 @@ function contentProblem(taxonomy: string, name: string, collection: unknown): vo
   if (collection['mounted'] !== false) fail(`${where} must be unmounted: add \`mounted: false\` to the collection`);
 
   const grammar = collection['grammar'];
+
   const keyedByTerm =
     Array.isArray(grammar) &&
     grammar.every((part: unknown) => isRecord(part) && (part['kind'] === 'locale' || part['kind'] === 'slug'));

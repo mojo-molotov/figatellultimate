@@ -13,12 +13,15 @@ const LISTINGS: readonly Listing[] = [
   { locale: 'en', segments: ['news', 'bot'], posts: ['c'] },
   { locale: 'fr', segments: ['guides'], posts: ['d'] },
 ];
+
 const build = vi.fn((listing: Listing) => Promise.resolve({ items: listing.posts }));
+
 const route = listingIndexRoute({
   listings: () => LISTINGS,
   params: (listing) => ({ locale: listing.locale, folder: listing.segments }),
   build,
 });
+
 const get = (params: { readonly locale: string; readonly folder: readonly string[] }) =>
   route.GET(new Request('https://example.org/'), { params: Promise.resolve(params) });
 
@@ -57,6 +60,7 @@ describe('listingIndexRoute: batches', () => {
   const batch = vi.fn((listing: Listing, range: { readonly from: number; readonly to: number }) =>
     Promise.resolve({ keys: listing.posts, from: range.from, to: range.to }),
   );
+
   const batched = listingIndexRoute({
     listings: () => LISTINGS.slice(0, 1),
     params: (listing) => ({ locale: listing.locale, folder: listing.segments }),
@@ -98,8 +102,10 @@ describe('listingIndexRoute: batches of listings without an index', () => {
   const batch = vi.fn((listing: Listing, range: { readonly from: number; readonly to: number }) =>
     Promise.resolve({ keys: listing.posts.slice(range.from - 1, range.to) }),
   );
+
   // A folder of folders, e.g. the blog's own page: batched, nothing to filter, so no index.
   const root: Listing = { locale: 'fr', segments: [], posts: ['news', 'guides'] };
+
   const mixed = listingIndexRoute({
     listings: () => LISTINGS.slice(2),
     params: (listing) => ({ locale: listing.locale, folder: listing.segments }),
@@ -122,6 +128,7 @@ describe('listingIndexRoute: batches of listings without an index', () => {
 
   it('answers a batch of a listing without an index, and 404 for that index', async () => {
     build.mockClear();
+
     const answer = (folder: readonly string[]) =>
       mixed.GET(new Request('https://example.org/'), { params: Promise.resolve({ locale: 'fr', folder }) });
 
@@ -133,6 +140,7 @@ describe('listingIndexRoute: batches of listings without an index', () => {
 
 describe('listingIndexRoute: card chunks', () => {
   const chunk = vi.fn((listing: Listing, number: number) => Promise.resolve({ cards: listing.posts, chunk: number }));
+
   const chunked = listingIndexRoute({
     listings: () => LISTINGS.slice(0, 2),
     params: (listing) => ({ locale: listing.locale, folder: listing.segments }),

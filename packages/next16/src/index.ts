@@ -32,6 +32,7 @@ import type { Metadata, MetadataRoute, NextConfig } from 'next';
  */
 export function toNextMetadata(metadata: EntryMetadata): Metadata {
   const og = metadata.openGraph;
+
   const common = {
     url: og.url,
     locale: og.locale,
@@ -41,6 +42,7 @@ export function toNextMetadata(metadata: EntryMetadata): Metadata {
     ...(og.siteName === undefined ? {} : { siteName: og.siteName }),
     ...(og.images === undefined ? {} : { images: [...og.images] }),
   };
+
   const openGraph: NonNullable<Metadata['openGraph']> =
     og.type === 'article'
       ? {
@@ -116,9 +118,11 @@ export function toNextPageMetadata<D extends string = string>(
   site: Site,
 ): Metadata {
   const descriptionKey = page.metadata?.description;
+
   const description =
     options.description ??
     (descriptionKey === undefined || options.translate === undefined ? undefined : options.translate(descriptionKey));
+
   const image = options.image ?? page.image;
 
   return toNextMetadata(

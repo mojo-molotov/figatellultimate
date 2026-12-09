@@ -464,6 +464,7 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   const runUrl = safeHref(text(field(field(recorded, 'run'), 'url')));
   const lines = field(field(recorded, 'coverage'), 'lines');
   const coverageHref = safeHref(text(field(field(recorded, 'coverage'), 'href')));
+
   const counts =
     typeof recordedCounts === 'object' && recordedCounts !== null
       ? nonEmpty(Object.fromEntries(KINDS.map((kind) => [kind, count(field(recordedCounts, kind))])))
@@ -521,6 +522,7 @@ if (import.meta.main) {
       keep: { type: 'string' },
     },
   });
+
   const now = new Date();
 
   switch (positionals[0]) {
@@ -528,6 +530,7 @@ if (import.meta.main) {
       const { family = '', title = '', frequency, site = '.' } = values;
       const summary = values.report === undefined ? undefined : join(values.report, 'summary.json');
       const coverage = values.coverage;
+
       const meta =
         values.markdown === undefined
           ? allureMeta({
@@ -587,6 +590,7 @@ if (import.meta.main) {
       for (const name of dropped) rmSync(join(runs, name), { recursive: true, force: true });
 
       const [newest = '', ...older] = kept;
+
       const previous = older.map((name): PreviousRun => {
         const recorded = join(runs, name, 'meta.json');
         const read = existsSync(recorded) ? metaOf(JSON.parse(readFileSync(recorded, 'utf8')), name) : undefined;

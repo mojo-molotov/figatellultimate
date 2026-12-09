@@ -131,6 +131,7 @@ function siteOrigin(origin: string): string {
 
 function config(selection: Selection): string {
   const list = Object.fromEntries(selection.locales.map((locale) => [locale, { label: localeLabel(locale) }]));
+
   const locales = printValue(
     {
       list,
@@ -187,6 +188,7 @@ export default messages;
 
 function globalError(locale: string): string {
   const french = locale === 'fr' || locale.startsWith('fr-');
+
   const [title, text, retry, home] = french
     ? ['Une erreur est survenue', 'Impossible d’afficher le site pour le moment.', 'Réessayer', 'Retour à l’accueil']
     : ['Something went wrong', 'The site cannot be shown right now.', 'Try again', 'Back to the home page'];
@@ -329,6 +331,7 @@ function site({ name, theme, palette }: Selection): string {
 
   const first = (chosen: string, all: readonly string[]): string =>
     printValue([chosen, ...all.filter((other) => other !== chosen)]);
+
   const own =
     palette === OWN_PALETTE[theme] ? '' : `\n  ownPalette: { ...THEME_OWN_PALETTE, ${theme}: ${printValue(palette)} },`;
 

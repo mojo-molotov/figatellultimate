@@ -54,6 +54,7 @@ export const landing: Feature<'landing'> = defineFeature({
 function pagesOf(selection: Selection): PlannedFile[] {
   return selection.locales.map((locale) => {
     const folder = localeFolder(selection, locale);
+
     const [title, description, body] = isFrench(locale)
       ? [
           'Lancement',

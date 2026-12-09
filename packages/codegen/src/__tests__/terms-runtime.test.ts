@@ -92,6 +92,7 @@ const DOCUMENTS: readonly {
 ];
 
 const Item = v.looseObject({ url: v.string() });
+
 const Found = v.optional(
   v.looseObject({
     kind: v.string(),
@@ -116,6 +117,7 @@ const Found = v.optional(
     ),
   }),
 );
+
 const UrlsModule = v.looseObject({
   findByUrl: v.function(),
   routeParamsOf: v.function(),
@@ -132,11 +134,13 @@ const UrlsModule = v.looseObject({
     }),
   ),
 });
+
 const RouteParams = v.array(v.object({ locale: v.string(), url: v.array(v.string()) }));
 
 const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
 let termUrl: (term: string, locale: string) => unknown;
 let listingIndexes: () => readonly { readonly url: string; readonly index: string }[];
+
 let urls: {
   readonly findByUrl: (url: string) => Promise<v.InferOutput<typeof Found>>;
   readonly routeParamsOf: (base: string) => v.InferOutput<typeof RouteParams>;
@@ -145,6 +149,7 @@ let urls: {
 
 beforeAll(async () => {
   const sources = DOCUMENTS.map(({ collection, sourcePath }) => ({ collection, sourcePath }));
+
   const assembly = assemble({
     analysis: analyze({ locales: config.locales, collections: config.collections, sources }),
     documents: DOCUMENTS.map(({ collection, sourcePath, date, authors, tags }) => ({
@@ -177,6 +182,7 @@ beforeAll(async () => {
     findByUrl: async (url) => v.parse(Found, await module.findByUrl(url)),
     routeParamsOf: (base) => v.parse(RouteParams, module.routeParamsOf(base)),
   };
+
   const terms = v.parse(
     v.looseObject({ authorsTermUrl: v.function(), authorsListingIndexes: v.function() }),
     await import(pathToFileURL(join(folder.basePath, 'terms', 'index.js')).href),
@@ -344,6 +350,7 @@ describe('generated term pages, run', () => {
       },
       splitRoutes: false,
     });
+
     const docs = [
       {
         collection: 'blog',
@@ -353,6 +360,7 @@ describe('generated term pages, run', () => {
       },
       { collection: 'profiles', sourcePath: 'gustave.mdx', data: { title: 'Gustave', topics: ['gustave'] }, body: '' },
     ];
+
     const sharedAssembly = assemble({
       analysis: analyze({
         locales: sharedConfig.locales,

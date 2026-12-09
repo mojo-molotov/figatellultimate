@@ -29,6 +29,7 @@ async function create(
 ): Promise<{ code: number; output: string; installs: string[] }> {
   let output = '';
   const installs: string[] = [];
+
   const stdout = new Writable({
     write: (chunk: Buffer, _, done) => {
       output += chunk.toString();
@@ -59,6 +60,7 @@ describe('npm create figatellultimate', () => {
     const { code, output, installs } = await create(['my-site', '--yes'], {
       env: { npm_config_user_agent: 'pnpm/10.0.0 npm/? node/v24.0.0' },
     });
+
     const site = join(folder.basePath, 'my-site');
 
     expect(code).toBe(EXIT.ok);

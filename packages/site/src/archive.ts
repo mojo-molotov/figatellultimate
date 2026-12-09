@@ -57,6 +57,7 @@ export function archiveOf<T>(entries: readonly T[], dateOf: (entry: T) => unknow
 
     return date === undefined ? [] : [{ entry, time: date.getTime(), year: date.getUTCFullYear() }];
   });
+
   const years = new Map<number, { entry: T; time: number }[]>();
 
   // A stable sort: equal dates keep their given order.

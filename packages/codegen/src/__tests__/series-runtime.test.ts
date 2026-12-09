@@ -56,11 +56,13 @@ const DOCUMENTS = [
 const Found = v.optional(
   v.looseObject({ entries: v.array(v.looseObject({ item: v.looseObject({ url: v.string() }) })) }),
 );
+
 const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
 let findSeriesTermByUrl: (url: string) => v.InferOutput<typeof Found>;
 
 beforeAll(async () => {
   const sources = DOCUMENTS.map(({ sourcePath }) => ({ collection: 'blog', sourcePath }));
+
   const assembly = assemble({
     analysis: analyze({ locales: config.locales, collections: config.collections, sources }),
     documents: DOCUMENTS.map(({ sourcePath, date, seriesOrder }) => ({

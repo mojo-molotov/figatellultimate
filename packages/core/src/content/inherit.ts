@@ -158,6 +158,7 @@ export function completeFrontmatter(
   }
 
   const written = version.frontmatter;
+
   const changed =
     Object.hasOwn(written, INHERIT_FIELD) || Object.keys(frontmatter).some((field) => !Object.hasOwn(written, field));
 

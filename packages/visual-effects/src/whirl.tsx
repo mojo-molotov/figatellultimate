@@ -46,12 +46,15 @@ export function Whirl({ children }: { readonly children: ReactNode }): ReactNode
     if (element === null || host === null) return undefined;
 
     const reduced = window.matchMedia(REDUCED_MOTION_MEDIA);
+
     const start = (event: Event): void => {
       if (event instanceof PointerEvent && event.pointerType === 'mouse' && !reduced.matches) setWhirling(true);
     };
+
     const cancel = (): void => {
       setWhirling(false);
     };
+
     const onReduced = (): void => {
       if (reduced.matches) setWhirling(false);
     };

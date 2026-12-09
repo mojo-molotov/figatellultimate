@@ -13,11 +13,13 @@ interface Post {
   readonly date: string;
   readonly tags: readonly string[];
 }
+
 const POSTS: readonly Post[] = Array.from({ length: 12 }, (_, i) => ({
   url: `/p/${String(i).padStart(2, '0')}`,
   date: `2026-11-${String(i + 1).padStart(2, '0')}`,
   tags: i % 3 === 0 ? ['bot', 'release'] : [i % 3 === 1 ? 'release' : 'guide'],
 }));
+
 const engine: Engine<Post> = defineFacetedCollection<Post>({
   items: POSTS,
   key: (post) => post.url,
@@ -40,6 +42,7 @@ function mount(
 
   function Probe(): null {
     const [search, setSearch] = useState(initial);
+
     const url: UrlAdapter = {
       search,
       navigate(next, { mode }) {

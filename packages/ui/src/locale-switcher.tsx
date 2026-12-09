@@ -94,8 +94,10 @@ function revealNextLocaleItem(event: KeyboardEvent<HTMLElement>): void {
   const containerRect = list.getBoundingClientRect();
   const itemRect = next.getBoundingClientRect();
   const style = getComputedStyle(list);
+
   const topEdge =
     containerRect.top + (Number.parseFloat(style.borderTopWidth) || 0) + (Number.parseFloat(style.paddingTop) || 0);
+
   const bottomEdge =
     containerRect.bottom -
     (Number.parseFloat(style.borderBottomWidth) || 0) -
@@ -128,6 +130,7 @@ export function LocaleSwitcher({
   ...props
 }: LocaleSwitcherProps): ReactNode {
   const current = links.find((link) => link.current)?.locale ?? locale ?? links[0]?.locale ?? '';
+
   const menu = (
     <DropdownMenu.Root {...(dir === undefined ? {} : { dir })} {...props}>
       <DropdownMenu.Trigger data-slot="locale-switcher" className={className}>

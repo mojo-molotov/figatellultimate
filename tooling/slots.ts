@@ -62,6 +62,7 @@ const SKIPPED = new Set([
   '.tmp',
   '__tests__',
 ]);
+
 /** The example's folders holding no shipped code: its scripts, its static files, its MDX content (by path: a folder
  * of components may be named `content` too). */
 const SKIPPED_IN_EXAMPLE = new Set(['scripts', 'public', 'content'].map((name) => join('examples', 'next', name)));
@@ -176,6 +177,7 @@ function slotExpression(node: ts.Node): ts.Expression | undefined {
 
   if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
     const target = node.left;
+
     const dataset =
       (ts.isPropertyAccessExpression(target) && target.name.text === 'slot' && isDataset(target.expression)) ||
       (ts.isElementAccessExpression(target) &&
@@ -220,6 +222,7 @@ function scanCode(root: string, files: readonly string[], contract: Contract): v
     files.map((file) => join(root, file)),
     COMPILER_OPTIONS,
   );
+
   const checker = program.getTypeChecker();
   const { set, unknown, targeted, tokensSet, tokensRead } = contract;
 
@@ -229,10 +232,12 @@ function scanCode(root: string, files: readonly string[], contract: Contract): v
     if (source === undefined) continue;
 
     const path = file.split(sep).join('/');
+
     const placeOf = (node: ts.Node): Place => ({
       file: path,
       line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
     });
+
     const visit = (node: ts.Node): void => {
       const expression = slotExpression(node);
 
@@ -250,6 +255,7 @@ function scanCode(root: string, files: readonly string[], contract: Contract): v
 
       ts.forEachChild(node, visit);
     };
+
     const readString = (node: ts.StringLiteralLike | ts.TemplateLiteralToken, place: Place): void => {
       const text = node.text;
 
@@ -411,6 +417,7 @@ function at(place: Place): string {
 /** Reads both sides of the contract in a repository laid out as this one. */
 function scan(root: string): Contract {
   const folders = sourceFolders(root);
+
   const contract: Contract = {
     set: new Map(),
     unknown: [],
@@ -511,6 +518,7 @@ function packageOf(root: string, file: string, names: Map<string, string | undef
 
 function ownersOf(root: string, places: ReadonlyMap<string, readonly Place[]>): Record<string, string[]> {
   const names = new Map<string, string | undefined>();
+
   const entries = [...places].flatMap(([name, at]): [string, string[]][] => {
     const owners = [...new Set(at.flatMap((place) => packageOf(root, place.file, names) ?? []))].sort(byCodePoint);
 

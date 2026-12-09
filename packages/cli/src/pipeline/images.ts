@@ -69,6 +69,7 @@ export async function missingImages(
     }
 
     const file = join(root, ...path.split('/'));
+
     const found =
       file !== root && within(root, file)
         ? (checked.get(file) ?? checked.set(file, exists(file)).get(file) ?? Promise.resolve(false))

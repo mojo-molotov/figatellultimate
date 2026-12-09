@@ -11,6 +11,7 @@ const blog = defineCollection({
   metadata: { image: 'cover' },
   folderPages: { levels: ['category'], images: { news: '/covers/news.jpeg' } },
 });
+
 const pages = defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), slug()] });
 
 /** An entry as `localImageReferences` reads it: where it is, its frontmatter and its MDX body. */

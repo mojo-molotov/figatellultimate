@@ -91,6 +91,7 @@ function addLookup(
   const { name, type, parameters, entries } = model;
   const alternates = alternatesOf(model, urls, locales);
   const related = relatedOf({ entries, collection: model.collection, taxonomies });
+
   const constant = (
     declaration: { name: string; type?: string; initializer: string | ((w: CodeBlockWriter) => void) },
     docs?: string,
@@ -245,6 +246,7 @@ function addFacets(file: ModuleBuilder, model: CollectionModel, urls: UrlBuilder
   if (fields.length === 0) return;
 
   const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
   const facets = Object.fromEntries(
     [...fields].sort(compare).map((field) => {
       const byTerm = new Map<string, string[]>();
@@ -362,10 +364,12 @@ function addFolders(
   const levels = collection.folderPages?.levels ?? [];
   const named = collection.grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : []));
   const key = messageKeys ? 'MessageKey' : 'string';
+
   // The fields any level declares: a folder carries the message keys of its own level's.
   const declaredFields = [
     ...new Set(Object.values(collection.messages).flatMap((fields: readonly string[] | undefined) => fields ?? [])),
   ].sort();
+
   const messagesType = `Readonly<Partial<Record<${declaredFields.map(literal).join(' | ') || 'never'}, ${key}>>>`;
   const facetsType = `readonly (${Object.keys(collection.references).map(literal).join(' | ') || 'never'})[]`;
 

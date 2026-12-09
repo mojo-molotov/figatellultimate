@@ -273,6 +273,7 @@ export default { nav } as const;
       ...REGISTRY.list,
       defineFeature({ id: 'clash', kind: 'addon', summary: 'Clashes', requires: ['base'], edits: () => [edit] }),
     ]);
+
     const files = memoryFiles({});
 
     await applyPlan(planOf(['pages']), files);
@@ -288,6 +289,7 @@ export default { nav } as const;
   it('puts an object on a member per line once a new member would take it past 120 columns', async () => {
     const description =
       'Les nouvelles de l’Empire, de ses décrets à ses îles, de son académie au maquis, et de ses ports.';
+
     const registry = defineFeatures([
       ...REGISTRY.list,
       defineFeature({
@@ -307,6 +309,7 @@ export default { nav } as const;
         ],
       }),
     ]);
+
     const plan = resolve(registry, { name: 'my-site', features: ['pages', 'long'], locales: ['fr'] }, VERSIONS);
 
     if (!plan.ok) throw new Error('Precondition: the plan resolves.');
@@ -332,6 +335,7 @@ export default { nav } as const;
       '/((?!_next|pagefind).*\\.md)',
       '/a-rather-long-path/to-a-file-of-its-own',
     ];
+
     const registry = defineFeatures([
       ...REGISTRY.list,
       defineFeature({
@@ -349,6 +353,7 @@ export default { nav } as const;
           })),
       }),
     ]);
+
     const plan = resolve(registry, { name: 'my-site', features: ['pages', 'paths'], locales: ['fr'] }, VERSIONS);
 
     if (!plan.ok) throw new Error('Precondition: the plan resolves.');
@@ -373,6 +378,7 @@ export default { nav } as const;
 
   it('lists an import a name per line once a new name would take it past 120 columns', async () => {
     const names = ['landingPagesCollection', 'documentationCollection', 'glossaryCollection', 'changelogCollection'];
+
     const registry = defineFeatures([
       ...REGISTRY.list,
       defineFeature({
@@ -383,6 +389,7 @@ export default { nav } as const;
         edits: () => [{ kind: 'import', file: CONFIG, from: '@figatellultimate/core', names }],
       }),
     ]);
+
     const plan = resolve(registry, { name: 'my-site', features: ['pages', 'names'], locales: ['fr'] }, VERSIONS);
 
     if (!plan.ok) throw new Error('Precondition: the plan resolves.');
@@ -404,6 +411,7 @@ export default { nav } as const;
   search: { collections: (t) => ({ pages: t('ui.collections.pages') }) },
 });
 `;
+
     const registry = defineFeatures([
       ...REGISTRY.list,
       defineFeature({
@@ -430,6 +438,7 @@ export default { nav } as const;
         ],
       }),
     ]);
+
     const plan = resolve(registry, { name: 'my-site', features: ['pages', 'more'], locales: ['fr'] }, VERSIONS);
 
     if (!plan.ok) throw new Error('Precondition: the plan resolves.');

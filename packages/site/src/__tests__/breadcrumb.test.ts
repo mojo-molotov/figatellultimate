@@ -80,6 +80,7 @@ describe('formatTrail and parseTrail', () => {
     'content.blog.news.$.title': 'Actualités',
     'content.blog.news.bot.$.title': 'Bot',
   };
+
   const t = (key: string): string => labels[key] ?? key;
 
   it('drops the home and current step, translates message keys, and round-trips in LTR and RTL', () => {

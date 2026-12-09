@@ -51,11 +51,13 @@ const attribute = (value: string): string =>
 export function withMarkers(page: SearchPage): string {
   const date = page.sort?.date;
   const dateOrder = page.sort?.dateOrder ?? date;
+
   const keys: [string, string][] = [
     [SORT_KEYS.title, titleKey(page.sort?.title ?? page.url)],
     [SORT_KEYS.newest, dateOrder ?? UNDATED.newest],
     [SORT_KEYS.oldest, dateOrder ?? UNDATED.oldest],
   ];
+
   const marker = [
     `<span hidden data-pagefind-ignore data-pagefind-filter="collection:${attribute(page.collection)}"></span>`,
     // Its date, shown by the search's results.

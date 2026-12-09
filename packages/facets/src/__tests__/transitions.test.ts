@@ -62,6 +62,7 @@ describe('transitions (keepReadingPosition)', () => {
     (_, first, kept, followed, page) => {
       const previousOrder = Array.from({ length: 30 }, (_, i) => `post-${String(i)}`);
       const nextOrder = kept.map((i) => `post-${String(i)}`);
+
       const { page: chosen } = keepReadingPosition({
         before: { facets: { tags: ['bot'] }, sort: 'date-desc', page: 3 },
         after: { facets: { tags: ['bot', 'guide'] }, sort: 'date-desc', page: 3 },
@@ -154,6 +155,7 @@ describe('transitions (keepReadingPosition)', () => {
       perPage: 5,
       reconcile: () => ({ page: 1 }),
     });
+
     const before = alwaysFirst.read('?page=2');
 
     expect(alwaysFirst.transition(before, { type: 'sort', sort: 'date-asc' }).state.page).toBe(1);

@@ -289,9 +289,11 @@ export function Navbar<K extends string>({
 }: NavbarProps<K>): ReactNode {
   const [openedOn, setOpenedOn] = useState<string | null | undefined>(null);
   const open = openedOn !== null && openedOn === current;
+
   const setOpen = (next: boolean): void => {
     setOpenedOn(next ? current : null);
   };
+
   const listId = useId();
   const bar = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -310,6 +312,7 @@ export function Navbar<K extends string>({
     const container = element.parentElement ?? element;
     let active = true;
     let lastWidth = -1;
+
     const measure = (force = false): void => {
       if (!active) return;
 
@@ -339,6 +342,7 @@ export function Navbar<K extends string>({
 
       if (!overflows) setOpenedOn((prev) => (prev === null ? prev : null));
     };
+
     // Once the bar's own transitions are over (a detached bar narrowed beside an opened table of contents), its
     // detached look tried again: never while one still runs, which settling would cut short. Only the bar's own:
     // its content's and its pseudo-elements' end here too, and a try restarting theirs would try again, forever.
@@ -348,6 +352,7 @@ export function Navbar<K extends string>({
     };
 
     measure(true);
+
     const observer =
       typeof ResizeObserver === 'undefined'
         ? undefined
@@ -389,6 +394,7 @@ export function Navbar<K extends string>({
 
       setOpenedOn(null);
     };
+
     const onPointerDown = (event: PointerEvent): void => {
       if (event.defaultPrevented) return;
 
@@ -425,6 +431,7 @@ export function Navbar<K extends string>({
     if (element === null) return undefined;
 
     let scrolled = window.scrollY > DETACH_AT;
+
     const update = (): void => {
       const y = window.scrollY;
       const next = scrolled ? y > REATTACH_AT : y > DETACH_AT;
@@ -448,6 +455,7 @@ export function Navbar<K extends string>({
   }, []);
   // Every section's label, translated here once: the parts below only see strings.
   const translated = new Map<NavigationNode, string>();
+
   const translate = (nodes: readonly NavigationNode<K>[]): void => {
     for (const node of nodes) {
       if (node.kind !== 'section') continue;
@@ -461,9 +469,11 @@ export function Navbar<K extends string>({
   const labelOf = (node: NavigationSection): string => translated.get(node) ?? node.label;
   const { onValueChange, ...menuProps } = props;
   const isCompact = (): boolean => bar.current?.hasAttribute('data-compact') === true;
+
   const onSubmenuEscape = (event: KeyboardEvent): void => {
     consumedEscape.current = event;
   };
+
   const onBarKeyDownCapture = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
 
@@ -535,6 +545,7 @@ export function Navbar<K extends string>({
 
     if (event.key === 'ArrowUp' && listIndex === 0) {
       const origin = compactReturnRef.current;
+
       const back =
         origin !== null && element.contains(origin) && !isHiddenFromFocus(origin) ? origin : toggleRef.current;
 
@@ -559,6 +570,7 @@ export function Navbar<K extends string>({
     event.stopPropagation();
     next?.focus();
   };
+
   const root = (
     <Context value={{ items, current, labelOf, labels, open, setOpen, listId, menuDepth, isCompact, onSubmenuEscape }}>
       {/* Its `data-compact` set by its script before hydration, not by React: no mismatch to report. */}
@@ -669,6 +681,7 @@ function NavbarItem({ node }: { readonly node: NavigationNode }): ReactNode {
       event.currentTarget.click();
     }
   };
+
   const consumeFocusFirst = (): boolean => {
     if (!focusFirstRef.current) return false;
 

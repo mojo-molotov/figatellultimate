@@ -54,6 +54,7 @@ describe('splitSectionBatches', () => {
       { id: 'c4', card: true },
       { id: 'c5', card: true },
     ];
+
     const batches = splitSectionBatches(items, 2);
 
     expect(batches.map((batch) => batch.map((item) => item.id))).toEqual([['c1', 'c2'], ['h1', 'c3', 'c4'], ['c5']]);
@@ -108,6 +109,7 @@ describe('sectionBatchItemsOf', () => {
         ],
       },
     ];
+
     const items = await sectionBatchItemsOf({
       navigation: tree,
       url: '/docs',

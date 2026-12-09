@@ -25,6 +25,7 @@ const built = (url: string, locale: string, collection: string, text: string, co
 });
 
 type Collection = 'blog' | 'pages';
+
 const searchIn = (locale: string) =>
   createSearch<Collection>({
     collections: ['blog', 'pages'],
@@ -33,6 +34,7 @@ const searchIn = (locale: string) =>
     debounce: 0,
     load: (url) => import(url),
   });
+
 const urls = (page: SearchPage<Collection> | null): readonly string[] => (page?.results ?? []).map((r) => r.url).sort();
 
 beforeAll(async () => {
@@ -43,6 +45,7 @@ beforeAll(async () => {
 
     return new Response(await readFile(fileURLToPath(url.split('?')[0] ?? url)));
   };
+
   const result = await indexSite({
     outputDirectory: out,
     pages: [
@@ -139,10 +142,12 @@ describe('tables of code only, left out of the index as code blocks are', () => 
 describe('sorted results', () => {
   const sorted = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
   const sortedOut = join(sorted.basePath, 'pagefind');
+
   const page = (url: string, title: string, date?: string): BuiltPage => ({
     ...built(url, 'fr', 'blog', `${title} : un cheval dans la prairie.`),
     sort: { title, ...(date === undefined ? {} : { date }) },
   });
+
   const sortedSearch = createSearch<Collection>({
     collections: ['blog', 'pages'],
     locale: 'fr',
@@ -150,6 +155,7 @@ describe('sorted results', () => {
     debounce: 0,
     load: (url) => import(url),
   });
+
   const order = async (options?: Parameters<typeof sortedSearch.query>[1]): Promise<readonly string[]> => {
     const found = await sortedSearch.query('cheval', options);
 

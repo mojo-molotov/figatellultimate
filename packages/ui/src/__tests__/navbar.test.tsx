@@ -81,6 +81,7 @@ describe('Navbar', () => {
 
   it('settles around a measurement: its transitions off while it is measured whole, and until its own look is back', async () => {
     const changes: string[] = [];
+
     const observer = new MutationObserver((records) => {
       for (const record of records)
         if (record.target instanceof HTMLElement && record.target.dataset['slot'] === 'navbar')
@@ -324,6 +325,7 @@ describe('Navbar', () => {
 
   it('marks the section holding the current page, and nests subsections as groups', async () => {
     const { user } = renderNavbar('/docs/deep/inner');
+
     const item = screen
       .getByRole('button', { name: '«content.pages.docs.$.title»' })
       .closest('[data-slot="navbar-item"]');
@@ -341,6 +343,7 @@ describe('Navbar', () => {
     // A mere prefix of a name is not a section's page: `/docsy` is not under `/docs`.
     cleanup();
     renderNavbar('/docsy');
+
     const docs = screen
       .getByRole('button', { name: '«content.pages.docs.$.title»' })
       .closest('[data-slot="navbar-item"]');

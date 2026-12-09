@@ -43,6 +43,7 @@ function fakeSource(
 }
 
 const doc = (sourcePath: string): SourceDocument => ({ collection: 'blog', sourcePath, data: {}, body: '' });
+
 const base = {
   locales,
   collections: { blog: blogWithContent },
@@ -64,9 +65,11 @@ describe('loadContent', () => {
 
   it('reports a term page at a folder page’s URL, once every entry is known', async () => {
     const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx'] });
+
     const source = fakeSource({ blog: 'content/blog' }, [
       { collection: 'blog', sourcePath: 'cat/sub/a.mdx', data: { authors: ['cat'] }, body: '' },
     ]);
+
     const assembly = await loadContent({
       ...base,
       collections: { blog: defineCollection({ ...blogWithContent, folderPages: { levels: ['category'] } }) },
@@ -95,6 +98,7 @@ describe('loadContent', () => {
     const source = fakeSource({ blog: 'content/blog', cat: 'content/cat' }, [doc('cat/sub/a.mdx')]);
     // A collection based at the blog's category: it takes the post's URL, `/blog/cat/sub/a`, over.
     const cat = defineCollection({ entry: 'catPage', base: 'blog/cat', grammar: [locale({ optional: true }), slug()] });
+
     const assembly = await loadContent({
       ...base,
       collections: { blog: blogWithContent, cat },
@@ -134,6 +138,7 @@ describe('loadContent', () => {
 
   it('stops before loading documents when aborted', async () => {
     let loaded = false;
+
     const source: ContentSource = {
       directories: () => Promise.resolve({ blog: 'content/blog' }),
       async *documents() {
@@ -142,6 +147,7 @@ describe('loadContent', () => {
         yield* [];
       },
     };
+
     // A minimal aborted signal: core does not depend on DOM or Node types for AbortSignal.
     const signal = {
       aborted: true,
@@ -158,6 +164,7 @@ describe('loadContent', () => {
 
   it('yields each entry as soon as its document arrives, before the source ends', async () => {
     const order: string[] = [];
+
     const source: ContentSource = {
       directories: () => Promise.resolve({ blog: 'content/blog' }),
       async *documents() {
@@ -170,6 +177,7 @@ describe('loadContent', () => {
         order.push('source: end');
       },
     };
+
     const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx', 'cat/sub/b.mdx'] });
 
     for await (const event of streamContent({ ...base, paths, source })) {
@@ -193,6 +201,7 @@ describe('loadContent', () => {
     const reversed = [...documents].reverse();
 
     expect(reversed).not.toEqual(documents);
+
     const run = (docs: readonly SourceDocument[]) =>
       loadContent({ ...base, paths, source: fakeSource({ blog: 'content/blog' }, docs) });
 
@@ -235,7 +244,9 @@ describe('loadContent: frontmatter inherited between translations', () => {
     grammar: [locale({ optional: true }), slug()],
     shared: ['cover', 'date'],
   });
+
   const french = { title: 'La leçon', cover: '/covers/lesson.jpeg', date: '2024-06-15' };
+
   /** A version: its frontmatter as written, valid as is or not, and a field the source's transform added. */
   const version = (sourcePath: string, frontmatter: Record<string, unknown>, valid: boolean): SourceDocument => ({
     collection: 'lessons',
@@ -244,6 +255,7 @@ describe('loadContent: frontmatter inherited between translations', () => {
     body: '',
     written: { frontmatter, valid },
   });
+
   /** A source validating like a schema requiring `title` and `date`, marking what it validated. */
   const validating = (documents: readonly SourceDocument[]): ContentSource => ({
     ...fakeSource({ lessons: 'content/lessons' }, documents),
@@ -261,6 +273,7 @@ describe('loadContent: frontmatter inherited between translations', () => {
             } as const),
       ),
   });
+
   const load = (source: ContentSource, files: readonly string[]) =>
     loadContent({
       ...base,
@@ -275,6 +288,7 @@ describe('loadContent: frontmatter inherited between translations', () => {
       validating([version('en/lesson.mdx', { title: 'The lesson' }, false), version('lesson.mdx', french, true)]),
       ['lesson.mdx', 'en/lesson.mdx'],
     );
+
     const english = assembly.entries.find((entry) => entry.descriptor.locale === 'en');
 
     expect(assembly.diagnostics).toEqual([]);

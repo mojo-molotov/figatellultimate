@@ -170,6 +170,7 @@ const registries = fc
   .map((drafts) => {
     const id = (index: number): string => `f${String(index)}`;
     const requires = drafts.map((draft, index) => draft.requires.filter((target) => target < index));
+
     const closure = (index: number): Set<number> => {
       const seen = new Set<number>([index]);
       const stack = [index];
@@ -185,7 +186,9 @@ const registries = fc
 
       return seen;
     };
+
     const closures = drafts.map((_, index) => closure(index));
+
     // A conflict is kept only when no feature needs both ends: otherwise that feature could never be chosen.
     const conflicts = drafts.map((draft, index) =>
       draft.conflicts.filter(

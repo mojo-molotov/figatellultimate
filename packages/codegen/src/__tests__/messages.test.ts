@@ -59,6 +59,7 @@ const FR: Module = {
     title: 'Accueil',
   },
 };
+
 const EN: Module = {
   content: { blog: { 'patch-notes': { $: { title: 'Patch notes' }, bot: { $: { title: 'Bot' } } } } },
   taxonomies: { tags: { bot: { label: 'Bot' } } },
@@ -100,15 +101,18 @@ const patchNotes = (messages: Module): Record<string, unknown> => group(messages
 /** The generated modules, from the real analysis of the modules above (evaluated as plain objects). */
 function generate(): GeneratedFile[] {
   const analysis = analyze({ locales: config.locales, collections: config.collections, sources: SOURCES });
+
   const tree = contentMessageTree({
     collections: config.collections,
     taxonomies: config.taxonomies ?? {},
     entries: analysis.entries,
   });
+
   const messages = analyzeMessages({ locales: config.locales, tree, modules: { 'fr.ts': FR, 'en.ts': EN } });
 
   // Precondition: the fixtures are valid, so the generated types describe them.
   expect(messages.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+
   const assembly = assemble({
     analysis,
     documents: SOURCES.map((s) => ({ ...s, data: {}, body: '' })),
@@ -236,6 +240,7 @@ export const schema = {
 
 export type AppMessages = MessagesOf<typeof schema>;
 `;
+
   const locale = (messages: Module): string =>
     `import type { AppMessages } from './schema.js';\n\nconst messages = ${JSON.stringify(messages)} as const satisfies AppMessages;\n\nexport default messages;\n`;
 
@@ -305,12 +310,15 @@ describe('emit: messages for the use-intl adapter', () => {
 
   it('registers the table, the namespaces, the shape and the locales with the adapter', () => {
     const analysis = analyze({ locales: config.locales, collections: config.collections, sources: SOURCES });
+
     const tree = contentMessageTree({
       collections: config.collections,
       taxonomies: config.taxonomies ?? {},
       entries: analysis.entries,
     });
+
     const model = analyzeMessages({ locales: config.locales, tree, modules: { 'fr.ts': FR, 'en.ts': EN } }).model;
+
     const assembly = assemble({
       analysis,
       documents: SOURCES.map((s) => ({ ...s, data: {}, body: '' })),
@@ -319,7 +327,9 @@ describe('emit: messages for the use-intl adapter', () => {
       taxonomies: config.taxonomies ?? {},
       environment: { drafts: 'include', testContent: 'include' },
     });
+
     const generated = [...emit({ config: withRuntime, assembly, outputDirectory: OUTPUT, messages: model })];
+
     const project = new Project({
       useInMemoryFileSystem: true,
       compilerOptions: {
@@ -360,6 +370,7 @@ export const same: Registered<'table'> extends MessageTable ? true : false = tru
 void [args, scope, locale, leaf];
 `,
     );
+
     const errors = project
       .getPreEmitDiagnostics()
       .map(

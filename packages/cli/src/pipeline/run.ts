@@ -112,15 +112,18 @@ async function analyzeMessagesOf(
     taxonomies: config.taxonomies ?? {},
     entries: assembly.structure,
   });
+
   const loaded = await loadMessageModules(
     join(directory, ...config.messages.directory.split('/')),
     config.messages.schema,
   );
+
   const analysis = analyzeMessages({ locales: config.locales, tree, modules: loaded.modules });
   // An unreadable module (or the whole folder) is reported by the loader; the analysis then sees it as missing: keep
   // only the loader's.
   const unreadable = new Set(loaded.diagnostics.map((d) => d.file));
   const folder = unreadable.has('.');
+
   const diagnostics = [
     ...loaded.diagnostics,
     ...analysis.diagnostics.filter((d) => !(d.code === 'missing-message-module' && (folder || unreadable.has(d.file)))),
@@ -183,6 +186,7 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
   const { config, directory, mode, write, signal } = input;
   const started = performance.now();
   const directories = await config.source.directories();
+
   const loaded = await loadContent({
     locales: config.locales,
     collections: config.collections,
@@ -195,12 +199,15 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
     source: config.source,
     signal,
   });
+
   // The content's local images, checked on disk: a missing one is an error, as any other content error.
   const images = await missingImages(config, directory, loaded.entries);
+
   const assembly: Assembly =
     images.length === 0
       ? loaded
       : { ...loaded, diagnostics: [...loaded.diagnostics, ...images].sort(compareDiagnostics) };
+
   const messages = await analyzeMessagesOf(config, directory, assembly);
   const contentDone = performance.now();
   const messageDiagnostics = messages?.diagnostics ?? [];
@@ -230,9 +237,11 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
 
   // Last checkpoint: a superseded run must not overwrite the output with a stale generation.
   signal?.throwIfAborted();
+
   const committed = await createNodeFileWriter(outputDirectory).commit(
     emit({ config, assembly, outputDirectory, messages: messages?.model }),
   );
+
   const unused =
     checksUnused && committed.ok ? unusedMessagesOf(config, directory, outputDirectory, messages.model) : undefined;
 

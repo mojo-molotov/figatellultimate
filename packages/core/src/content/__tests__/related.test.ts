@@ -11,6 +11,7 @@ const taxonomies = {
   authors: defineTaxonomy(['igor', 'nadia']),
   series: defineTaxonomy(['saga'], { ordered: 'seriesOrder' }),
 };
+
 const collection = defineCollection({
   entry: 'post',
   base: 'blog',

@@ -14,6 +14,7 @@ const sites = prerenderedSites({ next });
 const out = join(import.meta.dirname, '..', 'public', 'pagefind');
 
 const shown = (path: string): string => relative(process.cwd(), path);
+
 const code = await main([
   'search',
   ...sites.flatMap((site) => ['--site', shown(site)]),

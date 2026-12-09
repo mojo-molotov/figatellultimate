@@ -158,9 +158,11 @@ const fieldOf = (data: object, name: string | undefined): unknown =>
  */
 export async function exposedPagesOf(options: ExposedPagesOptions): Promise<readonly ExposedPage[]> {
   const { urls, locale, find, fields, toMarkdown } = options;
+
   const found = await Promise.all(
     urls.filter((item) => item.llms === true && item.locale === locale).map((item) => find(item.url)),
   );
+
   const pages = found.flatMap((page) => {
     if (page === undefined || page.kind !== 'entry' || !('collection' in page) || !('entry' in page)) return [];
 
@@ -249,6 +251,7 @@ export interface LlmsHelpers {
  */
 export function createLlms(options: CreateLlmsOptions): LlmsHelpers {
   const { urls, find, fields, toMarkdown } = options;
+
   const helpers: LlmsHelpers = {
     isExposed: (url) => isLlmsExposed(urls, url),
     exposedMarkdownOf: (url) => exposedMarkdownOf({ urls, url, find, toMarkdown }),
@@ -345,6 +348,7 @@ function heading(title: string): string {
  */
 export function llmsTxtOf(input: LlmsInput): string {
   const absolute = absoluteOn(input.site);
+
   const link = ({ title, url, notes }: LlmsLink): string => {
     const target = destination(absolute(url));
     const name = oneLine(title);
@@ -352,6 +356,7 @@ export function llmsTxtOf(input: LlmsInput): string {
 
     return `- [${linkText(name === '' ? target : name)}](${target})${note === '' ? '' : `: ${note}`}`;
   };
+
   const list = (title: string, links: readonly LlmsLink[]): string[] => {
     const name = oneLine(title);
 
@@ -359,13 +364,16 @@ export function llmsTxtOf(input: LlmsInput): string {
 
     return links.length === 0 ? [] : [[`## ${name}`, '', ...links.map(link)].join('\n')];
   };
+
   const summary = input.summary === undefined ? '' : oneLine(input.summary);
+
   // Free text, never a heading: a leading mark that would make it one, or another block, escaped.
   const details = (input.details ?? [])
     .map(oneLine)
     .flatMap((text) =>
       text === '' ? [] : [text.replace(/^[#>+*`~-]/, '\\$&').replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2')],
     );
+
   const blocks = [
     heading(input.title),
     ...(summary === '' ? [] : [`> ${summary}`]),

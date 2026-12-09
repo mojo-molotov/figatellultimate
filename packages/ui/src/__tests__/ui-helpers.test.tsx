@@ -41,6 +41,7 @@ describe('layoutPreviewsOf', () => {
     const previews = layoutPreviewsOf({
       maquis: { viewBox: '0 0 160 100', rects: [{ x: 8, y: 8, width: 144, height: 10, rx: 2, opacity: 0.55 }] },
     });
+
     const { container } = render(<div>{previews['maquis']}</div>);
     const svg = container.querySelector('svg');
     const rect = container.querySelector('rect');
@@ -105,7 +106,9 @@ describe('CalloutAside, createMdxComponents, StructuredDataScript and Archive', 
         </section>
       ),
     });
+
     const CustomLink = ({ href, ...rest }: { readonly href: string }) => <a data-custom="1" href={href} {...rest} />;
+
     const { container } = render(
       <LinkProvider component={CustomLink}>
         {mdx.h2({ children: 'Heading' })}
@@ -158,6 +161,7 @@ describe('CalloutAside, createMdxComponents, StructuredDataScript and Archive', 
         />
       </>,
     );
+
     const script = container.querySelector('script[type="application/ld+json"]');
 
     expect(script?.textContent).toContain('"@type":"WebPage"');

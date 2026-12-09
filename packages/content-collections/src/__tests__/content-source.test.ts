@@ -165,6 +165,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
       paths: createNodePathLister(FIXTURES),
       source: source(),
     });
+
     const english = (key: string) =>
       assembly.entries.find((e) => e.descriptor.key === key && e.descriptor.locale === 'en')?.data;
 
@@ -243,11 +244,14 @@ describe('createContentCollectionsSource: watch', () => {
       configPath: join(FIXTURES, 'valibot.content-collections.ts'),
       projectRoot: FIXTURES,
     });
+
     let changes = 0;
     let resolveChange: () => void = () => undefined;
+
     const changed = new Promise<void>((resolve) => {
       resolveChange = resolve;
     });
+
     const watcher = await source.watch?.(() => {
       changes += 1;
       resolveChange();
@@ -269,6 +273,7 @@ describe('createContentCollectionsSource: watch', () => {
 describe('withFigatellultimate', () => {
   it('keeps the collection as is and chains the user’s own onSuccess', async () => {
     const calls: unknown[] = [];
+
     const collection = {
       name: 'x',
       directory: 'x',
@@ -278,6 +283,7 @@ describe('withFigatellultimate', () => {
         return Promise.resolve();
       },
     };
+
     const wrapped = withFigatellultimate(collection);
 
     expect(wrapped.name).toBe('x');

@@ -33,6 +33,7 @@ describe('labels are required and typed', () => {
     expectTypeOf(<Pagination binding={binding} labels={withoutNav} locale="fr" />).toExtend<ReactNode>();
     // @ts-expect-error -- no labels at all.
     expectTypeOf(<SortSelect binding={binding} />).toExtend<ReactNode>();
+
     const withoutClear: Omit<FacetOptionsLabels, 'clear'> = {
       trigger: () => '',
       filter: '',

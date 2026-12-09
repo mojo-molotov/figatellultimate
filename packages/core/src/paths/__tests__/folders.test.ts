@@ -67,6 +67,7 @@ describe('folderPagesOf', () => {
   it('a folder holding only reserved entries has no page', () => {
     const reservedBlog = defineCollection({ ...blogWithPages, reserved: ['guides/*'] });
     const analysis = analyze({ locales, collections: { pages, blog: reservedBlog }, sources: SOURCES });
+
     const urls = folderPagesOf({ locales, collections: { pages, blog: reservedBlog }, entries: analysis.entries }).map(
       (f) => f.url,
     );
@@ -85,6 +86,7 @@ describe('folderPagesOf', () => {
 describe('folder-page-collision', () => {
   it('an entry at a folder page’s URL is an error, naming its file and the level', () => {
     const blogWithIndex = defineCollection({ ...blogWithPages, indexForbiddenUnder: [] });
+
     const analysis = analyze({
       locales,
       collections: { pages, blog: blogWithIndex },
@@ -110,6 +112,7 @@ describe('the listings’ indexes', () => {
       ...blog,
       folderPages: { root: true, levels: ['category', 'subcategory'], perPage: { subcategory: 1 }, index: 'listing' },
     });
+
     const analysis = analyze({ locales, collections: { pages, blog: indexed }, sources: SOURCES });
     const all = folderPagesOf({ locales, collections: { pages, blog: indexed }, entries: analysis.entries });
 
@@ -136,6 +139,7 @@ describe('the listings’ indexes', () => {
         index: 'listing',
       },
     });
+
     const analysis = analyze({ locales, collections: { pages, blog: indexed }, sources: SOURCES });
     const all = folderPagesOf({ locales, collections: { pages, blog: indexed }, entries: analysis.entries });
     const batchesAt = (url: string) => all.find((folder) => folder.url === url)?.batches ?? '-';
@@ -165,6 +169,7 @@ describe('listing-index-collision', () => {
         index: 'listing',
       },
     });
+
     // Three categories, one a page: the root's batches are /listing/pages/1 to /3. `pages/2` lists its entries at
     // /listing/pages/2; `pages/9` lies past them.
     const analysis = analyze({
@@ -230,6 +235,7 @@ describe('folder-image-fallback', () => {
       metadata: { image: 'cover' },
       folderPages: { root: true, levels: ['category'], images: { news: '/n.jpeg' } },
     });
+
     const analysis = analyze({
       locales,
       collections: { pages, blog: declared },
@@ -258,6 +264,7 @@ describe('unused-folder-image', () => {
         images: { news: '/covers/news.jpeg', 'news/bot': '/covers/bot.jpeg', 'new/bots': '/covers/typo.jpeg' },
       },
     });
+
     const analysis = analyze({ locales, collections: { pages, blog: withImages }, sources: SOURCES });
 
     expect(analysis.diagnostics.filter((d) => d.code === 'unused-folder-image')).toEqual([
@@ -281,8 +288,10 @@ describe('unused-folder-image', () => {
         perPage: { root: 1, category: 1, subcategory: 1 },
       },
     });
+
     const analysis = analyze({ locales, collections: { pages, blog: paged }, sources: SOURCES });
     const all = folderPagesOf({ locales, collections: { pages, blog: paged }, entries: analysis.entries });
+
     const of = (first: string) =>
       all.filter((f) => f.first === first).map((f) => `${String(f.page)}/${String(f.pages)} ${f.url}`);
 
@@ -294,6 +303,7 @@ describe('unused-folder-image', () => {
     // news: two subcategories (bot, site); the root: two categories (guides, news).
     expect(of('/blog/news')).toEqual(['1/2 /blog/news', '2/2 /blog/news/page/2']);
     expect(of('/blog')).toEqual(['1/2 /blog', '2/2 /blog/page/2']);
+
     // The segment the project chose (`urls.page`): every further page under it.
     const custom = folderPagesOf({
       locales,
@@ -318,6 +328,7 @@ describe('unused-folder-image', () => {
       ...blog,
       folderPages: { levels: ['category', 'subcategory'], perPage: { category: 1 } },
     });
+
     // news holds two subcategories, so its second page is /blog/news/page/2: an entry `news/page/2` takes that URL.
     const analysis = analyze({
       locales,

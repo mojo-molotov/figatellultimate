@@ -58,6 +58,7 @@ export default function CorsicamonParade(): ReactNode {
     () => window.matchMedia(REDUCE).matches,
     () => true,
   );
+
   const [walks, setWalks] = useState<readonly Walking[]>([]);
   /** The walkers on screen, as the timer reads them between two renders. */
   const out = useRef<readonly Walking[]>([]);
@@ -74,6 +75,7 @@ export default function CorsicamonParade(): ReactNode {
     if (reduced) return undefined;
 
     let timer: ReturnType<typeof setTimeout>;
+
     const start = (): void => {
       const next = nextWalker(
         out.current.map(({ who }) => who),
@@ -83,6 +85,7 @@ export default function CorsicamonParade(): ReactNode {
 
       if (next !== null) {
         const view = { scrollY: window.scrollY, screen: window.innerHeight, height: walkerHeight(window.innerWidth) };
+
         const walk = {
           ...next,
           id: (started.current += 1),

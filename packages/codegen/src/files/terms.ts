@@ -74,7 +74,9 @@ export function termData(
       return [entry, date?.getTime() ?? Number.NEGATIVE_INFINITY];
     }),
   );
+
   const momentOf = (entry: Entry): number => moments.get(entry) ?? Number.NEGATIVE_INFINITY;
+
   const newestFirst = (a: Entry, b: Entry): number => {
     const ma = momentOf(a);
     const mb = momentOf(b);
@@ -85,6 +87,7 @@ export function termData(
       compareText(a.descriptor.key, b.descriptor.key)
     );
   };
+
   const byOrder = (orderField: string) => {
     const rankOf = (entry: Entry): number => {
       const value = entry.data[orderField];
@@ -104,6 +107,7 @@ export function termData(
       );
     };
   };
+
   const entriesByTerm = new Map<string, Entry[]>();
 
   for (const entry of entries) {
@@ -166,6 +170,7 @@ export function termData(
     const perPage = config.taxonomies?.[page.taxonomy]?.pages?.perPage;
     const description = config.taxonomies?.[page.taxonomy]?.pages?.metadata?.description;
     const orderField = config.taxonomies?.[page.taxonomy]?.ordered ?? null;
+
     const listed = [...(entriesByTerm.get(`${page.locale}\u0000${page.taxonomy}\u0000${page.term}`) ?? [])].sort(
       orderField === null ? newestFirst : byOrder(orderField),
     );
@@ -239,17 +244,20 @@ export function termsFile(
   if (taxonomies.length === 0) return [];
 
   const referencing = models.filter(({ name }) => taxonomies.some((t) => t.collections.includes(name)));
+
   // How a term page orders its entries, as its type's documentation says: a series in its reading order.
   const orderOf = (taxonomy: string): string => {
     const field = config.taxonomies?.[taxonomy]?.ordered ?? null;
 
     return field === null ? 'newest first' : `in reading order (\`${field}\`)`;
   };
+
   const contentOf = (taxonomy: string): CollectionModel | undefined => {
     const content = config.taxonomies?.[taxonomy]?.content;
 
     return content === null || content === undefined ? undefined : models.find((model) => model.name === content);
   };
+
   const seenContents = new Map<string, CollectionModel>();
 
   for (const { name } of taxonomies) {
@@ -332,6 +340,7 @@ export function termsFile(
       const content = contentOf(name);
       const terms = config.taxonomies?.[name]?.terms ?? [];
       const mine = referencing.filter((model) => collections.includes(model.name));
+
       // The term's listing gets a facet for each field of the referencing collections that points to another taxonomy.
       const facetFields = [
         ...new Set(
@@ -342,6 +351,7 @@ export function termsFile(
           ),
         ),
       ];
+
       const facetsType = `readonly (${facetFields.map(literal).join(' | ') || 'never'})[]`;
 
       file.addTypeAlias({ name: `${prefix}Term`, isExported: true, type: union(terms.map(literal)) });

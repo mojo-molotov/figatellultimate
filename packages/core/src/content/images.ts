@@ -56,6 +56,7 @@ const withoutCode = (body: string): string =>
 /** The images of an MDX body, in order: Markdown's `![alt](src "title")` and `<img src="…">`. */
 function bodyImages(body: string): string[] {
   const prose = withoutCode(body);
+
   const found = [
     ...[...prose.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map((match) => ({
       at: match.index,

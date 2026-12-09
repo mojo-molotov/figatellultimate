@@ -98,16 +98,19 @@ export function ListingOptions({
   if (binding.view.pages <= 1 && selected === 0) return null;
 
   const facets = Children.toArray(children).filter((child) => isValidElement(child) && child.type === FacetOptions);
+
   // ↑ ↓ (Home, End) move from a widget to the next, as in a menu, wrapping around; a key in a widget's own list
   // (its filter, its options), which bubbles here through React's tree, is the widget's.
   const move = (event: KeyboardEvent<HTMLDivElement>): void => {
     const panel = content.current;
+
     const steps: Readonly<Record<string, (index: number, count: number) => number>> = {
       ArrowDown: (index, count) => (index + 1) % count,
       ArrowUp: (index, count) => (index - 1 + count) % count,
       Home: () => 0,
       End: (_, count) => count - 1,
     };
+
     const step = steps[event.key];
 
     if (panel === null || step === undefined || !(event.target instanceof HTMLElement)) return;
@@ -123,6 +126,7 @@ export function ListingOptions({
         child.getAttribute('aria-hidden') !== 'true' &&
         !('disabled' in child && child.disabled === true),
     );
+
     const index = items.indexOf(event.target);
 
     if (index === -1) return;
@@ -130,6 +134,7 @@ export function ListingOptions({
     event.preventDefault();
     items[step(index, items.length)]?.focus();
   };
+
   const panel = (
     <Popover.Root {...props}>
       <Popover.Trigger data-slot="listing-options-trigger" aria-label={labels.trigger(selected)}>

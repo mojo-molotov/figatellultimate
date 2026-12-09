@@ -8,12 +8,14 @@ import { analyze } from '../../paths/analyze.js';
 import { contentMessageTree, type MessageTree } from '../content-tree.js';
 
 const locales = defineLocales({ list: ['fr', 'en'], default: 'fr' });
+
 const blog = defineCollection({
   entry: 'blogPost',
   base: 'blog',
   grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
   messages: { category: ['title', 'meta-description'], subcategory: ['title'] },
 });
+
 const pages = defineCollection({
   entry: 'page',
   base: '',
@@ -84,6 +86,7 @@ describe('contentMessageTree', () => {
       messages: { $root: ['description'], category: ['title'] },
       folderPages: { root: true, levels: ['category'] },
     });
+
     const result = tree({ blog: withRoot }, { blog: ['news/a.mdx'] });
 
     expect(result.content['blog']).toEqual({
@@ -131,6 +134,7 @@ describe('contentMessageTree', () => {
   it('stops after the last segment with fields, and adds nothing for collections without messages', () => {
     const categoryOnly = defineCollection({ ...blog, messages: { category: ['title'] } });
     const plain = defineCollection({ ...pages, messages: {} });
+
     const result = tree(
       { blog: categoryOnly, pages: plain },
       { blog: ['patch-notes/bot/post.mdx'], pages: ['docs/a.mdx'] },

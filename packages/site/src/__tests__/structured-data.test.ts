@@ -4,6 +4,7 @@ import { breadcrumbListOf, creativeWorkSeriesOf, jsonLd, personOf, seriesOf, str
 import type { MetadataFields, Site, SiteEntryWithData } from '../types.js';
 
 const site: Site = { origin: 'https://example.com', name: 'figatellultimate', defaultLocale: 'fr' };
+
 const fields: MetadataFields = {
   title: 'title',
   description: 'description',
@@ -13,6 +14,7 @@ const fields: MetadataFields = {
   canonical: 'canonical',
   schema: 'BlogPosting',
 };
+
 const post: SiteEntryWithData = {
   url: '/en/blog/news/launch',
   locale: 'en',
@@ -78,10 +80,12 @@ describe('structuredDataOf', () => {
 
   it('dates the modification by the publication when nothing else is declared, and keeps a declared canonical', () => {
     const canonical = 'https://elsewhere.example.org/launch';
+
     const data = Object.fromEntries([
       ...Object.entries(post.data).filter(([key]) => key !== 'updated'),
       ['canonical', canonical],
     ]);
+
     const result = structuredDataOf({ ...post, data }, fields, site);
 
     expect(result['dateModified']).toBe('2026-11-01');

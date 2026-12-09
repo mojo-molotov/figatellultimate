@@ -101,6 +101,7 @@ function returnedCallableOf(type: ts.Type, checker: ts.TypeChecker): ts.Type | u
 /** Every namespace under which all the literals are keys: includes `''` when they are top-level keys themselves. */
 function namespacesOf(literals: readonly string[], keys: ReadonlySet<string>, bySuffix: ReadonlyMap<string, string[]>) {
   const first = literals[0] ?? '';
+
   const scoped = (bySuffix.get(first) ?? [])
     .map((key) => key.slice(0, key.length - first.length - 1))
     .filter((namespace) => literals.every((literal) => keys.has(`${namespace}.${literal}`)));
@@ -162,11 +163,13 @@ export function scanKeyUsage(input: {
   }
 
   const used = new Set<string>();
+
   const isInside = (folder: string, target: string): boolean => {
     const rel = relative(folder, target);
 
     return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
   };
+
   const isApp = (path: string): boolean => {
     if (!isInside(input.directory, path)) return false;
 
@@ -199,12 +202,14 @@ export function scanKeyUsage(input: {
       // The callee's own signatures, not its declaration's: a scoped translator's type has its namespace applied, so
       // the constraint of its key is the keys of that scope.
       const declared = checker.getTypeAtLocation(node.expression).getCallSignatures();
+
       const useCallable = (argType: ts.Type, rawParamType: ts.Type, depth = 0): void => {
         if (depth > 3) return;
 
         const paramType = rawParamType.isTypeParameter()
           ? (checker.getBaseConstraintOfType(rawParamType) ?? rawParamType)
           : rawParamType;
+
         const accepted = callableKeysOf(argType, checker);
 
         if (accepted !== undefined) {
@@ -241,12 +246,15 @@ export function scanKeyUsage(input: {
 
       node.arguments.forEach((arg, index) => {
         const parameter = signature?.parameters[index];
+
         const declaredParams = declared
           .map((candidate) => candidate.parameters[index])
           .filter((symbol): symbol is ts.Symbol => symbol !== undefined);
+
         const accepted = declaredParams
           .map((symbol) => literalsOf(checker.getTypeOfSymbol(symbol), checker))
           .find((literals) => literals !== undefined);
+
         const paramType = parameter === undefined ? undefined : checker.getTypeOfSymbol(parameter);
         const named = paramType === undefined ? undefined : literalsOf(paramType, checker);
 

@@ -33,9 +33,11 @@ export function printValue(value: Printable, indent: string = '', used: number =
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
 
   const inner = `${indent}  `;
+
   const entries = isList(value)
     ? value.map((item) => ({ prefix: '', item }))
     : Object.entries(value).map(([key, item]) => ({ prefix: `${printKey(key)}: `, item }));
+
   const [open, close] = isList(value) ? ['[', ']'] : ['{', '}'];
 
   if (entries.length === 0) return `${open}${close}`;

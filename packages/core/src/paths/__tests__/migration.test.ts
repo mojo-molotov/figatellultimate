@@ -85,6 +85,7 @@ describe('entryPathOf, the inverse of parseEntryPath', () => {
       sources: [{ collection: 'pages', sourcePath: 'en/guide/setup.md' }],
       extensions: ['.mdx', '.md'],
     }).entries;
+
     const collection = collections['pages'];
 
     // Precondition: the entry is read.
@@ -261,6 +262,7 @@ describe('planMigration: redirect tables compose across migrations', () => {
   it('there and back: the loops vanish, links to the temporary URLs lead home, in one hop', () => {
     const there = value(plan(CONTENT, { kind: 'default-locale', locale: 'en' }));
     const migrated = applied(CONTENT, there);
+
     const back = value(
       planMigration({
         locales: there.locales,
@@ -321,18 +323,23 @@ describe('planMigration: redirect tables compose across migrations', () => {
       grammar: [segment('category'), locale({ optional: true }), slug()],
       folderPages: { root: true, levels: ['category'] },
     });
+
     const declared = { blog: blogWithFolders };
+
     const sources: readonly SourceInput[] = [
       { collection: 'blog', sourcePath: 'news/post-fr.mdx' },
       { collection: 'blog', sourcePath: 'guides/en/post-en.mdx' },
     ];
+
     const entries = analyze({ locales, collections: declared, sources, urls: createUrlBuilder(locales) }).entries;
+
     const result = planMigration({
       locales,
       collections: declared,
       entries,
       target: { kind: 'default-locale', locale: 'en' },
     });
+
     const migration = value(result);
 
     // `/blog` is now the English root folder; `/en/blog` moves to `/blog`, `/blog/news` (French-only) moves to `/fr/blog/news`.

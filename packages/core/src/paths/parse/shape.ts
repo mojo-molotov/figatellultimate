@@ -133,6 +133,7 @@ export function shapeFixed(ctx: Context, folders: readonly string[], slug: strin
   const segments = beforeSlug.filter((part): part is SegmentPart => part.kind === 'segment');
   const localeIndex = beforeSlug.findIndex((part) => part.kind === 'locale');
   const localePart = beforeSlug[localeIndex];
+
   const assign = (
     segmentFolders: readonly string[],
     locale: string,
@@ -202,6 +203,7 @@ export function shapeFree(ctx: Context, allFolders: readonly string[], slug: str
 
   const after = named.length - 1 - restIndex;
   const restFolders = folders.slice(restIndex, folders.length - after);
+
   const values = named.map((part, i) => {
     if (i < restIndex) return { part, folders: [folders[i] ?? ''] };
 

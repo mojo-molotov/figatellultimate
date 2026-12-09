@@ -300,6 +300,7 @@ export function sectionPage<
       if (page === 1) return baseMeta;
 
       const { entry } = found;
+
       const alternates = pagedAlternatesOf(entry.alternates, page, {
         pagesOf: (code, target) => {
           const known = locales.find((candidate): candidate is L => candidate === code);
@@ -308,9 +309,11 @@ export function sectionPage<
         },
         urlOfPage,
       });
+
       const pagedMeta = toNextMetadata(
         metadataOf({ ...entry, url: urlOfPage(entry.url, page), alternates }, metadataFields[found.collection], site),
       );
+
       const pagedOg = pagedMeta.openGraph;
 
       return {

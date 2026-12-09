@@ -55,12 +55,14 @@ const project = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
 /** Runs the CLI in process to completion, with plain output, on the project's config. */
 async function run(...argv: string[]): Promise<{ code: number; output: string }> {
   let output = '';
+
   const stdout = new Writable({
     write(chunk: Buffer, _encoding, done) {
       output += chunk.toString();
       done();
     },
   });
+
   const config = ['--config', join(project.basePath, 'figatellultimate.config.ts')];
   const code = await main([...argv, ...config], { stdout, fancy: false, cwd: project.basePath });
 

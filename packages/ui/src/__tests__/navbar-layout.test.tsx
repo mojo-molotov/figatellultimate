@@ -39,6 +39,7 @@ describe('Navbar layout with styles.css', () => {
       title: `Une page numéro ${String(index)}`,
       key: `page-${String(index)}`,
     }));
+
   /** A navbar in a bar of the given width: what it shows, and its height against a single line's. */
   const bar = (items: readonly NavigationNode[], width: number) => {
     const { container } = render(
@@ -46,17 +47,20 @@ describe('Navbar layout with styles.css', () => {
         <Navbar items={items} t={(key) => key} labels={{ nav: 'Navigation', menu: 'Menu' }} current="/" />
       </div>,
     );
+
     const navbar = container.querySelector('[data-slot="navbar"]');
 
     if (!(navbar instanceof HTMLElement)) throw new Error('no navbar');
 
     return navbar;
   };
+
   const toggleShown = (navbar: HTMLElement): boolean =>
     getComputedStyle(navbar.querySelector('[data-slot="navbar-toggle"]') ?? navbar).display !== 'none';
 
   it.skipIf(!inBrowser)('keeps its links on one line, no toggle, while they fit', () => {
     const navbar = bar(pages(3), 1000);
+
     const tops = [...navbar.querySelectorAll('[data-slot="navbar-link"]')].map((link) =>
       Math.round(link.getBoundingClientRect().top),
     );
@@ -123,6 +127,7 @@ describe('Navbar layout with styles.css', () => {
           </Navbar>
         </div>,
       );
+
       const navbar = container.querySelector('[data-slot="navbar"]');
 
       if (!(navbar instanceof HTMLElement)) throw new Error('no navbar');
@@ -156,6 +161,7 @@ describe('Navbar layout with styles.css', () => {
         menu: false,
         children: [{ kind: 'entry', url: '/docs/setup', title: 'Installation', key: 'docs/setup' }],
       };
+
       const style = (current: string) => {
         render(
           <Navbar items={[docs]} t={(key) => key} labels={{ nav: 'Navigation', menu: 'Menu' }} current={current} />,
@@ -167,6 +173,7 @@ describe('Navbar layout with styles.css', () => {
 
         return { color, fontWeight };
       };
+
       const onItsPage = style('/docs');
       const elsewhere = style('/about');
 
@@ -230,12 +237,14 @@ describe('Navbar layout with styles.css', () => {
         </Navbar>
       </div>,
     );
+
     const boxes = [
       screen.getByRole('link', { name: 'Accueil' }),
       screen.getByRole('button', { name: 'docs' }),
       screen.getByRole('button', { name: /Français/ }),
       screen.getByRole('button', { name: 'Apparence' }),
     ].map((element) => element.getBoundingClientRect());
+
     const [first] = boxes;
 
     if (first === undefined) throw new Error('no element');
@@ -448,6 +457,7 @@ describe('Navbar layout with styles.css', () => {
     'keyboard (compact, triggered by layout): ←/→ traverse top bar, ↓ enters open menu, ↑ returns to origin, Enter opens submenu',
     async () => {
       const user = userEvent.setup();
+
       const compactItems: readonly NavigationNode[] = [
         { kind: 'entry', url: '/', title: 'Accueil', key: '' },
         { kind: 'entry', url: '/about', title: 'À propos', key: 'about' },

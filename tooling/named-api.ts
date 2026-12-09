@@ -47,11 +47,14 @@ interface PackageApi {
 function packageOf(folder: string): [string, PackageApi] {
   const manifest: unknown = JSON.parse(readFileSync(join(PACKAGES, folder, 'package.json'), 'utf8'));
   const name: unknown = typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'name') : undefined;
+
   const exports: unknown =
     typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'exports') : undefined;
+
   const sources = readdirSync(join(PACKAGES, folder, 'src'), { recursive: true, encoding: 'utf8' })
     .filter((path) => /\.tsx?$/.test(path) && !path.includes('__tests__'))
     .map((path) => readFileSync(join(PACKAGES, folder, 'src', path), 'utf8'));
+
   const exported = new Set<string>();
 
   for (const source of sources) {
@@ -108,13 +111,16 @@ export interface NamedApi {
  */
 export function namedApi(text: string, modules: readonly string[] = []): NamedApi {
   const named = [...text.matchAll(/@figatellultimate\/([a-z0-9-]+)((?:\/[a-z0-9.-]+)+)?/g)];
+
   const imports = [
     ...text.matchAll(
       /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(['"])(@figatellultimate\/[a-z0-9-]+)(?:\/[a-z0-9.-]+)*\2/g,
     ),
   ];
+
   const generated = [...text.matchAll(/#figatellultimate\/([*<>a-zA-Z-]+)/g)].map(([, module]) => module ?? '');
   const commands = [...text.matchAll(/`figatellultimate ([a-z][a-z-]*)/g)].map(([, command]) => command ?? '');
+
   const missing = [
     // A package by its name alone (it exists), or one of its entries (`@figatellultimate/next16/build`).
     ...named.flatMap(([, name, entry]) => {
@@ -162,6 +168,7 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
   const names = (pattern: RegExp): ReadonlySet<string> =>
     // A name closing a sentence keeps its period out.
     new Set([...text.matchAll(pattern)].map(([, name]) => (name ?? '').replace(/\.+$/, '')));
+
   const commands = names(/`figatellultimate ([a-z][a-z-]*)/g);
   const entries = names(/((?:@figatellultimate\/)?[a-z0-9-]+(?:\/[a-z0-9.-]+)*)/g);
 

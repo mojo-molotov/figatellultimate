@@ -10,8 +10,10 @@ import { copyIntoOutput, prerenderedSites } from '../build.js';
 
 const ROOT = '/[locale]/[[...url]]';
 const OWN = '/[locale]/blog/news/launch';
+
 const hashed = (route: string): string =>
   join('server', 'route-cache', 'APP_PAGE', createHash('sha256').update(`${route}/page`).digest('hex'), '$');
+
 const project = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
 const next = (): string => join(project.basePath, '.next');
 const PLAIN = join('server', 'app');

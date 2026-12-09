@@ -159,6 +159,7 @@ const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
 
 /** Any function: at runtime it takes any arguments and returns something, which is all this type says. */
 const isFunction = (value: unknown): value is (...args: readonly unknown[]) => unknown => typeof value === 'function';
+
 const isOptionalFunction = (value: unknown): value is ((...args: readonly unknown[]) => unknown) | undefined =>
   value === undefined || isFunction(value);
 
@@ -209,6 +210,7 @@ function withoutTitle(excerpt: string, title: string): string {
   let j = 0;
   // An object: TypeScript does not track a `let` written inside the closure below.
   const mark = { open: false };
+
   /** The next unit of text at `i` (an entity decoded) and its length, after any tags. */
   const next = (): { text: string; length: number } | undefined => {
     while (excerpt[i] === '<') {
@@ -356,11 +358,13 @@ function resultOf<C extends string>(data: unknown, collections: readonly C[]): S
   if (collection === undefined) return undefined;
 
   const title = isObject(meta) && typeof meta['title'] === 'string' ? meta['title'] : '';
+
   const texts = isObject(meta)
     ? Object.fromEntries(
         Object.entries(meta).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : [])),
       )
     : {};
+
   const anchor = anchorOf(data);
 
   return {
@@ -385,15 +389,18 @@ const empty = <C extends string>(status: SearchStatus): SearchPage<C> => ({
 function delay(ms: number): { readonly promise: Promise<void>; readonly cancel: () => void } {
   const foundSet: unknown = Reflect.get(globalThis, 'setTimeout');
   const foundClear: unknown = Reflect.get(globalThis, 'clearTimeout');
+
   const setTimer = isFunction(foundSet)
     ? (callback: () => void, wait: number): unknown => foundSet.call(globalThis, callback, wait)
     : undefined;
+
   const clearTimer = isFunction(foundClear) ? (id: unknown): void => void foundClear.call(globalThis, id) : undefined;
 
   if (ms <= 0 || setTimer === undefined) return { promise: Promise.resolve(), cancel: () => undefined };
 
   let finish: (() => void) | undefined;
   let timerId: unknown;
+
   const promise = new Promise<void>((resolve) => {
     finish = resolve;
     timerId = setTimer(() => {
@@ -454,6 +461,7 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
 
   // Only a loaded bundle is kept: a missing one is retried, it may have been built since (dev).
   let bundle: Promise<PagefindModule | undefined> | undefined;
+
   const pagefind = (): Promise<PagefindModule | undefined> => {
     bundle ??= load(url)
       .then(async (loaded) => {
@@ -481,6 +489,7 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
 
     return collections.length === 0 ? {} : { filters: { collection: { any: [...collections] } } };
   };
+
   const searchOptionsOf = (query?: QueryOptions<C>): { filters?: unknown; sort?: unknown } => {
     const sortKey = query?.sort ?? 'relevance';
     const sort = Object.hasOwn(PAGEFIND_SORTS, sortKey) ? PAGEFIND_SORTS[sortKey] : undefined;
@@ -496,6 +505,7 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
     const data = await Promise.all(
       fragments.slice(from, from + batch).map((fragment) => fragment().catch(() => undefined)),
     );
+
     const results = [...loaded, ...data.flatMap((item) => resultOf(item, options.collections) ?? [])];
     const next = from + batch;
 

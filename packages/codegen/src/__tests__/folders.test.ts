@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import { folderData } from '../folders.js';
 
 const locales = defineLocales({ list: ['fr', 'en'], default: 'fr' });
+
 const blog = defineCollection({
   entry: 'blogPost',
   base: 'blog',
@@ -23,6 +24,7 @@ const blog = defineCollection({
   metadata: { title: 'title', publishedTime: 'date' },
   folderPages: { root: true, levels: ['category', 'subcategory'], preview: 2 },
 });
+
 const collections = { blog };
 const urls = createUrlBuilder(locales);
 
@@ -39,6 +41,7 @@ const FILES: Readonly<Record<string, string>> = {
 function build() {
   const sources = Object.keys(FILES).map((sourcePath) => ({ collection: 'blog', sourcePath }));
   const analysis = analyze({ locales, collections, sources });
+
   const assembly = assemble({
     analysis,
     documents: sources.map((s) => ({ ...s, data: { title: s.sourcePath, date: FILES[s.sourcePath] }, body: '' })),
@@ -111,8 +114,10 @@ describe('folderData: a folder named after an object property', () => {
       metadata: { ...blog.metadata, image: 'cover' },
       folderPages: { root: true, levels: ['category', 'subcategory'], images: { news: '/news.jpeg' } },
     });
+
     const sources = [{ collection: 'blog', sourcePath: 'constructor/sub/post.mdx' }];
     const analysis = analyze({ locales, collections: { blog: withImages }, sources });
+
     const assembly = assemble({
       analysis,
       documents: sources.map((s) => ({
@@ -125,12 +130,14 @@ describe('folderData: a folder named after an object property', () => {
       taxonomies: {},
       environment: { drafts: 'include', testContent: 'include' },
     });
+
     const folders = folderPagesOf({
       locales,
       collections: { blog: withImages },
       urls,
       entries: assembly.entries.map((e) => e.descriptor),
     });
+
     const data = folderData('blog', withImages, assembly.entries, folders, (entry: Entry) =>
       urls.url(entry.descriptor),
     );
@@ -142,6 +149,7 @@ describe('folderData: a folder named after an object property', () => {
 describe("folderData: a listing's facets", () => {
   const referencing = defineCollection({ ...blog, references: { tags: 'tags', authors: 'authors' } });
   const taxonomies = { tags: defineTaxonomy(['bot']), authors: defineTaxonomy(['gustave']) };
+
   /** One listing with a tagged post and none authored; another with no term at all. */
   const POSTS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
     'news/bot/a.mdx': { tags: ['bot'] },
@@ -151,6 +159,7 @@ describe("folderData: a listing's facets", () => {
 
   function facets(): ReadonlyMap<string, readonly string[]> {
     const sources = Object.keys(POSTS).map((sourcePath) => ({ collection: 'blog', sourcePath }));
+
     const assembly = assemble({
       analysis: analyze({ locales, collections: { blog: referencing }, sources }),
       documents: sources.map((s) => ({
@@ -166,6 +175,7 @@ describe("folderData: a listing's facets", () => {
 
     // Precondition: the scenario is valid.
     expect(assembly.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+
     const folders = folderPagesOf({
       locales,
       collections: { blog: referencing },

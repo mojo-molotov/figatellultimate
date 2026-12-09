@@ -5,6 +5,7 @@ import type { Heading } from '@figatellultimate/toc';
 import { rehypeHeadings, type HastNode } from '../headings.js';
 
 const text = (value: string): HastNode => ({ type: 'text', value });
+
 const el = (tagName: string, children: HastNode[], properties: Record<string, unknown> = {}): HastNode => ({
   type: 'element',
   tagName,
@@ -26,6 +27,7 @@ describe('rehypeHeadings', () => {
         el('h2', [text('Déjà nommé')], { id: 'custom' }),
       ],
     };
+
     const into: Heading[] = [];
 
     rehypeHeadings({ into })(tree);
@@ -39,6 +41,7 @@ describe('rehypeHeadings', () => {
     ]);
     // The ids in the tree are the recorded ones; the empty heading gets none.
     const ids: unknown[] = [];
+
     const walk = (node: HastNode): void => {
       if (node.type === 'element' && /^h[1-6]$/.test(node.tagName ?? '')) ids.push(node.properties?.['id']);
 

@@ -66,6 +66,7 @@ const lab = createLab({
   'content-collections.ts': CONTENT_COLLECTIONS_CONFIG,
   'figatellultimate.config.ts': FIGATELLULTIMATE_CONFIG,
 });
+
 const at = (path: string): string => lab.at(path);
 const blog = (path: string): string => at(`content/blog/${path}`);
 const pages = (path: string): string => at(`content/pages/${path}`);

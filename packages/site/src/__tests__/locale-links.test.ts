@@ -21,6 +21,7 @@ const URLS: readonly MountedUrl[] = [
   item('pages', 'guides', 'en', '/en/guides'),
   item('blog', 'news/bot/post-01', 'fr', '/blog/news/bot/post-01'),
 ];
+
 const LOCALES = ['fr', 'en', 'de'];
 
 describe('localeLinksOf', () => {
@@ -101,6 +102,7 @@ describe('localeLinksOf, on a build’s many pages', () => {
     // Scanning every URL for each page once made a build of 11,000 pages spend 14 s on its locale links.
     let reads = 0;
     const copy = [...URLS];
+
     const counted = new Proxy(copy, {
       get(target, property, receiver) {
         if (typeof property === 'string' && /^\d+$/.test(property)) reads += 1;
@@ -110,6 +112,7 @@ describe('localeLinksOf, on a build’s many pages', () => {
         return value;
       },
     });
+
     const first = localeLinksOf('/docs/setup', counted, LOCALES);
     const once = reads;
 
@@ -149,11 +152,13 @@ describe('localeLinksOf: the home', () => {
 
 describe('pageLocaleLinks', () => {
   const href = (first: string, page: number): string => (page === 1 ? first : `${first}/page/${String(page)}`);
+
   const landed = [
     { locale: 'fr', url: '/blog/news/page/2', kind: 'entry', current: true },
     { locale: 'en', url: '/en/blog/news/page/2', kind: 'entry', current: false },
     { locale: 'de', url: '/de', kind: 'home', current: false },
   ] as const;
+
   const listing = { fr: { first: '/blog/news', pages: 9 }, en: { first: '/en/blog/news', pages: 4 } };
 
   it('leads to the current page in each locale that has it, else to the listing there; another locale keeps its link', () => {

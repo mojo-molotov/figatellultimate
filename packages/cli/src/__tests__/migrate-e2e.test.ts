@@ -60,12 +60,14 @@ const project = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
 
 async function run(...argv: string[]): Promise<{ code: number; output: string }> {
   let output = '';
+
   const stdout = new Writable({
     write(chunk: Buffer, _encoding, done) {
       output += chunk.toString();
       done();
     },
   });
+
   const code = await main([...argv, '--config', join(project.basePath, 'figatellultimate.config.ts')], {
     stdout,
     fancy: false,
@@ -78,6 +80,7 @@ async function run(...argv: string[]): Promise<{ code: number; output: string }>
 /** Every file the author owns (content, config, redirects), by relative POSIX path: generated folders left out. */
 async function tree(): Promise<Record<string, string>> {
   const files: Record<string, string> = {};
+
   const walk = async (folder: string): Promise<void> => {
     for (const entry of await readdir(folder, { withFileTypes: true })) {
       const path = join(folder, entry.name);

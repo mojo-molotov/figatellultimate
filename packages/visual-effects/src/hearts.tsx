@@ -72,6 +72,7 @@ export function Hearts({ label, values = HEARTS, every = 10_000, random = Math.r
     if (values.length <= 1 || !Number.isFinite(every) || every <= 0) return undefined;
 
     const reduced = typeof window.matchMedia === 'function' ? window.matchMedia(REDUCED_MOTION_MEDIA) : undefined;
+
     const timer = setInterval(() => {
       if (document.visibilityState === 'hidden' || reduced?.matches === true) return;
 

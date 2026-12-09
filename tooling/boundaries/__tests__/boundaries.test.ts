@@ -21,6 +21,7 @@ async function lintFixtures(): Promise<Map<string, string[]>> {
     overrideConfigFile: true,
     overrideConfig: createEslintConfig(FIXTURES),
   });
+
   const results = await eslint.lintFiles(['packages/*/src/**/*.{ts,tsx}']);
 
   return new Map(

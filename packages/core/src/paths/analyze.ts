@@ -107,6 +107,7 @@ function keyCollisions(entries: readonly EntryDescriptor[]): FileErrorDiagnostic
     .flatMap((group) =>
       group.map((entry) => {
         const others = group.filter((o) => o !== entry);
+
         const base = {
           severity: 'error',
           collection: entry.collection,
@@ -211,6 +212,7 @@ function uglyIndexes(
     // The fix: the entry moved into its folder as its index, its own extension kept.
     const index = `${folder}/index${extension}`;
     const hasFolder = folders.has(`${entry.collection}\u0000${folder}`);
+
     const hasIndex = extensions.some((extension) =>
       paths.has(idOf({ collection: entry.collection, sourcePath: `${folder}/index${extension}` })),
     );
@@ -268,6 +270,7 @@ function folderImageFallbacks(
 
     const named = collection.grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : []));
     const levels: readonly string[] = pages.levels;
+
     const shown = (depth: number): boolean => {
       const own = named[depth - 1];
       const parent = named[depth - 2];
@@ -277,6 +280,7 @@ function folderImageFallbacks(
         (depth === 1 ? pages.root : parent !== undefined && levels.includes(parent))
       );
     };
+
     const folders = new Set(
       entries
         .filter((entry) => entry.collection === name)
@@ -286,6 +290,7 @@ function folderImageFallbacks(
           return values.map((_, depth) => values.slice(0, depth + 1).join('/'));
         }),
     );
+
     const fallback = collection.metadata.image === undefined ? 'none' : 'newest-entry';
 
     return (
@@ -318,6 +323,7 @@ function unusedFolderImages(
     if (declared.length === 0) return [];
 
     const named = collection.grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : []));
+
     // Every folder path the content has: each prefix of an entry's named segment values.
     const folders = new Set(
       entries
@@ -376,9 +382,11 @@ export function analyze(input: AnalyzeInput): Analysis {
   }
 
   const extensions = input.extensions ?? DEFAULT_EXTENSIONS;
+
   const unique = new Map(
     input.sources.filter((s) => extensionOf(s.sourcePath, extensions) !== undefined).map((s) => [idOf(s), s] as const),
   );
+
   const sources = [...unique.values()];
 
   const diagnostics: Diagnostic[] = [];
@@ -402,6 +410,7 @@ export function analyze(input: AnalyzeInput): Analysis {
   }
 
   const allFolders = folderPagesOf({ locales, collections, urls, entries: parsed });
+
   const globalErrors = [
     ...caseCollisions(sources),
     ...keyCollisions(parsed),
@@ -413,6 +422,7 @@ export function analyze(input: AnalyzeInput): Analysis {
     ...folderPageCollisions(parsed, allFolders, urls),
     ...listingIndexCollisions(parsed, allFolders),
   ];
+
   const failed = new Set(globalErrors.map((d) => idOf({ collection: d.collection, sourcePath: d.sourcePath })));
   const entries = parsed.filter((entry) => !failed.has(idOf(entry)));
 
@@ -453,6 +463,7 @@ function listingIndexCollisions(
   allFolders: readonly FolderPage[],
 ): ListingIndexCollisionDiagnostic[] {
   const folders = allFolders.filter((folder) => folder.page === 1);
+
   const batches = new Map(
     folders.flatMap((folder) =>
       folder.batches === undefined

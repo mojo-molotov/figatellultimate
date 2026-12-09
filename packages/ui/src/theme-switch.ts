@@ -56,6 +56,7 @@ function applied(theme: Theme): Promise<void> {
       clearTimeout(timer);
       resolve();
     });
+
     const timer = setTimeout(() => {
       observer.disconnect();
       resolve();
@@ -93,6 +94,7 @@ export function switchTo(theme: Theme, apply: () => void): Promise<void> {
   horizon.dataset['slot'] = 'theme-horizon';
   horizon.setAttribute('aria-hidden', 'true');
   activeHorizon = horizon;
+
   const transition = document.startViewTransition(async () => {
     apply();
     document.body.append(horizon);

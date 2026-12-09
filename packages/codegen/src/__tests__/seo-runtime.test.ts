@@ -69,6 +69,7 @@ const Item = v.looseObject({
   indexed: v.boolean(),
   searchable: v.boolean(),
 });
+
 const UrlsModule = v.looseObject({ mountedUrls: v.array(Item), metadataFields: v.record(v.string(), v.unknown()) });
 
 const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
@@ -77,6 +78,7 @@ const item = (url: string) => urls.mountedUrls.find((candidate) => candidate.url
 
 beforeAll(async () => {
   const sources = DOCUMENTS.map(({ sourcePath }) => ({ collection: 'blog', sourcePath }));
+
   const assembly = assemble({
     analysis: analyze({ locales: config.locales, collections: config.collections, sources }),
     documents: DOCUMENTS.map(({ sourcePath, data }) => ({

@@ -95,6 +95,7 @@ export function NextSectionPages<
     items.map((item) => ({ item, card: item.kind === 'card' })),
     batchSize,
   );
+
   const current = batches[page - 1] ?? [];
   const cardImages = current.flatMap(({ item }) => (item.kind === 'card' ? [item.image] : []));
 

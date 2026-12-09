@@ -39,6 +39,7 @@ export function heldStylesheets(): HeldStylesheets {
   const settings = isHappyDom(api) ? api.settings : undefined;
   const loading = settings?.enableCSSFileLoading;
   const interceptor = settings?.fetch.interceptor;
+
   const respond = (page: Page, ok: boolean) =>
     ok ? new page.Response('', { headers: { 'content-type': 'text/css' } }) : new page.Response('', { status: 503 });
 

@@ -19,6 +19,7 @@ function screenIs(options: { readonly desktop: boolean; readonly reduced?: boole
 /** A view transition whose end the test decides. */
 function viewTransitions(): { readonly end: () => Promise<void> } {
   let end: () => void = () => undefined;
+
   const finished = new Promise<void>((resolve) => {
     end = resolve;
   });

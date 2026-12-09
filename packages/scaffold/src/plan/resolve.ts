@@ -161,6 +161,7 @@ function planOf<Id extends string>(
 
     return feature === undefined ? [] : [feature];
   });
+
   const context = { selection, has: (id: string) => features.some((planned) => planned === id) };
   const owners = new Map<string, Id>();
   const files: PlanFile<Id>[] = [];
@@ -209,6 +210,7 @@ function planOf<Id extends string>(
   }
 
   const dependencies = new Set(planned.flatMap((feature) => feature.dependencies));
+
   const devDependencies = new Set(
     planned.flatMap((feature) => feature.devDependencies).filter((name) => !dependencies.has(name)),
   );

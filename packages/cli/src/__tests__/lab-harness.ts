@@ -41,6 +41,7 @@ async function snapshot(directory: string): Promise<Record<string, string>> {
 
 function capture(): { stdout: Writable; output: () => string } {
   let output = '';
+
   const stdout = new Writable({
     write(chunk: Buffer, _encoding, done) {
       output += chunk.toString();

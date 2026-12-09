@@ -165,6 +165,7 @@ async function create(
     args.packageManager !== undefined && isPackageManager(args.packageManager)
       ? args.packageManager
       : detectPackageManager((io.env ?? process.env)['npm_config_user_agent']);
+
   const installed =
     args.install === false ? undefined : (await (io.run ?? runProcess)(manager, ['install'], target)) === 0;
 
@@ -217,6 +218,7 @@ function clackPrompts(output: Writable): Prompts {
   // The choices as clack's own options, their values strings; a value answered is found back among the choices.
   const options = (choices: readonly Choice<string>[]): { value: string; label: string; hint?: string }[] =>
     choices.map(({ value, label, hint }) => (hint === undefined ? { value, label } : { value, label, hint }));
+
   const among = <V extends string>(choices: readonly Choice<V>[], value: unknown): V | typeof CANCELLED =>
     choices.find((choice) => choice.value === value)?.value ?? CANCELLED;
 

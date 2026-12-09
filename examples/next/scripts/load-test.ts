@@ -24,6 +24,7 @@ import { chromium, type Page } from 'playwright';
 const { values } = parseArgs({
   options: { posts: { type: 'string', default: '500' }, port: { type: 'string', default: '3199' } },
 });
+
 const posts = Number(values.posts);
 const port = Number(values.port);
 
@@ -50,20 +51,25 @@ symlinkSync(join(example, 'node_modules'), join(target, 'node_modules'), 'dir');
 
 // --- The content: real posts' bodies, new titles, dates, tags and authors (deterministic) ------------------------
 let seed = 42;
+
 const random = (): number => {
   seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31;
 
   return seed / 2 ** 31;
 };
+
 const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] ?? list[0]!;
+
 const bodyOf = (path: string): string =>
   readFileSync(path, 'utf8')
     .replace(/^---[\s\S]*?---\n/, '')
     .replace(/^# .*\n/m, '');
+
 const BODIES = {
   fr: bodyOf(join(example, 'content/blog/empire/decrees/imperial-decree-on-banning-of-cors-errors.mdx')),
   en: bodyOf(join(example, 'content/blog/empire/decrees/en/imperial-decree-on-banning-of-cors-errors.mdx')),
 };
+
 const SUBCATEGORIES = ['empire/decrees', 'empire/chronicles', 'maquis/corsicamon', 'maquis/kitchen'];
 const COVERS = readdirSync(join(example, 'public/covers'));
 
@@ -82,6 +88,7 @@ for (let i = 0; i < posts; i++) {
     const dir = locale === 'fr' ? folder : join(folder, 'en');
 
     mkdirSync(dir, { recursive: true });
+
     const frontmatter = [
       '---',
       `featuredPictureUrl: /covers/${cover}`,
@@ -144,6 +151,7 @@ const timings: Record<string, number> = {};
 
 function run(label: string, command: string, args: readonly string[]): void {
   const start = performance.now();
+
   const result = spawnSync(command, args, {
     cwd: target,
     encoding: 'utf8',
@@ -182,18 +190,24 @@ const sizeOf = (path: string): number => {
 
   return stat.isDirectory() ? readdirSync(path).reduce((sum, name) => sum + sizeOf(join(path, name)), 0) : stat.size;
 };
+
 const kb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} kB`;
 const app = join(target, '.next/server/app');
+
 const htmlFile = (url: string): string =>
   join(app, `${url.startsWith('/en') ? url : `/fr${url === '/' ? '' : url}`}.html`);
+
 const firstPost = `/blog/${SUBCATEGORIES[0] ?? ''}/load-00000`;
 const PAGES = ['/', '/blog', '/blog/empire', `/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor', '/docs', firstPost];
 const staticJs = join(target, '.next/static');
+
 const jsFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? jsFiles(join(dir, entry.name)) : entry.name.endsWith('.js') ? [join(dir, entry.name)] : [],
   );
+
 const allJs = jsFiles(staticJs);
+
 const report: string[] = [
   `# Load test: ${String(posts)} generated posts per locale`,
   '',
@@ -212,14 +226,17 @@ const report: string[] = [
   '| Page | HTML | HTML gzip | JS loaded by the page | JS gzip |',
   '|---|---|---|---|---|',
 ];
+
 const sizes = new Map<string, { readonly htmlGzip: number; readonly jsGzip: number }>();
 
 for (const url of PAGES) {
   const html = existsSync(htmlFile(url)) ? readFileSync(htmlFile(url)) : Buffer.alloc(0);
+
   // Modern browsers skip `nomodule` scripts (the polyfills): not counted.
   const scripts = [...html.toString('utf8').matchAll(/<script(?![^>]*noModule)[^>]+src="\/_next\/([^"]+)"/gi)].map(
     (match) => join(target, '.next', match[1] ?? ''),
   );
+
   const js = [...new Set(scripts)].filter(existsSync).map((file) => readFileSync(file));
   const jsGzip = js.reduce((sum, b) => sum + gzipSync(b).length, 0);
 
@@ -233,6 +250,7 @@ for (const url of PAGES) {
 const stepTotals = new Map<string, number>();
 // Each listing's pagination with its batches, the server far away: the median and worst click (ms).
 const paging = new Map<string, { readonly median: number; readonly worst: number }>();
+
 const server = spawn(bin('next'), ['start', '-p', String(port)], {
   cwd: target,
   stdio: 'ignore',
@@ -270,6 +288,7 @@ try {
   page.on('requestfinished', async (request) => {
     const sizes = await request.sizes().catch(() => undefined);
     const url = request.url();
+
     const kind =
       url.includes('_rsc=') || request.headers()['rsc'] === '1'
         ? 'RSC'
@@ -284,6 +303,7 @@ try {
     transfers.push({ kind, bytes: (sizes?.responseBodySize ?? 0) + (sizes?.responseHeadersSize ?? 0) });
   });
   const base = `http://localhost:${String(port)}`;
+
   const steps: [string, () => Promise<unknown>][] = [
     ['open the home page', () => page.goto(`${base}/`, { waitUntil: 'networkidle' })],
     [
@@ -350,6 +370,7 @@ try {
   // without them (refused: each page through the router, loaded ahead three on each side), on the same build.
   const COLD = 300;
   const CLICKS = 12;
+
   const burst = async (url: string, batches: boolean): Promise<number[]> => {
     const context = await launched.newContext({ viewport: { width: 1440, height: 900 } });
 
@@ -365,10 +386,12 @@ try {
       return route.continue();
     });
     const tab = await context.newPage();
+
     const first = (): Promise<string> =>
       tab.evaluate(
         () => document.querySelector('[data-slot="listing-cards"] [data-key]')?.getAttribute('data-key') ?? '',
       );
+
     const times: number[] = [];
 
     await tab.goto(`http://localhost:${String(port)}${url}`, { waitUntil: 'networkidle' });
@@ -394,8 +417,10 @@ try {
 
     return times;
   };
+
   const median = (values: readonly number[]): number =>
     [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Infinity;
+
   const worst = (values: readonly number[]): number => Math.max(...values);
 
   report.push(
@@ -432,6 +457,7 @@ const frenchPosts = (dir: string): string[] =>
         ? [join(dir, entry.name)]
         : [],
   );
+
 const listed = (url: string): number => {
   const author = /^\/authors\/(.+)$/.exec(url)?.[1];
 
@@ -441,6 +467,7 @@ const listed = (url: string): number => {
     new RegExp(`^authors: \\[.*\\b${author}\\b`, 'm').test(readFileSync(file, 'utf8')),
   ).length;
 };
+
 const KB = 1024;
 // A subcategory's first batch: its first ten pages' keys and cards.
 const batchFile = join(app, 'fr', 'listing', `${SUBCATEGORIES[0] ?? ''}`, 'pages', '1.body');
@@ -452,6 +479,7 @@ const indexGzip = existsSync(indexFile) ? gzipSync(readFileSync(indexFile)).leng
 // An author's index, the same for their posts.
 const authorIndexFile = join(app, 'fr', 'author-listing', 'igor.body');
 const authorIndexGzip = existsSync(authorIndexFile) ? gzipSync(readFileSync(authorIndexFile)).length : Infinity;
+
 const budgets: [string, number, number][] = [
   // [what, measured, at most]
   ['typecheck (s)', timings['typecheck (tsc)'] ?? Infinity, 10],

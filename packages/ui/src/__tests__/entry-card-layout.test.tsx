@@ -21,6 +21,7 @@ describe('EntryCard, styled', () => {
     key: label.toLowerCase(),
     label,
   }));
+
   const tagsCard = (width: string) => (
     <div style={{ width }}>
       <EntryCard
@@ -36,6 +37,7 @@ describe('EntryCard, styled', () => {
 
   it.skipIf(!inBrowser)('looks the same whatever its heading level', () => {
     const levels = [2, 3, 4, 5, 6] as const;
+
     const looks = (element: Element): string => {
       const style = getComputedStyle(element);
 
@@ -61,6 +63,7 @@ describe('EntryCard, styled', () => {
     );
 
     expect(looks(screen.getByTestId('bare-2'))).not.toBe(looks(screen.getByTestId('bare-6')));
+
     const titles = levels.map((level) =>
       looks(screen.getByRole('heading', { level, name: `«Niveau ${String(level)}»` })),
     );
@@ -244,6 +247,7 @@ describe('EntryCard, styled', () => {
     'keeps one height whatever its text, %ipx wide: a listing never changes height between pages',
     (width) => {
       const long = Array.from({ length: 12 }, () => '«Lorem ipsum dolor sit amet»').join(' ');
+
       const cards = [
         { title: '«Court»', description: '«Bref.»', tags: [{ key: 'a', label: '«A»' }] },
         {
@@ -252,6 +256,7 @@ describe('EntryCard, styled', () => {
           tags: Array.from({ length: 12 }, (_, i) => ({ key: String(i), label: '«Violoncelle»' })),
         },
       ];
+
       const { container } = render(
         <div style={{ width: `${String(width)}px` }}>
           {cards.map((card) => (
@@ -269,6 +274,7 @@ describe('EntryCard, styled', () => {
           ))}
         </div>,
       );
+
       const heights = [...container.querySelectorAll('[data-slot="entry-card"]')].map(
         (card) => card.getBoundingClientRect().height,
       );
@@ -289,6 +295,7 @@ describe('EntryCard, styled', () => {
           <li data-slot="entry-card-tag">«Violon»</li>
         </ul>,
       );
+
       const list = container.querySelector('[data-slot="entry-card-tags"]');
 
       if (!(list instanceof HTMLElement)) throw new Error('no list');

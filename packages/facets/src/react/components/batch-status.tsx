@@ -25,6 +25,7 @@ function firstFocusable(root: Element): HTMLElement | undefined {
 
     const rawTabIndex = child.getAttribute('tabindex');
     const negativeTabIndex = rawTabIndex !== null && Number(rawTabIndex) < 0;
+
     const unfocusableControl =
       child.matches(':disabled') || (child instanceof HTMLInputElement && child.type === 'hidden');
 
@@ -105,13 +106,16 @@ export function useScrollBatchFocus({
     pendingFocusFrom.current = itemCount;
     loadMore();
   };
+
   const onRetry = (): void => {
     pendingFocusFrom.current = itemCount;
     retry();
   };
+
   const onMoreFocus = (): void => {
     moreFocused.current = true;
   };
+
   const onMoreBlur = (relatedTarget: EventTarget | null): void => {
     if (relatedTarget !== null) {
       moreFocused.current = false;

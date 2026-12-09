@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { countDiagnostics, explain, explainMessage, fresh, reported, reportLines } from '../report.js';
 
 const base = { severity: 'error', collection: 'blog', suggestions: [] } as const;
+
 const missingTitle = (sourcePath: string): Diagnostic => ({
   ...base,
   code: 'missing-frontmatter-field',
@@ -92,6 +93,7 @@ describe('report', () => {
 
   it('shows again every error, and only the warnings and infos the previous run did not report', () => {
     const error = missingTitle('a.mdx');
+
     const unusedReservation = (pattern: string): Diagnostic => ({
       ...base,
       severity: 'warning',
@@ -99,6 +101,7 @@ describe('report', () => {
       sourcePath: null,
       data: { pattern },
     });
+
     const warning = unusedReservation('pricing');
     const seen = unusedReservation('lp/*');
     const previous = reported([error, seen], []);
@@ -128,6 +131,7 @@ describe('report: messages', () => {
       data: { path, fallback },
       suggestions: [],
     });
+
     const diagnostics = [info('maquis/corsicamon', 'newest-entry'), info('news', 'none')];
 
     expect(reportLines(diagnostics, { blog: 'content/blog' })).toEqual([

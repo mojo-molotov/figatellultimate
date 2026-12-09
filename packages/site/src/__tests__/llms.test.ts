@@ -122,6 +122,7 @@ describe('llmsTxtOf', () => {
     /^(?!#|> |- \[)\S.*$/,
     /^$/,
   ];
+
   const line = fc.string({ unit: 'grapheme', minLength: 1, maxLength: 30 });
   // A title says something: a blank one throws (below).
   const named = line.filter((text) => text.trim() !== '');
@@ -206,6 +207,7 @@ describe('isLlmsExposed and exposedPagesOf', () => {
     { url: '/docs', locale: 'fr', collection: 'pages', key: 'docs', alternates: {}, llms: false },
     { url: '/en/docs/cli', locale: 'en', collection: 'pages', key: 'docs/cli', alternates: {}, llms: true },
   ];
+
   const entries = new Map([
     ['/docs/cli', { url: '/docs/cli', data: { title: 'CLI', desc: 'Commands', order: 2 }, body: '# CLI' }],
     ['/docs/intro', { url: '/docs/intro', data: { title: 'Intro', order: 1 }, body: '# Intro' }],
@@ -249,6 +251,7 @@ describe('isLlmsExposed and exposedPagesOf', () => {
     expect(await exposedMarkdownOf({ urls, url: '/docs/cli', find, toMarkdown: (body) => `${body}\n` })).toBe(
       '# CLI\n',
     );
+
     const bound = createLlms({
       urls,
       find,

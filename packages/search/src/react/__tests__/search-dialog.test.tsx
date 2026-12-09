@@ -9,6 +9,7 @@ import { SearchDialog, type SearchBoxLabels, type SearchDialogLabels } from '../
 import { searchShortcutScript } from '../scripts.js';
 
 type Collection = 'pages' | 'blog';
+
 const pagefind = {
   search: () =>
     Promise.resolve({
@@ -20,6 +21,7 @@ const pagefind = {
       ],
     }),
 };
+
 const BOX: SearchBoxLabels<Collection> = {
   input: '«rechercher»',
   placeholder: '«tapez»',
@@ -28,18 +30,21 @@ const BOX: SearchBoxLabels<Collection> = {
   status: { tooShort: () => '«court»', searching: '«recherche»', unavailable: '«indispo»', found: () => '«trouvé»' },
   more: '«plus»',
 };
+
 const LABELS = { trigger: '«Rechercher»', title: '«Recherche»', close: '«Fermer»' };
 
 const SHORTCUT = { mac: '«⌘ K»', other: '«Ctrl K»' };
 
 function renderDialog(options: { labels?: SearchDialogLabels; hotkey?: boolean } = {}) {
   const opened: string[] = [];
+
   const search = createSearch<Collection>({
     collections: ['pages', 'blog'],
     locale: 'fr',
     debounce: 0,
     load: () => Promise.resolve(pagefind),
   });
+
   const user = userEvent.setup();
 
   render(

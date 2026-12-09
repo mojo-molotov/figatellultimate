@@ -23,6 +23,7 @@ export function fakeBundle(documents: readonly FakeDocument[]): FakeBundle {
   const preloaded: string[] = [];
   const options: unknown[] = [];
   let fragments = 0;
+
   const module = {
     init: () => Promise.resolve(),
     options: (value: unknown) => {
@@ -38,6 +39,7 @@ export function fakeBundle(documents: readonly FakeDocument[]): FakeBundle {
     search: (term: string, query?: { filters?: { collection?: { any?: readonly string[] } }; sort?: unknown }) => {
       searches.push({ term, filters: query?.filters, ...(query?.sort === undefined ? {} : { sort: query.sort }) });
       const allowed = query?.filters?.collection?.any;
+
       const found = documents.filter(
         (d) =>
           d.text.toLowerCase().includes(term.toLowerCase()) &&

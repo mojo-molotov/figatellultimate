@@ -11,6 +11,7 @@ const posixOf = (path: string): string => path.replaceAll('\\', '/');
 function memoryFs(files: Readonly<Record<string, string>>, failOn?: (from: string, to: string) => boolean) {
   const tree = new Map(Object.entries(files).map(([path, text]) => [`${ROOT}/${path}`, text]));
   const folders = new Set<string>();
+
   const parents = (path: string): string[] => {
     const parts = path.split('/');
 
@@ -79,6 +80,7 @@ function memoryFs(files: Readonly<Record<string, string>>, failOn?: (from: strin
       return Promise.resolve();
     },
   };
+
   const snapshot = (): Record<string, string> =>
     Object.fromEntries([...tree].map(([path, text]): [string, string] => [path.slice(ROOT.length + 1), text]).sort());
 
@@ -148,6 +150,7 @@ describe('applyMoves: all or nothing', () => {
     'content/pages/en/image.png': 'png',
     'content/pages/docs/index.mdx': 'docs',
   };
+
   // A chain: about.mdx leaves for fr/, en/about.mdx takes its place.
   const MOVES = [
     { from: 'content/pages/about.mdx', to: 'content/pages/fr/about.mdx' },

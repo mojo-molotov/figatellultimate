@@ -48,6 +48,7 @@ describe('@figatellultimate/site/blog', () => {
 
   it('projects cards, ranks and archives from configured MetadataFields rather than hardcoded keys', async () => {
     const fields = { title: 'heading', description: 'summary', image: 'cover', publishedTime: 'publishedAt' };
+
     const posts = [
       {
         url: '/blog/a',
@@ -127,6 +128,7 @@ describe('@figatellultimate/site/blog', () => {
       data: { title: 'X', date: '2026-01-01' },
       terms: { authors: [], tags: [] },
     };
+
     const listing = defineBlogListing(
       (url) => Promise.resolve(url === post.url ? post : undefined),
       () => Promise.resolve({}),
@@ -182,6 +184,7 @@ describe('@figatellultimate/site/blog', () => {
       ['/blog/a', { url: '/blog/a', data: { headline: 'Part One', seriesOrder: 1 } }],
       ['/blog/b', { url: '/blog/b', data: { headline: 'Part Two', seriesOrder: 2 } }],
     ]);
+
     const series = await blogSeriesOf({
       postUrl: '/blog/b',
       page: {
@@ -261,6 +264,7 @@ describe('@figatellultimate/site/blog', () => {
       total: 5,
       latest: [{ url: '/blog/news/releases/v1' }],
     };
+
     const rootSections = await blogSectionsOf([sub], {
       root: true,
       loadPosts: () => Promise.resolve([{ url: '/blog/news/releases/v1' }]),
@@ -287,6 +291,7 @@ describe('@figatellultimate/site/blog', () => {
       authors: [],
       labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
     };
+
     const categorySections = await blogSectionsOf([sub], {
       root: false,
       loadPosts: () => Promise.resolve([{ url: '/blog/news/releases/v1' }]),

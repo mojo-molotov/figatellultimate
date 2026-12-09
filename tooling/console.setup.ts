@@ -28,6 +28,7 @@ const written: { readonly level: Level; readonly text: string }[] = [];
 const inNode = typeof process !== 'undefined' && typeof process.versions.node === 'string';
 const nodeConsole: Console | undefined = inNode ? (await import('node:console')).default : undefined;
 const consoles = [...new Set([console, ...(nodeConsole === undefined ? [] : [nodeConsole])])];
+
 const originals = new Map(
   consoles.map(
     (target) =>

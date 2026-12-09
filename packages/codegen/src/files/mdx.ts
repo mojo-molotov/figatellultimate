@@ -23,6 +23,7 @@ export function mdxFiles(project: Project, options: MdxOptions, output: string):
         export: exportedName = name,
         ssr = true,
       } = typeof component === 'string' ? { from: component } : component;
+
       const module = from.startsWith('./') ? posix.relative(`/${output}/mdx`, `/${from}`) : from;
       const specifier = literal(from.startsWith('./') && !module.startsWith('../') ? `./${module}` : module);
 

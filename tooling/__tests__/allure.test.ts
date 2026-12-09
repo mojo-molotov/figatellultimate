@@ -165,16 +165,19 @@ describe('labelsOf', () => {
 describe('labelRun', () => {
   it("adds each test's labels after what it reported, from its outermost describe", () => {
     const reported = { type: 'metadata', data: { labels: [{ name: 'owner', value: 'napoleon' }] } };
+
     const nested: TestShape = {
       module: { moduleId: join(ROOT, 'packages', 'facets', 'src', '__tests__', 'engine.test.ts') },
       parent: { type: 'suite', name: 'read', parent: { type: 'suite', name: 'Engine', parent: { type: 'module' } } },
       meta: () => nestedMeta,
     };
+
     const loose: TestShape = {
       module: { moduleId: join(ROOT, 'packages', 'toc', 'src', '__tests__', 'toc.test.ts') },
       parent: { type: 'module' },
       meta: () => looseMeta,
     };
+
     const nestedMeta = { allureRuntimeMessages: [reported] };
     const looseMeta = {};
     const modules: ModuleShape[] = [{ children: { allTests: () => [nested, loose] } }];
@@ -215,9 +218,12 @@ describe('allurerc.mjs', () => {
 
   it("has one environment per OS and Node version of the CI's test matrix, matched by the reporter's labels", () => {
     const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+
     const list = (key: string): string[] =>
       (new RegExp(`^\\s+${key}: \\[([^\\]]+)\\]`, 'm').exec(ci)?.[1] ?? '').split(',').map((item) => item.trim());
+
     const runner: Readonly<Record<string, string>> = { ubuntu: 'linux', windows: 'win32' };
+
     const expected = list('os').flatMap((os) => {
       const platform = runner[os.replace(/-latest$/, '')] ?? os;
 

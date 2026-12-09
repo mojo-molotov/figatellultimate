@@ -70,11 +70,13 @@ function requiredShape(tree: MessageTree): Group {
 
     return group(children);
   };
+
   const content = Object.fromEntries(
     Object.entries(tree.content)
       .map(([name, root]): [string, Group] => [name, node(root)])
       .filter(([, shape]) => Object.keys(shape.children).length > 0),
   );
+
   const taxonomies = Object.fromEntries(
     Object.entries(tree.taxonomies).map(([name, terms]) => [
       name,
@@ -88,6 +90,7 @@ function requiredShape(tree: MessageTree): Group {
       ),
     ]),
   );
+
   const root: Record<string, ShapeNode> = {};
 
   if (Object.keys(content).length > 0) root['content'] = group(content);
@@ -140,6 +143,7 @@ function referenceShape(
     typeof raw === 'string'
       ? message(args.get(join(path)) ?? EMPTY_ARGS)
       : group(Object.fromEntries(Object.entries(raw).map(([key, child]) => [key, build(child, [...path, key])])));
+
   // Content leaves take the reference's arguments when it has them.
   const withArgs = (shape: ShapeNode, path: readonly string[]): ShapeNode =>
     shape.kind === 'message'
@@ -149,6 +153,7 @@ function referenceShape(
             Object.entries(shape.children).map(([key, child]) => [key, withArgs(child, [...path, key])]),
           ),
         );
+
   const children: Record<string, ShapeNode> = {};
 
   for (const [key, child] of Object.entries(required.children)) children[key] = withArgs(child, [key]);
@@ -181,12 +186,14 @@ export function analyzeMessages(input: {
 }): { model: MessagesModel; diagnostics: readonly MessageDiagnostic[] } {
   const { locales, tree, modules } = input;
   const byFile = new Map<string, MessageDiagnostic[]>();
+
   const push = (diagnostic: MessageDiagnostic): void => {
     const bucket = byFile.get(diagnostic.file);
 
     if (bucket === undefined) byFile.set(diagnostic.file, [diagnostic]);
     else bucket.push(diagnostic);
   };
+
   const files = Object.fromEntries(locales.list.map((code) => [code, `${code}.ts`]));
 
   for (const name of Object.keys(modules)) {
@@ -247,6 +254,7 @@ export function analyzeMessages(input: {
   for (const [code, raw] of raws) {
     const file = `${code}.ts`;
     const parsed = new Map<string, Readonly<Record<string, ArgumentType>> | null>();
+
     const visit = (value: Raw, path: readonly string[]): void => {
       if (typeof value !== 'string') {
         for (const [key, child] of Object.entries(value)) visit(child, [...path, key]);
@@ -294,17 +302,20 @@ export function analyzeMessages(input: {
   }
 
   const reference = raws.get(locales.default);
+
   const referenceArgs = new Map(
     [...(icu.get(locales.default) ?? new Map<string, Readonly<Record<string, ArgumentType>> | null>())].flatMap(
       ([key, args]): [string, Readonly<Record<string, ArgumentType>>][] => (args === null ? [] : [[key, args]]),
     ),
   );
+
   const expected = referenceShape(requiredShape(tree), reference, referenceArgs);
 
   for (const [code, raw] of raws) {
     const file = `${code}.ts`;
     const isReference = code === locales.default;
     const parsed = icu.get(code);
+
     const compare = (shape: Group, value: Raw, path: readonly string[]): void => {
       if (typeof value === 'string') return;
 

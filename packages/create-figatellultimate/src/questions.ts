@@ -216,6 +216,7 @@ interface Rest {
 async function customize(args: CreateArgs, ask: Prompts | undefined): Promise<Rest | typeof CANCELLED> {
   const given = BRICKS.flatMap(({ value }) => (args[value] === undefined ? [] : [value]));
   const chosen = BRICKS.flatMap(({ value }) => (args[value] === true ? [value] : []));
+
   const defaults: Rest = {
     origin: args.origin,
     theme: args.theme,
@@ -223,6 +224,7 @@ async function customize(args: CreateArgs, ask: Prompts | undefined): Promise<Re
     notation: args.notation,
     bricks: [...chosen, ...BRICKS.flatMap(({ value }) => (given.includes(value) ? [] : [value]))],
   };
+
   const open =
     args.origin === undefined ||
     args.theme === undefined ||
@@ -276,6 +278,7 @@ async function askRest(
   if (palette === CANCELLED) return CANCELLED;
 
   const open = BRICKS.filter(({ value }) => !given.includes(value));
+
   const bricks =
     open.length === 0
       ? []

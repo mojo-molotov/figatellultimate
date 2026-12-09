@@ -136,6 +136,7 @@ export function createNextSections<
     const sectionPages = sectionPagesOf(navigation, entry.url);
     const place = sectionPages === undefined ? undefined : seriesOf(sectionPages.pages, entry.url);
     const isArchive = archive !== undefined && entry.url === archive.pageUrlOf(entry.locale);
+
     const batchLabels = {
       unavailable: t('ui.batches.unavailable'),
       retry: t('ui.batches.retry'),

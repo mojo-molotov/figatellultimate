@@ -98,6 +98,7 @@ export const entryModule = (entry: Entry): string =>
  */
 export function collectionModel(name: string, collection: Collection, entries: readonly Entry[]): CollectionModel {
   const parameters = parameterNames(collection);
+
   const byKeyThenLocale = (a: Entry, b: Entry): number =>
     compareText(`${a.descriptor.key}\u0000${a.descriptor.locale}`, `${b.descriptor.key}\u0000${b.descriptor.locale}`);
 

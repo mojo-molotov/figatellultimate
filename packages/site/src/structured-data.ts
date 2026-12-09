@@ -46,8 +46,10 @@ export function structuredDataOf(
   extra: { readonly authors?: readonly Person[]; readonly series?: SeriesRef | undefined } = {},
 ): StructuredData {
   const absolute = absoluteOn(site);
+
   const read = (field: string | undefined): string | undefined =>
     field === undefined ? undefined : text(entry.data[field]);
+
   const type = fields.schema ?? 'WebPage';
   const article = type !== 'WebPage';
   const title = read(fields.title);

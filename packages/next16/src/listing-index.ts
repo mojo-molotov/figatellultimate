@@ -112,6 +112,7 @@ function paramsKey(value: Params): string {
  */
 export function listingIndexRoute<L, P extends Params>(options: ListingIndexRouteOptions<L, P>): ListingIndexRoute<P> {
   const { listings, params, build, pages, chunks } = options;
+
   // Every file the route serves: each listing's index, then the batches of each listing with batches.
   const files = (): { readonly params: P; readonly content: () => unknown }[] => [
     ...listings().map((listing) => ({ params: params(listing), content: () => build(listing) })),
@@ -132,7 +133,9 @@ export function listingIndexRoute<L, P extends Params>(options: ListingIndexRout
           })),
         )),
   ];
+
   let index: Map<string, () => unknown> | undefined;
+
   const byParams = (): ReadonlyMap<string, () => unknown> => {
     index ??= new Map(files().map((file) => [paramsKey(file.params), file.content]));
 
@@ -192,6 +195,7 @@ export function blogListingRoute<
     locale: page.locale,
     [options.segment]: [...('term' in page ? [page.term] : Object.values(page.segments)), ...extra],
   });
+
   const author = (page: Page): string | undefined => ('term' in page ? page.term : undefined);
 
   return listingIndexRoute({
@@ -237,6 +241,7 @@ export function sectionBatchesRoute<L extends string, I>(options: {
       const batchIndex = Number(slug.at(-1));
       const url = options.urlOf(locale, slug.slice(0, -1));
       const items = await options.itemsOf(locale, url);
+
       const batches = splitSectionBatches(
         items.map((item) => ({ item, card: options.isCard(item) })),
         options.batchSize,

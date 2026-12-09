@@ -122,6 +122,7 @@ export function indexableText(html: string): string | undefined {
     .replace(/<(script|style|pre)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(TABLE, (table) => (codeOnly(table) ? ' ' : table));
+
   const open = BODY.exec(stripped);
 
   if (open === null) return undefined;

@@ -39,6 +39,7 @@ export function useTapToClose(): {
 } {
   const trigger = useRef<HTMLButtonElement>(null);
   const dismissalRef = useRef<ReturnType<typeof tapToClose> | null>(null);
+
   const dismissal = (): ReturnType<typeof tapToClose> => {
     dismissalRef.current ??= tapToClose();
 

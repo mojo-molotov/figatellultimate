@@ -54,8 +54,10 @@ export function pageSeo(
 ): ReadonlyMap<string, PageSeo> {
   const byUrl = new Map<string, PageSeo>();
   const folderModified = new Map<string, string>();
+
   const folderKey = (collection: string, locale: string, values: readonly string[]): string =>
     [collection, locale, ...values].join('\u0000');
+
   const recordFolderDate = (key: string, modified: string): void => {
     const previous = folderModified.get(key);
 

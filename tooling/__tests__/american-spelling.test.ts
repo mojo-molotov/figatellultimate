@@ -47,6 +47,7 @@ const SPELLING = new RegExp(`^(${Object.keys(BRITISH).join('|')})(s|d)?$`, 'i');
  * trees (`.tmp`), which other tests create and remove while this one scans.
  */
 const ROOTS = ['packages', join('examples', 'next'), 'tooling'];
+
 const SKIPPED = new Set([
   'node_modules',
   'dist',
@@ -131,6 +132,7 @@ describe('American spelling in code', () => {
     const files = ROOTS.flatMap((folder) => sources(join(ROOT, folder))).filter(
       (file) => file !== import.meta.filename,
     );
+
     const found = files.flatMap((file) =>
       findings(readFileSync(file, 'utf8'), file.includes('__tests__')).map(
         (word) => `${relative(ROOT, file)}: ${word}`,

@@ -97,6 +97,7 @@ export function folderPagesOf(input: FolderPagesInput): readonly FolderPage[] {
 
     const named = namedByCollection.get(entry.collection) ?? [];
     const base = collection.base === '' ? [] : [collection.base];
+
     const add = (level: string | null, segments: Readonly<Record<string, string>>, values: readonly string[]): void => {
       const route = `/${[...base, ...values].join('/')}`;
       const url = urls.url({ locale: entry.locale, route });
@@ -181,11 +182,13 @@ function slicesOf(
   const next = named[Object.keys(folder.segments).length];
   const pages = Math.max(1, Math.ceil(items / size));
   const prefix = collection.folderPages?.index;
+
   // Under the index's prefix, every page sharing them: a paginated folder's batches; a listing of entries' index too.
   const data =
     prefix === undefined
       ? undefined
       : urls.url({ locale: folder.locale, route: `/${[prefix, ...Object.values(folder.segments)].join('/')}` });
+
   const index = data === undefined ? {} : next === undefined ? { index: data, batches: data } : { batches: data };
 
   return Array.from({ length: pages }, (_, position): FolderPage => {

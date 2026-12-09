@@ -119,6 +119,7 @@ describe('createNodePathLister', () => {
 
   it('stops when aborted', async () => {
     const lister = await nodeLister({ docs: ['a.mdx'] });
+
     const signal = {
       aborted: true,
       throwIfAborted: (): never => {

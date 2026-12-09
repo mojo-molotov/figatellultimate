@@ -63,6 +63,7 @@ const DATES: Readonly<Record<string, string>> = {
 
 // The generated module is checked against what the tests read, not cast.
 const Item = v.looseObject({ url: v.string() });
+
 const Found = v.optional(
   v.looseObject({
     kind: v.string(),
@@ -97,6 +98,7 @@ const Found = v.optional(
     entry: v.optional(Item),
   }),
 );
+
 const UrlsModule = v.looseObject({
   findByUrl: v.function(),
   mountedUrls: v.array(
@@ -105,15 +107,18 @@ const UrlsModule = v.looseObject({
 });
 
 const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+
 let urls: {
   readonly findByUrl: (url: string) => Promise<v.InferOutput<typeof Found>>;
   readonly mountedUrls: v.InferOutput<typeof UrlsModule>['mountedUrls'];
 };
+
 let listingIndexes: () => readonly { readonly url: string; readonly index: string }[];
 let folderBatches: () => readonly { readonly url: string; readonly batches: string }[];
 
 beforeAll(async () => {
   const sources = Object.keys(DATES).map((sourcePath) => ({ collection: 'blog', sourcePath }));
+
   const assembly = assemble({
     analysis: analyze({ locales: config.locales, collections: config.collections, sources }),
     documents: sources.map((s) => ({
@@ -142,6 +147,7 @@ beforeAll(async () => {
     mountedUrls: module.mountedUrls,
     findByUrl: async (url) => v.parse(Found, await module.findByUrl(url)),
   };
+
   const blog = v.parse(
     v.looseObject({ blogListingIndexes: v.function(), blogFolderBatches: v.function() }),
     await import(pathToFileURL(join(folder.basePath, 'blog', 'index.js')).href),

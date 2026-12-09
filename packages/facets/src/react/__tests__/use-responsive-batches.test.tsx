@@ -249,6 +249,7 @@ describe('useResponsiveBatches, back to a scroll-loaded list', () => {
     phone();
     window.history.replaceState(null, '', '/leave');
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
     const { unmount } = render(
       <div>
         <List batchUrls={['/leave/1', '/leave/2']} />

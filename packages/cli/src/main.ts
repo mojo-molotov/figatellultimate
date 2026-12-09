@@ -179,10 +179,12 @@ async function runAndReport(
 
   const total = assembly.diagnostics.length + result.messageDiagnostics.length;
   const previous = memory?.previous;
+
   const shown = {
     content: previous === undefined ? assembly.diagnostics : fresh(assembly.diagnostics, previous),
     messages: previous === undefined ? result.messageDiagnostics : fresh(result.messageDiagnostics, previous),
   };
+
   const unchanged = total - shown.content.length - shown.messages.length;
 
   if (memory !== undefined) memory.previous = reported(assembly.diagnostics, result.messageDiagnostics);
@@ -260,6 +262,7 @@ function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number
     }
 
     const locales = Object.entries(result.indexed ?? {});
+
     const summary = [
       ...locales.map(([locale, { pages, words }]) => `${locale}: ${String(pages)} pages, ${String(words)} words`),
       ...(result.skipped > 0 ? [`${String(result.skipped)} not searchable`] : []),
@@ -294,8 +297,10 @@ function runMigrateCommand(ui: Ui, command: Command, cwd: string): Promise<numbe
     if (migration === undefined) return EXIT.usage;
 
     const { target, write } = migration;
+
     const what =
       target.kind === 'default-locale' ? `default locale → ${target.locale}` : `locale notation → ${target.notation}`;
+
     const phase = ui.phase(`Planning: ${what}`);
     const result = await runMigrate({ loaded, target, write });
     const { run, plan, moves } = result;
@@ -496,6 +501,7 @@ function runWatch(
     const isStopped = (): boolean => stop.signal.aborted;
     let stopSource: (() => Promise<void>) | undefined;
     let messagesWatcher: { close(): void } | undefined;
+
     const closeWatchers = async (): Promise<void> => {
       messagesWatcher?.close();
       messagesWatcher = undefined;
@@ -590,6 +596,7 @@ function runWatch(
     if (!(await watchSource())) return EXIT.usage;
 
     const configName = basename(loaded.path);
+
     const configWatcher = watchFile(dirname(loaded.path), (_event, filename) => {
       if (isStopped() || (filename !== null && filename !== configName)) return;
 
@@ -626,9 +633,11 @@ async function runDev(ui: Ui, command: Command, cwd: string, signal?: AbortSigna
   const run = command.run ?? [];
   let child: ChildProcess | undefined;
   let exited: ((code: number) => void) | undefined;
+
   const exit = new Promise<number>((resolve) => {
     exited = resolve;
   });
+
   let code: number | undefined;
 
   const start = (): void => {

@@ -149,6 +149,7 @@ export function createNextBlog<
   const { base: authorsBase } = authors;
   const { fields: blogFields, postsOf, authorsOf, cardDataOf, sectionDataOf, seriesOfPost } = blogRoutes;
   const { site, locales, urls, navigationOf, i18n, Body, SiteHeader, EntryPage, entryMetadata } = siteKit;
+
   const unindexed = paginatedListingsWithoutIndex(
     urls.mounted.flatMap((item) => {
       const listing =
@@ -327,12 +328,15 @@ export function createNextBlog<
       if (matched.kind === 'folder') {
         const { folder } = matched;
         const { locale } = folder;
+
         const [t, title, labels] = await Promise.all([
           i18n.getTranslations(locale),
           folderTitle(folder),
           listingLabels(locale),
         ]);
+
         const folderListing = folder.batches === undefined ? undefined : folderLocalesOf(folder);
+
         const header = (
           <SiteHeader locale={locale} url={folder.url} crumbs={folder.first} title={title} listing={folderListing} />
         );
@@ -423,12 +427,14 @@ export function createNextBlog<
     },
     render: async (page) => {
       const { locale, term } = page;
+
       const [t, posts, bio, labels] = await Promise.all([
         i18n.getTranslations(locale),
         postsOf(pageItems(page.entries, page.page, page.perPage)),
         page.content?.load(),
         listingLabels(locale),
       ]);
+
       const name = t(`taxonomies.authors.${term}.name`);
       const authorListing = listingLocalesOf(authors.findByUrl(page.first) ?? page, authors.findByUrl);
 
@@ -484,10 +490,12 @@ export function createNextBlog<
           },
           render: async (page) => {
             const { locale, term } = page;
+
             const [t, posts] = await Promise.all([
               i18n.getTranslations(locale),
               postsOf(page.entries.map((entry) => entry.item)),
             ]);
+
             const title = t(`taxonomies.series.${term}.title`);
             const description = t(`taxonomies.series.${term}.description`);
             const seriesListing = listingLocalesOf(series.findByUrl(page.first) ?? page, series.findByUrl);

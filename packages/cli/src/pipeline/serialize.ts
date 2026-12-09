@@ -27,6 +27,7 @@ export function createSerializedRunner(run: (signal: AbortSignal) => Promise<voi
   let pending = false;
   // Read through a function: `trigger()` may set `pending` while `run()` is awaited, which flow analysis cannot see.
   const hasPending = (): boolean => pending;
+
   const loop = async (): Promise<void> => {
     try {
       do {

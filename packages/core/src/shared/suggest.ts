@@ -18,12 +18,14 @@ const DISTANCE_THRESHOLD = 4;
 export function damerauLevenshtein(a: string, b: string): number {
   const rows = a.length + 1;
   const cols = b.length + 1;
+
   const d: number[] = Array.from({ length: rows * cols }, (_, index) => {
     const i = Math.floor(index / cols);
     const j = index % cols;
 
     return i === 0 ? j : j === 0 ? i : 0;
   });
+
   const at = (i: number, j: number): number => d[i * cols + j] ?? 0;
 
   for (let i = 1; i < rows; i++) {
@@ -62,6 +64,7 @@ export function suggest(input: string, candidates: readonly string[]): readonly 
         : damerauLevenshtein(input, candidate),
     isPrefixMatch: input.length > 0 && candidate.startsWith(input),
   }));
+
   let best = Number.POSITIVE_INFINITY;
 
   for (const item of scored) if (item.distance < best) best = item.distance;

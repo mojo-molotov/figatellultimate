@@ -101,6 +101,7 @@ const RTL_LANGUAGES: readonly string[] = [
   'ur',
   'yi',
 ];
+
 const RTL_SCRIPTS: readonly string[] = ['adlm', 'arab', 'hebr', 'nkoo', 'rohg', 'syrc', 'thaa'];
 const LTR_SCRIPTS = /^[a-z]{4}$/;
 

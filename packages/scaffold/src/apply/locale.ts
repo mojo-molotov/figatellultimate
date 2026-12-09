@@ -124,6 +124,7 @@ export async function addLocale(
 
   const messages = translated(await files.read(`messages/${defaultLocale}.ts`), defaultLocale, locale);
   const home = await files.read(`content/pages/${localeFolder({ defaultLocale, notation }, defaultLocale)}index.mdx`);
+
   const copies = [
     ...(messages === undefined ? [] : [{ path: `messages/${locale}.ts`, content: messages }]),
     ...(home === undefined ? [] : [{ path: `content/pages/${locale}/index.mdx`, content: home }]),

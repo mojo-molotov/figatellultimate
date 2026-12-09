@@ -39,6 +39,7 @@ export function CursorGlow(props: ComponentProps<'div'>): ReactNode {
     let y = 0;
     // Whether the mouse is over the page: a reveal still pending when it leaves never shows the glow.
     let inside = false;
+
     const place = (): void => {
       frame = 0;
       element.style.setProperty('--glow-x', `${String(x)}px`);
@@ -52,6 +53,7 @@ export function CursorGlow(props: ComponentProps<'div'>): ReactNode {
           if (inside) element.setAttribute('data-visible', '');
         });
     };
+
     // Gone at once, whatever is pending: a place or a reveal scheduled before the mouse left never brings it back.
     const onLeave = (): void => {
       inside = false;
@@ -61,6 +63,7 @@ export function CursorGlow(props: ComponentProps<'div'>): ReactNode {
       reveal = 0;
       element.removeAttribute('data-visible');
     };
+
     const onMove = (event: PointerEvent): void => {
       if (event.pointerType !== 'mouse' || reduced.matches || document.visibilityState !== 'visible') return;
 
@@ -70,6 +73,7 @@ export function CursorGlow(props: ComponentProps<'div'>): ReactNode {
 
       if (frame === 0) frame = requestAnimationFrame(place);
     };
+
     const onStateChange = (): void => {
       if (reduced.matches || document.visibilityState !== 'visible') onLeave();
     };
