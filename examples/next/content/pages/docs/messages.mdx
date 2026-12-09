@@ -7,7 +7,8 @@ order: 5
 
 # Messages
 
-Les textes de l’interface, comme les boutons et les menus, vivent dans un fichier de messages par langue. Quand vous ajoutez un dossier ou un tag au contenu, chacun de ces fichiers doit aussi en traduire le nom.
+Les textes de l’interface, comme les boutons et les menus, vivent dans un fichier de messages par langue.  
+Quand vous ajoutez un dossier ou un tag au contenu, chacun de ces fichiers doit aussi en traduire le nom.
 
 ## Clés du contenu
 
@@ -60,7 +61,8 @@ Dans une application Next.js, next-intl lit les mêmes messages, avec les mêmes
 
 ## Clés inutilisées
 
-`figatellultimate build` et `check` signalent chaque clé du schéma que votre code n’utilise plus. Une clé compte comme utilisée dès qu’elle apparaît à un endroit typé comme clé de message&nbsp;:
+`figatellultimate build` et `check` signalent chaque clé du schéma que votre code n’utilise plus.  
+Une clé compte comme utilisée dès qu’elle apparaît à un endroit typé comme clé de message&nbsp;:
 
 - `t('ui.toc.title')`&nbsp;;
 - ``t(`ui.sort.${sort}`)``&nbsp;;
@@ -77,7 +79,7 @@ ui: {
 },
 ```
 
-`check` lit les types de l’application dans `.figatellultimate/`, donc lancez d’abord `figatellultimate build`. Les deux commandes demandent aussi un `tsconfig.json` à côté de la configuration. Cette vérification est l’étape la plus longue du build, et vous pouvez la sauter avec `--no-unused`.
+`check` lit les types de l’application dans le dossier `.figatellultimate/`, donc lancez d’abord `figatellultimate build`. Les deux commandes demandent aussi un fichier `tsconfig.json` à côté de la configuration. Cette vérification est l’étape la plus longue du build, et vous pouvez la sauter avec `--no-unused`.
 
 ## Messages précompilés
 
@@ -109,7 +111,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages({}));
 ```
 
-Les composants clients reçoivent leurs textes déjà formatés. Seul un texte qui dépend d’une valeur connue du navigateur, comme un nombre de résultats, voyage précompilé avec sa clé&nbsp;:
+Les composants clients reçoivent leurs textes déjà formatés.  
+Seul un texte qui dépend d’une valeur connue du navigateur, comme un nombre de résultats, voyage précompilé avec sa clé&nbsp;:
 
 ```tsx
 // app/[locale]/layout.tsx : composant serveur
@@ -127,4 +130,5 @@ formatPrecompiled(found, locale, { count: results.length });
 | `precompiledFor(tree)`               | serveur | Libellés précompilés des composants&nbsp;: `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
 | `createPrecompiledFormatter(locale)` | client  | Formatage de ces libellés dans le navigateur&nbsp;: `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                      |
 
-Une date s’affiche dans le fuseau du navigateur. Pour un style de date nommé côté serveur, comme `{day, date, long}`, déclarez-le dans les `formats` de next-intl.
+Une date s’affiche dans le fuseau du navigateur.  
+Pour un style de date nommé côté serveur, comme `{day, date, long}`, déclarez-le dans les `formats` de next-intl.

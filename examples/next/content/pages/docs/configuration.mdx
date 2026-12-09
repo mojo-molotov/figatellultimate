@@ -26,7 +26,8 @@ defineConfig({
 });
 ```
 
-Avec `strict: true`, une entrée absente d’une langue arrête le build. Une collection peut garder sa propre règle avec son option `strict`.
+Avec `strict: true`, une entrée absente d’une langue arrête le build.  
+Une collection peut garder sa propre règle avec son option `strict`.
 
 ## URL
 
@@ -46,7 +47,8 @@ defineConfig({
 
 ## Fichiers
 
-Choisissez l’onglet qui correspond à vos fichiers. Les deux fichiers de configuration doivent lister les mêmes extensions.
+Choisissez l’onglet qui correspond à vos fichiers.  
+Les deux fichiers de configuration doivent lister les mêmes extensions.
 
 ```ts mdx-seul
 // figatellultimate.config.ts
@@ -90,9 +92,11 @@ const blog = defineCollection({
 });
 ```
 
-Avec cette grammaire, `news/releases/first.mdx` donne la catégorie `news`, la sous-catégorie `releases` et l’URL `/blog/news/releases/first`. Si un chemin compte un dossier de trop, le build signale une erreur sur ce fichier.
+Avec cette grammaire, `news/releases/first.mdx` donne la catégorie `news`, la sous-catégorie `releases` et l’URL `/blog/news/releases/first`.  
+Si un chemin compte un dossier de trop, le build signale une erreur sur ce fichier.
 
-Les options qui désignent des entrées, comme `reserved`, `testOnly` ou `llms`, prennent leur clé, par exemple `news/launch`. Un préfixe comme `docs/*` désigne tout un dossier.
+Les options qui désignent des entrées, comme `reserved`, `testOnly` ou `llms`, prennent leur clé, par exemple `news/launch`.  
+Un préfixe comme `docs/*` désigne tout un dossier.
 
 ### Grammaire
 
@@ -133,7 +137,8 @@ metadata: { title: 'title', description: 'description', image: 'cover', publishe
 
 Le `title` d’une page sert aussi de libellé dans la navigation et le fil d’Ariane. Dans l’onglet du navigateur et les aperçus de lien, `metaTitle` le remplace, sans le nom du site. Une page d’accueil sans `metaTitle` affiche le nom du site.
 
-Pour placer une page parmi ses voisines, donnez-lui un `order`&nbsp;: la plus petite valeur passe en premier. Les pages sans `order` viennent ensuite, triées par titre.
+Pour placer une page parmi ses voisines, donnez-lui un `order`&nbsp;: la plus petite valeur passe en premier.  
+Les pages sans `order` viennent ensuite, triées par titre.
 
 ### Pages de dossier
 
@@ -152,7 +157,8 @@ folderPages: {
 
 Quand `perPage` découpe une liste en plusieurs pages, chacune est prérendue, traduite et ajoutée au sitemap.
 
-Une page de dossier n’a pas de frontmatter, donc sa meta description vient des messages du dossier. Si un niveau ne déclare pas ce champ, la configuration est refusée.
+Une page de dossier n’a pas de frontmatter, donc sa meta description vient des messages du dossier.  
+Si un niveau ne déclare pas ce champ, la configuration est refusée.
 
 ```ts
 // figatellultimate.config.ts
@@ -163,7 +169,8 @@ folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { desc
 
 ### Pages pour les LLM
 
-`llms` publie les pages d’une collection pour les LLM, selon la convention [llms.txt](https://llmstxt.org). Le site sert alors un `llms.txt` par langue, ainsi que chaque page en Markdown, à son URL suivie de `.md`.
+`llms` publie les pages d’une collection pour les LLM, selon la convention [llms.txt](https://llmstxt.org).  
+Le site sert alors un `llms.txt` par langue, ainsi que chaque page en Markdown, à son URL suivie de `.md`.
 
 ```ts
 // figatellultimate.config.ts
@@ -196,7 +203,8 @@ Ce passage reste sur la page et sort de sa version Markdown.
 </llm-exclude>
 ```
 
-En Markdown, la page perd ses imports, ses exports, ses expressions et ses commentaires. Un composant s’y réduit à son contenu, sauf si vous lui donnez sa propre version Markdown&nbsp;:
+En Markdown, la page perd ses imports, ses exports, ses expressions et ses commentaires.  
+Un composant s’y réduit à son contenu, sauf si vous lui donnez sa propre version Markdown&nbsp;:
 
 ```ts
 // lib/routes.ts
@@ -238,7 +246,8 @@ series: defineTaxonomy(['type-discipline'], {
 }),
 ```
 
-Chaque article de la série indique sa série et sa place, par exemple `series: type-discipline` et `seriesOrder: 2`. Le build signale&nbsp;:
+Chaque article de la série indique sa série et sa place, par exemple `series: type-discipline` et `seriesOrder: 2`.  
+Le build signale&nbsp;:
 
 - un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`)&nbsp;;
 - un ordre sans série (`orphan-taxonomy-order`)&nbsp;;
@@ -273,7 +282,8 @@ Pour les sections courantes, trois préréglages de `@figatellultimate/core` dé
 - `blogPreset`, un blog avec catégories, pagination, tags, auteurs, séries et articles liés&nbsp;;
 - `landingPagesCollection`, des landing pages à plat.
 
-Ils produisent les mêmes déclarations que `defineCollection` et `defineTaxonomy`. Chacune de leurs options reste donc modifiable.
+Ils produisent les mêmes déclarations que `defineCollection` et `defineTaxonomy`.  
+Chacune de leurs options reste donc modifiable.
 
 ```ts
 // figatellultimate.config.ts
@@ -302,11 +312,14 @@ export default defineConfig({
 
 ## Images
 
-Le build vérifie chaque image locale, qu’elle vienne des métadonnées, des dossiers ou du texte. Une image absente l’arrête avec l’erreur `missing-image`, qui propose le fichier le plus proche.
+Le build vérifie chaque image locale, qu’elle vienne des métadonnées, des dossiers ou du texte.  
+Une image absente l’arrête avec l’erreur `missing-image`, qui propose le fichier le plus proche.
 
-Un dossier sans image dans `folderPages.images` prend celle de son entrée la plus récente. Le build vous le signale par une information.
+Un dossier sans image dans `folderPages.images` prend celle de son entrée la plus récente.  
+Le build vous le signale par une information.
 
-Le build cherche les images locales dans `public/`. Si elles sont ailleurs, nommez leur dossier avec `publicDirectory`&nbsp;:
+Le build cherche les images locales dans le dossier `public/`.  
+Si elles sont ailleurs, nommez leur dossier avec `publicDirectory`&nbsp;:
 
 ```ts
 // figatellultimate.config.ts

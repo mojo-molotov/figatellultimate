@@ -5,7 +5,8 @@ metadescription: 'Where a site’s pages go, how to translate them, and how to r
 
 # Content authoring
 
-Every page on the site is an MDX file in `content/`. Its path in that folder gives its URL:
+Every page on the site is an MDX file in the `content/` folder.  
+Its path in that folder gives its URL:
 
 ```text
 content/blog/news/
@@ -19,9 +20,11 @@ content/blog/news/
 
 Each folder in the path means something, as set by the collection’s grammar. In this blog, `news` is a category and `en` is a language. The two `launch.mdx` files are therefore one entry, written in two languages. The language switcher moves between them. The sitemap and the `hreflang` tags link them too, for search engines.
 
-Whenever the configuration needs to point to an entry, it uses the entry’s key, which is its path without the language or the extension. Here, the key is `news/launch`.
+Whenever the configuration needs to point to an entry, it uses the entry’s key, which is its path without the language or the extension.  
+Here, the key is `news/launch`.
 
-Name your files with lowercase letters, plus digits and dashes if needed. Any other name stops the build with an error that suggests a fix:
+Name your files with lowercase letters, plus digits and dashes if needed.  
+Any other name stops the build with an error that suggests a fix:
 
 ```text
 $ figatellultimate build
@@ -51,7 +54,8 @@ locales: defineLocales({
 }),
 ```
 
-Each missing translation then fails the build. The message names the file to write:
+Each missing translation then fails the build.  
+The message names the file to write:
 
 ```text
 $ figatellultimate build
@@ -60,7 +64,8 @@ $ figatellultimate build
       → write news/en/launch.mdx, or set `strict: false` on the collection
 ```
 
-A collection can opt out of strict mode. That suits a blog where some posts stay in French:
+A collection can opt out of strict mode.  
+That suits a blog where some posts stay in French:
 
 ```ts
 // figatellultimate.config.ts
@@ -82,7 +87,8 @@ const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' 
 
 ## Frontmatter
 
-The collection’s schema checks every page’s frontmatter. You write that schema with valibot, zod or any other library that supports Standard Schema.
+The collection’s schema checks every page’s frontmatter.  
+You write that schema with valibot, zod or any other library that supports Standard Schema.
 
 ```mdx
 ---
@@ -96,7 +102,8 @@ tags: [release]
 # Lancement
 ```
 
-A translation only writes what changes. Fields the collection declares as shared, here the date and the tags, come from the default language:
+A translation only writes what changes.  
+Fields the collection declares as shared, here the date and the tags, come from the default language:
 
 ```mdx
 ---
@@ -115,7 +122,8 @@ $ figatellultimate build
       → add `title:` to the frontmatter
 ```
 
-To keep a page out of production, add `draft: true` to its frontmatter. It still shows up in development.
+To keep a page out of production, add `draft: true` to its frontmatter.  
+It still shows up in development.
 
 ## Diagnostics
 
@@ -156,11 +164,13 @@ Without a title, a callout shows its type’s name, in the reader’s language:
 > [!TIP]
 > A callout is read at a glance, so keep it short.
 
-For a long, secondary callout, add `-` after the type to show it folded. With `+`, it can still fold but starts open.
+For a long, secondary callout, add `-` after the type to show it folded.  
+With `+`, it can still fold but starts open.
 
 ## Figures
 
-An image alone in its paragraph becomes a figure. Its title, in quotes after the path, becomes the caption:
+An image alone in its paragraph becomes a figure.  
+Its title, in quotes after the path, becomes the caption:
 
 ```mdx
 {/* content/pages/en/docs/content.mdx */}

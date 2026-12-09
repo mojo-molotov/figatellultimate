@@ -51,7 +51,8 @@ my-site/
 └── site-origin.ts              # public address, to replace before going live
 ```
 
-Each question also has an option, so you can install without answering anything. With `--yes`, the command keeps the defaults, which give a full site in French and English.
+Each question also has an option, so you can install without answering anything.  
+With `--yes`, the command keeps the defaults, which give a full site in French and English.
 
 | Option                    | Effect                                                                                              |
 | ------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -105,7 +106,7 @@ bun add @content-collections/mdx valibot
 
 ### Configure the project
 
-Your app reads its content through generated code, which the build writes to `.figatellultimate/`. Add an alias to `package.json` to import that code. Every build rewrites the folder, so keep it out of git.
+Your app reads its content through generated code, which the build writes to the `.figatellultimate/` folder. Add an alias to the `package.json` file to import that code. Every build rewrites the folder, so keep it out of git.
 
 ```json
 // package.json
@@ -121,7 +122,7 @@ Your app reads its content through generated code, which the build writes to `.f
 .figatellultimate/
 ```
 
-The code must then be regenerated whenever you run `next dev` or `next build`. The Next plugin handles this in `next.config.ts`. If you’d rather skip the plugin, two `package.json` scripts run figatellultimate before Next:
+The code must then be regenerated whenever you run `next dev` or `next build`. The Next plugin handles this in the `next.config.ts` file. If you’d rather skip the plugin, two `package.json` scripts run figatellultimate before Next:
 
 ```ts next-plugin
 // next.config.ts
@@ -196,7 +197,8 @@ export default defineConfig({
 
 ### Render the pages
 
-A single route can serve every page of the site. If you’d rather have one route per section, the second tab shows that variant, which needs `splitRoutes: true`.
+A single route can serve every page of the site.  
+If you’d rather have one route per section, the second tab shows that variant, which needs `splitRoutes: true`.
 
 ```tsx one-route
 // app/[[...url]]/page.tsx (replaces app/page.tsx)

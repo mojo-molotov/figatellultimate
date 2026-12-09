@@ -59,7 +59,8 @@ When a reader checks several facets, an entry has to match all of them.
 | `transition(state, action)` | The next state and its URL, for `toggle`, `clear`, `sort` or `page`.         |
 | `write(state)`              | A state’s canonical URL.                                                     |
 
-By default, a filter keeps readers on the page of the post they were looking at: that’s `keepReadingPosition`. If you’d rather start from page 1 on every change, pick `backToFirstPage`.
+By default, a filter keeps readers on the page of the post they were looking at: that’s `keepReadingPosition`.  
+If you’d rather start from page 1 on every change, pick `backToFirstPage`.
 
 ## React
 
@@ -89,13 +90,14 @@ const binding = useFacetedCollection(engine, useNextUrl());
 
 ## Paginated listings
 
-A listing prerendered with the `perPage` of `folderPages` sends each page with its own posts only. `/blog/news/page/2` holds five, however big the blog gets.
+A listing prerendered with the `perPage` of `folderPages` sends each page with its own posts only.  
+`/blog/news/page/2` holds five, however big the blog gets.
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
   When my visitors filter, does the listing stay fast?
 </Corsicamon>
 
-Yes. On the first filter or sort, such as `/blog/news?tags=bot`, the browser loads the listing’s static index. It then filters and sorts on its own, without waiting on a server.
+Yes. On the first filter or sort, the browser loads a small file describing the listing, once. It then filters and sorts on its own, without waiting on a server.
 
 ```ts
 // figatellultimate.config.ts: one index per paginated listing (also in a taxonomy's `pages`)
@@ -118,8 +120,10 @@ export const { GET, generateStaticParams } = blogListingRoute({
 });
 ```
 
-`usePagedCollection`, from `@figatellultimate/facets/react`, loads this index on the first filter. The blog from `createNextBlog` already uses it.
+`usePagedCollection`, from `@figatellultimate/facets/react`, loads this index on the first filter.  
+The blog from `createNextBlog` already uses it.
 
 ## Fixed-order listings
 
-For a listing without filters or sorts, such as `/docs`, use `ResponsiveBatchList` and `BatchPagination` from `@figatellultimate/facets/react`. The listing then scrolls in batches on phones, and paginates on desktop.
+For a listing without filters or sorts, such as `/docs`, use `ResponsiveBatchList` and `BatchPagination` from `@figatellultimate/facets/react`.  
+The listing then scrolls in batches on phones, and paginates on desktop.

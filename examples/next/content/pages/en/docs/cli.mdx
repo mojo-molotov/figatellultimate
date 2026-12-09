@@ -5,13 +5,14 @@ metadescription: 'Build, check in CI, change the default language or add a secti
 
 # Command line
 
-`@figatellultimate/cli` installs the `figatellultimate` command. Run it at the project’s root, where `figatellultimate.config.ts` lives.
+`@figatellultimate/cli` installs the `figatellultimate` command.  
+Run it at the project’s root, where the `figatellultimate.config.ts` file lives.
 
 ## Commands
 
 | Command                             | Role                                                                                                                        |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `figatellultimate build`            | Analyzes the content and writes the generated code to `.figatellultimate/`.                                                 |
+| `figatellultimate build`            | Analyzes the content and writes the generated code to the `.figatellultimate/` folder.                                      |
 | `figatellultimate check`            | The same analysis, without writing, for continuous integration.                                                             |
 | `figatellultimate watch`            | Builds, then rebuilds on every change to the content, the config or the messages.                                           |
 | `figatellultimate dev -- <command>` | Runs `watch`, then the command (`next dev`) once the content is built. Ctrl+C stops both, and `dev` stops with the command. |
@@ -19,7 +20,8 @@ metadescription: 'Build, check in CI, change the default language or add a secti
 | `figatellultimate migrate`          | Moves the content to another default language or another notation.                                                          |
 | `figatellultimate add`              | Adds a section, a language, Tailwind CSS, the search feature or llms.txt.                                                   |
 
-When a build fails, `watch` keeps the last valid generated code. Your site keeps running while you fix the error.
+When a build fails, `watch` keeps the last valid generated code.  
+Your site keeps running while you fix the error.
 
 ## Options
 
@@ -49,7 +51,7 @@ When a build fails, `watch` keeps the last valid generated code. Your site keeps
 
 ## Migrations
 
-`migrate` changes the default language, or the notation of the language folders. Without `--write`, it only prints its plan. With `--write`, it moves the files, updates the configuration and writes `redirects.json`. It applies the whole plan or nothing at all.
+`migrate` changes the default language, or the notation of the language folders. Without `--write`, it only prints its plan. With `--write`, it moves the files, updates the configuration and writes the `redirects.json` file. It applies the whole plan or nothing at all.
 
 ```sh npm
 npx figatellultimate migrate default-locale en
@@ -75,7 +77,8 @@ bunx figatellultimate migrate default-locale en --write
 bunx figatellultimate migrate notation explicit --write
 ```
 
-A migration’s redirects combine with those of earlier migrations. An old link therefore reaches its page in a single redirect.
+A migration’s redirects combine with those of earlier migrations.  
+An old link therefore reaches its page in a single redirect.
 
 ## Additions
 
@@ -101,4 +104,5 @@ bunx figatellultimate add blog search
 bunx figatellultimate add locale de --dry-run
 ```
 
-If a file you edited by hand contradicts the addition, the command stops before writing anything. Otherwise, it ends by printing the steps left to you, such as installing the packages.
+If a file you edited by hand contradicts the addition, the command stops before writing anything.  
+Otherwise, it ends by printing the steps left to you, such as installing the packages.

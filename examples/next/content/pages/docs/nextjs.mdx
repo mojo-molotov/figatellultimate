@@ -25,7 +25,8 @@ yarn add @figatellultimate/next16 @figatellultimate/site
 bun add @figatellultimate/next16 @figatellultimate/site
 ```
 
-Le paquet vise l’App Router de Next.js 16. Une nouvelle version majeure de Next aura son propre paquet.
+Le paquet vise l’App Router de Next.js 16.  
+Une nouvelle version majeure de Next aura son propre paquet.
 
 Toutes les routes partagent une description du site, écrite une fois&nbsp;:
 
@@ -197,7 +198,8 @@ import { siteCore } from '@/lib/routes';
 export default siteCore.sitemap;
 ```
 
-Chaque partie de la mise en page existe aussi en composant, comme `NextSiteShell`, `NextEntryPage` ou `NextSiteHeader`. Vous pouvez ainsi en remplacer une sans réécrire le reste.
+Chaque partie de la mise en page existe aussi en composant, comme `NextSiteShell`, `NextEntryPage` ou `NextSiteHeader`.  
+Vous pouvez ainsi en remplacer une sans réécrire le reste.
 
 ### Liens des titres
 
@@ -214,7 +216,8 @@ export const siteKit = createNextSite(siteCore, {
 });
 ```
 
-Dans une route que vous écrivez vous-même, `siteKit.EntryPage` prend aussi `headingLinks`. Avec `true` ou `false`, il impose le choix à cette page, accueil compris&nbsp;:
+Dans une route que vous écrivez vous-même, `siteKit.EntryPage` prend aussi `headingLinks`.  
+Avec `true` ou `false`, il impose le choix à cette page, accueil compris&nbsp;:
 
 ```tsx
 // app/[locale]/lp/[slug]/page.tsx
@@ -244,7 +247,8 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 }
 ```
 
-`toNextPageMetadata` fait de même pour les pages de dossier et de terme. Sur la page d’accueil de chaque langue, le titre se réduit au nom du site.
+`toNextPageMetadata` fait de même pour les pages de dossier et de terme.  
+Sur la page d’accueil de chaque langue, le titre se réduit au nom du site.
 
 ## Sitemap et robots
 
@@ -301,7 +305,8 @@ Trois routes servent les pages pour les LLM&nbsp;: `llms.txt` par langue, `llms-
 | `pageUrlOfMarkdown` | La page d’une URL Markdown.                                            |
 | `exposedPagesOf`    | Les pages publiées d’une langue, triées par `order` puis par titre.    |
 
-`createMarkdownProxy` réécrit `/docs/cli.md` vers la route `app/[locale]/llms/[[...url]]`. Chaque page publiée annonce aussi, par des balises `<link>`, sa version Markdown et le `llms.txt` de sa langue.
+`createMarkdownProxy` réécrit `/docs/cli.md` vers la route `app/[locale]/llms/[[...url]]`.  
+Chaque page publiée annonce aussi, par des balises `<link>`, sa version Markdown et le `llms.txt` de sa langue.
 
 ## Agents (ARD)
 
@@ -309,7 +314,8 @@ Trois routes servent les pages pour les LLM&nbsp;: `llms.txt` par langue, `llms-
 
 ## Redirections
 
-Quand des URL changent, `figatellultimate migrate` écrit `redirects.json`. Next.js en tire ses redirections permanentes&nbsp;:
+Quand des URL changent, `figatellultimate migrate` écrit le fichier `redirects.json`.  
+Next.js en tire ses redirections permanentes&nbsp;:
 
 ```ts
 // next.config.ts
@@ -345,7 +351,8 @@ export default function Layout({ children }: LayoutProps<'/[locale]'>) {
 
 Si vous n’en voulez qu’un des deux, `LinkProvider` et `ImageProvider` les fournissent séparément.
 
-Au build, `rehypeImageSizes`, de `@figatellultimate/content-collections/images`, mesure chaque image locale de `public/`. Une image distante reste une simple `<img>`.
+Au build, `rehypeImageSizes`, de `@figatellultimate/content-collections/images`, mesure chaque image locale du dossier `public/`.  
+Une image distante reste une simple `<img>`.
 
 `@figatellultimate/next16/images` fournit aussi&nbsp;:
 

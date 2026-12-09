@@ -61,7 +61,8 @@ Quand le lecteur coche plusieurs facettes, une entrée doit les satisfaire toute
 | `transition(state, action)` | L’état suivant et son URL, pour `toggle`, `clear`, `sort` ou `page`.                 |
 | `write(state)`              | L’URL canonique d’un état.                                                           |
 
-Par défaut, un filtre garde le lecteur sur la page de l’article qu’il regardait&nbsp;: c’est `keepReadingPosition`. Si vous préférez repartir de la page 1 à chaque changement, choisissez `backToFirstPage`.
+Par défaut, un filtre garde le lecteur sur la page de l’article qu’il regardait&nbsp;: c’est `keepReadingPosition`.  
+Si vous préférez repartir de la page 1 à chaque changement, choisissez `backToFirstPage`.
 
 ## React
 
@@ -91,13 +92,14 @@ const binding = useFacetedCollection(engine, useNextUrl());
 
 ## Listes paginées
 
-Une liste prérendue avec le `perPage` de `folderPages` envoie chaque page avec ses seuls articles. `/blog/news/page/2` en contient cinq, quelle que soit la taille du blog.
+Une liste prérendue avec le `perPage` de `folderPages` envoie chaque page avec ses seuls articles.  
+`/blog/news/page/2` en contient cinq, quelle que soit la taille du blog.
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
   Quand mes visiteurs filtrent, est-ce que la liste reste rapide&nbsp;?
 </Corsicamon>
 
-Oui. Au premier filtre ou au premier tri, comme `/blog/news?tags=bot`, le navigateur charge l’index statique de la liste. Il filtre et trie ensuite lui-même, sans attendre de serveur.
+Oui. Au premier filtre ou au premier tri, le navigateur charge une seule fois un petit fichier qui décrit la liste. Il filtre et trie ensuite lui-même, sans attendre de serveur.
 
 ```ts
 // figatellultimate.config.ts : un index par liste paginée (aussi dans les `pages` d’une taxonomie)
@@ -120,8 +122,10 @@ export const { GET, generateStaticParams } = blogListingRoute({
 });
 ```
 
-`usePagedCollection`, de `@figatellultimate/facets/react`, charge cet index au premier filtre. Le blog de `createNextBlog` s’en sert déjà.
+`usePagedCollection`, de `@figatellultimate/facets/react`, charge cet index au premier filtre.  
+Le blog de `createNextBlog` s’en sert déjà.
 
 ## Listes à ordre fixe
 
-Pour une liste sans filtre ni tri, comme `/docs`, utilisez `ResponsiveBatchList` et `BatchPagination`, de `@figatellultimate/facets/react`. La liste défile alors par lots sur téléphone, et se pagine sur ordinateur.
+Pour une liste sans filtre ni tri, comme `/docs`, utilisez `ResponsiveBatchList` et `BatchPagination`, de `@figatellultimate/facets/react`.  
+La liste défile alors par lots sur téléphone, et se pagine sur ordinateur.

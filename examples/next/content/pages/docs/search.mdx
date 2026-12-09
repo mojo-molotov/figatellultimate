@@ -47,11 +47,13 @@ bunx figatellultimate search --site .next/server/app --out public/pagefind --loc
 
 `--locale-folders` correspond aux builds qui écrivent chaque langue dans son propre dossier, comme ceux de next-intl. Avec une route par base, répétez `--site` pour chaque route à indexer. Une collection marquée `searchable: false` reste hors de l’index.
 
-Dans vos pages, `SearchableContent`, de `@figatellultimate/search/react`, délimite le texte à indexer. Il y joint aussi le fil d’Ariane et l’image de la page.
+Dans vos pages, `SearchableContent`, de `@figatellultimate/search/react`, délimite le texte à indexer.  
+Il y joint aussi le fil d’Ariane et l’image de la page.
 
 ### Adaptateur de déploiement
 
-Avec un adaptateur de déploiement, Next écrit les pages prérendues dans un dossier par route. Pour indexer ce cas, `@figatellultimate/next16/build` fournit&nbsp;:
+Avec un adaptateur de déploiement, Next écrit les pages prérendues dans un dossier par route.  
+Pour indexer ce cas, `@figatellultimate/next16/build` fournit&nbsp;:
 
 - `prerenderedPages`, le dossier des pages d’une route, avec ou sans adaptateur&nbsp;;
 - `copyIntoOutput`, qui copie l’index dans la sortie de l’adaptateur.
@@ -74,11 +76,13 @@ if (page?.status === 'done') console.log(page.results, await page.more?.());
 
 Si la requête est trop courte, le client répond `too-short` au lieu de chercher.
 
-`sort` vaut `relevance` par défaut. Les autres tris sont `title-asc`, `title-desc`, `date-desc` et `date-asc`.
+`sort` vaut `relevance` par défaut.  
+Les autres tris sont `title-asc`, `title-desc`, `date-desc` et `date-asc`.
 
 ## Fenêtre de recherche
 
-`@figatellultimate/search/react` fournit un champ et une fenêtre de recherche, utilisables au clavier et avec un lecteur d’écran. Ils n’ont aucun style propre.
+`@figatellultimate/search/react` fournit un champ et une fenêtre de recherche, utilisables au clavier et avec un lecteur d’écran.  
+Ils n’ont aucun style propre.
 
 ```tsx
 // app/[locale]/layout.tsx : composant serveur

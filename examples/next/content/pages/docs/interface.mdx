@@ -7,7 +7,8 @@ order: 9
 
 # Interface
 
-L’apparence des composants vient de tokens CSS, que fixe un thème ou votre application. L’interface tient en trois paquets, tous facultatifs&nbsp;: les composants, les effets décoratifs et les thèmes.
+L’apparence des composants vient de tokens CSS, que fixe un thème ou votre application.  
+L’interface tient en trois paquets, tous facultatifs&nbsp;: les composants, les effets décoratifs et les thèmes.
 
 ```sh npm
 npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
@@ -29,23 +30,23 @@ bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/
 
 Les libellés des composants viennent des messages, dans la langue du lecteur.
 
-| Composant                                | Rôle                                                                                               |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `Navbar`                                 | La navigation tirée du contenu, avec ses menus.                                                    |
-| `LocaleSwitcher`                         | La page dans ses autres langues.                                                                   |
-| `AppearancePicker`                       | Le choix de la mise en page, de la luminosité et de la palette, aussi au clavier avec les flèches. |
-| `Breadcrumb`                             | Le fil d’Ariane, d’après la navigation.                                                            |
-| `TableOfContents`, `LazyTableOfContents` | Le sommaire. La version `Lazy` se charge à la demande.                                             |
-| `Series`                                 | La place d’un article dans sa série et ses autres parties.                                         |
-| `EntryCard`                              | L’aperçu d’un article&nbsp;: image, titre, date, temps de lecture, tags, auteurs, série.           |
-| `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un article, son pied (tags, auteurs, partage) et ses articles liés.                    |
-| `Callout`                                | Un encadré, écrit `> [!NOTE]` dans le MDX.                                                         |
-| `ShareButton`                            | Le partage d’une page.                                                                             |
-| `CodeBlock`, `CodeTabs`                  | Un bloc de code avec bouton de copie, et ses variantes en onglets.                                 |
-| `ImageZoom`                              | Une image agrandie dans une fenêtre.                                                               |
-| `ScrollRegion`                           | Une zone qui défile seule, comme un tableau large.                                                 |
-| `PrintMargins`                           | Le titre et l’URL de la page dans les marges imprimées.                                            |
-| `UiProvider`                             | Les composants de lien et d’image du framework.                                                    |
+| Composant                                | Rôle                                                                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `Navbar`                                 | La navigation tirée du contenu, avec ses menus.                                                                     |
+| `LocaleSwitcher`                         | La page dans ses autres langues.                                                                                    |
+| `AppearancePicker`                       | Le choix de la mise en page, de la luminosité et de la palette, aussi au clavier avec les flèches gauche et droite. |
+| `Breadcrumb`                             | Le fil d’Ariane, d’après la navigation.                                                                             |
+| `TableOfContents`, `LazyTableOfContents` | Le sommaire. La version `Lazy` se charge à la demande.                                                              |
+| `Series`                                 | La place d’un article dans sa série et ses autres parties.                                                          |
+| `EntryCard`                              | L’aperçu d’un article&nbsp;: image, titre, date, temps de lecture, tags, auteurs, série.                            |
+| `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un article, son pied (tags, auteurs, partage) et ses articles liés.                                     |
+| `Callout`                                | Un encadré, écrit `> [!NOTE]` dans le MDX.                                                                          |
+| `ShareButton`                            | Le partage d’une page.                                                                                              |
+| `CodeBlock`, `CodeTabs`                  | Un bloc de code avec bouton de copie, et ses variantes en onglets.                                                  |
+| `ImageZoom`                              | Une image agrandie dans une fenêtre.                                                                                |
+| `ScrollRegion`                           | Une zone qui défile seule, comme un tableau large.                                                                  |
+| `PrintMargins`                           | Le titre et l’URL de la page dans les marges imprimées.                                                             |
+| `UiProvider`                             | Les composants de lien et d’image du framework.                                                                     |
 
 Pour changer l’apparence sans thème, redéfinissez les tokens dans votre feuille de style&nbsp;:
 
@@ -60,11 +61,13 @@ Pour changer l’apparence sans thème, redéfinissez les tokens dans votre feui
 }
 ```
 
-Chaque token de couleur a aussi une valeur sombre. Elle s’applique quand le système du lecteur est en mode sombre, ou quand la page porte `data-theme="dark"`.
+Chaque token de couleur a aussi une valeur sombre.  
+Elle s’applique quand le système du lecteur est en mode sombre, ou quand la page porte `data-theme="dark"`.
 
 ## Slots et tokens
 
-Le tableau liste les attributs `data-slot` et les tokens de chaque paquet, tirés de son code. Vos styles peuvent s’y appuyer, car en retirer un demande une version majeure.
+Le tableau liste les attributs `data-slot` et les tokens de chaque paquet, tirés de son code.  
+Vos styles peuvent s’y appuyer, car en retirer un demande une version majeure.
 
 <StylingReference packageHeading="Paquet" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Paquets" />
 
@@ -118,12 +121,13 @@ import '@figatellultimate/themes/maquis.css';
 import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Plusieurs thèmes peuvent être chargés en même temps. Les attributs de `<html>` choisissent alors une mise en page et une palette, par exemple `data-site-theme="scandola"` et `data-site-palette="calanque"`.
+Plusieurs thèmes peuvent être chargés en même temps.  
+Les attributs de `<html>` choisissent alors une mise en page et une palette, par exemple `data-site-theme="scandola"` et `data-site-palette="calanque"`.
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">
   Est-ce que le choix de mes lecteurs reste d’une page à l’autre&nbsp;?
 </Corsicamon>
 
-Oui. `AppearancePicker` retient le choix de chaque lecteur. `siteAppearanceScript` le rejoue ensuite avant le premier affichage de chaque page.
+Oui. Le navigateur de chaque lecteur garde son choix dans son stockage local. Chaque page l’applique dès son affichage, sans clignoter.
 
 Les thèmes autres que celui par défaut ne se chargent que lorsqu’un lecteur les choisit.

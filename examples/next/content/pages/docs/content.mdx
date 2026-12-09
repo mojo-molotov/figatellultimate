@@ -7,7 +7,8 @@ order: 3
 
 # Rédaction du contenu
 
-Chaque page du site est un fichier MDX rangé dans `content/`. Son chemin dans ce dossier donne son URL&nbsp;:
+Chaque page du site est un fichier MDX rangé dans le dossier `content/`.  
+Son chemin dans ce dossier donne son URL&nbsp;:
 
 ```text
 content/blog/news/
@@ -21,9 +22,11 @@ content/blog/news/
 
 Chaque dossier du chemin a un sens, que fixe la grammaire de la collection. Dans ce blog, `news` est une catégorie et `en` une langue. Les deux fichiers `launch.mdx` forment donc une seule entrée, écrite en deux langues. Le sélecteur de langue passe de l’une à l’autre. Le sitemap et les balises `hreflang` les relient aussi, pour les moteurs de recherche.
 
-Pour désigner une entrée, la configuration utilise sa clé, c’est-à-dire son chemin sans langue ni extension. Ici, la clé est `news/launch`.
+Pour désigner une entrée, la configuration utilise sa clé, c’est-à-dire son chemin sans langue ni extension.  
+Ici, la clé est `news/launch`.
 
-Écrivez les noms de fichier en minuscules, avec des chiffres et des tirets si besoin. Pour tout autre nom, le build s’arrête sur une erreur qui propose un nom corrigé&nbsp;:
+Écrivez les noms de fichier en minuscules, avec des chiffres et des tirets si besoin.  
+Pour tout autre nom, le build s’arrête sur une erreur qui propose un nom corrigé&nbsp;:
 
 ```text
 $ figatellultimate build
@@ -40,7 +43,7 @@ Un fichier rangé hors de tout dossier de langue est écrit dans la langue par d
   Est-ce que chaque page doit exister dans toutes mes langues&nbsp;?
 </Corsicamon>
 
-Non. Une page écrite seulement en français n’est publiée qu’en français. Sur cette page, le lien «&nbsp;English&nbsp;» mène à la rubrique parente si elle existe en anglais, sinon à l’accueil anglais.
+Non. Une page écrite seulement en français n’est publiée qu’en français. Sur cette page, le lien «&nbsp;English&nbsp;» mène à la rubrique parente si elle existe en anglais, sinon à l’accueil en anglais.
 
 Pour exiger chaque page dans chaque langue, activez le mode strict dans la déclaration des langues&nbsp;:
 
@@ -53,7 +56,8 @@ locales: defineLocales({
 }),
 ```
 
-Chaque traduction manquante arrête alors le build. Le message nomme le fichier à écrire&nbsp;:
+Chaque traduction manquante arrête alors le build.  
+Le message nomme le fichier à écrire&nbsp;:
 
 ```text
 $ figatellultimate build
@@ -62,7 +66,8 @@ $ figatellultimate build
       → write news/en/launch.mdx, or set `strict: false` on the collection
 ```
 
-Une collection peut échapper au mode strict. C’est utile pour un blog dont certains articles restent en français&nbsp;:
+Une collection peut échapper au mode strict.  
+C’est utile pour un blog dont certains articles restent en français&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
@@ -84,7 +89,8 @@ const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' 
 
 ## Frontmatter
 
-Le schéma de la collection vérifie le frontmatter de chaque page. Vous l’écrivez avec valibot, zod ou toute autre bibliothèque compatible Standard Schema.
+Le schéma de la collection vérifie le frontmatter de chaque page.  
+Vous l’écrivez avec valibot, zod ou toute autre bibliothèque compatible Standard Schema.
 
 ```mdx
 ---
@@ -98,7 +104,8 @@ tags: [release]
 # Lancement
 ```
 
-Une traduction n’écrit que ce qui change. Les champs que la collection déclare partagés, ici la date et les tags, viennent de la langue par défaut&nbsp;:
+Une traduction n’écrit que ce qui change.  
+Les champs que la collection déclare partagés, ici la date et les tags, viennent de la langue par défaut&nbsp;:
 
 ```mdx
 ---
@@ -117,7 +124,8 @@ $ figatellultimate build
       → add `title:` to the frontmatter
 ```
 
-Pour garder une page hors de la production, ajoutez `draft: true` à son frontmatter. Elle reste visible en développement.
+Pour garder une page hors de la production, ajoutez `draft: true` à son frontmatter.  
+Elle reste visible en développement.
 
 ## Diagnostics
 
@@ -158,11 +166,13 @@ Sans titre, l’encadré affiche le nom de son type, dans la langue du lecteur&n
 > [!TIP]
 > Un encadré se lit d’un coup d’œil, alors gardez-le court.
 
-Pour un long encadré secondaire, ajoutez `-` après le type&nbsp;: il s’affiche replié. Avec `+`, il reste repliable mais s’affiche ouvert.
+Pour un long encadré secondaire, ajoutez `-` après le type&nbsp;: il s’affiche replié.  
+Avec `+`, il reste repliable mais s’affiche ouvert.
 
 ## Figures
 
-Une image seule dans son paragraphe devient une figure. Son titre, écrit entre guillemets après le chemin, lui sert de légende&nbsp;:
+Une image seule dans son paragraphe devient une figure.  
+Son titre, écrit entre guillemets après le chemin, lui sert de légende&nbsp;:
 
 ```mdx
 {/* content/pages/docs/content.mdx */}

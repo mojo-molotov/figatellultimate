@@ -5,7 +5,8 @@ metadescription: 'Navigation, table of contents, cards and callouts, dressed by 
 
 # Interface
 
-The components get their look from CSS tokens, which a theme or your app sets. The interface comes in three packages, all optional: the components, the decorative effects and the themes.
+The components get their look from CSS tokens, which a theme or your app sets.  
+The interface comes in three packages, all optional: the components, the decorative effects and the themes.
 
 ```sh npm
 npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
@@ -27,23 +28,23 @@ bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/
 
 The components’ labels come from the messages, in the reader’s language.
 
-| Component                                | Role                                                                        |
-| ---------------------------------------- | --------------------------------------------------------------------------- |
-| `Navbar`                                 | The navigation drawn from the content, with its menus.                      |
-| `LocaleSwitcher`                         | The page in its other languages.                                            |
-| `AppearancePicker`                       | The choice of layout, brightness and palette, also with the arrow keys.     |
-| `Breadcrumb`                             | The breadcrumb, from the navigation.                                        |
-| `TableOfContents`, `LazyTableOfContents` | The table of contents. The `Lazy` one loads on demand.                      |
-| `Series`                                 | A post’s place in its series and its other parts.                           |
-| `EntryCard`                              | A post’s preview: image, title, date, reading time, tags, authors, series.  |
-| `PostMeta`, `PostFooter`, `RelatedPosts` | A post’s header, its footer (tags, authors, sharing) and its related posts. |
-| `Callout`                                | A callout, written `> [!NOTE]` in MDX.                                      |
-| `ShareButton`                            | Sharing a page.                                                             |
-| `CodeBlock`, `CodeTabs`                  | A code block with a copy button, and its variants in tabs.                  |
-| `ImageZoom`                              | An image enlarged in a dialog.                                              |
-| `ScrollRegion`                           | An area that scrolls on its own, such as a wide table.                      |
-| `PrintMargins`                           | The page’s title and URL in the printed margins.                            |
-| `UiProvider`                             | The framework’s link and image components.                                  |
+| Component                                | Role                                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| `Navbar`                                 | The navigation drawn from the content, with its menus.                                 |
+| `LocaleSwitcher`                         | The page in its other languages.                                                       |
+| `AppearancePicker`                       | The choice of layout, brightness and palette, also with the Left and Right arrow keys. |
+| `Breadcrumb`                             | The breadcrumb, from the navigation.                                                   |
+| `TableOfContents`, `LazyTableOfContents` | The table of contents. The `Lazy` one loads on demand.                                 |
+| `Series`                                 | A post’s place in its series and its other parts.                                      |
+| `EntryCard`                              | A post’s preview: image, title, date, reading time, tags, authors, series.             |
+| `PostMeta`, `PostFooter`, `RelatedPosts` | A post’s header, its footer (tags, authors, sharing) and its related posts.            |
+| `Callout`                                | A callout, written `> [!NOTE]` in MDX.                                                 |
+| `ShareButton`                            | Sharing a page.                                                                        |
+| `CodeBlock`, `CodeTabs`                  | A code block with a copy button, and its variants in tabs.                             |
+| `ImageZoom`                              | An image enlarged in a dialog.                                                         |
+| `ScrollRegion`                           | An area that scrolls on its own, such as a wide table.                                 |
+| `PrintMargins`                           | The page’s title and URL in the printed margins.                                       |
+| `UiProvider`                             | The framework’s link and image components.                                             |
 
 To change the look without a theme, redefine the tokens in your stylesheet:
 
@@ -58,11 +59,13 @@ To change the look without a theme, redefine the tokens in your stylesheet:
 }
 ```
 
-Every color token also has a dark value. It applies when the reader’s system is in dark mode, or when the page carries `data-theme="dark"`.
+Every color token also has a dark value.  
+It applies when the reader’s system is in dark mode, or when the page carries `data-theme="dark"`.
 
 ## Slots and tokens
 
-The table lists each package’s `data-slot` attributes and tokens, taken from its code. Your styles can rely on them, because removing one takes a major version.
+The table lists each package’s `data-slot` attributes and tokens, taken from its code.  
+Your styles can rely on them, because removing one takes a major version.
 
 <StylingReference packageHeading="Package" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Packages" />
 
@@ -116,12 +119,13 @@ import '@figatellultimate/themes/maquis.css';
 import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Several themes can be loaded at once. Attributes on `<html>` then pick one layout and one palette, for example `data-site-theme="scandola"` and `data-site-palette="calanque"`.
+Several themes can be loaded at once.  
+Attributes on `<html>` then pick one layout and one palette, for example `data-site-theme="scandola"` and `data-site-palette="calanque"`.
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">
   Does my readers’ choice carry from page to page?
 </Corsicamon>
 
-Yes. `AppearancePicker` remembers each reader’s choice. `siteAppearanceScript` then replays it before each page’s first paint.
+Yes. Each reader’s browser keeps their choice in its local storage. Every page applies it as soon as it shows, without a flash.
 
 Themes other than the default one only load when a reader picks them.

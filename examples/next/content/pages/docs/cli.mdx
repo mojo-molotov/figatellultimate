@@ -7,13 +7,14 @@ order: 11
 
 # Ligne de commande
 
-`@figatellultimate/cli` installe la commande `figatellultimate`. Lancez-la à la racine du projet, là où se trouve `figatellultimate.config.ts`.
+`@figatellultimate/cli` installe la commande `figatellultimate`.  
+Lancez-la à la racine du projet, là où se trouve le fichier `figatellultimate.config.ts`.
 
 ## Commandes
 
 | Commande                             | Rôle                                                                                                                                    |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `figatellultimate build`             | Analyse le contenu et écrit le code généré dans `.figatellultimate/`.                                                                   |
+| `figatellultimate build`             | Analyse le contenu et écrit le code généré dans le dossier `.figatellultimate/`.                                                        |
 | `figatellultimate check`             | La même analyse, sans écrire, pour l’intégration continue.                                                                              |
 | `figatellultimate watch`             | Construit, puis reconstruit à chaque changement du contenu, de la config ou des messages.                                               |
 | `figatellultimate dev -- <commande>` | Lance `watch`, puis la commande (`next dev`) une fois le contenu construit. Ctrl+C arrête les deux, et `dev` s’arrête avec la commande. |
@@ -21,7 +22,8 @@ order: 11
 | `figatellultimate migrate`           | Déplace le contenu vers une autre langue par défaut ou une autre notation.                                                              |
 | `figatellultimate add`               | Ajoute une section, une langue, Tailwind CSS, la fonctionnalité de recherche ou llms.txt.                                               |
 
-Quand un build échoue, `watch` garde le dernier code généré valide. Votre site continue donc de tourner pendant que vous corrigez.
+Quand un build échoue, `watch` garde le dernier code généré valide.  
+Votre site continue donc de tourner pendant que vous corrigez.
 
 ## Options
 
@@ -51,7 +53,7 @@ Quand un build échoue, `watch` garde le dernier code généré valide. Votre si
 
 ## Migrations
 
-`migrate` change la langue par défaut, ou la notation des dossiers de langue. Sans `--write`, il se contente d’afficher son plan. Avec `--write`, il déplace les fichiers, modifie la configuration et écrit `redirects.json`. Il applique tout le plan, ou rien du tout.
+`migrate` change la langue par défaut, ou la notation des dossiers de langue. Sans `--write`, il se contente d’afficher son plan. Avec `--write`, il déplace les fichiers, modifie la configuration et écrit le fichier `redirects.json`. Il applique tout le plan, ou rien du tout.
 
 ```sh npm
 npx figatellultimate migrate default-locale en
@@ -77,7 +79,8 @@ bunx figatellultimate migrate default-locale en --write
 bunx figatellultimate migrate notation explicit --write
 ```
 
-Les redirections d’une migration se combinent avec celles des précédentes. Un ancien lien mène donc à sa page en une seule redirection.
+Les redirections d’une migration se combinent avec celles des précédentes.  
+Un ancien lien mène donc à sa page en une seule redirection.
 
 ## Ajouts
 
@@ -103,4 +106,5 @@ bunx figatellultimate add blog search
 bunx figatellultimate add locale de --dry-run
 ```
 
-Si un fichier que vous avez modifié à la main contredit l’ajout, la commande s’arrête avant d’écrire quoi que ce soit. Sinon, elle affiche à la fin les étapes qui vous restent, comme l’installation des paquets.
+Si un fichier que vous avez modifié à la main contredit l’ajout, la commande s’arrête avant d’écrire quoi que ce soit.  
+Sinon, elle affiche à la fin les étapes qui vous restent, comme l’installation des paquets.

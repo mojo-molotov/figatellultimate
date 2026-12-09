@@ -24,7 +24,8 @@ defineConfig({
 });
 ```
 
-With `strict: true`, an entry missing in a language stops the build. A collection can keep its own rule with its `strict` option.
+With `strict: true`, an entry missing in a language stops the build.  
+A collection can keep its own rule with its `strict` option.
 
 ## URLs
 
@@ -44,7 +45,8 @@ defineConfig({
 
 ## Files
 
-Pick the tab that matches your files. Both configuration files must list the same extensions.
+Pick the tab that matches your files.  
+Both configuration files must list the same extensions.
 
 ```ts mdx-only
 // figatellultimate.config.ts
@@ -88,9 +90,11 @@ const blog = defineCollection({
 });
 ```
 
-With this grammar, `news/releases/first.mdx` gives the category `news`, the subcategory `releases` and the URL `/blog/news/releases/first`. If a path has an extra folder, the build reports an error on that file.
+With this grammar, `news/releases/first.mdx` gives the category `news`, the subcategory `releases` and the URL `/blog/news/releases/first`.  
+If a path has an extra folder, the build reports an error on that file.
 
-Options that point to entries, such as `reserved`, `testOnly` or `llms`, take their key, for example `news/launch`. A prefix like `docs/*` covers a whole folder.
+Options that point to entries, such as `reserved`, `testOnly` or `llms`, take their key, for example `news/launch`.  
+A prefix like `docs/*` covers a whole folder.
 
 ### Grammar
 
@@ -131,7 +135,8 @@ metadata: { title: 'title', description: 'description', image: 'cover', publishe
 
 A page’s `title` is also its label in the navigation and the breadcrumb. In the browser tab and in link previews, `metaTitle` replaces it, without the site’s name. A home page without `metaTitle` shows the site’s name.
 
-To place a page among its siblings, give it an `order`. The lowest value comes first. Pages without one follow, sorted by title.
+To place a page among its siblings, give it an `order`: the lowest value comes first.  
+Pages without one follow, sorted by title.
 
 ### Folder pages
 
@@ -150,7 +155,8 @@ folderPages: {
 
 When `perPage` splits a listing into several pages, each one is prerendered, translated and added to the sitemap.
 
-A folder page has no frontmatter, so its meta description comes from the folder’s messages. If a level leaves that field out, the configuration is rejected.
+A folder page has no frontmatter, so its meta description comes from the folder’s messages.  
+If a level leaves that field out, the configuration is rejected.
 
 ```ts
 // figatellultimate.config.ts
@@ -161,7 +167,8 @@ folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { desc
 
 ### Pages for LLMs
 
-`llms` publishes a collection’s pages for LLMs, following the [llms.txt](https://llmstxt.org) convention. The site then serves one `llms.txt` per language, plus each page as Markdown, at its URL followed by `.md`.
+`llms` publishes a collection’s pages for LLMs, following the [llms.txt](https://llmstxt.org) convention.  
+The site then serves one `llms.txt` per language, plus each page as Markdown, at its URL followed by `.md`.
 
 ```ts
 // figatellultimate.config.ts
@@ -194,7 +201,8 @@ This passage stays on the page and leaves its Markdown version.
 </llm-exclude>
 ```
 
-In Markdown, the page loses its imports, exports, expressions and comments. A component is reduced to its content, unless you give it a Markdown version of its own:
+In Markdown, the page loses its imports, exports, expressions and comments.  
+A component is reduced to its content, unless you give it a Markdown version of its own:
 
 ```ts
 // lib/routes.ts
@@ -236,7 +244,8 @@ series: defineTaxonomy(['type-discipline'], {
 }),
 ```
 
-Each post in the series gives its series and its place, for example `series: type-discipline` and `seriesOrder: 2`. The build reports:
+Each post in the series gives its series and its place, for example `series: type-discipline` and `seriesOrder: 2`.  
+The build reports:
 
 - an order that is not a positive whole number (`invalid-taxonomy-order`);
 - an order without a series (`orphan-taxonomy-order`);
@@ -271,7 +280,8 @@ For the usual sections, three presets from `@figatellultimate/core` declare the 
 - `blogPreset`, a blog with categories, pagination, tags, authors, series and related posts;
 - `landingPagesCollection`, flat landing pages.
 
-They produce the same declarations as `defineCollection` and `defineTaxonomy`, so you can still override any of their options.
+They produce the same declarations as `defineCollection` and `defineTaxonomy`.  
+You can therefore still override any of their options.
 
 ```ts
 // figatellultimate.config.ts
@@ -300,11 +310,14 @@ export default defineConfig({
 
 ## Images
 
-The build checks every local image, whether it comes from the metadata, a folder or the text. A missing image stops it with a `missing-image` error, which suggests the closest file.
+The build checks every local image, whether it comes from the metadata, a folder or the text.  
+A missing image stops it with a `missing-image` error, which suggests the closest file.
 
-A folder with no image in `folderPages.images` uses its newest entry’s image. The build tells you so with an info.
+A folder with no image in `folderPages.images` uses its newest entry’s image.  
+The build tells you so with an info.
 
-The build looks for local images in `public/`. If yours live elsewhere, name their folder with `publicDirectory`:
+The build looks for local images in the `public/` folder.  
+If yours live elsewhere, name their folder with `publicDirectory`:
 
 ```ts
 // figatellultimate.config.ts

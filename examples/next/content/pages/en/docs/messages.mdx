@@ -5,7 +5,8 @@ metadescription: 'Translate buttons, menus and labels without missing a language
 
 # Messages
 
-Interface texts, such as buttons and menus, live in one messages file per language. When you add a folder or a tag to the content, each of these files must translate its name too.
+Interface texts, such as buttons and menus, live in one messages file per language.  
+When you add a folder or a tag to the content, each of these files must translate its name too.
 
 ## Content keys
 
@@ -58,7 +59,8 @@ In a Next.js app, next-intl reads the same messages, with the same types.
 
 ## Unused keys
 
-`figatellultimate build` and `check` report every schema key your code no longer uses. A key counts as used as soon as it appears somewhere typed as a message key:
+`figatellultimate build` and `check` report every schema key your code no longer uses.  
+A key counts as used as soon as it appears somewhere typed as a message key:
 
 - `t('ui.toc.title')`;
 - ``t(`ui.sort.${sort}`)``;
@@ -75,7 +77,7 @@ ui: {
 },
 ```
 
-`check` reads the app’s types from `.figatellultimate/`, so run `figatellultimate build` first. Both commands also need a `tsconfig.json` next to the configuration. This check is the longest step of the build, and you can skip it with `--no-unused`.
+`check` reads the app’s types from the `.figatellultimate/` folder, so run `figatellultimate build` first. Both commands also need a `tsconfig.json` file next to the configuration. This check is the longest step of the build, and you can skip it with `--no-unused`.
 
 ## Precompiled messages
 
@@ -107,7 +109,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages({}));
 ```
 
-Client components receive their texts already formatted. Only a text that depends on a value the browser knows, such as a result count, travels precompiled with its key:
+Client components receive their texts already formatted.  
+Only a text that depends on a value the browser knows, such as a result count, travels precompiled with its key:
 
 ```tsx
 // app/[locale]/layout.tsx: server component
@@ -125,4 +128,5 @@ formatPrecompiled(found, locale, { count: results.length });
 | `precompiledFor(tree)`               | server | The components’ precompiled labels: `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
 | `createPrecompiledFormatter(locale)` | client | Formatting these labels in the browser: `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                           |
 
-A date shows in the browser’s time zone. For a named date style on the server, such as `{day, date, long}`, declare it in next-intl’s `formats`.
+A date shows in the browser’s time zone.  
+For a named date style on the server, such as `{day, date, long}`, declare it in next-intl’s `formats`.
