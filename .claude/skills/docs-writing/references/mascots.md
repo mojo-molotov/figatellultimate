@@ -2,6 +2,8 @@
 
 The example site has mascots, the Corsicamons: eight characters, each drawn in 25 moods, at two sizes. A page uses one where a person reading it would stop and think « hé, comment ça marche ? », and where a face makes that moment easier to read than a sentence alone. A mascot gives the reader's question a voice and the passage a tone; it never decorates.
 
+Only the Corsicamons of the Corsicadex exist (`consts/corsicadexData.ts` of `mojo-molotov/tests-workers`): Castagna, Casu Martzu, Coppa, Donkey Sausage, Fiadone, Figatellu, Pietra and Prisuttu. Text, titles and tables never name another; prose writes their proper names (« Donkey Sausage »), code and file names their kebab-case (`donkey-sausage`).
+
 They are shown by the example's `<Corsicamon>` MDX component (`examples/next/components/content/corsicamon.tsx`), from the sprites of `public/corsicamojis/<who>/<size>/<mood>.png`.
 
 ## Contents
@@ -89,10 +91,10 @@ Its line, when there is one, is a short fact said by the character (« Le build 
 
 ### Closing recap
 
-A documentation page whose minis ask questions ends on a big Corsicamon, the last thing on the page, right before the previous and next buttons. It is the Corsicamon who asked the page's questions, `grinning`, its bubble saying in a sentence what the reader can now do (« Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la production. »), its `caption` naming it under the sprite (« Castagnu vous félicite&nbsp;! », "Castagnu congratulates you!"). The bubble is the one summing-up line a page keeps, and the caption the one cheer: they close the comic strip the questions opened. Never on the home page, which ends on its call to action, nor on a page without questions.
+A documentation page whose minis ask questions ends on a big Corsicamon, the last thing on the page, right before the previous and next buttons. It is the Corsicamon who asked the page's questions, `grinning`, its bubble saying in a sentence what the reader can now do (« Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la production. »), its `caption` naming it under the sprite (« Castagna vous félicite&nbsp;! », "Castagna congratulates you!"). The bubble is the one summing-up line a page keeps, and the caption the one cheer: they close the comic strip the questions opened. Never on the home page, which ends on its call to action, nor on a page without questions.
 
 ```mdx
-<Corsicamon who="castagnu" size="big" mood="grinning" caption="Castagnu vous félicite&nbsp;!">
+<Corsicamon who="castagna" size="big" mood="grinning" caption="Castagna vous félicite&nbsp;!">
   Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la production.
 </Corsicamon>
 ```
@@ -104,15 +106,15 @@ Each Corsicamon embodies one kind of passage, from what it is (worms in a cheese
 | Corsicamon | Role | Its passages |
 |---|---|---|
 | `figatellu` | the guide | what figatellultimate does, the home page, an overview |
-| `donkey` | the newcomer | « c’est quoi ? », a first notion, a first step |
-| `castagnu` | the worker | installation, commands, a procedure under way |
+| `donkey-sausage` | the newcomer | « c’est quoi ? », a first notion, a first step |
+| `castagna` | the worker | installation, commands, a procedure under way |
 | `coppa` | the structure | files and folders, keys, schemas, types, configuration |
 | `fiadone` | the look | the interface, themes, components, CSS, Tailwind |
 | `prisuttu` | the build | static generation, production, deployment, performance |
 | `pietra` | the visitor | what a site's reader meets: search, languages, feeds, sharing |
 | `casu-martzu` | the bug | an error, a diagnostic, a pitfall, troubleshooting |
 
-A question about the content's structure, asked by a newcomer, is the structure's (`coppa`) when it is about the structure, the newcomer's (`donkey`) when it is about not knowing yet. When two roles fit, the passage's subject wins over the reader's state. A documentation page has one Corsicamon, the role of its subject, for every question and its recap: the reader follows one character through the page. From one page to the next, in reading order, the Corsicamon changes, and none shows on more than two pages: with eight characters for a dozen pages, the role that fits the subject gives way, when a neighbor already has it, to the next closest one (`figatellu` for writing content, `donkey` for a first translation). Other pages, such as a blog post, may change Corsicamon where the passage changes subject.
+A question about the content's structure, asked by a newcomer, is the structure's (`coppa`) when it is about the structure, the newcomer's (`donkey-sausage`) when it is about not knowing yet. When two roles fit, the passage's subject wins over the reader's state. A documentation page has one Corsicamon, the role of its subject, for every question and its recap: the reader follows one character through the page. From one page to the next, in reading order, the Corsicamon changes, and none shows on more than two pages: with eight characters for a dozen pages, the role that fits the subject gives way, when a neighbor already has it, to the next closest one (`figatellu` for writing content, `donkey-sausage` for a first translation). Other pages, such as a blog post, may change Corsicamon where the passage changes subject.
 
 ## 5. Moods: which face
 
@@ -154,6 +156,7 @@ A question takes the mood of the reader asking it (`confused`, `thinking`, `surp
 
 `tooling/__tests__/corsicamons.test.ts` reads the content and fails when:
 
+- a sprite folder, a post about a Corsicamon or a table of them names one the Corsicadex does not have;
 - a sprite a page names does not exist (the MDX is not type-checked, so this is the check);
 - a mini's words are more than one paragraph, or do not end with `?`;
 - a section shows two (the questions of a `<Faq>` and the closing recap aside), or a page two big ones;
