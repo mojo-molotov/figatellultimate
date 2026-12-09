@@ -26,7 +26,14 @@ defineConfig({
 });
 ```
 
-Avec `strict: true`, chaque entrée doit exister dans chaque langue.  
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Mon site est en français et en arabe, est-ce que je peux publier un article avant sa traduction&nbsp;?
+</Corsicamon>
+
+Oui, par défaut.  
+L’article paraît dans les langues où vous l’avez écrit, et sa traduction le rejoint le jour où vous l’ajoutez.
+
+Avec `strict: true`, au contraire, chaque entrée doit exister dans chaque langue.  
 Une seule traduction absente arrête le build sur ce fichier&nbsp;:
 
 ```text correct
@@ -78,7 +85,11 @@ defineConfig({
 
 ## Fichiers
 
-Les extensions du contenu se déclarent dans les deux fichiers de configuration&nbsp;:
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  J’ai déjà des centaines d’articles en Markdown, est-ce que je peux les garder tels quels&nbsp;?
+</Corsicamon>
+
+Oui. Déclarez l’extension `.md` à côté de `.mdx`, ou à sa place, dans les deux fichiers de configuration&nbsp;:
 
 ```ts mdx-seul
 // figatellultimate.config.ts
@@ -135,6 +146,12 @@ app/[locale]/
 ├── blog/[[...url]]/page.tsx  # blog
 └── lp/[...url]/page.tsx      # landing pages
 ```
+
+<Corsicamon who="coppa" size="mini" mood="scheming">
+  Mon blog est lourd et mes landing pages doivent s’afficher vite, est-ce que je peux les séparer&nbsp;?
+</Corsicamon>
+
+Oui. Donnez une route à chaque base, et une landing page ne charge plus le code des listes du blog.
 
 Ce site utilise `splitRoutes: true`, avec une route pour ses pages, son [blog](/blog), ses [séries](/series/vigil-tales), ses [auteurs](/authors/napoleon) et ses landing pages.  
 Une route unique ajouterait environ 10&nbsp;% de JavaScript à chacune de ses pages de documentation, et environ 15&nbsp;% à ses landing pages.
@@ -521,6 +538,12 @@ Chacune de leurs parties, comme [La légende du cache invalidé](/blog/maquis/vi
 
 ## Entrées liées
 
+<Corsicamon who="coppa" size="mini" mood="bored">
+  Je veux proposer d’autres articles sous chacun des miens, est-ce que je dois les choisir à la main&nbsp;?
+</Corsicamon>
+
+Non. Le build les choisit pour vous, d’après les tags et les auteurs que vos articles ont en commun.
+
 `related` propose sous chaque article d’autres articles à lire. Au build, il donne à chaque autre article un score&nbsp;: pour chaque terme partagé, le poids du champ de ce terme. Les scores les plus hauts sont retenus, jusqu’à `limit` (trois par défaut).
 
 ```ts
@@ -546,7 +569,11 @@ Sur ce site, la section «&nbsp;À lire aussi&nbsp;» de [La légende du cache i
 
 ## Navigation
 
-Un dossier que vous ajoutez au contenu apparaît dans la navigation, dans chaque langue.
+<Corsicamon who="coppa" size="mini" mood="unamused">
+  J’ouvre une nouvelle rubrique sur mon blog, est-ce que je dois aussi l’ajouter au menu&nbsp;?
+</Corsicamon>
+
+Non. Un dossier que vous ajoutez au contenu apparaît dans la navigation, dans chaque langue.
 
 ```ts
 // figatellultimate.config.ts
@@ -604,7 +631,11 @@ mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
 
 ## Images
 
-Le build vérifie chaque image locale, qu’elle vienne des métadonnées, des dossiers ou du texte.  
+<Corsicamon who="coppa" size="mini" mood="scared">
+  Si je réorganise le dossier de mes images, est-ce que des pages risquent de s’afficher cassées&nbsp;?
+</Corsicamon>
+
+Non. Le build vérifie chaque image locale, qu’elle vienne des métadonnées, des dossiers ou du texte.  
 Une image absente l’arrête avec l’erreur `missing-image`, qui propose le fichier le plus proche&nbsp;:
 
 ```text

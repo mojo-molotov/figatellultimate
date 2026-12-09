@@ -24,7 +24,14 @@ defineConfig({
 });
 ```
 
-With `strict: true`, every entry must exist in every language.  
+<Corsicamon who="coppa" size="mini" mood="confused">
+  My site is in English and Arabic, can I publish a post before its translation?
+</Corsicamon>
+
+Yes, by default.  
+The post appears in the languages you wrote it in, and its translation joins it the day you add it.
+
+With `strict: true`, on the other hand, every entry must exist in every language.  
 A single missing translation stops the build on that file:
 
 ```text valid
@@ -76,7 +83,11 @@ defineConfig({
 
 ## Files
 
-Declare the content’s extensions in both configuration files:
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  I already have hundreds of posts in Markdown, can I keep them as they are?
+</Corsicamon>
+
+Yes. Declare the `.md` extension next to `.mdx`, or instead of it, in both configuration files:
 
 ```ts mdx-only
 // figatellultimate.config.ts
@@ -133,6 +144,12 @@ app/[locale]/
 ├── blog/[[...url]]/page.tsx  # blog
 └── lp/[...url]/page.tsx      # landing pages
 ```
+
+<Corsicamon who="coppa" size="mini" mood="scheming">
+  My blog is heavy and my landing pages must load fast, can I keep them apart?
+</Corsicamon>
+
+Yes. Give each base its own route, and a landing page no longer loads the code of the blog’s listings.
 
 This site uses `splitRoutes: true`, with a route for its pages, its [blog](/en/blog), its [series](/en/series/vigil-tales), its [authors](/en/authors/napoleon) and its landing pages.  
 A single route would add about 10% of JavaScript to each of its documentation pages, and about 15% to its landing pages.
@@ -519,6 +536,12 @@ Each of their parts, such as [The legend of the invalidated cache](/en/blog/maqu
 
 ## Related entries
 
+<Corsicamon who="coppa" size="mini" mood="bored">
+  I want to suggest other posts under each of mine, do I have to pick them by hand?
+</Corsicamon>
+
+No. The build picks them for you, from the tags and authors your posts share.
+
 `related` suggests other posts to read under each post. At build time, it gives every other post a score: for each shared term, the weight of that term’s field. The highest scores are kept, up to `limit` (three by default).
 
 ```ts
@@ -545,7 +568,11 @@ On this site, the “Read next” section of [The legend of the invalidated cach
 
 ## Navigation
 
-A folder you add to the content shows up in the navigation, in every language.
+<Corsicamon who="coppa" size="mini" mood="unamused">
+  I’m opening a new section on my blog, do I also have to add it to the menu?
+</Corsicamon>
+
+No. A folder you add to the content shows up in the navigation, in every language.
 
 ```ts
 // figatellultimate.config.ts
@@ -603,7 +630,11 @@ mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
 
 ## Images
 
-The build checks every local image, whether it comes from the metadata, a folder or the text.  
+<Corsicamon who="coppa" size="mini" mood="scared">
+  If I reorganize my images folder, could some pages show broken images?
+</Corsicamon>
+
+No. The build checks every local image, whether it comes from the metadata, a folder or the text.  
 A missing image stops it with a `missing-image` error, which suggests the closest file:
 
 ```text

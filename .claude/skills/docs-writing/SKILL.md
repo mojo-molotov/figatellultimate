@@ -18,7 +18,7 @@ It does not cover code comments and JSDoc: in a repository with a `CLAUDE.md`, t
 5. **Write the body.** One idea per sentence, one topic per paragraph, the example right after the claim it shows. Prefer the project's real code and commands to invented ones.
 6. **Place the mascots last**, if the page has a moment for one (`references/mascots.md`): the text first stands on its own, then a Corsicamon gives a face to the one or two questions a reader would ask.
 7. **Run the scanner**, then do the judgment passes below. The scanner finds words and shapes; only reading finds a page that says nothing.
-8. **Check the project's own rules** (typography tests, link checks, builds) and the other-language mirror: the same facts, the same headings, each written naturally in its language, never translated word for word.
+8. **Check the project's own rules** with the whole `tooling` suite (`pnpm vitest run --project tooling`), never a few of its files: the Corsicamons' test reads every page, code blocks of a new guide included (typography tests, link checks, builds) and the other-language mirror: the same facts, the same headings, each written naturally in its language, never translated word for word.
 
 ## The rules that matter most
 
