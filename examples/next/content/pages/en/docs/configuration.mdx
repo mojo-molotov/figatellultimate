@@ -246,31 +246,53 @@ metadata: { title: 'title', description: 'description', image: 'cover', publishe
 
 #### Tab title
 
-A page’s `title` is its label in the navigation and the breadcrumb. The browser tab shows it followed by the site’s name. A `metaTitle` replaces that tab title as you write it, without the site’s name:
+A page has two titles. The `title` of its frontmatter shows as written in the menu and the breadcrumb. The browser tab, bookmarks and search engine results show a tab title, made of the `title` followed by the site’s name.
+
+That name is the one of the `site` object you pass to the kit:
+
+```ts
+// lib/site.ts
+import type { Site } from '@figatellultimate/site';
+
+import { defaultLocale } from '#figatellultimate/locales';
+
+export const site: Site = {
+  origin: 'https://my-site.com',
+  name: 'My site', // added after every page’s title, in the tab
+  defaultLocale,
+};
+```
+
+With that name, here is what each frontmatter shows:
+
+| Frontmatter                                                                 | Browser tab                       | Menu and breadcrumb |
+| --------------------------------------------------------------------------- | --------------------------------- | ------------------- |
+| `title: 'Installation'`                                                     | `Installation · My site`          | `Installation`      |
+| `title: 'Installation'`<br />`metaTitle: 'Install My site in five minutes'` | `Install My site in five minutes` | `Installation`      |
+
+Without a `metaTitle`, the tab therefore shows the `title`, a middle dot, then the site’s name. A `metaTitle` replaces that whole tab title: the tab shows it as you write it, without adding the site’s name, and the menu keeps the `title`. Write one when the menu’s short title does not say enough about the page in a search result:
 
 ```md
 ---
 # content/pages/docs/installation.mdx
-title: 'Installation'
+title: 'Installation' # menu and breadcrumb
+metaTitle: 'Install My site in five minutes' # tab, as written
 ---
-
-<!-- tab: "Installation · My site"; menu and breadcrumb: "Installation" -->
 ```
 
-With a `metaTitle`, only the tab changes:
+A language’s home page is the exception. Its tab shows the site’s name alone, `My site`, unless it has a `metaTitle`.  
+This site’s [home page](/en) has one, so its tab shows “figatellultimate, a static site generator built on Next.js”.
 
-```md
----
-# content/pages/docs/installation.mdx
-title: 'Installation'
-metaTitle: 'Install My site in five minutes'
----
+For another shape than `title · name`, give a template to `titleTemplate`, where `%s` stands for the page’s title:
 
-<!-- tab: "Install My site in five minutes"; menu and breadcrumb: "Installation" -->
+```ts
+// lib/site.ts
+export const site: Site = {
+  /* origin, defaultLocale… */
+  name: 'My site',
+  titleTemplate: '%s | My site', // tab: "Installation | My site"
+};
 ```
-
-A language’s home page shows the site’s name alone, unless it has a `metaTitle`.  
-This site’s [home page](/en) has one.
 
 #### Page order
 

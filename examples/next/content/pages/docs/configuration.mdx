@@ -248,31 +248,53 @@ metadata: { title: 'title', description: 'description', image: 'cover', publishe
 
 #### Titre d’onglet
 
-Le `title` d’une page sert de libellé dans la navigation et le fil d’Ariane. L’onglet du navigateur l’affiche suivi du nom du site. Un `metaTitle` remplace ce titre d’onglet tel que vous l’écrivez, sans le nom du site&nbsp;:
+Une page a deux titres. Le `title` de son frontmatter s’affiche tel quel dans le menu et le fil d’Ariane. L’onglet du navigateur, les favoris et les résultats des moteurs de recherche montrent un titre d’onglet, formé du `title` suivi du nom du site.
+
+Ce nom est celui de l’objet `site`, que vous passez au kit&nbsp;:
+
+```ts
+// lib/site.ts
+import type { Site } from '@figatellultimate/site';
+
+import { defaultLocale } from '#figatellultimate/locales';
+
+export const site: Site = {
+  origin: 'https://mon-site.fr',
+  name: 'Mon site', // ajouté après le titre de chaque page, dans l’onglet
+  defaultLocale,
+};
+```
+
+Avec ce nom, voici ce qu’affiche chaque frontmatter&nbsp;:
+
+| Frontmatter                                                                    | Onglet du navigateur                 | Menu et fil d’Ariane |
+| ------------------------------------------------------------------------------ | ------------------------------------ | -------------------- |
+| `title: 'Installation'`                                                        | `Installation · Mon site`            | `Installation`       |
+| `title: 'Installation'`<br />`metaTitle: 'Installer Mon site en cinq minutes'` | `Installer Mon site en cinq minutes` | `Installation`       |
+
+Sans `metaTitle`, l’onglet affiche donc le `title`, un point médian, puis le nom du site. Un `metaTitle` remplace tout ce titre d’onglet&nbsp;: l’onglet l’affiche tel que vous l’écrivez, sans y ajouter le nom du site, et le menu garde le `title`. Écrivez-en un quand le titre court du menu ne dit pas assez de quoi parle la page dans un résultat de recherche&nbsp;:
 
 ```md
 ---
 # content/pages/docs/installation.mdx
-title: 'Installation'
+title: 'Installation' # menu et fil d’Ariane
+metaTitle: 'Installer Mon site en cinq minutes' # onglet, tel quel
 ---
-
-<!-- onglet : « Installation · Mon site » ; menu et fil d’Ariane : « Installation » -->
 ```
 
-Avec un `metaTitle`, seul l’onglet change&nbsp;:
+La page d’accueil d’une langue fait exception. Son onglet affiche le nom du site seul, `Mon site`, sauf si elle a un `metaTitle`.  
+Ainsi, l’onglet de la [page d’accueil](/) de ce site affiche son `metaTitle`, «&nbsp;figatellultimate, un générateur de sites statiques construit sur Next.js&nbsp;».
 
-```md
----
-# content/pages/docs/installation.mdx
-title: 'Installation'
-metaTitle: 'Installer Mon site en cinq minutes'
----
+Pour une autre forme que `titre · nom`, donnez un modèle à `titleTemplate`, où `%s` tient la place du titre de la page&nbsp;:
 
-<!-- onglet : « Installer Mon site en cinq minutes » ; menu et fil d’Ariane : « Installation » -->
+```ts
+// lib/site.ts
+export const site: Site = {
+  /* origin, defaultLocale… */
+  name: 'Mon site',
+  titleTemplate: '%s | Mon site', // onglet : « Installation | Mon site »
+};
 ```
-
-La page d’accueil d’une langue affiche le nom du site seul, sauf si elle a un `metaTitle`.  
-C’est le cas de la [page d’accueil](/) de ce site.
 
 #### Ordre des pages
 
