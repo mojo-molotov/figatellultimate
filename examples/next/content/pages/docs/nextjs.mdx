@@ -283,10 +283,7 @@ Avec `true` ou `false`, il impose le choix à cette page, accueil compris&nbsp;:
   Est-ce que je peux mettre une FAQ qui s’ouvre au clic dans un de mes articles&nbsp;?
 </Corsicamon>
 
-Oui. Écrivez-la en composant client, déclarez-la dans `mdx.clientComponents`, puis utilisez-la dans le MDX comme une balise. Les étapes suivent, de la déclaration au rendu.
-
-Un composant client s’utilise dans le MDX comme une balise.  
-Prenons une FAQ dont les réponses s’ouvrent au clic, écrite dans `components/content/faq.tsx`&nbsp;:
+Oui. Créez la FAQ dans le fichier `components/content/faq.tsx`, puis déclarez ses composants dans `mdx.clientComponents` pour utiliser leurs balises dans le MDX.
 
 ```tsx
 // components/content/faq.tsx
@@ -418,8 +415,8 @@ Sur ce site, la [page d’accueil](/) utilise les deux&nbsp;: sa FAQ est préren
   Quand je partage un article sur LinkedIn, est-ce que son image et son résumé s’affichent&nbsp;?
 </Corsicamon>
 
-Oui, si son frontmatter les donne et que `metadata` de la collection les déclare, par exemple `metadata: { title: 'title', description: 'description', image: 'image' }`.  
-`toNextMetadata` en fait les balises Open Graph que lisent LinkedIn et les autres réseaux.
+Oui, si le frontmatter renseigne les champs que la collection associe à `metadata.image` et `metadata.description`.  
+`toNextMetadata` les transmet à Next.js pour les balises `og:image` et `og:description`.
 
 ```ts
 // app/[locale]/[[...url]]/page.tsx
@@ -475,7 +472,7 @@ export default function robots() {
   Est-ce que Google trouvera mes nouvelles pages sans que je les déclare une à une&nbsp;?
 </Corsicamon>
 
-Oui. `sitemapOf` lit toutes les URL du site à chaque build et liste ses pages indexables, avec leurs traductions et leurs dates. Une page ajoutée au contenu entre dans le sitemap au build suivant.
+Oui. Le sitemap publié après le prochain build donne à Google les adresses des nouvelles pages indexables. `sitemapOf` y ajoute leurs traductions et leur date de modification quand elle est renseignée.
 
 ## Données structurées et flux
 
@@ -497,11 +494,11 @@ Importez les fonctions `blog…` de `@figatellultimate/site/blog`, et les autres
   Est-ce que mes lecteurs pourront suivre mon blog dans leur lecteur de flux&nbsp;?
 </Corsicamon>
 
-Oui. Le blog a un flux RSS par langue. Exportez `blogRoutes.feedRoute` depuis `app/[locale]/feed.xml/route.ts`, ou écrivez le flux avec `blogRssOf` hors du kit. Chaque page l’annonce dans son `<head>`, où les lecteurs de flux le trouvent.
+Oui. Dans le fichier `app/[locale]/feed.xml/route.ts`, exportez `generateStaticParams` et `GET` depuis `blogRoutes.feedRoute`. Par défaut, le flux liste les 20 articles indexables les plus récents de chaque langue, avec leur lien et leur description si elle est renseignée. Le kit annonce le flux dans le `<head>` des pages.
 
 ## llms.txt
 
-Trois routes servent les pages pour les LLM&nbsp;: `llms.txt` par langue, `llms-full.txt` avec toutes les pages, et la version Markdown de chaque page.
+Trois routes donnent accès aux pages sélectionnées pour les LLM dans l’option `llms` de leur collection.
 
 | Fonction            | Résultat                                                               |
 | ------------------- | ---------------------------------------------------------------------- |
@@ -513,13 +510,13 @@ Trois routes servent les pages pour les LLM&nbsp;: `llms.txt` par langue, `llms-
 | `exposedPagesOf`    | Les pages publiées d’une langue, triées par `order` puis par titre.    |
 
 `createMarkdownProxy` réécrit `/docs/cli.md` vers la route `app/[locale]/llms/[[...url]]`.  
-Chaque page publiée annonce aussi, par des balises `<link>`, sa version Markdown et le `llms.txt` de sa langue.
+Chaque page exposée annonce aussi, par des balises `<link>`, sa version Markdown et le `llms.txt` de sa langue.
 
 <Corsicamon who="coppa" size="mini" mood="surprised">
   Est-ce qu’un assistant IA peut lire ma documentation sans se perdre dans la mise en page&nbsp;?
 </Corsicamon>
 
-Oui. Chaque page publiée a sa version Markdown, à son URL suivie de `.md`, sans menu ni pied de page. `llms.txt` les liste toutes, et `llms-full.txt` les réunit en un seul fichier.
+Oui. Ajoutez `.md` à l’URL d’une page sélectionnée pour lire son contenu en Markdown. Dans chaque langue, `llms.txt` liste ces pages et `llms-full.txt` réunit leur contenu.
 
 ## Agents (ARD)
 

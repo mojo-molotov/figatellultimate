@@ -191,7 +191,7 @@ export default defineConfig({ content: [pages] });
   My posts are already in MDX in another folder, do I have to move them?
 </Corsicamon>
 
-No. In `content-collections.ts`, replace `content/pages` with their folder in the `directory` option. The path starts from that file’s folder.
+No. Set `directory` in the `content-collections.ts` file to point to your posts. Use a path relative to that file’s folder and keep it within the project.
 
 ```ts
 // figatellultimate.config.ts

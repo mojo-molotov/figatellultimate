@@ -278,13 +278,10 @@ With `true` or `false`, it forces the choice on that page, home pages included:
 ## Interactive MDX components
 
 <Corsicamon who="coppa" size="mini" mood="in-love">
-  Can I put a FAQ that opens on click in one of my posts?
+  Can I add an expandable FAQ to one of my posts?
 </Corsicamon>
 
-Yes. Write it as a client component, declare it in `mdx.clientComponents`, then use it in the MDX as a tag. The steps follow, from the declaration to the rendering.
-
-A client component is used in MDX as a tag.  
-Take an FAQ whose answers open on click, written in `components/content/faq.tsx`:
+Yes. Create the FAQ in the `components/content/faq.tsx` file, then register its components in `mdx.clientComponents` to use their tags in MDX.
 
 ```tsx
 // components/content/faq.tsx
@@ -416,8 +413,8 @@ On this site, the [home page](/en) uses both: its FAQ is prerendered, and its Co
   When I share a post on LinkedIn, do its image and summary show?
 </Corsicamon>
 
-Yes, if its frontmatter gives them and the collection’s `metadata` declares them, for example `metadata: { title: 'title', description: 'description', image: 'image' }`.  
-`toNextMetadata` turns them into the Open Graph tags that LinkedIn and the other networks read.
+Yes, if the frontmatter fills in the fields the collection maps to `metadata.image` and `metadata.description`.  
+`toNextMetadata` passes them to Next.js for the `og:image` and `og:description` tags.
 
 ```ts
 // app/[locale]/[[...url]]/page.tsx
@@ -473,7 +470,7 @@ export default function robots() {
   Will Google find my new pages without my listing them one by one?
 </Corsicamon>
 
-Yes. `sitemapOf` reads every URL of the site at each build and lists its indexable pages, with their translations and dates. A page added to the content enters the sitemap at the next build.
+Yes. The sitemap published after the next build gives Google the URLs of new indexable pages. `sitemapOf` includes their translations and any modification dates you provide.
 
 ## Structured data and feeds
 
@@ -495,11 +492,11 @@ Import the `blog…` functions from `@figatellultimate/site/blog`, and the other
   Will my readers be able to follow my blog in their feed reader?
 </Corsicamon>
 
-Yes. The blog has one RSS feed per language. Export `blogRoutes.feedRoute` from `app/[locale]/feed.xml/route.ts`, or write the feed with `blogRssOf` outside the kit. Every page points to it in its `<head>`, where feed readers find it.
+Yes. In the `app/[locale]/feed.xml/route.ts` file, export `generateStaticParams` and `GET` from `blogRoutes.feedRoute`. Each language’s feed lists its 20 newest indexable posts by default, with a link and a description when one is set. The kit advertises the feed in the pages’ `<head>`.
 
 ## llms.txt
 
-Three routes serve the pages for LLMs: `llms.txt` per language, `llms-full.txt` with every page, and each page’s Markdown version.
+Three routes serve the pages selected for LLMs in their collection’s `llms` option.
 
 | Function            | Result                                                            |
 | ------------------- | ----------------------------------------------------------------- |
@@ -511,13 +508,13 @@ Three routes serve the pages for LLMs: `llms.txt` per language, `llms-full.txt` 
 | `exposedPagesOf`    | A language’s published pages, sorted by `order`, then by title.   |
 
 `createMarkdownProxy` rewrites `/docs/cli.md` to the `app/[locale]/llms/[[...url]]` route.  
-Each published page also points to its Markdown version and its language’s `llms.txt` through `<link>` tags.
+Each exposed page also links to its Markdown version and its language’s `llms.txt` through `<link>` tags.
 
 <Corsicamon who="coppa" size="mini" mood="surprised">
   Can an AI assistant read my documentation without getting lost in the layout?
 </Corsicamon>
 
-Yes. Every published page has its Markdown version, at its URL followed by `.md`, with no menu or footer. `llms.txt` lists them all, and `llms-full.txt` gathers them in one file.
+Yes. Add `.md` to the URL of a selected page to read its content in Markdown. For each language, `llms.txt` lists those pages and `llms-full.txt` gathers their content.
 
 ## Agents (ARD)
 
