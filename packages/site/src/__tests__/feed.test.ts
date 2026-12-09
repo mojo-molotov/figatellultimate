@@ -121,7 +121,7 @@ describe('rssOf', () => {
   });
 
   it("keeps the French spacing of each description: a feed reader shows it to a reader, as the page's previews", () => {
-    const typeset = 'Tout sur Sartinu\u00a0: son habitat\u202f!';
+    const typeset = 'Tout sur Pietra\u00a0: son habitat\u202f!';
     const xml = rssOf({
       entries: [entry('typeset', { date: '2026-01-01', description: typeset })],
       fields,

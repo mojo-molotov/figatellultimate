@@ -680,7 +680,7 @@ describe('@figatellultimate/next16/kit', () => {
         },
       }),
     );
-    const own = blog.own(() => Promise.resolve(post), <i data-testid="castagnu" />);
+    const own = blog.own(() => Promise.resolve(post), <i data-testid="castagna" />);
     const props = { params: Promise.resolve({ locale: 'en' }) };
     const page = await own.Page(props);
 
@@ -689,7 +689,7 @@ describe('@figatellultimate/next16/kit', () => {
     if (isValidElement<{ readonly found: typeof entry; readonly footer: ReactNode }>(page)) {
       expect(page.props.found.entry.url).toBe('/blog/news/launch');
       render(page.props.footer);
-      expect(screen.getByTestId('castagnu')).toBeTruthy();
+      expect(screen.getByTestId('castagna')).toBeTruthy();
     }
 
     expect((await own.generateMetadata(props)).title).toBe('Launch · Demo');
