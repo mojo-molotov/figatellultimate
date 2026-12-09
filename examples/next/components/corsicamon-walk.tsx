@@ -20,6 +20,8 @@
  *     - Above the page's content, code blocks included, and under the table of contents (`z-index: 40`): its parent
  *       portals it to `<body>`, out of any stacking context of the article, at `z-index: 39`.
  *     - A strip as wide as the page, clipping it, so that entering and leaving by an edge never widens the page.
+ *     - Its crossing runs between CSS lengths, its own width and the strip's (`100cqw`), never pixels read when it
+ *       starts: a zoom or a resize during a crossing would otherwise leave it stopping in view or starting inside it.
  *     - Every Corsicamon is as tall as the others, its width following its frame (`strollers.ts`).
  *     - Its moods are stacked in one box and only the current one is shown, so that a change never flashes an empty
  *       frame; `next/image` serves them at its size, not at the sprites' 360 pixels.
@@ -83,6 +85,7 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
   const body = useRef<HTMLDivElement>(null);
   const shadow = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
+  const width = `calc(${HEIGHT} * ${String(frame[0] / frame[1])})`;
 
   useEffect(() => {
     done.current = onDone;
@@ -94,13 +97,15 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
 
     if (element === null) return undefined;
 
-    const width = element.offsetWidth;
-    const page = document.documentElement.clientWidth;
-    const from = walk.rightward ? -width : page;
-    const to = walk.rightward ? page : -width;
+    // Off the left edge by its own width, off the right one at the strip's width: CSS lengths, kept true while the
+    // screen changes width under it.
+    const left = `calc(-1 * ${width})`;
+    const right = '100cqw';
+    const from = walk.rightward ? left : right;
+    const to = walk.rightward ? right : left;
     const mirror = walk.rightward ? -1 : 1;
 
-    const crossing = element.animate([{ translate: `${String(from)}px 0` }, { translate: `${String(to)}px 0` }], {
+    const crossing = element.animate([{ translate: `${from} 0` }, { translate: `${to} 0` }], {
       duration: walk.duration,
       easing: 'linear',
       fill: 'forwards',
@@ -154,21 +159,17 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
       hops?.cancel();
       shade?.cancel();
     };
-  }, [walk, moods]);
+  }, [walk, moods, width]);
 
   return (
     <div
       aria-hidden="true"
       data-slot="corsicamon-walk"
       data-who={walk.who}
-      className="pointer-events-none absolute left-0 z-39 w-full overflow-hidden"
+      className="pointer-events-none absolute left-0 z-39 w-full overflow-hidden [container-type:inline-size]"
       style={{ top: walk.top }}
     >
-      <div
-        ref={walker}
-        className="relative"
-        style={{ width: `calc(${HEIGHT} * ${String(frame[0] / frame[1])})`, translate: '-100vw 0' }}
-      >
+      <div ref={walker} className="relative" style={{ width, translate: '-100vw 0' }}>
         {/* Room above it for its hops: 60 % of its height. */}
         <div style={{ height: `calc(${HEIGHT} * 0.6)` }} />
         <div

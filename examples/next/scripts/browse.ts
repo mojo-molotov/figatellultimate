@@ -1252,6 +1252,34 @@ try {
     );
 
     check(new Set(walkers).size === walkers.length, `/: the same Corsicamon twice on screen: ${walkers.join(', ')}`);
+
+    // A zoom out during a crossing widens the screen: the crossing, once drawn in pixels from the width it started at,
+    // stopped in the middle of the screen, and a walker vanished in view or set off from inside it.
+    await moving.setViewportSize({ width: 2400, height: 900 });
+    await moving.waitForTimeout(100);
+
+    const crossing = await moving.evaluate(() => {
+      const walker = document.querySelector('[data-slot="corsicamon-walk"]')?.firstElementChild;
+      const animation = walker?.getAnimations()[0];
+      const duration = Number(animation?.effect?.getComputedTiming().duration ?? 0);
+
+      const at = (time: number): { left: number; right: number } => {
+        if (animation !== undefined) animation.currentTime = time;
+
+        const box = walker?.getBoundingClientRect();
+
+        return { left: box?.left ?? 0, right: box?.right ?? 0 };
+      };
+
+      return { start: at(0), end: at(duration), screen: document.documentElement.clientWidth };
+    });
+
+    const { start, end, screen } = crossing;
+
+    check(
+      (start.right <= 0 && end.left >= screen) || (start.left >= screen && end.right <= 0),
+      `/: after a zoom out, a walker crosses from ${JSON.stringify(start)} to ${JSON.stringify(end)} on a ${String(screen)}px screen`,
+    );
     await moving.close();
 
     const still = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
