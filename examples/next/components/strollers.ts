@@ -18,8 +18,8 @@
  *     - Each crossing goes the way opposite to the previous one's.
  *     - Each walker's moods are sprites of its sheet, drawn on its frame.
  */
-/** The Corsicamons of the Corsicadex, in a fixed order the parade's draws pick from. */
-export const WALKERS = [
+/** The Corsicamons of the Corsicadex, in a fixed order. */
+const CORSICAMONS = [
   'castagna',
   'casu-martzu',
   'coppa',
@@ -31,7 +31,10 @@ export const WALKERS = [
 ] as const;
 
 /** A Corsicamon's name, as its sprites' folder in `public/corsicamojis`. */
-export type CorsicamonName = (typeof WALKERS)[number];
+export type CorsicamonName = (typeof CORSICAMONS)[number];
+
+/** The Corsicamons eligible for the home page's parade. */
+export const WALKERS = CORSICAMONS.filter((who) => who !== 'donkey-sausage');
 
 /** A Corsicamon's walk: the moods it goes through, the first one shown on arrival, and the frame they are drawn on. */
 export interface Stroller {

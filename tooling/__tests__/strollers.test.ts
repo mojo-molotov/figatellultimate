@@ -45,6 +45,7 @@ describe("the example's strolling Corsicamons", () => {
 
           expect(next).not.toBeNull();
           expect(walking).not.toContain(next?.who);
+          expect(next?.who).not.toBe('donkey-sausage');
         },
       ),
     );
