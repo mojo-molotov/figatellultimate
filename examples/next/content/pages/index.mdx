@@ -11,17 +11,35 @@ figatellultimate est fait pour les équipes qui écrivent leur documentation ou 
 
 <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
 
-## Problèmes réglés
+## Pourquoi figatellultimate&nbsp;?
 
-figatellultimate est né d’agacements accumulés sur des sites de contenu, où chaque erreur se découvrait une fois en ligne. Un tag mal orthographié, par exemple, créait en silence une nouvelle page de tag avec un seul article dedans. Désormais, le build refuse tout tag qui n’a pas été déclaré. Il indique aussi le tag déclaré le plus proche. Les images posaient un autre problème&nbsp;: une couverture renommée laissait un cadre vide sur la page. Chaque image introuvable est maintenant signalée avant la publication. Le build repère de la même façon deux pages qui se disputent la même adresse.
+figatellultimate est né d’agacements accumulés avec les générateurs de sites statiques, où chaque erreur se découvrait une fois en ligne.
+
+### Erreurs de contenu
+
+Un tag mal orthographié, par exemple, créait en silence une nouvelle page de tag avec un seul article dedans. Désormais, le build refuse tout tag qui n’a pas été déclaré. Il indique aussi le tag déclaré le plus proche. Les images posaient un autre problème&nbsp;: une couverture renommée laissait un cadre vide sur la page. Chaque image introuvable est maintenant signalée avant la publication. Le build repère de la même façon deux pages qui se disputent la même adresse.
+
+### Sites multilingues
 
 Les sites en plusieurs langues avaient leurs propres pièges. Un bouton oublié restait en anglais sur la version française jusqu’à ce qu’un lecteur le remarque. Aujourd’hui, le build liste chaque libellé manquant, langue par langue, avant la mise en ligne.
 
-Les gabarits, enfin, s’écrivaient dans un langage à part, que l’éditeur de code ne savait pas vérifier. Ce sont maintenant des composants React, que l’éditeur complète et vérifie comme le reste du code. Un article peut même en appeler un au milieu de son texte.
+### Gabarits React
+
+Les gabarits s’écrivaient dans un langage à part, que l’éditeur de code ne savait pas vérifier. Ce sont maintenant des composants React, que l’éditeur complète et vérifie comme le reste du code. Un article peut même en appeler un au milieu de son texte.
+
+### Statique et serverless
+
+Comme un générateur de sites statiques, figatellultimate construit chaque page à partir de fichiers. Il n’y a aucune base de données à installer ni à sauvegarder. Un générateur statique tourne pourtant sans aucun serveur, donc tout ce qui ne tient pas dans un fichier HTML lui échappe. figatellultimate s’appuie sur Next.js, qui garde un serveur serverless&nbsp;: il existe, mais vous n’avez jamais à vous en occuper. Chaque partie d’une page tourne alors là où elle marche le mieux. Le serveur prépare le HTML et les textes, déjà traduits. Le navigateur ne reçoit que le code de ce qui réagit à vos lecteurs, comme la recherche et les filtres.
+
+Plusieurs moteurs ont été écrits exprès pour le projet. Les filtres d’une liste d’articles tournent dans le navigateur. L’URL garde leur état, donc une vue filtrée se partage par un lien. Une longue liste n’envoie que les articles de la page affichée. La table des matières suit la lecture, jusqu’à la dernière section d’une page. Vous gardez ainsi l’approche d’un générateur de sites statiques, avec une couche moderne intégrée&nbsp;: React, TypeScript et Next.js.
 
 ## Public visé
 
+### Pour qui
+
 C’est un outil pour les développeurs et les équipes qui tiennent une documentation ou un blog sur Next.js. Leur contenu vit dans des fichiers, à côté du code. Il se relit donc comme du code, dans une pull request. Les sites en plusieurs langues en profitent le plus, parce qu’un libellé oublié dans une langue y est repéré avant la mise en ligne.
+
+### Pour qui ce n’est pas
 
 Si vos rédacteurs travaillent depuis une interface d’administration en ligne, mieux vaut choisir un autre outil.  
 Ici, tout le contenu s’écrit dans des fichiers.

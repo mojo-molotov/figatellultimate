@@ -11,17 +11,35 @@ figatellultimate is for teams that write their docs or their blog in MDX, in one
 
 <CallToAction href="/en/docs/installation">Create my first site</CallToAction>
 
-## Problems solved
+## Why figatellultimate?
 
-figatellultimate grew out of small frustrations with content sites, where mistakes only showed up once they were live. A misspelled tag, for instance, quietly created a new tag page with a single post on it. The build now rejects any tag you haven’t declared. It also suggests the closest declared tag. Images had a problem of their own: rename a cover, and the page showed an empty frame. Every missing image is now reported before release. Two pages that claim the same URL get caught the same way.
+figatellultimate grew out of small frustrations with static site generators, where mistakes only showed up once they were live.
+
+### Content mistakes
+
+A misspelled tag, for instance, quietly created a new tag page with a single post on it. The build now rejects any tag you haven’t declared. It also suggests the closest declared tag. Images had a problem of their own: rename a cover, and the page showed an empty frame. Every missing image is now reported before release. Two pages that claim the same URL get caught the same way.
+
+### Multilingual sites
 
 Multilingual sites had their own traps. A forgotten button would stay in English on the French site until a reader noticed. The build now lists every missing label, language by language, before anything ships.
 
-Templates were the last annoyance. They were written in a language of their own, which the code editor couldn’t check. They’re now React components, which your editor completes and checks like the rest of your code. A post can even drop one into the middle of its text.
+### React templates
+
+Templates were another annoyance. They were written in a language of their own, which the code editor couldn’t check. They’re now React components, which your editor completes and checks like the rest of your code. A post can even drop one into the middle of its text.
+
+### Static and serverless
+
+Like a static site generator, figatellultimate builds every page from files. There is no database to install or back up. A static site generator, though, runs with no server at all, so whatever doesn’t fit in an HTML file is out of its reach. figatellultimate builds on Next.js, which keeps a serverless server: it exists, but you never have to look after it. Each part of a page then runs where it works best. The server prepares the HTML and the texts, already translated. The browser only gets the code of what reacts to your readers, such as search and filters.
+
+Several engines were written for the project itself. A post listing’s filters run in the browser. The URL keeps their state, so a filtered view can be shared as a link. A long listing only sends the posts of the page on screen. The table of contents follows the reader, down to a page’s last section. You keep a static site generator’s approach, with a modern layer built in: React, TypeScript and Next.js.
 
 ## What’s in it for me?
 
+### Who it’s for
+
 If you and your team keep documentation or a blog on Next.js, figatellultimate was built for you. Your content lives in files next to your code, so it gets reviewed like code, in a pull request. Multilingual sites gain the most, because every label left untranslated is caught before release.
+
+### Who it’s not for
 
 If your writers work in an online admin interface, though, you’re better off with another tool.  
 Here, all content is written in files.
