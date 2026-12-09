@@ -4,6 +4,14 @@
  *
  * Segment config exports (`export const dynamicParams = true`) stay as literals in each `page.tsx`, as Next.js
  * requires.
+ *
+ * Key design decision: an app's own `page.tsx` at a content entry's URL (which Next serves before the catch-all
+ * route) is built by `ownPage` from the generated getter of that entry, so that the page names the entry once, typed
+ * by the content, and reads and checks the URL's locale through the kit. Rejected: generating such pages, which would
+ * make the generated modules import the app's own kit.
+ *
+ * Invariants, checked by `kit.test.tsx`:
+ *     - `ownPage` answers a locale outside the site's with a 404, before reading the entry.
  */
 import { pagedHref } from '@figatellultimate/facets';
 import {
@@ -35,6 +43,57 @@ export interface AppPageRoute {
   readonly generateStaticParams: () => { locale: string; url: string[] }[];
   readonly generateMetadata: (props: ContentPageProps) => Promise<Metadata>;
   readonly Page: (props: ContentPageProps) => Promise<ReactNode>;
+}
+
+/** Props Next.js gives an app's own `page.tsx` under `app/[locale]/`. */
+export interface OwnPageProps {
+  readonly params: Promise<{ readonly locale: string }>;
+}
+
+/** `generateMetadata` and `Page` returned by `ownPage`, ready to export from an app's own `page.tsx`. */
+export interface OwnPage {
+  readonly generateMetadata: (props: OwnPageProps) => Promise<Metadata>;
+  readonly Page: (props: OwnPageProps) => Promise<ReactNode>;
+}
+
+/** Options of `ownPage`. */
+export interface OwnPageOptions<L extends string, E> {
+  /** The site's locales; any other in the URL is a 404. */
+  readonly locales: readonly L[];
+  /** The entry in a locale, usually a generated getter (`getBlogPost`, `getPage`, `getLandingPage`). */
+  readonly get: (locale: L) => Promise<E>;
+  /** The entry's metadata, as its route gives it. */
+  readonly metadata: (entry: E) => Promise<Metadata>;
+  /** The entry's page, as its route renders it. */
+  readonly render: (entry: E) => Promise<ReactNode>;
+}
+
+/**
+ * Builds `generateMetadata` and `Page` for an app's own `page.tsx` at a content entry's URL: Next serves it before the
+ * catch-all route, and the entry stays mounted everywhere else (sitemap, search, language switcher, llms.txt).
+ *
+ * @param options - The site's locales, the entry's getter, and its route's metadata and rendering.
+ * @returns `{ generateMetadata, Page }`; a locale outside `locales` is a 404.
+ *
+ * @example
+ * const own = ownPage({ locales, get: (locale) => getPage({ locale, slug: 'about' }), metadata, render });
+ * export const { generateMetadata } = own;
+ * export default own.Page;
+ */
+export function ownPage<L extends string, E>({ locales, get, metadata, render }: OwnPageOptions<L, E>): OwnPage {
+  async function entryOf(props: OwnPageProps): Promise<E> {
+    const { locale } = await props.params;
+    const known = locales.find((candidate) => candidate === locale);
+
+    if (known === undefined) notFound();
+
+    return get(known);
+  }
+
+  return {
+    generateMetadata: async (props) => metadata(await entryOf(props)),
+    Page: async (props) => render(await entryOf(props)),
+  };
 }
 
 /** Options of `contentPage`. */

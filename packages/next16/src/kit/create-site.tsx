@@ -10,10 +10,13 @@
  *       page's do, at the levels of `headingLinks` (`h2` to `h4` by default, `false` for none). The links are drawn
  *       when rendering (`@figatellultimate/ui`'s MDX components), so that a page can do without them with no plugin of
  *       its own.
+ *     - An app's own `page.tsx` at an entry's URL is served by Next before the catch-all route, with nothing to
+ *       declare: the entry stays mounted (sitemap, search, locale switcher, llms.txt), and `own` renders it as the
+ *       route does, with the page's own additions. Rejected: `reserved`, which would unmount it from all of these.
  */
 import { toNextMetadata } from '../index.js';
 import { SiteBackdrop } from '../images.js';
-import { contentPage, type AppPageRoute } from '../pages.js';
+import { contentPage, ownPage, type AppPageRoute, type OwnPage } from '../pages.js';
 import { searchLabelsFrom, type SearchCompiledLoader, type SearchStaticLabelKey } from '@figatellultimate/search/react';
 import {
   formatTitle,
@@ -211,6 +214,11 @@ export interface NextSiteKit<
   readonly EntryPage: (props: BoundEntryPageProps<NextSiteFoundEntry<L, C>>) => Promise<ReactNode>;
   /** Builds `{ generateStaticParams, generateMetadata, Page }` for an entry-only route (e.g. `'lp'`). */
   readonly entryRoute: (base: Base) => AppPageRoute;
+  /**
+   * `generateMetadata` and `Page` of an app's own `page.tsx` at an entry's URL (which Next serves before the route):
+   * the entry `get` returns in the URL's locale, as `entryRoute` renders it, `children` added at its end.
+   */
+  readonly own: (get: (locale: L) => Promise<{ readonly url: string }>, children?: ReactNode) => OwnPage;
 }
 
 /**
@@ -492,6 +500,14 @@ export function createNextSite<
     });
   }
 
+  async function foundOf(entry: { readonly url: string }): Promise<NextSiteFoundEntry<L, C>> {
+    const found = await urls.findByUrl(entry.url);
+
+    if (found === undefined || !isEntry(found)) notFound();
+
+    return found;
+  }
+
   return {
     ...core,
     Body,
@@ -503,5 +519,12 @@ export function createNextSite<
     entryMetadata,
     EntryPage,
     entryRoute,
+    own: (get, children) =>
+      ownPage({
+        locales: locales.list,
+        get,
+        metadata: async (entry) => entryMetadata(await foundOf(entry)),
+        render: async (entry) => <EntryPage found={await foundOf(entry)} footer={children} />,
+      }),
   };
 }

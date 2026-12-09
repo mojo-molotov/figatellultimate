@@ -606,6 +606,180 @@ describe('@figatellultimate/next16/kit', () => {
     );
   });
 
+  it("builds an app's own page at a post's URL as the blog route does, its children added, any other locale a 404", async () => {
+    const translator = (key: string): string => key;
+    const post = {
+      url: '/blog/news/launch',
+      locale: 'en' as const,
+      terms: { tags: [], authors: [] },
+      reading: { minutes: 3 },
+      data: { title: 'Launch', date: '2026-05-01' },
+      related: [],
+    };
+    const entry = {
+      kind: 'entry' as const,
+      collection: 'blog' as const,
+      entry: {
+        url: post.url,
+        locale: 'en' as const,
+        alternates: {},
+        data: { title: 'Launch', headings: [] },
+        body: '',
+      },
+    };
+    const siteCore = createNextSiteCore(
+      {
+        locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+        urls: {
+          mounted: [],
+          findByUrl: (url) => Promise.resolve(url === post.url ? entry : undefined),
+          pageAt: () => Promise.resolve(undefined),
+          routeParamsOf: () => [],
+          segmentsOf: (url) => url.split('/').filter(Boolean),
+          urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+          metadataFields: { blog: { title: 'title' } },
+          pageSegment: 'page',
+        },
+        navigationOf: () => [],
+      },
+      {
+        site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+        i18n: {
+          getTranslations: () => Promise.resolve(translator),
+          getLocale: () => Promise.resolve('en'),
+          compileFor: () => Promise.resolve(<K extends string>(key: K) => ({ key, message: '' })),
+        },
+        toMarkdown: (body) => body,
+      },
+    );
+    const siteKit = createNextSite(siteCore, {
+      appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
+      mdx: { render: () => <p>Rendered</p> },
+      search: { collections: () => ({ blog: 'Blog' }) },
+    });
+    const blog = createNextBlog(
+      siteKit,
+      createNextBlogRoutes(siteCore, {
+        collection: 'blog',
+        base: 'blog',
+        index: [],
+        findByUrl: (url) => Promise.resolve(url === post.url ? post : undefined),
+        findFolderByUrl: () => undefined,
+        listingIndexes: () => [],
+        folderBatches: () => [],
+        taxonomies: {
+          tags: { terms: [] },
+          authors: {
+            base: 'authors',
+            terms: [],
+            data: {},
+            findByUrl: () => undefined,
+            termUrl: () => undefined,
+            listingIndexes: () => [],
+          },
+        },
+      }),
+    );
+    const own = blog.own(() => Promise.resolve(post), <i data-testid="castagnu" />);
+    const props = { params: Promise.resolve({ locale: 'en' }) };
+    const page = await own.Page(props);
+
+    expect(isValidElement<{ readonly found: typeof entry; readonly footer: ReactNode }>(page)).toBe(true);
+
+    if (isValidElement<{ readonly found: typeof entry; readonly footer: ReactNode }>(page)) {
+      expect(page.props.found.entry.url).toBe('/blog/news/launch');
+      render(page.props.footer);
+      expect(screen.getByTestId('castagnu')).toBeTruthy();
+    }
+
+    expect((await own.generateMetadata(props)).title).toBe('Launch · Demo');
+    await expect(own.Page({ params: Promise.resolve({ locale: 'xx' }) })).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(blog.own(() => Promise.resolve({ ...post, url: '/blog/news/gone' })).Page(props)).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+  });
+
+  it("builds an app's own page at a page's or a landing page's URL as its route does, its children added", async () => {
+    const translator = (key: string): string => key;
+    const entry = {
+      kind: 'entry' as const,
+      collection: 'pages' as const,
+      entry: {
+        url: '/docs/install',
+        locale: 'en' as const,
+        alternates: {},
+        data: { title: 'Install', headings: [] },
+        body: '',
+      },
+    };
+    const siteCore = createNextSiteCore(
+      {
+        locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+        urls: {
+          mounted: [],
+          findByUrl: (url) => Promise.resolve(url === entry.entry.url ? entry : undefined),
+          pageAt: () => Promise.resolve(undefined),
+          routeParamsOf: () => [],
+          segmentsOf: (url) => url.split('/').filter(Boolean),
+          urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+          metadataFields: { pages: { title: 'title' } },
+          pageSegment: 'page',
+        },
+        navigationOf: () => [],
+      },
+      {
+        site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+        i18n: {
+          getTranslations: () => Promise.resolve(translator),
+          getLocale: () => Promise.resolve('en'),
+          compileFor: () => Promise.resolve(<K extends string>(key: K) => ({ key, message: '' })),
+        },
+        toMarkdown: (body) => body,
+      },
+    );
+    const siteKit = createNextSite(siteCore, {
+      appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
+      mdx: { render: () => <p>Rendered</p> },
+      search: { collections: () => ({ pages: 'Pages' }) },
+    });
+    const sections = createNextSections(
+      siteKit,
+      createNextSectionBatches(
+        siteCore,
+        { collection: 'pages', findByUrl: () => Promise.resolve(undefined) },
+        { batchSize: 1 },
+      ),
+      { base: '' },
+    );
+    const own = () => Promise.resolve({ url: '/docs/install' });
+    const gone = () => Promise.resolve({ url: '/docs/gone' });
+    const props = { params: Promise.resolve({ locale: 'en' }) };
+    const kits = [
+      { own: sections.own(own, <i data-testid="page-extra" />), gone: sections.own(gone) },
+      { own: siteKit.own(own, <i data-testid="entry-extra" />), gone: siteKit.own(gone) },
+    ];
+
+    for (const kit of kits) {
+      const page = await kit.own.Page(props);
+
+      expect(isValidElement<{ readonly found: typeof entry; readonly footer: ReactNode }>(page)).toBe(true);
+
+      if (isValidElement<{ readonly found: typeof entry; readonly footer: ReactNode }>(page)) {
+        expect(page.props.found.entry.url).toBe('/docs/install');
+        render(page.props.footer);
+      }
+
+      expect((await kit.own.generateMetadata(props)).title).toBe('Install · Demo');
+      await expect(kit.gone.Page(props)).rejects.toThrow('NEXT_NOT_FOUND');
+      await expect(kit.own.generateMetadata({ params: Promise.resolve({ locale: 'xx' }) })).rejects.toThrow(
+        'NEXT_NOT_FOUND',
+      );
+    }
+
+    expect(screen.getByTestId('page-extra')).toBeTruthy();
+    expect(screen.getByTestId('entry-extra')).toBeTruthy();
+  });
+
   it('renders NextErrorPage using server-provided labels and homeUrl from NextUiProvider', () => {
     let retried = false;
 

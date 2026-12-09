@@ -3,11 +3,20 @@
  * `seriesRoute` to a `NextSiteKit` and pure `NextBlogRoutesKit` in `@figatellultimate/next16/kit/blog` so non-blog
  * routes stay strictly isolated.
  *
- * Key design decision: every paginated listing of the blog (a folder's, an author's) needs its listing index, which its
- * filters and sorts read across its pages. This is checked once, when the kit is made (`next build` loading the route),
- * for every listing at once, and the message names each one. Rejected: letting each listing page fail as it renders,
- * which stops the build at the first one it happens to prerender. A listing that is not paginated holds every post and
- * needs no index.
+ * Key design decisions:
+ *     - Every paginated listing of the blog (a folder's, an author's) needs its listing index, which its filters and
+ *       sorts read across its pages. This is checked once, when the kit is made (`next build` loading the route), for
+ *       every listing at once, and the message names each one. Rejected: letting each listing page fail as it
+ *       renders, which stops the build at the first one it happens to prerender. A listing that is not paginated holds
+ *       every post and needs no index.
+ *     - A post's own page is the app's `page.tsx` at its URL, which Next serves before the blog's catch-all route: no
+ *       declaration, and the post stays mounted everywhere (sitemap, language switcher, search, llms.txt). `own` builds
+ *       its `generateMetadata` and `Page` from the post a generated getter returns, rendered as the blog's route
+ *       does, so that such a page adds to the post without rewriting it. Rejected: `reserved`, which takes the
+ *       post out of every listing of the site.
+ *
+ * Invariants, checked by `kit.test.tsx`:
+ *     - `own` renders a post as the blog's route does, its children added.
  */
 import { pageItems } from '@figatellultimate/facets';
 import { notFound } from 'next/navigation.js';
@@ -22,9 +31,11 @@ import {
 } from '@figatellultimate/site/blog';
 import { entryCardLabelsFrom, type EntryCardLabelKey } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
 import { toNextPageMetadata } from '../index.js';
-import { contentPage, type AppPageRoute } from '../pages.js';
+import { contentPage, ownPage, type AppPageRoute, type OwnPage } from '../pages.js';
 import { oembedUrlOf } from '../routes.js';
 import {
   blogListingLabelsFrom,
@@ -77,13 +88,18 @@ export interface BlogTranslator<
 }
 
 /** Bound React blog page routes returned by `createNextBlog`. */
-export interface NextBlogKit {
+export interface NextBlogKit<L extends string = string, P = NextBlogPost> {
   /** Ready-to-export `app/[locale]/blog/[[...url]]/page.tsx` handlers. */
   readonly blogRoute: AppPageRoute;
   /** Ready-to-export `app/[locale]/authors/[...url]/page.tsx` handlers. */
   readonly authorsRoute: AppPageRoute;
   /** Ready-to-export `app/[locale]/series/[...url]/page.tsx` handlers. */
   readonly seriesRoute: AppPageRoute;
+  /**
+   * `generateMetadata` and `Page` of an app's own `page.tsx` at a post's URL (which Next serves before the blog's
+   * route): the post `get` returns in the URL's locale, as the blog's route renders it, `children` added at its end.
+   */
+  readonly own: (get: (locale: L) => Promise<P>, children?: ReactNode) => OwnPage;
 }
 
 /**
@@ -127,7 +143,7 @@ export function createNextBlog<
   siteKit: NextSiteKit<L, Base, C, K, Found, T, Compiler> &
     RequiredMessages<T, BlogStaticLabelKey | 'ui.article.updated' | 'ui.series.progress' | 'ui.series.nav'>,
   blogRoutes: NextBlogRoutesKit<L, Base, C, K, Tag, Author, Series, Post, Folder, AuthorPage, SeriesPage>,
-): NextBlogKit {
+): NextBlogKit<L, Post> {
   const { collection, base, findByUrl: findPostByUrl, findFolderByUrl, taxonomies } = blogRoutes.source;
   const { authors, series } = taxonomies;
   const { base: authorsBase } = authors;
@@ -173,6 +189,106 @@ export function createNextBlog<
     return listingLocalesOf(findFolderByUrl(folder.first) ?? folder, findFolderByUrl);
   }
 
+  /** A post's metadata, its authors named. */
+  async function postMetadataOf(found: NextSiteFoundEntry<L, C>, post: Post): Promise<Metadata> {
+    const [t, postAuthors] = await Promise.all([
+      i18n.getTranslations(post.locale),
+      authorsOf(post.terms.authors, post.locale),
+    ]);
+
+    return entryMetadata(found, { authors: postAuthors, authorLabel: t('ui.meta.writtenBy') });
+  }
+
+  /** A post's page, as the blog's route renders it, with `extra` at the end of its footer. */
+  async function renderPost(found: NextSiteFoundEntry<L, C>, post: Post, extra?: ReactNode): Promise<ReactNode> {
+    const [t, postAuthors, postSeries, relatedPosts] = await Promise.all([
+      i18n.getTranslations(post.locale),
+      authorsOf(post.terms.authors, post.locale),
+      seriesOfPost(post),
+      Promise.all<Post | undefined>(post.related.map((url) => findPostByUrl(url))),
+    ]);
+
+    return (
+      <EntryPage
+        found={found}
+        article
+        authors={postAuthors}
+        meta={
+          <NextPostMeta
+            date={post.data.date}
+            locale={post.locale}
+            updated={post.data.updated}
+            formatUpdated={(date) => t('ui.article.updated', { date })}
+            reading={t('ui.article.reading', { minutes: post.reading.minutes })}
+          />
+        }
+        oembed={oembedUrlOf(site, urls.urlOf, urls.segmentsOf, post)}
+        {...(postSeries === undefined
+          ? {}
+          : {
+              series: { name: postSeries.title, url: postSeries.url, position: postSeries.navigation.position },
+              intro: (
+                <NextPostSeries
+                  series={postSeries}
+                  defaultOpen={post.data.seriesOpened}
+                  labels={{
+                    nav: t('ui.series.nav', { title: postSeries.title }),
+                    progress: t('ui.series.progress', {
+                      position: postSeries.navigation.position,
+                      total: postSeries.navigation.total,
+                    }),
+                    overview: t('ui.series.overview'),
+                  }}
+                />
+              ),
+            })}
+        footer={
+          <>
+            {postSeries === undefined ? null : (
+              <NextPostSeriesPager
+                series={postSeries}
+                labels={{ nav: t('ui.series.pager'), previous: t('ui.pager.previous'), next: t('ui.pager.next') }}
+              />
+            )}
+            <NextPostFooter
+              site={site}
+              url={post.url}
+              title={post.data.title}
+              date={post.data.date}
+              locale={post.locale}
+              tags={post.terms.tags.map((key) => ({ key, label: t(`taxonomies.tags.${key}.label`) }))}
+              authors={postAuthors}
+              related={relatedPosts.flatMap((related) =>
+                related === undefined
+                  ? []
+                  : [
+                      {
+                        url: related.url,
+                        title: related.data.title,
+                        date: related.data.date,
+                        reading: t('ui.article.reading', { minutes: related.reading.minutes }),
+                      },
+                    ],
+              )}
+              shareLabels={{ share: t('ui.share.share'), copy: t('ui.share.copy'), copied: t('ui.share.copied') }}
+              labels={{ tags: t('ui.card.tags'), authors: t('ui.card.authors'), related: t('ui.related.title') }}
+            />
+            {extra}
+          </>
+        }
+      />
+    );
+  }
+
+  /** The site's entry for a post, mounted at its URL. */
+  async function foundOf(post: Post): Promise<NextSiteFoundEntry<L, C>> {
+    const found = await urls.findByUrl(post.url);
+
+    if (found === undefined || !siteKit.isEntry(found) || found.collection !== collection) notFound();
+
+    return found;
+  }
+
   type BlogMatch =
     | { readonly kind: 'folder'; readonly folder: Folder }
     | { readonly kind: 'entry'; readonly found: NextSiteFoundEntry<L, C>; readonly post: Post };
@@ -201,15 +317,7 @@ export function createNextBlog<
     },
     match: (matched) => matched,
     metadata: async (matched) => {
-      if (matched.kind === 'entry') {
-        const { found, post } = matched;
-        const [t, postAuthors] = await Promise.all([
-          i18n.getTranslations(post.locale),
-          authorsOf(post.terms.authors, post.locale),
-        ]);
-
-        return entryMetadata(found, { authors: postAuthors, authorLabel: t('ui.meta.writtenBy') });
-      }
+      if (matched.kind === 'entry') return postMetadataOf(matched.found, matched.post);
 
       const [t, title] = await Promise.all([i18n.getTranslations(matched.folder.locale), folderTitle(matched.folder)]);
 
@@ -286,83 +394,7 @@ export function createNextBlog<
         );
       }
 
-      const { found, post } = matched;
-      const [t, postAuthors, postSeries, relatedPosts] = await Promise.all([
-        i18n.getTranslations(post.locale),
-        authorsOf(post.terms.authors, post.locale),
-        seriesOfPost(post),
-        Promise.all<Post | undefined>(post.related.map((url) => findPostByUrl(url))),
-      ]);
-
-      return (
-        <EntryPage
-          found={found}
-          article
-          authors={postAuthors}
-          meta={
-            <NextPostMeta
-              date={post.data.date}
-              locale={post.locale}
-              updated={post.data.updated}
-              formatUpdated={(date) => t('ui.article.updated', { date })}
-              reading={t('ui.article.reading', { minutes: post.reading.minutes })}
-            />
-          }
-          oembed={oembedUrlOf(site, urls.urlOf, urls.segmentsOf, post)}
-          {...(postSeries === undefined
-            ? {}
-            : {
-                series: { name: postSeries.title, url: postSeries.url, position: postSeries.navigation.position },
-                intro: (
-                  <NextPostSeries
-                    series={postSeries}
-                    defaultOpen={post.data.seriesOpened}
-                    labels={{
-                      nav: t('ui.series.nav', { title: postSeries.title }),
-                      progress: t('ui.series.progress', {
-                        position: postSeries.navigation.position,
-                        total: postSeries.navigation.total,
-                      }),
-                      overview: t('ui.series.overview'),
-                    }}
-                  />
-                ),
-              })}
-          footer={
-            <>
-              {postSeries === undefined ? null : (
-                <NextPostSeriesPager
-                  series={postSeries}
-                  labels={{ nav: t('ui.series.pager'), previous: t('ui.pager.previous'), next: t('ui.pager.next') }}
-                />
-              )}
-              <NextPostFooter
-                site={site}
-                url={post.url}
-                title={post.data.title}
-                date={post.data.date}
-                locale={post.locale}
-                tags={post.terms.tags.map((key) => ({ key, label: t(`taxonomies.tags.${key}.label`) }))}
-                authors={postAuthors}
-                related={relatedPosts.flatMap((related) =>
-                  related === undefined
-                    ? []
-                    : [
-                        {
-                          url: related.url,
-                          title: related.data.title,
-                          date: related.data.date,
-                          reading: t('ui.article.reading', { minutes: related.reading.minutes }),
-                        },
-                      ],
-                )}
-                shareLabels={{ share: t('ui.share.share'), copy: t('ui.share.copy'), copied: t('ui.share.copied') }}
-                labels={{ tags: t('ui.card.tags'), authors: t('ui.card.authors'), related: t('ui.related.title') }}
-              />
-            </>
-          }
-        />
-      );
+      return renderPost(matched.found, matched.post);
     },
   });
 
@@ -477,5 +509,12 @@ export function createNextBlog<
     blogRoute,
     authorsRoute,
     seriesRoute,
+    own: (get, children) =>
+      ownPage({
+        locales: locales.list,
+        get,
+        metadata: async (post) => postMetadataOf(await foundOf(post), post),
+        render: async (post) => renderPost(await foundOf(post), post, children),
+      }),
   };
 }
