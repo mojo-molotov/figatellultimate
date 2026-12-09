@@ -1,0 +1,7 @@
+{
+  // Two trailing spaces are a Markdown line break: shown as dots, and never trimmed on save.
+  "[markdown][mdx]": {
+    "editor.renderWhitespace": "trailing",
+    "files.trimTrailingWhitespace": false
+  }
+}

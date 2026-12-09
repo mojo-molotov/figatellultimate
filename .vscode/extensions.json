@@ -1,0 +1,4 @@
+{
+  // EditorConfig applies `.editorconfig` (no trailing space trimmed in Markdown and MDX); MDX colors the content.
+  "recommendations": ["editorconfig.editorconfig", "unifiedjs.vscode-mdx"]
+}
