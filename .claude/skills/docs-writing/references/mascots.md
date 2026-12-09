@@ -22,7 +22,7 @@ A Corsicamon marks the one or two places in a page where confusion is real (`hum
 - the behavior surprises a newcomer (the watch keeping the last valid code while a build fails);
 - a mistake is common and costly (« Name the usual mistake »).
 
-Most paragraphs get none. A page with no such moment gets none: a reference table, an index page, a list of options. At most one Corsicamon per section (the text under a `##` heading), one big per page; a page with three is already a lot. The one exception is a list of frequently asked questions, such as the home page's: an accordion (`<Faq>`) where each question (`<FaqItem>`) has its mini.
+Most paragraphs get none. A page with no such moment gets none: a reference table, an index page, a list of options. At most one Corsicamon per section (the text under a `##` heading), one big per page; a page with three questions is already a lot. Its closing recap (« Closing recap ») does not count. The one exception is a list of frequently asked questions, such as the home page's: an accordion (`<Faq>`) where each question (`<FaqItem>`) has its mini.
 
 When a page holds several, they follow the reader's train of thought: each question is the one the previous answer raises, or the next thing the same reader wonders. Read the bubbles alone, in order: they tell how a person thinks through the page.
 
@@ -87,6 +87,16 @@ A big Corsicamon takes room: centered, 14 to 18rem high, with an optional line a
 
 Its line, when there is one, is a short fact said by the character (« Le build relit chaque page avant de la publier. »), never a slogan or a cheer. It may stand between two paragraphs, or between a paragraph and a heading. A big Corsicamon with nothing to express is a hair in the soup: if the moment has no feeling to show, leave it out.
 
+### Closing recap
+
+A documentation page whose minis ask questions ends on a big Corsicamon, the last thing on the page, right before the previous and next buttons. It is one of the page's questioners (the one who asked most, or the page's main subject's), `grinning`, its bubble saying in a sentence what the reader can now do (« Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la production. »), its `caption` naming it under the sprite (« Castagnu vous félicite&nbsp;! », "Castagnu congratulates you!"). The bubble is the one summing-up line a page keeps, and the caption the one cheer: they close the comic strip the questions opened. Never on the home page, which ends on its call to action, nor on a page without questions.
+
+```mdx
+<Corsicamon who="castagnu" size="big" mood="grinning" caption="Castagnu vous félicite&nbsp;!">
+  Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la production.
+</Corsicamon>
+```
+
 ## 4. Roles: which Corsicamon
 
 Each Corsicamon embodies one kind of passage, from what it is (worms in a cheese are bugs; a ham aged for months is prerendered work). A page that shows several picks, for each place, the Corsicamon whose role matches the passage it illustrates, not its favorite.
@@ -146,7 +156,8 @@ A question takes the mood of the reader asking it (`confused`, `thinking`, `surp
 
 - a sprite a page names does not exist (the MDX is not type-checked, so this is the check);
 - a mini's words are more than one paragraph, or do not end with `?`;
-- a section shows two (the questions of a `<Faq>` aside), or a page two big ones;
+- a section shows two (the questions of a `<Faq>` and the closing recap aside), or a page two big ones;
+- a documentation page with minis does not end on its recap, or the recap is not one of its questioners, or its caption does not name it; or another page has one;
 - the paragraph after a mini is a heading, a code block, a table or a component, or does not open as an answer (« Oui », « Non », « Si », « Rien », « En effet », « Bien sûr », « Pas du tout », « Tout à fait », "Yes", "No", "Nothing", "Indeed", "Of course", "Not at all");
 - a page and its translation show different Corsicamons, or in another order.
 
