@@ -1,12 +1,14 @@
 'use client';
 
 /**
- * Castagnu strolling across a page now and then: he hops from one edge of the screen to the other, changing mood at
- * every hop, his shadow shrinking and fading as he rises. Loaded on demand (`castagnu-stroll-lazy.tsx`).
+ * Castagnu strolling across a page now and then: he hops from one edge of the screen to the other and back the next
+ * time, changing mood now and then, his shadow shrinking and fading as he rises. Loaded on demand
+ * (`castagnu-stroll-lazy.tsx`).
  *
  *     ┌ page ──────────────────────────────────────────────┐
  *     │                     ╭─╮                            │   he enters by an edge, at a height the reader sees
- *     │  ◀── ── ── ── ──    ╰─╯    (a hop every 500 ms)    │   when he appears, and leaves by the other one
+ *     │  ◀── ── ── ── ──    ╰─╯    (a hop every 500 ms)    │   when he appears, leaves by the other one, and comes
+ *     │                                                    │   back from it the next time
  *     │                     ═══    the shadow, smaller and │
  *     │                            paler the higher he is  │
  *     └────────────────────────────────────────────────────┘
@@ -22,6 +24,10 @@
  *       frame; they load with him, and `next/image` serves them at his size, not at the sprites' 360 px.
  *     - Shown to every reader, on every device, reduced motion included; decorative, hidden from assistive
  *       technologies, and letting every click through.
+ *     - Back and forth: the first crossing's way is drawn, then each one goes back the way the previous one came, so
+ *       that a reader who saw him leave by an edge sees him come back from it.
+ *     - A mood held for a few hops, not one per hop: changing at every hop reads as a flicker, not as a mood.
+ *     - Anywhere in the screen's height when he appears, his whole body and his hops inside it.
  *     - Facing where he goes: the sprites face the reader, their headband's knot on the right; walking right, he is
  *       mirrored, so that the knot trails behind him.
  */
@@ -30,7 +36,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 /**
- * The moods he goes through, one per hop: only sprites drawn on the same frame (about 361 × 331, his body's center at
+ * The moods he goes through: only sprites drawn on the same frame (about 361 × 331, his body's center at
  * x ≈ 161). Others are drawn elsewhere on a wider or taller canvas (tears of joy, mocking, scared, furious, thinking,
  * confused, angry, crying) and would make him jump sideways or shrink as his mood changes.
  */
@@ -56,8 +62,10 @@ const HOP = 500;
 /** Milliseconds of a crossing, from one edge to the other. */
 const CROSSING = 6000;
 /** Milliseconds before his first appearance, then between two: a random draw in each range. */
-const FIRST = [3000, 6000] as const;
-const BETWEEN = [8000, 15000] as const;
+const FIRST = [2000, 4000] as const;
+const BETWEEN = [4000, 8000] as const;
+/** Hops he holds a mood for: a random draw in the range. */
+const MOOD_HOPS = [4, 9] as const;
 
 const randomIn = ([min, max]: readonly [number, number]): number => min + Math.random() * (max - min);
 
@@ -88,8 +96,8 @@ export default function CastagnuStroll(): ReactNode {
   const walker = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const shadow = useRef<HTMLDivElement>(null);
-  /** Whether he has appeared once: the first wait is shorter. */
-  const appeared = useRef(false);
+  /** The way of his last crossing, the next one going back; `undefined` before the first, drawn. */
+  const lastRightward = useRef<boolean | undefined>(undefined);
 
   // Schedules the next appearance once the previous one is over (or on arrival).
   useEffect(() => {
@@ -100,9 +108,11 @@ export default function CastagnuStroll(): ReactNode {
         const height = walker.current?.offsetHeight ?? 160;
         const band = Math.max(0, window.innerHeight - height);
 
-        setStroll({ top: window.scrollY + band * (0.2 + Math.random() * 0.6), rightward: Math.random() < 0.5 });
+        const rightward = lastRightward.current === undefined ? Math.random() < 0.5 : !lastRightward.current;
+
+        setStroll({ top: window.scrollY + band * Math.random(), rightward });
       },
-      randomIn(appeared.current ? BETWEEN : FIRST),
+      randomIn(lastRightward.current === undefined ? FIRST : BETWEEN),
     );
 
     return () => {
@@ -110,13 +120,13 @@ export default function CastagnuStroll(): ReactNode {
     };
   }, [stroll]);
 
-  // Walks him across, hops him and changes his mood at every hop; ends the stroll when he is out.
+  // Walks him across, hops him and changes his mood every few hops; ends the stroll when he is out.
   useEffect(() => {
     const element = walker.current;
 
     if (stroll === null || element === null) return undefined;
 
-    appeared.current = true;
+    lastRightward.current = stroll.rightward;
 
     const width = element.offsetWidth;
     const from = stroll.rightward ? -width : document.documentElement.clientWidth;
@@ -143,7 +153,15 @@ export default function CastagnuStroll(): ReactNode {
       ],
       { duration: HOP, iterations: Infinity },
     );
+    let held = 0;
+    let hold = Math.round(randomIn(MOOD_HOPS));
     const moods = setInterval(() => {
+      held += 1;
+
+      if (held < hold) return;
+
+      held = 0;
+      hold = Math.round(randomIn(MOOD_HOPS));
       setMood(nextMood);
     }, HOP);
 
