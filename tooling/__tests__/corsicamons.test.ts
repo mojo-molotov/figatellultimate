@@ -9,7 +9,8 @@
  *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page; the
  *       questions of a `<Faq>` (`<FaqItem>`, one mini each) and the closing recap aside;
  *     - a documentation page but its index asks at least one question, and shows one Corsicamon, the one who asks
- *       all its questions;
+ *       all its questions; two pages next to each other in reading order show different ones, and none shows on more
+ *       than two pages;
  *     - a documentation page whose minis ask questions ends on its recap: a big Corsicamon, last on the page, the one
  *       who asked, whose caption names it; no other page has one;
  *     - a mini asks one question, in one paragraph ending with "?";
@@ -184,6 +185,30 @@ describe("the example's Corsicamons", () => {
       expect(new Set(placements.map(({ who }) => who)).size).toBe(1);
     },
   );
+
+  it('varies the Corsicamons from one documentation page to the next, none on more than two pages', () => {
+    const docs = pages
+      .filter(({ path }) => /^pages\/docs\/(?!index\.mdx$)/.test(path))
+      .map(({ path, text, placements }) => ({
+        path,
+        order: Number(/^order:\s*(\d+)/m.exec(text)?.[1] ?? NaN),
+        who: placements[0]?.who ?? '',
+      }))
+      .sort((a, b) => a.order - b.order);
+    const neighbors = docs.slice(1).flatMap((page, index) => {
+      const previous = docs[index];
+
+      return previous?.who === page.who ? [`${previous.path} and ${page.path}: ${page.who}`] : [];
+    });
+    const worn = docs.map(({ who }) => who);
+    const overused = [...new Set(worn)].filter((who) => worn.filter((one) => one === who).length > 2);
+
+    // Precondition: every page has an order and a Corsicamon, so that an empty name cannot pass for a variety.
+    expect(docs.length).toBeGreaterThan(8);
+    expect(docs.every(({ order, who }) => Number.isFinite(order) && who !== '')).toBe(true);
+    expect(neighbors).toEqual([]);
+    expect(overused).toEqual([]);
+  });
 
   it('shows the same Corsicamons on a page and its translation, in the same order', () => {
     const byEntry = new Map<string, string[]>();
