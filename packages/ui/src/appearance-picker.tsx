@@ -47,9 +47,10 @@
  *     - The search dialog's frame (`styles.css`, a theme's), shared rather than copied: its veil, its place and width,
  *       its body, its close button, and no animation of its own, so that the two dialogs never drift apart.
  *     - Storage wrapped: without it, the choices last the visit.
- *     - The arrow keys move the focus within a group, looping at its ends, Left and Right swapped in a right-to-left
- *       dialog, Home and End to its first and last option; Enter or Space chooses. An arrow never chooses: each try
- *       would play the page's transition. Tab still goes through every option.
+ *     - Left and Right move the focus within a group, looping at its ends, swapped in a right-to-left dialog, Home and
+ *       End to its first and last option; Enter or Space chooses. An arrow never chooses: each try would play the
+ *       page's transition. Up and Down move nothing: the browser keeps them, to scroll the dialog. Tab still goes
+ *       through every option.
  *
  * Invariants, checked by `appearance-picker.test.tsx`:
  *     - A choice is applied and remembered only once its stylesheets have loaded; a failure changes nothing.
@@ -57,7 +58,7 @@
  *     - The dialog stays open while choices are made, and a click during the page's transition never closes it.
  *     - A press on a palette during another palette's fade picks it; during a layout's or a brightness's, nothing.
  *     - The remembered appearance is restored on remount, and the picker works without storage.
- *     - The arrow keys move the focus within a group, looping, and choose nothing.
+ *     - Left and Right move the focus within a group, looping, and choose nothing; Up and Down leave it in place.
  */
 import { ComputerDesktopIcon, MoonIcon, SunIcon, SwatchIcon } from '@heroicons/react/24/outline';
 import { Dialog } from 'radix-ui';
@@ -480,13 +481,13 @@ export function AppearancePicker<L extends string, P extends string>({
 
     return <span data-slot="appearance-swatch" aria-hidden style={style} />;
   };
-  /** Moves the focus within a group's options on an arrow, Home or End, as a toolbar does. */
+  /** Moves the focus within a group's options on Left, Right, Home or End, as a horizontal toolbar does. */
   const roam = (event: KeyboardEvent<HTMLSpanElement>): void => {
     const options = [...event.currentTarget.children].filter((child) => child instanceof HTMLButtonElement);
     const at = options.findIndex((child) => child === document.activeElement);
     const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-    const steps: Readonly<Record<string, number>> = { [forward]: 1, ArrowDown: 1, [backward]: -1, ArrowUp: -1 };
+    const steps: Readonly<Record<string, number>> = { [forward]: 1, [backward]: -1 };
     const step = steps[event.key];
     const next =
       event.key === 'Home'

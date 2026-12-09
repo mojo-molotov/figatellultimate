@@ -301,9 +301,7 @@ describe('AppearancePicker', () => {
 
   it.each([
     ['ltr', '{ArrowRight}', LABELS.light],
-    ['ltr', '{ArrowDown}', LABELS.light],
     ['ltr', '{ArrowLeft}', LABELS.dark],
-    ['ltr', '{ArrowUp}', LABELS.dark],
     ['ltr', '{End}', LABELS.dark],
     ['rtl', '{ArrowLeft}', LABELS.light],
     ['rtl', '{ArrowRight}', LABELS.dark],
@@ -323,6 +321,16 @@ describe('AppearancePicker', () => {
       expect(document.activeElement).toBe(option(LABELS.brightness, LABELS.system));
     },
   );
+
+  it.each(['{ArrowUp}', '{ArrowDown}'])('leaves %s to the browser: the focus stays where it is', async (key) => {
+    const { user, trigger } = renderPicker();
+
+    await user.click(trigger);
+    option(LABELS.brightness, LABELS.system).focus();
+    await user.keyboard(key);
+
+    expect(document.activeElement).toBe(option(LABELS.brightness, LABELS.system));
+  });
 
   it('closes on Escape, the focus back on the button', async () => {
     const { user, trigger } = renderPicker();
