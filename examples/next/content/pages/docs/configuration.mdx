@@ -69,6 +69,13 @@ defineConfig({
 
 ## URL
 
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Les adresses de mon ancien site finissent par une barre oblique, est-ce que je peux les garder&nbsp;?
+</Corsicamon>
+
+Oui. Avec `trailingSlash: true`, chaque adresse que le site génère finit par une barre oblique.  
+Donnez la même valeur à `trailingSlash` dans `next.config.ts`, pour que Next les serve telles quelles.
+
 Le bloc `urls` règle la forme des adresses du site&nbsp;:
 
 ```ts
@@ -158,6 +165,13 @@ Une route unique ajouterait environ 10&nbsp;% de JavaScript à chacune de ses pa
 
 ## Collections
 
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Mes articles sont rangés par année puis par mois, est-ce que je peux garder cette arborescence&nbsp;?
+</Corsicamon>
+
+Oui. Vous décrivez vos dossiers tels qu’ils sont, et chacun devient un champ de vos articles.  
+Avec `segment('year'), segment('month'), slug()`, le fichier `2025/03/lancement.mdx` a l’année `2025` et le mois `03`.
+
 Une collection regroupe des documents dont les chemins ont la même forme, comme les articles d’un blog rangés par catégorie.
 
 ```ts
@@ -234,7 +248,14 @@ Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `
 | `slug()`                        | Le nom du fichier, toujours en dernier.                                  |
 | `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                        |
 
-### Options
+## Options des collections
+
+<Corsicamon who="coppa" size="mini" mood="shy">
+  Est-ce que je peux écrire un article en avance sans qu’il paraisse sur le site&nbsp;?
+</Corsicamon>
+
+Oui. Un brouillon s’affiche pendant que vous écrivez, en développement, et reste hors du build de production.  
+Marquez-le d’un champ booléen du frontmatter, que l’option `draft` nomme&nbsp;:
 
 | Option                                        | Effet                                                                                                                 |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -253,9 +274,9 @@ Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `
 | `mounted`                                     | `false`&nbsp;: aucune page, contenu lu par les fonctions générées seulement.                                          |
 | `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                               |
 
-### Métadonnées
+## Métadonnées
 
-#### Champs du frontmatter
+### Champs du frontmatter
 
 ```ts
 // figatellultimate.config.ts
@@ -263,7 +284,13 @@ Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
 
-#### Titre d’onglet
+### Titre d’onglet
+
+<Corsicamon who="coppa" size="mini" mood="shy">
+  Le titre de ma page dans le menu est court, est-ce que Google peut en afficher un plus parlant&nbsp;?
+</Corsicamon>
+
+Oui. Le menu garde son titre court, et l’onglet comme les résultats de recherche peuvent en afficher un plus long.
 
 Une page a deux titres. Le `title` de son frontmatter s’affiche tel quel dans le menu et le fil d’Ariane. L’onglet du navigateur, les favoris et les résultats des moteurs de recherche montrent un titre d’onglet, formé du `title` suivi du nom du site.
 
@@ -313,7 +340,13 @@ export const site: Site = {
 };
 ```
 
-#### Ordre des pages
+## Ordre des pages
+
+<Corsicamon who="coppa" size="mini" mood="unamused">
+  Je veux que l’installation passe en premier dans mon menu, est-ce que je dois renommer mes fichiers&nbsp;?
+</Corsicamon>
+
+Non. Un nombre dans le frontmatter de chaque page fixe sa place, quel que soit le nom de son fichier.
 
 Pour placer une page parmi ses voisines, donnez-lui un `order`.  
 La plus petite valeur passe en premier, et les pages sans `order` viennent ensuite, triées par titre&nbsp;:
@@ -340,7 +373,7 @@ Documentation
 
 Le menu de cette documentation suit les `order` de ses pages.
 
-### Pages de dossier
+## Pages de dossier
 
 `folderPages` donne une page aux dossiers des niveaux que vous choisissez. Sur un blog, la page `/blog` liste les catégories, chaque catégorie liste ses sous-catégories avec leurs derniers articles, et chaque sous-catégorie liste ses articles.
 
@@ -354,6 +387,12 @@ folderPages: {
   perPage: { root: 6, subcategory: 5 },
 },
 ```
+
+<Corsicamon who="coppa" size="mini" mood="sleepy">
+  J’ai trois cents articles dans une catégorie, est-ce que sa page va devenir interminable&nbsp;?
+</Corsicamon>
+
+Non. La liste se découpe en pages de la taille que vous choisissez, chacune à sa propre adresse.
 
 `perPage` fixe combien d’éléments chaque niveau montre par page. Une page qui liste des dossiers compte des dossiers, et une page qui liste des articles compte des articles. Au-delà, la liste continue à `…/page/2`, `…/page/3`, et chacune de ces pages est prérendue, traduite et ajoutée au sitemap. Un niveau absent de `perPage` montre tout sur une seule page.
 
@@ -396,7 +435,7 @@ folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { desc
 
 Ce site montre ce que donnent ces options&nbsp;: la page du [blog](/blog) et sa [deuxième page](/blog/page/2), la catégorie [Le maquis](/blog/maquis) et sa sous-catégorie [Veillées](/blog/maquis/vigils).
 
-### Pages pour les LLM
+## Pages pour les LLM
 
 `llms` publie les pages d’une collection pour les LLM, selon la convention [llms.txt](https://llmstxt.org).  
 Le site sert alors un `llms.txt` par langue, ainsi que chaque page en Markdown, à son URL suivie de `.md`.
@@ -585,6 +624,12 @@ navigation: [
 
 ## Préréglages
 
+<Corsicamon who="coppa" size="mini" mood="pleading">
+  Je veux juste un blog classique, est-ce que je dois tout déclarer moi-même&nbsp;?
+</Corsicamon>
+
+Non. Un préréglage déclare tout le blog d’un coup, et chacune de ses options reste modifiable.
+
 Pour les sections courantes, trois préréglages de `@figatellultimate/core` déclarent d’un coup la collection, ses taxonomies et sa navigation&nbsp;:
 
 - `pagesCollection`, des pages libres à la racine&nbsp;;
@@ -621,7 +666,13 @@ export default defineConfig({
 
 ## Composants MDX
 
-`mdx` déclare les composants clients que le MDX utilise comme balises, chacun chargé seulement par les pages qui s’en servent.  
+<Corsicamon who="coppa" size="mini" mood="suspicious">
+  Si j’ajoute un graphique interactif dans un article, est-ce que mes autres pages seront plus lentes&nbsp;?
+</Corsicamon>
+
+Non. Seules les pages qui l’utilisent chargent son code.
+
+`mdx` déclare les composants clients que le MDX utilise comme balises.  
 Le guide Next.js suit le parcours complet, de cette déclaration jusqu’à la balise dans une page.
 
 ```ts

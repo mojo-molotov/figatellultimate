@@ -67,6 +67,13 @@ defineConfig({
 
 ## URLs
 
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  My old site’s addresses end with a slash, can I keep them?
+</Corsicamon>
+
+Yes. With `trailingSlash: true`, every address the site generates ends with a slash.  
+Give `trailingSlash` the same value in `next.config.ts`, so that Next serves them as they are.
+
 The `urls` block sets the shape of the site’s addresses:
 
 ```ts
@@ -156,6 +163,13 @@ A single route would add about 10% of JavaScript to each of its documentation pa
 
 ## Collections
 
+<Corsicamon who="coppa" size="mini" mood="confused">
+  My posts are sorted by year, then by month, can I keep that tree?
+</Corsicamon>
+
+Yes. You describe your folders as they are, and each becomes a field of your posts.  
+With `segment('year'), segment('month'), slug()`, the file `2025/03/launch.mdx` has the year `2025` and the month `03`.
+
 A collection groups documents whose paths share the same shape, such as blog posts sorted into categories.
 
 ```ts
@@ -232,7 +246,14 @@ A key of `testOnly` with no entry gives the same warning, under the `unused-test
 | `slug()`                        | The file name, always last.                                        |
 | `join('-', 'category', 'slug')` | In `route`, two parts joined into one segment.                     |
 
-### Options
+## Collection options
+
+<Corsicamon who="coppa" size="mini" mood="shy">
+  Can I write a post ahead of time without it appearing on the site?
+</Corsicamon>
+
+Yes. A draft shows while you write, in development, and stays out of the production build.  
+Mark it with a boolean frontmatter field, which the `draft` option names:
 
 | Option                                        | Effect                                                                                                                      |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -251,9 +272,9 @@ A key of `testOnly` with no entry gives the same warning, under the `unused-test
 | `mounted`                                     | `false`: no page, content read through the generated functions only.                                                        |
 | `messages`                                    | Fields each folder must have in the messages.                                                                               |
 
-### Metadata
+## Metadata
 
-#### Frontmatter fields
+### Frontmatter fields
 
 ```ts
 // figatellultimate.config.ts
@@ -261,7 +282,13 @@ A key of `testOnly` with no entry gives the same warning, under the `unused-test
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
 
-#### Tab title
+### Tab title
+
+<Corsicamon who="coppa" size="mini" mood="shy">
+  My page’s title in the menu is short, can Google show a more telling one?
+</Corsicamon>
+
+Yes. The menu keeps its short title, and the tab and search results can show a longer one.
 
 A page has two titles. The `title` of its frontmatter shows as written in the menu and the breadcrumb. The browser tab, bookmarks and search engine results show a tab title, made of the `title` followed by the site’s name.
 
@@ -311,7 +338,13 @@ export const site: Site = {
 };
 ```
 
-#### Page order
+## Page order
+
+<Corsicamon who="coppa" size="mini" mood="unamused">
+  I want installation first in my menu, do I have to rename my files?
+</Corsicamon>
+
+No. A number in each page’s frontmatter sets its place, whatever its file’s name.
 
 To place a page among its siblings, give it an `order`.  
 The lowest value comes first, and pages without an `order` follow, sorted by title:
@@ -338,7 +371,7 @@ Documentation
 
 The menu of this documentation follows its pages’ `order`.
 
-### Folder pages
+## Folder pages
 
 `folderPages` gives a page to the folders at the levels you choose. On a blog, the `/blog` page lists the categories, each category lists its subcategories with their latest posts, and each subcategory lists its posts.
 
@@ -352,6 +385,12 @@ folderPages: {
   perPage: { root: 6, subcategory: 5 },
 },
 ```
+
+<Corsicamon who="coppa" size="mini" mood="sleepy">
+  I have three hundred posts in one category, will its page become endless?
+</Corsicamon>
+
+No. The listing is split into pages of the size you choose, each at its own address.
 
 `perPage` sets how many items each level shows per page. A page listing folders counts folders, and a page listing posts counts posts. Beyond that, the listing goes on at `…/page/2`, `…/page/3`, and each of these pages is prerendered, translated and added to the sitemap. A level missing from `perPage` shows everything on one page.
 
@@ -394,7 +433,7 @@ folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { desc
 
 This site shows what these options give: the [blog](/en/blog) page and its [second page](/en/blog/page/2), the [The maquis](/en/blog/maquis) category and its [Evening gatherings](/en/blog/maquis/vigils) subcategory.
 
-### Pages for LLMs
+## Pages for LLMs
 
 `llms` publishes a collection’s pages for LLMs, following the [llms.txt](https://llmstxt.org) convention.  
 The site then serves one `llms.txt` per language, plus each page as Markdown, at its URL followed by `.md`.
@@ -584,6 +623,12 @@ navigation: [
 
 ## Presets
 
+<Corsicamon who="coppa" size="mini" mood="pleading">
+  I want a classic blog, do I have to declare everything myself?
+</Corsicamon>
+
+No. A preset declares the whole blog at once, and each of its options can still be changed.
+
 For the usual sections, three presets from `@figatellultimate/core` declare the collection, its taxonomies and its navigation in one go:
 
 - `pagesCollection`, free-form pages at the root;
@@ -620,7 +665,13 @@ export default defineConfig({
 
 ## MDX components
 
-`mdx` declares the client components that MDX uses as tags, each loaded only by the pages that use it.  
+<Corsicamon who="coppa" size="mini" mood="suspicious">
+  If I add an interactive chart to a post, will my other pages get slower?
+</Corsicamon>
+
+No. Only the pages that use it load its code.
+
+`mdx` declares the client components that MDX uses as tags.  
 The Next.js guide follows the whole path, from this declaration to the tag in a page.
 
 ```ts
