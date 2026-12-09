@@ -148,6 +148,23 @@ export default withFigatellultimateNext(nextConfig);
 "build": "figatellultimate build && next build"
 ```
 
+Avec la commande dev, le build peut aussi se répartir sur deux scripts.  
+`prebuild` construit alors le contenu, puis `build` lance Next&nbsp;:
+
+```json build-unique
+// package.json
+"build": "figatellultimate build && next build"
+```
+
+```json build-prebuild
+// package.json
+// lancé avant `build`, qui ne démarre pas s’il échoue
+"prebuild": "figatellultimate build",
+"build": "next build"
+```
+
+npm, Bun et pnpm, depuis sa version 8, lancent `prebuild` avant `build` sans réglage. Avec une version plus ancienne de pnpm, ajoutez `enable-pre-post-scripts=true` au fichier `.npmrc`. Yarn, à partir de sa version 2, ne lance plus les scripts `pre`&nbsp;: gardez-y le script unique.
+
 ### Définition du contenu
 
 Deux fichiers décrivent le contenu. `content-collections.ts` dit où trouver les fichiers MDX et comment les compiler. `figatellultimate.config.ts` déclare les langues du site et le sens de chaque dossier.

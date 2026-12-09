@@ -26,8 +26,39 @@ defineConfig({
 });
 ```
 
-Avec `strict: true`, une entrée absente d’une langue arrête le build.  
-Une collection peut garder sa propre règle avec son option `strict`.
+Avec `strict: true`, chaque entrée doit exister dans chaque langue.  
+Une seule traduction absente arrête le build sur ce fichier&nbsp;:
+
+```text correct
+content/blog/news/releases/
+├── first.mdx        # version française, la langue par défaut
+└── ar/
+    └── first.mdx    # version arabe : le build passe
+```
+
+```text erreur
+content/blog/news/releases/
+└── first.mdx        # aucune version arabe
+
+# figatellultimate build
+#   content/blog/news/releases/first.mdx
+#     ✖ this entry has no "ar" version, and translations are strict  [missing-translation]
+#       → write news/releases/ar/first.mdx, or set `strict: false` on the collection
+```
+
+Une collection peut suivre une autre règle que les langues avec sa propre option `strict`.  
+Ici, le site exige chaque traduction, sauf pour le blog&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+defineConfig({
+  locales: defineLocales({ list: { fr, ar }, default: 'fr', strict: true }),
+  collections: {
+    pages: defineCollection({/* … */}), // chaque page en `fr` et en `ar`
+    blog: defineCollection({ /* … */ strict: false }), // un article peut n’exister qu’en français
+  },
+});
+```
 
 ## URL
 
@@ -47,8 +78,7 @@ defineConfig({
 
 ## Fichiers
 
-Choisissez l’onglet qui correspond à vos fichiers.  
-Les deux fichiers de configuration doivent lister les mêmes extensions.
+Les extensions du contenu se déclarent dans les deux fichiers de configuration&nbsp;:
 
 ```ts mdx-seul
 // figatellultimate.config.ts
@@ -74,9 +104,31 @@ defineConfig({ /* … */ extensions: ['.md'] });
 defineCollection({ /* … */ include: '**/*.md' });
 ```
 
+> [!WARNING]
+> Les deux fichiers doivent lister les mêmes extensions.
+
 ## Routes
 
-`splitRoutes` n’a pas de valeur par défaut&nbsp;: c’est à vous de le choisir. Avec `false`, une seule route sert toutes les pages. Avec `true`, chaque base a sa propre route. Le build vérifie alors que chaque page est servie par la bonne.
+`splitRoutes` décide combien de routes Next servent les pages du contenu.  
+L’option n’a pas de valeur par défaut, car chaque valeur a son coût.
+
+Avec `false`, une seule route, `app/[locale]/[[...url]]/page.tsx`, sert toutes les pages. C’est le plus simple à mettre en place. En contrepartie, chaque page charge le code client de tous les types de page, ceux du blog comme ceux des landing pages.
+
+Avec `true`, chaque base de collection a sa route, comme `app/[locale]/blog/[[...url]]/page.tsx` pour le blog. Chaque page ne charge alors que le code client de son type. Le build vérifie que chaque page est servie par sa propre route, et signale `route-shadowed` pour une page tombée sous la base d’une autre.
+
+```text une-route
+app/[locale]/
+└── [[...url]]/page.tsx       # pages, blog et landing pages
+```
+
+```text route-par-base
+app/[locale]/
+├── [[...url]]/page.tsx       # pages
+├── blog/[[...url]]/page.tsx  # blog
+└── lp/[...url]/page.tsx      # landing pages
+```
+
+Ce site utilise `splitRoutes: true`, avec une route pour ses pages, son [blog](/blog), ses [séries](/series/vigil-tales), ses [auteurs](/authors/napoleon) et ses landing pages.
 
 ## Collections
 
@@ -95,8 +147,33 @@ const blog = defineCollection({
 Avec cette grammaire, `news/releases/first.mdx` donne la catégorie `news`, la sous-catégorie `releases` et l’URL `/blog/news/releases/first`.  
 Si un chemin compte un dossier de trop, le build signale une erreur sur ce fichier.
 
-Les options qui désignent des entrées, comme `reserved`, `testOnly` ou `llms`, prennent leur clé, par exemple `news/launch`.  
-Un préfixe comme `docs/*` désigne tout un dossier.
+Les options `reserved`, `testOnly` et `llms` désignent des entrées par leur clé.  
+La clé d’une entrée est son chemin dans la collection, sans le dossier de langue ni l’extension&nbsp;:
+
+```text
+content/blog/
+├── news/launch.mdx          # clé `news/launch`
+├── news/ar/launch.mdx       # même clé, en arabe
+└── news/releases/first.mdx  # clé `news/releases/first`
+```
+
+Une clé seule désigne une entrée.  
+Une clé suivie de `/*` désigne tout ce que contient ce dossier, à n’importe quelle profondeur&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  reserved: ['news/launch'], // cette entrée seule, servie par sa propre page
+  testOnly: ['news/fixtures/*'], // tout le dossier `news/fixtures/`, absent en production
+}),
+pages: defineCollection({
+  /* … */
+  llms: { include: ['docs', 'docs/*'] }, // la page `docs` et toutes celles rangées sous `docs/`
+}),
+```
+
+Si une clé de `reserved` ou de `testOnly` ne désigne aucune entrée, le build affiche un avertissement qui propose la clé la plus proche.
 
 ### Grammaire
 
@@ -135,37 +212,112 @@ Un préfixe comme `docs/*` désigne tout un dossier.
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
 
-Le `title` d’une page sert aussi de libellé dans la navigation et le fil d’Ariane. Dans l’onglet du navigateur et les aperçus de lien, `metaTitle` le remplace, sans le nom du site. Une page d’accueil sans `metaTitle` affiche le nom du site.
+Le `title` d’une page sert de libellé dans la navigation et le fil d’Ariane. L’onglet du navigateur l’affiche suivi du nom du site. Un `metaTitle` remplace ce titre d’onglet tel que vous l’écrivez, sans le nom du site&nbsp;:
 
-Pour placer une page parmi ses voisines, donnez-lui un `order`&nbsp;: la plus petite valeur passe en premier.  
-Les pages sans `order` viennent ensuite, triées par titre.
+```md
+---
+# content/pages/docs/installation.mdx
+title: 'Installation'
+---
+
+<!-- onglet : « Installation · Mon site » ; menu et fil d’Ariane : « Installation » -->
+```
+
+Avec un `metaTitle`, seul l’onglet change&nbsp;:
+
+```md
+---
+# content/pages/docs/installation.mdx
+title: 'Installation'
+metaTitle: 'Installer Mon site en cinq minutes'
+---
+
+<!-- onglet : « Installer Mon site en cinq minutes » ; menu et fil d’Ariane : « Installation » -->
+```
+
+La page d’accueil d’une langue affiche le nom du site seul, sauf si elle a un `metaTitle`.  
+C’est le cas de la [page d’accueil](/) de ce site.
+
+Pour placer une page parmi ses voisines, donnez-lui un `order`.  
+La plus petite valeur passe en premier, et les pages sans `order` viennent ensuite, triées par titre&nbsp;:
+
+```text
+content/pages/docs/
+├── configuration.mdx   # order: 2
+├── installation.mdx    # order: 1
+├── messages.mdx        # order: 3
+├── glossary.mdx        # sans order, titre « Glossaire »
+└── changelog.mdx       # sans order, titre « Changements »
+```
+
+Le menu les range ainsi&nbsp;:
+
+```text
+Documentation
+├── Installation
+├── Configuration
+├── Messages
+├── Changements
+└── Glossaire
+```
+
+Le menu de cette documentation suit les `order` de ses pages.
 
 ### Pages de dossier
 
-`folderPages` donne une page aux dossiers des niveaux que vous choisissez. C’est ainsi que le blog liste ses catégories. Chaque catégorie liste de même ses sous-catégories, avec leurs derniers articles.
+`folderPages` donne une page aux dossiers des niveaux que vous choisissez. Sur un blog, la page `/blog` liste les catégories, chaque catégorie liste ses sous-catégories avec leurs derniers articles, et chaque sous-catégorie liste ses articles.
 
 ```ts
 // figatellultimate.config.ts
 folderPages: {
-  root: true,
+  root: true, // la page `/blog` elle-même
   levels: ['category', 'subcategory'],
   preview: 2, // articles montrés par sous-catégorie
   images: { news: '/covers/news.jpeg' },
-  perPage: { root: 6, subcategory: 5 }, // pages suivantes à `…/page/N`
+  perPage: { root: 6, subcategory: 5 },
 },
 ```
 
-Quand `perPage` découpe une liste en plusieurs pages, chacune est prérendue, traduite et ajoutée au sitemap.
+`perPage` fixe combien d’éléments chaque niveau montre par page. Une page qui liste des dossiers compte des dossiers, et une page qui liste des articles compte des articles. Au-delà, la liste continue à `…/page/2`, `…/page/3`, et chacune de ces pages est prérendue, traduite et ajoutée au sitemap. Un niveau absent de `perPage` montre tout sur une seule page.
 
-Une page de dossier n’a pas de frontmatter, donc sa meta description vient des messages du dossier.  
-Si un niveau ne déclare pas ce champ, la configuration est refusée.
+Avec `perPage: { root: 6, subcategory: 5 }`, `/blog` montre six catégories par page.  
+Une sous-catégorie de douze articles s’étale sur trois pages&nbsp;: cinq articles, cinq, puis deux.
+
+Une page de dossier n’a pas de frontmatter. Son titre et sa description viennent des messages, les fichiers de traduction du site (`messages/fr.ts`, `messages/en.ts`…). Chaque dossier y range ses textes sous la clé `$`&nbsp;:
 
 ```ts
+// messages/fr.ts
+content: {
+  blog: {
+    $: { description: 'Les nouvelles du projet.' }, // `/blog`
+    news: {
+      $: { title: 'Actualités', description: 'Les annonces et les versions.' }, // `/blog/news`
+      releases: { $: { title: 'Versions', description: 'Chaque version et ses nouveautés.' } }, // `/blog/news/releases`
+    },
+  },
+},
+```
+
+L’option `messages` de la collection déclare les champs que chaque niveau doit avoir. `folderPages.metadata` nomme celui qui sert de meta description. Chaque niveau qui a une page doit déclarer ce champ, sinon la configuration est refusée au chargement&nbsp;:
+
+```ts correct
 // figatellultimate.config.ts
 // `$root` : la page du blog elle-même
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
 folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
 ```
+
+```ts erreur
+// figatellultimate.config.ts
+// `subcategory` ne déclare pas `description`
+messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title'] },
+folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
+
+// ✖ Collection "blogPost": folderPages.metadata.description reads "description", which messages.subcategory
+//   does not declare: add it there, so that every subcategory page has its description
+```
+
+Ce site montre ce que donnent ces options&nbsp;: la page du [blog](/blog) et sa [deuxième page](/blog/page/2), la catégorie [Le maquis](/blog/maquis) et sa sous-catégorie [Veillées](/blog/maquis/vigils).
 
 ### Pages pour les LLM
 
@@ -182,6 +334,9 @@ pages: defineCollection({
   llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
 }),
 ```
+
+Ce site publie ainsi sa documentation.  
+La page `/docs/installation` a sa version Markdown à [`/docs/installation.md`](https://figatellultimate.vercel.app/docs/installation.md), et [`/llms.txt`](https://figatellultimate.vercel.app/llms.txt) liste toutes ces pages.
 
 <Corsicamon who="coppa" size="mini" mood="thinking">
   Est-ce que je peux cacher un passage aux IA sans le cacher à mes lecteurs&nbsp;?
@@ -223,8 +378,7 @@ export const siteCore = createNextSiteCore(siteManifest, {
 
 ## Taxonomies
 
-Les tags, les auteurs et les séries sont des listes fermées, que vous déclarez une fois.  
-Le frontmatter y renvoie par clé.
+Les tags, les auteurs et les séries sont des listes fermées, que vous déclarez une fois.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
   Si je fais une faute de frappe dans un tag, est-ce qu’elle passera inaperçue&nbsp;?
@@ -244,9 +398,37 @@ authors: defineTaxonomy(
 ),
 ```
 
+Un article cite ses auteurs par leur clé&nbsp;:
+
+```md correct
+---
+# content/blog/news/releases/first.mdx
+title: 'Première version'
+authors: [ada] # clé déclarée dans `authors`
+---
+```
+
+```md erreur
+---
+# content/blog/news/releases/first.mdx
+title: 'Première version'
+authors: [adda] # faute de frappe
+---
+
+<!--
+figatellultimate build
+  content/blog/news/releases/first.mdx
+    ✖ "adda" is not a known authors term (field "authors")  [unknown-taxonomy-term]
+      → did you mean "ada"?
+-->
+```
+
+Sur ce site, chaque auteur a sa page, comme celle de [Napoléon](/authors/napoleon), avec sa biographie et ses articles.
+
 ### Séries
 
-Une série est une taxonomie dont les termes se lisent dans un ordre. Une entrée appartient à une série au plus. La page de la série liste ses parties dans l’ordre de lecture.
+Une entrée appartient à une série au plus.  
+La page de la série liste ses parties dans l’ordre de lecture.
 
 ```ts
 // figatellultimate.config.ts
@@ -257,21 +439,50 @@ series: defineTaxonomy(['type-discipline'], {
 }),
 ```
 
-Chaque article de la série indique sa série et sa place, par exemple `series: type-discipline` et `seriesOrder: 2`.  
+Chaque article de la série indique sa série et sa place&nbsp;:
+
+```md
+---
+# content/blog/academy/typescript/generics.mdx
+title: 'Les génériques'
+series: type-discipline # clé déclarée dans `series`
+seriesOrder: 2 # deuxième partie, après celle qui a `seriesOrder: 1`
+---
+```
+
 Le build signale&nbsp;:
 
 - un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`)&nbsp;;
 - un ordre sans série (`orphan-taxonomy-order`)&nbsp;;
 - deux parties à la même place dans une langue (`duplicate-taxonomy-order`).
 
+Ce site a deux séries, [Contes de veillée](/series/vigil-tales) et [La discipline des types](/series/type-discipline).  
+Chacune de leurs parties, comme [La légende du cache invalidé](/blog/maquis/vigils/legend-of-invalidated-cache), affiche la série et sa place.
+
 ## Entrées liées
 
-Au build, `related` choisit pour chaque entrée celles qui partagent le plus de termes avec elle, dans la même collection et la même langue. Les autres parties d’une série n’y figurent pas, puisque la série les montre déjà. À égalité, la plus récente passe en premier.
+`related` propose sous chaque article d’autres articles à lire. Au build, il donne à chaque autre article un score&nbsp;: pour chaque terme partagé, le poids du champ de ce terme. Les scores les plus hauts sont retenus, jusqu’à `limit` (trois par défaut).
 
 ```ts
 // figatellultimate.config.ts
 blog: defineCollection({ /* … */ related: { weights: { tags: 2, authors: 1 }, limit: 3 } }),
 ```
+
+Avec ces poids, voici les scores des articles B, C et D vus depuis l’article A&nbsp;:
+
+| Article | `tags`             | `authors` | Score pour A                   |
+| ------- | ------------------ | --------- | ------------------------------ |
+| A       | `release`, `guide` | `ada`     |                                |
+| B       | `release`, `guide` | `grace`   | 2 tags × 2 = 4                 |
+| C       | `release`          | `ada`     | 1 tag × 2 + 1 auteur × 1 = 3   |
+| D       | `tutorial`         | `grace`   | 0, l’article n’est pas proposé |
+
+Sous A, B passe donc avant C.  
+À score égal, le plus récent passe en premier.
+
+Les candidats viennent de la même collection et de la même langue. Les entrées réservées et les autres parties de la série de l’article en sont exclues, puisque la série les montre déjà.
+
+Sur ce site, la section «&nbsp;À lire aussi&nbsp;» de [La légende du cache invalidé](/blog/maquis/vigils/legend-of-invalidated-cache) applique ces poids.
 
 ## Navigation
 
@@ -324,7 +535,20 @@ export default defineConfig({
 ## Images
 
 Le build vérifie chaque image locale, qu’elle vienne des métadonnées, des dossiers ou du texte.  
-Une image absente l’arrête avec l’erreur `missing-image`, qui propose le fichier le plus proche.
+Une image absente l’arrête avec l’erreur `missing-image`, qui propose le fichier le plus proche&nbsp;:
+
+```text
+figatellultimate build
+✖ 42 entries · 0 excluded (production) · 380 ms
+
+1 error, 0 warnings, 0 info in 1 file
+  content/blog/news/releases/first.mdx
+    ✖ "/covers/first.jpg" (cover) is not in "public": the page would show a broken image  [missing-image]
+      → did you mean "/covers/first.jpeg"?
+
+▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
+Done with errors
+```
 
 Un dossier sans image dans `folderPages.images` prend celle de son entrée la plus récente.  
 Le build vous le signale par une information.

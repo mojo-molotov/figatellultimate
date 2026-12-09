@@ -47,6 +47,14 @@ const CODE_GROUPS = {
     tabs: { 'plugin-next': 'Plugin Next', 'commande-dev': 'Commande dev' },
   },
   'dev-en': { label: 'Start with Next', tabs: { 'next-plugin': 'Next plugin', 'dev-command': 'dev command' } },
+  'build-fr': {
+    label: 'Script de build',
+    tabs: { 'build-unique': 'Un seul script', 'build-prebuild': 'Avec prebuild' },
+  },
+  'build-en': { label: 'Build script', tabs: { 'single-build': 'One script', 'with-prebuild': 'With prebuild' } },
+  // A valid input next to the invalid one and the error it gets.
+  'verdict-fr': { label: 'Résultat', tabs: { correct: 'Correct', erreur: 'Erreur' } },
+  'verdict-en': { label: 'Outcome', tabs: { valid: 'Valid', invalid: 'Invalid' } },
   'formats-fr': {
     label: 'Formats du contenu',
     tabs: { 'mdx-seul': 'MDX seul', 'mdx-et-md': 'MDX et Markdown', 'md-seul': 'Markdown seul' },

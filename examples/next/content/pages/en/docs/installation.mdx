@@ -146,6 +146,23 @@ export default withFigatellultimateNext(nextConfig);
 "build": "figatellultimate build && next build"
 ```
 
+With the dev command, the build can also be split across two scripts.  
+`prebuild` then builds the content, and `build` runs Next:
+
+```json single-build
+// package.json
+"build": "figatellultimate build && next build"
+```
+
+```json with-prebuild
+// package.json
+// runs before `build`, which does not start if it fails
+"prebuild": "figatellultimate build",
+"build": "next build"
+```
+
+npm, Bun and pnpm from version 8 run `prebuild` before `build` with no setting. With an older pnpm, add `enable-pre-post-scripts=true` to the `.npmrc` file. Yarn, from version 2, no longer runs `pre` scripts: keep the single script there.
+
 ### Define the content
 
 Two files describe your content. `content-collections.ts` says where the MDX files are and how to compile them. `figatellultimate.config.ts` declares the site’s languages and what each folder means.

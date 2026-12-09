@@ -24,8 +24,39 @@ defineConfig({
 });
 ```
 
-With `strict: true`, an entry missing in a language stops the build.  
-A collection can keep its own rule with its `strict` option.
+With `strict: true`, every entry must exist in every language.  
+A single missing translation stops the build on that file:
+
+```text valid
+content/blog/news/releases/
+├── first.mdx        # English version, the default language
+└── ar/
+    └── first.mdx    # Arabic version: the build passes
+```
+
+```text invalid
+content/blog/news/releases/
+└── first.mdx        # no Arabic version
+
+# figatellultimate build
+#   content/blog/news/releases/first.mdx
+#     ✖ this entry has no "ar" version, and translations are strict  [missing-translation]
+#       → write news/releases/ar/first.mdx, or set `strict: false` on the collection
+```
+
+A collection can follow another rule than the locales with its own `strict` option.  
+Here, the site requires every translation, except for the blog:
+
+```ts
+// figatellultimate.config.ts
+defineConfig({
+  locales: defineLocales({ list: { en, ar }, default: 'en', strict: true }),
+  collections: {
+    pages: defineCollection({/* … */}), // every page in `en` and in `ar`
+    blog: defineCollection({ /* … */ strict: false }), // a post may exist in English only
+  },
+});
+```
 
 ## URLs
 
@@ -45,8 +76,7 @@ defineConfig({
 
 ## Files
 
-Pick the tab that matches your files.  
-Both configuration files must list the same extensions.
+Declare the content’s extensions in both configuration files:
 
 ```ts mdx-only
 // figatellultimate.config.ts
@@ -72,9 +102,31 @@ defineConfig({ /* … */ extensions: ['.md'] });
 defineCollection({ /* … */ include: '**/*.md' });
 ```
 
+> [!WARNING]
+> Both files must list the same extensions.
+
 ## Routes
 
-`splitRoutes` has no default, so you have to choose. With `false`, one route serves every page. With `true`, each base gets its own route. The build then checks that every page is served by the right one.
+`splitRoutes` decides how many Next routes serve the content’s pages.  
+The option has no default, because each value has its cost.
+
+With `false`, a single route, `app/[locale]/[[...url]]/page.tsx`, serves every page. It is the simplest to set up. In return, every page loads the client code of every page kind, the blog’s as well as the landing pages’.
+
+With `true`, each collection base gets its own route, such as `app/[locale]/blog/[[...url]]/page.tsx` for the blog. Each page then loads only its own kind’s client code. The build checks that each page is served by its own route, and reports `route-shadowed` for a page that falls under another route’s base.
+
+```text one-route
+app/[locale]/
+└── [[...url]]/page.tsx       # pages, blog and landing pages
+```
+
+```text route-per-base
+app/[locale]/
+├── [[...url]]/page.tsx       # pages
+├── blog/[[...url]]/page.tsx  # blog
+└── lp/[...url]/page.tsx      # landing pages
+```
+
+This site uses `splitRoutes: true`, with a route for its pages, its [blog](/en/blog), its [series](/en/series/vigil-tales), its [authors](/en/authors/napoleon) and its landing pages.
 
 ## Collections
 
@@ -93,8 +145,33 @@ const blog = defineCollection({
 With this grammar, `news/releases/first.mdx` gives the category `news`, the subcategory `releases` and the URL `/blog/news/releases/first`.  
 If a path has an extra folder, the build reports an error on that file.
 
-Options that point to entries, such as `reserved`, `testOnly` or `llms`, take their key, for example `news/launch`.  
-A prefix like `docs/*` covers a whole folder.
+The `reserved`, `testOnly` and `llms` options point to entries by their key.  
+An entry’s key is its path in the collection, without the language folder or the extension:
+
+```text
+content/blog/
+├── news/launch.mdx          # key `news/launch`
+├── news/ar/launch.mdx       # same key, in Arabic
+└── news/releases/first.mdx  # key `news/releases/first`
+```
+
+A key alone points to one entry.  
+A key followed by `/*` points to everything in that folder, at any depth:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  reserved: ['news/launch'], // this entry only, served by its own page
+  testOnly: ['news/fixtures/*'], // the whole `news/fixtures/` folder, left out of production
+}),
+pages: defineCollection({
+  /* … */
+  llms: { include: ['docs', 'docs/*'] }, // the `docs` page and every page under `docs/`
+}),
+```
+
+If a key of `reserved` or `testOnly` points to no entry, the build shows a warning that suggests the closest key.
 
 ### Grammar
 
@@ -133,37 +210,112 @@ A prefix like `docs/*` covers a whole folder.
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
 
-A page’s `title` is also its label in the navigation and the breadcrumb. In the browser tab and in link previews, `metaTitle` replaces it, without the site’s name. A home page without `metaTitle` shows the site’s name.
+A page’s `title` is its label in the navigation and the breadcrumb. The browser tab shows it followed by the site’s name. A `metaTitle` replaces that tab title as you write it, without the site’s name:
 
-To place a page among its siblings, give it an `order`: the lowest value comes first.  
-Pages without one follow, sorted by title.
+```md
+---
+# content/pages/docs/installation.mdx
+title: 'Installation'
+---
+
+<!-- tab: "Installation · My site"; menu and breadcrumb: "Installation" -->
+```
+
+With a `metaTitle`, only the tab changes:
+
+```md
+---
+# content/pages/docs/installation.mdx
+title: 'Installation'
+metaTitle: 'Install My site in five minutes'
+---
+
+<!-- tab: "Install My site in five minutes"; menu and breadcrumb: "Installation" -->
+```
+
+A language’s home page shows the site’s name alone, unless it has a `metaTitle`.  
+This site’s [home page](/en) has one.
+
+To place a page among its siblings, give it an `order`.  
+The lowest value comes first, and pages without an `order` follow, sorted by title:
+
+```text
+content/pages/docs/
+├── configuration.mdx   # order: 2
+├── installation.mdx    # order: 1
+├── messages.mdx        # order: 3
+├── glossary.mdx        # no order, title "Glossary"
+└── changelog.mdx       # no order, title "Changelog"
+```
+
+The menu sorts them this way:
+
+```text
+Documentation
+├── Installation
+├── Configuration
+├── Messages
+├── Changelog
+└── Glossary
+```
+
+The menu of this documentation follows its pages’ `order`.
 
 ### Folder pages
 
-`folderPages` gives a page to the folders at the levels you choose. That’s how the blog lists its categories. Each category, in turn, lists its subcategories with their latest posts.
+`folderPages` gives a page to the folders at the levels you choose. On a blog, the `/blog` page lists the categories, each category lists its subcategories with their latest posts, and each subcategory lists its posts.
 
 ```ts
 // figatellultimate.config.ts
 folderPages: {
-  root: true,
+  root: true, // the `/blog` page itself
   levels: ['category', 'subcategory'],
   preview: 2, // posts shown per subcategory
   images: { news: '/covers/news.jpeg' },
-  perPage: { root: 6, subcategory: 5 }, // further pages at `…/page/N`
+  perPage: { root: 6, subcategory: 5 },
 },
 ```
 
-When `perPage` splits a listing into several pages, each one is prerendered, translated and added to the sitemap.
+`perPage` sets how many items each level shows per page. A page listing folders counts folders, and a page listing posts counts posts. Beyond that, the listing goes on at `…/page/2`, `…/page/3`, and each of these pages is prerendered, translated and added to the sitemap. A level missing from `perPage` shows everything on one page.
 
-A folder page has no frontmatter, so its meta description comes from the folder’s messages.  
-If a level leaves that field out, the configuration is rejected.
+With `perPage: { root: 6, subcategory: 5 }`, `/blog` shows six categories per page.  
+A subcategory of twelve posts spreads over three pages: five posts, five, then two.
+
+A folder page has no frontmatter. Its title and description come from the messages, the site’s translation files (`messages/en.ts`, `messages/fr.ts`…). Each folder keeps its texts there under the `$` key:
 
 ```ts
+// messages/en.ts
+content: {
+  blog: {
+    $: { description: 'The project’s news.' }, // `/blog`
+    news: {
+      $: { title: 'News', description: 'Announcements and releases.' }, // `/blog/news`
+      releases: { $: { title: 'Releases', description: 'Each release and what it brings.' } }, // `/blog/news/releases`
+    },
+  },
+},
+```
+
+The collection’s `messages` option declares the fields each level must have. `folderPages.metadata` names the one used as the meta description. Every level with a page must declare that field, or the configuration is rejected when it loads:
+
+```ts valid
 // figatellultimate.config.ts
 // `$root`: the blog's own page
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
 folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
 ```
+
+```ts invalid
+// figatellultimate.config.ts
+// `subcategory` does not declare `description`
+messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title'] },
+folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
+
+// ✖ Collection "blogPost": folderPages.metadata.description reads "description", which messages.subcategory
+//   does not declare: add it there, so that every subcategory page has its description
+```
+
+This site shows what these options give: the [blog](/en/blog) page and its [second page](/en/blog/page/2), the [The maquis](/en/blog/maquis) category and its [Evening gatherings](/en/blog/maquis/vigils) subcategory.
 
 ### Pages for LLMs
 
@@ -180,6 +332,9 @@ pages: defineCollection({
   llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
 }),
 ```
+
+This site publishes its documentation this way.  
+The `/en/docs/installation` page has its Markdown version at [`/en/docs/installation.md`](https://figatellultimate.vercel.app/en/docs/installation.md), and [`/en/llms.txt`](https://figatellultimate.vercel.app/en/llms.txt) lists all these pages.
 
 <Corsicamon who="coppa" size="mini" mood="thinking">
   Can I hide a passage from AIs without hiding it from my readers?
@@ -221,8 +376,7 @@ export const siteCore = createNextSiteCore(siteManifest, {
 
 ## Taxonomies
 
-Tags, authors and series are closed lists that you declare once.  
-The frontmatter points to them by key.
+Tags, authors and series are closed lists that you declare once.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
   If I misspell a tag, will it go unnoticed?
@@ -242,9 +396,37 @@ authors: defineTaxonomy(
 ),
 ```
 
+A post names its authors by their key:
+
+```md valid
+---
+# content/blog/news/releases/first.mdx
+title: 'First release'
+authors: [ada] # key declared in `authors`
+---
+```
+
+```md invalid
+---
+# content/blog/news/releases/first.mdx
+title: 'First release'
+authors: [adda] # typo
+---
+
+<!--
+figatellultimate build
+  content/blog/news/releases/first.mdx
+    ✖ "adda" is not a known authors term (field "authors")  [unknown-taxonomy-term]
+      → did you mean "ada"?
+-->
+```
+
+On this site, each author has a page, such as [Napoléon’s](/en/authors/napoleon), with their bio and their posts.
+
 ### Series
 
-A series is a taxonomy whose terms are read in order. An entry belongs to one series at most. The series page lists its parts in reading order.
+An entry belongs to one series at most.  
+The series page lists its parts in reading order.
 
 ```ts
 // figatellultimate.config.ts
@@ -255,21 +437,51 @@ series: defineTaxonomy(['type-discipline'], {
 }),
 ```
 
-Each post in the series gives its series and its place, for example `series: type-discipline` and `seriesOrder: 2`.  
+Each post in the series gives its series and its place:
+
+```md
+---
+# content/blog/academy/typescript/generics.mdx
+title: 'Generics'
+series: type-discipline # key declared in `series`
+seriesOrder: 2 # second part, after the one with `seriesOrder: 1`
+---
+```
+
 The build reports:
 
 - an order that is not a positive whole number (`invalid-taxonomy-order`);
 - an order without a series (`orphan-taxonomy-order`);
 - two parts at the same place in one language (`duplicate-taxonomy-order`).
 
+This site has two series, [Vigil tales](/en/series/vigil-tales) and [Type discipline](/en/series/type-discipline).  
+Each of their parts, such as [The legend of the invalidated cache](/en/blog/maquis/vigils/legend-of-invalidated-cache), shows the series and its place.
+
 ## Related entries
 
-At build time, `related` picks for each entry the ones that share the most terms with it, in the same collection and language. The other parts of a series aren’t included, since the series already shows them. On a tie, the most recent comes first.
+`related` suggests other posts to read under each post. At build time, it gives every other post a score: for each shared term, the weight of that term’s field. The highest scores are kept, up to `limit` (three by default).
 
 ```ts
 // figatellultimate.config.ts
 blog: defineCollection({ /* … */ related: { weights: { tags: 2, authors: 1 }, limit: 3 } }),
 ```
+
+With these weights, here are the scores of posts B, C and D as seen from post A:
+
+| Post | `tags`             | `authors` | Score for A                  |
+| ---- | ------------------ | --------- | ---------------------------- |
+| A    | `release`, `guide` | `ada`     |                              |
+| B    | `release`, `guide` | `grace`   | 2 tags × 2 = 4               |
+| C    | `release`          | `ada`     | 1 tag × 2 + 1 author × 1 = 3 |
+| D    | `tutorial`         | `grace`   | 0, the post is not suggested |
+
+Under A, B therefore comes before C.  
+On equal scores, the most recent comes first.
+
+Candidates come from the same collection and the same language.  
+Reserved entries and the other parts of the post’s series are left out, since the series already shows them.
+
+On this site, the “Read next” section of [The legend of the invalidated cache](/en/blog/maquis/vigils/legend-of-invalidated-cache) applies these weights.
 
 ## Navigation
 
@@ -322,7 +534,20 @@ export default defineConfig({
 ## Images
 
 The build checks every local image, whether it comes from the metadata, a folder or the text.  
-A missing image stops it with a `missing-image` error, which suggests the closest file.
+A missing image stops it with a `missing-image` error, which suggests the closest file:
+
+```text
+figatellultimate build
+✖ 42 entries · 0 excluded (production) · 380 ms
+
+1 error, 0 warnings, 0 info in 1 file
+  content/blog/news/releases/first.mdx
+    ✖ "/covers/first.jpg" (cover) is not in "public": the page would show a broken image  [missing-image]
+      → did you mean "/covers/first.jpeg"?
+
+▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
+Done with errors
+```
 
 A folder with no image in `folderPages.images` uses its newest entry’s image.  
 The build tells you so with an info.
