@@ -26,11 +26,12 @@ The test: could a reader who has never opened a terminal understand every senten
 ## Order of the page
 
 1. **Headline** (the `h1`): what the project is, as a category and a difference. "A static site generator, built on Next.js." Not the project's name alone, not a slogan, not a promise of speed. It is the one heading that is a sentence: the scanner's `heading-long` finding on it is expected.
-2. **Lead** (one or two sentences under it): for whom, and the main problem settled, in concrete words. Then the **button**.
-3. **Why the project** (« Pourquoi figatellultimate ? », "Why figatellultimate?", the question a visitor asks about any tool): why the project exists, opening on the tools whose irritations it grew out of (static site generators), each group of problems under its own subheading, then how the project is built. The irritations it was built against, told as the reader meets them ("a misspelled tag silently made a page of its own"), each followed by what happens now, in one sentence. Three or four, the ones the project's code settles most clearly.
-4. **Audience** (« Est-ce fait pour vous&nbsp;? », "Is it for you?", the question the reader asks, never a label such as « Public visé », which reads as a school form): who it is for (the teams, the sites, the situations), and, in the same section, who it is not for, each under its subheading (« Pour qui », « Pour qui ce n’est pas »; "Who it’s for", "Who it’s not for"). Saying where a tool does not fit is what makes the rest believable.
-5. **Questions** (« Avant de vous lancer », "Before you dive in", the moment the reader is at, leading to the closing call to action; never « Questions fréquentes »): the frequently asked questions, in the order a newcomer thinks of them (below).
-6. **Closing call to action**: the same destination as the first, in one line, under a heading in the reader's voice that points at the button (« Je me lance&nbsp;! », "I’m diving in!"). It is the one section heading that speaks as the reader and ends with an exclamation mark: the exception marks the end of the page.
+2. **Why the project** (« Pourquoi figatellultimate ? », "Why figatellultimate?", the question a visitor asks about any tool): why the project exists, opening on the tools whose irritations it grew out of (static site generators), each group of problems under its own subheading, then how the project is built. The irritations it was built against, told as the reader meets them ("a misspelled tag silently made a page of its own"), each followed by what happens now, in one sentence. Three or four, the ones the project's code settles most clearly.
+3. **Audience** (« Est-ce fait pour vous&nbsp;? », "Is it for you?", the question the reader asks, never a label such as « Public visé », which reads as a school form): who it is for (the teams, the sites, the situations), and, in the same section, who it is not for, each under its subheading (« Pour qui », « Pour qui ce n’est pas »; "Who it’s for", "Who it’s not for"). Saying where a tool does not fit is what makes the rest believable.
+4. **Questions** (« Avant de vous lancer », "Before you dive in", the moment the reader is at, leading to the closing call to action; never « Questions fréquentes »): the frequently asked questions, in the order a newcomer thinks of them (below).
+5. **Closing call to action**: the same destination as the first, in one line, under a heading in the reader's voice that points at the button (« Je me lance&nbsp;! », "I’m diving in!"). It is the one section heading that speaks as the reader and ends with an exclamation mark: the exception marks the end of the page.
+
+The headline stands alone: the why section follows it directly, and its end holds the first button. A lead under the headline only restates it in vaguer words (« Vous écrivez votre documentation ou votre blog en MDX. figatellultimate en fait un site… »), and a button there pushes the reader before the page has said anything.
 
 No table of contents: a home page is not read as an article. No install command, no code block, no screenshot of configuration.
 
@@ -43,11 +44,11 @@ The rule that matters most on the page: each sentence carries one idea. A second
 - Before: "Every missing image is reported before the release, as are two pages fighting over the same address."
 - After: "Every missing image is now reported before the release. So are two pages fighting over the same address."
 
-## Headline and lead
+## Headline
 
 - A category the reader already knows (a content site, a documentation site, a blog) and the one difference that matters, in one sentence with a verb or a clear noun phrase.
 - The reader's words for their problem, never the project's internal vocabulary.
-- One fact, not a list. The lead adds who it is for and one concrete example of the problem settled.
+- One fact, not a list.
 - Avoid: "Welcome to", « Bienvenue », "the ultimate", "reimagined", "supercharged", "blazing", "modern", "next-generation", and any sentence that would fit every project in the category.
 
 ## Problems
@@ -62,7 +63,7 @@ The section ends on how the project is built, under its own subheading (« Stati
 
 ## Audience
 
-Two short paragraphs: for whom (who writes the content, in which languages, which kind of site, with which framework), and not for whom (a site edited through an administration interface, a framework the project does not serve). Both speak to the reader, who is deciding: « Si vous et votre équipe tenez une documentation ou un blog sous Next.js… », "If your writers work in an online admin interface, though, you’re better off with another tool." Each "not for" is a fact, said once, without apology.
+Two short paragraphs: for whom (who writes the content, in which languages, which kind of site, with which framework, and whether AI agents write beside them), and not for whom (a site edited through an administration interface, a framework the project does not serve). Both speak to the reader, who is deciding: « Si vous et votre équipe tenez une documentation ou un blog sous Next.js… », "If your writers work in an online admin interface, though, you’re better off with another tool." Each "not for" is a fact, said once, without apology.
 
 ## Questions
 
@@ -82,7 +83,7 @@ The FAQ follows the reader's train of thought: each question is the one the prev
 - **One button, and nothing beside it**: no second link toward the documentation or the repository, which the navigation already offers. It leads to the getting-started page.
 - **In the reader's voice**, first person, named by what happens: « Créer mon premier site », "Create my first site"; never "Learn more", « En savoir plus », « Découvrir », nor the generic "Get started".
 - **Centered**, set apart from the text: it is the one element of the page that is not read but pressed.
-- At the top, under the lead, and once at the bottom. Never a third time in the middle.
+- At the end of the why section, once the reader knows what the project settles, and once at the bottom. Never under the headline: the project has nothing to sell, and a button before any reason pushes.
 
 ## Tone
 
@@ -97,7 +98,7 @@ Present the project; do not push it. A reader who leaves because it is not for t
 ## Checklist
 
 - [ ] The headline says what the project is, as a category and a difference.
-- [ ] The lead says for whom and gives one concrete problem settled; the call to action follows it.
+- [ ] No lead and no button under the headline; the first call to action closes the why section.
 - [ ] No command, code, file tree or configuration anywhere on the page; no table of contents.
 - [ ] Each problem is one irritation and one outcome, true in the code today.
 - [ ] The audience section says who it is not for.

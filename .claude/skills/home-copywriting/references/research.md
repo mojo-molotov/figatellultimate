@@ -12,6 +12,7 @@ What the sources agree on, and where this skill departs from them.
 ## Where this skill departs
 
 - **No code in the hero.** The studies show a snippet for libraries; this project's home page addresses the person choosing a tool, and the getting-started page holds the first command. One thing per place.
+- **No button in the hero.** The studies put the primary action at the top; this project has nothing to sell, so the first button waits for the end of the why section, once the reader has a reason to press it.
 - **No social proof** until the project has real proof to show: an empty or invented block costs more trust than it earns.
 - **Questions answered simply.** The FAQ reassures in a sentence and leaves the proof to the documentation, where a reader who wants it will look.
 - **One button, no secondary link.** The studies pair a primary action with a lighter secondary one; here the navigation already leads to the documentation, and a second link only dilutes the one way in.
