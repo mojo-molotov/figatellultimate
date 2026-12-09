@@ -236,11 +236,15 @@ A key of `testOnly` with no entry gives the same warning, under the `unused-test
 
 ### Metadata
 
+#### Frontmatter fields
+
 ```ts
 // figatellultimate.config.ts
 // frontmatter fields read by the metadata, the sitemap, the feeds and the sorts
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
+
+#### Tab title
 
 A page’s `title` is its label in the navigation and the breadcrumb. The browser tab shows it followed by the site’s name. A `metaTitle` replaces that tab title as you write it, without the site’s name:
 
@@ -267,6 +271,8 @@ metaTitle: 'Install My site in five minutes'
 
 A language’s home page shows the site’s name alone, unless it has a `metaTitle`.  
 This site’s [home page](/en) has one.
+
+#### Page order
 
 To place a page among its siblings, give it an `order`.  
 The lowest value comes first, and pages without an `order` follow, sorted by title:

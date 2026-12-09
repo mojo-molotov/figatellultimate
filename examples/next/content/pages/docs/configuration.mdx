@@ -238,11 +238,15 @@ Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `
 
 ### Métadonnées
 
+#### Champs du frontmatter
+
 ```ts
 // figatellultimate.config.ts
 // champs du frontmatter lus par les métadonnées, le sitemap, les flux et les tris
 metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
 ```
+
+#### Titre d’onglet
 
 Le `title` d’une page sert de libellé dans la navigation et le fil d’Ariane. L’onglet du navigateur l’affiche suivi du nom du site. Un `metaTitle` remplace ce titre d’onglet tel que vous l’écrivez, sans le nom du site&nbsp;:
 
@@ -269,6 +273,8 @@ metaTitle: 'Installer Mon site en cinq minutes'
 
 La page d’accueil d’une langue affiche le nom du site seul, sauf si elle a un `metaTitle`.  
 C’est le cas de la [page d’accueil](/) de ce site.
+
+#### Ordre des pages
 
 Pour placer une page parmi ses voisines, donnez-lui un `order`.  
 La plus petite valeur passe en premier, et les pages sans `order` viennent ensuite, triées par titre&nbsp;:
