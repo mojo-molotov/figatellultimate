@@ -3,8 +3,13 @@
  * locale layout, 404 and entry pages over a pure `NextSiteCore` (from `@figatellultimate/next16/kit/routes`)
  * without pulling blog or section-batch client code into unrelated pages.
  *
- * Key design decision: a locale's home page takes the plain layout, without a table of contents, unless its route asks
- * otherwise: it is the site's front, whose headings are its parts, not a reading order.
+ * Key design decisions:
+ *     - A locale's home page takes the plain layout, without a table of contents, unless its route asks otherwise: it
+ *       is the site's front, whose headings are its parts, not a reading order.
+ *     - For the same reason, its headings do not link to themselves, unless its route asks otherwise; every other
+ *       page's do, at the levels of `headingLinks` (`h2` to `h4` by default, `false` for none). The links are drawn
+ *       when rendering (`@figatellultimate/ui`'s MDX components), so that a page can do without them with no plugin of
+ *       its own.
  */
 import { toNextMetadata } from '../index.js';
 import { SiteBackdrop } from '../images.js';
@@ -26,6 +31,7 @@ import {
   type AppearanceLabelKey,
   type BaseMdxComponents,
   type CalloutLabelKey,
+  type MdxHeadingLevel,
 } from '@figatellultimate/ui';
 import type { SiteAppearance } from '@figatellultimate/ui/scripts';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
@@ -51,6 +57,9 @@ import { NextSiteHeader } from './site-header.js';
 import { NextSiteShell } from './site-shell.js';
 
 export type { NextSiteEntry, NextSiteFoundEntry, NextSiteLookupResult, SiteLocaleMeta };
+
+/** The heading levels linking to themselves when `mdx.headingLinks` is left out: `h2` to `h4`. */
+const DEFAULT_HEADING_LINKS = [2, 3, 4] as const;
 
 /** Static message keys consumed by `createNextSite`. */
 export type SiteStaticLabelKey =
@@ -102,6 +111,11 @@ export interface CreateNextSiteOptions<L extends string, T> {
     readonly components?: Readonly<Record<string, unknown>> | undefined;
     /** Responsive `sizes` for `<ImageZoom>`. */
     readonly imageSizes?: string | undefined;
+    /**
+     * The heading levels whose headings link to themselves, `false` for none. Default: `[2, 3, 4]`. A locale's home
+     * page has none unless its `EntryPage` asks for them.
+     */
+    readonly headingLinks?: readonly MdxHeadingLevel[] | false | undefined;
   };
   readonly search: {
     /** Localized collection names shown on search results (e.g. `(t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') })`). */
@@ -142,6 +156,8 @@ export interface BoundEntryPageProps<F> {
   readonly found: F;
   /** The layout: `true` the article's, `false` the plain one; left out, from the headings (a home page: plain). */
   readonly article?: boolean | undefined;
+  /** Whether its headings link to themselves (at the site's `headingLinks` levels); left out, all but a home page's. */
+  readonly headingLinks?: boolean | undefined;
   readonly authors?: readonly Person[] | undefined;
   readonly section?: ReactNode;
   readonly meta?: ReactNode;
@@ -174,8 +190,8 @@ export interface NextSiteKit<
   T extends SiteTranslator<K>,
   Compiler,
 > extends NextSiteCore<L, Base, C, K, Found, T, Compiler> {
-  /** Renders compiled MDX body inside `<div data-slot="mdx">`. */
-  readonly Body: (props: { readonly code: string }) => ReactNode;
+  /** Renders compiled MDX body inside `<div data-slot="mdx">`, its headings linking to themselves unless `headingLinks` is `false`. */
+  readonly Body: (props: { readonly code: string; readonly headingLinks?: boolean | undefined }) => ReactNode;
   /** Server header bound to this site's navigation, search, locale switcher and appearance picker. */
   readonly SiteHeader: (props: BoundSiteHeaderProps<L>) => Promise<ReactNode>;
   /** Server footer bound to this site's navigation and signature. */
@@ -229,7 +245,7 @@ export function createNextSite<
     locales.list.map((code) => [code, locales.info[code].label]),
   );
 
-  const mdxComponents = createNextMdxComponents({
+  const mdxOptions = {
     getLabels: async () => {
       const requested = await i18n.getLocale();
       const locale = locales.resolve(requested) ?? locales.default;
@@ -249,10 +265,21 @@ export function createNextSite<
     },
     imageSizes: mdx.imageSizes,
     overrides: mdx.components,
+  } as const satisfies Parameters<typeof createNextMdxComponents>[0];
+  const linkedComponents = createNextMdxComponents({
+    ...mdxOptions,
+    headingLinks: mdx.headingLinks === false ? [] : (mdx.headingLinks ?? DEFAULT_HEADING_LINKS),
   });
+  const plainComponents = createNextMdxComponents(mdxOptions);
 
-  function Body({ code }: { readonly code: string }): ReactNode {
-    return <div data-slot="mdx">{mdx.render(code, mdxComponents)}</div>;
+  function Body({
+    code,
+    headingLinks = true,
+  }: {
+    readonly code: string;
+    readonly headingLinks?: boolean | undefined;
+  }): ReactNode {
+    return <div data-slot="mdx">{mdx.render(code, headingLinks ? linkedComponents : plainComponents)}</div>;
   }
 
   async function SiteHeader({
@@ -405,6 +432,7 @@ export function createNextSite<
   async function EntryPage({
     found,
     article,
+    headingLinks,
     authors,
     section,
     meta,
@@ -418,6 +446,7 @@ export function createNextSite<
   }: BoundEntryPageProps<NextSiteFoundEntry<L, C>>): Promise<ReactNode> {
     const { entry } = found;
     const t = await i18n.getTranslations(entry.locale);
+    const home = entry.url === urls.urlOf(entry.locale, []);
 
     return (
       <NextEntryPage
@@ -434,8 +463,8 @@ export function createNextSite<
         renderHeader={(ctx) => <SiteHeader locale={entry.locale} {...ctx} />}
         tocLabels={{ title: t('ui.toc.title'), toggle: t('ui.toc.toggle') }}
         breadcrumbLabel={t('ui.breadcrumb.nav')}
-        body={<Body code={entry.data.mdx ?? ''} />}
-        article={article ?? (entry.url === urls.urlOf(entry.locale, []) ? false : undefined)}
+        body={<Body code={entry.data.mdx ?? ''} headingLinks={headingLinks ?? !home} />}
+        article={article ?? (home ? false : undefined)}
         authors={authors}
         series={series}
         llmsExposed={llms.isExposed(entry.url)}

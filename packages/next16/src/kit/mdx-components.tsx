@@ -20,6 +20,7 @@ import {
   type BaseMdxComponents,
   type CalloutAsideProps,
   type CodeGroupProps,
+  type MdxHeadingLevel,
 } from '@figatellultimate/ui';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -48,6 +49,8 @@ export interface NextMdxComponentOptions<Extra extends Readonly<Record<string, u
   readonly getDir?: (() => Promise<'ltr' | 'rtl' | undefined> | 'ltr' | 'rtl' | undefined) | undefined;
   /** Responsive `sizes` attribute passed to `<ImageZoom>` (defaults to `PROSE_IMAGE_SIZES`). */
   readonly imageSizes?: string | undefined;
+  /** The heading levels whose headings link to themselves (e.g. `[2, 3, 4]`). Default: none. */
+  readonly headingLinks?: readonly MdxHeadingLevel[] | undefined;
   /** Additional custom MDX shortcodes or element overrides (e.g. `{ Archive, Demo }`). */
   readonly overrides?: Extra | undefined;
 }
@@ -63,7 +66,8 @@ export type NextMdxCoreComponents = {
  * Builds the complete MDX component map for a Next.js 16 app: standard `data-slot="mdx-*"` typography elements,
  * `<CodeBlock>`, `<CodeTabs>`, `<ImageZoom>`, `<CalloutAside>`, and any app-specific custom components.
  *
- * @param options - Server label resolver, optional direction resolver, image sizes, and custom overrides.
+ * @param options - Server label resolver, optional direction resolver, image sizes, the heading levels linking to
+ *   themselves, and custom overrides.
  * @returns MDX component registry ready for `@content-collections/mdx/react` or `@mdx-js/react`.
  *
  * @example
@@ -82,6 +86,7 @@ export function createNextMdxComponents<Extra extends Readonly<Record<string, un
   getLabels,
   getDir,
   imageSizes = PROSE_IMAGE_SIZES,
+  headingLinks,
   overrides,
 }: NextMdxComponentOptions<Extra>): BaseMdxComponents & NextMdxCoreComponents & Extra {
   async function Code(props: ComponentProps<'pre'>): Promise<ReactNode> {
@@ -133,6 +138,7 @@ export function createNextMdxComponents<Extra extends Readonly<Record<string, un
 
   return createMdxComponents({
     codeGroup: CodeGroup,
+    headingLinks,
     overrides: Object.assign({}, core, overrides),
   });
 }

@@ -2,7 +2,6 @@
 import { defineCollection, defineConfig, type Meta } from '@content-collections/core';
 import rehypeShiki from '@shikijs/rehype';
 import { compileMDX } from '@content-collections/mdx';
-import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import remarkGfm from 'remark-gfm';
 import {
   compileWithHeadings,
@@ -85,8 +84,6 @@ const transform = async <D extends { content: string; _meta: Meta }>(
         // `resolve('public')` (not `import.meta.dirname`) is required because `@content-collections/core` bundles
         // this config into `.content-collections/cache/`.
         [rehypeImageSizes, { publicDirectory: resolve('public') }],
-        // After the ids: each section heading links to itself, its text the link's name.
-        [rehypeAutolinkHeadings, { behavior: 'wrap', test: ['h2', 'h3', 'h4'] }],
         // Code highlighted at build time, both themes as CSS variables picked by the stylesheet. GitHub's high-contrast
         // palettes: the plain ones are drawn for white, and fall below AA on a theme's tinted surface (`browse.ts`).
         [

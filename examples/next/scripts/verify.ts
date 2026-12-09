@@ -1338,6 +1338,16 @@ for (const url of ['/docs', '/en/docs', '/', '/en']) {
   );
 }
 
+// A home page's headings are its parts, not sections to link to: none links to itself (`createNextSite`).
+for (const url of ['/', '/en']) {
+  const body = htmlOf(url)?.match(/data-pagefind-body.*/s)?.[0] ?? '';
+
+  check(
+    /<h2[^>]*data-slot="mdx-h2"/.test(body) && !/<h[2-4][^>]*data-slot="mdx-h[2-4]"[^>]*><a /.test(body),
+    `${url}: a heading links to itself, or the page has no section heading`,
+  );
+}
+
 // Package manager commands: one block in tabs (npm, pnpm, yarn, bun), every variant prerendered, npm shown first.
 for (const url of ['/docs/installation', '/en/docs/cli', '/docs/nextjs']) {
   const html = htmlOf(url) ?? '';

@@ -461,6 +461,91 @@ describe('@figatellultimate/next16/kit', () => {
     expect(container.querySelector('[data-slot="archive-link"]')?.textContent).toBe('A');
   });
 
+  describe('heading links', () => {
+    const translator = (key: string): string => key;
+    const entryAt = (url: string) => ({
+      kind: 'entry' as const,
+      collection: 'pages' as const,
+      entry: {
+        url,
+        locale: 'en' as const,
+        alternates: {},
+        data: { title: 'Page', headings: [], mdx: 'code' },
+        body: '',
+      },
+    });
+    const kitWith = (headingLinks?: readonly (2 | 3 | 4)[] | false) =>
+      createNextSite(
+        createNextSiteCore(
+          {
+            locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+            urls: {
+              mounted: [],
+              findByUrl: () => Promise.resolve(undefined),
+              pageAt: () => Promise.resolve(undefined),
+              routeParamsOf: () => [],
+              segmentsOf: (url) => url.split('/').filter(Boolean),
+              urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+              metadataFields: { pages: { title: 'title' } },
+              pageSegment: 'page',
+            },
+            navigationOf: () => [],
+          },
+          {
+            site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+            i18n: {
+              getTranslations: () => Promise.resolve(translator),
+              getLocale: () => Promise.resolve('en'),
+              compileFor: () => Promise.resolve(<K extends string>(key: K) => ({ key, message: '' })),
+            },
+            toMarkdown: (body) => body,
+          },
+        ),
+        {
+          appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
+          mdx: {
+            render: (_code, components) => (
+              <>
+                {components.h2({ id: 'part', children: 'Part' })}
+                {components.h3({ id: 'detail', children: 'Detail' })}
+              </>
+            ),
+            ...(headingLinks === undefined ? {} : { headingLinks }),
+          },
+          search: { collections: () => ({ pages: 'Pages' }) },
+        },
+      );
+    const linksIn = (body: ReactNode): (string | null)[] =>
+      [...render(body).container.querySelectorAll('h2, h3')].map(
+        (heading) => heading.querySelector(':scope > a[data-slot="mdx-a"]')?.getAttribute('href') ?? null,
+      );
+
+    it.each([
+      ['a page', '/docs', undefined, ['#part', '#detail']],
+      ["a locale's home page", '/', undefined, [null, null]],
+      ["a locale's home page asking for them", '/', true, ['#part', '#detail']],
+      ['a page doing without them', '/docs', false, [null, null]],
+    ])('links the headings of %s to themselves as its route asks', async (_, url, headingLinks, expected) => {
+      const page = await kitWith().EntryPage({
+        found: entryAt(url),
+        ...(headingLinks === undefined ? {} : { headingLinks }),
+      });
+
+      expect(isValidElement<{ readonly body: ReactNode }>(page)).toBe(true);
+
+      if (isValidElement<{ readonly body: ReactNode }>(page)) expect(linksIn(page.props.body)).toEqual(expected);
+    });
+
+    it.each([
+      ['the levels given', [2] as const, ['#part', null]],
+      ['false', false as const, [null, null]],
+    ])("links the site's headings at %s", (_, headingLinks, expected) => {
+      const { Body } = kitWith(headingLinks);
+
+      expect(linksIn(<Body code="code" />)).toEqual(expected);
+    });
+  });
+
   it('serves a blog configured without series, its series route prerendering nothing and answering 404', () => {
     const translator = (key: string): string => key;
     const siteCore = createNextSiteCore(
