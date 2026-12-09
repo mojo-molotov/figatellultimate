@@ -22,7 +22,8 @@
  *     - a page and its translation show the same Corsicamons, in the same order.
  *
  * Key design decision: the MDX is read as text, as the other content checks do: the rules are about where a
- * Corsicamon stands among the lines, which the source shows as the reader sees it. Limitations: which Corsicamon
+ * Corsicamon stands among the lines, which the source shows as the reader sees it. A code block is left out: it shows
+ * a component's source, as the Next.js guide does for `<FaqItem>`, not one on the page. Limitations: which Corsicamon
  * suits a passage, whether a reader really asks its question there, and whether the answer reassures, is the
  * writer's judgment.
  */
@@ -57,8 +58,10 @@ interface Placement {
  */
 function placementsOf(text: string): Placement[] {
   const pattern = /<(Corsicamon|FaqItem)\b([^>]*?)(?:\/>|>([^]*?)<\/\1>)/g;
+  // A code block shows a component's source, not one on the page: blanked, its lines kept so that the others count true.
+  const prose = text.replace(/^```[^]*?^```/gm, (block) => block.replaceAll(/[^\n]/g, ' '));
 
-  return [...text.matchAll(pattern)].map((match) => {
+  return [...prose.matchAll(pattern)].map((match) => {
     const attributes = Object.fromEntries(
       [...(match[2] ?? '').matchAll(/(\w+)="([^"]*)"/g)].map(([, name = '', value = '']) => [name, value]),
     );
@@ -125,6 +128,13 @@ const nameOf = (who: string): string =>
     .join(' ');
 
 describe("the example's Corsicamons", () => {
+  it('reads no Corsicamon in a code block, which shows a source', () => {
+    const text =
+      '<Corsicamon who="coppa" size="mini" mood="thinking">\n  Ici&nbsp;?\n</Corsicamon>\n\nOui.\n\n```mdx\n<FaqItem question="Là ?">Non.</FaqItem>\n```\n';
+
+    expect(placementsOf(text).map(({ says, line }) => [says, line])).toEqual([['Ici&nbsp;?', 0]]);
+  });
+
   it('reads the sprites, the content, and the pages that show a Corsicamon', () => {
     // Precondition: every sheet was sliced (25 moods, two sizes, eight Corsicamons), and the content shows some.
     expect(sprites.length).toBe(400);
