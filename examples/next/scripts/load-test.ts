@@ -460,11 +460,9 @@ const budgets: [string, number, number][] = [
     (sizes.get(url)?.jsGzip ?? Infinity) / KB,
     240,
   ]),
-  ...['/', '/blog'].map((url): [string, number, number] => [
-    `HTML gzip of ${url} (kB)`,
-    (sizes.get(url)?.htmlGzip ?? Infinity) / KB,
-    12,
-  ]),
+  // The home includes the full editorial FAQ and its illustrated sections.
+  ['HTML gzip of / (kB)', (sizes.get('/')?.htmlGzip ?? Infinity) / KB, 22],
+  ['HTML gzip of /blog (kB)', (sizes.get('/blog')?.htmlGzip ?? Infinity) / KB, 12],
   // `/docs` prerenders a paginated section list with desktop image preloads and anti-CLS pagination fallbacks.
   ['HTML gzip of /docs (kB)', (sizes.get('/docs')?.htmlGzip ?? Infinity) / KB, 14],
   ...(posts > 0
