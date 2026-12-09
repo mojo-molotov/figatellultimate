@@ -199,6 +199,28 @@ export default siteCore.sitemap;
 
 Chaque partie de la mise en page existe aussi en composant, comme `NextSiteShell`, `NextEntryPage` ou `NextSiteHeader`. Vous pouvez ainsi en remplacer une sans réécrire le reste.
 
+### Liens des titres
+
+Sur chaque page, les titres `h2` à `h4` sont des liens vers eux-mêmes, donc un lecteur peut copier l’adresse d’une section. L’accueil de chaque langue n’a ni ces liens ni table des matières&nbsp;: ses titres sont ses parties. Pour lier d’autres niveaux, donnez-les à `mdx.headingLinks`&nbsp;:
+
+```tsx
+// lib/site-kit.tsx
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  mdx: {
+    render: (code, components) => <MDXContent code={code} components={components} />,
+    headingLinks: [2, 3], // `false` : aucun titre lié
+  },
+});
+```
+
+Dans une route que vous écrivez vous-même, `siteKit.EntryPage` prend aussi `headingLinks`. Avec `true` ou `false`, il impose le choix à cette page, accueil compris&nbsp;:
+
+```tsx
+// app/[locale]/lp/[slug]/page.tsx
+<siteKit.EntryPage found={found} headingLinks={false} />
+```
+
 ## Métadonnées
 
 ```ts

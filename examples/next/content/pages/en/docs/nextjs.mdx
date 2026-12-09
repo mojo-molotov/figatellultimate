@@ -123,7 +123,7 @@ If your site’s pages look alike, keep one route. If a heavy section, such as a
 | `createNextBlog`                                                         | `kit/blog`     | blog, authors, series                                   |
 
 ```ts
-// lib/routes.ts : no React, importable by `route.ts`, `sitemap.ts` and `robots.ts`
+// lib/routes.ts: no React, importable by `route.ts`, `sitemap.ts` and `robots.ts`
 import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
 import { createNextSectionBatches, createNextSiteCore } from '@figatellultimate/next16/kit/routes';
 import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
@@ -180,7 +180,7 @@ export default sections.pagesRoute.Page;
 ```
 
 ```ts
-// app/[locale]/section-batches/[...slug]/route.ts : the batches, as static JSON
+// app/[locale]/section-batches/[...slug]/route.ts: the batches, as static JSON
 import { sectionBatches } from '@/lib/routes';
 
 export const dynamic = 'force-static';
@@ -196,6 +196,28 @@ export default siteCore.sitemap;
 ```
 
 Each part of the layout also exists as a component, such as `NextSiteShell`, `NextEntryPage` or `NextSiteHeader`. You can replace one of them without rewriting the rest.
+
+### Heading links
+
+On every page, `h2` to `h4` headings link to themselves, so a reader can copy the address of a section. A language’s home page has neither these links nor a table of contents: its headings are its parts. To link other levels, pass them to `mdx.headingLinks`:
+
+```tsx
+// lib/site-kit.tsx
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  mdx: {
+    render: (code, components) => <MDXContent code={code} components={components} />,
+    headingLinks: [2, 3], // `false`: no heading linked
+  },
+});
+```
+
+In a route you write yourself, `siteKit.EntryPage` takes `headingLinks` too. With `true` or `false`, it forces the choice on that page, home pages included:
+
+```tsx
+// app/[locale]/lp/[slug]/page.tsx
+<siteKit.EntryPage found={found} headingLinks={false} />
+```
 
 ## Metadata
 

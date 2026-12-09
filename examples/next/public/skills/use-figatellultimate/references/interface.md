@@ -5,9 +5,10 @@
 `@figatellultimate/ui` is a minimal design system. Components have no text of their own: every label comes from the messages, and the typed label builders are tracked by the unused-key analysis.
 
 - **Page frame**: `Navbar`, `LocaleSwitcher`, `Breadcrumb`, `UiProvider`, `PrintMargins`, `ScrollRegion`.
-- **Appearance**: `AppearancePicker` sets the layout, the brightness and the palette in one dialog. It is hydration-safe with `@wrksz/themes`'s `theme` directly, with `siteAppearanceScript` before the first paint.
+- **Appearance**: `AppearancePicker` sets the layout, the brightness and the palette in one dialog. It is hydration-safe with `@wrksz/themes`'s `theme` directly, with `siteAppearanceScript` before the first paint. In each group, the arrow keys move the focus and loop (Left and Right swapped on a right-to-left page), Home and End go to the first and last option, and Enter or Space chooses: an arrow alone never changes the look.
 - **Reading**: `TableOfContents`, and `LazyTableOfContents`, code-split and resilient to a stale chunk; the table docks from `TOC_WIDE_MEDIA`. Its model is `@figatellultimate/toc`.
 - **Entries**: `EntryCard` (its `reading` time beside the date), `PostMeta`, `RelatedPosts`, `PostFooter`, `ShareButton` (the share sheet on a touch screen, a copy of the link elsewhere); `Series` and `Pager` with `seriesOf` of `@figatellultimate/site`.
+- **MDX**: `createMdxComponents` maps MDX elements to the components below (`codeGroup`, `calloutLabels`, `overrides`). `headingLinks: [2, 3]` (`MdxHeadingLevel[]`, none by default) makes the headings of those levels links to their own id, drawn when rendering.
 - **Content**: `Callout`, `CodeBlock`, `CodeTabs` (it remembers the reader's tab under `storageKey`, or keeps it for the page alone with `storageKey={null}`), `ImageZoom` (zooms from `media`; takes `open` or the RSC-safe `openLabel`).
 - **Labels**: `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom` build the conventional `ui.*` labels.
 

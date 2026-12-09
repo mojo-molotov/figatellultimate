@@ -19,9 +19,12 @@ defineConfig({
       ar: { label: 'العربية' }, // right to left, inferred from `ar` (or `dir: 'rtl'`)
     },
     default: 'en',
+    strict: true, // every entry in every language (`false` by default)
   }),
 });
 ```
+
+With `strict: true`, an entry missing in a language stops the build. A collection can keep its own rule with its `strict` option.
 
 ## URLs
 
@@ -101,21 +104,22 @@ Options that point to entries, such as `reserved`, `testOnly` or `llms`, take th
 
 ### Options
 
-| Option                                        | Effect                                                                            |
-| --------------------------------------------- | --------------------------------------------------------------------------------- |
-| `route`                                       | How the URL is built from the grammar.                                            |
-| `reserved`                                    | Keys of entries taken out of the shared route, served by a dedicated page.        |
-| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                              |
-| `draft`                                       | Boolean field marking drafts, left out of production.                             |
-| `testOnly`                                    | Keys of test entries, left out of production.                                     |
-| `shared`                                      | Fields translations take from the default language.                               |
-| `references`                                  | Fields pointing to a taxonomy.                                                    |
-| `metadata`                                    | Fields for the title, description, image, dates, robots, canonical URL and order. |
-| `llms`                                        | Pages published for LLMs.                                                         |
-| `searchable`                                  | Whether the search feature indexes the collection (`true` by default).            |
-| `folderPages`                                 | Folders with a page of their own.                                                 |
-| `mounted`                                     | `false`: no page, content read through the generated functions only.              |
-| `messages`                                    | Fields each folder must have in the messages.                                     |
+| Option                                        | Effect                                                                                                                      |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `route`                                       | How the URL is built from the grammar.                                                                                      |
+| `reserved`                                    | Keys of entries taken out of the shared route, served by a dedicated page.                                                  |
+| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                                                                        |
+| `draft`                                       | Boolean field marking drafts, left out of production.                                                                       |
+| `testOnly`                                    | Keys of test entries, left out of production.                                                                               |
+| `shared`                                      | Fields translations take from the default language.                                                                         |
+| `strict`                                      | Whether every entry must exist in every language (`true`) or not (`false`). Without it, the collection follows the locales. |
+| `references`                                  | Fields pointing to a taxonomy.                                                                                              |
+| `metadata`                                    | Fields for the title, description, image, dates, robots, canonical URL and order.                                           |
+| `llms`                                        | Pages published for LLMs.                                                                                                   |
+| `searchable`                                  | Whether the search feature indexes the collection (`true` by default).                                                      |
+| `folderPages`                                 | Folders with a page of their own.                                                                                           |
+| `mounted`                                     | `false`: no page, content read through the generated functions only.                                                        |
+| `messages`                                    | Fields each folder must have in the messages.                                                                               |
 
 ### Metadata
 
