@@ -87,7 +87,7 @@ defineConfig({
   Les adresses de mon ancien site finissent par une barre oblique, est-ce que je peux les garder&nbsp;?
 </Corsicamon>
 
-Oui. Donnez la même valeur à `trailingSlash` dans les deux fichiers.
+Oui. Avec `trailingSlash: true`, les adresses des pages se terminent par une barre oblique.
 
 ```ts
 // figatellultimate.config.ts
@@ -108,6 +108,9 @@ export default nextConfig;
 Next.js redirige la version sans barre oblique vers l’adresse générée.
 
 - `/blog/news` → `/blog/news/`
+
+> [!WARNING]
+> Les deux fichiers doivent donner la même valeur à `trailingSlash`.
 
 ## Fichiers
 
@@ -516,30 +519,44 @@ export const siteCore = createNextSiteCore(siteManifest, {
 Les tags, les auteurs et les séries sont des listes fermées, que vous déclarez une fois.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
-  Si je fais une faute de frappe dans un tag, est-ce qu’elle passera inaperçue&nbsp;?
+  Si je fais une faute de frappe dans un tag ou une clé d’auteur, est-ce que le build la repère&nbsp;?
 </Corsicamon>
 
-Non. Une clé inconnue arrête le build, et son message propose la clé déclarée la plus proche.
+Oui. Une clé inconnue arrête le build. Le message indique le champ concerné et propose une clé proche quand il en trouve une.
 
 ```ts
 // figatellultimate.config.ts
-authors: defineTaxonomy(
-  { ada: { avatar: '/authors/ada.svg' } }, // données de chaque terme
-  {
-    messages: ['name', 'bio'], // champs traduits
-    pages: { base: 'authors', metadata: { description: 'bio' } }, // une page par auteur
-    content: 'authorBios', // texte long facultatif : `content/authors/ada.mdx`
-  },
-),
-```
+import { defineCollection, defineConfig, defineTaxonomy } from '@figatellultimate/core';
 
-Un article cite ses auteurs par leur clé&nbsp;:
+export default defineConfig({
+  /* … */
+  collections: {
+    /* … */
+    blog: defineCollection({
+      /* … */
+      references: { tags: 'tags', authors: 'authors' }, // champ du frontmatter → taxonomie
+    }),
+  },
+  taxonomies: {
+    tags: defineTaxonomy(['typescript']),
+    authors: defineTaxonomy(
+      { ada: { avatar: '/authors/ada.svg' } },
+      {
+        messages: ['name', 'bio'], // champs traduits
+        pages: { base: 'authors', metadata: { description: 'bio' } }, // une page par auteur
+        content: 'authorBios', // texte long facultatif : `content/authors/ada.mdx`
+      },
+    ),
+  },
+});
+```
 
 ```md correct
 ---
 # content/blog/news/releases/first.mdx
 title: 'Première version'
-authors: [ada] # clé déclarée dans `authors`
+tags: [typescript]
+authors: [ada]
 ---
 ```
 
@@ -547,6 +564,7 @@ authors: [ada] # clé déclarée dans `authors`
 ---
 # content/blog/news/releases/first.mdx
 title: 'Première version'
+tags: [typescrip] # faute de frappe
 authors: [adda] # faute de frappe
 ---
 
@@ -555,6 +573,8 @@ figatellultimate build
   content/blog/news/releases/first.mdx
     ✖ "adda" is not a known authors term (field "authors")  [unknown-taxonomy-term]
       → did you mean "ada"?
+    ✖ "typescrip" is not a known tags term (field "tags")  [unknown-taxonomy-term]
+      → did you mean "typescript"?
 -->
 ```
 

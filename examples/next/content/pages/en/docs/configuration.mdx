@@ -85,7 +85,7 @@ defineConfig({
   My old site’s addresses end with a slash, can I keep them?
 </Corsicamon>
 
-Yes. Set `trailingSlash` to the same value in both files.
+Yes. With `trailingSlash: true`, page URLs end with a slash.
 
 ```ts
 // figatellultimate.config.ts
@@ -106,6 +106,9 @@ export default nextConfig;
 Next.js redirects the version without a trailing slash to the generated address.
 
 - `/blog/news` → `/blog/news/`
+
+> [!WARNING]
+> Both files must set `trailingSlash` to the same value.
 
 ## Files
 
@@ -514,30 +517,44 @@ export const siteCore = createNextSiteCore(siteManifest, {
 Tags, authors and series are closed lists that you declare once.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
-  If I misspell a tag, will it go unnoticed?
+  Will the build catch a misspelled tag or author key?
 </Corsicamon>
 
-No. An unknown key stops the build, and its message suggests the closest declared key.
+Yes. An unknown key stops the build. The message names the field and suggests a similar key if it finds one.
 
 ```ts
 // figatellultimate.config.ts
-authors: defineTaxonomy(
-  { ada: { avatar: '/authors/ada.svg' } }, // each term's data
-  {
-    messages: ['name', 'bio'], // translated fields
-    pages: { base: 'authors', metadata: { description: 'bio' } }, // a page per author
-    content: 'authorBios', // optional long text: `content/authors/ada.mdx`
-  },
-),
-```
+import { defineCollection, defineConfig, defineTaxonomy } from '@figatellultimate/core';
 
-A post names its authors by their key:
+export default defineConfig({
+  /* … */
+  collections: {
+    /* … */
+    blog: defineCollection({
+      /* … */
+      references: { tags: 'tags', authors: 'authors' }, // frontmatter field → taxonomy
+    }),
+  },
+  taxonomies: {
+    tags: defineTaxonomy(['typescript']),
+    authors: defineTaxonomy(
+      { ada: { avatar: '/authors/ada.svg' } },
+      {
+        messages: ['name', 'bio'], // translated fields
+        pages: { base: 'authors', metadata: { description: 'bio' } }, // a page per author
+        content: 'authorBios', // optional long text: `content/authors/ada.mdx`
+      },
+    ),
+  },
+});
+```
 
 ```md valid
 ---
 # content/blog/news/releases/first.mdx
 title: 'First release'
-authors: [ada] # key declared in `authors`
+tags: [typescript]
+authors: [ada]
 ---
 ```
 
@@ -545,6 +562,7 @@ authors: [ada] # key declared in `authors`
 ---
 # content/blog/news/releases/first.mdx
 title: 'First release'
+tags: [typescrip] # typo
 authors: [adda] # typo
 ---
 
@@ -553,6 +571,8 @@ figatellultimate build
   content/blog/news/releases/first.mdx
     ✖ "adda" is not a known authors term (field "authors")  [unknown-taxonomy-term]
       → did you mean "ada"?
+    ✖ "typescrip" is not a known tags term (field "tags")  [unknown-taxonomy-term]
+      → did you mean "typescript"?
 -->
 ```
 
