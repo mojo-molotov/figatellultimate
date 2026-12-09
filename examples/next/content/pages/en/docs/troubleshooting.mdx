@@ -21,7 +21,7 @@ Cannot find module '#figatellultimate/pages' or its corresponding type declarati
   Did I forget to install the package?
 </Corsicamon>
 
-No, it is installed. The `#figatellultimate/*` alias leads to `.figatellultimate/`, the generated code, which git ignores. The first build creates it:
+No, the package is installed. Only the generated code is missing, since git doesn’t track it. The first build creates it:
 
 ```sh
 npx figatellultimate build
@@ -29,29 +29,29 @@ npx figatellultimate build
 
 ### Silent server on the first `next dev`
 
-`next dev` waits for the content’s first valid build before serving the site. While an error remains, the page does not answer, and the terminal lists each error with its file. Fixing the last one starts the server.
+`next dev` waits for a first valid build of the content before serving the site. While an error remains, the page doesn’t answer. The terminal still lists each error with its file. As soon as you fix the last one, the server starts.
 
 ## Development
 
 ### Old content in the browser
 
-An edited page keeps its old version.
+You edit a page, but the browser still shows the old version.
 
 <Corsicamon who="casu-martzu" size="mini" mood="surprised">
   Has my watch stopped?
 </Corsicamon>
 
-No, it is still running. A failed build keeps the last valid generated code, so that the site stays usable, and the terminal lists the error. The page changes as soon as it is fixed.
+No, it’s still running. Your edit has an error, so the watch keeps the last valid code to keep the site usable. The terminal shows that error. The page updates as soon as you fix it.
 
 ### `eval()` refused by the Content-Security-Policy
 
-With a Content-Security-Policy, the browser console shows in development:
+If your site sets a Content-Security-Policy, the browser console shows this in development:
 
 ```text
 eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included.
 ```
 
-React uses `eval()` in development to rebuild its call stacks, and never in production. `'unsafe-eval'` is therefore added in development only:
+React uses `eval()` in development to rebuild its call stacks. It never uses it in production. So add `'unsafe-eval'` in development only:
 
 ```ts
 // next.config.ts
@@ -77,10 +77,10 @@ export default {
 
 ### Two watches in the terminal
 
-Every change is rebuilt twice, and `Stopped watching` shows twice on exit. An editor extension that modifies Next’s files, such as Console Ninja, starts its server a second time. Disabling the extension for this project leaves a single watch.
+Every change is rebuilt twice. On exit, `Stopped watching` also shows twice. The cause is an editor extension that modifies Next’s files, such as Console Ninja, which starts the server a second time. Disable it for this project, and you’re back to a single watch.
 
 ## Production
 
 ### Page missing from the built site
 
-A page visible in development is missing from the built site when it is a draft (`draft: true` in its frontmatter) or its key is listed in `testOnly`. The production build leaves both out. Removing `draft: true`, or the key from `testOnly`, publishes it.
+A page you see in development can be missing from the built site. That happens to a draft, marked `draft: true` in its frontmatter, or to a page whose key is listed in `testOnly`. The production build leaves both out. To publish the page, remove `draft: true`, or remove its key from `testOnly`.

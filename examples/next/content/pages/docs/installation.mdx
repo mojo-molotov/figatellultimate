@@ -30,7 +30,7 @@ yarn create figatellultimate mon-site
 bun create figatellultimate mon-site
 ```
 
-La commande demande les sections du site (blog, landing pages), ses langues, son thème, et s’il inclut Tailwind CSS, la fonctionnalité de recherche et llms.txt. Elle crée ensuite le dossier `mon-site` et y installe les paquets.
+La commande vous demande d’abord les sections du site, comme le blog ou les landing pages, puis ses langues et son thème. Elle vous demande aussi si le site inclut Tailwind CSS, la fonctionnalité de recherche et llms.txt. Elle crée ensuite le dossier `mon-site`, où elle installe les paquets.
 
 ```text
 mon-site/
@@ -53,7 +53,7 @@ mon-site/
 └── site-origin.ts              # adresse publique, à remplacer avant publication
 ```
 
-Chaque question a son option, et `--yes` garde les choix par défaut&nbsp;: un site complet, en français et en anglais.
+Chaque question a aussi son option, pour installer sans répondre à rien. Avec `--yes`, la commande garde les choix par défaut, soit un site complet en français et en anglais.
 
 | Option                    | Effet                                                                                                      |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -72,10 +72,10 @@ Chaque question a son option, et `--yes` garde les choix par défaut&nbsp;: un s
 | `-y`, `--yes`             | Choix par défaut pour chaque question restante.                                                            |
 
 <Corsicamon who="castagnu" size="mini" mood="thinking">
-  Est-ce que je peux ajouter la recherche après coup&nbsp;?
+  Est-ce que je peux ajouter la fonctionnalité de recherche plus tard&nbsp;?
 </Corsicamon>
 
-Oui. Ce qui n’a pas été choisi s’ajoute plus tard avec `figatellultimate add`.
+Oui. Tout ce que vous n’avez pas choisi s’ajoute plus tard avec `figatellultimate add`.
 
 ## Projet Next.js existant
 
@@ -107,7 +107,7 @@ bun add @content-collections/mdx valibot
 
 ### Configuration du projet
 
-Le code généré s’importe par un alias.
+L’application lit le contenu dans du code généré, que le build range dans `.figatellultimate/`. Ajoutez à `package.json` un alias pour importer ce code. Comme chaque build réécrit ce dossier, laissez-le hors de git.
 
 ```json
 // package.json
@@ -123,7 +123,7 @@ Le code généré s’importe par un alias.
 .figatellultimate/
 ```
 
-Le plugin Next ou les scripts génèrent ce code avec `next dev` et `next build`&nbsp;:
+Il reste à régénérer ce code à chaque `next dev` et à chaque `next build`. Le plugin Next s’en charge dans `next.config.ts`. Si vous préférez vous en passer, deux scripts de `package.json` lancent figatellultimate avant Next&nbsp;:
 
 ```ts plugin-next
 // next.config.ts
@@ -148,6 +148,8 @@ export default withFigatellultimateNext(nextConfig);
 ```
 
 ### Définition du contenu
+
+Deux fichiers décrivent le contenu. `content-collections.ts` dit où trouver les fichiers MDX et comment les compiler. `figatellultimate.config.ts` déclare les langues du site et le sens de chaque dossier.
 
 ```ts
 // content-collections.ts
@@ -195,6 +197,8 @@ export default defineConfig({
 ```
 
 ### Rendu des pages
+
+Une seule route peut servir toutes les pages du site. Si vous préférez une route par section, le second onglet montre cette variante, qui demande `splitRoutes: true`.
 
 ```tsx une-route
 // app/[[...url]]/page.tsx (remplace app/page.tsx)
@@ -257,7 +261,7 @@ title: 'Bonjour'
 Ma première page, écrite en MDX.
 ```
 
-Chaque fichier devient une page à l’URL de son chemin&nbsp;:
+Chaque fichier de `content/pages` devient une page, à l’URL de son chemin&nbsp;:
 
 - `content/pages/index.mdx` → `/`
 - `content/pages/guide/setup.mdx` → `/guide/setup`
@@ -284,7 +288,7 @@ bun run dev
 
 ### Production
 
-`build` vérifie tout le contenu avant de construire le site. Une erreur l’arrête, et chacune est listée avec son fichier.
+`build` vérifie tout le contenu avant de construire le site. S’il trouve une erreur, il s’arrête sans rien publier. Chaque erreur est alors listée avec son fichier.
 
 ```sh npm
 npm run build

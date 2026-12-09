@@ -1,11 +1,11 @@
 ---
 title: 'Command line'
-metadescription: 'Building, checking in CI, changing the default language or adding a section from the terminal.'
+metadescription: 'Build, check in CI, change the default language or add a section from the terminal.'
 ---
 
 # Command line
 
-`@figatellultimate/cli` installs the `figatellultimate` command, run at the project’s root, next to `figatellultimate.config.ts`.
+`@figatellultimate/cli` installs the `figatellultimate` command. Run it at the project’s root, where `figatellultimate.config.ts` lives.
 
 ## Commands
 
@@ -19,7 +19,7 @@ metadescription: 'Building, checking in CI, changing the default language or add
 | `figatellultimate migrate`          | Moves the content to another default language or another notation.                                                          |
 | `figatellultimate add`              | Adds a section, a language, Tailwind CSS, the search feature or llms.txt.                                                   |
 
-`watch` keeps the last valid generated code while the next build fails.
+When a build fails, `watch` keeps the last valid generated code. Your site keeps running while you fix the error.
 
 ## Options
 
@@ -45,11 +45,11 @@ metadescription: 'Building, checking in CI, changing the default language or add
 | `2`  | Invalid configuration or usage error, followed by the help.              |
 | `3`  | Unexpected failure.                                                      |
 
-`create-figatellultimate` returns the same codes.
+`create-figatellultimate` returns the same exit codes.
 
 ## Migrations
 
-`migrate` changes the default language, or the notation of the language folders. Without `--write`, it prints its plan. With it, it moves the files, updates the configuration and writes `redirects.json`, all or nothing.
+`migrate` changes the default language, or the notation of the language folders. Without `--write`, it only prints its plan. With `--write`, it moves the files, updates the configuration and writes `redirects.json`. It applies the whole plan or nothing at all.
 
 ```sh npm
 npx figatellultimate migrate default-locale en
@@ -75,11 +75,11 @@ bunx figatellultimate migrate default-locale en --write
 bunx figatellultimate migrate notation explicit --write
 ```
 
-A migration’s redirects compose with the earlier ones’, so an old link reaches its page in a single hop.
+A migration’s redirects combine with those of earlier migrations. An old link therefore reaches its page in a single redirect.
 
 ## Additions
 
-`add` adds a section (`blog`, `landing`), Tailwind CSS (`tailwind`), the search feature (`search`), llms.txt (`llms`) or, with `add locale <code>`, a language. It writes the files, the configuration entries, the messages, the scripts and the dependencies of `package.json`. Without an argument, it offers what is missing.
+`add` adds a section (`blog`, `landing`), Tailwind CSS (`tailwind`), the search feature (`search`) or llms.txt (`llms`) to an existing project. For a language, write `add locale <code>`. The command writes everything that’s needed: the files, the configuration, the messages, the scripts and the dependencies in `package.json`. Without an argument, it offers you whatever is still missing.
 
 ```sh npm
 npx figatellultimate add blog search
@@ -101,4 +101,4 @@ bunx figatellultimate add blog search
 bunx figatellultimate add locale de --dry-run
 ```
 
-A file edited by hand that contradicts the addition stops it before anything is written. The command then prints the remaining steps, such as installing the packages.
+If a file you edited by hand contradicts the addition, the command stops before writing anything. Otherwise, it ends by printing the steps left to you, such as installing the packages.

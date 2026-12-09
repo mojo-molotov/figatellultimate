@@ -7,7 +7,7 @@ order: 7
 
 # Collections à facettes
 
-Une liste filtrée, triée et paginée, dont tout l’état tient dans l’URL. Un site statique ne peut pas prérendre chaque combinaison de filtres&nbsp;; la vue se calcule donc dans le navigateur, à partir de l’URL. Une vue filtrée se partage par un lien, et la vue par défaut est prérendue.
+Une collection à facettes est une liste que le lecteur filtre, trie et parcourt page par page. Tout son état tient dans l’URL, donc une vue filtrée se partage par un simple lien. Un site statique ne peut pas prérendre chaque combinaison de filtres. Seule la vue par défaut est donc prérendue, et le navigateur calcule les autres à partir de l’URL.
 
 ```sh npm
 npm install @figatellultimate/facets react radix-ui cmdk
@@ -26,6 +26,8 @@ bun add @figatellultimate/facets react radix-ui cmdk
 ```
 
 ## Moteur
+
+Le moteur décrit la liste, ses facettes et ses tris, sans aucune interface&nbsp;:
 
 ```ts
 // lib/blog-listing.ts
@@ -50,7 +52,7 @@ const state = engine.read('?tags=release&sort=title-asc&page=2');
 const { keys, total, pages, counts } = engine.view(state);
 ```
 
-Les facettes se combinent en ET.
+Quand le lecteur coche plusieurs facettes, une entrée doit les satisfaire toutes.
 
 | Méthode                     | Résultat                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------ |
@@ -59,9 +61,11 @@ Les facettes se combinent en ET.
 | `transition(state, action)` | L’état suivant et son URL, pour `toggle`, `clear`, `sort` ou `page`.                 |
 | `write(state)`              | L’URL canonique d’un état.                                                           |
 
-Un filtre garde la page de l’article que le lecteur regardait (`keepReadingPosition`, par défaut). Avec `backToFirstPage`, chaque changement repart de la page 1.
+Par défaut, un filtre garde le lecteur sur la page de l’article qu’il regardait&nbsp;: c’est `keepReadingPosition`. Si vous préférez repartir de la page 1 à chaque changement, choisissez `backToFirstPage`.
 
 ## React
+
+Côté React, `useFacetedCollection` relie le moteur aux composants de la liste&nbsp;:
 
 ```tsx
 // components/blog-listing.tsx
@@ -87,13 +91,13 @@ const binding = useFacetedCollection(engine, useNextUrl());
 
 ## Listes paginées
 
-Une liste prérendue (`perPage` de `folderPages`) envoie chaque page avec ses seuls articles&nbsp;: `/blog/news/page/2` en contient cinq, quelle que soit la taille du blog.
+Une liste prérendue avec le `perPage` de `folderPages` envoie chaque page avec ses seuls articles. `/blog/news/page/2` en contient cinq, quelle que soit la taille du blog.
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
   Quand mes visiteurs filtrent, est-ce que la liste reste rapide&nbsp;?
 </Corsicamon>
 
-Oui. Pour un filtre ou un tri (`/blog/news?tags=bot`), le navigateur charge l’index statique de la liste, puis filtre et trie lui-même.
+Oui. Au premier filtre ou au premier tri, comme `/blog/news?tags=bot`, le navigateur charge l’index statique de la liste. Il filtre et trie ensuite lui-même, sans attendre de serveur.
 
 ```ts
 // figatellultimate.config.ts : un index par liste paginée (aussi dans les `pages` d’une taxonomie)
@@ -116,8 +120,8 @@ export const { GET, generateStaticParams } = blogListingRoute({
 });
 ```
 
-`usePagedCollection` (`@figatellultimate/facets/react`) charge cet index au premier filtre, et le blog de `createNextBlog` l’utilise déjà.
+`usePagedCollection`, de `@figatellultimate/facets/react`, charge cet index au premier filtre. Le blog de `createNextBlog` s’en sert déjà.
 
 ## Listes à ordre fixe
 
-Une liste sans filtre ni tri, comme `/docs`, défile par lots sur téléphone et se pagine sur ordinateur, avec `ResponsiveBatchList` et `BatchPagination` (`@figatellultimate/facets/react`).
+Pour une liste sans filtre ni tri, comme `/docs`, utilisez `ResponsiveBatchList` et `BatchPagination`, de `@figatellultimate/facets/react`. La liste défile alors par lots sur téléphone, et se pagine sur ordinateur.

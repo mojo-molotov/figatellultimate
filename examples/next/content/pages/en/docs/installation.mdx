@@ -1,6 +1,6 @@
 ---
 title: 'Installation'
-metadescription: 'Creating a site in one command, or adding figatellultimate to an existing Next.js project, then running it.'
+metadescription: 'Create a site with one command, or add figatellultimate to an existing Next.js project, then run it.'
 ---
 
 # Installation
@@ -28,7 +28,7 @@ yarn create figatellultimate my-site
 bun create figatellultimate my-site
 ```
 
-The command asks for the site’s sections (blog, landing pages), its languages, its theme, and whether it includes Tailwind CSS, the search feature and llms.txt. It then creates the `my-site` folder and installs the packages.
+The command first asks you for the site’s sections, such as a blog or landing pages, then for its languages and its theme. It also asks whether the site should include Tailwind CSS, the search feature and llms.txt. It then creates the `my-site` folder and installs the packages there.
 
 ```text
 my-site/
@@ -51,7 +51,7 @@ my-site/
 └── site-origin.ts              # public address, to replace before going live
 ```
 
-Each question has its option, and `--yes` keeps the defaults: a full site, in French and English.
+Each question also has an option, so you can install without answering anything. With `--yes`, the command keeps the defaults, which give a full site in French and English.
 
 | Option                    | Effect                                                                                              |
 | ------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -70,14 +70,14 @@ Each question has its option, and `--yes` keeps the defaults: a full site, in Fr
 | `-y`, `--yes`             | Defaults for every remaining question.                                                              |
 
 <Corsicamon who="castagnu" size="mini" mood="thinking">
-  Can I add search afterwards?
+  Can I add the search feature later?
 </Corsicamon>
 
-Yes. Anything not chosen is added later with `figatellultimate add`.
+Yes. Anything you didn’t pick can be added later with `figatellultimate add`.
 
 ## Existing Next.js project
 
-### Package installation
+### Install the packages
 
 ```sh npm
 npm install -D @figatellultimate/cli @figatellultimate/core
@@ -103,9 +103,9 @@ bun add -d @figatellultimate/content-collections @content-collections/core
 bun add @content-collections/mdx valibot
 ```
 
-### Project configuration
+### Configure the project
 
-The generated code is imported through an alias.
+Your app reads its content through generated code, which the build writes to `.figatellultimate/`. Add an alias to `package.json` to import that code. Every build rewrites the folder, so keep it out of git.
 
 ```json
 // package.json
@@ -121,7 +121,7 @@ The generated code is imported through an alias.
 .figatellultimate/
 ```
 
-The Next plugin or the scripts generate this code with `next dev` and `next build`:
+The code must then be regenerated whenever you run `next dev` or `next build`. The Next plugin handles this in `next.config.ts`. If you’d rather skip the plugin, two `package.json` scripts run figatellultimate before Next:
 
 ```ts next-plugin
 // next.config.ts
@@ -145,7 +145,9 @@ export default withFigatellultimateNext(nextConfig);
 "build": "figatellultimate build && next build"
 ```
 
-### Content definition
+### Define the content
+
+Two files describe your content. `content-collections.ts` says where the MDX files are and how to compile them. `figatellultimate.config.ts` declares the site’s languages and what each folder means.
 
 ```ts
 // content-collections.ts
@@ -192,7 +194,9 @@ export default defineConfig({
 });
 ```
 
-### Page rendering
+### Render the pages
+
+A single route can serve every page of the site. If you’d rather have one route per section, the second tab shows that variant, which needs `splitRoutes: true`.
 
 ```tsx one-route
 // app/[[...url]]/page.tsx (replaces app/page.tsx)
@@ -242,7 +246,7 @@ export default async function Page(props: PageProps<'/[[...url]]'>) {
 }
 ```
 
-### Page creation
+### Create a page
 
 ```mdx
 ---
@@ -255,12 +259,12 @@ title: 'Hello'
 My first page, written in MDX.
 ```
 
-Each file becomes a page at the URL of its path:
+Each file in `content/pages` becomes a page, at the URL of its path:
 
 - `content/pages/index.mdx` → `/`
 - `content/pages/guide/setup.mdx` → `/guide/setup`
 
-## Launch
+## Run the site
 
 ### Development
 
@@ -282,7 +286,7 @@ bun run dev
 
 ### Production
 
-`build` checks all the content before building the site. An error stops it, and each one is listed with its file.
+`build` checks all the content before building the site. If it finds an error, it stops without publishing anything. Every error is then listed with its file.
 
 ```sh npm
 npm run build

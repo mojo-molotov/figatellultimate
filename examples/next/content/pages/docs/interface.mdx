@@ -7,7 +7,7 @@ order: 9
 
 # Interface
 
-L’allure des composants vient de tokens CSS, fixés par un thème ou par l’application. Trois paquets, chacun facultatif&nbsp;: les composants, les effets décoratifs et les thèmes.
+L’apparence des composants vient de tokens CSS, que fixe un thème ou votre application. L’interface tient en trois paquets, tous facultatifs&nbsp;: les composants, les effets décoratifs et les thèmes.
 
 ```sh npm
 npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
@@ -47,6 +47,8 @@ Les libellés des composants viennent des messages, dans la langue du lecteur.
 | `PrintMargins`                           | Le titre et l’URL de la page dans les marges imprimées.                                  |
 | `UiProvider`                             | Les composants de lien et d’image du framework.                                          |
 
+Pour changer l’apparence sans thème, redéfinissez les tokens dans votre feuille de style&nbsp;:
+
 ```css
 /* app/globals.css */
 @import '@figatellultimate/ui/styles.css';
@@ -58,11 +60,11 @@ Les libellés des composants viennent des messages, dans la langue du lecteur.
 }
 ```
 
-Chaque token de couleur a une valeur sombre, sous `prefers-color-scheme: dark` comme sous `data-theme="dark"`.
+Chaque token de couleur a aussi une valeur sombre. Elle s’applique quand le système du lecteur est en mode sombre, ou quand la page porte `data-theme="dark"`.
 
 ## Slots et tokens
 
-Chaque paquet expose ces attributs `data-slot` et ces tokens, listés depuis son code. En retirer un demande une version majeure.
+Le tableau liste les attributs `data-slot` et les tokens de chaque paquet, tirés de son code. Vos styles peuvent s’y appuyer, car en retirer un demande une version majeure.
 
 <StylingReference packageHeading="Paquet" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Paquets" />
 
@@ -73,6 +75,8 @@ Chaque paquet expose ces attributs `data-slot` et ces tokens, listés depuis son
 | `Effects`   | Une lueur sous le curseur et des étincelles dans les marges, sur ordinateur. | `--fig-glow-color`, `--fig-sparkles-column` |
 | `Collector` | Une carte éclairée sous la souris.                                           | `--fig-collector-color`                     |
 | `Reveal`    | Le pied de page dévoilé sous la page.                                        |                                             |
+
+Ajoutez les effets à votre layout&nbsp;:
 
 ```tsx
 // app/[locale]/layout.tsx
@@ -90,7 +94,7 @@ import { Effects, Reveal } from '@figatellultimate/visual-effects';
 
 ## Thèmes
 
-`base.css` met le site en page&nbsp;: colonne de texte, article et sommaire, listes, typographie, impression. Une mise en page règle ensuite les formes, et une palette les couleurs. Toute mise en page va avec toute palette.
+`base.css` met le site en page&nbsp;: la colonne de texte, l’article et son sommaire, les listes, la typographie et l’impression. Une mise en page règle ensuite les formes, puis une palette règle les couleurs. Vous pouvez associer n’importe quelle mise en page à n’importe quelle palette.
 
 | Mise en page | Fichier        | Allure                                                        |
 | ------------ | -------------- | ------------------------------------------------------------- |
@@ -103,6 +107,8 @@ import { Effects, Reveal } from '@figatellultimate/visual-effects';
 | **scandola** | `palette-scandola.css` | Albâtre et terre cuite le jour, obsidienne et braise la nuit. |
 | **calanque** | `palette-calanque.css` | Bleu marine profond, fond clair au grain léger, sans effet.   |
 
+Importez les feuilles du thème dans votre layout&nbsp;:
+
 ```tsx
 // app/[locale]/layout.tsx
 import '@figatellultimate/ui/styles.css';
@@ -112,12 +118,12 @@ import '@figatellultimate/themes/maquis.css';
 import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Plusieurs thèmes chargés cohabitent, et `<html data-site-theme="scandola" data-site-palette="calanque">` en choisit un de chaque.
+Plusieurs thèmes peuvent être chargés en même temps. Les attributs de `<html>` choisissent alors une mise en page et une palette, par exemple `data-site-theme="scandola"` et `data-site-palette="calanque"`.
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">
   Est-ce que le choix de mes lecteurs reste d’une page à l’autre&nbsp;?
 </Corsicamon>
 
-Oui. `AppearancePicker` retient le choix du lecteur, et `siteAppearanceScript` le rejoue avant le premier affichage.
+Oui. `AppearancePicker` retient le choix de chaque lecteur. `siteAppearanceScript` le rejoue ensuite avant le premier affichage de chaque page.
 
-Les thèmes autres que celui par défaut se chargent à la demande.
+Les thèmes autres que celui par défaut ne se chargent que lorsqu’un lecteur les choisit.

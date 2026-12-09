@@ -1,11 +1,13 @@
 ---
 featuredPictureUrl: /covers/placeholder-196.jpeg
 title: 'Rédaction du contenu'
-metadescription: 'Où ranger les pages, comment les traduire, et ce que le build signale quand il en manque une.'
+metadescription: 'Où ranger les pages d’un site, comment les traduire, et comment lire ce que le build signale.'
 order: 3
 ---
 
 # Rédaction du contenu
+
+Chaque page du site est un fichier MDX rangé dans `content/`. Son chemin dans ce dossier donne son URL&nbsp;:
 
 ```text
 content/blog/news/
@@ -17,9 +19,11 @@ content/blog/news/
 
 ## Fichiers et URL
 
-La grammaire de la collection donne un sens à chaque dossier du chemin, ici la catégorie `news` et la langue `en`. Les deux fichiers `launch.mdx` sont une même entrée en deux langues. Le sélecteur de langue, les balises `hreflang` et le sitemap les relient. La clé de l’entrée est le chemin sans la langue ni l’extension&nbsp;: `news/launch`. La configuration désigne les entrées par cette clé.
+Chaque dossier du chemin a un sens, que fixe la grammaire de la collection. Dans ce blog, `news` est une catégorie et `en` une langue. Les deux fichiers `launch.mdx` forment donc une seule entrée, écrite en deux langues. Le sélecteur de langue passe de l’une à l’autre. Le sitemap et les balises `hreflang` les relient aussi, pour les moteurs de recherche.
 
-Un nom de fichier s’écrit en minuscules, chiffres et tirets&nbsp;:
+Pour désigner une entrée, la configuration utilise sa clé, c’est-à-dire son chemin sans langue ni extension. Ici, la clé est `news/launch`.
+
+Écrivez les noms de fichier en minuscules, avec des chiffres et des tirets si besoin. Pour tout autre nom, le build s’arrête sur une erreur qui propose un nom corrigé&nbsp;:
 
 ```text
 $ figatellultimate build
@@ -30,22 +34,26 @@ $ figatellultimate build
 
 ## Langues
 
-Un fichier hors d’un dossier de langue est dans la langue par défaut. C’est la notation implicite, celle par défaut&nbsp;; en notation explicite, chaque langue a son dossier.
+Un fichier rangé hors de tout dossier de langue est écrit dans la langue par défaut. C’est la notation implicite. En notation explicite, chaque langue a son propre dossier, même la langue par défaut.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
   Est-ce que chaque page doit exister dans toutes mes langues&nbsp;?
 </Corsicamon>
 
-Non, sauf en mode strict. Une page écrite seulement en français est publiée en français. Sur cette page, le lien «&nbsp;English&nbsp;» du sélecteur de langue mène à la rubrique parente qui existe en anglais. Sans rubrique traduite, il mène à l’accueil anglais.
+Non. Une page écrite seulement en français n’est publiée qu’en français. Sur cette page, le lien «&nbsp;English&nbsp;» mène à la rubrique parente si elle existe en anglais, sinon à l’accueil anglais.
 
-Le mode strict exige chaque entrée dans chaque langue. Il s’active dans la déclaration des langues&nbsp;:
+Pour exiger chaque page dans chaque langue, activez le mode strict dans la déclaration des langues&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
-locales: defineLocales({ list: ['fr', 'en'], default: 'fr', strict: true }),
+locales: defineLocales({
+  list: ['fr', 'en'],
+  default: 'fr',
+  strict: true, // chaque page dans chaque langue
+}),
 ```
 
-Une collection peut s’en écarter avec sa propre option `strict: false`, par exemple un blog dont certains articles restent en français. Chaque traduction manquante arrête le build, et le message nomme le fichier à écrire&nbsp;:
+Chaque traduction manquante arrête alors le build. Le message nomme le fichier à écrire&nbsp;:
 
 ```text
 $ figatellultimate build
@@ -54,11 +62,29 @@ $ figatellultimate build
       → write news/en/launch.mdx, or set `strict: false` on the collection
 ```
 
-Les types générés savent dans quelles langues chaque page existe.
+Une collection peut échapper au mode strict. C’est utile pour un blog dont certains articles restent en français&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  strict: false, // certains articles restent en français
+}),
+```
+
+Dans le code de l’application, une page absente d’une langue devient une erreur de type&nbsp;:
+
+```ts
+// lib/posts.ts
+import { getBlogPost } from '#figatellultimate/blog';
+
+// ne compile que si l’article existe en anglais
+const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' });
+```
 
 ## Frontmatter
 
-Le schéma de la collection valide le frontmatter, avec valibot, zod ou toute bibliothèque Standard Schema.
+Le schéma de la collection vérifie le frontmatter de chaque page. Vous l’écrivez avec valibot, zod ou toute autre bibliothèque compatible Standard Schema.
 
 ```mdx
 ---
@@ -72,7 +98,7 @@ tags: [release]
 # Lancement
 ```
 
-Une traduction n’écrit que ce qui change. Les champs partagés de la collection, ici la date et les tags, viennent de la langue par défaut.
+Une traduction n’écrit que ce qui change. Les champs que la collection déclare partagés, ici la date et les tags, viennent de la langue par défaut&nbsp;:
 
 ```mdx
 ---
@@ -82,7 +108,7 @@ description: 'What the first version brings.'
 ---
 ```
 
-`inherit: fr` reprend du français tous les champs omis, partagés ou non. Le frontmatter complété est validé à son tour&nbsp;:
+Pour reprendre tous les champs omis, partagés ou non, ajoutez `inherit: fr` au frontmatter de la traduction. Le frontmatter ainsi complété passe à son tour par le schéma. S’il manque encore un champ obligatoire, le build s’arrête sur la traduction&nbsp;:
 
 ```text
 $ figatellultimate build
@@ -91,9 +117,11 @@ $ figatellultimate build
       → add `title:` to the frontmatter
 ```
 
-Un brouillon (`draft: true`) s’affiche en développement et disparaît en production.
+Pour garder une page hors de la production, ajoutez `draft: true` à son frontmatter. Elle reste visible en développement.
 
 ## Diagnostics
+
+Le build termine par un bilan de ce qu’il a trouvé, fichier par fichier&nbsp;:
 
 ```text
 $ figatellultimate build
@@ -109,24 +137,37 @@ $ figatellultimate build
 ▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
 ```
 
-- Une **erreur** arrête le build. Le dernier code valide reste en place.
-- Un **avertissement**, comme une réservation sans entrée, le laisse continuer.
-- Une **information** signale un choix du build, comme l’image d’un dossier prise à sa dernière entrée.
+Le bilan distingue trois niveaux. Une erreur, marquée ✖, arrête le build avant toute écriture. Le code généré garde alors son dernier état valide. Un avertissement laisse le build aller au bout. Il signale par exemple une réservation qui ne correspond à aucune entrée. Une information, marquée ℹ, explique un choix du build. Ici, le dossier `news` n’a pas d’image déclarée, donc il montre celle de son article le plus récent.
 
 ## Encadrés
 
-Les encadrés suivent la syntaxe de GitHub&nbsp;: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`, suivi d’un titre facultatif.
+Les encadrés s’écrivent avec la syntaxe de GitHub. Une citation devient un encadré quand sa première ligne donne un type&nbsp;: `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`. Un titre facultatif peut suivre le type&nbsp;:
+
+```mdx
+{/* content/pages/docs/migration.mdx */}
 
 > [!WARNING] Avant de migrer
-> Sauvegarder le contenu, puis lancer `figatellultimate build` pour voir tous les diagnostics.
+> Sauvegardez le contenu, puis lancez `figatellultimate build` pour voir tous les diagnostics.
+```
+
+> [!WARNING] Avant de migrer
+> Sauvegardez le contenu, puis lancez `figatellultimate build` pour voir tous les diagnostics.
+
+Sans titre, l’encadré affiche le nom de son type, dans la langue du lecteur&nbsp;:
 
 > [!TIP]
-> Sans titre, un encadré prend celui des messages, dans la langue du lecteur.
+> Un encadré se lit d’un coup d’œil, alors gardez-le court.
 
-Un long encadré secondaire peut se replier&nbsp;: `-` après le type le ferme, `+` le laisse ouvert.
+Pour un long encadré secondaire, ajoutez `-` après le type&nbsp;: il s’affiche replié. Avec `+`, il reste repliable mais s’affiche ouvert.
 
 ## Figures
 
-Une image seule dans son paragraphe devient une figure, légendée par son titre (`![Texte](/image.jpeg 'Légende')`).
+Une image seule dans son paragraphe devient une figure. Son titre, écrit entre guillemets après le chemin, lui sert de légende&nbsp;:
+
+```mdx
+{/* content/pages/docs/content.mdx */}
+
+![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')
+```
 
 ![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')

@@ -21,7 +21,7 @@ Cannot find module '#figatellultimate/pages' or its corresponding type declarati
   Est-ce que j’ai oublié d’installer le paquet&nbsp;?
 </Corsicamon>
 
-Non, il est bien installé. L’alias `#figatellultimate/*` mène à `.figatellultimate/`, le code généré, que git ignore. Le premier build le crée&nbsp;:
+Non, le paquet est bien installé. Il manque seulement le code généré, que git ne versionne pas. Le premier build le crée&nbsp;:
 
 ```sh
 npx figatellultimate build
@@ -29,29 +29,29 @@ npx figatellultimate build
 
 ### Serveur muet au premier `next dev`
 
-`next dev` attend le premier build valide du contenu avant de servir le site. Tant qu’une erreur reste, la page ne répond pas, et le terminal liste chaque erreur avec son fichier. Corriger la dernière lance le serveur.
+`next dev` attend un premier build valide du contenu avant de servir le site. Tant qu’une erreur reste, la page ne répond pas. Le terminal liste pourtant chaque erreur avec son fichier. Dès que vous corrigez la dernière, le serveur démarre.
 
 ## Développement
 
 ### Ancien contenu dans le navigateur
 
-Une page modifiée garde son ancienne version.
+Vous modifiez une page, mais le navigateur affiche toujours l’ancienne version.
 
 <Corsicamon who="casu-martzu" size="mini" mood="surprised">
   Est-ce que mon watch s’est arrêté&nbsp;?
 </Corsicamon>
 
-Non, il tourne toujours. Un build en erreur garde le dernier code généré valide, pour que le site reste utilisable, et le terminal liste l’erreur. La page change dès qu’elle est corrigée.
+Non, il tourne toujours. Votre modification contient une erreur, donc le watch garde le dernier code valide pour que le site reste utilisable. Le terminal affiche cette erreur. La page se met à jour dès que vous la corrigez.
 
 ### `eval()` refusé par la Content-Security-Policy
 
-Avec une Content-Security-Policy, la console du navigateur affiche en développement&nbsp;:
+Si votre site déclare une Content-Security-Policy, la console du navigateur affiche ceci en développement&nbsp;:
 
 ```text
 eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included.
 ```
 
-React se sert d’`eval()` en développement pour reconstruire ses piles d’appels, et jamais en production. `'unsafe-eval'` s’ajoute donc au développement seulement&nbsp;:
+React se sert d’`eval()` en développement pour reconstruire ses piles d’appels. Il ne s’en sert jamais en production. Ajoutez donc `'unsafe-eval'` en développement seulement&nbsp;:
 
 ```ts
 // next.config.ts
@@ -77,10 +77,10 @@ export default {
 
 ### Deux watch dans le terminal
 
-Chaque changement est reconstruit deux fois, et `Stopped watching` s’affiche deux fois à l’arrêt. Une extension d’éditeur qui modifie les fichiers de Next, comme Console Ninja, lance son serveur une seconde fois. Désactiver l’extension pour ce projet rend un seul watch.
+Chaque changement est reconstruit deux fois. À l’arrêt, `Stopped watching` s’affiche aussi deux fois. La cause est une extension d’éditeur qui modifie les fichiers de Next, comme Console Ninja, et lance ainsi le serveur une seconde fois. Désactivez-la pour ce projet&nbsp;: un seul watch tournera de nouveau.
 
 ## Production
 
 ### Page absente du site construit
 
-Une page visible en développement manque au site construit quand elle est un brouillon (`draft: true` dans son frontmatter) ou que sa clé figure dans `testOnly`. Le build de production les écarte tous les deux. Retirer `draft: true`, ou la clé de `testOnly`, la publie.
+Une page visible en développement peut manquer au site construit. C’est le cas d’un brouillon, marqué `draft: true` dans son frontmatter, ou d’une page dont la clé figure dans `testOnly`. Le build de production écarte les deux. Pour publier la page, retirez `draft: true`, ou retirez sa clé de `testOnly`.

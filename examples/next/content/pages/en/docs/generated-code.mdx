@@ -1,11 +1,11 @@
 ---
 title: 'Generated code'
-metadescription: 'Reading content from the app, with types that refuse a page that does not exist.'
+metadescription: 'Read your content from your app, with types that reject a page that doesn’t exist.'
 ---
 
 # Generated code
 
-`figatellultimate build` writes typed modules to `.figatellultimate/`, imported through the `#figatellultimate/*` alias. The app reads the content through these modules, and a query for a page that does not exist does not compile.
+`figatellultimate build` writes typed modules to `.figatellultimate/`, which you import through the `#figatellultimate/*` alias. Your app reads the content through them. If it asks for a page that doesn’t exist, it won’t compile.
 
 ## Collections
 
@@ -34,13 +34,13 @@ post.data.title; // typed by the collection's schema
 | `listBlog(filter)`         | The entries of a language, a category, a subcategory.                                                  |
 | `findBlogFolderByUrl(url)` | A folder page, with `folderPages`.                                                                     |
 
-An entry’s data and body load when it is read.
+An entry’s data and body only load when you read it.
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
   With a thousand posts, will my site keep up?
 </Corsicamon>
 
-Yes, figatellultimate was designed to adapt to the size of a site’s content.
+Yes. A listing of a thousand posts loads only their index. Each post, in turn, loads only its own content.
 
 ## URLs
 

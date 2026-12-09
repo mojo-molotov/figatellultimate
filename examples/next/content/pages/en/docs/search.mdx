@@ -5,7 +5,7 @@ metadescription: 'A search feature in the reader’s language, with no server to
 
 # Search feature
 
-The search feature runs in the browser, over a Pagefind index built from the site’s HTML. Each language has its own index and stemming.
+The search feature runs entirely in the reader’s browser. It queries a Pagefind index built from the site’s HTML. Each language has its own index, which knows that “post” and “posts” are the same word.
 
 ```sh npm
 npm install @figatellultimate/search
@@ -25,6 +25,8 @@ bun add @figatellultimate/search
 
 ## Index
 
+Run this command after the framework’s build:
+
 ```sh npm
 npx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
@@ -41,18 +43,20 @@ yarn figatellultimate search --site .next/server/app --out public/pagefind --loc
 bunx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
 
-The command runs after the framework’s build. `--locale-folders` matches builds that write each language to its own folder, as next-intl does. With one route per base, `--site` is repeated, once per indexed route. A collection with `searchable: false` stays out of the index.
+`--locale-folders` matches builds that write each language to its own folder, as next-intl does. With one route per base, repeat `--site` for each route to index. A collection marked `searchable: false` stays out of the index.
 
-`SearchableContent` (`@figatellultimate/search/react`) marks out the indexed text and attaches the breadcrumb and the image to it.
+In your pages, `SearchableContent`, from `@figatellultimate/search/react`, marks out the text to index. It also attaches the page’s breadcrumb and image to it.
 
 ### Deployment adapter
 
-With a deployment adapter, Next writes prerendered pages to one folder per route. `@figatellultimate/next16/build` provides:
+With a deployment adapter, Next writes prerendered pages to one folder per route. For that case, `@figatellultimate/next16/build` provides:
 
 - `prerenderedPages`, the folder of a route’s pages, with or without an adapter;
 - `copyIntoOutput`, which copies the index into the adapter’s output.
 
 ## Client
+
+The client queries the index from your code:
 
 ```ts
 // lib/search.ts
@@ -66,13 +70,13 @@ const page = await search.query('locale', { sort: 'date-desc' });
 if (page?.status === 'done') console.log(page.results, await page.more?.());
 ```
 
-A query that is too short answers `too-short`.
+If the query is too short, the client answers `too-short` instead of searching.
 
-`sort` is `relevance` (default), `title-asc`, `title-desc`, `date-desc` or `date-asc`.
+`sort` is `relevance` by default. The other sorts are `title-asc`, `title-desc`, `date-desc` and `date-asc`.
 
 ## Search dialog
 
-`@figatellultimate/search/react` provides an accessible, unstyled search field and dialog.
+`@figatellultimate/search/react` provides a search field and dialog that work with a keyboard and a screen reader. They come with no styles of their own.
 
 ```tsx
 // app/[locale]/layout.tsx: server component

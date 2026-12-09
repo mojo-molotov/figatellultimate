@@ -7,17 +7,17 @@ order: 10
 
 # Tailwind
 
-`@figatellultimate/themes/tailwind.css` branche Tailwind CSS v4 sur les tokens du design system. Ses utilitaires suivent alors la mise en page, la palette et la luminosité choisies.
+`@figatellultimate/themes/tailwind.css` relie Tailwind CSS v4 aux tokens du design system. Vos utilitaires suivent alors la mise en page, la palette et la luminosité que le lecteur a choisies.
 
 <llm-exclude>
 
 ## Démonstration
 
-Ce bloc n’est fait que d’utilitaires, et suit le bouton «&nbsp;Apparence&nbsp;» de la barre de navigation.
+Ce bloc n’utilise que des utilitaires. Changez l’apparence avec le bouton «&nbsp;Apparence&nbsp;» de la barre de navigation&nbsp;: le bloc suit votre choix.
 
 <TailwindDemo
   title="Un bloc en utilitaires"
-  body="Son fond, son texte, sa bordure, son arrondi, son ombre et ses marges viennent des tokens, par le pont&nbsp;; sa largeur de lecture aussi."
+  body="Son fond, son texte, sa bordure, son arrondi, son ombre, ses marges et sa largeur viennent tous des tokens du thème."
   day="Jour"
   night="Nuit"
   page="bg-bg"
@@ -28,6 +28,8 @@ Ce bloc n’est fait que d’utilitaires, et suit le bouton «&nbsp;Apparence&nb
 </llm-exclude>
 
 ## Installation
+
+Importez Tailwind et les feuilles du thème dans votre feuille de style globale&nbsp;:
 
 ```css
 /* app/globals.css */
@@ -45,7 +47,7 @@ Ce bloc n’est fait que d’utilitaires, et suit le bouton «&nbsp;Apparence&nb
 @import 'tailwindcss/utilities.css' layer(utilities);
 ```
 
-Au build, le plugin PostCSS de Tailwind (`@tailwindcss/postcss`) suffit.
+Pour le build, le plugin PostCSS de Tailwind, `@tailwindcss/postcss`, suffit.
 
 ## Utilitaires liés aux tokens
 
@@ -58,14 +60,14 @@ Au build, le plugin PostCSS de Tailwind (`@tailwindcss/postcss`) suffit.
 | `max-w-narrow`                                                                                               | `--fig-narrow`                              |
 | `dark:`                                                                                                      | mode sombre, choisi ou du système           |
 
-L’échelle typographique, les points de rupture et le reste du thème restent ceux de Tailwind.
+Pour le reste, comme l’échelle typographique ou les points de rupture, vous gardez le thème de Tailwind.
 
 ## Priorité
 
-Un utilitaire l’emporte sur les mises en page et les palettes, quel que soit le choix du lecteur.
+Un utilitaire l’emporte toujours sur la mise en page et la palette, quel que soit le choix du lecteur.
 
 <Corsicamon who="fiadone" size="mini" mood="suspicious">
   Est-ce qu’une couleur brute de Tailwind suit ma palette&nbsp;?
 </Corsicamon>
 
-Non. Une couleur brute comme `bg-sky-500` reste la même sous toutes les palettes, et seule une couleur de token les suit.
+Non. Une couleur brute comme `bg-sky-500` reste la même sous toutes les palettes. Pour suivre la palette, utilisez une couleur de token, comme `bg-accent`.

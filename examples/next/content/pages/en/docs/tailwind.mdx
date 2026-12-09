@@ -5,17 +5,17 @@ metadescription: 'Tailwind utilities that follow the site’s theme and dark mod
 
 # Tailwind
 
-`@figatellultimate/themes/tailwind.css` binds Tailwind CSS v4 to the design system’s tokens. Its utilities then follow the layout, palette and brightness picked.
+`@figatellultimate/themes/tailwind.css` connects Tailwind CSS v4 to the design system’s tokens. Your utilities then follow the layout, palette and brightness the reader has picked.
 
 <llm-exclude>
 
 ## Demonstration
 
-This block is made of utilities alone, and follows the navbar’s “Appearance” button.
+This block is built from utilities only. Change the look with the “Appearance” button in the navigation bar, and the block follows your choice.
 
 <TailwindDemo
   title="A block of utilities"
-  body="Its background, its text, its border, its radius, its shadow and its padding come from the tokens, through the bridge; its reading width too."
+  body="Its background, text, border, radius, shadow, padding and width all come from the theme’s tokens."
   day="Day"
   night="Night"
   page="bg-bg"
@@ -26,6 +26,8 @@ This block is made of utilities alone, and follows the navbar’s “Appearance�
 </llm-exclude>
 
 ## Setup
+
+Import Tailwind and the theme’s stylesheets in your global stylesheet:
 
 ```css
 /* app/globals.css */
@@ -43,7 +45,7 @@ This block is made of utilities alone, and follows the navbar’s “Appearance�
 @import 'tailwindcss/utilities.css' layer(utilities);
 ```
 
-For the build, Tailwind’s PostCSS plugin (`@tailwindcss/postcss`) is enough.
+For the build, Tailwind’s PostCSS plugin, `@tailwindcss/postcss`, is all you need.
 
 ## Utilities bound to tokens
 
@@ -56,14 +58,14 @@ For the build, Tailwind’s PostCSS plugin (`@tailwindcss/postcss`) is enough.
 | `max-w-narrow`                                                                                               | `--fig-narrow`                           |
 | `dark:`                                                                                                      | dark mode, picked or the system’s        |
 
-Tailwind’s type scale, breakpoints and the rest of its theme stay its own.
+For everything else, such as the type scale or breakpoints, you keep Tailwind’s own theme.
 
 ## Precedence
 
-A utility wins over the layouts and palettes, whatever the reader picks.
+A utility always wins over the layout and the palette, whatever the reader picks.
 
 <Corsicamon who="fiadone" size="mini" mood="suspicious">
   Does a raw Tailwind color follow my palette?
 </Corsicamon>
 
-No. A raw color such as `bg-sky-500` stays the same under every palette, and only a token color follows them.
+No. A raw color such as `bg-sky-500` stays the same under every palette. To follow the palette, use a token color such as `bg-accent`.

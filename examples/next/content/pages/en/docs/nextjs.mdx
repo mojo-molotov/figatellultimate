@@ -1,11 +1,11 @@
 ---
 title: 'Next.js'
-metadescription: 'Publishing the site with Next.js, SEO and RSS feed included.'
+metadescription: 'Publish your site with Next.js, with SEO metadata and RSS feeds built in.'
 ---
 
 # Next.js
 
-Routes, metadata, the sitemap, feeds and llms.txt plug into the App Router from the generated code. The kit reduces each route to a few lines, and each function can be taken alone to replace one piece.
+`@figatellultimate/next16` connects the generated code to the Next.js App Router, for routes, metadata, the sitemap, RSS feeds and llms.txt. With its kit, each route takes a few lines. If you’d rather write a route yourself, such as the sitemap, its functions also work one by one.
 
 ```sh npm
 npm install @figatellultimate/next16 @figatellultimate/site
@@ -23,9 +23,9 @@ yarn add @figatellultimate/next16 @figatellultimate/site
 bun add @figatellultimate/next16 @figatellultimate/site
 ```
 
-`@figatellultimate/next16` targets the Next.js 16 App Router. A new major version of Next will get its own package.
+The package targets the Next.js 16 App Router. A new major version of Next will get its own package.
 
-Every route reads the site’s description:
+Every route shares one description of the site, written once:
 
 ```ts
 // lib/site.ts
@@ -35,11 +35,11 @@ export const site = { origin: 'https://example.com', name: 'My site', defaultLoc
 
 ## Routes
 
-`splitRoutes`, in the configuration, chooses between one route for every page and one route per base.
+The configuration must say how the site spreads its pages across routes. With `splitRoutes: false`, one route serves every page. With `splitRoutes: true`, each base gets its own route.
 
 ### One route for every page
 
-With several languages, the route catches the language too.
+With several languages, this route also catches the language in the URL:
 
 ```tsx
 // app/[locale]/[[...url]]/page.tsx
@@ -66,7 +66,7 @@ export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
 }
 ```
 
-One file serves everything, and a page can live anywhere. The cost: every page loads the client code of every page type, so a documentation page also loads the blog’s pagination.
+One file serves the whole site, so a page can live anywhere in the content. The downside is that every page loads the client code of every page type. A documentation page, for example, also loads the blog’s pagination, which it doesn’t need.
 
 ### One route per base
 
@@ -95,13 +95,13 @@ export const { generateStaticParams, generateMetadata } = route;
 export default route.Page;
 ```
 
-Each page loads only its own client code.
+With one route per base, each page loads only its own client code.
 
-The cost: a page cannot live under another route’s base. `content/pages/blog/about.mdx` would answer 404 at `/blog/about`, served by the blog’s route. The build reports these pages (`route-shadowed`).
+The downside is that a page can’t live under another route’s base. For example, `content/pages/blog/about.mdx` would answer 404 at `/blog/about`, because the blog’s route serves that address. The build reports these pages with `route-shadowed`.
 
 ### Choice of layout
 
-A site whose pages look alike keeps one route. Once a heavy section, such as a faceted blog, sits beside light pages, one route per base keeps those pages from loading its code.
+If your site’s pages look alike, keep one route. If a heavy section, such as a faceted blog, sits beside light pages, pick one route per base. The light pages then stop loading that section’s code.
 
 ### Factories
 
@@ -113,7 +113,7 @@ A site whose pages look alike keeps one route. Once a heavy section, such as a f
 
 ## Next.js 16 kit
 
-`@figatellultimate/next16/kit` builds every route of a site from `siteManifest` (`#figatellultimate/site`), which the build generates.
+`@figatellultimate/next16/kit` builds every route of a site from `siteManifest`, which the build generates in `#figatellultimate/site`.
 
 | Factory                                                                  | Module         | Serves                                                  |
 | ------------------------------------------------------------------------ | -------------- | ------------------------------------------------------- |
@@ -195,7 +195,7 @@ import { siteCore } from '@/lib/routes';
 export default siteCore.sitemap;
 ```
 
-Each slot also exists as a component (`NextSiteShell`, `NextEntryPage`, `NextSiteHeader`…), to replace one piece without rewriting the rest.
+Each part of the layout also exists as a component, such as `NextSiteShell`, `NextEntryPage` or `NextSiteHeader`. You can replace one of them without rewriting the rest.
 
 ## Metadata
 
@@ -220,7 +220,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 }
 ```
 
-`toNextPageMetadata` does the same for folder and term pages. Each language’s home page carries the site’s name alone.
+`toNextPageMetadata` does the same for folder and term pages. On each language’s home page, the title is the site’s name alone.
 
 ## Sitemap and robots
 
@@ -262,7 +262,7 @@ export default function robots() {
 | `formatDate`                                     | A frontmatter date, formatted for a language and read as UTC.   |
 | `archiveOf`, `blogArchiveOf`                     | Entries grouped by year, for an archive page.                   |
 
-The `blog…` functions come from `@figatellultimate/site/blog`, the others from `@figatellultimate/site`.
+Import the `blog…` functions from `@figatellultimate/site/blog`, and the others from `@figatellultimate/site`.
 
 ## llms.txt
 
@@ -277,7 +277,7 @@ Three routes serve the pages for LLMs: `llms.txt` per language, `llms-full.txt` 
 | `pageUrlOfMarkdown` | The page of a Markdown URL.                                       |
 | `exposedPagesOf`    | A language’s published pages, sorted by `order`, then by title.   |
 
-`createMarkdownProxy` rewrites `/docs/cli.md` to the `app/[locale]/llms/[[...url]]` route. Each published page links its Markdown version and its language’s `llms.txt` with `<link>` tags.
+`createMarkdownProxy` rewrites `/docs/cli.md` to the `app/[locale]/llms/[[...url]]` route. Each published page also points to its Markdown version and its language’s `llms.txt` through `<link>` tags.
 
 ## Agents (ARD)
 
@@ -287,7 +287,7 @@ This site lists its skill there, [use-figatellultimate](/skills/use-figatellulti
 
 ## Redirects
 
-`figatellultimate migrate` writes `redirects.json` when URLs change.
+When URLs change, `figatellultimate migrate` writes `redirects.json`. Next.js turns it into permanent redirects:
 
 ```ts
 // next.config.ts
@@ -302,6 +302,8 @@ export default {
 ```
 
 ## Links and images
+
+To route the content’s links and images through Next.js, wrap your app in `UiProvider`:
 
 ```tsx
 // app/[locale]/layout.tsx
@@ -319,9 +321,9 @@ export default function Layout({ children }: LayoutProps<'/[locale]'>) {
 }
 ```
 
-`LinkProvider` and `ImageProvider` provide them separately.
+If you only want one of the two, `LinkProvider` and `ImageProvider` provide them separately.
 
-`rehypeImageSizes` (`@figatellultimate/content-collections/images`) measures every local image of `public/` at build time. A remote image stays an `<img>`.
+At build time, `rehypeImageSizes`, from `@figatellultimate/content-collections/images`, measures every local image in `public/`. A remote image stays a plain `<img>`.
 
 `@figatellultimate/next16/images` also provides:
 
@@ -330,4 +332,4 @@ export default function Layout({ children }: LayoutProps<'/[locale]'>) {
 
 ## Themes on demand
 
-`themeStylesheetRoute` (`@figatellultimate/next16/themes`) serves each theme other than the default as a static stylesheet, `/themes/<name>.css`, loaded when the reader picks it. `stylesheetBase`, passed to `siteAppearanceScript` and `AppearancePicker`, says where to find these stylesheets.
+`themeStylesheetRoute`, from `@figatellultimate/next16/themes`, serves each theme other than the default as a static stylesheet, `/themes/<name>.css`. The browser only loads it when the reader picks that theme. Pass `stylesheetBase` to `siteAppearanceScript` and `AppearancePicker` to tell them where these stylesheets live.

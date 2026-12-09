@@ -1,17 +1,19 @@
 ---
 title: 'Messages'
-metadescription: 'Translating buttons, menus and labels, without missing a language or keeping dead text.'
+metadescription: 'Translate buttons, menus and labels without missing a language or keeping text nobody uses.'
 ---
 
 # Messages
 
-The interface texts live in one messages file per language. A folder or a tag added to the content requires its translation in each.
+Interface texts, such as buttons and menus, live in one messages file per language. When you add a folder or a tag to the content, each of these files must translate its name too.
 
 ## Content keys
 
-The build generates the keys the content requires: `content.blog.news.$.title` for the `news` folder’s title, `taxonomies.tags.release.label` for the `release` tag’s label. The `$` stands for the folder itself.
+The build works out from your content the keys your messages must fill. The `news` folder’s title becomes `content.blog.news.$.title`, where `$` stands for the folder itself. The `release` tag’s label becomes `taxonomies.tags.release.label`.
 
 ## Schema
+
+The schema brings these content keys together with your app’s own keys:
 
 ```ts
 // messages/schema.ts, named by `messages.schema` in the configuration
@@ -27,11 +29,11 @@ export const schema = {
 
 ## Language files
 
-`messages/fr.ts` and `messages/en.ts` fill this schema, exactly. A missing or extra key does not compile, and `figatellultimate check` names the key and the file.
+`messages/fr.ts` and `messages/en.ts` fill this schema, no more and no less. A missing or extra key won’t compile. `figatellultimate check` then tells you the key and the file.
 
 ## ICU
 
-Every message is parsed at build time. Each language must have its plural categories (`few` in Polish, `other` everywhere) and the same arguments as the default language.
+The build parses every message. Each language must provide its own plural categories, such as `few` in Polish, and `other` in every language. It must also keep the default language’s arguments.
 
 ```ts
 // messages/en.ts
@@ -40,6 +42,8 @@ folder: { more: '{count, plural, one {See the post} other {See the # posts}}' },
 ```
 
 ## Translators
+
+Outside Next.js, a translator reads these messages with their types:
 
 ```ts
 // lib/translator.ts
@@ -50,18 +54,18 @@ const t = createTranslator({ locale: 'en', messages: await loadMessages('en') })
 t('ui.folder.more', { count: 3 });
 ```
 
-In a Next.js app, next-intl reads the same messages with the same types.
+In a Next.js app, next-intl reads the same messages, with the same types.
 
 ## Unused keys
 
-`figatellultimate build` and `check` report every schema key the code no longer uses. A key counts as used when it is written where a message key is typed:
+`figatellultimate build` and `check` report every schema key your code no longer uses. A key counts as used as soon as it appears somewhere typed as a message key:
 
 - `t('ui.toc.title')`;
 - ``t(`ui.sort.${sort}`)``;
 - a translator narrowed to a subtree;
 - an app function typed by the keys.
 
-Content keys follow the folders and are not reported. A `figatellultimate-keep` comment keeps a key that other code reads, with its group.
+Content keys follow the folders, so they’re never reported. If other code reads a key, such as email templates, keep it with a `figatellultimate-keep` comment. Its whole group is then kept with it:
 
 ```ts
 // messages/schema.ts
@@ -71,11 +75,11 @@ ui: {
 },
 ```
 
-`check` reads the app’s types from `.figatellultimate/`, generated first by `figatellultimate build`. Both commands need a `tsconfig.json` next to the configuration. This check is the longest step of the build, and `--no-unused` skips it.
+`check` reads the app’s types from `.figatellultimate/`, so run `figatellultimate build` first. Both commands also need a `tsconfig.json` next to the configuration. This check is the longest step of the build, and you can skip it with `--no-unused`.
 
 ## Precompiled messages
 
-With Next.js, messages are compiled at build time. Pages then ship neither the ICU parser nor the catalog. The configuration declares `runtime: 'use-intl'` in `messages`.
+With Next.js, you can compile messages at build time. Your pages then ship neither the ICU parser nor the message catalog. To do so, set `runtime: 'use-intl'` in the configuration’s `messages` block.
 
 ```ts
 // i18n/request.ts
@@ -103,7 +107,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages({}));
 ```
 
-Client components receive their texts already formatted. A text depending on a value only the browser knows, such as a result count, travels precompiled with its key:
+Client components receive their texts already formatted. Only a text that depends on a value the browser knows, such as a result count, travels precompiled with its key:
 
 ```tsx
 // app/[locale]/layout.tsx: server component
@@ -121,4 +125,4 @@ formatPrecompiled(found, locale, { count: results.length });
 | `precompiledFor(tree)`               | server | The components’ precompiled labels: `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
 | `createPrecompiledFormatter(locale)` | client | Formatting these labels in the browser: `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                           |
 
-A date shows in the browser’s time zone. On the server, a named date style (`{day, date, long}`) is declared in next-intl’s `formats`.
+A date shows in the browser’s time zone. For a named date style on the server, such as `{day, date, long}`, declare it in next-intl’s `formats`.

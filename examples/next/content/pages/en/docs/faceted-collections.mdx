@@ -1,11 +1,11 @@
 ---
 title: 'Faceted collections'
-metadescription: 'Filtering and sorting a long list of posts, each view shareable by a link.'
+metadescription: 'Let readers filter and sort a long list of posts, and share any view with a link.'
 ---
 
 # Faceted collections
 
-A list filtered, sorted and paginated, with its whole state in the URL. A static site cannot prerender every combination of filters, so the view is computed in the browser, from the URL. A filtered view is shared by a link, and the default view is prerendered.
+A faceted collection is a list that readers filter, sort and page through. Its whole state lives in the URL, so a filtered view can be shared with a plain link. A static site can’t prerender every combination of filters. Only the default view is prerendered, and the browser works out the others from the URL.
 
 ```sh npm
 npm install @figatellultimate/facets react radix-ui cmdk
@@ -24,6 +24,8 @@ bun add @figatellultimate/facets react radix-ui cmdk
 ```
 
 ## Engine
+
+The engine describes the list, its facets and its sorts, with no interface of its own:
 
 ```ts
 // lib/blog-listing.ts
@@ -48,7 +50,7 @@ const state = engine.read('?tags=release&sort=title-asc&page=2');
 const { keys, total, pages, counts } = engine.view(state);
 ```
 
-Facets combine with AND.
+When a reader checks several facets, an entry has to match all of them.
 
 | Method                      | Result                                                                       |
 | --------------------------- | ---------------------------------------------------------------------------- |
@@ -57,9 +59,11 @@ Facets combine with AND.
 | `transition(state, action)` | The next state and its URL, for `toggle`, `clear`, `sort` or `page`.         |
 | `write(state)`              | A state’s canonical URL.                                                     |
 
-A filter keeps the page of the post the reader was looking at (`keepReadingPosition`, the default). With `backToFirstPage`, every change starts from page 1.
+By default, a filter keeps readers on the page of the post they were looking at: that’s `keepReadingPosition`. If you’d rather start from page 1 on every change, pick `backToFirstPage`.
 
 ## React
+
+On the React side, `useFacetedCollection` connects the engine to the listing’s components:
 
 ```tsx
 // components/blog-listing.tsx
@@ -85,13 +89,13 @@ const binding = useFacetedCollection(engine, useNextUrl());
 
 ## Paginated listings
 
-A prerendered listing (`perPage` of `folderPages`) sends each page with its own posts only: `/blog/news/page/2` holds five, whatever the blog’s size.
+A listing prerendered with the `perPage` of `folderPages` sends each page with its own posts only. `/blog/news/page/2` holds five, however big the blog gets.
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
   When my visitors filter, does the listing stay fast?
 </Corsicamon>
 
-Yes. For a filter or a sort (`/blog/news?tags=bot`), the browser loads the listing’s static index, then filters and sorts it itself.
+Yes. On the first filter or sort, such as `/blog/news?tags=bot`, the browser loads the listing’s static index. It then filters and sorts on its own, without waiting on a server.
 
 ```ts
 // figatellultimate.config.ts: one index per paginated listing (also in a taxonomy's `pages`)
@@ -114,8 +118,8 @@ export const { GET, generateStaticParams } = blogListingRoute({
 });
 ```
 
-`usePagedCollection` (`@figatellultimate/facets/react`) loads this index on the first filter, and the blog of `createNextBlog` already does.
+`usePagedCollection`, from `@figatellultimate/facets/react`, loads this index on the first filter. The blog from `createNextBlog` already uses it.
 
 ## Fixed-order listings
 
-A listing without filters or sorts, such as `/docs`, scrolls in batches on phones and paginates on desktop, with `ResponsiveBatchList` and `BatchPagination` (`@figatellultimate/facets/react`).
+For a listing without filters or sorts, such as `/docs`, use `ResponsiveBatchList` and `BatchPagination` from `@figatellultimate/facets/react`. The listing then scrolls in batches on phones, and paginates on desktop.

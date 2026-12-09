@@ -864,10 +864,10 @@ const found = async (locale: string, term: string, collections?: readonly ('page
 const expectations: readonly [string, string, readonly string[], (readonly ('pages' | 'blog')[])?][] = [
   ['fr', 'gabarits', ['/']],
   ['en', 'gabarits', []],
-  ['en', 'fighting', ['/en']],
-  ['fr', 'fighting', []],
-  ['fr', 'racinisation', ['/docs/search']],
-  ['en', 'stemming', ['/en/docs/search']],
+  ['en', 'annoyances', ['/en']],
+  ['fr', 'annoyances', []],
+  ['fr', 'délimiter', ['/docs/search']],
+  ['en', 'attached', ['/en/docs/search']],
 ];
 
 for (const [locale, term, expected, collections] of expectations) {
@@ -913,8 +913,8 @@ for (const [locale, term] of [
 
 // Each result carries its page's breadcrumb (Pagefind metadata): without the home nor the page itself.
 for (const [locale, term, url, trail] of [
-  ['fr', 'racinisation', '/docs/search', 'Documentation'],
-  ['en', 'stemming', '/en/docs/search', 'Documentation'],
+  ['fr', 'délimiter', '/docs/search', 'Documentation'],
+  ['en', 'attached', '/en/docs/search', 'Documentation'],
 ] as const) {
   const page = await searchers[locale]?.query(term);
   const result = page?.status === 'done' ? page.results.find((item) => item.url === url) : undefined;
@@ -1184,12 +1184,12 @@ const tailwind = htmlOf('/docs/tailwind') ?? '';
 const tailwindMarkdown = readBody(join(app, 'fr', 'llms', 'docs', 'tailwind.body'));
 
 check(
-  !tailwind.includes('llm-exclude') && tailwind.includes('n’est fait que d’utilitaires'),
+  !tailwind.includes('llm-exclude') && tailwind.includes('n’utilise que des utilitaires'),
   '/docs/tailwind: <llm-exclude> left in the page, or its content gone from it',
 );
 check(
   tailwindMarkdown.includes('## Installation') &&
-    !tailwindMarkdown.includes('n’est fait que d’utilitaires') &&
+    !tailwindMarkdown.includes('n’utilise que des utilitaires') &&
     !tailwindMarkdown.includes('llm-exclude'),
   '/docs/tailwind.md: what <llm-exclude> holds is exposed',
 );
@@ -1875,7 +1875,7 @@ for (const prefix of ['', '/en']) {
 
 for (const [url, tip, warning, caption] of [
   ['/docs/content', 'Astuce', 'Avant de migrer', 'Une légende sous l’image'],
-  ['/en/docs/content', 'Tip', 'Before a migration', 'A caption under the image'],
+  ['/en/docs/content', 'Tip', 'Before you migrate', 'A caption under the image'],
 ] as const) {
   const html = htmlOf(url) ?? '';
 

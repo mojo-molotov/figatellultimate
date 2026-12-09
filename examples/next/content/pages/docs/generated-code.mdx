@@ -7,7 +7,7 @@ order: 4
 
 # Code généré
 
-`figatellultimate build` écrit dans `.figatellultimate/` des modules typés, importés par l’alias `#figatellultimate/*`. L’application lit le contenu par ces modules, et une requête vers une page inexistante ne compile pas.
+`figatellultimate build` écrit dans `.figatellultimate/` des modules typés, que vous importez par l’alias `#figatellultimate/*`. Votre application lit le contenu à travers eux. Si elle demande une page qui n’existe pas, elle ne compile pas.
 
 ## Collections
 
@@ -36,13 +36,13 @@ post.data.title; // typé par le schéma de la collection
 | `listBlog(filter)`         | Les entrées d’une langue, d’une catégorie, d’une sous-catégorie.                                                |
 | `findBlogFolderByUrl(url)` | Une page de dossier, avec `folderPages`.                                                                        |
 
-Les données et le corps d’une entrée se chargent à sa lecture.
+Les données et le corps d’une entrée ne se chargent qu’au moment où vous la lisez.
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
   Avec mille articles, est-ce que mon site tiendra la charge&nbsp;?
 </Corsicamon>
 
-Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu d’un site.
+Oui. Une liste de mille articles ne charge que leur index. Chaque article, lui, ne charge que son propre contenu.
 
 ## URL
 

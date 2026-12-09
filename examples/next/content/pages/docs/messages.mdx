@@ -7,13 +7,15 @@ order: 5
 
 # Messages
 
-Les textes de l’interface vivent dans un fichier de messages par langue. Un dossier ou un tag ajouté au contenu exige sa traduction dans chacun.
+Les textes de l’interface, comme les boutons et les menus, vivent dans un fichier de messages par langue. Quand vous ajoutez un dossier ou un tag au contenu, chacun de ces fichiers doit aussi en traduire le nom.
 
 ## Clés du contenu
 
-Le build génère les clés qu’exige le contenu&nbsp;: `content.blog.news.$.title` pour le titre du dossier `news`, `taxonomies.tags.release.label` pour le libellé du tag `release`. Le `$` désigne le dossier lui-même.
+Le build déduit du contenu les clés que vos messages doivent remplir. Le titre du dossier `news` devient ainsi `content.blog.news.$.title`, où `$` désigne le dossier lui-même. Le libellé du tag `release` devient `taxonomies.tags.release.label`.
 
 ## Schéma
+
+Le schéma réunit ces clés du contenu et celles de votre application&nbsp;:
 
 ```ts
 // messages/schema.ts, nommé par `messages.schema` dans la configuration
@@ -29,11 +31,11 @@ export const schema = {
 
 ## Fichiers de langue
 
-`messages/fr.ts` et `messages/en.ts` remplissent ce schéma, exactement. Une clé oubliée ou en trop ne compile pas, et `figatellultimate check` nomme la clé et le fichier.
+`messages/fr.ts` et `messages/en.ts` remplissent ce schéma, ni plus ni moins. Une clé oubliée ou en trop ne compile pas. `figatellultimate check` vous indique alors la clé et le fichier.
 
 ## ICU
 
-Chaque message est analysé au build. Chaque langue doit avoir ses catégories de pluriel (`few` en polonais, `other` partout) et les mêmes arguments que la langue par défaut.
+Le build analyse chaque message. Chaque langue doit fournir ses propres catégories de pluriel, par exemple `few` en polonais, et `other` dans toutes les langues. Elle doit aussi reprendre les arguments de la langue par défaut.
 
 ```ts
 // messages/fr.ts
@@ -42,6 +44,8 @@ folder: { more: '{count, plural, one {Voir l’article} other {Voir les # articl
 ```
 
 ## Traducteurs
+
+Hors de Next.js, un traducteur lit ces messages avec leurs types&nbsp;:
 
 ```ts
 // lib/translator.ts
@@ -52,18 +56,18 @@ const t = createTranslator({ locale: 'fr', messages: await loadMessages('fr') })
 t('ui.folder.more', { count: 3 });
 ```
 
-Dans une application Next.js, next-intl lit les mêmes messages avec les mêmes types.
+Dans une application Next.js, next-intl lit les mêmes messages, avec les mêmes types.
 
 ## Clés inutilisées
 
-`figatellultimate build` et `check` signalent chaque clé du schéma que le code n’utilise plus. Une clé compte comme utilisée quand elle est écrite à un endroit typé comme clé de message&nbsp;:
+`figatellultimate build` et `check` signalent chaque clé du schéma que votre code n’utilise plus. Une clé compte comme utilisée dès qu’elle apparaît à un endroit typé comme clé de message&nbsp;:
 
 - `t('ui.toc.title')`&nbsp;;
 - ``t(`ui.sort.${sort}`)``&nbsp;;
 - un traducteur restreint à un sous-arbre&nbsp;;
 - une fonction de l’application typée par les clés.
 
-Les clés du contenu suivent les dossiers et ne sont pas signalées. Un commentaire `figatellultimate-keep` garde une clé que lit un autre code, avec son groupe.
+Les clés du contenu suivent les dossiers, donc elles ne sont jamais signalées. Si une clé sert à un autre code, comme des modèles d’e-mail, gardez-la avec un commentaire `figatellultimate-keep`. Tout son groupe est alors gardé avec elle&nbsp;:
 
 ```ts
 // messages/schema.ts
@@ -73,11 +77,11 @@ ui: {
 },
 ```
 
-`check` lit les types de l’application dans `.figatellultimate/`, à générer d’abord avec `figatellultimate build`. Les deux commandes demandent un `tsconfig.json` à côté de la configuration. Cette vérification est l’étape la plus longue du build, et `--no-unused` la saute.
+`check` lit les types de l’application dans `.figatellultimate/`, donc lancez d’abord `figatellultimate build`. Les deux commandes demandent aussi un `tsconfig.json` à côté de la configuration. Cette vérification est l’étape la plus longue du build, et vous pouvez la sauter avec `--no-unused`.
 
 ## Messages précompilés
 
-Avec Next.js, les messages se compilent au build. Les pages n’embarquent alors ni l’analyseur ICU ni le catalogue. La configuration déclare `runtime: 'use-intl'` dans `messages`.
+Avec Next.js, vous pouvez compiler les messages au build. Vos pages n’embarquent alors ni l’analyseur ICU ni le catalogue des messages. Pour cela, déclarez `runtime: 'use-intl'` dans le bloc `messages` de la configuration.
 
 ```ts
 // i18n/request.ts
@@ -105,7 +109,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages({}));
 ```
 
-Les composants clients reçoivent leurs textes déjà formatés. Un texte qui dépend d’une valeur du navigateur, comme un nombre de résultats, voyage précompilé avec sa clé&nbsp;:
+Les composants clients reçoivent leurs textes déjà formatés. Seul un texte qui dépend d’une valeur connue du navigateur, comme un nombre de résultats, voyage précompilé avec sa clé&nbsp;:
 
 ```tsx
 // app/[locale]/layout.tsx : composant serveur
@@ -123,4 +127,4 @@ formatPrecompiled(found, locale, { count: results.length });
 | `precompiledFor(tree)`               | serveur | Libellés précompilés des composants&nbsp;: `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
 | `createPrecompiledFormatter(locale)` | client  | Formatage de ces libellés dans le navigateur&nbsp;: `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                      |
 
-Une date s’affiche dans le fuseau du navigateur. Côté serveur, un style de date nommé (`{day, date, long}`) se déclare dans les `formats` de next-intl.
+Une date s’affiche dans le fuseau du navigateur. Pour un style de date nommé côté serveur, comme `{day, date, long}`, déclarez-le dans les `formats` de next-intl.

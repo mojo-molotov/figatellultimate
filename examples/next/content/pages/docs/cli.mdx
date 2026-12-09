@@ -7,7 +7,7 @@ order: 11
 
 # Ligne de commande
 
-`@figatellultimate/cli` installe la commande `figatellultimate`, lancée à la racine du projet, à côté de `figatellultimate.config.ts`.
+`@figatellultimate/cli` installe la commande `figatellultimate`. Lancez-la à la racine du projet, là où se trouve `figatellultimate.config.ts`.
 
 ## Commandes
 
@@ -21,7 +21,7 @@ order: 11
 | `figatellultimate migrate`           | Déplace le contenu vers une autre langue par défaut ou une autre notation.                                                              |
 | `figatellultimate add`               | Ajoute une section, une langue, Tailwind CSS, la fonctionnalité de recherche ou llms.txt.                                               |
 
-`watch` garde le dernier code généré valide tant que le build suivant échoue.
+Quand un build échoue, `watch` garde le dernier code généré valide. Votre site continue donc de tourner pendant que vous corrigez.
 
 ## Options
 
@@ -47,11 +47,11 @@ order: 11
 | `2`  | Configuration invalide ou erreur d’usage, suivie de l’aide.                 |
 | `3`  | Échec inattendu.                                                            |
 
-`create-figatellultimate` rend les mêmes codes.
+`create-figatellultimate` rend les mêmes codes de sortie.
 
 ## Migrations
 
-`migrate` change la langue par défaut, ou la notation des dossiers de langue. Sans `--write`, il affiche son plan. Avec, il déplace les fichiers, modifie la configuration et écrit `redirects.json`, tout ou rien.
+`migrate` change la langue par défaut, ou la notation des dossiers de langue. Sans `--write`, il se contente d’afficher son plan. Avec `--write`, il déplace les fichiers, modifie la configuration et écrit `redirects.json`. Il applique tout le plan, ou rien du tout.
 
 ```sh npm
 npx figatellultimate migrate default-locale en
@@ -77,11 +77,11 @@ bunx figatellultimate migrate default-locale en --write
 bunx figatellultimate migrate notation explicit --write
 ```
 
-Les redirections d’une migration se composent avec celles des précédentes&nbsp;: un ancien lien atteint sa page en un seul saut.
+Les redirections d’une migration se combinent avec celles des précédentes. Un ancien lien mène donc à sa page en une seule redirection.
 
 ## Ajouts
 
-`add` ajoute une section (`blog`, `landing`), Tailwind CSS (`tailwind`), la fonctionnalité de recherche (`search`), llms.txt (`llms`) ou, avec `add locale <code>`, une langue. Il écrit les fichiers, les entrées de configuration, les messages, les scripts et les dépendances de `package.json`. Sans argument, il propose ce qui manque.
+`add` ajoute à un projet existant une section (`blog`, `landing`), Tailwind CSS (`tailwind`), la fonctionnalité de recherche (`search`) ou llms.txt (`llms`). Pour une langue, écrivez `add locale <code>`. La commande écrit tout ce qu’il faut&nbsp;: les fichiers, la configuration, les messages, les scripts et les dépendances de `package.json`. Sans argument, elle vous propose ce qui manque encore.
 
 ```sh npm
 npx figatellultimate add blog search
@@ -103,4 +103,4 @@ bunx figatellultimate add blog search
 bunx figatellultimate add locale de --dry-run
 ```
 
-Un fichier modifié à la main qui contredit l’ajout l’arrête avant toute écriture. La commande affiche ensuite les étapes restantes, comme l’installation des paquets.
+Si un fichier que vous avez modifié à la main contredit l’ajout, la commande s’arrête avant d’écrire quoi que ce soit. Sinon, elle affiche à la fin les étapes qui vous restent, comme l’installation des paquets.

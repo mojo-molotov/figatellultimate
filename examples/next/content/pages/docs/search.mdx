@@ -7,7 +7,7 @@ order: 8
 
 # Fonctionnalité de recherche
 
-La fonctionnalité de recherche tourne dans le navigateur, sur un index Pagefind construit à partir du HTML du site. Chaque langue a son index et sa racinisation.
+La fonctionnalité de recherche tourne entièrement dans le navigateur du lecteur. Elle interroge un index Pagefind, construit à partir du HTML du site. Chaque langue a son propre index, qui reconnaît les formes d’un même mot, comme «&nbsp;article&nbsp;» et «&nbsp;articles&nbsp;».
 
 ```sh npm
 npm install @figatellultimate/search
@@ -27,6 +27,8 @@ bun add @figatellultimate/search
 
 ## Index
 
+Lancez cette commande après le build du framework&nbsp;:
+
 ```sh npm
 npx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
@@ -43,18 +45,20 @@ yarn figatellultimate search --site .next/server/app --out public/pagefind --loc
 bunx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
 
-La commande se lance après le build du framework. `--locale-folders` correspond aux builds qui écrivent chaque langue dans son dossier, comme next-intl. Avec une route par base, `--site` se répète, une fois par route indexée. Une collection en `searchable: false` reste hors de l’index.
+`--locale-folders` correspond aux builds qui écrivent chaque langue dans son propre dossier, comme ceux de next-intl. Avec une route par base, répétez `--site` pour chaque route à indexer. Une collection marquée `searchable: false` reste hors de l’index.
 
-`SearchableContent` (`@figatellultimate/search/react`) délimite le texte indexé et y joint le fil d’Ariane et l’image.
+Dans vos pages, `SearchableContent`, de `@figatellultimate/search/react`, délimite le texte à indexer. Il y joint aussi le fil d’Ariane et l’image de la page.
 
 ### Adaptateur de déploiement
 
-Avec un adaptateur de déploiement, Next écrit les pages prérendues dans un dossier par route. `@figatellultimate/next16/build` fournit&nbsp;:
+Avec un adaptateur de déploiement, Next écrit les pages prérendues dans un dossier par route. Pour indexer ce cas, `@figatellultimate/next16/build` fournit&nbsp;:
 
 - `prerenderedPages`, le dossier des pages d’une route, avec ou sans adaptateur&nbsp;;
 - `copyIntoOutput`, qui copie l’index dans la sortie de l’adaptateur.
 
 ## Client
+
+Le client interroge l’index depuis votre code&nbsp;:
 
 ```ts
 // lib/search.ts
@@ -68,13 +72,13 @@ const page = await search.query('locale', { sort: 'date-desc' });
 if (page?.status === 'done') console.log(page.results, await page.more?.());
 ```
 
-Une requête trop courte répond `too-short`.
+Si la requête est trop courte, le client répond `too-short` au lieu de chercher.
 
-`sort` vaut `relevance` (par défaut), `title-asc`, `title-desc`, `date-desc` ou `date-asc`.
+`sort` vaut `relevance` par défaut. Les autres tris sont `title-asc`, `title-desc`, `date-desc` et `date-asc`.
 
 ## Fenêtre de recherche
 
-`@figatellultimate/search/react` fournit un champ et une fenêtre de recherche accessibles et sans style.
+`@figatellultimate/search/react` fournit un champ et une fenêtre de recherche, utilisables au clavier et avec un lecteur d’écran. Ils n’ont aucun style propre.
 
 ```tsx
 // app/[locale]/layout.tsx : composant serveur

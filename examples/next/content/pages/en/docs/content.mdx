@@ -1,9 +1,11 @@
 ---
 title: 'Content authoring'
-metadescription: 'Where pages go, how to translate them, and what the build reports when one is missing.'
+metadescription: 'Where a site’s pages go, how to translate them, and how to read what the build reports.'
 ---
 
 # Content authoring
+
+Every page on the site is an MDX file in `content/`. Its path in that folder gives its URL:
 
 ```text
 content/blog/news/
@@ -15,9 +17,11 @@ content/blog/news/
 
 ## Files and URLs
 
-The collection’s grammar gives each folder of the path a meaning, here the category `news` and the language `en`. The two `launch.mdx` files are one entry in two languages. The language switcher, the `hreflang` tags and the sitemap link them. The entry’s key is the path without the language or the extension: `news/launch`. The configuration names entries by this key.
+Each folder in the path means something, as set by the collection’s grammar. In this blog, `news` is a category and `en` is a language. The two `launch.mdx` files are therefore one entry, written in two languages. The language switcher moves between them. The sitemap and the `hreflang` tags link them too, for search engines.
 
-A file name uses lowercase letters, digits and dashes:
+Whenever the configuration needs to point to an entry, it uses the entry’s key, which is its path without the language or the extension. Here, the key is `news/launch`.
+
+Name your files with lowercase letters, plus digits and dashes if needed. Any other name stops the build with an error that suggests a fix:
 
 ```text
 $ figatellultimate build
@@ -28,22 +32,26 @@ $ figatellultimate build
 
 ## Languages
 
-A file outside a language folder is in the default language. This is the implicit notation, the default; in the explicit notation, every language has its folder.
+A file outside any language folder is written in the default language. This is the implicit notation. In the explicit notation, every language gets its own folder, even the default one.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
   Does every page have to exist in all my languages?
 </Corsicamon>
 
-No, except in strict mode. A page written only in French is published in French. On that page, the language switcher’s “English” link leads to the parent section that exists in English. Without a translated section, it leads to the English home page.
+No. A page written only in French is published only in French. On that page, the “English” link leads to the parent section if it exists in English, and to the English home page otherwise.
 
-Strict mode requires every entry in every language. It is turned on in the locales’ declaration:
+If you want every page in every language, turn on strict mode in the locales’ declaration:
 
 ```ts
 // figatellultimate.config.ts
-locales: defineLocales({ list: ['fr', 'en'], default: 'fr', strict: true }),
+locales: defineLocales({
+  list: ['fr', 'en'],
+  default: 'fr',
+  strict: true, // every page in every language
+}),
 ```
 
-A collection can opt out with its own `strict: false`, for instance a blog where some posts stay in French. Every missing translation stops the build, and the message names the file to write:
+Each missing translation then fails the build. The message names the file to write:
 
 ```text
 $ figatellultimate build
@@ -52,11 +60,29 @@ $ figatellultimate build
       → write news/en/launch.mdx, or set `strict: false` on the collection
 ```
 
-The generated types know which languages each page exists in.
+A collection can opt out of strict mode. That suits a blog where some posts stay in French:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  strict: false, // some posts stay in French
+}),
+```
+
+In your app’s code, a page missing from a language becomes a type error:
+
+```ts
+// lib/posts.ts
+import { getBlogPost } from '#figatellultimate/blog';
+
+// only compiles if the post exists in English
+const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' });
+```
 
 ## Frontmatter
 
-The collection’s schema validates the frontmatter, with valibot, zod or any Standard Schema library.
+The collection’s schema checks every page’s frontmatter. You write that schema with valibot, zod or any other library that supports Standard Schema.
 
 ```mdx
 ---
@@ -70,7 +96,7 @@ tags: [release]
 # Lancement
 ```
 
-A translation writes only what changes. The collection’s shared fields, here the date and the tags, come from the default language.
+A translation only writes what changes. Fields the collection declares as shared, here the date and the tags, come from the default language:
 
 ```mdx
 ---
@@ -80,7 +106,7 @@ description: 'What the first version brings.'
 ---
 ```
 
-`inherit: fr` takes every omitted field from the French version, shared or not. The completed frontmatter is validated in turn:
+To take every omitted field from the French version, shared or not, add `inherit: fr` to the translation’s frontmatter. The completed frontmatter then goes through the schema in turn. If a required field is still missing, the build stops on the translation:
 
 ```text
 $ figatellultimate build
@@ -89,9 +115,11 @@ $ figatellultimate build
       → add `title:` to the frontmatter
 ```
 
-A draft (`draft: true`) shows in development and is left out of production.
+To keep a page out of production, add `draft: true` to its frontmatter. It still shows up in development.
 
 ## Diagnostics
+
+The build ends with a report of what it found, file by file:
 
 ```text
 $ figatellultimate build
@@ -107,24 +135,37 @@ $ figatellultimate build
 ▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
 ```
 
-- An **error** stops the build. The last valid code stays in place.
-- A **warning**, such as a reservation without an entry, lets it go on.
-- An **info** reports a choice the build made, such as a folder’s image taken from its newest entry.
+The report has three levels. An error, marked ✖, stops the build before anything is written. The generated code then keeps its last valid state. A warning lets the build finish. It flags, for instance, a reservation that matches no entry. An info, marked ℹ, explains a choice the build made. Here, the `news` folder has no declared image, so it shows its newest post’s image.
 
 ## Callouts
 
-Callouts follow GitHub’s syntax: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, followed by an optional title.
+Callouts use GitHub’s syntax. A quote becomes a callout when its first line gives a type: `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`. An optional title can follow the type:
 
-> [!WARNING] Before a migration
-> Back up the content, then run `figatellultimate build` to see every diagnostic.
+```mdx
+{/* content/pages/en/docs/migration.mdx */}
+
+> [!WARNING] Before you migrate
+> Back up your content, then run `figatellultimate build` to see every diagnostic.
+```
+
+> [!WARNING] Before you migrate
+> Back up your content, then run `figatellultimate build` to see every diagnostic.
+
+Without a title, a callout shows its type’s name, in the reader’s language:
 
 > [!TIP]
-> Without a title, a callout takes the messages’ one, in the reader’s language.
+> A callout is read at a glance, so keep it short.
 
-A long, secondary callout can fold: `-` after the kind closes it, `+` leaves it open.
+For a long, secondary callout, add `-` after the type to show it folded. With `+`, it can still fold but starts open.
 
 ## Figures
 
-An image alone in its paragraph becomes a figure, captioned by its title (`![Text](/image.jpeg 'Caption')`).
+An image alone in its paragraph becomes a figure. Its title, in quotes after the path, becomes the caption:
+
+```mdx
+{/* content/pages/en/docs/content.mdx */}
+
+![A sample cover](/covers/placeholder-1.jpeg 'A caption under the image')
+```
 
 ![A sample cover](/covers/placeholder-1.jpeg 'A caption under the image')
