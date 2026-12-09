@@ -54,20 +54,9 @@ Run the static checkers on each package: `publint`, `attw --pack .` (or `--profi
 
 ## Step 3 — Dependabot pull requests (before every release)
 
-Every release of this repository ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation.
+Every release of this repository ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, merge with `gh pr merge <n> --squash --delete-branch` one at a time, rebase the ones that conflict, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `main`, since the tarballs of Step 5 must be built with the merged dependencies.
 
-1. List them: `gh pr list --author app/dependabot --state open`, then, for each, `gh pr view <n> --json mergeable,mergeStateStatus` and `gh pr checks <n>`.
-2. Before merging, read what each one changes against the repository's rules. An update can be green and still wrong: a major `@types/node` beyond the lowest Node of `engines` lets the code call APIs the oldest supported runtime lacks (types promising more than the runtime), and a version the Dependabot config already excludes for a known bug must not slip back in. Packages released together move together: Dependabot bumped `@commitlint/config-conventional` to a version whose rule `@commitlint/cli`, left behind, did not know, and every commit failed its lint; bump the sibling in the same release.
-3. Merge each acceptable one with the repository's only merge method (`gh pr merge <n> --squash`), one at a time. A later one that conflicts on the lockfile after an earlier merge gets `@dependabot rebase` as a comment, and is merged once its checks pass again.
-4. Pull `main`, reinstall (`pnpm install`) and run `pnpm check` before going on: the tarballs of Step 5 must be built with the merged dependencies.
-
-**If a pull request cannot be merged** (checks failing, a conflict a rebase does not fix, an update that breaks a rule of the repository, a major version needing code changes), stop the release there and hand back to the user. Say which pull request, why, and what they can do, for example:
-
-- a failing check: the job and its first error, and whether the fix is in the code (adapt to the new version) or in the update (pin or skip it);
-- an update the repository should never take: close it and add an `ignore` entry to `.github/dependabot.yml` with its reason, as the config already does for a broken version;
-- a major version: migrate in its own branch first, or postpone it with an `ignore` limited to `version-update:semver-major`.
-
-Do not close a pull request, change the Dependabot config or migrate code without their answer; resume the release once they have decided.
+If a pull request cannot be merged, stop the release there and hand back to the user as that skill says; resume once they have decided.
 
 ## Step 4 — Comments and READMEs (before every release)
 

@@ -1,0 +1,68 @@
+---
+name: dependabot
+description: Merge figatellultimate's Dependabot pull requests cleanly and leave nothing behind - list them, read each update against the repository's rules (the lowest supported Node, versions already ignored for a bug, sibling packages that move together, pnpm's supply-chain policy), merge them one at a time by squash with their branch deleted, rebase the ones a previous merge made conflict, then check main and remove every leftover dependabot branch on GitHub. Use this skill whenever the user mentions Dependabot, dependency bumps, "merge the PRs", "update the deps", security alerts on the default branch, stale or leftover branches on GitHub, or prepares a release (the npm-release skill calls it), even if they only say "clean up the PRs" or "what's waiting on GitHub".
+---
+
+# Merging Dependabot pull requests
+
+Dependabot opens one pull request per update, weekly, for the npm packages (through the root lockfile) and the GitHub Actions (pinned by SHA). Merging them is routine, and asked for once and for all: it needs no separate confirmation. What needs care is that an update can be green and still wrong, and that each merge leaves a branch on GitHub unless it is deleted.
+
+## Method
+
+1. **List what is waiting**, pull requests and branches both:
+
+   ```sh
+   gh pr list --author app/dependabot --state open --json number,title,headRefName,mergeStateStatus
+   git ls-remote --heads origin 'dependabot/*'
+   ```
+
+   A dependabot branch with no open pull request is a leftover: step 6.
+
+2. **Read each update against the repository's rules**, before its checks:
+
+   - `@types/node` follows the lowest Node of `engines`, never beyond its major: newer types let the code call APIs the oldest supported runtime lacks. `.github/dependabot.yml` ignores its majors; a pull request that still proposes one is closed.
+   - A version `.github/dependabot.yml` ignores for a known bug (with its reason in a comment) must not come back through another path, such as a group or a manual bump.
+   - Packages released together move together. `@commitlint/config-conventional` bumped alone once added a rule that `@commitlint/cli`, left behind, did not know, and every commit failed its lint. Bump the sibling in the same pass, in its own commit.
+   - pnpm's supply-chain policy stays as it is. A version too recent for pnpm to install waits for the next weekly run. Never add a `minimumReleaseAgeExclude` or any other exception to let it in.
+   - A major version that needs code changes is not merged here: hand it back (below).
+
+3. **Check each one**: `gh pr checks <n>` all green, `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
+
+4. **Merge one at a time, by squash, deleting the branch**:
+
+   ```sh
+   gh pr merge <n> --squash --delete-branch
+   ```
+
+   Squash is the repository's only merge method. `--delete-branch` is what keeps GitHub clean: the repository does not delete merged branches by itself, and every merge without the flag left a `dependabot/…` branch behind.
+
+5. **Rebase what the previous merge made conflict.** Updates share the lockfile, so the next one often conflicts once the first is in. Comment `@dependabot rebase` on it (`gh pr comment <n> --body '@dependabot rebase'`), wait for its checks to pass again, then merge it as in step 4. Never resolve the lockfile by hand on Dependabot's branch.
+
+6. **Remove the leftovers.** For each remaining `dependabot/*` branch, find its pull request (`gh pr list --state all --head <branch>`). If it is merged or closed, and `main` has the version it brought or a later one, delete it:
+
+   ```sh
+   git push origin --delete <branch>…
+   git fetch --prune
+   ```
+
+   Only `dependabot/*` branches are touched. `allure-reports` holds the published test reports and stays.
+
+7. **Check main**: `git pull`, `pnpm install`, `pnpm check`. When a release follows, its tarballs are built from this state.
+
+8. **Report** each pull request (merged, rebased then merged, closed, or handed back, with the reason) and the branches deleted. Mention the security alerts GitHub prints on push (`git push` shows their count) when there are any: Dependabot's security updates fix them through the same pull requests.
+
+## When a pull request cannot be merged
+
+Stop there and hand back to the user. Name the pull request, say why, and say what they can do:
+
+- a failing check: the job and its first error, and whether the fix belongs in the code (adapt to the new version) or in the update (pin or skip it);
+- an update the repository should never take: close it and add an `ignore` entry to `.github/dependabot.yml` with its reason;
+- a major version: migrate on its own branch first, or postpone it with an `ignore` limited to `version-update:semver-major`.
+
+Close no pull request, change no Dependabot config and migrate no code without their answer.
+
+## Guardrails
+
+- Never merge with failing or pending checks, never with `--admin`.
+- Never push to a Dependabot branch: `@dependabot rebase` or `@dependabot recreate` instead.
+- A commit made by hand next to the updates (a sibling bump, an `ignore` entry) follows the commits skill: `build(deps): …` or `ci(dependabot): …`.
