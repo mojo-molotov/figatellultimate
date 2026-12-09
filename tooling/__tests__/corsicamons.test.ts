@@ -8,8 +8,9 @@
  * The rules, from the docs-writing skill's `references/mascots.md`:
  *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page; the
  *       questions of a `<Faq>` (`<FaqItem>`, one mini each) and the closing recap aside;
- *     - a documentation page whose minis ask questions ends on its recap: a big Corsicamon, last on the page, one of
- *       those who asked, whose caption names it; no other page has one;
+ *     - a documentation page shows one Corsicamon, the one who asks all its questions;
+ *     - a documentation page whose minis ask questions ends on its recap: a big Corsicamon, last on the page, the one
+ *       who asked, whose caption names it; no other page has one;
  *     - a mini asks one question, in one paragraph ending with "?";
  *     - its answer, the paragraph right under it or the `<FaqItem>`'s children, opens as an answer does ("Oui", "Non",
  *       "En effet", "Yes", …), and is prose: never a heading, a code block, a table or another component;
@@ -172,6 +173,13 @@ describe("the example's Corsicamons", () => {
         expect(recap.caption, 'the caption names it').toContain(nameOf(recap.who));
         expect(recap.says, 'the recap speaks').not.toBe('');
       }
+    },
+  );
+
+  it.each(shown.filter(({ path }) => /(^|\/)docs\//.test(path)))(
+    '$path: shows one Corsicamon, as a documentation page',
+    ({ placements }) => {
+      expect(new Set(placements.map(({ who }) => who)).size).toBe(1);
     },
   );
 
