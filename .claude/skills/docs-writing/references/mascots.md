@@ -22,7 +22,7 @@ A Corsicamon marks the one or two places in a page where confusion is real (`hum
 - the behavior surprises a newcomer (the watch keeping the last valid code while a build fails);
 - a mistake is common and costly (« Name the usual mistake »).
 
-Most paragraphs get none. A page with no such moment gets none: a reference table, an index page, a list of options. At most one Corsicamon per section (the text under a `##` heading), one big per page; a page with three questions is already a lot. Its closing recap (« Closing recap ») does not count. The one exception is a list of frequently asked questions, such as the home page's: an accordion (`<Faq>`) where each question (`<FaqItem>`) has its mini.
+Most paragraphs get none. Every documentation page but its index asks one or two questions, even a page of reference: each brings out a use case the page serves, as a reader meets it (« Si je change la langue par défaut, est-ce que mes anciens liens vont casser ? »). Look for them where the page settles a worry: a check that catches a mistake, a setting that keeps something out, a change that keeps what exists. Other pages with no such moment get none: an index page, a list of links. At most one Corsicamon per section (the text under a `##` heading), one big per page; a page with three questions is already a lot. Its closing recap (« Closing recap ») does not count. The one exception is a list of frequently asked questions, such as the home page's: an accordion (`<Faq>`) where each question (`<FaqItem>`) has its mini.
 
 When a page holds several, they follow the reader's train of thought: each question is the one the previous answer raises, or the next thing the same reader wonders. Read the bubbles alone, in order: they tell how a person thinks through the page.
 
@@ -157,7 +157,7 @@ A question takes the mood of the reader asking it (`confused`, `thinking`, `surp
 - a sprite a page names does not exist (the MDX is not type-checked, so this is the check);
 - a mini's words are more than one paragraph, or do not end with `?`;
 - a section shows two (the questions of a `<Faq>` and the closing recap aside), or a page two big ones;
-- a documentation page shows two different Corsicamons;
+- a documentation page but its index asks no question, or shows two different Corsicamons;
 - a documentation page with minis does not end on its recap, or its caption does not name it; or another page has one;
 - the paragraph after a mini is a heading, a code block, a table or a component, or does not open as an answer (« Oui », « Non », « Si », « Rien », « En effet », « Bien sûr », « Pas du tout », « Tout à fait », "Yes", "No", "Nothing", "Indeed", "Of course", "Not at all");
 - a page and its translation show different Corsicamons, or in another order.
