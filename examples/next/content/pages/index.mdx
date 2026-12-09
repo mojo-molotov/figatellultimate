@@ -1,72 +1,77 @@
 ---
 title: 'Accueil'
 metaTitle: 'figatellultimate, des sites de contenu Next.js vérifiés avant leur mise en ligne'
-metadescription: 'Une documentation ou un blog en Next.js, écrit en MDX, en une ou plusieurs langues, et vérifié page par page avant sa mise en ligne.'
+metadescription: 'Une documentation ou un blog Next.js écrit en MDX, dans une ou plusieurs langues, que le build relit en entier avant chaque mise en ligne.'
 featuredPictureUrl: /og/home.jpeg
 ---
 
 # Un site de contenu Next.js, vérifié avant sa mise en ligne
 
-figatellultimate sert aux équipes qui écrivent leur documentation ou leur blog en MDX, en une ou plusieurs langues. Une image introuvable, un tag mal orthographié ou un libellé resté sans traduction arrête la publication, et le message nomme le fichier à corriger.
+figatellultimate est fait pour les équipes qui écrivent leur documentation ou leur blog en MDX, dans une ou plusieurs langues. Avant chaque mise en ligne, le build s’arrête sur une image introuvable, un tag mal orthographié ou un bouton resté sans traduction. Son message indique le fichier à corriger.
 
 <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
 
 ## Problèmes réglés
 
-figatellultimate est né d’agacements accumulés sur des sites de contenu, où chaque erreur se découvrait une fois en ligne. Un tag mal orthographié créait en silence une page de tag de plus, avec un seul article dedans. Le build refuse maintenant tout tag qui n’est pas déclaré. Il propose aussi le tag déclaré le plus proche. Une image de couverture renommée laissait un cadre vide. Chaque image introuvable est désormais signalée avant la publication. Deux pages qui se disputent la même adresse le sont aussi.
+figatellultimate est né d’agacements accumulés sur des sites de contenu, où chaque erreur se découvrait une fois en ligne. Un tag mal orthographié, par exemple, créait en silence une nouvelle page de tag avec un seul article dedans. Désormais, le build refuse tout tag qui n’a pas été déclaré. Il indique aussi le tag déclaré le plus proche. Les images posaient un autre problème&nbsp;: une couverture renommée laissait un cadre vide sur la page. Chaque image introuvable est maintenant signalée avant la publication. Le build repère de la même façon deux pages qui se disputent la même adresse.
 
-Sur un site en plusieurs langues, un bouton oublié restait en anglais sur la version française. Le build liste maintenant chaque libellé manquant, langue par langue. Les gabarits, enfin, s’écrivaient dans un langage à part, sans aide de l’éditeur. Ce sont désormais des composants React. Un article peut en appeler un au milieu de son texte.
+Les sites en plusieurs langues avaient leurs propres pièges. Un bouton oublié restait en anglais sur la version française jusqu’à ce qu’un lecteur le remarque. Aujourd’hui, le build liste chaque libellé manquant, langue par langue, avant la mise en ligne.
+
+Les gabarits, enfin, s’écrivaient dans un langage à part, que l’éditeur de code ne savait pas vérifier. Ce sont maintenant des composants React, que l’éditeur complète et vérifie comme le reste du code. Un article peut même en appeler un au milieu de son texte.
 
 ## Public visé
 
-Pour les développeurs et les équipes qui tiennent une documentation, un blog ou les deux, sur Next.js, avec un contenu rangé dans des fichiers à côté du code. Un site en plusieurs langues y gagne le plus, ses traductions suivies page par page.
+C’est un outil pour les développeurs et les équipes qui tiennent une documentation ou un blog sur Next.js. Leur contenu vit dans des fichiers, à côté du code. Il se relit donc comme du code, dans une pull request. Les sites en plusieurs langues en profitent le plus, parce qu’un libellé oublié dans une langue y est repéré avant la mise en ligne.
 
-figatellultimate ne convient pas à un site rédigé depuis une interface d’administration en ligne&nbsp;: son contenu s’écrit dans des fichiers et se relit comme du code.
+Si vos rédacteurs travaillent depuis une interface d’administration en ligne, mieux vaut choisir un autre outil. Ici, tout le contenu s’écrit dans des fichiers.
 
 ## Questions fréquentes
 
 <Faq>
   <FaqItem who="donkey" mood="confused" question="Je viens de Hugo, est-ce que je vais retrouver mes repères&nbsp;?">
-    Oui. Les dossiers de contenu, le frontmatter, les catégories et les tags gardent leur rôle, et les gabarits
-    deviennent des composants React.
+    Oui. Les dossiers de contenu, le frontmatter, les catégories et les tags jouent le même rôle que dans Hugo. Seuls
+    les gabarits changent&nbsp;: vous les écrirez en React.
   </FaqItem>
   <FaqItem who="castagnu" mood="thinking" question="Est-ce que je dois connaître React pour écrire mes articles&nbsp;?">
-    Non. Un article est un fichier Markdown, qui s’écrit comme un texte. React ne concerne que la construction du site.
+    Non. Vous écrivez vos articles en Markdown, comme un simple texte. Seule la personne qui construit le site a besoin
+    de React.
   </FaqItem>
   <FaqItem
     who="coppa"
     mood="scared"
     question="Est-ce que chaque article de mon site doit exister dans toutes mes langues&nbsp;?"
   >
-    Non. Un article écrit seulement en français est publié en français. Son lien «&nbsp;English&nbsp;» mène alors à la
-    rubrique anglaise la plus proche, ou à l’accueil anglais. Un mode strict, à activer, exige au contraire chaque
-    article dans chaque langue.
+    Non. Un article écrit seulement en français n’est publié qu’en français. Sur sa page, le lien «&nbsp;English&nbsp;»
+    mène à sa catégorie en anglais, à défaut au blog anglais, sinon à l’accueil anglais. Si vous voulez au contraire
+    chaque article dans chaque langue, un réglage le rend obligatoire.
   </FaqItem>
   <FaqItem
     who="prisuttu"
     mood="suspicious"
     question="Avec mille articles, est-ce que mon site tiendra la charge&nbsp;?"
   >
-    Oui, figatellultimate a été pensé pour s’adapter à la taille du contenu, d’une page à des milliers.
+    Oui. Chaque page de la liste du blog reste aussi légère avec mille articles qu’avec dix. La page d’un article, elle,
+    ne charge que cet article.
   </FaqItem>
   <FaqItem
     who="pietra"
     mood="thinking"
-    question="Est-ce que mes visiteurs peuvent chercher facilement ce qu’ils veulent sur mon site&nbsp;?"
+    question="Est-ce que mes visiteurs pourront faire une recherche sur mon site&nbsp;?"
   >
-    Oui, dans chaque langue, et les résultats s’affichent pendant la frappe.
+    Oui, dans leur langue. Les résultats s’affichent pendant qu’ils tapent.
   </FaqItem>
   <FaqItem who="fiadone" mood="smiling" question="Est-ce que je peux donner à mon site sa propre apparence&nbsp;?">
-    Oui. Thèmes, palettes de couleurs et mode sombre sont fournis, et Tailwind permet d’aller plus loin.
+    Oui. Vous choisissez un thème et une palette de couleurs, qui a son propre mode sombre. Vos styles Tailwind
+    reprennent ensuite les couleurs de cette palette.
   </FaqItem>
   <FaqItem who="figatellu" mood="surprised" question="Combien ça va me coûter&nbsp;?">
-    Rien. figatellultimate est open source, sous licence MIT, et ne demande rien. Seul l’hébergement du site reste à sa
-    charge, selon l’hébergeur choisi.
+    Rien. figatellultimate est gratuit et open source, sous licence MIT. Vous ne payez que l’hébergement de votre site,
+    si votre hébergeur le fait payer.
   </FaqItem>
 </Faq>
 
 ## Je me lance&nbsp;!
 
-Le guide d’installation mène d’un dossier vide à un premier site.
+Le guide d’installation vous mène d’un dossier vide à un premier site qui tourne sur votre machine.
 
 <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>

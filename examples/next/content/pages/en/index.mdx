@@ -1,58 +1,64 @@
 ---
 title: 'Home'
-metaTitle: 'figatellultimate, Next.js content sites checked before they go online'
-metadescription: 'Documentation or a blog on Next.js, written in MDX, in one language or several, and checked page by page before it goes online.'
+metaTitle: 'figatellultimate, Next.js content sites checked before they go live'
+metadescription: 'Docs or a blog on Next.js, written in MDX in one language or several, and fully checked by the build before every release.'
 featuredPictureUrl: /og/home-en.jpeg
 ---
 
-# A Next.js content site, checked before it goes online
+# A Next.js content site, checked before it goes live
 
-figatellultimate is for teams who write their documentation or their blog in MDX, in one language or several. A missing image, a misspelled tag or a label left untranslated stops the release, and the message names the file to fix.
+figatellultimate is for teams that write their docs or their blog in MDX, in one language or several. Before anything goes live, the build stops on a missing image, a misspelled tag or a button nobody translated. Its message tells you which file to fix.
 
 <CallToAction href="/en/docs/installation">Create my first site</CallToAction>
 
-## Problems it settles
+## Problems solved
 
-figatellultimate grew out of irritations piled up on content sites, where every mistake was found once it was online. A misspelled tag silently made one more tag page, with a single post in it. The build now refuses any tag that is not declared. It also suggests the closest declared tag. A renamed cover image left an empty frame. Every missing image is now reported before the release. So are two pages fighting over the same address.
+figatellultimate grew out of small frustrations with content sites, where mistakes only showed up once they were live. A misspelled tag, for instance, quietly created a new tag page with a single post on it. The build now rejects any tag you haven’t declared. It also suggests the closest declared tag. Images had a problem of their own: rename a cover, and the page showed an empty frame. Every missing image is now reported before release. Two pages that claim the same URL get caught the same way.
 
-On a site in several languages, a forgotten button stayed in English on the French version. The build now lists every missing label, language by language. Templates, last, were written in a language of their own, with no help from the editor. They are now React components. A post can call one in the middle of its text.
+Multilingual sites had their own traps. A forgotten button would stay in English on the French site until a reader noticed. The build now lists every missing label, language by language, before anything ships.
 
-## Audience
+Templates were the last annoyance. They were written in a language of their own, which the code editor couldn’t check. They’re now React components, which your editor completes and checks like the rest of your code. A post can even drop one into the middle of its text.
 
-For developers and teams who keep documentation, a blog or both, on Next.js, with their content in files next to the code. A site in several languages gains the most, its translations followed page by page.
+## What’s in it for me?
 
-figatellultimate does not suit a site written from an online administration interface: its content is written in files and reviewed like code.
+If you and your team keep documentation or a blog on Next.js, figatellultimate was built for you. Your content lives in files next to your code, so it gets reviewed like code, in a pull request. Multilingual sites gain the most, because every label left untranslated is caught before release.
+
+If your writers work in an online admin interface, though, you’re better off with another tool. Here, all content is written in files.
 
 ## Frequently asked questions
 
 <Faq>
-  <FaqItem who="donkey" mood="confused" question="I come from Hugo, will I find my way around?">
-    Yes. Content folders, frontmatter, categories and tags keep their role, and templates become React components.
+  <FaqItem who="donkey" mood="confused" question="Will I find my way around if I’m coming from Hugo?">
+    Yes. Content folders, frontmatter, categories and tags play the same roles as in Hugo. Only templates change: you’ll
+    write them in React.
   </FaqItem>
   <FaqItem who="castagnu" mood="thinking" question="Do I need to know React to write my posts?">
-    No. A post is a Markdown file, written like any text. React only concerns building the site.
+    No. You write posts in Markdown, like any plain text. Only the person who builds the site needs React.
   </FaqItem>
   <FaqItem who="coppa" mood="scared" question="Does every post on my site have to exist in all my languages?">
-    No. A post written only in French is published in French. Its “English” link then leads to the nearest English
-    section, or to the English home page. A strict mode, once turned on, requires every post in every language.
+    No. A post written only in French is published only in French. On its page, the “English” link leads to its category
+    in English, failing that to the English blog, and otherwise to the English home page. If you want every post in
+    every language instead, one setting makes it required.
   </FaqItem>
   <FaqItem who="prisuttu" mood="suspicious" question="With a thousand posts, will my site keep up?">
-    Yes, figatellultimate was designed to adapt to the size of the content, from one page to thousands.
+    Yes. Each page of the blog’s listing stays as light with a thousand posts as with ten. A post’s own page loads only
+    that post.
   </FaqItem>
-  <FaqItem who="pietra" mood="thinking" question="Can my visitors easily find what they want on my site?">
-    Yes, in every language, with results that appear as they type.
+  <FaqItem who="pietra" mood="thinking" question="Will my visitors be able to search my site?">
+    Yes, in their own language. Results show up as they type.
   </FaqItem>
   <FaqItem who="fiadone" mood="smiling" question="Can I give my site a look of its own?">
-    Yes. Themes, color palettes and a dark mode come with it, and Tailwind takes it further.
+    Yes. You pick a theme and a color palette, which comes with its own dark mode. Your Tailwind styles then use that
+    palette’s colors.
   </FaqItem>
   <FaqItem who="figatellu" mood="surprised" question="How much will it cost me?">
-    Nothing. figatellultimate is open source, under the MIT license, and asks for nothing. Only the site’s hosting
-    remains its own cost, depending on the host chosen.
+    Nothing. figatellultimate is free and open source, under the MIT license. You only pay for hosting, if your host
+    charges for it.
   </FaqItem>
 </Faq>
 
 ## I’m diving in!
 
-The installation guide leads from an empty folder to a first site.
+The installation guide takes you from an empty folder to a first site running on your machine.
 
 <CallToAction href="/en/docs/installation">Create my first site</CallToAction>
