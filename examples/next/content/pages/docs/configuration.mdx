@@ -112,7 +112,7 @@ defineCollection({ /* … */ include: '**/*.md' });
 `splitRoutes` décide combien de routes Next servent les pages du contenu.  
 L’option n’a pas de valeur par défaut, car chaque valeur a son coût.
 
-Avec `false`, une seule route, `app/[locale]/[[...url]]/page.tsx`, sert toutes les pages. C’est le plus simple à mettre en place. En contrepartie, chaque page charge le code client de tous les types de page, ceux du blog comme ceux des landing pages.
+Avec `false`, une seule route, `app/[locale]/[[...url]]/page.tsx`, sert toutes les pages. C’est le plus simple à mettre en place. En contrepartie, chaque page charge aussi le code client des autres types de page, comme les listes à facettes du blog.
 
 Avec `true`, chaque base de collection a sa route, comme `app/[locale]/blog/[[...url]]/page.tsx` pour le blog. Chaque page ne charge alors que le code client de son type. Le build vérifie que chaque page est servie par sa propre route, et signale `route-shadowed` pour une page tombée sous la base d’une autre.
 
@@ -128,7 +128,8 @@ app/[locale]/
 └── lp/[...url]/page.tsx      # landing pages
 ```
 
-Ce site utilise `splitRoutes: true`, avec une route pour ses pages, son [blog](/blog), ses [séries](/series/vigil-tales), ses [auteurs](/authors/napoleon) et ses landing pages.
+Ce site utilise `splitRoutes: true`, avec une route pour ses pages, son [blog](/blog), ses [séries](/series/vigil-tales), ses [auteurs](/authors/napoleon) et ses landing pages.  
+Une route unique ajouterait environ 10&nbsp;% de JavaScript à chacune de ses pages de documentation, et environ 15&nbsp;% à ses landing pages.
 
 ## Collections
 

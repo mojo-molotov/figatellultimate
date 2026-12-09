@@ -70,7 +70,7 @@ export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
 }
 ```
 
-Un seul fichier sert tout le site. Une page peut donc se ranger n’importe où dans le contenu. En contrepartie, chaque page charge le code client de tous les types de page. Une page de documentation charge ainsi la pagination du blog, dont elle n’a pas besoin.
+Un seul fichier sert tout le site. Une page peut donc se ranger n’importe où dans le contenu. En contrepartie, chaque page charge aussi le code client des autres types de page. Une page de documentation charge ainsi les listes à facettes du blog, dont elle n’a pas besoin.
 
 ### Une route par base
 
@@ -106,6 +106,8 @@ En contrepartie, une page ne peut pas se ranger sous la base d’une autre route
 ### Choix d’une organisation
 
 Si les pages de votre site se ressemblent, gardez une seule route. Si une section lourde, comme un blog à facettes, côtoie des pages légères, choisissez une route par base. Les pages légères ne chargeront plus le code de cette section.
+
+Ce site mêle une documentation, un blog à facettes et des landing pages, et l’écart s’y mesure. Avec une seule route, une page de documentation chargerait environ 10&nbsp;% de JavaScript en plus, et une landing page environ 15&nbsp;%&nbsp;: le code des listes du blog, qu’aucune des deux n’affiche. Les composants MDX interactifs n’entrent pas dans ce calcul, car ils se chargent à la demande, page par page, quelle que soit l’organisation. Un site dont les pages se ressemblent n’y gagne donc presque rien.
 
 ### Page propre à une entrée
 

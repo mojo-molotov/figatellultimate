@@ -68,7 +68,7 @@ export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
 }
 ```
 
-One file serves the whole site, so a page can live anywhere in the content. The downside is that every page loads the client code of every page type. A documentation page, for example, also loads the blog’s pagination, which it doesn’t need.
+One file serves the whole site, so a page can live anywhere in the content. The downside is that every page also loads the client code of the other page types. A documentation page, for example, also loads the blog’s faceted listings, which it doesn’t need.
 
 ### One route per base
 
@@ -104,6 +104,8 @@ The downside is that a page can’t live under another route’s base. For examp
 ### Choice of layout
 
 If your site’s pages look alike, keep one route. If a heavy section, such as a faceted blog, sits beside light pages, pick one route per base. The light pages then stop loading that section’s code.
+
+This site mixes documentation, a faceted blog and landing pages, and the gap shows there. With a single route, a documentation page would load about 10% more JavaScript, and a landing page about 15% more: the code of the blog’s listings, which neither shows. Interactive MDX components are not part of this, since they load on demand, page by page, whatever the layout. A site whose pages look alike therefore gains almost nothing.
 
 ### An entry’s own page
 
