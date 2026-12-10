@@ -2,7 +2,8 @@
 
 /**
  * A floating return button for the document scroll. Apps identify the focus target and the footer's clipping element
- * by ID so the button can work with server-rendered layouts.
+ * by ID so the button can work with server-rendered layouts. The fixed frame gives the footer a stable box to cover
+ * while the button slides in and out.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -45,11 +46,11 @@ function scrollToTop(targetId: string): void {
  * <BackToTop label="Back to top" footerId="footer" />
  */
 export function BackToTop({ label, footerId, targetId = 'content', className }: BackToTopProps): ReactNode {
-  const button = useRef<HTMLButtonElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'hidden' | 'ready' | 'covered'>('hidden');
 
   useEffect(() => {
-    const element = button.current;
+    const element = frame.current;
 
     if (element === null) return undefined;
 
@@ -87,19 +88,20 @@ export function BackToTop({ label, footerId, targetId = 'content', className }: 
   }, [footerId]);
 
   return (
-    <button
-      ref={button}
-      type="button"
-      data-slot="back-to-top"
-      data-visible={state === 'hidden' ? undefined : ''}
-      className={className}
-      disabled={state !== 'ready'}
-      aria-label={label}
-      onClick={() => {
-        scrollToTop(targetId);
-      }}
-    >
-      <span aria-hidden="true">↑</span>
-    </button>
+    <div ref={frame} data-slot="back-to-top-frame">
+      <button
+        type="button"
+        data-slot="back-to-top"
+        data-visible={state === 'hidden' ? undefined : ''}
+        className={className}
+        disabled={state !== 'ready'}
+        aria-label={label}
+        onClick={() => {
+          scrollToTop(targetId);
+        }}
+      >
+        <span aria-hidden="true">↑</span>
+      </button>
+    </div>
   );
 }

@@ -2486,27 +2486,46 @@ try {
     await focus.close();
   }
 
-  // The return button only takes focus after some scrolling. The footer slides over it and receives the pointer.
+  // The return button slides in after some scrolling and out again at the bottom, under the footer.
   for (const [url, label, viewport] of [
     ['/', 'Revenir en haut de page', { width: 1280, height: 900 }],
     ['/en', 'Back to top', { width: 390, height: 844 }],
   ] as const) {
     const page = await browser.newPage({ viewport, hasTouch: url === '/en' });
     const button = page.locator('[data-slot="back-to-top"]');
+    const frame = page.locator('[data-slot="back-to-top-frame"]');
 
     const scrollTo = async (top: number): Promise<void> => {
       await page.evaluate((position) => window.scrollTo({ top: position, behavior: 'instant' }), top);
     };
 
+    const offscreen = () => button.evaluate((element) => element.getBoundingClientRect().top >= window.innerHeight);
+
     await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
     await scrollTo(100);
-    check(!(await button.isVisible()), `${url}: the back-to-top button appears too early`);
+    check(!(await button.isVisible()) && (await offscreen()), `${url}: the back-to-top button appears too early`);
 
     await scrollTo(480);
     await page.getByRole('button', { name: label }).waitFor();
     check(await button.isEnabled(), `${url}: the back-to-top button cannot be used while reading`);
 
-    await button.evaluate((element) => {
+    const slide = await button.evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished));
+      const style = getComputedStyle(element);
+
+      return {
+        animated: style.transitionProperty.includes('translate'),
+        bottom: element.getBoundingClientRect().bottom,
+        viewport: window.innerHeight,
+      };
+    });
+
+    check(
+      slide.animated && slide.bottom < slide.viewport,
+      `${url}: the back-to-top button did not slide into the viewport (${JSON.stringify(slide)})`,
+    );
+
+    await frame.evaluate((element) => {
       const footer = document.querySelector('[data-slot="reveal"]:has([data-slot="site-footer"])');
 
       if (footer === null) throw new Error('Missing footer reveal');
@@ -2525,8 +2544,9 @@ try {
 
     await scrollTo(1_000_000);
     await button.waitFor({ state: 'hidden' });
+    check(await offscreen(), `${url}: the hidden back-to-top button did not leave the viewport`);
 
-    const footerReceivesPointer = await button.evaluate((element) => {
+    const footerReceivesPointer = await frame.evaluate((element) => {
       const { x, y, width, height } = element.getBoundingClientRect();
       const hit = document.elementFromPoint(x + width / 2, y + height / 2);
 
