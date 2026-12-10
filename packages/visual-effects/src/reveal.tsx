@@ -26,17 +26,17 @@
  *       changing above it (a list's next page) would otherwise be scrolled to keep it in place.
  *     - Above the page's docked panels (a sidebar, the table of contents) as it rises, below popups and dialogs
  *       (`--fig-reveal-layer`): the footer covers what stays docked, never the other way round.
- *     - The focus entering it scrolls it in full: the browser scrolls a focused element into view from its lifted box,
- *       already within the screen, while the slot still clips it (a link reached with Tab, hidden).
+ *     - Visible focus scrolls it in full: a link reached with Tab can be within the screen but still clipped by the
+ *       slot. Ordinary pointer focus leaves the footer in place so pressing a control does not scroll the page.
  *     - Progressive: without scroll-driven animations, or with `prefers-reduced-motion`, the footer scrolls in as any
  *       content.
  *
  * Invariants, checked by `reveal.test.tsx` and, in real browsers, `reveal-layout.test.tsx`:
  *     - The content is revealed only when it starts below the screen; otherwise it stays in its place.
- *     - While revealed, its bottom stays on the screen's bottom, and focus entering it reveals it in full.
+ *     - While revealed, its bottom stays on the screen's bottom, and visible focus reveals it in full.
  *     - It is never a scroll anchor (the example's `scripts/browse.ts`, on Next's real navigation).
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 
 /** Whether the slot starts below the screen before any scroll: room to reveal it. */
 const hasRoom = (slot: HTMLElement): boolean => slot.getBoundingClientRect().top + window.scrollY >= window.innerHeight;
@@ -82,9 +82,10 @@ export function Reveal({
     };
   }, []);
 
-  // The focus entering a footer partly revealed: lifted with the content, the focused element lies within the screen,
-  // where the browser sees no need to scroll, yet the slot clips it. Scrolled to reveal it in full.
-  const reveal = (): void => {
+  const revealFocusedContent = (event: FocusEvent<HTMLDivElement>): void => {
+    // Pointer focus happens during the press, before the control can handle the click.
+    if (!event.target.matches(':focus-visible')) return;
+
     const element = slot.current;
 
     if (element !== null && revealing && element.getBoundingClientRect().bottom > window.innerHeight)
@@ -92,7 +93,13 @@ export function Reveal({
   };
 
   return (
-    <div ref={slot} id={id} data-slot="reveal" onFocus={reveal} {...(revealing ? { 'data-revealing': '' } : {})}>
+    <div
+      ref={slot}
+      id={id}
+      data-slot="reveal"
+      onFocus={revealFocusedContent}
+      {...(revealing ? { 'data-revealing': '' } : {})}
+    >
       <div data-slot="reveal-content">{children}</div>
     </div>
   );

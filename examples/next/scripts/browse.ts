@@ -2664,6 +2664,62 @@ try {
     await page.close();
   }
 
+  // Pressing a button in the exposed part of the footer must leave the page in place until the click fires.
+  {
+    const url = '/blog/academy';
+    const page = await browser.newPage({ viewport: { width: 1280, height: 600 }, reducedMotion: 'no-preference' });
+
+    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+    const footer = page.locator('#figatellultimate-site-footer[data-revealing]');
+    const button = footer.getByRole('button', { name: 'Retour haut de page' });
+
+    const position = await button.evaluate(async (control) => {
+      const slot = control.closest('[data-slot="reveal"]');
+      const sheet = slot?.querySelector('[data-slot="reveal-content"]');
+      const github = slot?.querySelector('a[aria-label="GitHub"]');
+
+      if (slot === null || sheet == null || github == null) throw new Error('Missing footer reveal or GitHub link');
+
+      const amount = sheet.getBoundingClientRect().bottom - control.getBoundingClientRect().top + 2;
+      const top = window.scrollY + slot.getBoundingClientRect().top - window.innerHeight + amount;
+
+      window.scrollTo({ top, behavior: 'instant' });
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      const clip = slot.getBoundingClientRect();
+      const box = control.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+
+      return {
+        x,
+        y,
+        scroll: window.scrollY,
+        partlyRevealed:
+          clip.bottom > window.innerHeight &&
+          github.getBoundingClientRect().bottom < clip.top &&
+          control.contains(document.elementFromPoint(x, y)),
+      };
+    });
+
+    check(position.partlyRevealed, `${url}: the test did not expose the return button alone`);
+    await page.mouse.move(position.x, position.y);
+    await page.mouse.down();
+
+    const afterPress = await page.evaluate(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      return window.scrollY;
+    });
+
+    await page.mouse.up();
+    check(Math.abs(afterPress - position.scroll) < 2, `${url}: pressing the return button scrolled to the footer`);
+    await page.waitForFunction(() => window.scrollY < 2 && document.activeElement?.id === 'content');
+    await page.close();
+  }
+
   // What the site exposes to LLMs at its public URLs, through the proxy: each llms.txt, and a page's Markdown at its
   // URL with `.md` in either locale; a page left out has none.
   {
