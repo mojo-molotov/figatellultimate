@@ -187,6 +187,8 @@ describe('@figatellultimate/next16/kit', () => {
     const navigation = [
       { kind: 'entry' as const, url: '/', title: 'Home', key: '' },
       { kind: 'section' as const, label: 'nav.docs', url: '/docs', children: [] },
+      { kind: 'entry' as const, url: '/about', title: 'About', key: 'about' },
+      { kind: 'section' as const, label: 'Blog', url: '/blog', children: [] },
     ];
 
     const { container: footerContainer } = render(
@@ -201,8 +203,9 @@ describe('@figatellultimate/next16/kit', () => {
       />,
     );
 
-    expect(footerContainer.querySelector('footer[data-slot="site-footer"]')?.textContent).toContain('Docs');
-    expect(footerContainer.querySelector('footer[data-slot="site-footer"]')?.textContent).toContain('Archive');
+    expect(
+      Array.from(footerContainer.querySelectorAll('[data-slot="site-footer-links"] a'), (link) => link.textContent),
+    ).toEqual(['Home', 'Docs', 'Blog', 'About', 'Archive']);
 
     const { container: entryContainer } = render(
       <NextEntryPage

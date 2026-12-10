@@ -1,6 +1,6 @@
 /**
  * Turnkey site footer revealed from under the page (`<Reveal>`), building its top-level navigation links from the
- * generated navigation tree plus optional extra links (e.g. an archive page) and rendering `<Hearts />`.
+ * generated navigation tree, with the home page first, plus optional extra links (e.g. an archive page).
  */
 import { Hearts, Reveal } from '@figatellultimate/visual-effects';
 import type { NavigationNode } from '@figatellultimate/site';
@@ -60,11 +60,16 @@ export function NextSiteFooter<K extends string = string>({
   extraLinks = [],
   end,
 }: NextSiteFooterProps<K>): ReactNode {
+  const home = navigation.find((node) => node.kind === 'entry' && node.key === '');
+
   const links: readonly NextSiteFooterLink[] = [
+    ...(home?.kind === 'entry' ? [{ url: home.url, label: home.title }] : []),
     ...navigation.flatMap((node) =>
       node.kind === 'section' && node.url !== undefined ? [{ url: node.url, label: translate(node.label) }] : [],
     ),
-    ...navigation.flatMap((node) => (node.kind === 'entry' ? [{ url: node.url, label: node.title }] : [])),
+    ...navigation.flatMap((node) =>
+      node.kind === 'entry' && node !== home ? [{ url: node.url, label: node.title }] : [],
+    ),
     ...extraLinks,
   ];
 
