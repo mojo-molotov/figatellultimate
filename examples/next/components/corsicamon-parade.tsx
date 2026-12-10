@@ -1,17 +1,14 @@
 'use client';
 
 /**
- * The home page's parade: now and then, a Corsicamon crosses the page (`corsicamon-walk.tsx`), and several may be out
- * at once, walking different ways. Loaded on demand through the generated MDX component registry.
+ * The home page's parade: now and then, a Corsicamon crosses the page (`corsicamon-walk.tsx`).
+ * Loaded on demand through the generated MDX component registry.
  *
- *     arrival ──3 to 6 s──> a start ──5 to 12 s──> a start ──5 to 12 s──> …   (each crossing 8 to 11 s)
- *                             │                      │
- *                             ▼                      ▼
- *                     one not on screen, the way opposite to the last one's, at a height clear of the others'
+ *     arrival ──12 to 18 s──> a start ──35 to 55 s──> a start ──35 to 55 s──> …   (each crossing 8 to 11 s)
  *
  * Key design decisions:
- *     - One timer starts the walkers one after the other, at least five seconds apart: never two starts at once. A
- *       crossing lasting longer than the gap, two or three may share the screen.
+ *     - The first crossing gives readers time to start reading. The interval between starts leaves at least
+ *       24 seconds between the end of one crossing and the start of the next.
  *     - Who walks, which way and at which height follow `strollers.ts`: never the same Corsicamon twice on screen,
  *       each crossing the way opposite to the previous one's.
  *     - Still for a reader who asks for less motion (`prefers-reduced-motion: reduce`): no walker starts, and those
@@ -45,7 +42,7 @@ interface Walking extends Walk {
 }
 
 /**
- * Corsicamons crossing the home page now and then, several at once, for as long as the page is open.
+ * Corsicamons crossing the home page now and then, for as long as the page is open.
  *
  * @returns The walkers' container, portaled to `<body>`; empty for a reader asking for less motion.
  *

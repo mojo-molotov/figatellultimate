@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { STROLLERS, WALKERS, nextWalker, walkerTop } from '../../examples/next/components/strollers.ts';
+import { PARADE, STROLLERS, WALKERS, nextWalker, walkerTop } from '../../examples/next/components/strollers.ts';
 
 const SPRITES = join(import.meta.dirname, '..', '..', 'examples', 'next', 'public', 'corsicamojis');
 
@@ -28,6 +28,11 @@ const replay = (values: readonly number[]): (() => number) => {
 };
 
 describe("the example's strolling Corsicamons", () => {
+  it('leaves time to start reading and a quiet pause after each crossing on the home page', () => {
+    expect(PARADE.first[0]).toBeGreaterThanOrEqual(10_000);
+    expect(PARADE.between[0] - PARADE.crossing[1]).toBeGreaterThanOrEqual(20_000);
+  });
+
   it('never sends a Corsicamon already walking, and none when all are', () => {
     fc.assert(
       fc.property(

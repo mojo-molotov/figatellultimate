@@ -14,6 +14,7 @@
  *     - A height clear of the others' when one can be drawn, so that two walkers do not cover each other.
  *
  * Invariants, checked by `tooling/__tests__/strollers.test.ts`:
+ *     - The home page gives readers time before the first crossing and a quiet pause between crossings.
  *     - The next walker is never one already walking, and there is none when every Corsicamon walks.
  *     - Each crossing goes the way opposite to the previous one's.
  *     - Each walker's moods are sprites of its sheet, drawn on its frame.
@@ -109,8 +110,8 @@ export const STROLLERS = {
 
 /** The home page's parade: milliseconds before the first walker, between two starts, and of a crossing. */
 export const PARADE = {
-  first: [3000, 6000],
-  between: [5000, 12000],
+  first: [12000, 18000],
+  between: [35000, 55000],
   crossing: [8000, 11000],
 } as const satisfies Record<string, readonly [number, number]>;
 

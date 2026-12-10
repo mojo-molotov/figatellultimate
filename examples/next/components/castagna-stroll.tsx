@@ -8,8 +8,7 @@
  *
  * Key design decisions:
  *     - Shown to every reader, on every device, reduced motion included: one Corsicamon now and then is the page's
- *       point. The home page's parade (`corsicamon-parade.tsx`), several at once, is the one that stops for a reader
- *       asking for less motion.
+ *       point. The home page's parade (`corsicamon-parade.tsx`) stops for a reader asking for less motion.
  *     - Back and forth: the first crossing's way is drawn, then each one goes back the way the previous one came, so
  *       that a reader who saw Castagna leave by an edge sees it come back from it.
  *     - Anywhere in the screen's height when it appears, its whole body and its hops inside it.
