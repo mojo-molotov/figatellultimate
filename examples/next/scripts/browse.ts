@@ -2486,12 +2486,12 @@ try {
     await focus.close();
   }
 
-  // The return button slides in after some scrolling and out again at the bottom, under the footer.
+  // The return button slides in after some scrolling and starts sliding out when the footer reaches it.
   for (const [url, label, viewport] of [
     ['/', 'Revenir en haut de page', { width: 1280, height: 900 }],
     ['/en', 'Back to top', { width: 390, height: 844 }],
   ] as const) {
-    const page = await browser.newPage({ viewport, hasTouch: url === '/en' });
+    const page = await browser.newPage({ viewport, hasTouch: url === '/en', reducedMotion: 'no-preference' });
     const button = page.locator('[data-slot="back-to-top"]');
     const frame = page.locator('[data-slot="back-to-top-frame"]');
 
@@ -2525,35 +2525,66 @@ try {
       `${url}: the back-to-top button did not slide into the viewport (${JSON.stringify(slide)})`,
     );
 
-    await frame.evaluate((element) => {
+    const exit = await frame.evaluate((element) => {
       const footer = document.querySelector('[data-slot="reveal"]:has([data-slot="site-footer"])');
+      const control = element.querySelector<HTMLButtonElement>('[data-slot="back-to-top"]');
 
-      if (footer === null) throw new Error('Missing footer reveal');
+      if (footer === null || control === null) throw new Error('Missing footer reveal or return button');
 
       const overlap = footer.getBoundingClientRect().top - element.getBoundingClientRect().bottom + 6;
+      const controller = new AbortController();
 
-      window.scrollBy({ top: overlap, behavior: 'instant' });
+      return new Promise<boolean>((resolve) => {
+        const timeout = window.setTimeout(() => {
+          controller.abort();
+          resolve(false);
+        }, 1500);
+
+        control.addEventListener(
+          'transitionrun',
+          (event) => {
+            if (event.propertyName !== 'translate') return;
+
+            window.clearTimeout(timeout);
+            controller.abort();
+            const style = getComputedStyle(control);
+
+            resolve(control.disabled && style.pointerEvents === 'none' && style.visibility === 'visible');
+          },
+          { signal: controller.signal },
+        );
+        window.scrollBy({ top: overlap, behavior: 'instant' });
+      });
     });
-    await page.waitForFunction(
-      () => document.querySelector('[data-slot="back-to-top"][data-visible]:disabled') !== null,
-    );
-    check(
-      (await button.evaluate((element) => getComputedStyle(element).pointerEvents)) === 'none',
-      `${url}: the back-to-top button receives clicks while covered by the footer`,
-    );
 
-    await scrollTo(1_000_000);
+    check(exit, `${url}: the back-to-top button did not stay visible and disabled while sliding out at the footer`);
+
     await button.waitFor({ state: 'hidden' });
     check(await offscreen(), `${url}: the hidden back-to-top button did not leave the viewport`);
 
-    const footerReceivesPointer = await frame.evaluate((element) => {
-      const { x, y, width, height } = element.getBoundingClientRect();
-      const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    await scrollTo(1_000_000);
 
-      return hit !== null && hit.closest('[data-slot="site-footer"]') !== null;
-    });
+    const footerReceivesPointer = await page
+      .waitForFunction(
+        () => {
+          const element = document.querySelector('[data-slot="back-to-top-frame"]');
 
-    check(footerReceivesPointer, `${url}: the button is above the footer at the bottom of the page`);
+          if (element === null) return false;
+
+          const { x, y, width, height } = element.getBoundingClientRect();
+          const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+
+          return hit !== null && hit.closest('[data-slot="site-footer"]') !== null;
+        },
+        null,
+        { timeout: 5000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+
+    check(footerReceivesPointer, `${url}: the footer did not receive the pointer at the bottom of the page`);
 
     await scrollTo(480);
     await page.waitForFunction(() => document.querySelector('[data-slot="back-to-top"]:enabled') !== null);

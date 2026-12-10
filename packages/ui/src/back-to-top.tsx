@@ -2,8 +2,8 @@
 
 /**
  * A floating return button for the document scroll. Apps identify the focus target and the footer's clipping element
- * by ID so the button can work with server-rendered layouts. The fixed frame gives the footer a stable box to cover
- * while the button slides in and out.
+ * by ID so the button can work with server-rendered layouts. The fixed frame lets the button hide as soon as the
+ * footer covers its resting position.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -41,13 +41,13 @@ function scrollToTop(targetId: string): void {
  * Returns the reader to the top once they have scrolled 320 pixels.
  *
  * @param props - The localized label, optional footer and focus target IDs, and button classes.
- * @returns A fixed button that hides at the bottom of the document.
+ * @returns A fixed button that slides out when the footer reaches it or at the bottom of the document.
  * @example
  * <BackToTop label="Back to top" footerId="footer" />
  */
 export function BackToTop({ label, footerId, targetId = 'content', className }: BackToTopProps): ReactNode {
   const frame = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<'hidden' | 'ready' | 'covered'>('hidden');
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const element = frame.current;
@@ -56,21 +56,27 @@ export function BackToTop({ label, footerId, targetId = 'content', className }: 
 
     const update = (): void => {
       const { scrollY } = window;
-      const root = document.documentElement;
-      const bottom = (document.scrollingElement ?? root).scrollHeight - root.clientHeight;
 
-      // Safari's elastic scroll can report a position beyond the document's bottom.
-      if (scrollY < SHOW_AFTER || bottom - scrollY <= 1) {
-        setState('hidden');
+      if (scrollY < SHOW_AFTER) {
+        setVisible(false);
 
         return;
       }
 
       const footer = footerId === undefined ? undefined : document.getElementById(footerId)?.getBoundingClientRect();
       const control = element.getBoundingClientRect();
-      const covered = footer !== undefined && footer.top < control.bottom && footer.bottom > control.top;
 
-      setState(covered ? 'covered' : 'ready');
+      if (footer !== undefined && footer.top < control.bottom && footer.bottom > control.top) {
+        setVisible(false);
+
+        return;
+      }
+
+      const root = document.documentElement;
+      const bottom = (document.scrollingElement ?? root).scrollHeight - root.clientHeight;
+
+      // Safari's elastic scroll can report a position beyond the document's bottom.
+      setVisible(bottom - scrollY > 1);
     };
 
     update();
@@ -92,9 +98,9 @@ export function BackToTop({ label, footerId, targetId = 'content', className }: 
       <button
         type="button"
         data-slot="back-to-top"
-        data-visible={state === 'hidden' ? undefined : ''}
+        data-visible={visible ? '' : undefined}
         className={className}
-        disabled={state !== 'ready'}
+        disabled={!visible}
         aria-label={label}
         onClick={() => {
           scrollToTop(targetId);
