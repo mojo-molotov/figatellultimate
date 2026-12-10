@@ -1266,8 +1266,8 @@ try {
         Math.abs(words.y + words.height / 2 - (circle.y + circle.height / 2)) < 1 &&
           Math.abs(circle.x + circle.width / 2 - (icon.x + icon.width / 2)) < 1 &&
           Math.abs(circle.y + circle.height / 2 - (icon.y + icon.height / 2)) < 1 &&
-          Math.abs(labelInset - gap) < 1 &&
-          Math.abs(badgeInset - (circle.y - frame.y)) < 1,
+          Math.abs(gap - 8) < 1 &&
+          Math.abs(labelInset - badgeInset) < 1,
         '/: the CTA badge or label is misaligned',
       );
     }

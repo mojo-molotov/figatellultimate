@@ -121,8 +121,8 @@
 
 @media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
   [data-slot='call-to-action-face'] {
-    gap: 1rem;
-    padding-inline: 1rem 0.5rem;
+    column-gap: 0.5rem;
+    padding-inline: 1rem;
   }
 
   [data-slot='call-to-action-badge'] {
