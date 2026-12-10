@@ -1332,7 +1332,8 @@ for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
   check(/<div data-slot="mdx-table"[^>]*><table/.test(htmlOf(url) ?? ''), `${url}: a table left as text`);
 
 // The documentation in its reading order (`order`), and each page linking the previous and next ones; its place in
-// the section, and the section's other pages, in a box as a series' (closed, linking the section), never in the pager.
+// the section, and the section's other pages, in a box as a series' (open on the first page, closed on the next ones,
+// linking the section), never in the pager.
 {
   const order = hrefsOf(htmlOf('/docs') ?? '', 'entry-card-link');
 
@@ -1345,9 +1346,15 @@ for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
     ['', (total: number) => `Page 2 sur ${String(total)}`],
     ['/en', (total: number) => `Page 2 of ${String(total)}`],
   ] as const) {
+    const first = htmlOf(`${prefix}/docs/installation`) ?? '';
     const url = `${prefix}/docs/configuration`;
     const html = htmlOf(url) ?? '';
     const pager = html.match(/<nav[^>]*data-slot="pager".*?<\/nav>/s)?.[0] ?? '';
+
+    check(
+      first.includes('<details data-slot="series-details" open=""'),
+      `${prefix}/docs/installation: the first page's section box should start open`,
+    );
 
     check(
       new RegExp(

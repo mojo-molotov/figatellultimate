@@ -25,7 +25,12 @@ const collection = defineCollection({
 const entry = (
   key: string,
   terms: Readonly<Record<string, readonly string[]>>,
-  options: { readonly locale?: string; readonly date?: string; readonly reserved?: boolean } = {},
+  options: {
+    readonly locale?: string;
+    readonly date?: string;
+    readonly reserved?: boolean;
+    readonly related?: readonly string[];
+  } = {},
 ): Entry => ({
   descriptor: {
     collection: 'blog',
@@ -39,7 +44,10 @@ const entry = (
     route: `/blog/news/${key}`,
     reserved: options.reserved ?? false,
   },
-  data: { date: options.date ?? '2026-01-01' },
+  data: {
+    date: options.date ?? '2026-01-01',
+    ...(options.related === undefined ? {} : { related: options.related }),
+  },
   body: '',
   terms: { tags: [], authors: [], series: [], ...terms },
   draft: false,
@@ -92,6 +100,55 @@ describe('relatedOf', () => {
     ];
 
     expect(keysOf(entries)['fr:a']).toEqual(['kept']);
+  });
+
+  it('keeps only the explicit keys in their written order in manual mode, capped by the limit', () => {
+    const manual = defineCollection({ ...collection, related: { mode: 'manual', limit: 2 } });
+
+    const entries = [
+      entry('a', { tags: ['bot'] }, { related: ['rust', 'author', 'two-tags'] }),
+      entry('two-tags', { tags: ['bot', 'release'] }),
+      entry('author', { authors: ['igor'] }),
+      entry('rust', { tags: ['rust'] }),
+      entry('unlisted', { tags: ['bot'] }),
+    ];
+
+    expect(keysOf(entries, manual)['fr:a']).toEqual(['rust', 'author']);
+    expect(keysOf(entries, manual)['fr:unlisted']).toEqual([]);
+  });
+
+  it('uses an explicit list as the override, including an empty one, and computes only without it', () => {
+    const override = defineCollection({
+      ...collection,
+      related: { mode: 'override', weights: { tags: 2, authors: 1 } },
+    });
+
+    const entries = [
+      entry('a', { tags: ['bot'] }, { related: ['author'] }),
+      entry('empty', { tags: ['bot'] }, { related: [] }),
+      entry('automatic', { tags: ['bot'] }),
+      entry('two-tags', { tags: ['bot', 'release'] }),
+      entry('author', { authors: ['igor'] }),
+    ];
+
+    expect(keysOf(entries, override)).toMatchObject({
+      'fr:a': ['author'],
+      'fr:empty': [],
+      'fr:automatic': ['a', 'empty', 'two-tags'],
+    });
+  });
+
+  it('resolves explicit keys in the entry locale and ignores the list in auto mode', () => {
+    const manual = defineCollection({ ...collection, related: { mode: 'manual' } });
+
+    const entries = [
+      entry('a', { tags: ['bot'] }, { related: ['kept'] }),
+      entry('kept', { tags: ['rust'] }),
+      entry('kept', { tags: ['bot'] }, { locale: 'en' }),
+    ];
+
+    expect(keysOf(entries, manual)['fr:a']).toEqual(['kept']);
+    expect(keysOf(entries)['fr:a']).toEqual([]);
   });
 
   it('relates nothing in a collection that declares nothing', () => {

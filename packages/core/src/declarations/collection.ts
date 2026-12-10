@@ -16,15 +16,14 @@
  *     - What a collection exposes to LLMs (`llms`, the app's `llms.txt` and each page's Markdown) is declared with it:
  *       its keys by the patterns `reserved` takes, and a boolean frontmatter field leaving an entry out (as `draft`
  *       does). Nothing by default; never from a collection without pages, nothing to link.
- *     - Related entries (`related`) are declared as weights on its reference fields (`{ tags: 2, authors: 1 }`): a
- *       shared tag says more of a subject than a shared author, and the weights say so as data. Nothing by default;
- *       never from a collection without pages.
+ *     - Related entries (`related`) are automatic weights on reference fields, an explicit frontmatter list, or that
+ *       list overriding automatic suggestions. Nothing by default; never from a collection without pages.
  *
  * Invariants, checked by `collection.test.ts`, `collection.test-d.ts`:
- *     - Every invalid declaration throws.
+ *     - Every invalid declaration throws; typed grammars have exactly one final slug before runtime.
  *     - Segment names inferred.
  */
-import type { GrammarPart, RouteNames, RoutePart, SegmentNames } from './grammar.js';
+import type { Grammar, GrammarPart, RouteNames, RoutePart, SegmentNames } from './grammar.js';
 import { isValidName } from '../shared/names.js';
 import { INHERIT_FIELD } from '../shared/inherit-field.js';
 
@@ -82,7 +81,7 @@ const METADATA_FIELDS: readonly string[] = [
 ];
 
 /** What `defineCollection` accepts: the entry name, the URL base, the path grammar, and the optional fields. */
-export interface CollectionInput<E extends string, G extends readonly GrammarPart[]> {
+export interface CollectionInput<E extends string, G extends Grammar> {
   /** Singular entry name, used for generated names: `'page'` → `getPage`, `Page`. camelCase. */
   readonly entry: E;
   /** Static URL prefix of the collection, e.g. `'blog'`, `'lp'`; `''` for none. */
@@ -136,24 +135,42 @@ export interface CollectionInput<E extends string, G extends readonly GrammarPar
   /** Folders with a page of their own, mounted like entries; `null` or absent for none. */
   readonly folderPages?: FolderPagesInput<SegmentNames<G>> | null;
   /**
-   * Each entry's related entries (`content/related.ts`): a positive weight per reference field, what a term shared
-   * there is worth, and how many to keep (default 3). Nothing when absent.
+   * Each entry's related entries (`content/related.ts`): automatic weights, a manual list field, or explicit lists
+   * overriding automatic suggestions, and how many to keep (default 3). Nothing when absent.
    */
   readonly related?: RelatedInput | null;
 }
 
-/** How a collection relates its entries: what a term shared in each reference field is worth, and how many. */
-export interface RelatedInput {
-  readonly weights: Readonly<Record<string, number>>;
+interface RelatedListOptions {
+  /** Frontmatter field holding explicit entry keys. Default: `'related'`. */
+  readonly field?: string;
   /** How many related entries to keep, at most. Default: 3. */
   readonly limit?: number;
 }
 
-/** A collection's related entries, as validated. */
-export interface Related {
-  readonly weights: Readonly<Record<string, number>>;
+/** How a collection relates its entries: automatically, manually, or with an explicit list overriding automatic ones. */
+export type RelatedInput =
+  | (RelatedListOptions & {
+      readonly mode?: 'auto';
+      /** What a term shared in each reference field is worth. */
+      readonly weights: Readonly<Record<string, number>>;
+    })
+  | (RelatedListOptions & {
+      readonly mode: 'override';
+      readonly weights: Readonly<Record<string, number>>;
+    })
+  | (RelatedListOptions & { readonly mode: 'manual'; readonly weights?: Readonly<Record<string, never>> });
+
+interface ValidatedRelatedListOptions {
+  readonly field: string;
   readonly limit: number;
 }
+
+/** A collection's related entries, as validated. */
+export type Related =
+  | (ValidatedRelatedListOptions & { readonly mode: 'auto'; readonly weights: Readonly<Record<string, number>> })
+  | (ValidatedRelatedListOptions & { readonly mode: 'override'; readonly weights: Readonly<Record<string, number>> })
+  | (ValidatedRelatedListOptions & { readonly mode: 'manual'; readonly weights: Readonly<Record<string, never>> });
 
 /** The message fields a collection requires: per segment name, and `$root` for its own page. */
 export type CollectionMessages<N extends string = string> = { readonly [K in N]?: readonly string[] } & {
@@ -213,7 +230,7 @@ export interface FolderPages<N extends string = string> {
 }
 
 /** A validated, frozen collection declaration (plain, serializable data). */
-export interface Collection<E extends string = string, G extends readonly GrammarPart[] = readonly GrammarPart[]> {
+export interface Collection<E extends string = string, G extends Grammar = Grammar> {
   readonly entry: E;
   readonly base: string;
   readonly grammar: G;
@@ -322,7 +339,7 @@ const isNamed = <P extends GrammarPart>(part: P): part is Extract<P, { readonly 
   part.kind === 'segment' || part.kind === 'rest';
 
 /** The grammar's segment names, in order, typed after the grammar itself. */
-function segmentNamesOf<G extends readonly GrammarPart[]>(grammar: G): SegmentNames<G>[] {
+function segmentNamesOf<G extends Grammar>(grammar: G): SegmentNames<G>[] {
   const names: SegmentNames<G>[] = [];
 
   for (const part of grammar) if (isNamed(part)) names.push(part.name);
@@ -330,8 +347,8 @@ function segmentNamesOf<G extends readonly GrammarPart[]>(grammar: G): SegmentNa
   return names;
 }
 
-function validateGrammar<G extends readonly GrammarPart[]>(entry: string, grammar: G): readonly SegmentNames<G>[] {
-  const last = grammar.at(-1);
+function validateGrammar<G extends Grammar>(entry: string, grammar: G): readonly SegmentNames<G>[] {
+  const last: GrammarPart | undefined = grammar.at(-1);
 
   if (last?.kind !== 'slug') fail(entry, 'the grammar must end with slug()');
 
@@ -343,7 +360,7 @@ function validateGrammar<G extends readonly GrammarPart[]>(entry: string, gramma
 
   if (count('rest') > 1) fail(entry, 'the grammar must contain at most one rest()');
 
-  if (count('rest') === 1 && count('locale') === 1 && grammar[0]?.kind !== 'locale') {
+  if (count('rest') === 1 && count('locale') === 1 && grammar[0].kind !== 'locale') {
     fail(entry, 'with a rest() segment, locale() must be the first part of the grammar');
   }
 
@@ -415,7 +432,7 @@ const RESERVED_ENTRY_NAMES = new Set(['locale', 'urlItem', 'urlEntry', 'folderDa
  *   folderPages: { root: true, levels: ['category', 'subcategory'] },
  * });
  */
-export function defineCollection<const E extends string, const G extends readonly GrammarPart[]>(
+export function defineCollection<const E extends string, const G extends Grammar>(
   input: CollectionInput<E, G>,
 ): Collection<E, G> {
   const { entry, base, grammar } = input;
@@ -569,28 +586,51 @@ const DEFAULT_RELATED_LIMIT = 3;
 function validateRelated(entry: string, input: unknown, references: Readonly<Record<string, string>>): Related | null {
   if (input === undefined || input === null) return null;
 
-  const weights: unknown = typeof input === 'object' ? Reflect.get(input, 'weights') : undefined;
-  const limit: unknown = typeof input === 'object' ? (Reflect.get(input, 'limit') ?? DEFAULT_RELATED_LIMIT) : undefined;
+  if (typeof input !== 'object') fail(entry, 'related must declare a mode, a list field and weights');
+
+  const mode: unknown = Reflect.get(input, 'mode') ?? 'auto';
+  const field: unknown = Reflect.get(input, 'field') ?? 'related';
+  const weights: unknown = Reflect.get(input, 'weights');
+  const limit: unknown = Reflect.get(input, 'limit') ?? DEFAULT_RELATED_LIMIT;
+
+  if (mode !== 'auto' && mode !== 'manual' && mode !== 'override')
+    fail(entry, 'related.mode must be "auto", "manual" or "override"');
+
+  if (typeof field !== 'string' || field === '')
+    fail(entry, 'related.field must be a non-empty frontmatter field name');
+
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1)
+    fail(entry, 'related.limit must be a positive integer');
+
+  if (mode === 'manual') {
+    if (
+      weights !== undefined &&
+      (typeof weights !== 'object' || weights === null || isList(weights) || Object.keys(weights).length > 0)
+    )
+      fail(entry, 'related.weights has no effect in manual mode: remove it');
+
+    return Object.freeze({ mode, field, weights: Object.freeze({}), limit });
+  }
 
   if (typeof weights !== 'object' || weights === null || Object.keys(weights).length === 0)
     fail(entry, 'related.weights must weigh at least one reference field, e.g. { tags: 2, authors: 1 }');
 
   const kept: Record<string, number> = {};
 
-  for (const [field, weight] of Object.entries(weights)) {
-    if (!Object.hasOwn(references, field))
-      fail(entry, `related.weights names "${field}", which references no taxonomy`);
+  for (const [name, weight] of Object.entries(weights)) {
+    if (!Object.hasOwn(references, name)) fail(entry, `related.weights names "${name}", which references no taxonomy`);
 
     if (typeof weight !== 'number' || !Number.isFinite(weight) || weight <= 0)
-      fail(entry, `related.weights.${field} must be a positive number`);
+      fail(entry, `related.weights.${name} must be a positive number`);
 
-    kept[field] = weight;
+    kept[name] = weight;
   }
 
-  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1)
-    fail(entry, 'related.limit must be a positive integer');
+  const declaration = { field, weights: Object.freeze(kept), limit };
 
-  return Object.freeze({ weights: Object.freeze(kept), limit });
+  if (mode === 'auto') return Object.freeze({ mode, ...declaration });
+
+  return Object.freeze({ mode, ...declaration });
 }
 
 /** Freezes a value in place and gives it back with its own type (`Object.freeze` would give `Readonly<T>`). */
@@ -669,7 +709,7 @@ function validatePerPage(
 }
 
 /** `folderPages`: named, fixed segments only (a free-depth folder has its `index.mdx`), the default route. */
-function validateFolderPages<E extends string, G extends readonly GrammarPart[]>(
+function validateFolderPages<E extends string, G extends Grammar>(
   entry: string,
   input: CollectionInput<E, G>,
   grammar: G,

@@ -5,6 +5,8 @@
  *     an entry ──> every other entry of its language ──> Σ weight × terms shared ──> the best `limit`, recent first
  *
  * Key design decisions:
+ *     - `manual` keeps only the entry's explicit keys, in their written order; `override` uses that list when present,
+ *       an empty list included, and the automatic score otherwise. Explicit keys resolve in the entry's own locale.
  *     - A score from the reference fields only, weighed as declared (`{ tags: 2, authors: 1 }`): taxonomies are what
  *       the content says it is about; its words are not compared (no text similarity to tune nor to explain).
  *     - Never a part of its own series (a term of an ordered taxonomy shared): the series' box and pager link it
@@ -16,8 +18,9 @@
  *     - At build time, pure: the generated index carries each entry's related URLs; nothing is computed on a page.
  *
  * Invariants, checked by `related.test.ts`:
- *     - Ranking is deterministic: shared terms' weight, then the most recent among equals, within the limit.
- *     - An entry never lists itself, another language, a reserved entry or a part of its own series.
+ *     - Manual order and empty overrides win over scoring; the limit applies to every mode.
+ *     - Automatic ranking is deterministic: shared terms' weight, then the most recent among equals.
+ *     - An automatic entry never lists itself, another language, a reserved entry or a part of its own series.
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
@@ -52,6 +55,30 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
 
     return result;
   }
+
+  const explicitByKey = new Map<string, Entry>();
+
+  if (related.mode !== 'auto') {
+    for (const entry of entries) explicitByKey.set(`${entry.descriptor.locale}\u0000${entry.descriptor.key}`, entry);
+  }
+
+  const explicitOf = (entry: Entry): readonly Entry[] | undefined => {
+    if (related.mode === 'auto' || !Object.hasOwn(entry.data, related.field)) return undefined;
+
+    const keys = entry.data[related.field];
+
+    if (!Array.isArray(keys)) return undefined;
+
+    return keys
+      .flatMap((key) => {
+        if (typeof key !== 'string') return [];
+
+        const other = explicitByKey.get(`${entry.descriptor.locale}\u0000${key}`);
+
+        return other === undefined ? [] : [other];
+      })
+      .slice(0, related.limit);
+  };
 
   // The fields of an ordered taxonomy (a series): an entry sharing one of their terms is a part of the same series.
   const ordered = Object.entries(collection.references)
@@ -110,6 +137,18 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
   };
 
   for (const entry of entries) {
+    const explicit = explicitOf(entry);
+
+    if (explicit !== undefined) {
+      result.set(entry, explicit);
+      continue;
+    }
+
+    if (related.mode === 'manual') {
+      result.set(entry, []);
+      continue;
+    }
+
     const localeIndex = byLocale.get(entry.descriptor.locale);
 
     if (localeIndex === undefined) {

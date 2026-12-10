@@ -15,13 +15,12 @@
 import {
   defineCollection,
   type Collection,
-  type CollectionInput,
   type CollectionMessages,
   type FolderPagesInput,
   type MetadataFields,
   type RelatedInput,
 } from './collection.js';
-import { join, locale, rest, segment, slug, type GrammarPart } from './grammar.js';
+import { join, locale, rest, segment, slug } from './grammar.js';
 import { defineTaxonomy, type Taxonomy } from './taxonomy.js';
 
 const isTermList = (
@@ -56,7 +55,7 @@ export interface PagesCollectionOptions {
   /** Keys or prefixes excluded in production builds. */
   readonly testOnly?: readonly string[] | undefined;
   /** LLM exposure rules (`llms.txt` and per-page Markdown). */
-  readonly llms?: CollectionInput<string, readonly GrammarPart[]>['llms'] | undefined;
+  readonly llms?: Collection['llms'] | undefined;
   /** Whether local search indexes this collection; default `true`. */
   readonly searchable?: boolean | undefined;
   /** Whether each entry must exist in every locale; default: the locales' `strict`. */
@@ -258,7 +257,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
   const entry = options.entry ?? 'blogPost';
   const base = options.base ?? 'blog';
   const levels = options.levels ?? ['category', 'subcategory'];
-  const grammar: GrammarPart[] = [...levels.map((level) => segment(level)), locale({ optional: true }), slug()];
+  const grammar = [...levels.map((level) => segment(level)), locale({ optional: true }), slug()] as const;
 
   const tagsConfig: BlogTagsOptions | undefined =
     options.tags === undefined ? undefined : 'terms' in options.tags ? options.tags : { terms: options.tags };

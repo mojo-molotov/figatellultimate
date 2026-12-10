@@ -368,3 +368,48 @@ describe('ordered taxonomies (series)', () => {
     ]);
   });
 });
+
+describe('related entry references', () => {
+  const manual = {
+    blog: defineCollection({ ...blogWithContent, testOnly: [], related: { mode: 'manual' } }),
+  };
+
+  it('reports an invalid list, duplicates, self references, unknown keys and missing target translations', () => {
+    const paths = ['cat/sub/a.mdx', 'cat/sub/b.mdx', 'cat/sub/c.mdx', 'cat/sub/en/a.mdx'];
+
+    const assembly = run(
+      paths,
+      [
+        post('cat/sub/a.mdx', { related: 'cat/sub/b' }),
+        post('cat/sub/b.mdx', { related: ['cat/sub/b', 'cat/sub/b'] }),
+        post('cat/sub/c.mdx', { related: ['cat/sub/missing'] }),
+        post('cat/sub/en/a.mdx', { related: ['cat/sub/b'] }),
+      ],
+      { collections: manual },
+    );
+
+    expect(codes(assembly)).toEqual([
+      ['cat/sub/a.mdx', 'invalid-related-field'],
+      ['cat/sub/b.mdx', 'duplicate-related-entry'],
+      ['cat/sub/b.mdx', 'self-related-entry'],
+      ['cat/sub/c.mdx', 'unknown-related-entry'],
+      ['cat/sub/en/a.mdx', 'unknown-related-entry'],
+    ]);
+    expect(assembly.diagnostics.find((d) => d.sourcePath === 'cat/sub/c.mdx')).toMatchObject({
+      data: { field: 'related', key: 'cat/sub/missing', locale: 'fr', known: false },
+    });
+    expect(assembly.diagnostics.find((d) => d.sourcePath === 'cat/sub/en/a.mdx')).toMatchObject({
+      data: { field: 'related', key: 'cat/sub/b', locale: 'en', known: true },
+    });
+  });
+
+  it('leaves the field alone in auto mode and accepts an empty manual list', () => {
+    const paths = ['cat/sub/a.mdx', 'cat/sub/b.mdx'];
+    const documents = [post('cat/sub/a.mdx', { related: 'not a list' }), post('cat/sub/b.mdx')];
+
+    expect(run(paths, documents).diagnostics).toEqual([]);
+    expect(
+      run(paths, [post('cat/sub/a.mdx', { related: [] }), post('cat/sub/b.mdx')], { collections: manual }).diagnostics,
+    ).toEqual([]);
+  });
+});

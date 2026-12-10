@@ -70,7 +70,12 @@ describe('presets', () => {
       index: 'listing',
       perPage: { root: 4, category: 2, subcategory: 6 },
     });
-    expect(config.collections['blog']?.related).toEqual({ limit: 3, weights: { tags: 2, authors: 1 } });
+    expect(config.collections['blog']?.related).toEqual({
+      mode: 'auto',
+      field: 'related',
+      limit: 3,
+      weights: { tags: 2, authors: 1 },
+    });
     expect(config.collections['authorBios']?.mounted).toBe(false);
     expect(config.collections['landingPages']?.searchable).toBe(false);
     expect(config.taxonomies?.['authors']?.content).toBe('authorBios');

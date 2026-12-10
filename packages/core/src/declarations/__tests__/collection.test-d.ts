@@ -11,6 +11,34 @@ describe('defineCollection (types)', () => {
     expectTypeOf<(typeof blog)['entry']>().toEqualTypeOf<'blogPost'>();
   });
 
+  it('requires exactly one slug, in the last grammar position', () => {
+    defineCollection({ entry: 'post', base: '', grammar: [segment('category'), slug()] });
+    // @ts-expect-error the slug must come last
+    defineCollection({ entry: 'post', base: '', grammar: [slug(), segment('category')] });
+    // @ts-expect-error only the final slug is allowed
+    defineCollection({ entry: 'post', base: '', grammar: [segment('category'), slug(), slug()] });
+    // @ts-expect-error the grammar needs its final slug
+    defineCollection({ entry: 'post', base: '', grammar: [segment('category')] });
+    // @ts-expect-error an empty grammar has no final slug
+    defineCollection({ entry: 'post', base: '', grammar: [] });
+  });
+
+  it('requires automatic weights except for a manual related list', () => {
+    const grammar = [segment('category'), slug()] as const;
+
+    defineCollection({ entry: 'post', base: '', grammar, related: { mode: 'manual' } });
+    defineCollection({ entry: 'post', base: '', grammar, related: { weights: { category: 1 } } });
+    // @ts-expect-error automatic and override modes need their weights
+    defineCollection({ entry: 'post', base: '', grammar, related: { mode: 'override' } });
+    defineCollection({
+      entry: 'post',
+      base: '',
+      grammar,
+      // @ts-expect-error manual mode has no automatic weights
+      related: { mode: 'manual', weights: { category: 1 } },
+    });
+  });
+
   it('rejects routes and index positions naming unknown segments', () => {
     const grammar = [segment('category'), locale({ optional: true }), slug()] as const;
 

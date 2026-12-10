@@ -31,6 +31,8 @@ import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 
+import { mdxExpressionOf, mdxLiteral, UNKNOWN } from './mdx-literals.js';
+
 /** A component's props as written in the content: literal values only. */
 export type LlmsProps = Readonly<Record<string, unknown>>;
 
@@ -69,70 +71,6 @@ const EXCLUDE = 'llm-exclude';
 const LEFT_OUT = new Set(['mdxjsEsm', 'mdxFlowExpression', 'mdxTextExpression']);
 const isJsx = (node: MdNode): boolean => node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement';
 
-/** A field of an unknown estree node. */
-const field = (node: unknown, key: string): unknown =>
-  typeof node === 'object' && node !== null ? Reflect.get(node, key) : undefined;
-
-/** Not a literal: a value only the app's code has. */
-const UNKNOWN = Symbol('unknown');
-
-/**
- * An expression's value when it is a literal: a string, number, boolean or null, a template without placeholders, a
- * negative number, an array or an object of literals.
- */
-function literal(node: unknown): unknown {
-  switch (field(node, 'type')) {
-    case 'Literal':
-      return field(node, 'value');
-    case 'TemplateLiteral': {
-      const quasis = field(node, 'quasis');
-      const expressions = field(node, 'expressions');
-
-      return Array.isArray(quasis) && Array.isArray(expressions) && expressions.length === 0 && quasis.length === 1
-        ? field(field(quasis[0], 'value'), 'cooked')
-        : UNKNOWN;
-    }
-    case 'UnaryExpression': {
-      const value = literal(field(node, 'argument'));
-
-      return field(node, 'operator') === '-' && typeof value === 'number' ? -value : UNKNOWN;
-    }
-    case 'ArrayExpression': {
-      const elements = field(node, 'elements');
-      const values = Array.isArray(elements) ? elements.map(literal) : [UNKNOWN];
-
-      return values.includes(UNKNOWN) ? UNKNOWN : values;
-    }
-    case 'ObjectExpression': {
-      const properties = field(node, 'properties');
-
-      const entries = (Array.isArray(properties) ? properties : [undefined]).map((property): [unknown, unknown] => {
-        const key = field(property, 'key');
-        const name = field(key, 'type') === 'Identifier' ? field(key, 'name') : field(key, 'value');
-
-        return field(property, 'type') === 'Property' &&
-          field(property, 'computed') === false &&
-          typeof name === 'string'
-          ? [name, literal(field(property, 'value'))]
-          : [UNKNOWN, UNKNOWN];
-      });
-
-      return entries.some(([key, value]) => key === UNKNOWN || value === UNKNOWN)
-        ? UNKNOWN
-        : Object.fromEntries(entries);
-    }
-    default:
-      return UNKNOWN;
-  }
-}
-
-/** A JSX attribute's expression, from its estree program: its first statement's expression. */
-const expressionOf = (estree: unknown): unknown => {
-  const body = field(estree, 'body');
-
-  return Array.isArray(body) ? field(body[0], 'expression') : undefined;
-};
-
 /** A component's literal props: a string, `true` for a name alone, a literal expression's value. */
 function propsOf(node: MdNode): LlmsProps {
   const props: Record<string, unknown> = {};
@@ -147,7 +85,7 @@ function propsOf(node: MdNode): LlmsProps {
         ? true
         : typeof value === 'string'
           ? value
-          : literal(expressionOf(value.data?.estree));
+          : mdxLiteral(mdxExpressionOf(value.data?.estree));
 
     if (read !== UNKNOWN)
       Object.defineProperty(props, attribute.name, {

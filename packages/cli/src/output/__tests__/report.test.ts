@@ -68,6 +68,42 @@ describe('report', () => {
     });
   });
 
+  it('explains how to fix an explicit related entry missing from the target locale', () => {
+    expect(
+      explain({
+        ...base,
+        code: 'unknown-related-entry',
+        sourcePath: 'en/a.mdx',
+        data: { field: 'related', key: 'cat/sub/b', locale: 'en', known: true },
+      }),
+    ).toEqual({
+      message: 'related entry "cat/sub/b" has no "en" version in this build',
+      hint: 'add its en version, or choose another key',
+    });
+  });
+
+  it('explains how to replace MDX ESM and computed component props', () => {
+    expect(
+      explain({
+        ...base,
+        code: 'unsupported-mdx-esm',
+        sourcePath: 'a.mdx',
+        data: { kind: 'import' },
+      }),
+    ).toEqual({
+      message: 'MDX imports are not supported: content must stay static',
+      hint: 'declare components in `mdx.clientComponents` and use their tags directly',
+    });
+    expect(
+      explain({
+        ...base,
+        code: 'unsupported-mdx-prop',
+        sourcePath: 'a.mdx',
+        data: { component: 'Chart', property: 'value' },
+      }).message,
+    ).toBe('prop "value" of <Chart> must be a literal value');
+  });
+
   it('summarizes a problem repeated in many files once, and groups the others by file', () => {
     const diagnostics: Diagnostic[] = [
       missingTitle('a.mdx'),

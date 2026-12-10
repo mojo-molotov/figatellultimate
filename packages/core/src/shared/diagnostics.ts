@@ -231,6 +231,44 @@ export type InvalidMetadataFieldDiagnostic = DiagnosticOf<
     readonly expected: 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number' | 'date';
   }
 >;
+/** An explicit related-entry field holding something other than a list of entry keys. */
+export type InvalidRelatedFieldDiagnostic = DiagnosticOf<'invalid-related-field', 'error', { readonly field: string }>;
+/** The same entry key twice in an explicit related-entry list. */
+export type DuplicateRelatedEntryDiagnostic = DiagnosticOf<
+  'duplicate-related-entry',
+  'error',
+  { readonly field: string; readonly key: string }
+>;
+/** An entry naming itself in its explicit related-entry list. */
+export type SelfRelatedEntryDiagnostic = DiagnosticOf<
+  'self-related-entry',
+  'error',
+  { readonly field: string; readonly key: string }
+>;
+/** An explicit related key absent from the collection or from the entry's locale. */
+export type UnknownRelatedEntryDiagnostic = DiagnosticOf<
+  'unknown-related-entry',
+  'error',
+  { readonly field: string; readonly key: string; readonly locale: string; readonly known: boolean }
+>;
+/** An MDX import or export, outside the static content contract. */
+export type UnsupportedMdxEsmDiagnostic = DiagnosticOf<
+  'unsupported-mdx-esm',
+  'error',
+  { readonly kind: 'import' | 'export' }
+>;
+/** A JavaScript expression in MDX content; comments are allowed. */
+export type UnsupportedMdxExpressionDiagnostic = DiagnosticOf<
+  'unsupported-mdx-expression',
+  'error',
+  { readonly location: 'flow' | 'text' }
+>;
+/** A computed or spread MDX component prop; literal values are allowed. */
+export type UnsupportedMdxPropDiagnostic = DiagnosticOf<
+  'unsupported-mdx-prop',
+  'error',
+  { readonly component: string; readonly property: string }
+>;
 /** A collection's directory that cannot be listed (missing, unreadable). */
 export type CannotListDirectoryDiagnostic = DiagnosticOf<
   'cannot-list-directory',
@@ -301,6 +339,13 @@ export type ErrorDiagnostic =
   | UnknownTermContentDiagnostic
   | InvalidDraftFlagDiagnostic
   | InvalidMetadataFieldDiagnostic
+  | InvalidRelatedFieldDiagnostic
+  | DuplicateRelatedEntryDiagnostic
+  | SelfRelatedEntryDiagnostic
+  | UnknownRelatedEntryDiagnostic
+  | UnsupportedMdxEsmDiagnostic
+  | UnsupportedMdxExpressionDiagnostic
+  | UnsupportedMdxPropDiagnostic
   | CannotListDirectoryDiagnostic
   | MissingImageDiagnostic;
 

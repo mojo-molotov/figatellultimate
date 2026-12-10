@@ -235,6 +235,50 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `field ${quote(d.data.field)} is read as site metadata and must be ${METADATA_EXPECTATIONS[d.data.expected]}`,
         hint: 'fix the frontmatter, or change `metadata` in the collection',
       };
+    case 'invalid-related-field':
+      return {
+        message: `field ${quote(d.data.field)} must be a list of entry keys`,
+        hint: `e.g. \`${d.data.field}: [news/launch, guides/setup]\``,
+      };
+    case 'duplicate-related-entry':
+      return {
+        message: `${quote(d.data.key)} appears twice in ${quote(d.data.field)}`,
+        hint: 'remove the duplicate',
+      };
+    case 'self-related-entry':
+      return {
+        message: `this entry lists itself in ${quote(d.data.field)}`,
+        hint: 'remove its own key from the list',
+      };
+    case 'unknown-related-entry':
+      return {
+        message: d.data.known
+          ? `related entry ${quote(d.data.key)} has no ${quote(d.data.locale)} version in this build`
+          : `${quote(d.data.key)} is not an entry of collection ${quote(d.collection)} (field ${quote(d.data.field)})`,
+        hint:
+          didYouMean(d.suggestions) ??
+          (d.data.known
+            ? `add its ${d.data.locale} version, or choose another key`
+            : 'choose an entry key from the same collection and locale'),
+      };
+    case 'unsupported-mdx-esm':
+      return {
+        message: `MDX ${d.data.kind}s are not supported: content must stay static`,
+        hint:
+          d.data.kind === 'import'
+            ? 'declare components in `mdx.clientComponents` and use their tags directly'
+            : 'move metadata to the frontmatter',
+      };
+    case 'unsupported-mdx-expression':
+      return {
+        message: 'JavaScript expressions are not supported in MDX content',
+        hint: 'write static content, or move the logic into a declared component',
+      };
+    case 'unsupported-mdx-prop':
+      return {
+        message: `prop ${quote(d.data.property)} of <${d.data.component}> must be a literal value`,
+        hint: 'use a string, number, boolean, null, array or object of literals, or compute the value in the component',
+      };
     case 'cannot-list-directory':
       return {
         message: `cannot list ${quote(d.data.directory)} (${d.data.reason})`,

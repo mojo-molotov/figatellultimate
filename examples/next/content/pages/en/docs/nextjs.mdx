@@ -398,7 +398,7 @@ Finally, write the FAQ in any page:
 </Faq>
 ```
 
-For each page, the kit reads `data.mdxComponents` and gives only the registry entries the page uses. A page without an FAQ therefore does not load its code. A document without this metadata gets the full registry: a document compiled before this setup, or MDX containing JavaScript expressions, whose components are only known when it runs. Even then, each import stays deferred until the component renders. If you call `siteKit.Body` yourself, pass it the same list:
+For each page, the kit reads `data.mdxComponents` and gives only the registry entries the page uses. A page without an FAQ therefore does not load its code. A document without this metadata, compiled before this setup, gets the full registry. Even then, each import stays deferred until the component renders. If you call `siteKit.Body` yourself, pass it the same list:
 
 ```tsx
 // app/[locale]/help/page.tsx

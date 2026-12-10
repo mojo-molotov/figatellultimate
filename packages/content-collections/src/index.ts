@@ -19,6 +19,8 @@
  *       structural diagnostics (with Content Collections driving, it would never reach figatellultimate).
  *     - Documents come through `withFigatellultimate`, never by guessing the names of Content Collections' generated
  *       exports: the adapter stays replaceable, the only package importing Content Collections.
+ *     - Static MDX only: ESM, content expressions and computed props are diagnostics recorded before the transform;
+ *       comments and literal props remain. Cached documents are checked again and duplicate problems removed.
  *     - The schema's verdict is deferred (`withFigatellultimate`): a translation may leave out what it inherits from
  *       another version, so every parsed file is delivered, flagged, and core validates the completed frontmatter
  *       through `validate`, with the user's own schema (its types stay the schema's). A transform therefore sees a
@@ -55,8 +57,9 @@ import {
   type SourceDocument,
 } from '@figatellultimate/core';
 
-import { exclusive, WRITTEN, type Session } from './config.js';
+import { exclusive, WRITTEN, type Session, type SessionMdxIssue } from './config.js';
 import { diagnosticsFromIssues, hasStandardSchema } from './schema-issues.js';
+import { staticMdxProblems } from './static-mdx.js';
 import { planSync, stateAfterBuild, type CollectionFile, type SyncState } from './sync-plan.js';
 import { watchFiles } from './watcher.js';
 
@@ -98,6 +101,42 @@ function toDocument(collection: string, document: unknown): SourceDocument {
     body: typeof content === 'string' ? content : '',
     written: { frontmatter: written['frontmatter'], valid: written['valid'] },
   };
+}
+
+function validateSessionMdx(session: Session, collection: string, document: unknown): boolean {
+  if (!isRecord(document)) return true;
+
+  const meta = document['_meta'];
+  const filePath = isRecord(meta) ? meta['filePath'] : undefined;
+  const content = document['content'];
+
+  if (typeof filePath !== 'string' || typeof content !== 'string') return true;
+
+  const problems = staticMdxProblems(content);
+
+  for (const problem of problems) session.mdxIssues.push({ collection, sourcePath: toPosix(filePath), problem });
+
+  return problems.length === 0;
+}
+
+function mdxDiagnostic(issue: SessionMdxIssue): FileErrorDiagnostic {
+  const { problem } = issue;
+
+  const base = {
+    collection: issue.collection,
+    sourcePath: issue.sourcePath,
+    severity: 'error',
+    suggestions: [],
+  } as const;
+
+  switch (problem.code) {
+    case 'unsupported-mdx-esm':
+      return { ...base, code: problem.code, data: { kind: problem.kind } };
+    case 'unsupported-mdx-expression':
+      return { ...base, code: problem.code, data: { location: problem.location } };
+    case 'unsupported-mdx-prop':
+      return { ...base, code: problem.code, data: { component: problem.component, property: problem.property } };
+  }
 }
 
 /** Where the user's Content Collections config is, and the project it belongs to. */
@@ -267,6 +306,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       // Content Collections 0.15 hands every document of a collection at once (`onSuccess`): this adapter streams
       // what it receives; the memory gain is on figatellultimate's side.
       const { documents, diagnostics } = await exclusive(async (session) => {
+        session.validateMdx = (collection, document) => validateSessionMdx(session, collection, document);
         documentOptions?.signal?.throwIfAborted();
         const listed = documentOptions?.paths;
 
@@ -283,6 +323,12 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
         }
 
         const delivered = [...session.documents];
+
+        // Cached documents skip the transform: validate them again, then deduplicate the problems found on both paths.
+        for (const [collection, docs] of delivered)
+          for (const document of docs) validateSessionMdx(session, collection, document);
+
+        const issues = new Map(session.mdxIssues.map((issue) => [JSON.stringify(issue), issue]));
         const held = delivered.flatMap(([collection, docs]) => docs.map((doc) => toDocument(collection, doc)));
 
         bodies.clear();
@@ -291,7 +337,10 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
         if (listed !== undefined) state = stateAfterBuild(state, listed, held);
 
-        return { documents: held, diagnostics: collected.diagnostics };
+        return {
+          documents: held,
+          diagnostics: [...collected.diagnostics, ...[...issues.values()].map(mdxDiagnostic)],
+        };
       });
 
       for (const diagnostic of diagnostics) yield { kind: 'diagnostic', diagnostic } as const;

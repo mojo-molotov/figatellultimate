@@ -69,7 +69,7 @@ A collection gathers documents sharing a path shape. `entry` names its generated
 | `folderPages`                                 | Folders with a page of their own (`root`, `levels`, `preview`, `perPage`, `index`, `images`). |
 | `mounted`                                     | `false`: no page at all, read through its getters only (a taxonomy's content).               |
 | `messages`                                    | Fields each folder must have in every language's messages (`$root` for the collection's own). |
-| `related` | Each entry's related entries, by shared terms weighed per reference field (`{ weights: { tags: 2, authors: 1 }, limit }`). |
+| `related` | Related entries: `{ weights, limit }` for automatic scoring, `{ mode: 'manual', field, limit }` for explicit frontmatter keys, or `{ mode: 'override', weights, field, limit }` to let an explicit list replace the scoring. |
 
 Key patterns (`reserved`, `testOnly`, `llms.include`, a navigation item's `exclude`) are an exact key, or `prefix/*` for the prefix's descendants only. A folder page has no frontmatter: its meta description is a field of the folder's messages (`folderPages.metadata.description`), which each paginated level must then declare in `messages`.
 

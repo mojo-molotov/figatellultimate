@@ -8,6 +8,8 @@
  *     - Metadata fields are type-checked at build time (`invalid-metadata-field`): texts, a list of texts, robots
  *       directives, an absolute canonical, real dates (`parseContentDate`: `2026-02-31` is none), so that every page's
  *       dates read and sort as the moments they are.
+ *     - Explicit related keys are checked against kept entries in the same collection and locale; invalid lists,
+ *       duplicates, self references and unknown keys fail the build.
  *
  * Invariants, checked by `assemble.test.ts`:
  *     - Deterministic.
@@ -267,6 +269,100 @@ export interface OrderedEntry {
   readonly descriptor: EntryDescriptor;
   readonly terms: Readonly<Record<string, readonly string[]>>;
   readonly orders: Readonly<Record<string, number>>;
+  /** The explicit related field when the collection reads one, kept apart from the full frontmatter. */
+  readonly related?: { readonly field: string; readonly value: unknown } | undefined;
+}
+
+const isRelatedKeyList = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((key) => typeof key === 'string' && key !== '');
+
+/**
+ * Checks explicit related-entry lists against the kept entries, in each entry's collection and locale.
+ *
+ * @param collections - The declared collections, whose related modes and field names apply.
+ * @param entries - Lightweight kept entries and their explicit related field when present.
+ * @returns Every invalid shape, duplicate, self reference and unknown or untranslated key.
+ */
+export function relatedReferenceDiagnostics(
+  collections: Readonly<Record<string, Collection>>,
+  entries: readonly OrderedEntry[],
+): FileErrorDiagnostic[] {
+  const keysByCollection = new Map<string, Set<string>>();
+  const keysByLocale = new Map<string, Set<string>>();
+
+  for (const { descriptor } of entries) {
+    const collection = keysByCollection.get(descriptor.collection) ?? new Set<string>();
+    const id = `${descriptor.collection}\u0000${descriptor.locale}`;
+    const localized = keysByLocale.get(id) ?? new Set<string>();
+
+    collection.add(descriptor.key);
+    localized.add(descriptor.key);
+    keysByCollection.set(descriptor.collection, collection);
+    keysByLocale.set(id, localized);
+  }
+
+  const diagnostics: FileErrorDiagnostic[] = [];
+
+  for (const entry of entries) {
+    const explicit = entry.related;
+    const { descriptor } = entry;
+
+    if (explicit === undefined) continue;
+
+    const { field, value } = explicit;
+
+    if (!isRelatedKeyList(value)) {
+      diagnostics.push(
+        located(descriptor, { code: 'invalid-related-field', severity: 'error', data: { field }, suggestions: [] }),
+      );
+      continue;
+    }
+
+    const seen = new Set<string>();
+    const duplicated = new Set<string>();
+    const localized = keysByLocale.get(`${descriptor.collection}\u0000${descriptor.locale}`) ?? new Set<string>();
+    const known = keysByCollection.get(descriptor.collection) ?? new Set<string>();
+
+    for (const key of value) {
+      if (seen.has(key)) {
+        if (!duplicated.has(key)) {
+          diagnostics.push(
+            located(descriptor, {
+              code: 'duplicate-related-entry',
+              severity: 'error',
+              data: { field, key },
+              suggestions: [],
+            }),
+          );
+          duplicated.add(key);
+        }
+
+        continue;
+      }
+
+      seen.add(key);
+
+      if (key === descriptor.key) {
+        diagnostics.push(
+          located(descriptor, { code: 'self-related-entry', severity: 'error', data: { field, key }, suggestions: [] }),
+        );
+        continue;
+      }
+
+      if (localized.has(key)) continue;
+
+      diagnostics.push(
+        located(descriptor, {
+          code: 'unknown-related-entry',
+          severity: 'error',
+          data: { field, key, locale: descriptor.locale, known: known.has(key) },
+          suggestions: suggest(key, [...localized]),
+        }),
+      );
+    }
+  }
+
+  return diagnostics;
 }
 
 /**
@@ -608,22 +704,26 @@ export function assemble(input: AssembleInput): Assembly {
     } else diagnostics.push(...outcome.errors);
   }
 
-  diagnostics.push(...unusedTestOnly(collections, analysis.entries));
-  diagnostics.push(
-    ...duplicateTaxonomyOrders(
-      collections,
-      taxonomies,
-      entries.map((entry) => {
-        const collection = collections[entry.descriptor.collection];
+  const lightEntries = entries.map((entry): OrderedEntry => {
+    const collection = collections[entry.descriptor.collection];
+    const related = collection?.related;
 
-        return {
-          descriptor: entry.descriptor,
-          terms: entry.terms,
-          orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, entry.data),
-        };
-      }),
-    ),
-  );
+    const explicit =
+      related === undefined || related === null || related.mode === 'auto' || !Object.hasOwn(entry.data, related.field)
+        ? undefined
+        : { field: related.field, value: entry.data[related.field] };
+
+    return {
+      descriptor: entry.descriptor,
+      terms: entry.terms,
+      orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, entry.data),
+      ...(explicit === undefined ? {} : { related: explicit }),
+    };
+  });
+
+  diagnostics.push(...unusedTestOnly(collections, analysis.entries));
+  diagnostics.push(...duplicateTaxonomyOrders(collections, taxonomies, lightEntries));
+  diagnostics.push(...relatedReferenceDiagnostics(collections, lightEntries));
 
   return Object.freeze({
     entries: Object.freeze(entries),

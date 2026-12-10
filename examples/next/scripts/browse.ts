@@ -209,6 +209,25 @@ try {
     await page.close();
   }
 
+  // The section's series starts open on its first page. On client navigation, the next page gets its own disclosure,
+  // closed, rather than keeping the first page's open state.
+  {
+    const page = await open('/docs/installation');
+    const details = page.locator('[data-slot="series-details"]');
+
+    check((await details.getAttribute('open')) !== null, '/docs/installation: the section series should start open');
+    await page.locator('[data-slot="series-link"][href="/docs/configuration"]').click();
+    await page.waitForURL(`${base}/docs/configuration`);
+    await page.waitForFunction(
+      () => document.querySelector('[data-slot="series-current"]')?.textContent === 'Configuration',
+    );
+    check(
+      (await details.getAttribute('open')) === null,
+      '/docs/configuration: the section series kept the previous page’s open state',
+    );
+    await page.close();
+  }
+
   // A big Corsicamon's bubble is positioned, so its shadow, 50 pixels deep in a dark theme, once painted over the
   // sprite under it, a static box: the sprite must be positioned too, after the bubble, to stand in front of it.
   {

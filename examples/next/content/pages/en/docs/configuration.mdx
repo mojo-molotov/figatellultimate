@@ -260,22 +260,15 @@ A key of `testOnly` with no entry gives the same warning, under the `unused-test
 
 ### Grammar
 
-| Part                            | Meaning                                                            |
-| ------------------------------- | ------------------------------------------------------------------ |
-| `segment('category')`           | One folder, its value in this field: `news/` → `category: 'news'`. |
-| `rest('name')`                  | Any number of folders, for documentation.                          |
-| `locale({ optional: true })`    | The language folder, optional for the default one.                 |
-| `slug()`                        | The file name, always last.                                        |
-| `join('-', 'category', 'slug')` | In `route`, two parts joined into one segment.                     |
+| Part                            | Meaning                                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `segment('category')`           | One folder, its value in this field: `news/` → `category: 'news'`.                           |
+| `rest('path')`                  | Zero or more folders, joined in this field: `docs/guides/setup.mdx` → `path: 'docs/guides'`. |
+| `locale({ optional: true })`    | The language folder, optional for the default one.                                           |
+| `slug()`                        | The file name, always last.                                                                  |
+| `join('-', 'category', 'slug')` | In `route`, two parts joined into one segment.                                               |
 
 ## Collection options
-
-<Corsicamon who="coppa" size="mini" mood="shy">
-  Can I write a post ahead of time without it appearing on the site?
-</Corsicamon>
-
-Yes. A draft shows while you write, in development, and stays out of the production build.  
-Mark it with a boolean frontmatter field, which the `draft` option names:
 
 | Option                                        | Effect                                                                                                                      |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -287,6 +280,7 @@ Mark it with a boolean frontmatter field, which the `draft` option names:
 | `shared`                                      | Fields translations take from the default language.                                                                         |
 | `strict`                                      | Whether every entry must exist in every language (`true`) or not (`false`). Without it, the collection follows the locales. |
 | `references`                                  | Fields pointing to a taxonomy.                                                                                              |
+| `related`                                     | Automatic, manual or overridden related entries.                                                                            |
 | `metadata`                                    | Fields for the title, description, image, dates, robots, canonical URL and order.                                           |
 | `llms`                                        | Pages published for LLMs.                                                                                                   |
 | `searchable`                                  | Whether the search feature indexes the collection (`true` by default).                                                      |
@@ -294,15 +288,95 @@ Mark it with a boolean frontmatter field, which the `draft` option names:
 | `mounted`                                     | `false`: no page, content read through the generated functions only.                                                        |
 | `messages`                                    | Fields each folder must have in the messages.                                                                               |
 
+<Corsicamon who="coppa" size="mini" mood="shy">
+  Can I write a post ahead of time without it appearing on the site?
+</Corsicamon>
+
+Yes. A draft shows while you write, in development, and stays out of the production build.  
+Give `draft` the name of the boolean field to read in the frontmatter, then use that name to mark each draft:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  draft: 'isDraft',
+}),
+```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Launch'
+isDraft: true
+---
+```
+
+> [!WARNING]
+> The value of `draft` must exactly match the frontmatter field name, here `isDraft`.
+
+### Shared fields
+
+`shared` lists the fields a translation takes from the default language when it leaves them out:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  shared: ['cover', 'date'],
+}),
+```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+cover: '/covers/launch.jpeg'
+date: 2026-03-01
+---
+```
+
+```md
+---
+# content/blog/news/en/launch.mdx
+title: 'Launch'
+# `cover` and `date` take their values from the French version
+---
+```
+
+> [!WARNING]
+> The names listed in `shared` must exactly match the frontmatter fields in the default language, here `cover` and `date`.
+
 ## Metadata
 
 ### Frontmatter fields
 
+Each `metadata` key names a piece of data read by the metadata, the sitemap, the feeds or the sorts.  
+Its value names the frontmatter field holding that data:
+
 ```ts
 // figatellultimate.config.ts
-// frontmatter fields read by the metadata, the sitemap, the feeds and the sorts
-metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
+metadata: {
+  title: 'title',
+  description: 'description',
+  image: 'cover',
+  publishedTime: 'date',
+  modifiedTime: 'updated',
+},
 ```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Launch'
+description: 'What the first version brings.'
+cover: '/covers/launch.jpeg'
+date: 2026-03-01
+updated: 2026-03-02
+---
+```
+
+> [!WARNING]
+> The values in `metadata` must exactly match the frontmatter field names. Here, `metadata.image` reads the `cover` field.
 
 ### Tab title
 
@@ -417,7 +491,7 @@ No. The listing is split into pages of the size you choose, each at its own addr
 `perPage` sets how many items each level shows per page. A page listing folders counts folders, and a page listing posts counts posts. Beyond that, the listing goes on at `…/page/2`, `…/page/3`, and each of these pages is prerendered, translated and added to the sitemap. A level missing from `perPage` shows everything on one page.
 
 With `perPage: { root: 6, subcategory: 5 }`, `/blog` shows six categories per page.  
-A subcategory of twelve posts spreads over three pages: five posts, five, then two.
+A subcategory of twelve posts spreads over three pages: five posts, another five, then two.
 
 A folder page has no frontmatter. Its title and description come from the messages, the site’s translation files (`messages/en.ts`, `messages/fr.ts`…). Each folder keeps its texts there under the `$` key:
 
@@ -471,6 +545,19 @@ pages: defineCollection({
 }),
 ```
 
+To leave out a whole page, set the field named by `llms.exclude` to `true`:
+
+```mdx
+---
+# content/pages/notes.mdx
+title: 'Internal notes'
+llmExclude: true
+---
+```
+
+> [!WARNING]
+> The value of `llms.exclude` must exactly match the boolean frontmatter field name, here `llmExclude`.
+
 This site publishes its documentation this way.  
 The `/en/docs/installation` page has its Markdown version at [`/en/docs/installation.md`](https://figatellultimate.vercel.app/en/docs/installation.md), and [`/en/llms.txt`](https://figatellultimate.vercel.app/en/llms.txt) lists all these pages.
 
@@ -478,7 +565,7 @@ The `/en/docs/installation` page has its Markdown version at [`/en/docs/installa
   Can I hide a passage from AIs without hiding it from my readers?
 </Corsicamon>
 
-Yes. Wrap the passage in an `<llm-exclude>` tag, with a blank line on each side: the page still shows it, but its Markdown version drops it. To leave out a whole page, add `llmExclude: true` to its frontmatter.
+Yes. Wrap the passage in an `<llm-exclude>` tag, with a blank line on each side: the page still shows it, but its Markdown version drops it.
 
 ```mdx
 {/* content/pages/docs/tailwind.mdx */}
@@ -490,15 +577,7 @@ This passage stays on the page and leaves its Markdown version.
 </llm-exclude>
 ```
 
-```mdx
----
-# content/pages/notes.mdx
-title: 'Internal notes'
-llmExclude: true # the whole page
----
-```
-
-In Markdown, the page loses its imports, exports, expressions and comments.  
+In Markdown, MDX comments disappear.  
 A component is reduced to its content, unless you give it a Markdown version of its own:
 
 ```ts
@@ -576,6 +655,9 @@ figatellultimate build
 -->
 ```
 
+> [!WARNING]
+> The keys in `references` must exactly match the frontmatter fields, here `tags` and `authors`. Their values name the taxonomies declared in `taxonomies`.
+
 On this site, each author has a page, such as [Napoléon’s](/en/authors/napoleon), with their bio and their posts.
 
 ### Series
@@ -603,6 +685,9 @@ seriesOrder: 2 # second part, after the one with `seriesOrder: 1`
 ---
 ```
 
+> [!WARNING]
+> `ordered`, or `orderField` in `blogPreset`, must exactly match the frontmatter field holding the position, here `seriesOrder`.
+
 The build reports:
 
 - an order that is not a positive whole number (`invalid-taxonomy-order`);
@@ -618,14 +703,24 @@ Each of their parts, such as [The legend of the invalidated cache](/en/blog/maqu
   I want to suggest other posts under each of mine, do I have to pick them by hand?
 </Corsicamon>
 
-No. The build picks them for you, from the tags and authors your posts share.
+No. The build can pick them, or you can provide your own list. `related` offers three policies through `mode`: `auto` by default, `manual` and `override`. In all three, `limit` caps the number of entries kept, at three by default.
 
-`related` suggests other posts to read under each post. At build time, it gives every other post a score: for each shared term, the weight of that term’s field. The highest scores are kept, up to `limit` (three by default).
+### Automatic
+
+At build time, every other post gets a score: for each shared term, the weight of that term’s field.  
+The highest scores are kept.
 
 ```ts
 // figatellultimate.config.ts
-blog: defineCollection({ /* … */ related: { weights: { tags: 2, authors: 1 }, limit: 3 } }),
+blog: defineCollection({
+  /* … */
+  references: { tags: 'tags', authors: 'authors' },
+  related: { weights: { tags: 2, authors: 1 }, limit: 3 },
+}),
 ```
+
+> [!WARNING]
+> The keys in `related.weights` must match those in `references`, and therefore the frontmatter field names.
 
 With these weights, here are the scores of posts B, C and D as seen from post A:
 
@@ -639,10 +734,67 @@ With these weights, here are the scores of posts B, C and D as seen from post A:
 Under A, B therefore comes before C.  
 On equal scores, the most recent comes first.
 
-Candidates come from the same collection and the same language.  
+Automatic candidates come from the same collection and the same language.  
 Reserved entries and the other parts of the post’s series are left out, since the series already shows them.
 
 On this site, the “Read next” section of [The legend of the invalidated cache](/en/blog/maquis/vigils/legend-of-invalidated-cache) applies these weights.
+
+### Manual
+
+Only the keys listed in the frontmatter are kept, in their written order.  
+Without a list, the post has no related entries.
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  related: { mode: 'manual', field: 'related', limit: 3 },
+}),
+```
+
+```md
+---
+# content/blog/academy/typescript/generics.mdx
+title: 'Generics'
+related: [news/releases/first, academy/typescript/strict-types]
+---
+```
+
+> [!WARNING]
+> The value of `related.field` must exactly match the frontmatter field. Every key must exist in the same collection and language, or the build fails.
+
+### Automatic with override
+
+The `override` mode computes suggestions while the frontmatter does not contain the field.  
+A present list replaces those suggestions, and an empty list removes them for that post.
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  references: { tags: 'tags', authors: 'authors' },
+  related: { mode: 'override', weights: { tags: 2, authors: 1 }, field: 'related', limit: 3 },
+}),
+```
+
+```md
+---
+# content/blog/academy/typescript/generics.mdx
+title: 'Generics'
+related: [news/releases/first] # editorial choice instead of the computation
+---
+```
+
+```md
+---
+# content/blog/academy/typescript/strict-types.mdx
+title: 'Strict types'
+related: [] # no related entries for this post
+---
+```
+
+> [!WARNING]
+> The field has the name declared by `related.field`. Explicit keys follow the same rules as in `manual` mode.
 
 ## Navigation
 
@@ -710,13 +862,14 @@ export default defineConfig({
 
 No. Only the pages that use it load its code.
 
-`mdx` declares the client components that MDX uses as tags.  
-The Next.js guide follows the whole path, from this declaration to the tag in a page.
+`mdx` declares the client components that MDX uses as tags.
 
 ```ts
 // figatellultimate.config.ts
 mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
 ```
+
+MDX content stays static. Imports, exports, JavaScript expressions in text and computed props are rejected at build time. Use declared components with literal props, such as `count={3}` or `tags={['a']}`. Comments `{/* … */}` remain available.
 
 ## Images
 
@@ -741,7 +894,16 @@ Done with errors
 ```
 
 A folder with no image in `folderPages.images` uses its newest entry’s image.  
-The build tells you so with an info.
+The build reports it in its summary:
+
+```text
+$ figatellultimate build
+…
+0 errors, 0 warnings, 23 info in 1 file
+  blog (collection)
+    ℹ the folder "academy/linting" shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+…
+```
 
 The build looks for local images in the `public/` folder.  
 If yours live elsewhere, name their folder with `publicDirectory`:

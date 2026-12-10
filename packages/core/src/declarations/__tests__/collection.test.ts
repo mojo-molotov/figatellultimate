@@ -401,7 +401,12 @@ describe('defineCollection: related', () => {
       related: { weights: { tags: 2, authors: 1 } },
     });
 
-    expect(collection.related).toEqual({ weights: { tags: 2, authors: 1 }, limit: 3 });
+    expect(collection.related).toEqual({
+      mode: 'auto',
+      field: 'related',
+      weights: { tags: 2, authors: 1 },
+      limit: 3,
+    });
     expect(Object.isFrozen(collection.related)).toBe(true);
     expect(Object.isFrozen(collection.related?.weights)).toBe(true);
     expect(
@@ -410,8 +415,32 @@ describe('defineCollection: related', () => {
     ).toBe(4);
   });
 
+  it('declares a manual list field without weights, or an override with automatic weights', () => {
+    expect(
+      defineCollection({
+        entry: 'post',
+        base: '',
+        grammar,
+        related: { mode: 'manual', field: 'editorial', limit: 5 },
+      }).related,
+    ).toEqual({ mode: 'manual', field: 'editorial', weights: {}, limit: 5 });
+    expect(
+      defineCollection({
+        entry: 'post',
+        base: '',
+        grammar,
+        references,
+        related: { mode: 'override', weights: { tags: 2 } },
+      }).related,
+    ).toEqual({ mode: 'override', field: 'related', weights: { tags: 2 }, limit: 3 });
+  });
+
   it.each<[string, unknown]>([
     ['no weight', { weights: {} }],
+    ['an unknown mode', { mode: 'editorial', weights: { tags: 1 } }],
+    ['an empty list field', { mode: 'manual', field: '' }],
+    ['weights in manual mode', { mode: 'manual', weights: { tags: 1 } }],
+    ['override without weights', { mode: 'override' }],
     ['a field that references no taxonomy', { weights: { categories: 1 } }],
     ['a weight of zero', { weights: { tags: 0 } }],
     ['a weight that is not a number', { weights: { tags: '2' } }],

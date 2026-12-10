@@ -125,6 +125,35 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     expect(ok?.body).toContain('Body of ok.');
   });
 
+  it('rejects ESM and content expressions, including when the document comes from the transform cache', async () => {
+    const path = 'content/blog/cat/sub/static-mdx.mdx';
+
+    await project.create(
+      path,
+      '---\ntitle: Static MDX\n---\nimport { Missing } from "./missing";\nexport const meta = {};\n\n# {title}\n',
+    );
+
+    try {
+      const instance = source();
+      const first = await load(instance);
+      const second = await load(instance);
+
+      const summarizeStatic = (diagnostics: readonly Diagnostic[]) =>
+        diagnostics
+          .filter((diagnostic) => diagnostic.sourcePath === 'cat/sub/static-mdx.mdx')
+          .map((diagnostic) => diagnostic.code);
+
+      expect(summarizeStatic(first.diagnostics)).toEqual([
+        'unsupported-mdx-esm',
+        'unsupported-mdx-esm',
+        'unsupported-mdx-expression',
+      ]);
+      expect(summarizeStatic(second.diagnostics)).toEqual(summarizeStatic(first.diagnostics));
+    } finally {
+      await project.remove(path);
+    }
+  });
+
   it('validates a frontmatter: missing fields established by figatellultimate, others field by field', async () => {
     const instance = source();
     const { documents } = await load(instance);

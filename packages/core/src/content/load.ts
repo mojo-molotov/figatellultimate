@@ -24,6 +24,7 @@ import {
   joinEntry,
   missingDocument,
   orderedValuesOf,
+  relatedReferenceDiagnostics,
   resolveTaxonomies,
   unusedTestOnly,
   type Assembly,
@@ -181,11 +182,21 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   const settle = (outcome: ReturnType<typeof joinEntry>, document: SourceDocument): Entry | undefined => {
     if (outcome.kind === 'entry') {
       const collection = collections[outcome.entry.descriptor.collection];
+      const related = collection?.related;
+
+      const explicit =
+        related === undefined ||
+        related === null ||
+        related.mode === 'auto' ||
+        !Object.hasOwn(outcome.entry.data, related.field)
+          ? undefined
+          : { field: related.field, value: outcome.entry.data[related.field] };
 
       kept.push({
         descriptor: outcome.entry.descriptor,
         terms: outcome.entry.terms,
         orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, outcome.entry.data),
+        ...(explicit === undefined ? {} : { related: explicit }),
       });
 
       return outcome.entry;
@@ -287,6 +298,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
 
   diagnostics.push(...unusedTestOnly(collections, analysis.entries));
   diagnostics.push(...duplicateTaxonomyOrders(collections, taxonomies, kept));
+  diagnostics.push(...relatedReferenceDiagnostics(collections, kept));
   diagnostics.push(...pagesDiagnostics(input, taxonomies, kept));
 
   yield Object.freeze({

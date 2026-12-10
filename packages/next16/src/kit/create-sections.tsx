@@ -5,10 +5,11 @@
  * pull batch pagination JS.
  *
  * Key design decisions:
- *     - A page of a section (a documentation's) opens on the section's box, the series' own (`<Series>`, closed): its
- *       place ("Page 2 of 12", `ui.section.progress`), the section's other pages in reading order and a link to the
- *       section's page. Its end keeps the previous and next pages alone, as a series' post does. Rejected: the place
- *       as "2 / 12" between the pager's links, a widget of its own beside one that already lists the pages.
+ *     - A page of a section (a documentation's) opens on the section's box, the series' own (`<Series>`, open on the
+ *       first page and closed on the next ones): its place ("Page 2 of 12", `ui.section.progress`), the section's other
+ *       pages in reading order and a link to the section's page. Its end keeps the previous and next pages alone, as a
+ *       series' post does. Rejected: the place as "2 / 12" between the pager's links, a widget of its own beside one
+ *       that already lists the pages.
  *     - A page outside every section (the home page, a legal notice) has no box: its neighbours are no series.
  *     - The box is navigation only: the page claims no series in its structured data.
  *     - A page's own page is the app's `page.tsx` at its URL, which Next serves before this route: no declaration, and
@@ -197,9 +198,11 @@ export function createNextSections<
         intro={
           sectionPages === undefined || place === undefined ? undefined : (
             <Series
+              key={entry.url}
               title={t(sectionPages.label)}
               parts={place.parts}
               href={sectionPages.url}
+              defaultOpen={place.position === 1}
               labels={{
                 nav: t('ui.section.nav', { title: t(sectionPages.label) }),
                 progress: t('ui.section.progress', { position: place.position, total: place.total }),

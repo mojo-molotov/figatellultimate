@@ -400,7 +400,7 @@ La FAQ s’écrit enfin dans n’importe quelle page&nbsp;:
 </Faq>
 ```
 
-Pour chaque page, le kit lit `data.mdxComponents` et ne fournit que les entrées du registre que la page utilise. Une page sans FAQ ne charge donc pas son code. Un document sans cette métadonnée reçoit le registre complet&nbsp;: un document compilé avant ce réglage, ou un MDX qui contient des expressions JavaScript, dont les composants ne se lisent qu’à l’exécution. Même alors, chaque import reste différé jusqu’au rendu du composant. Si vous appelez `siteKit.Body` vous-même, passez-lui la même liste&nbsp;:
+Pour chaque page, le kit lit `data.mdxComponents` et ne fournit que les entrées du registre que la page utilise. Une page sans FAQ ne charge donc pas son code. Un document sans cette métadonnée, compilé avant ce réglage, reçoit le registre complet. Même alors, chaque import reste différé jusqu’au rendu du composant. Si vous appelez `siteKit.Body` vous-même, passez-lui la même liste&nbsp;:
 
 ```tsx
 // app/[locale]/aide/page.tsx

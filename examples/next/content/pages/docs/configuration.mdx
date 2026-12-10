@@ -262,22 +262,15 @@ Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `
 
 ### Grammaire
 
-| Partie                          | Sens                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------ |
-| `segment('category')`           | Un dossier, sa valeur dans ce champ&nbsp;: `news/` → `category: 'news'`. |
-| `rest('name')`                  | Un nombre libre de dossiers, pour une documentation.                     |
-| `locale({ optional: true })`    | Le dossier de langue, facultatif pour celle par défaut.                  |
-| `slug()`                        | Le nom du fichier, toujours en dernier.                                  |
-| `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                        |
+| Partie                          | Sens                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `segment('category')`           | Un dossier, sa valeur dans ce champ&nbsp;: `news/` → `category: 'news'`.                                     |
+| `rest('path')`                  | Zéro, un ou plusieurs dossiers, réunis dans ce champ&nbsp;: `docs/guides/setup.mdx` → `path: 'docs/guides'`. |
+| `locale({ optional: true })`    | Le dossier de langue, facultatif pour celle par défaut.                                                      |
+| `slug()`                        | Le nom du fichier, toujours en dernier.                                                                      |
+| `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                                                            |
 
 ## Options des collections
-
-<Corsicamon who="coppa" size="mini" mood="shy">
-  Est-ce que je peux écrire un article en avance sans qu’il paraisse sur le site&nbsp;?
-</Corsicamon>
-
-Oui. Un brouillon s’affiche pendant que vous écrivez, en développement, et reste hors du build de production.  
-Marquez-le d’un champ booléen du frontmatter, que l’option `draft` nomme&nbsp;:
 
 | Option                                        | Effet                                                                                                                 |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -289,6 +282,7 @@ Marquez-le d’un champ booléen du frontmatter, que l’option `draft` nomme&nb
 | `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                                        |
 | `strict`                                      | Chaque entrée exigée dans chaque langue (`true`) ou non (`false`). Sans cette option, la collection suit les langues. |
 | `references`                                  | Champs qui renvoient à une taxonomie.                                                                                 |
+| `related`                                     | Entrées liées automatiques, manuelles ou avec override.                                                               |
 | `metadata`                                    | Champs du titre, de la description, de l’image, des dates, des robots, de l’URL canonique et de l’ordre.              |
 | `llms`                                        | Pages publiées pour les LLM.                                                                                          |
 | `searchable`                                  | Indexation par la fonctionnalité de recherche (`true` par défaut).                                                    |
@@ -296,15 +290,95 @@ Marquez-le d’un champ booléen du frontmatter, que l’option `draft` nomme&nb
 | `mounted`                                     | `false`&nbsp;: aucune page, contenu lu par les fonctions générées seulement.                                          |
 | `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                               |
 
+<Corsicamon who="coppa" size="mini" mood="shy">
+  Est-ce que je peux écrire un article en avance sans qu’il paraisse sur le site&nbsp;?
+</Corsicamon>
+
+Oui. Un brouillon s’affiche pendant que vous écrivez, en développement, et reste hors du build de production.  
+Donnez à `draft` le nom du champ booléen à lire dans le frontmatter, puis utilisez ce nom pour marquer chaque brouillon&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  draft: 'isDraft',
+}),
+```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+isDraft: true
+---
+```
+
+> [!WARNING]
+> La valeur de `draft` doit correspondre exactement au nom du champ du frontmatter, ici `isDraft`.
+
+### Champs partagés
+
+`shared` liste les champs qu’une traduction reprend de la langue par défaut lorsqu’elle les omet&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  shared: ['cover', 'date'],
+}),
+```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+cover: '/covers/launch.jpeg'
+date: 2026-03-01
+---
+```
+
+```md
+---
+# content/blog/news/en/launch.mdx
+title: 'Launch'
+# `cover` et `date` reprennent les valeurs de la version française
+---
+```
+
+> [!WARNING]
+> Les noms listés dans `shared` doivent correspondre exactement aux champs du frontmatter de la langue par défaut, ici `cover` et `date`.
+
 ## Métadonnées
 
 ### Champs du frontmatter
 
+Chaque clé de `metadata` désigne une donnée lue par les métadonnées, le sitemap, les flux ou les tris.  
+Sa valeur nomme le champ du frontmatter qui contient cette donnée&nbsp;:
+
 ```ts
 // figatellultimate.config.ts
-// champs du frontmatter lus par les métadonnées, le sitemap, les flux et les tris
-metadata: { title: 'title', description: 'description', image: 'cover', publishedTime: 'date', modifiedTime: 'updated' },
+metadata: {
+  title: 'title',
+  description: 'description',
+  image: 'cover',
+  publishedTime: 'date',
+  modifiedTime: 'updated',
+},
 ```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+description: 'Ce qu’apporte la première version.'
+cover: '/covers/launch.jpeg'
+date: 2026-03-01
+updated: 2026-03-02
+---
+```
+
+> [!WARNING]
+> Les valeurs de `metadata` doivent correspondre exactement aux noms des champs du frontmatter. Ici, `metadata.image` lit le champ `cover`.
 
 ### Titre d’onglet
 
@@ -419,7 +493,7 @@ Non. La liste se découpe en pages de la taille que vous choisissez, chacune à 
 `perPage` fixe combien d’éléments chaque niveau montre par page. Une page qui liste des dossiers compte des dossiers, et une page qui liste des articles compte des articles. Au-delà, la liste continue à `…/page/2`, `…/page/3`, et chacune de ces pages est prérendue, traduite et ajoutée au sitemap. Un niveau absent de `perPage` montre tout sur une seule page.
 
 Avec `perPage: { root: 6, subcategory: 5 }`, `/blog` montre six catégories par page.  
-Une sous-catégorie de douze articles s’étale sur trois pages&nbsp;: cinq articles, cinq, puis deux.
+Une sous-catégorie de douze articles s’étale sur trois pages&nbsp;: cinq articles, encore cinq, puis deux.
 
 Une page de dossier n’a pas de frontmatter. Son titre et sa description viennent des messages, les fichiers de traduction du site (`messages/fr.ts`, `messages/en.ts`…). Chaque dossier y range ses textes sous la clé `$`&nbsp;:
 
@@ -473,6 +547,19 @@ pages: defineCollection({
 }),
 ```
 
+Pour écarter une page entière, donnez la valeur `true` au champ nommé par `llms.exclude`&nbsp;:
+
+```mdx
+---
+# content/pages/notes.mdx
+title: 'Notes internes'
+llmExclude: true
+---
+```
+
+> [!WARNING]
+> La valeur de `llms.exclude` doit correspondre exactement au nom du champ booléen du frontmatter, ici `llmExclude`.
+
 Ce site publie ainsi sa documentation.  
 La page `/docs/installation` a sa version Markdown à [`/docs/installation.md`](https://figatellultimate.vercel.app/docs/installation.md), et [`/llms.txt`](https://figatellultimate.vercel.app/llms.txt) liste toutes ces pages.
 
@@ -480,7 +567,7 @@ La page `/docs/installation` a sa version Markdown à [`/docs/installation.md`](
   Est-ce que je peux cacher un passage aux IA sans le cacher à mes lecteurs&nbsp;?
 </Corsicamon>
 
-Oui. Entourez ce passage de la balise `<llm-exclude>`, avec une ligne vide de chaque côté&nbsp;: la page l’affiche toujours, mais sa version Markdown l’omet. Pour écarter une page entière, ajoutez `llmExclude: true` à son frontmatter.
+Oui. Entourez ce passage de la balise `<llm-exclude>`, avec une ligne vide de chaque côté&nbsp;: la page l’affiche toujours, mais sa version Markdown l’omet.
 
 ```mdx
 {/* content/pages/docs/tailwind.mdx */}
@@ -492,15 +579,7 @@ Ce passage reste sur la page et sort de sa version Markdown.
 </llm-exclude>
 ```
 
-```mdx
----
-# content/pages/notes.mdx
-title: 'Notes internes'
-llmExclude: true # toute la page
----
-```
-
-En Markdown, la page perd ses imports, ses exports, ses expressions et ses commentaires.  
+En Markdown, les commentaires MDX disparaissent.  
 Un composant s’y réduit à son contenu, sauf si vous lui donnez sa propre version Markdown&nbsp;:
 
 ```ts
@@ -578,6 +657,9 @@ figatellultimate build
 -->
 ```
 
+> [!WARNING]
+> Les clés de `references` doivent correspondre exactement aux champs du frontmatter, ici `tags` et `authors`. Leurs valeurs désignent les taxonomies déclarées dans `taxonomies`.
+
 Sur ce site, chaque auteur a sa page, comme celle de [Napoléon](/authors/napoleon), avec sa biographie et ses articles.
 
 ### Séries
@@ -605,6 +687,9 @@ seriesOrder: 2 # deuxième partie, après celle qui a `seriesOrder: 1`
 ---
 ```
 
+> [!WARNING]
+> `ordered`, ou `orderField` dans `blogPreset`, doit correspondre exactement au champ du frontmatter qui porte la place, ici `seriesOrder`.
+
 Le build signale&nbsp;:
 
 - un ordre qui n’est pas un entier positif (`invalid-taxonomy-order`)&nbsp;;
@@ -620,14 +705,24 @@ Chacune de leurs parties, comme [La légende du cache invalidé](/blog/maquis/vi
   Je veux proposer d’autres articles sous chacun des miens, est-ce que je dois les choisir à la main&nbsp;?
 </Corsicamon>
 
-Non. Le build les choisit pour vous, d’après les tags et les auteurs que vos articles ont en commun.
+Non. Le build peut les choisir, mais vous pouvez aussi imposer votre propre liste. `related` propose trois politiques avec `mode`&nbsp;: `auto` par défaut, `manual` et `override`. Dans les trois cas, `limit` borne le nombre d’entrées retenues, à trois par défaut.
 
-`related` propose sous chaque article d’autres articles à lire. Au build, il donne à chaque autre article un score&nbsp;: pour chaque terme partagé, le poids du champ de ce terme. Les scores les plus hauts sont retenus, jusqu’à `limit` (trois par défaut).
+### Automatique
+
+Au build, chaque autre article reçoit un score&nbsp;: pour chaque terme partagé, le poids du champ de ce terme.  
+Les scores les plus hauts sont retenus.
 
 ```ts
 // figatellultimate.config.ts
-blog: defineCollection({ /* … */ related: { weights: { tags: 2, authors: 1 }, limit: 3 } }),
+blog: defineCollection({
+  /* … */
+  references: { tags: 'tags', authors: 'authors' },
+  related: { weights: { tags: 2, authors: 1 }, limit: 3 },
+}),
 ```
+
+> [!WARNING]
+> Les clés de `related.weights` doivent reprendre celles de `references`, donc les noms des champs du frontmatter.
 
 Avec ces poids, voici les scores des articles B, C et D vus depuis l’article A&nbsp;:
 
@@ -641,9 +736,66 @@ Avec ces poids, voici les scores des articles B, C et D vus depuis l’article A
 Sous A, B passe donc avant C.  
 À score égal, le plus récent passe en premier.
 
-Les candidats viennent de la même collection et de la même langue. Les entrées réservées et les autres parties de la série de l’article en sont exclues, puisque la série les montre déjà.
+Les candidats automatiques viennent de la même collection et de la même langue. Les entrées réservées et les autres parties de la série de l’article en sont exclues, puisque la série les montre déjà.
 
 Sur ce site, la section «&nbsp;À lire aussi&nbsp;» de [La légende du cache invalidé](/blog/maquis/vigils/legend-of-invalidated-cache) applique ces poids.
+
+### Manuel
+
+Seules les clés listées dans le frontmatter sont retenues, dans leur ordre d’écriture.  
+Sans liste, l’article n’a aucune entrée liée.
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  related: { mode: 'manual', field: 'related', limit: 3 },
+}),
+```
+
+```md
+---
+# content/blog/academy/typescript/generics.mdx
+title: 'Les génériques'
+related: [news/releases/first, academy/typescript/strict-types]
+---
+```
+
+> [!WARNING]
+> La valeur de `related.field` doit correspondre exactement au champ du frontmatter. Chaque clé doit exister dans la même collection et la même langue, sinon le build échoue.
+
+### Automatique avec override
+
+Le mode `override` calcule les suggestions tant que le frontmatter ne contient pas le champ.  
+Une liste présente remplace ces suggestions, et une liste vide les supprime pour cet article.
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  references: { tags: 'tags', authors: 'authors' },
+  related: { mode: 'override', weights: { tags: 2, authors: 1 }, field: 'related', limit: 3 },
+}),
+```
+
+```md
+---
+# content/blog/academy/typescript/generics.mdx
+title: 'Les génériques'
+related: [news/releases/first] # choix éditorial, à la place du calcul
+---
+```
+
+```md
+---
+# content/blog/academy/typescript/strict-types.mdx
+title: 'Types stricts'
+related: [] # aucune entrée liée pour cet article
+---
+```
+
+> [!WARNING]
+> Le champ porte le nom déclaré par `related.field`. Les clés explicites suivent les mêmes règles qu’en mode `manual`.
 
 ## Navigation
 
@@ -711,13 +863,14 @@ export default defineConfig({
 
 Non. Seules les pages qui l’utilisent chargent son code.
 
-`mdx` déclare les composants clients que le MDX utilise comme balises.  
-Le guide Next.js suit le parcours complet, de cette déclaration jusqu’à la balise dans une page.
+`mdx` déclare les composants clients que le MDX utilise comme balises.
 
 ```ts
 // figatellultimate.config.ts
 mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
 ```
+
+Le contenu MDX reste statique. Les imports, les exports, les expressions JavaScript du texte et les props calculées sont refusés au build. Utilisez des composants déclarés avec des props littérales, comme `count={3}` ou `tags={['a']}`. Les commentaires `{/* … */}` restent disponibles.
 
 ## Images
 
@@ -742,7 +895,16 @@ Done with errors
 ```
 
 Un dossier sans image dans `folderPages.images` prend celle de son entrée la plus récente.  
-Le build vous le signale par une information.
+Le build vous le signale dans son bilan&nbsp;:
+
+```text
+$ figatellultimate build
+…
+0 errors, 0 warnings, 23 info in 1 file
+  blog (collection)
+    ℹ the folder "academy/linting" shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+…
+```
 
 Le build cherche les images locales dans le dossier `public/`.  
 Si elles sont ailleurs, nommez leur dossier avec `publicDirectory`&nbsp;:

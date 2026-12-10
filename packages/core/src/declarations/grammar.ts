@@ -37,6 +37,9 @@ export interface SlugPart {
  */
 export type GrammarPart = SegmentPart | RestPart | LocalePart | SlugPart;
 
+/** A path grammar with exactly one slug, always in its last position. */
+export type Grammar = readonly [...Exclude<GrammarPart, SlugPart>[], SlugPart];
+
 /** Route composition joining several values with a separator, e.g. `<category>-<slug>`. */
 export interface JoinPart<N extends string = string> {
   readonly kind: 'join';
