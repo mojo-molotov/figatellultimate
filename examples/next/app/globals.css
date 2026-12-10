@@ -35,21 +35,36 @@
 
 [data-slot='call-to-action-button'] {
   background-color: color-mix(in srgb, var(--fig-accent) 66%, white);
-  box-shadow:
-    0 0 24px color-mix(in srgb, var(--fig-accent) 45%, transparent),
-    0 8px 18px -5px color-mix(in srgb, var(--fig-accent) 50%, transparent);
+
+  @variant dark {
+    box-shadow:
+      0 0 24px color-mix(in srgb, var(--fig-accent) 45%, transparent),
+      0 8px 18px -5px color-mix(in srgb, var(--fig-accent) 50%, transparent);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: box-shadow 180ms ease-out;
+    }
+  }
 }
 
 [data-slot='call-to-action-button']:is(:hover, :focus-visible) {
-  box-shadow:
-    0 0 30px color-mix(in srgb, var(--fig-accent) 62%, transparent),
-    0 9px 22px -5px color-mix(in srgb, var(--fig-accent) 55%, transparent);
+  @variant dark {
+    box-shadow:
+      0 0 30px color-mix(in srgb, var(--fig-accent) 62%, transparent),
+      0 9px 22px -5px color-mix(in srgb, var(--fig-accent) 55%, transparent);
+  }
 }
 
 [data-slot='call-to-action-face'] {
   --cta-fill: var(--fig-accent);
   --cta-fill-light: color-mix(in srgb, var(--cta-fill) 90%, white);
 
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 3.25rem;
+  padding: 0.5rem 1.5rem;
   background-color: var(--cta-fill);
   background-image: linear-gradient(155deg, var(--cta-fill-light), var(--cta-fill));
   color: var(--fig-accent-fg);
@@ -72,11 +87,74 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-slot='call-to-action-button'] {
-    transition: box-shadow 180ms ease-out;
+/* The compact CTA centers its label across the whole button. */
+[data-slot='call-to-action-badge'] {
+  display: none;
+}
+
+@keyframes cta-bulb-shake {
+  0%,
+  100% {
+    transform: rotate(0);
   }
 
+  15% {
+    transform: rotate(-9deg);
+  }
+
+  30% {
+    transform: rotate(8deg);
+  }
+
+  45% {
+    transform: rotate(-6deg);
+  }
+
+  60% {
+    transform: rotate(5deg);
+  }
+
+  75% {
+    transform: rotate(-2deg);
+  }
+}
+
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+  [data-slot='call-to-action-face'] {
+    gap: 1rem;
+    padding-inline: 1rem 0.5rem;
+  }
+
+  [data-slot='call-to-action-badge'] {
+    display: grid;
+  }
+
+  [data-slot='call-to-action-bulb'] {
+    opacity: 0.55;
+    transform-origin: 50% 25%;
+  }
+
+  [data-slot='call-to-action-button']:is(:hover, :focus-visible) [data-slot='call-to-action-bulb'] {
+    color: #fde68a;
+    opacity: 1;
+    filter: drop-shadow(0 0 3px #fde68a) drop-shadow(0 0 9px color-mix(in srgb, #fbbf24 70%, transparent));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot='call-to-action-bulb'] {
+      transition:
+        opacity 140ms ease-out,
+        color 140ms ease-out,
+        filter 140ms ease-out;
+    }
+
+    [data-slot='call-to-action-button']:is(:hover, :focus-visible) [data-slot='call-to-action-bulb'] {
+      animation: cta-bulb-shake 420ms ease-in-out;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
   [data-slot='call-to-action-button']::before {
     content: '';
     position: absolute;

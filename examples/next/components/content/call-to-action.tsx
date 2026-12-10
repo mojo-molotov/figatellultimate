@@ -1,20 +1,23 @@
 /**
  * A page's call to action (`<CallToAction>` in the MDX): one button, centered, toward where a reader starts.
  *
- *     ( Créer mon premier site  → )    a filled pill with a luminous outline
+ *     ( Créer mon premier site  💡 )   a filled pill with a luminous outline
  *
  * Key design decisions:
  *     - One button and nothing beside it: a page gives one way in.
  *     - CSS moves the accent light around the outline, one second per side. Readers who prefer reduced motion
  *       get a static outline.
- *     - The label and arrow are white in dark mode, with a deeper accent fill for contrast. A halo lifts the pill off
- *       the page and brightens on hover and keyboard focus.
+ *     - The label and bulb are white in dark mode, with a deeper accent fill for contrast. In that mode, a halo
+ *       brightens on hover and keyboard focus. The bulb is off until a pointer hovers or the keyboard focuses the
+ *       button, then lights up and shakes once. The badge appears on wide screens with a fine pointer. With reduced
+ *       motion, the bulb lights up and stays still.
  *     - Next's `<Link>`, so that the destination is prefetched and reached without reloading the page.
  *     - Prettier puts the button's words on their own line in the MDX, which MDX then wraps in a paragraph, kept
  *       without margins.
  *
  * Where a page holds one, and what it says, is an editorial rule: the home-copywriting skill.
  */
+import { LightBulbIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -43,16 +46,16 @@ export function CallToAction({ href, children }: CallToActionProps): ReactNode {
         data-slot="call-to-action-button"
         className="relative inline-flex max-w-full overflow-hidden rounded-full p-[3px] no-underline"
       >
-        <div
-          data-slot="call-to-action-face"
-          className="relative flex min-w-0 items-center gap-3 rounded-[inherit] py-2 ps-6 pe-2 text-center [&_p]:m-0"
-        >
-          <div className="min-w-0">{children}</div>
+        <div data-slot="call-to-action-face" className="relative min-w-0 rounded-[inherit] text-center [&_p]:m-0">
+          <div data-slot="call-to-action-label" className="min-w-0">
+            {children}
+          </div>
           <span
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-current/15 text-xl leading-none"
+            data-slot="call-to-action-badge"
+            className="size-9 shrink-0 place-items-center rounded-full bg-current/15"
           >
-            →
+            <LightBulbIcon data-slot="call-to-action-bulb" className="size-5" />
           </span>
         </div>
       </Link>

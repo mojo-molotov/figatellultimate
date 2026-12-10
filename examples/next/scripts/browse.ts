@@ -1241,8 +1241,51 @@ try {
   {
     const home = await open('/');
     const button = home.locator('[data-slot="call-to-action-button"]').first();
+    const face = button.locator('[data-slot="call-to-action-face"]');
+    const label = face.locator('[data-slot="call-to-action-label"]');
+    const badge = face.locator('[data-slot="call-to-action-badge"]');
+    const bulb = button.locator('[data-slot="call-to-action-bulb"]');
+    const litOf = (element: Element): boolean => getComputedStyle(element).filter !== 'none';
 
+    // A pointer reader sees the bulb off until it hovers the button.
+    await home.mouse.move(0, 0);
+    check(!(await bulb.evaluate(litOf)), '/: the CTA bulb is lit without a hover on a pointer device');
+
+    const [frame, words, circle, icon] = await Promise.all(
+      [face, label, badge, bulb].map((element) => element.boundingBox()),
+    );
+
+    if (frame == null || words == null || circle == null || icon == null) {
+      check(false, '/: the CTA label or badge is missing on a pointer device');
+    } else {
+      const labelInset = words.x - frame.x;
+      const gap = circle.x - words.x - words.width;
+      const badgeInset = frame.x + frame.width - circle.x - circle.width;
+
+      check(
+        Math.abs(words.y + words.height / 2 - (circle.y + circle.height / 2)) < 1 &&
+          Math.abs(circle.x + circle.width / 2 - (icon.x + icon.width / 2)) < 1 &&
+          Math.abs(circle.y + circle.height / 2 - (icon.y + icon.height / 2)) < 1 &&
+          Math.abs(labelInset - gap) < 1 &&
+          Math.abs(badgeInset - (circle.y - frame.y)) < 1,
+        '/: the CTA badge or label is misaligned',
+      );
+    }
+
+    await home.emulateMedia({ colorScheme: 'light' });
     await button.hover();
+    check(
+      (await button.evaluate((link) => getComputedStyle(link).boxShadow)) === 'none',
+      '/: the CTA has a halo in light mode',
+    );
+    check(
+      await bulb.evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished));
+
+        return getComputedStyle(element).filter !== 'none';
+      }),
+      '/: the CTA bulb does not light up under the pointer',
+    );
 
     const frames = await button.evaluate(async (link) => {
       const animation = link
@@ -1269,6 +1312,27 @@ try {
       '/: the CTA light moves for a reader who asks for less motion',
     );
     await home.close();
+
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    await phone.goto(`${base}/en`, { waitUntil: 'networkidle' });
+
+    const mobileButton = phone.locator('[data-slot="call-to-action-button"]').first();
+
+    const [mobileFrame, mobileLabel] = await Promise.all(
+      ['call-to-action-face', 'call-to-action-label'].map((slot) =>
+        mobileButton.locator(`[data-slot="${slot}"]`).boundingBox(),
+      ),
+    );
+
+    check(
+      !(await mobileButton.locator('[data-slot="call-to-action-badge"]').isVisible()) &&
+        mobileFrame != null &&
+        mobileLabel != null &&
+        Math.abs(mobileFrame.x + mobileFrame.width / 2 - (mobileLabel.x + mobileLabel.width / 2)) < 1,
+      'mobile /en: the CTA badge is visible or the label is not centered',
+    );
+    await phone.close();
   }
 
   // The home page's parade (`components/corsicamon-parade.tsx`): Corsicamons cross it now and then, never the same
