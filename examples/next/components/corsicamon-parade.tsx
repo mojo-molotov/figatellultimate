@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * The home page's parade: now and then, a Corsicamon crosses the page (`corsicamon-walk.tsx`).
+ * The home page's parade: now and then, one to three Corsicamons cross the page (`corsicamon-walk.tsx`).
  * Loaded on demand through the generated MDX component registry.
  *
- *     arrival ──12 to 18 s──> a start ──35 to 55 s──> a start ──35 to 55 s──> …   (each crossing 8 to 11 s)
+ *     arrival ──12 to 18 s──> first group ──35 to 55 s from its last start──> next group
  *
  * Key design decisions:
- *     - The first crossing gives readers time to start reading. The interval between starts leaves at least
- *       24 seconds between the end of one crossing and the start of the next.
+ *     - A group starts one walker at a time, with 1.2 to 2.4 seconds between starts. The pause after the last start
+ *       leaves at least 24 seconds after it finishes crossing.
  *     - Who walks, which way and at which height follow `strollers.ts`: never the same Corsicamon twice on screen,
  *       each crossing the way opposite to the previous one's.
  *     - Still for a reader who asks for less motion (`prefers-reduced-motion: reduce`): no walker starts, and those
@@ -22,7 +22,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { createPortal } from 'react-dom';
 
 import { CorsicamonWalk, walkerHeight, type Walk } from './corsicamon-walk';
-import { PARADE, drawIn, nextWalker, walkerTop } from './strollers';
+import { PARADE, drawIn, nextWalker, paradeGroupSize, walkerTop } from './strollers';
 
 const REDUCE = '(prefers-reduced-motion: reduce)';
 
@@ -56,6 +56,16 @@ export default function CorsicamonParade(): ReactNode {
     () => true,
   );
 
+  return createPortal(
+    <div data-slot="corsicamon-parade" data-motion={reduced ? 'reduce' : 'no-preference'}>
+      {reduced ? null : <ParadeWalkers />}
+    </div>,
+    document.body,
+  );
+}
+
+/** Mounts the walkers and their timer while the reader accepts motion. */
+function ParadeWalkers(): ReactNode {
   const [walks, setWalks] = useState<readonly Walking[]>([]);
   /** The walkers on screen, as the timer reads them between two renders. */
   const out = useRef<readonly Walking[]>([]);
@@ -64,42 +74,44 @@ export default function CorsicamonParade(): ReactNode {
   const started = useRef(0);
 
   useEffect(() => {
-    out.current = walks;
-  }, [walks]);
-
-  // Starts a walker now and then, one at a time, while the reader accepts motion.
-  useEffect(() => {
-    if (reduced) return undefined;
-
     let timer: ReturnType<typeof setTimeout>;
+    let remaining = 0;
 
-    const start = (): void => {
+    const startWalker = (): void => {
+      if (out.current.length >= 3) return;
+
       const next = nextWalker(
         out.current.map(({ who }) => who),
         lastRightward.current,
         Math.random,
       );
 
-      if (next !== null) {
-        const view = { scrollY: window.scrollY, screen: window.innerHeight, height: walkerHeight(window.innerWidth) };
+      if (next === null) return;
 
-        const walk = {
-          ...next,
-          id: (started.current += 1),
-          top: walkerTop(
-            out.current.map(({ top }) => top),
-            view,
-            Math.random,
-          ),
-          duration: drawIn(PARADE.crossing, Math.random),
-        };
+      const view = { scrollY: window.scrollY, screen: window.innerHeight, height: walkerHeight(window.innerWidth) };
 
-        lastRightward.current = next.rightward;
-        out.current = [...out.current, walk];
-        setWalks(out.current);
-      }
+      const walk = {
+        ...next,
+        id: (started.current += 1),
+        top: walkerTop(
+          out.current.map(({ top }) => top),
+          view,
+          Math.random,
+        ),
+        duration: drawIn(PARADE.crossing, Math.random),
+      };
 
-      timer = setTimeout(start, drawIn(PARADE.between, Math.random));
+      lastRightward.current = next.rightward;
+      out.current = [...out.current, walk];
+      setWalks(out.current);
+    };
+
+    const start = (): void => {
+      if (remaining === 0) remaining = paradeGroupSize(Math.random);
+
+      startWalker();
+      remaining -= 1;
+      timer = setTimeout(start, drawIn(remaining === 0 ? PARADE.between : PARADE.stagger, Math.random));
     };
 
     timer = setTimeout(start, drawIn(PARADE.first, Math.random));
@@ -107,23 +119,16 @@ export default function CorsicamonParade(): ReactNode {
     return () => {
       clearTimeout(timer);
     };
-  }, [reduced]);
+  }, []);
 
-  return createPortal(
-    <div data-slot="corsicamon-parade" data-motion={reduced ? 'reduce' : 'no-preference'}>
-      {reduced
-        ? null
-        : walks.map((walk) => (
-            <CorsicamonWalk
-              key={walk.id}
-              walk={walk}
-              onDone={() => {
-                out.current = out.current.filter(({ id }) => id !== walk.id);
-                setWalks(out.current);
-              }}
-            />
-          ))}
-    </div>,
-    document.body,
-  );
+  return walks.map((walk) => (
+    <CorsicamonWalk
+      key={walk.id}
+      walk={walk}
+      onDone={() => {
+        out.current = out.current.filter(({ id }) => id !== walk.id);
+        setWalks(out.current);
+      }}
+    />
+  ));
 }

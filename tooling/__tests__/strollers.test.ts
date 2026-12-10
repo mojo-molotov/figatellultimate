@@ -14,7 +14,14 @@ import { join } from 'node:path';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { PARADE, STROLLERS, WALKERS, nextWalker, walkerTop } from '../../examples/next/components/strollers.ts';
+import {
+  PARADE,
+  STROLLERS,
+  WALKERS,
+  nextWalker,
+  paradeGroupSize,
+  walkerTop,
+} from '../../examples/next/components/strollers.ts';
 
 const SPRITES = join(import.meta.dirname, '..', '..', 'examples', 'next', 'public', 'corsicamojis');
 
@@ -28,9 +35,17 @@ const replay = (values: readonly number[]): (() => number) => {
 };
 
 describe("the example's strolling Corsicamons", () => {
-  it('leaves time to start reading and a quiet pause after each crossing on the home page', () => {
+  it('leaves time to start reading and a quiet pause between groups on the home page', () => {
     expect(PARADE.first[0]).toBeGreaterThanOrEqual(10_000);
     expect(PARADE.between[0] - PARADE.crossing[1]).toBeGreaterThanOrEqual(20_000);
+  });
+
+  it('stages groups of up to three with separate starts and time for their crossings to overlap', () => {
+    const sizes = [0, 0.5, 0.99].map((draw) => paradeGroupSize(() => draw));
+
+    expect(sizes).toEqual([1, 2, 3]);
+    expect(PARADE.stagger[0]).toBeGreaterThanOrEqual(1000);
+    expect(PARADE.stagger[1] * (Math.max(...sizes) - 1)).toBeLessThan(PARADE.crossing[0]);
   });
 
   it('never sends a Corsicamon already walking, and none when all are', () => {
@@ -82,6 +97,10 @@ describe("the example's strolling Corsicamons", () => {
 
     // An empty screen but one walker: a draw on it is retried, and the next one, clear of it, kept.
     expect(walkerTop([400], { scrollY: 0, screen: 800, height: 160 }, replay([0.625, 0]))).toBe(0);
+  });
+
+  it('uses the widest vertical gap when every random draw overlaps another walker', () => {
+    expect(walkerTop([120, 560], { scrollY: 0, screen: 800, height: 176 }, () => 0.2)).toBe(340);
   });
 
   it.each(Object.entries(STROLLERS))('walks %s with moods of its sheet', (who, { moods }) => {

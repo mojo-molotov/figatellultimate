@@ -11,10 +11,10 @@
  *     - Never two of the same on screen: the next one is drawn among those not walking, and none starts when all are.
  *     - Each crossing goes the way opposite to the previous one's, the first drawn: two Corsicamons on screen at once
  *       walk toward each other, and a reader who saw one leave by an edge sees the next come from it.
- *     - A height clear of the others' when one can be drawn, so that two walkers do not cover each other.
+ *     - A height clear of the others' when there is room, with the largest available gap if random draws overlap.
  *
  * Invariants, checked by `tooling/__tests__/strollers.test.ts`:
- *     - The home page gives readers time before the first crossing and a quiet pause between crossings.
+ *     - The home page staggers one to three crossings per group and gives readers a quiet pause between groups.
  *     - The next walker is never one already walking, and there is none when every Corsicamon walks.
  *     - Each crossing goes the way opposite to the previous one's.
  *     - Each walker's moods are sprites of its sheet, drawn on its frame.
@@ -108,12 +108,22 @@ export const STROLLERS = {
   prisuttu: { moods: ['grinning', 'surprised', 'evil'], frame: [374, 383] },
 } as const satisfies Record<CorsicamonName, Stroller>;
 
-/** The home page's parade: milliseconds before the first walker, between two starts, and of a crossing. */
+/** The home page's parade timings, in milliseconds. */
 export const PARADE = {
   first: [12000, 18000],
+  /** From a group's last start to the next group's first start. */
   between: [35000, 55000],
+  /** Between successive starts in the same group. */
+  stagger: [1200, 2400],
   crossing: [8000, 11000],
 } as const satisfies Record<string, readonly [number, number]>;
+
+const GROUP_SIZES = [1, 1, 1, 2, 2, 3] as const;
+
+/** Draws a group of one to three walkers, with solo crossings the most common. */
+export function paradeGroupSize(random: () => number): number {
+  return GROUP_SIZES[Math.floor(random() * GROUP_SIZES.length)] ?? 1;
+}
 
 /**
  * A number drawn in a range.
@@ -151,7 +161,7 @@ export function nextWalker(
 }
 
 /**
- * A walker's top in the document: inside the screen, and clear of the others' when a few draws find room.
+ * A walker's top in the document: inside the screen and clear of the others' when there is room.
  *
  * @param others - The tops of the walkers on screen, in pixels from the document's top.
  * @param view - The scroll offset, the screen's height and the walker's height, in pixels.
@@ -167,11 +177,22 @@ export function walkerTop(
   random: () => number,
 ): number {
   const band = Math.max(0, screen - height);
+  const bottom = scrollY + band;
+  const gap = (top: number): number => Math.min(...others.map((other) => Math.abs(other - top)));
   let top = scrollY + band * random();
 
-  for (let tries = 0; tries < 6 && others.some((other) => Math.abs(other - top) < height); tries += 1) {
+  for (let tries = 0; tries < 6 && gap(top) < height; tries += 1) {
     top = scrollY + band * random();
   }
 
-  return top;
+  if (gap(top) >= height) return top;
+
+  // The widest gap is at an edge of the visible band or halfway between two neighbouring walkers.
+  const ordered = [...others].sort((a, b) => a - b);
+  const middles = ordered.slice(1).map((other, index) => (other + (ordered[index] ?? other)) / 2);
+
+  return [scrollY, bottom, ...middles].reduce(
+    (best, candidate) => (candidate >= scrollY && candidate <= bottom && gap(candidate) > gap(best) ? candidate : best),
+    top,
+  );
 }
