@@ -249,7 +249,7 @@ const ui = {
     calanque: 'Calanque',
     scandola: 'Scandola',
   },
-  footer: { nav: 'Plan du site', made: 'Fait avec', love: 'amour' },
+  footer: { nav: 'Plan du site', made: 'Fait avec', love: 'amour', backToTop: 'Retour haut de page' },
   pager: { nav: 'Pages précédente et suivante', previous: 'Précédent', next: 'Suivant' },
   section: { nav: 'Section : {title}', progress: 'Page {position} sur {total}', overview: 'Voir toute la section' },
   series: {

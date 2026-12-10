@@ -42,7 +42,7 @@ export const schema = {
       calanque: _,
       scandola: _,
     },
-    footer: { nav: _, made: _, love: _ },
+    footer: { nav: _, made: _, love: _, backToTop: _ },
     pager: { nav: _, previous: _, next: _ },
     // A page of a section (a documentation's): its box's landmark, its place, and its section's link.
     section: { nav: _, progress: _, overview: _ },

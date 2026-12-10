@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import '../styles.css';
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { BackToTop } from '../index.js';
@@ -17,7 +19,7 @@ it('keeps the button hidden at the bottom and during elastic overscroll', () => 
   vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(600);
   vi.spyOn(scroller, 'scrollHeight', 'get').mockReturnValue(2000);
   render(<BackToTop label="Back to top" />);
-  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Back to top' });
+  const button = screen.getByRole<HTMLButtonElement>('button', { hidden: true });
 
   const scroll = (y: number): void => {
     vi.stubGlobal('scrollY', y);
@@ -37,4 +39,64 @@ it('keeps the button hidden at the bottom and during elastic overscroll', () => 
   scroll(480);
   expect(button.hasAttribute('data-visible')).toBe(true);
   expect(button.disabled).toBe(false);
+});
+
+it('shows the inline button only when the page can scroll at least 320 pixels', () => {
+  const root = document.documentElement;
+  const scroller = document.scrollingElement ?? root;
+  const height = vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(600);
+
+  vi.spyOn(scroller, 'scrollHeight', 'get').mockReturnValue(919);
+  render(<BackToTop label="Back to top" variant="inline" />);
+  expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+
+  height.mockReturnValue(599);
+  fireEvent(window, new Event('resize'));
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Back to top' }).disabled).toBe(false);
+
+  height.mockReturnValue(600);
+  fireEvent(window, new Event('resize'));
+  expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+});
+
+it.skipIf(navigator.userAgent.includes('HappyDOM'))(
+  'updates the inline button in a plain footer as the content grows and shrinks',
+  async () => {
+    const page = (extraHeight: number) => (
+      <>
+        <main style={{ height: window.innerHeight + extraHeight }} />
+        <footer>
+          <BackToTop label="Back to top" variant="inline" />
+        </footer>
+      </>
+    );
+
+    const { rerender } = render(page(100));
+
+    expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+    rerender(page(340));
+    await screen.findByRole('button', { name: 'Back to top' });
+
+    rerender(page(100));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+    });
+  },
+);
+
+it.skipIf(navigator.userAgent.includes('HappyDOM'))('uses the Reveal marker in the explicit inline mode', () => {
+  const button = <BackToTop label="Back to top" variant="inline" inlineVisibility="reveal" />;
+  const { rerender } = render(button);
+
+  expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+  rerender(<div data-slot="reveal">{button}</div>);
+  expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+  rerender(
+    <div data-slot="reveal" data-revealing="">
+      {button}
+    </div>,
+  );
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Back to top' }).disabled).toBe(false);
+  rerender(<div data-slot="reveal">{button}</div>);
+  expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
 });

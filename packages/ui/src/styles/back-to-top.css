@@ -1,3 +1,7 @@
+[data-slot='back-to-top-inline'][data-visibility='reveal']:not([data-slot='reveal'][data-revealing] *) {
+  display: none;
+}
+
 [data-slot='back-to-top-frame'] {
   --back-to-top-inset: calc(1rem + env(safe-area-inset-bottom, 0px));
 

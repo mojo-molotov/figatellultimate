@@ -28,6 +28,7 @@
     "author-header": ["@figatellultimate/next16"],
     "back-to-top": ["@figatellultimate/ui"],
     "back-to-top-frame": ["@figatellultimate/ui"],
+    "back-to-top-inline": ["@figatellultimate/ui"],
     "backdrop": ["@figatellultimate/next16", "@figatellultimate/visual-effects"],
     "backdrop-image": ["@figatellultimate/next16", "@figatellultimate/visual-effects"],
     "breadcrumb": ["@figatellultimate/ui"],

@@ -2486,6 +2486,26 @@ try {
     await focus.close();
   }
 
+  // The footer return button follows the room measured by Reveal as the viewport changes.
+  {
+    const wide = { width: 1280, height: 1200 };
+    const page = await browser.newPage({ viewport: wide, reducedMotion: 'reduce' });
+    const returnButton = page.locator('[data-slot="site-footer"]').getByRole('button', { name: 'Retour haut de page' });
+
+    for (const url of ['/blog', '/docs']) {
+      await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+      check(!(await returnButton.isVisible()), `${url}: the footer return button is visible on a short page`);
+
+      await page.setViewportSize({ ...wide, height: 420 });
+      await returnButton.waitFor({ state: 'visible' });
+
+      await page.setViewportSize(wide);
+      await returnButton.waitFor({ state: 'hidden' });
+    }
+
+    await page.close();
+  }
+
   // The return button slides in after some scrolling and starts sliding out when the footer reaches it.
   for (const [url, label, viewport] of [
     ['/', 'Revenir en haut de page', { width: 1280, height: 900 }],
@@ -2506,7 +2526,7 @@ try {
     check(!(await button.isVisible()) && (await offscreen()), `${url}: the back-to-top button appears too early`);
 
     await scrollTo(480);
-    await page.getByRole('button', { name: label }).waitFor();
+    await button.and(page.getByRole('button', { name: label })).waitFor();
     check(await button.isEnabled(), `${url}: the back-to-top button cannot be used while reading`);
 
     const slide = await button.evaluate(async (element) => {
@@ -2597,6 +2617,50 @@ try {
       await page.evaluate(() => document.activeElement === document.getElementById('content')),
       `${url}: the back-to-top button left keyboard focus away from the top of the page`,
     );
+
+    const footer = page.locator('[data-slot="site-footer"]');
+    const logo = footer.getByRole('link', { name: 'GitHub', exact: true });
+    const returnButton = footer.getByRole('button', { name: url === '/en' ? 'Back to top' : 'Retour haut de page' });
+
+    for (const look of ['maquis', 'scandola'] as const) {
+      if (look === 'scandola') {
+        await page.evaluate(() => localStorage.setItem('figatellultimate-site-theme', 'scandola'));
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
+      }
+
+      await scrollTo(1_000_000);
+      await returnButton.focus();
+      // Let the browser settle the footer's scroll-driven position before measuring and pressing Space.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => resolve());
+            });
+          }),
+      );
+      const [returnBox, logoBox] = await Promise.all([returnButton.boundingBox(), logo.boundingBox()]);
+      const beside = look === 'scandola' && url === '/';
+
+      check(
+        returnBox !== null &&
+          logoBox !== null &&
+          (beside
+            ? returnBox.x + returnBox.width <= logoBox.x && Math.abs(returnBox.y - logoBox.y) < 2
+            : returnBox.y >= logoBox.y + logoBox.height),
+        `${url} (${look}): the footer return button is misplaced relative to GitHub`,
+      );
+
+      const before = page.url();
+
+      await page.keyboard.press('Space');
+      await page.waitForFunction(
+        () => window.scrollY < 2 && document.activeElement === document.getElementById('content'),
+      );
+      check(page.url() === before, `${url} (${look}): the footer return button changed the URL`);
+    }
+
     await page.close();
   }
 
