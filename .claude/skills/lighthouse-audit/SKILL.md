@@ -17,7 +17,7 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 | `/docs` | Paginated section hub (`NextSectionList`), desktop `<link rel="preload" media>`, lazy pagination fallbacks |
 | `/archive` | Chronological archive (`NextArchiveList`), desktop pagination + "Show all" toggle, mobile scroll batches |
 | `/blog/maquis/corsicamon` | Faceted blog listing (`BlogListingView`), card thumbnails (`256w` desktop / `750w` mobile), author avatars |
-| `/blog/maquis/corsicamon/bastiax-strengths-and-weaknesses` | Article layout, series box/pager, TOC, related posts, code blocks |
+| `/blog/academy/typescript/first-lesson-on-strict-types` | Article layout, series box and pager, TOC, related posts |
 
 ## Method
 
@@ -36,14 +36,16 @@ Each default route exercises a distinct layout and loading pattern of `examples/
    # Narrow to specific modes or paths
    node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --modes desktop --paths /,/docs,/archive
 
-   # Save raw JSON reports in a specific folder or fail on regressions
+   # Save HTML and JSON reports in a specific folder and enforce the local score thresholds
    node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --out /tmp/lh-pass --strict
    ```
 
-   The script auto-detects Chrome/Chromium (`--chrome`, `CHROME_PATH`, Playwright's Chromium cache, or system Chrome), runs `npx --yes lighthouse` headlessly for each `(mode, path)`, and prints:
+   The script auto-detects Chrome/Chromium (`--chrome`, `CHROME_PATH`, Playwright's Chromium cache, or system Chrome), runs a pinned Lighthouse CLI headlessly for each `(mode, path)`, and prints:
    - A Markdown score table (`Perf`, `A11y`, `BP`, `SEO`, `FCP`, `LCP`, `TBT`, `CLS`, `imgWastedKiB`).
    - Actual `/_next/image` widths, MIME types, and transfer sizes fetched per route.
    - Every non-perfect audit (`score < 1`) and `image-delivery-insight` item.
+
+   The **Lighthouse** GitHub Actions workflow runs the same five routes weekly and on demand against the checked-out commit's local production build. Its job summary and the reports index's `lighthouse/` page show the scores, and the `lighthouse-report` artifact contains the HTML and JSON files. The audit status reflects execution success. Scores are informational, and canonical checks against localhost can differ from the deployed site.
 
 2. **Triage non-perfect audits.**
    - **Real regression:** any `CLS > 0`, `A11y < 100`, `SEO < 100`, `BP < 100`, `imgWastedKiB > 0`, or desktop `LCP` / `TBT` spike. Inspect the raw JSON in `--out` to pinpoint the exact DOM element or network request.
@@ -61,7 +63,7 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 - Never run Lighthouse against `next dev`: dev bundles, unminified React, and HMR invalidate every metric.
 - Keep `imageSizes` and `deviceSizes` disjoint in `examples/next/next.config.ts` (Next.js concatenates both into `srcset` without deduplicating).
 - Never strip `'unsafe-inline'` from CSP in `examples/next/next.config.ts` without verifying 100 % SSG compatibility with Next.js 16 inline RSC payload scripts.
-- Never commit raw Lighthouse JSON reports into the repository; write them to `os.tmpdir()` (default) or `/tmp/...`.
+- Keep the HTML and JSON reports in a temporary directory locally or in the GitHub Actions artifact.
 
 ## References
 

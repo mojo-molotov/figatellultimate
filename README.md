@@ -55,6 +55,8 @@ The design is documented in the code: each module opens with its decisions and i
 
 Each pull request runs the tests of every package and of the command line, on Linux and Windows. Real browsers, the watch under bursts of changes, the example's build and the load test run weekly. Reports of `main`: [tests](https://mojo-molotov.github.io/figatellultimate/ci/), [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/), [real browsers](https://mojo-molotov.github.io/figatellultimate/browsers/), [watch lab](https://mojo-molotov.github.io/figatellultimate/watch-lab/), [all reports](https://mojo-molotov.github.io/figatellultimate/).
 
+Lighthouse audits the example's production build weekly and on demand. The [Lighthouse report](https://mojo-molotov.github.io/figatellultimate/lighthouse/) keeps the last five runs. Each run's GitHub Actions artifact contains the HTML and JSON reports for each page and device profile.
+
 ## License
 
 [MIT](LICENSE)

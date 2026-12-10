@@ -9,9 +9,9 @@
  *   --origin <url>       Target origin (default: https://figatellultimate.vercel.app)
  *   --modes <list>       Comma-separated presets: desktop,mobile (default: desktop,mobile)
  *   --paths <list>       Comma-separated URL paths (default: 5 representative routes)
- *   --out <dir>          Directory for raw Lighthouse JSON reports (default: temp dir)
+ *   --out <dir>          Directory for Lighthouse HTML and JSON reports (default: temp dir)
  *   --chrome <path>      Explicit Chrome/Chromium binary path
- *   --strict             Exit 1 if any category < 99 or CLS > 0.01
+ *   --strict             Also fail on Perf < 99, A11y/BP/SEO < 100, or CLS > 0.01
  */
 import { spawnSync } from 'node:child_process';
 import console from 'node:console';
@@ -21,13 +21,14 @@ import { join } from 'node:path';
 import process from 'node:process';
 
 const DEFAULT_ORIGIN = 'https://figatellultimate.vercel.app';
+const LIGHTHOUSE_VERSION = '13.7.0';
 const DEFAULT_MODES = ['desktop', 'mobile'];
 const DEFAULT_PATHS = [
   '/',
   '/docs',
   '/archive',
   '/blog/maquis/corsicamon',
-  '/blog/maquis/corsicamon/bastiax-strengths-and-weaknesses',
+  '/blog/academy/typescript/first-lesson-on-strict-types',
 ];
 
 function parseArgs(argv) {
@@ -131,13 +132,16 @@ function resolveChrome(explicit) {
 
 function runOne(origin, path, mode, outDir, chromePath) {
   const slug = `${path === '/' ? 'home' : path.slice(1).replaceAll('/', '_')}-${mode}`;
-  const outFile = join(outDir, `${slug}.json`);
+  const outPrefix = join(outDir, slug);
   const args = [
     '--yes',
-    'lighthouse',
+    '--loglevel=error',
+    `lighthouse@${LIGHTHOUSE_VERSION}`,
     `${origin}${path}`,
     '--output=json',
-    `--output-path=${outFile}`,
+    '--output=html',
+    // Lighthouse replaces the last extension with .report.json and .report.html for multiple formats.
+    `--output-path=${outPrefix}.json`,
     '--chrome-flags=--headless=new --no-sandbox --disable-gpu',
     '--quiet',
     '--only-categories=performance,accessibility,best-practices,seo',
@@ -149,10 +153,23 @@ function runOne(origin, path, mode, outDir, chromePath) {
   const res = spawnSync('npx', args, { encoding: 'utf8', env, timeout: 120_000 });
 
   if (res.status !== 0) {
-    return { path, mode, error: res.stderr.slice(-400) || `exit ${String(res.status)}` };
+    const detail = res.error?.message ?? res.stderr?.trim();
+
+    return { path, mode, error: detail ? detail.slice(-400) : `Lighthouse exited with status ${res.status}` };
   }
 
-  const report = JSON.parse(readFileSync(outFile, 'utf8'));
+  let report;
+
+  try {
+    report = JSON.parse(readFileSync(`${outPrefix}.report.json`, 'utf8'));
+
+    if (report?.runtimeError) throw new Error(report.runtimeError.message ?? report.runtimeError.code);
+    if (!report?.categories || !report.audits) throw new Error('Lighthouse returned no category or audit data');
+    if (!existsSync(`${outPrefix}.report.html`)) throw new Error('Lighthouse did not write its HTML report');
+  } catch (error) {
+    return { path, mode, error: error instanceof Error ? error.message : String(error) };
+  }
+
   const cat = (id) => Math.round((report.categories[id]?.score ?? 0) * 100);
   const audit = (id) => report.audits[id];
   const imgWastedBytes =
@@ -217,9 +234,9 @@ const outDir = options.out
   : mkdtempSync(join(tmpdir(), 'fig-lh-'));
 const chromePath = resolveChrome(options.chrome);
 
-console.log(`Target: ${options.origin}`);
-console.log(`Chrome: ${chromePath ?? 'default (auto)'}`);
-console.log(`Reports: ${outDir}\n`);
+console.error(`Chrome: ${chromePath ?? 'default (auto)'}\nReports: ${outDir}`);
+console.log(`# Lighthouse audit\n\n- Audited origin \`${options.origin}\`\n- Lighthouse \`${LIGHTHOUSE_VERSION}\`\n`);
+console.log('Audit status records whether the run completed. The scores are shown separately.\n');
 
 const results = [];
 
@@ -229,22 +246,21 @@ for (const mode of options.modes) {
   }
 }
 
-console.log('| Page | Mode | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted |');
-console.log('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+console.log('| Page | Mode | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit |');
+console.log('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |');
 
 let hasError = false;
 let hasStrictFailure = false;
 
 for (const r of results) {
-  if (r.error) {
+  if (r.error !== undefined) {
     hasError = true;
-    console.log(`| \`${r.path}\` | ${r.mode} | ERROR | - | - | - | - | - | - | - | - |`);
-    console.error(`Error on [${r.mode}] ${r.path}: ${r.error}`);
+    console.log(`| \`${r.path}\` | ${r.mode} | - | - | - | - | - | - | - | - | - | ✖ |`);
     continue;
   }
 
   console.log(
-    `| \`${r.path}\` | ${r.mode} | ${r.perf} | ${r.a11y} | ${r.bp} | ${r.seo} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${r.imgWastedKiB} KiB |`,
+    `| \`${r.path}\` | ${r.mode} | ${r.perf} | ${r.a11y} | ${r.bp} | ${r.seo} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${r.imgWastedKiB} KiB | ✓ |`,
   );
 
   if (options.strict && (r.perf < 99 || r.a11y < 100 || r.bp < 100 || r.seo < 100 || r.cls > 0.01)) {
@@ -252,7 +268,17 @@ for (const r of results) {
   }
 }
 
-console.log('\n### Downloaded `/_next/image` widths');
+if (hasError) {
+  console.log('\n## Audit errors\n');
+
+  for (const r of results) {
+    if (r.error !== undefined) {
+      console.log(`- [${r.mode}] \`${r.path}\`: ${r.error.replace(/\s+/g, ' ')}`);
+    }
+  }
+}
+
+console.log('\n## Downloaded `/_next/image` widths\n');
 for (const r of results) {
   if (!r.images?.length) continue;
 
@@ -264,7 +290,7 @@ for (const r of results) {
 const flagged = results.filter((r) => r.nonPerfect?.length);
 
 if (flagged.length > 0) {
-  console.log('\n### Non-perfect audits');
+  console.log('\n## Non-perfect audits');
   for (const r of flagged) {
     console.log(`\n[${r.mode}] \`${r.path}\`:`);
     for (const np of r.nonPerfect) console.log(`- ${JSON.stringify(np)}`);

@@ -1,0 +1,95 @@
+name: Lighthouse
+
+# Audit the production build of the checked-out commit. Scores are informational.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit the example app
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    # Use the same pinned Chromium and Ubuntu image as the load test.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      options: --ipc=host --user 1001
+    env:
+      REPORT_DIR: lighthouse-report
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter figatellultimate-example-next example:build
+      - name: Run Lighthouse against Next.js
+        shell: bash
+        run: |
+          mkdir -p "$REPORT_DIR"
+          origin=http://127.0.0.1:4173
+          (
+            cd examples/next
+            exec ./node_modules/.bin/next start --hostname 127.0.0.1 --port 4173
+          ) > "$REPORT_DIR/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          if ! curl --fail --silent --retry 30 --retry-connrefused --retry-delay 1 --max-time 5 "$origin/" >/dev/null; then
+            cat "$REPORT_DIR/server.log"
+            exit 1
+          fi
+          chrome=$(pnpm --filter figatellultimate-example-next exec node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath());')
+          node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --origin "$origin" --chrome "$chrome" \
+            --out "$REPORT_DIR" | tee "$REPORT_DIR/lighthouse-report.md"
+      - name: Add the report to the job summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -s "$REPORT_DIR/lighthouse-report.md" ]; then
+            cat "$REPORT_DIR/lighthouse-report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload the Markdown, HTML and JSON reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report
+          path: ${{ env.REPORT_DIR }}
+          if-no-files-found: ignore
+
+  report:
+    name: Publish the report
+    needs: audit
+    if: always() && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: allure-reports-lighthouse
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lighthouse-report
+          path: lighthouse-report
+        continue-on-error: true
+      - if: hashFiles('lighthouse-report/lighthouse-report.md') != ''
+        uses: ./.github/actions/reports-publish
+        with:
+          family: lighthouse
+          title: Lighthouse
+          frequency: weekly
+          markdown: lighthouse-report/lighthouse-report.md
