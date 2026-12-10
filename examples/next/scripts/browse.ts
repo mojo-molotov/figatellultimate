@@ -1237,6 +1237,38 @@ try {
     check(unbound.length === 0, `/docs/tailwind: the utilities not bound to the tokens: ${unbound.join('; ')}`);
   }
 
+  // Chromium used to update the light's CSS variables while leaving the painted gradient stationary.
+  {
+    const home = await open('/');
+    const button = home.locator('[data-slot="call-to-action-button"]').first();
+
+    await button.hover();
+
+    const frames = await button.evaluate(async (link) => {
+      const animation = link.getAnimations({ subtree: true })[0];
+
+      if (animation?.playState !== 'running') return [];
+
+      animation.pause();
+      await animation.ready;
+
+      return [0, 1000].map((time) => {
+        animation.currentTime = time;
+
+        return getComputedStyle(link, '::before').transform;
+      });
+    });
+
+    check(frames.length === 2 && frames[0] !== frames[1], '/: the CTA light stays still under the pointer');
+
+    await home.emulateMedia({ reducedMotion: 'reduce' });
+    check(
+      (await button.evaluate((link) => link.getAnimations({ subtree: true }).length)) === 0,
+      '/: the CTA light moves for a reader who asks for less motion',
+    );
+    await home.close();
+  }
+
   // The home page's parade (`components/corsicamon-parade.tsx`): Corsicamons cross it now and then, never the same
   // one twice on screen; for a reader who asks for less motion, the parade stays still and none walks.
   {

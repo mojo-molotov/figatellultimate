@@ -16,89 +16,44 @@
 @import '@figatellultimate/themes/tailwind.css';
 @import 'tailwindcss/utilities.css' layer(utilities);
 
-@property --cta-light-x {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 50%;
-}
-
-@property --cta-light-y {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 0%;
-}
-
-@property --cta-light-radius-x {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 27.6%;
-}
-
-@property --cta-light-radius-y {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 66.7%;
-}
-
-/* The initial gradient is at the top. One second per side, clockwise. */
+/* Move the accent light clockwise, one second per side. */
 @keyframes cta-light {
+  0%,
+  100% {
+    transform: translateY(-50%);
+  }
   25% {
-    --cta-light-x: 100%;
-    --cta-light-y: 50%;
-    --cta-light-radius-x: 21.6%;
-    --cta-light-radius-y: 55%;
+    transform: translateX(50%);
   }
   50% {
-    --cta-light-x: 50%;
-    --cta-light-y: 100%;
-    --cta-light-radius-x: 27.6%;
-    --cta-light-radius-y: 66.7%;
+    transform: translateY(50%);
   }
   75% {
-    --cta-light-x: 0%;
-    --cta-light-y: 50%;
-    --cta-light-radius-x: 22.1%;
-    --cta-light-radius-y: 57.5%;
+    transform: translateX(-50%);
   }
 }
 
-[data-slot='call-to-action-light'],
-[data-slot='call-to-action-highlight'] {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  filter: blur(3px);
-  transition: opacity 400ms;
+[data-slot='call-to-action-button'] {
+  background-color: color-mix(in srgb, var(--fig-accent) 32%, var(--fig-surface));
 }
 
-[data-slot='call-to-action-light'] {
-  background: radial-gradient(
-    var(--cta-light-radius-x, 27.6%) var(--cta-light-radius-y, 66.7%) at var(--cta-light-x, 50%) var(--cta-light-y, 0%),
-    white,
-    transparent
-  );
-  animation: cta-light 4s linear infinite;
+[data-slot='call-to-action-button']:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--fig-accent) 48%, var(--fig-surface));
 }
 
-[data-slot='call-to-action-highlight'] {
-  background: radial-gradient(75% 181.2% at 50% 50%, var(--fig-accent), transparent);
-  opacity: 0;
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='call-to-action-button']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(34% 72% at center, var(--fig-accent), transparent);
+    animation: cta-light 4s linear infinite;
+  }
 }
 
-[data-slot='call-to-action-button']:is(:hover, :focus-visible) [data-slot='call-to-action-light'] {
-  animation-play-state: paused;
-  opacity: 0;
-}
-
-[data-slot='call-to-action-button']:is(:hover, :focus-visible) [data-slot='call-to-action-highlight'] {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-slot='call-to-action-light'],
-  [data-slot='call-to-action-highlight'] {
-    animation: none;
-    transition: none;
+@media (forced-colors: active) {
+  [data-slot='call-to-action-button'] {
+    border: 1px solid LinkText;
   }
 }
