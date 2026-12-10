@@ -74,7 +74,7 @@ export function NextSiteFooter<K extends string = string>({
   ];
 
   return (
-    <Reveal>
+    <Reveal id="figatellultimate-site-footer">
       <footer data-slot="site-footer" data-pagefind-ignore="all">
         <nav aria-label={navLabel}>
           <ul data-slot="site-footer-links">

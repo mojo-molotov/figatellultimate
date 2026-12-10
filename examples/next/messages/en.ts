@@ -233,6 +233,7 @@ const ui = {
   batches: { unavailable: 'The next pages could not load.', retry: 'Retry', more: 'Load more' },
   archive: { showAll: 'Show all', paginate: 'Paginate' },
   skip: 'Skip to content',
+  backToTop: 'Back to top',
   breadcrumb: { nav: 'Breadcrumb' },
   toc: { title: 'On this page', toggle: 'Contents' },
   code: { copy: 'Copy the code', copied: 'Code copied', tabs: 'Package manager' },

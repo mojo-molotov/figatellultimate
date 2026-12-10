@@ -23,6 +23,8 @@ import { navigationOf } from '#figatellultimate/navigation';
 <Navbar items={navigationOf(locale)} current={url} t={t} labels={{ nav: 'Navigation', menu: 'Menu' }} />;
 ```
 
+`<BackToTop label="Back to top" />` adds a floating return button to the page layout. The optional `footerId` points to the footer or its clipping container when animated. Stacking that element above the button covers it as the footer appears. The button stops taking clicks while covered and hides at the bottom of the page. Its `targetId` prop defaults to `content`, the ID that receives focus when scrolling back to the top.
+
 ## Entries
 
 | Entry | Holds |

@@ -24,6 +24,7 @@
 export * from './appearance-hooks.js';
 export * from './appearance-picker.js';
 export * from './archive.js';
+export * from './back-to-top.js';
 export * from './breadcrumb.js';
 export * from './callout.js';
 export * from './code-block.js';

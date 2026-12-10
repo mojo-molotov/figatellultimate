@@ -1,0 +1,49 @@
+[data-slot='back-to-top'] {
+  position: fixed;
+  z-index: calc(var(--fig-reveal-layer, 45) - 1);
+  inset-inline-end: calc(1rem + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--fig-control-border);
+  border-radius: 50%;
+  background: var(--fig-surface);
+  box-shadow: var(--fig-shadow);
+  color: var(--fig-accent);
+  font: 700 1.375rem / 1 var(--fig-font);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+}
+
+[data-slot='back-to-top'][data-visible] {
+  opacity: 1;
+  visibility: visible;
+}
+
+[data-slot='back-to-top']:disabled {
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='back-to-top']:enabled:hover {
+    border-color: var(--fig-accent);
+    background: var(--fig-accent);
+    color: var(--fig-accent-fg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='back-to-top'] {
+    transition: opacity 160ms ease-out;
+  }
+}
+
+@media print {
+  [data-slot='back-to-top'] {
+    display: none;
+  }
+}

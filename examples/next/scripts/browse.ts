@@ -2422,6 +2422,69 @@ try {
     await focus.close();
   }
 
+  // The return button only takes focus after some scrolling. The footer slides over it and receives the pointer.
+  for (const [url, label, viewport] of [
+    ['/', 'Revenir en haut de page', { width: 1280, height: 900 }],
+    ['/en', 'Back to top', { width: 390, height: 844 }],
+  ] as const) {
+    const page = await browser.newPage({ viewport, hasTouch: url === '/en' });
+    const button = page.locator('[data-slot="back-to-top"]');
+
+    const scrollTo = async (top: number): Promise<void> => {
+      await page.evaluate((position) => window.scrollTo({ top: position, behavior: 'instant' }), top);
+    };
+
+    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+    await scrollTo(100);
+    check(!(await button.isVisible()), `${url}: the back-to-top button appears too early`);
+
+    await scrollTo(480);
+    await page.getByRole('button', { name: label }).waitFor();
+    check(await button.isEnabled(), `${url}: the back-to-top button cannot be used while reading`);
+
+    await button.evaluate((element) => {
+      const footer = document.querySelector('[data-slot="reveal"]:has([data-slot="site-footer"])');
+
+      if (footer === null) throw new Error('Missing footer reveal');
+
+      const overlap = footer.getBoundingClientRect().top - element.getBoundingClientRect().bottom + 6;
+
+      window.scrollBy({ top: overlap, behavior: 'instant' });
+    });
+    await page.waitForFunction(
+      () => document.querySelector('[data-slot="back-to-top"][data-visible]:disabled') !== null,
+    );
+    check(
+      (await button.evaluate((element) => getComputedStyle(element).pointerEvents)) === 'none',
+      `${url}: the back-to-top button receives clicks while covered by the footer`,
+    );
+
+    await scrollTo(1_000_000);
+    await button.waitFor({ state: 'hidden' });
+
+    const footerReceivesPointer = await button.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+
+      return hit !== null && hit.closest('[data-slot="site-footer"]') !== null;
+    });
+
+    check(footerReceivesPointer, `${url}: the button is above the footer at the bottom of the page`);
+
+    await scrollTo(480);
+    await page.waitForFunction(() => document.querySelector('[data-slot="back-to-top"]:enabled') !== null);
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      () => window.scrollY < 1 && document.querySelector('[data-slot="back-to-top"]:disabled'),
+    );
+    check(
+      await page.evaluate(() => document.activeElement === document.getElementById('content')),
+      `${url}: the back-to-top button left keyboard focus away from the top of the page`,
+    );
+    await page.close();
+  }
+
   // What the site exposes to LLMs at its public URLs, through the proxy: each llms.txt, and a page's Markdown at its
   // URL with `.md` in either locale; a page left out has none.
   {

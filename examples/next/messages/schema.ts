@@ -16,6 +16,7 @@ export const schema = {
     archive: { showAll: _, paginate: _ },
     // The skip link, the keyboard's first stop: past the header, to the page's content.
     skip: _,
+    backToTop: _,
     breadcrumb: { nav: _ },
     // The table of contents' title, and its button's own name (an icon).
     toc: { title: _, toggle: _ },

@@ -26,6 +26,7 @@
     "archive-year": ["@figatellultimate/next16", "@figatellultimate/ui"],
     "author-bio": ["@figatellultimate/next16"],
     "author-header": ["@figatellultimate/next16"],
+    "back-to-top": ["@figatellultimate/ui"],
     "backdrop": ["@figatellultimate/next16", "@figatellultimate/visual-effects"],
     "backdrop-image": ["@figatellultimate/next16", "@figatellultimate/visual-effects"],
     "breadcrumb": ["@figatellultimate/ui"],

@@ -44,13 +44,19 @@ const hasRoom = (slot: HTMLElement): boolean => slot.getBoundingClientRect().top
 /**
  * Reveals what it holds (a footer) from under the page as it scrolls into view, where the page has the room.
  *
- * @param props - What it reveals: an opaque element, such as a footer with its background.
+ * @param props - What it reveals and the optional ID of its clipping slot.
  * @returns The clipping slot and its sliding content; `data-revealing` on the slot while it has the room.
  *
  * @example
  * <Reveal><footer>figatellultimate · Made with <Hearts label="love" /></footer></Reveal>
  */
-export function Reveal({ children }: { readonly children: ReactNode }): ReactNode {
+export function Reveal({
+  children,
+  id,
+}: {
+  readonly children: ReactNode;
+  readonly id?: string | undefined;
+}): ReactNode {
   const slot = useRef<HTMLDivElement>(null);
   const [revealing, setRevealing] = useState(false);
 
@@ -86,7 +92,7 @@ export function Reveal({ children }: { readonly children: ReactNode }): ReactNod
   };
 
   return (
-    <div ref={slot} data-slot="reveal" onFocus={reveal} {...(revealing ? { 'data-revealing': '' } : {})}>
+    <div ref={slot} id={id} data-slot="reveal" onFocus={reveal} {...(revealing ? { 'data-revealing': '' } : {})}>
       <div data-slot="reveal-content">{children}</div>
     </div>
   );

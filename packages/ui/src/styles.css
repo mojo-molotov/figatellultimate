@@ -20,6 +20,7 @@
 @import './styles/appearance.css' layer(fig.ui);
 @import './styles/cards.css' layer(fig.ui);
 @import './styles/navbar.css' layer(fig.ui);
+@import './styles/back-to-top.css' layer(fig.ui);
 @import './styles/facets.css' layer(fig.ui);
 @import './styles/search.css' layer(fig.ui);
 @import './styles/toc.css' layer(fig.ui);

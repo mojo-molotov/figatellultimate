@@ -225,6 +225,7 @@ const ui = {
   batches: { unavailable: 'Les pages suivantes n’ont pas pu être chargées.', retry: 'Réessayer', more: 'Charger plus' },
   archive: { showAll: 'Tout afficher', paginate: 'Paginer' },
   skip: 'Aller au contenu',
+  backToTop: 'Revenir en haut de page',
   breadcrumb: { nav: 'Fil d’Ariane' },
   toc: { title: 'Sur cette page', toggle: 'Sommaire' },
   code: { copy: 'Copier le code', copied: 'Code copié', tabs: 'Gestionnaire de paquets' },
