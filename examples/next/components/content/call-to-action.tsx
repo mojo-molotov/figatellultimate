@@ -1,13 +1,14 @@
 /**
  * A page's call to action (`<CallToAction>` in the MDX): one button, centered, toward where a reader starts.
  *
- *     ( Créer mon premier site )    a pill with a light travelling around its 3-pixel outline
+ *     ( Créer mon premier site  → )    a filled pill with a luminous outline
  *
  * Key design decisions:
  *     - One button and nothing beside it: a page gives one way in.
  *     - CSS moves the accent light around the outline, one second per side. Readers who prefer reduced motion
  *       get a static outline.
- *     - The outline mixes the palette's accent and surface colors, with a stronger accent on hover and keyboard focus.
+ *     - The label and arrow are white in dark mode, with a deeper accent fill for contrast. A halo lifts the pill off
+ *       the page and brightens on hover and keyboard focus.
  *     - Next's `<Link>`, so that the destination is prefetched and reached without reloading the page.
  *     - Prettier puts the button's words on their own line in the MDX, which MDX then wraps in a paragraph, kept
  *       without margins.
@@ -40,9 +41,20 @@ export function CallToAction({ href, children }: CallToActionProps): ReactNode {
       <Link
         href={href}
         data-slot="call-to-action-button"
-        className="relative inline-flex overflow-hidden rounded-full p-[3px] no-underline"
+        className="relative inline-flex max-w-full overflow-hidden rounded-full p-[3px] no-underline"
       >
-        <span className="relative rounded-[inherit] bg-surface px-4 py-2 text-fg [&_p]:m-0">{children}</span>
+        <div
+          data-slot="call-to-action-face"
+          className="relative flex min-w-0 items-center gap-3 rounded-[inherit] py-2 ps-6 pe-2 text-center [&_p]:m-0"
+        >
+          <div className="min-w-0">{children}</div>
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-current/15 text-xl leading-none"
+          >
+            →
+          </span>
+        </div>
       </Link>
     </div>
   );

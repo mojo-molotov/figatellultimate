@@ -1245,7 +1245,9 @@ try {
     await button.hover();
 
     const frames = await button.evaluate(async (link) => {
-      const animation = link.getAnimations({ subtree: true })[0];
+      const animation = link
+        .getAnimations({ subtree: true })
+        .find((item) => item instanceof CSSAnimation && item.animationName === 'cta-light');
 
       if (animation?.playState !== 'running') return [];
 
