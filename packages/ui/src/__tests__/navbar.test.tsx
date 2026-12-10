@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { Navbar, type NavbarLabels, type NavigationNode } from '../index.js';
+import { LocaleSwitcher, Navbar, type NavbarLabels, type NavigationNode } from '../index.js';
 
 const ITEMS: readonly NavigationNode[] = [
   { kind: 'entry', url: '/', title: '«Accueil»', key: '' },
@@ -248,6 +248,35 @@ describe('Navbar', () => {
       await user.keyboard('{ArrowUp}');
       expect(focused()).toBe(control);
     }
+  });
+
+  it('keyboard: ↓ opens the wide navbar’s locale menu and focuses its first language', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <header>
+        <Navbar items={ITEMS} t={translate} labels={LABELS}>
+          <LocaleSwitcher
+            links={[
+              { locale: 'fr', url: '/', kind: 'entry', current: true },
+              { locale: 'en', url: '/en', kind: 'entry', current: false },
+            ]}
+            names={(locale) => (locale === 'fr' ? 'Français' : 'English')}
+            labels={{ language: 'Langue' }}
+          />
+        </Navbar>
+      </header>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Langue Français' });
+
+    trigger.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(focused()).toBe(screen.getByRole('menuitem', { name: 'Français' }));
+    await user.keyboard('{ArrowDown}');
+    expect(focused()).toBe(screen.getByRole('menuitem', { name: 'English' }));
+    await user.keyboard('{Escape}');
+    expect(focused()).toBe(trigger);
   });
 
   // Without styles.css, real browsers measure scrollWidth <= clientWidth on a 1280px viewport and strip a forced

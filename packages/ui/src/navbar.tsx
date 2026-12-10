@@ -492,9 +492,11 @@ export function Navbar<K extends string>({
 
       if (index === -1 || moveHorizontalFocus(event, controls, index, rtl)) return;
 
-      // ↑/↓ never move along a wide bar: Radix's list would, its extras would not. ↓ on a trigger still opens it.
-      if (event.key === 'ArrowUp' || (event.key === 'ArrowDown' && target.dataset['slot'] !== 'navbar-trigger'))
-        event.stopPropagation();
+      const slot = target.dataset['slot'];
+      const opensMenu = slot === 'navbar-trigger' || slot === 'locale-switcher';
+
+      // On a wide bar, only the section and locale triggers need ↓ to reach their menu handlers.
+      if (event.key === 'ArrowUp' || (event.key === 'ArrowDown' && !opensMenu)) event.stopPropagation();
 
       return;
     }
