@@ -7,12 +7,12 @@ import { localImageReferences } from '../images.js';
 const blog = defineCollection({
   entry: 'blogPost',
   base: 'blog',
-  grammar: [segment('category'), locale({ optional: true }), slug()],
+  grammar: [segment('category'), locale(), slug()],
   metadata: { image: 'cover' },
   folderPages: { levels: ['category'], images: { news: '/covers/news.jpeg' } },
 });
 
-const pages = defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), slug()] });
+const pages = defineCollection({ entry: 'page', base: '', grammar: [locale(), slug()] });
 
 /** An entry as `localImageReferences` reads it: where it is, its frontmatter and its MDX body. */
 const entry = (collection: string, sourcePath: string, data: Record<string, unknown>, body = '') => ({

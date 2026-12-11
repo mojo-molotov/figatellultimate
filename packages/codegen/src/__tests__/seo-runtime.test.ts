@@ -35,7 +35,7 @@ const config = defineConfig({
     blog: defineCollection({
       entry: 'blogPost',
       base: 'blog',
-      grammar: [segment('category'), locale({ optional: true }), slug()],
+      grammar: [segment('category'), locale(), slug()],
       metadata: {
         title: 'title',
         publishedTime: 'date',

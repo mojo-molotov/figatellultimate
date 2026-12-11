@@ -2,7 +2,7 @@
  * Assigning a path's folders to its grammar: fixed-depth grammars (a wrong depth is an error) and free-depth ones
  * (one rest part). All problems found are reported at once.
  */
-import type { GrammarPart, LocalePart, RestPart, SegmentPart } from '../../declarations/grammar.js';
+import type { GrammarPart, RestPart, SegmentPart } from '../../declarations/grammar.js';
 import type { Locales } from '../../declarations/locales.js';
 import { ok, type Err, type Result } from '../../shared/result.js';
 import { suggest } from '../../shared/suggest.js';
@@ -18,7 +18,7 @@ export interface Assignment {
 }
 
 /** Human-readable shape of a grammar, e.g. `<category>/<subcategory>/[<locale>/]<slug>.mdx`. */
-function grammarShape(grammar: readonly GrammarPart[], extensions: readonly string[]): string {
+function grammarShape(grammar: readonly GrammarPart[], extensions: readonly string[], locales: Locales): string {
   const extension = extensions.length === 1 ? (extensions[0] ?? '') : `{${extensions.join(',')}}`;
 
   return grammar
@@ -29,7 +29,7 @@ function grammarShape(grammar: readonly GrammarPart[], extensions: readonly stri
         case 'rest':
           return `<${part.name}...>/`;
         case 'locale':
-          return part.optional ? '[<locale>/]' : '<locale>/';
+          return locales.notation === 'implicit' ? '[<locale>/]' : '<locale>/';
         case 'slug':
           return `<slug>${extension}`;
       }
@@ -53,10 +53,6 @@ export interface Shape {
 }
 
 const NO_LOCALE_ERROR: Result<null, ErrorDiagnostic> = ok(null);
-
-function isLocaleRequired(localePart: LocalePart, locales: Locales): boolean {
-  return !localePart.optional || locales.notation === 'explicit';
-}
 
 function unknownLocale(ctx: Context, folder: string): Err<ErrorDiagnostic> {
   return fail(ctx, {
@@ -93,7 +89,10 @@ function wrongDepth(
       : fail(ctx, {
           code: 'unexpected-depth',
           severity: 'error',
-          data: { expected: grammarShape(ctx.collection.grammar, ctx.extensions), folders: folders.length },
+          data: {
+            expected: grammarShape(ctx.collection.grammar, ctx.extensions, ctx.locales),
+            folders: folders.length,
+          },
           suggestions: [],
         }),
     locale: NO_LOCALE_ERROR,
@@ -156,7 +155,7 @@ export function shapeFixed(ctx: Context, folders: readonly string[], slug: strin
 
   if (folders.length === segments.length) {
     const locale =
-      localePart?.kind === 'locale' && isLocaleRequired(localePart, ctx.locales)
+      localePart?.kind === 'locale' && ctx.locales.notation === 'explicit'
         ? missingLocale(ctx, folders[localeIndex])
         : NO_LOCALE_ERROR;
 
@@ -192,7 +191,7 @@ export function shapeFree(ctx: Context, allFolders: readonly string[], slug: str
       locale = first;
       localeSource = 'folder';
       folders = folders.slice(1);
-    } else if (isLocaleRequired(localePart, ctx.locales)) {
+    } else if (ctx.locales.notation === 'explicit') {
       localeCheck = missingLocale(ctx, first);
     }
   }

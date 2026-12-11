@@ -32,7 +32,7 @@ const locales = defineLocales({ list: ['fr', 'en', 'ar'], default: 'fr' });
 const blog = defineCollection({
   entry: 'blogPost',
   base: 'blog',
-  grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+  grammar: [segment('category'), segment('subcategory'), locale(), slug()],
   messages: { category: ['title'], subcategory: ['title'] },
 });
 

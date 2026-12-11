@@ -267,7 +267,7 @@ describe("defineConfig: a taxonomy's content", () => {
     defineCollection({
       entry: 'authorBio',
       base: '',
-      grammar: [locale({ optional: true }), slug()],
+      grammar: [locale(), slug()],
       mounted: false,
       ...extra,
     });
@@ -293,7 +293,7 @@ describe("defineConfig: a taxonomy's content", () => {
         authorBios: defineCollection({
           entry: 'authorBio',
           base: '',
-          grammar: [segment('team'), locale({ optional: true }), slug()],
+          grammar: [segment('team'), locale(), slug()],
           mounted: false,
         }),
       },

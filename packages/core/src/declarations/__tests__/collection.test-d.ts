@@ -23,6 +23,12 @@ describe('defineCollection (types)', () => {
     defineCollection({ entry: 'post', base: '', grammar: [] });
   });
 
+  it('keeps locale notation out of the grammar', () => {
+    defineCollection({ entry: 'page', base: '', grammar: [locale(), slug()] });
+    // @ts-expect-error locale() only marks the folder's position
+    locale({ optional: true });
+  });
+
   it('allows one rest with fixed segments on either side, and requires a locale with rest to come first', () => {
     defineCollection({ entry: 'page', base: '', grammar: [rest('path'), slug()] });
     defineCollection({ entry: 'page', base: '', grammar: [rest('path'), segment('format'), slug()] });
@@ -31,7 +37,7 @@ describe('defineCollection (types)', () => {
       base: '',
       grammar: [segment('section'), rest('path'), segment('format'), slug()],
     });
-    defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] });
+    defineCollection({ entry: 'page', base: '', grammar: [locale(), rest('path'), slug()] });
     defineCollection({ entry: 'page', base: '', grammar: [segment('section'), locale(), slug()] });
     // @ts-expect-error only one rest is allowed
     defineCollection({ entry: 'page', base: '', grammar: [rest('path'), rest('ancestors'), slug()] });
@@ -60,7 +66,7 @@ describe('defineCollection (types)', () => {
   });
 
   it('rejects routes and index positions naming unknown segments', () => {
-    const grammar = [segment('category'), locale({ optional: true }), slug()] as const;
+    const grammar = [segment('category'), locale(), slug()] as const;
 
     defineCollection({ entry: 'lp', base: 'lp', grammar, route: [join('-', 'category', 'slug')] });
     // @ts-expect-error 'nope' is not a segment of this grammar

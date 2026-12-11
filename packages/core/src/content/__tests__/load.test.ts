@@ -97,7 +97,7 @@ describe('loadContent', () => {
     const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx'], 'content/cat': [] });
     const source = fakeSource({ blog: 'content/blog', cat: 'content/cat' }, [doc('cat/sub/a.mdx')]);
     // A collection based at the blog's category: it takes the post's URL, `/blog/cat/sub/a`, over.
-    const cat = defineCollection({ entry: 'catPage', base: 'blog/cat', grammar: [locale({ optional: true }), slug()] });
+    const cat = defineCollection({ entry: 'catPage', base: 'blog/cat', grammar: [locale(), slug()] });
 
     const assembly = await loadContent({
       ...base,
@@ -241,7 +241,7 @@ describe('loadContent: frontmatter inherited between translations', () => {
   const lessons = defineCollection({
     entry: 'lesson',
     base: 'lessons',
-    grammar: [locale({ optional: true }), slug()],
+    grammar: [locale(), slug()],
     shared: ['cover', 'date'],
   });
 

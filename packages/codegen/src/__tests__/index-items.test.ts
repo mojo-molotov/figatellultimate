@@ -37,7 +37,7 @@ const config = defineConfig({
     blog: defineCollection({
       entry: 'post',
       base: 'blog',
-      grammar: [segment('category'), locale({ optional: true }), slug()],
+      grammar: [segment('category'), locale(), slug()],
       references: { tags: 'tags', authors: 'authors' },
       metadata: { publishedTime: 'date' },
       related: { weights: { tags: 2, authors: 1 }, limit: 2 },

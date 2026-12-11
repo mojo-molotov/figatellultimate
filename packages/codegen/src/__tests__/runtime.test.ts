@@ -38,7 +38,7 @@ const config = defineConfig({
     pages: defineCollection({
       entry: 'page',
       base: '',
-      grammar: [locale({ optional: true }), rest('path'), slug()],
+      grammar: [locale(), rest('path'), slug()],
       reserved: ['lp/sign-up'],
       metadata: { title: 'title', description: 'metadescription' },
       llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
@@ -46,7 +46,7 @@ const config = defineConfig({
     landingPages: defineCollection({
       entry: 'landingPage',
       base: 'lp',
-      grammar: [segment('category'), locale({ optional: true }), slug()],
+      grammar: [segment('category'), locale(), slug()],
       route: [joinRoute('-', 'category', 'slug')],
       metadata: { title: 'title', type: 'article' },
       searchable: false,

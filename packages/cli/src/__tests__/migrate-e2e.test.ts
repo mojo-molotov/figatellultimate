@@ -42,11 +42,11 @@ export default defineConfig({
   locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
   splitRoutes: false,
   collections: {
-    pages: defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] }),
+    pages: defineCollection({ entry: 'page', base: '', grammar: [locale(), rest('path'), slug()] }),
     blog: defineCollection({
       entry: 'blogPost',
       base: 'blog',
-      grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+      grammar: [segment('category'), segment('subcategory'), locale(), slug()],
     }),
   },
   source: createContentCollectionsSource({

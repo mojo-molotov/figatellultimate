@@ -45,11 +45,11 @@ export default defineConfig({
     pages: defineCollection({
       entry: 'page',
       base: '',
-      grammar: [locale({ optional: true }), rest('path'), slug()],
+      grammar: [locale(), rest('path'), slug()],
       reserved: ['lp/sign-up'],
       metadata: { robots: 'robots' },
     }),
-    offers: defineCollection({ entry: 'offer', base: 'offers', grammar: [locale({ optional: true }), slug()], searchable: false }),
+    offers: defineCollection({ entry: 'offer', base: 'offers', grammar: [locale(), slug()], searchable: false }),
   },
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),

@@ -34,7 +34,7 @@ const config = defineConfig({
     blog: defineCollection({
       entry: 'blogPost',
       base: 'blog',
-      grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+      grammar: [segment('category'), segment('subcategory'), locale(), slug()],
       metadata: { title: 'title', publishedTime: 'date', image: 'cover' },
       messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
       folderPages: {

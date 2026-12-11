@@ -208,7 +208,7 @@ export default defineConfig({
     pages: defineCollection({
       entry: 'page',
       base: '',
-      grammar: [locale({ optional: true }), rest('path'), slug()], // sens des dossiers
+      grammar: [locale(), rest('path'), slug()], // sens des dossiers
       metadata: { title: 'title' },
     }),
   },

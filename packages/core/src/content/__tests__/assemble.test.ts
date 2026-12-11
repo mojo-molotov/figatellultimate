@@ -265,7 +265,7 @@ describe("assemble: a taxonomy's content", () => {
   const bios = defineCollection({
     entry: 'authorBio',
     base: '',
-    grammar: [locale({ optional: true }), slug()],
+    grammar: [locale(), slug()],
     mounted: false,
   });
 
@@ -295,7 +295,7 @@ describe("assemble: a taxonomy's content", () => {
   });
 
   it("never gives its entries a URL: one may share a page's path without colliding", () => {
-    const page = defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), slug()] });
+    const page = defineCollection({ entry: 'page', base: '', grammar: [locale(), slug()] });
 
     const analysis = analyze({
       locales,
@@ -320,7 +320,7 @@ describe('ordered taxonomies (series)', () => {
   const posts = defineCollection({
     entry: 'post',
     base: 'blog',
-    grammar: [locale({ optional: true }), slug()],
+    grammar: [locale(), slug()],
     references: { series: 'series' },
   });
 

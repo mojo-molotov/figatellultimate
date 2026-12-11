@@ -320,7 +320,7 @@ describe('planMigration: redirect tables compose across migrations', () => {
     const blogWithFolders = defineCollection({
       entry: 'post',
       base: 'blog',
-      grammar: [segment('category'), locale({ optional: true }), slug()],
+      grammar: [segment('category'), locale(), slug()],
       folderPages: { root: true, levels: ['category'] },
     });
 

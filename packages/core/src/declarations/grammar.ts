@@ -20,10 +20,9 @@ export interface RestPart<N extends string = string> {
   readonly name: N;
 }
 
-/** Position of the locale folder. `optional` only matters in the implicit notation. */
+/** Position of the locale folder; the global locales' notation decides whether the default one appears. */
 export interface LocalePart {
   readonly kind: 'locale';
-  readonly optional: boolean;
 }
 
 /** The file name without `.mdx`; always the last part. */
@@ -80,21 +79,19 @@ export function segment<const N extends string>(name: N): SegmentPart<N> {
  * @returns The part, frozen.
  *
  * @example
- * [locale({ optional: true }), rest('path'), slug()]; // pages: docs/setup.mdx
+ * [locale(), rest('path'), slug()]; // pages: docs/setup.mdx
  */
 export function rest<const N extends string>(name: N): RestPart<N> {
   return Object.freeze({ kind: 'rest', name });
 }
 
 /**
- * The locale folder's position.
+ * The locale folder's position. The project's `defineLocales({ notation })` decides whether the default locale appears.
  *
- * @param options - `optional`: whether the folder may be absent (the implicit notation: no folder is the default
- *   locale).
  * @returns The part, frozen.
  */
-export function locale(options: { readonly optional?: boolean } = {}): LocalePart {
-  return Object.freeze({ kind: 'locale', optional: options.optional ?? false });
+export function locale(): LocalePart {
+  return Object.freeze({ kind: 'locale' });
 }
 
 /**

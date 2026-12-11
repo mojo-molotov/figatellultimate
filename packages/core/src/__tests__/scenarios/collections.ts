@@ -19,7 +19,7 @@ export const locales: Locales<'fr' | 'en', 'fr'> = defineLocales({ list: ['fr', 
 export const pages: Collection<'page', readonly [LocalePart, RestPart<'path'>, SlugPart]> = defineCollection({
   entry: 'page',
   base: '',
-  grammar: [locale({ optional: true }), rest('path'), slug()],
+  grammar: [locale(), rest('path'), slug()],
   reserved: ['lp/sign-up'],
 });
 
@@ -29,7 +29,7 @@ export const blog: Collection<
 > = defineCollection({
   entry: 'blogPost',
   base: 'blog',
-  grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+  grammar: [segment('category'), segment('subcategory'), locale(), slug()],
   // No index file in the blog: the subcategory URL belongs to the app's listing page.
   indexForbiddenUnder: ['category', 'subcategory'],
   maxNameLength: 34,
@@ -39,7 +39,7 @@ export const landingPages: Collection<'landingPage', readonly [SegmentPart<'cate
   defineCollection({
     entry: 'landingPage',
     base: 'lp',
-    grammar: [segment('category'), locale({ optional: true }), slug()],
+    grammar: [segment('category'), locale(), slug()],
     route: [join('-', 'category', 'slug')],
     indexForbiddenAtRoot: true,
     maxNameLength: 128,

@@ -32,8 +32,8 @@ export const extensionOfPath = (sourcePath: string): string => /\.[^./]+$/.exec(
  * @param collection - The entry's collection.
  * @param locales - The locale declaration (default locale, notation).
  * @param entry - The entry's locale, segments and slug.
- * @returns Its path: the locale folder where the grammar places it, left out only for the default locale of an
- *   optional locale part in the implicit notation; the extension of its current path, `.mdx` without one.
+ * @returns Its path: the locale folder where the grammar places it, left out for the default locale in the implicit
+ *   notation; the extension of its current path, `.mdx` without one.
  *
  * @example
  * entryPathOf(blog, defineLocales({ list: ['fr', 'en'], default: 'en' }), { locale: 'en', segments, slug: 'v0-1-0' });
@@ -47,9 +47,7 @@ export function entryPathOf(collection: Collection, locales: Locales, entry: Ent
       case 'rest':
         return (entry.segments[part.name] ?? '').split('/').filter((folder) => folder !== '');
       case 'locale':
-        return part.optional && locales.notation === 'implicit' && entry.locale === locales.default
-          ? []
-          : [entry.locale];
+        return locales.notation === 'implicit' && entry.locale === locales.default ? [] : [entry.locale];
       case 'slug':
         return [];
     }

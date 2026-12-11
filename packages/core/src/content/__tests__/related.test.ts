@@ -15,7 +15,7 @@ const taxonomies = {
 const collection = defineCollection({
   entry: 'post',
   base: 'blog',
-  grammar: [locale({ optional: true }), segment('category'), slug()],
+  grammar: [locale(), segment('category'), slug()],
   references: { tags: 'tags', authors: 'authors', series: 'series' },
   metadata: { publishedTime: 'date' },
   related: { weights: { tags: 2, authors: 1 } },

@@ -12,14 +12,14 @@ const locales = defineLocales({ list: ['fr', 'en'], default: 'fr' });
 const blog = defineCollection({
   entry: 'blogPost',
   base: 'blog',
-  grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+  grammar: [segment('category'), segment('subcategory'), locale(), slug()],
   messages: { category: ['title', 'meta-description'], subcategory: ['title'] },
 });
 
 const pages = defineCollection({
   entry: 'page',
   base: '',
-  grammar: [locale({ optional: true }), rest('path'), slug()],
+  grammar: [locale(), rest('path'), slug()],
   messages: { path: ['title'] },
 });
 
@@ -82,7 +82,7 @@ describe('contentMessageTree', () => {
     const withRoot = defineCollection({
       entry: 'blogPost',
       base: 'blog',
-      grammar: [segment('category'), locale({ optional: true }), slug()],
+      grammar: [segment('category'), locale(), slug()],
       messages: { $root: ['description'], category: ['title'] },
       folderPages: { root: true, levels: ['category'] },
     });

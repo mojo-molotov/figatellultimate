@@ -22,7 +22,7 @@ const collections: Readonly<Record<string, Collection>> = {
   pages: defineCollection({
     entry: 'page',
     base: '',
-    grammar: [locale({ optional: true }), rest('path'), slug()],
+    grammar: [locale(), rest('path'), slug()],
     reserved: ['lp/sign-up'],
     messages: { path: ['title'] },
     metadata: { title: 'title' },
@@ -30,7 +30,7 @@ const collections: Readonly<Record<string, Collection>> = {
   blog: defineCollection({
     entry: 'blogPost',
     base: 'blog',
-    grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+    grammar: [segment('category'), segment('subcategory'), locale(), slug()],
     messages: { category: ['title'], subcategory: ['title'] },
     metadata: { title: 'title' },
   }),
@@ -255,7 +255,7 @@ describe('navigationTrees', () => {
       pages: defineCollection({
         entry: 'page',
         base: '',
-        grammar: [locale({ optional: true }), rest('path'), slug()],
+        grammar: [locale(), rest('path'), slug()],
         metadata: { title: 'title', order: 'order' },
       }),
     };

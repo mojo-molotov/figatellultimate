@@ -31,7 +31,7 @@ function configured(): Parameters<typeof missingMdxComponents>[0] {
       pages: defineCollection({
         entry: 'page',
         base: '',
-        grammar: [locale({ optional: true }), segment('category'), slug()],
+        grammar: [locale(), segment('category'), slug()],
       }),
     },
     source,

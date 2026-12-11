@@ -21,10 +21,13 @@ defineConfig({
       ar: { label: 'العربية' }, // de droite à gauche, déduit de `ar` (ou `dir: 'rtl'`)
     },
     default: 'fr',
+    notation: 'implicit', // langue par défaut sans dossier (`explicit` pour l’y faire figurer)
     strict: true, // chaque entrée dans chaque langue (`false` par défaut)
   }),
 });
 ```
+
+La `notation` s’applique à toutes les collections&nbsp;: avec `implicit`, la langue par défaut n’a pas de dossier&nbsp;; avec `explicit`, elle en a un comme les autres. Dans une grammaire, `locale()` marque uniquement la position de ce dossier dans le chemin du document&nbsp;: la décision de l’afficher ou non reste donc au même endroit que les langues.
 
 <Corsicamon who="coppa" size="mini" mood="confused">
   Mon site est en français et en arabe, est-ce que je peux publier un article avant sa traduction&nbsp;?
@@ -202,7 +205,7 @@ const blog = defineCollection({
   entry: 'blogPost', // donne `getBlogPost`
   base: 'blog', // préfixe des URL
   // sens de chaque dossier
-  grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+  grammar: [segment('category'), segment('subcategory'), locale(), slug()],
 });
 ```
 
@@ -266,7 +269,7 @@ Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `segment('category')`           | Un dossier, sa valeur dans ce champ&nbsp;: `news/` → `category: 'news'`.                                     |
 | `rest('path')`                  | Zéro, un ou plusieurs dossiers, réunis dans ce champ&nbsp;: `docs/guides/setup.mdx` → `path: 'docs/guides'`. |
-| `locale({ optional: true })`    | Le dossier de langue, facultatif pour celle par défaut.                                                      |
+| `locale()`                      | La position du dossier de langue, dont la présence suit la `notation` des langues.                           |
 | `slug()`                        | Le nom du fichier, toujours en dernier.                                                                      |
 | `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                                                            |
 
@@ -276,7 +279,7 @@ Pour une documentation dont la profondeur est libre&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
-grammar: [locale({ optional: true }), rest('path'), slug()];
+grammar: [locale(), rest('path'), slug()];
 
 // setup.mdx              → path: '', slug: 'setup'
 // docs/guides/setup.mdx  → path: 'docs/guides', slug: 'setup'
@@ -572,7 +575,7 @@ Le site sert alors un `llms.txt` par langue, ainsi que chaque page en Markdown, 
 pages: defineCollection({
   entry: 'page',
   base: '',
-  grammar: [locale({ optional: true }), rest('path'), slug()],
+  grammar: [locale(), rest('path'), slug()],
   // clés comme `reserved` ; `exclude` nomme le champ qui écarte une page
   llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
 }),

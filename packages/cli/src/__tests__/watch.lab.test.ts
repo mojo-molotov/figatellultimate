@@ -47,11 +47,11 @@ export default defineConfig({
   collections: {
     blog: defineCollection({
       entry: 'blogPost', base: 'blog',
-      grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+      grammar: [segment('category'), segment('subcategory'), locale(), slug()],
       indexForbiddenUnder: ['category', 'subcategory'],
       references: { tags: 'tags' },
     }),
-    pages: defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] }),
+    pages: defineCollection({ entry: 'page', base: '', grammar: [locale(), rest('path'), slug()] }),
   },
   taxonomies: { tags: defineTaxonomy(['guide']) },
   source: createContentCollectionsSource({

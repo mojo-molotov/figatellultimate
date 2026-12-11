@@ -461,7 +461,7 @@ type GrammarConstraint<
  * defineCollection({
  *   entry: 'blogPost',
  *   base: 'blog',
- *   grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+ *   grammar: [segment('category'), segment('subcategory'), locale(), slug()],
  *   indexForbiddenUnder: ['category', 'subcategory'],
  *   references: { tags: 'tags', authors: 'authors' },
  *   metadata: { title: 'title', publishedTime: 'date', type: 'article', schema: 'BlogPosting' },

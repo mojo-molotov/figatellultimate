@@ -49,7 +49,7 @@ A collection gathers documents sharing a path shape. `entry` names its generated
 | ------------------------------- | ---------------------------------------------------------------- |
 | `segment('name')`               | One folder, its value named.                                     |
 | `rest('name')`                  | Any depth of folders, for free-form trees such as documentation. |
-| `locale({ optional: true })`    | The language folder; optional: the default language may omit it. |
+| `locale()`    | The language folder; optional: the default language may omit it. |
 | `slug()`                        | The file name, always last.                                      |
 | `join('-', 'category', 'slug')` | In `route`: two parts joined into one URL segment.               |
 
@@ -82,7 +82,7 @@ Key patterns (`reserved`, `testOnly`, `llms.include`, a navigation item's `exclu
 
 ## Writing content
 
-The path of a file is its structure: no frontmatter field says which category or language it belongs to. With `[segment('category'), locale({ optional: true }), slug()]` under `blog`:
+The path of a file is its structure: no frontmatter field says which category or language it belongs to. With `[segment('category'), locale(), slug()]` under `blog`:
 
 | File                              | Language | URL                    |
 | --------------------------------- | -------- | ---------------------- |

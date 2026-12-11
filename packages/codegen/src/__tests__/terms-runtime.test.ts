@@ -36,14 +36,14 @@ const config = defineConfig({
     blog: defineCollection({
       entry: 'blogPost',
       base: 'blog',
-      grammar: [segment('category'), locale({ optional: true }), slug()],
+      grammar: [segment('category'), locale(), slug()],
       metadata: { title: 'title', publishedTime: 'date' },
       references: { authors: 'authors', tags: 'tags' },
     }),
     pages: defineCollection({
       entry: 'page',
       base: '',
-      grammar: [locale({ optional: true }), rest('path'), slug()],
+      grammar: [locale(), rest('path'), slug()],
       metadata: { title: 'title' },
       references: { authors: 'authors' },
     }),
@@ -51,7 +51,7 @@ const config = defineConfig({
     authorBios: defineCollection({
       entry: 'authorBio',
       base: '',
-      grammar: [locale({ optional: true }), slug()],
+      grammar: [locale(), slug()],
       mounted: false,
     }),
   },

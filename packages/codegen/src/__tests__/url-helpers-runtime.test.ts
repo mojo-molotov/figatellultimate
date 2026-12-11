@@ -40,7 +40,7 @@ async function helpersFor(urls: UrlOptions) {
     locales,
     urls,
     collections: {
-      pages: defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] }),
+      pages: defineCollection({ entry: 'page', base: '', grammar: [locale(), rest('path'), slug()] }),
     },
     source,
     splitRoutes: false,

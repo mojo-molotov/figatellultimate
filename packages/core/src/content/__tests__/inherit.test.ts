@@ -10,7 +10,7 @@ const locales = defineLocales({ list: ['fr', 'en', 'de'], default: 'fr' });
 const blog = defineCollection({
   entry: 'blogPost',
   base: 'blog',
-  grammar: [locale({ optional: true }), slug()],
+  grammar: [locale(), slug()],
   shared: ['cover', 'date', 'tags'],
 });
 

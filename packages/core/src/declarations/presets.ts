@@ -63,7 +63,7 @@ export interface PagesCollectionOptions {
 }
 
 /**
- * Declares a standard root `pages` collection (`[locale({ optional: true }), rest('path'), slug()]`).
+ * Declares a standard root `pages` collection (`[locale(), rest('path'), slug()]`).
  *
  * @param options - Optional overrides for metadata, shared fields, drafts, messages and LLM exposure.
  * @returns A validated, frozen `Collection`.
@@ -75,7 +75,7 @@ export function pagesCollection(options: PagesCollectionOptions = {}): Collectio
   return defineCollection({
     entry: options.entry ?? 'page',
     base: options.base ?? '',
-    grammar: [locale({ optional: true }), rest('path'), slug()],
+    grammar: [locale(), rest('path'), slug()],
     messages: options.messages ?? { path: ['title'] },
     draft: options.draft === undefined ? 'draft' : options.draft,
     metadata: options.metadata ?? { title: 'title', description: 'description', image: 'image', order: 'order' },
@@ -114,7 +114,7 @@ export interface LandingPagesCollectionOptions {
 }
 
 /**
- * Declares a flat landing-pages collection (`[segment('category'), locale({ optional: true }), slug()]` routed as
+ * Declares a flat landing-pages collection (`[segment('category'), locale(), slug()]` routed as
  * `/<base>/<category>-<slug>` and excluded from local search by default).
  *
  * @param options - Optional overrides for base, entry name, separator, metadata and searchability.
@@ -130,7 +130,7 @@ export function landingPagesCollection(options: LandingPagesCollectionOptions = 
   return defineCollection({
     entry: options.entry ?? 'landingPage',
     base: options.base ?? 'lp',
-    grammar: [segment(category), locale({ optional: true }), slug()],
+    grammar: [segment(category), locale(), slug()],
     route: [join(separator, category, 'slug')],
     indexForbiddenAtRoot: true,
     searchable: options.searchable ?? false,
@@ -257,7 +257,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
   const entry = options.entry ?? 'blogPost';
   const base = options.base ?? 'blog';
   const levels = options.levels ?? ['category', 'subcategory'];
-  const grammar = [...levels.map((level) => segment(level)), locale({ optional: true }), slug()] as const;
+  const grammar = [...levels.map((level) => segment(level)), locale(), slug()] as const;
 
   const tagsConfig: BlogTagsOptions | undefined =
     options.tags === undefined ? undefined : 'terms' in options.tags ? options.tags : { terms: options.tags };
@@ -428,7 +428,7 @@ function authorsOf(authors: BlogAuthorsOptions): {
             collection: defineCollection({
               entry: bios.endsWith('s') ? bios.slice(0, -1) : `${bios}Entry`,
               base: '',
-              grammar: [locale({ optional: true }), slug()],
+              grammar: [locale(), slug()],
               mounted: false,
               searchable: false,
             }),

@@ -186,7 +186,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
         blog: defineCollection({
           entry: 'blogPost',
           base: 'blog',
-          grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+          grammar: [segment('category'), segment('subcategory'), locale(), slug()],
           shared: ['tags'],
         }),
       },
@@ -236,7 +236,7 @@ describe('loadContent with Content Collections and the Node lister', () => {
         blog: defineCollection({
           entry: 'blogPost',
           base: 'blog',
-          grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+          grammar: [segment('category'), segment('subcategory'), locale(), slug()],
           references: { tags: 'tags' },
           draft: 'draft',
         }),

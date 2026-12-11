@@ -41,7 +41,7 @@ export default defineConfig({
   locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
   splitRoutes: false,
   collections: {
-    pages: defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] }),
+    pages: defineCollection({ entry: 'page', base: '', grammar: [locale(), rest('path'), slug()] }),
   },
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),

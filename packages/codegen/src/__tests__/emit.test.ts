@@ -32,14 +32,14 @@ const source: ContentSource = {
 const blogCollection = defineCollection({
   entry: 'blogPost',
   base: 'blog',
-  grammar: [segment('category'), segment('subcategory'), locale({ optional: true }), slug()],
+  grammar: [segment('category'), segment('subcategory'), locale(), slug()],
   references: { tags: 'tags' },
 });
 
 const config: FigatellultimateConfig = defineConfig({
   locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
   collections: {
-    pages: defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] }),
+    pages: defineCollection({ entry: 'page', base: '', grammar: [locale(), rest('path'), slug()] }),
     blog: blogCollection,
   },
   taxonomies: { tags: defineTaxonomy(['cello', 'drums']) },

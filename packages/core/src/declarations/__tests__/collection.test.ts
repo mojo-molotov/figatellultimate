@@ -189,7 +189,7 @@ describe('defineCollection', () => {
 });
 
 describe('defineCollection: required message fields', () => {
-  const grammar = [segment('category'), segment('subcategory'), locale({ optional: true }), slug()] as const;
+  const grammar = [segment('category'), segment('subcategory'), locale(), slug()] as const;
 
   it('keeps the fields declared per segment, frozen, and none by default', () => {
     const declared = defineCollection({
@@ -229,7 +229,7 @@ describe('defineCollection: required message fields', () => {
 });
 
 describe('defineCollection: metadata fields', () => {
-  const grammar = [locale({ optional: true }), rest('path'), slug()] as const;
+  const grammar = [locale(), rest('path'), slug()] as const;
 
   it('keeps the declared frontmatter fields and the Open Graph type, frozen, and none by default', () => {
     const declared = defineCollection({
@@ -288,7 +288,7 @@ describe('defineCollection: metadata fields', () => {
 });
 
 describe('defineCollection: searchable', () => {
-  const grammar = [locale({ optional: true }), rest('path'), slug()] as const;
+  const grammar = [locale(), rest('path'), slug()] as const;
 
   it('is searchable by default, and can opt out', () => {
     expect(defineCollection({ entry: 'page', base: '', grammar }).searchable).toBe(true);
@@ -304,7 +304,7 @@ describe('defineCollection: searchable', () => {
 });
 
 describe('defineCollection: strict', () => {
-  const grammar = [locale({ optional: true }), rest('path'), slug()] as const;
+  const grammar = [locale(), rest('path'), slug()] as const;
 
   it.each([
     [undefined, null],
@@ -325,7 +325,7 @@ describe('defineCollection: strict', () => {
 });
 
 describe('defineCollection: llms', () => {
-  const grammar = [locale({ optional: true }), rest('path'), slug()] as const;
+  const grammar = [locale(), rest('path'), slug()] as const;
 
   it('exposes nothing by default; keeps what it exposes and its exclusion field, frozen', () => {
     expect(defineCollection({ entry: 'page', base: '', grammar }).llms).toBeNull();
@@ -387,7 +387,7 @@ describe('defineCollection: llms', () => {
 });
 
 describe('defineCollection: related', () => {
-  const grammar = [locale({ optional: true }), segment('category'), slug()] as const;
+  const grammar = [locale(), segment('category'), slug()] as const;
   const references = { tags: 'tags', authors: 'authors' };
 
   it('relates nothing by default; keeps the weight of each reference field and the limit, 3 by default, frozen', () => {
@@ -469,7 +469,7 @@ describe('defineCollection: related', () => {
 });
 
 describe('defineCollection: mounted', () => {
-  const grammar = [locale({ optional: true }), slug()] as const;
+  const grammar = [locale(), slug()] as const;
 
   it('is mounted by default, and can have no page at all', () => {
     expect(defineCollection({ entry: 'page', base: '', grammar }).mounted).toBe(true);
@@ -485,7 +485,7 @@ describe('defineCollection: mounted', () => {
       defineCollection({
         entry: 'blogPost',
         base: 'blog',
-        grammar: [segment('category'), locale({ optional: true }), slug()],
+        grammar: [segment('category'), locale(), slug()],
         folderPages: { levels: ['category'] },
         mounted: false,
       }),
@@ -494,7 +494,7 @@ describe('defineCollection: mounted', () => {
 });
 
 describe('defineCollection: folderPages', () => {
-  const blogGrammar = [segment('category'), segment('subcategory'), locale({ optional: true }), slug()] as const;
+  const blogGrammar = [segment('category'), segment('subcategory'), locale(), slug()] as const;
 
   const define = (folderPages: unknown, extra: Record<string, unknown> = {}) =>
     // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
@@ -623,7 +623,7 @@ describe('defineCollection: folderPages', () => {
       defineCollection({
         entry: 'page',
         base: '',
-        grammar: [locale({ optional: true }), rest('path'), slug()],
+        grammar: [locale(), rest('path'), slug()],
         folderPages: { levels: ['path'] },
       }),
     ).toThrow(/free-depth segment "path"/);

@@ -183,7 +183,7 @@ function contentProblem(taxonomy: string, name: string, collection: unknown): vo
     Array.isArray(grammar) &&
     grammar.every((part: unknown) => isRecord(part) && (part['kind'] === 'locale' || part['kind'] === 'slug'));
 
-  if (!keyedByTerm) fail(`${where} must be keyed by term: its grammar is \`[locale({ optional: true }), slug()]\``);
+  if (!keyedByTerm) fail(`${where} must be keyed by term: its grammar is \`[locale(), slug()]\``);
 }
 
 function validate(config: unknown): asserts config is FigatellultimateConfig {
