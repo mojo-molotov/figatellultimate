@@ -1,5 +1,6 @@
 body {
   margin: 0;
+  isolation: isolate;
   font-family: var(--fig-font);
   background: var(--fig-bg);
   color: var(--fig-fg);

@@ -4,6 +4,7 @@
  */
 const MAX_PER_BURST = 90;
 const MAX_TOTAL = 240;
+const CANVAS_MARGIN_REM = 7;
 const EDGE_FADE = 96;
 const COLORS = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a78bfa', '#ec4899'] as const;
 
@@ -32,12 +33,16 @@ interface Rays {
 interface Instance {
   readonly canvas: HTMLCanvasElement;
   readonly context: CanvasRenderingContext2D;
+  readonly anchor: HTMLElement;
   particles: Particle[];
   sunburst: HTMLElement | null;
   rays: Rays | undefined;
   active: boolean;
   angle: number;
   last: number;
+  width: number;
+  height: number;
+  ratio: number;
 }
 
 /** One CTA's controller: each activation appends particles, it never clears those already in flight. */
@@ -53,18 +58,56 @@ let listening = false;
 
 const between = (min: number, max: number): number => min + Math.random() * (max - min);
 
+function resize(instance: Instance): void {
+  const { anchor, canvas, context } = instance;
+  const box = anchor.getBoundingClientRect();
+  const margin = CANVAS_MARGIN_REM * (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+  const width = (box.width || anchor.clientWidth) + margin * 2;
+  const height = (box.height || anchor.clientHeight) + margin * 2;
+
+  const ratio = window.devicePixelRatio || 1;
+
+  const bitmapWidth = Math.round(width * ratio);
+
+  const bitmapHeight = Math.round(height * ratio);
+
+  canvas.style.left = `${String(box.left - margin)}px`;
+  canvas.style.top = `${String(box.top - margin)}px`;
+  canvas.style.width = `${String(width)}px`;
+  canvas.style.height = `${String(height)}px`;
+
+  if (instance.width !== width || instance.height !== height) {
+    const x = (width - instance.width) / 2;
+    const y = (height - instance.height) / 2;
+
+    for (const particle of instance.particles) {
+      particle.x += x;
+      particle.y += y;
+    }
+
+    instance.width = width;
+    instance.height = height;
+  }
+
+  if (canvas.width === bitmapWidth && canvas.height === bitmapHeight && instance.ratio === ratio) return;
+
+  canvas.width = bitmapWidth;
+  canvas.height = bitmapHeight;
+  instance.ratio = ratio;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+}
+
 function spawn(instance: Instance): void {
   const total = [...instances].reduce((count, other) => count + other.particles.length, 0);
   const count = Math.min(MAX_PER_BURST, Math.max(0, MAX_TOTAL - total));
-  const { canvas } = instance;
 
   for (let index = 0; index < count; index += 1) {
     const angle = between(0, Math.PI * 2);
     const speed = between(100, 300);
 
     instance.particles.push({
-      x: canvas.clientWidth / 2,
-      y: canvas.clientHeight / 2,
+      x: instance.width / 2,
+      y: instance.height / 2,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       age: 0,
@@ -79,9 +122,9 @@ function spawn(instance: Instance): void {
 }
 
 function drawParticles(instance: Instance, seconds: number): void {
-  const { canvas, context, particles } = instance;
+  const { context, particles } = instance;
 
-  context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  context.clearRect(0, 0, instance.width, instance.height);
 
   for (const particle of particles) {
     particle.age += seconds;
@@ -93,12 +136,7 @@ function drawParticles(instance: Instance, seconds: number): void {
     particle.vy += 360 * seconds;
     particle.rotation += particle.spin * seconds;
 
-    const distance = Math.min(
-      particle.x,
-      particle.y,
-      canvas.clientWidth - particle.x,
-      canvas.clientHeight - particle.y,
-    );
+    const distance = Math.min(particle.x, particle.y, instance.width - particle.x, instance.height - particle.y);
 
     const edge = Math.min(1, Math.max(0, distance) / EDGE_FADE);
     const opacity = (1 - particle.age / particle.life) * edge;
@@ -121,7 +159,7 @@ function drawParticles(instance: Instance, seconds: number): void {
 }
 
 function positionRays(instance: Instance): { readonly x: number; readonly y: number } {
-  const box = instance.canvas.getBoundingClientRect();
+  const box = instance.anchor.getBoundingClientRect();
   const x = box.left + box.width / 2;
   const y = box.top + box.height / 2;
 
@@ -141,7 +179,8 @@ function drawRays(instance: Instance, seconds: number): void {
   const { element, phase } = rays;
 
   rays.progress = Math.min(1, rays.progress + seconds * 0.75);
-  rays.opacity = phase === 'expanding' ? Math.min(1, rays.progress * 2) : Math.max(0, rays.opacity - seconds * 1.5);
+  rays.opacity =
+    phase === 'expanding' ? Math.min(1, rays.opacity + seconds * 1.5) : Math.max(0, rays.opacity - seconds * 1.5);
 
   const size = Math.min(element.clientWidth, element.clientHeight) || 1;
   const { x, y } = positionRays(instance);
@@ -189,6 +228,7 @@ function draw(instance: Instance, time: number): void {
   const seconds = instance.last === 0 ? 0 : Math.min(0.05, (time - instance.last) / 1000);
 
   instance.last = time;
+  resize(instance);
   drawParticles(instance, seconds);
   drawRays(instance, seconds);
 }
@@ -233,30 +273,34 @@ function stop(): void {
  *
  * @param canvas - The decorative canvas around the CTA.
  * @param rays - The decorative sunburst element centered on the same CTA, or `null` for confetti alone.
+ * @param anchor - The CTA whose box positions and sizes the canvas, or the canvas itself by default.
  * @returns The controller: `setActive` starts or fades a burst, `destroy` removes every reference and running frame.
  */
-export function createConfetti(canvas: HTMLCanvasElement, rays: HTMLElement | null): ConfettiController {
+export function createConfetti(
+  canvas: HTMLCanvasElement,
+  rays: HTMLElement | null,
+  anchor: HTMLElement = canvas,
+): ConfettiController {
   const context = canvas.getContext('2d');
 
   if (context === null) return { setActive: () => undefined, setSunburst: () => undefined, destroy: () => undefined };
 
-  const ratio = window.devicePixelRatio || 1;
-
-  canvas.width = Math.round(canvas.clientWidth * ratio);
-  canvas.height = Math.round(canvas.clientHeight * ratio);
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
-
   const instance: Instance = {
     canvas,
     context,
+    anchor,
     particles: [],
     sunburst: rays,
     rays: undefined,
     active: false,
     angle: 0,
     last: 0,
+    width: 0,
+    height: 0,
+    ratio: 1,
   };
 
+  resize(instance);
   instances.add(instance);
   listen();
 
@@ -290,7 +334,7 @@ export function createConfetti(canvas: HTMLCanvasElement, rays: HTMLElement | nu
     destroy() {
       clearRays(instance);
       instance.sunburst = null;
-      context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      context.clearRect(0, 0, instance.width, instance.height);
       instances.delete(instance);
 
       if (instances.size === 0) stop();

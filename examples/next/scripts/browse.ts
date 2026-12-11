@@ -1501,11 +1501,39 @@ try {
       }),
       '/: a big Corsicamon is not above the sunburst',
     );
+    check(
+      await home.evaluate(() => {
+        const viewport = document.querySelector('[data-slot="sunburst-viewport"]');
+
+        return (
+          viewport !== null &&
+          Number(getComputedStyle(viewport).zIndex) < 0 &&
+          getComputedStyle(document.body).isolation === 'isolate'
+        );
+      }),
+      '/: the sunburst is not behind the page’s text',
+    );
     await home.mouse.move(0, 0);
     check(
       await home.locator('[data-slot="sunburst"]').evaluate((element) => element.hasAttribute('data-active')),
       '/: the sunburst disappears immediately on mouse leave instead of fading at full size',
     );
+
+    await home.waitForTimeout(100);
+
+    const fading = await home
+      .locator('[data-slot="sunburst"]')
+      .evaluate((element) => Number.parseFloat(element.style.opacity));
+
+    await button.hover();
+    await home.waitForFunction((before) => {
+      const opacity = Number.parseFloat(
+        document.querySelector<HTMLElement>('[data-slot="sunburst"]')?.style.opacity ?? '0',
+      );
+
+      return opacity > before && opacity < 0.04;
+    }, fading);
+    await home.mouse.move(0, 0);
 
     for (let index = 0; index < 3; index += 1) {
       await button.hover();
@@ -1530,6 +1558,61 @@ try {
     );
     await home.emulateMedia({ colorScheme: 'light' });
     await home.locator('[data-slot="sunburst"]').waitFor({ state: 'detached' });
+    await home.close();
+  }
+
+  // Changing layout in either direction resizes the canvas instead of stretching its old bitmap. The fixed viewport
+  // keeps both effects from leaving horizontal overflow, even after the particles and rays have disappeared.
+  for (const first of ['maquis', 'scandola'] as const) {
+    const home = await open('/');
+    const button = home.locator('[data-slot="call-to-action-button"]').first();
+    const other = first === 'maquis' ? 'scandola' : 'maquis';
+
+    await home.emulateMedia({ colorScheme: 'dark' });
+    await pick(home, first);
+    await button.hover();
+    await home.locator('canvas[data-slot="confetti"]').waitFor();
+
+    for (const look of [first, other, first] as const) {
+      await pick(home, look);
+      await button.hover();
+      await home.locator('[data-slot="sunburst"][data-active]').waitFor();
+      await home.waitForFunction(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-slot="confetti"]');
+
+        if (canvas === null) return false;
+
+        const ratio = window.devicePixelRatio || 1;
+
+        return (
+          canvas.width === Math.round(canvas.clientWidth * ratio) &&
+          canvas.height === Math.round(canvas.clientHeight * ratio)
+        );
+      });
+      check(
+        await home.evaluate(() => {
+          const buttonBox = document.querySelector('[data-slot="call-to-action-button"]')?.getBoundingClientRect();
+          const canvasBox = document.querySelector('canvas[data-slot="confetti"]')?.getBoundingClientRect();
+
+          if (buttonBox === undefined || canvasBox === undefined) return false;
+
+          return (
+            Math.abs(buttonBox.left + buttonBox.width / 2 - canvasBox.left - canvasBox.width / 2) <= 1 &&
+            Math.abs(buttonBox.top + buttonBox.height / 2 - canvasBox.top - canvasBox.height / 2) <= 1
+          );
+        }),
+        `/: ${first} → ${look}: the confetti canvas is not centered on the CTA`,
+      );
+      await home.mouse.move(0, 0);
+      await home.waitForFunction(
+        () => getComputedStyle(document.querySelector('[data-slot="sunburst"]') ?? document.body).display === 'none',
+      );
+      check(
+        await home.evaluate(() => document.documentElement.scrollWidth === window.innerWidth),
+        `/: ${first} → ${look}: effects leave horizontal overflow after fading`,
+      );
+    }
+
     await home.close();
   }
 

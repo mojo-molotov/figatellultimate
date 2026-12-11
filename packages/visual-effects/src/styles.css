@@ -341,21 +341,26 @@
     }
   }
 
-  /* Around the CTA, outside its own clipping box and never in the layout. */
-  [data-slot='confetti'] {
-    position: absolute;
-    inset: -7rem;
+  /* The engine sizes and positions the canvas from its CTA; the fixed viewport clips every layout's overflow. */
+  [data-slot='confetti-viewport'] {
+    position: fixed;
+    inset: 0;
     z-index: 2;
-    width: calc(100% + 14rem);
-    height: calc(100% + 14rem);
+    overflow: clip;
     pointer-events: none;
   }
 
-  /* Fixed clipping keeps the transformed rays out of the page's scrollable overflow. */
+  [data-slot='confetti'] {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Behind the body's content, isolated above its background, and clipped to the viewport. */
   [data-slot='sunburst-viewport'] {
     position: fixed;
     inset: 0;
-    z-index: 0;
+    z-index: -1;
     overflow: clip;
     pointer-events: none;
   }
@@ -392,6 +397,7 @@
   }
 
   @media print {
+    [data-slot='confetti-viewport'],
     [data-slot='confetti'],
     [data-slot='sunburst-viewport'],
     [data-slot='sunburst'] {

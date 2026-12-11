@@ -62,7 +62,7 @@ export function CallToAction({ href, children }: CallToActionProps): ReactNode {
   };
 
   return (
-    <div data-slot="call-to-action" className="relative my-10 flex justify-center">
+    <div data-slot="call-to-action" className="relative mx-auto my-10 flex w-fit max-w-full justify-center">
       <Link
         href={href}
         data-slot="call-to-action-button"

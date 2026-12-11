@@ -25,6 +25,8 @@ const context = {
 describe('Confetti controller', () => {
   let frames: Map<number, FrameRequestCallback>;
   let controller: ConfettiController;
+  let anchor: HTMLDivElement;
+  let anchorBox: DOMRect;
   let canvas: HTMLCanvasElement;
   let rays: HTMLDivElement;
   let now: number;
@@ -48,11 +50,15 @@ describe('Confetti controller', () => {
       frames.delete(id);
     });
 
+    anchor = document.createElement('div');
+    anchorBox = new DOMRect(0, 0, 76, 58);
+    vi.spyOn(anchor, 'getBoundingClientRect').mockImplementation(() => anchorBox);
+
     canvas = document.createElement('canvas');
     rays = document.createElement('div');
     Object.defineProperty(rays, 'clientWidth', { configurable: true, get: () => 320 });
     Object.defineProperty(rays, 'clientHeight', { configurable: true, get: () => 320 });
-    controller = createConfetti(canvas, rays);
+    controller = createConfetti(canvas, rays, anchor);
   });
 
   afterEach(() => {
@@ -86,6 +92,23 @@ describe('Confetti controller', () => {
     expect(translations).toHaveLength(270);
   });
 
+  it('resizes the canvas and keeps in-flight particles centered after a layout change', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.25);
+
+    controller.setActive(true);
+    advance(16);
+    expect(canvas.width).toBe(300);
+    expect(canvas.height).toBe(282);
+    expect(translations[0]).toBe(150);
+
+    anchorBox = new DOMRect(0, 0, 276, 76);
+    advance(50);
+
+    expect(canvas.width).toBe(500);
+    expect(canvas.height).toBe(300);
+    expect(translations.at(-1)).toBe(250);
+  });
+
   it('fades particles before the canvas clips them', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.25);
 
@@ -97,7 +120,7 @@ describe('Confetti controller', () => {
     expect(context.globalAlpha).toBeGreaterThan(0);
     expect(context.globalAlpha).toBeLessThan(before);
 
-    advance(150);
+    advance(250);
     expect(context.globalAlpha).toBe(0);
   });
 
@@ -114,6 +137,23 @@ describe('Confetti controller', () => {
     expect(rays.hasAttribute('data-active')).toBe(true);
     advance(50);
     expect(translations).toHaveLength(270);
+  });
+
+  it('fades the sunburst back in when reactivated during its fade out', () => {
+    controller.setActive(true);
+    advance(1500);
+
+    controller.setActive(false);
+    advance(200);
+    controller.setActive(true);
+    const resumed = Number.parseFloat(rays.style.opacity);
+
+    advance(50);
+    expect(Number.parseFloat(rays.style.opacity)).toBeGreaterThan(resumed);
+    expect(Number.parseFloat(rays.style.opacity)).toBeLessThan(0.04);
+
+    advance(500);
+    expect(Number.parseFloat(rays.style.opacity)).toBe(0.04);
   });
 
   it('resumes rotation at the same angle after a completed fade and a new hover', () => {
@@ -137,7 +177,7 @@ describe('Confetti controller', () => {
   it('covers every viewport corner from an off-center CTA', () => {
     vi.stubGlobal('innerWidth', 1000);
     vi.stubGlobal('innerHeight', 800);
-    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 320, 320));
+    anchorBox = new DOMRect(100, 200, 320, 320);
 
     controller.setActive(true);
     advance(1500);

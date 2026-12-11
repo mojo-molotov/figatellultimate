@@ -51,6 +51,7 @@
     "code-tabs-trigger": ["@figatellultimate/ui"],
     "collector": ["@figatellultimate/visual-effects"],
     "confetti": ["@figatellultimate/visual-effects"],
+    "confetti-viewport": ["@figatellultimate/visual-effects"],
     "cursor-glow": ["@figatellultimate/visual-effects"],
     "entry-card": ["@figatellultimate/ui"],
     "entry-card-author": ["@figatellultimate/ui"],

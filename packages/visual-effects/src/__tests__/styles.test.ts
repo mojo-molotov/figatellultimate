@@ -19,7 +19,17 @@ const rules = [...CSS.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((match) => ({
 }));
 
 /** The effects laid over the page: never catching a pointer. */
-const LAYERS = ['collector', 'sparkles', 'cursor-glow', 'backdrop', 'confetti', 'sunburst-viewport', 'sunburst'];
+const LAYERS = [
+  'collector',
+  'sparkles',
+  'cursor-glow',
+  'backdrop',
+  'confetti-viewport',
+  'confetti',
+  'sunburst-viewport',
+  'sunburst',
+];
+
 const SLOTS = [...LAYERS, 'hearts', 'heart', 'hearts-label', 'reveal', 'reveal-content', 'backdrop-image', 'whirl'];
 /** The tokens' rules: the page's root, and its dark theme (chosen, or the system's). */
 const ROOTS = [':root', ":root[data-theme='dark']", ":root:not([data-theme='light'])"];
@@ -112,15 +122,15 @@ describe('styles.css', () => {
     expect(still).toMatch(/\[data-slot='backdrop-image'\][^{]*\{[^}]*animation: none/);
   });
 
-  it('sizes the confetti canvas around the CTA, not from its intrinsic bitmap size', () => {
+  it('clips confetti to a fixed viewport instead of widening the page', () => {
     expect(SOURCE).toMatch(
-      /\[data-slot='confetti'\][^{]*\{[^}]*width: calc\(100% \+ 14rem\);[^}]*height: calc\(100% \+ 14rem\)/,
+      /\[data-slot='confetti-viewport'\][^{]*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*overflow: clip/,
     );
   });
 
   it('clips the sunburst to a fixed viewport and stops it with reduced motion', () => {
     expect(SOURCE).toMatch(
-      /\[data-slot='sunburst-viewport'\][^{]*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*overflow: clip/,
+      /\[data-slot='sunburst-viewport'\][^{]*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: -1;[^}]*overflow: clip/,
     );
     expect(SOURCE).toMatch(/\[data-slot='sunburst'\][^{]*\{[^}]*top: 50%;[^}]*left: 50%;[^}]*margin: -0.5rem/);
     expect(SOURCE).not.toMatch(/\[data-slot='sunburst'\]\[data-active\][^{]*\{[^}]*animation: fig-sunburst/);

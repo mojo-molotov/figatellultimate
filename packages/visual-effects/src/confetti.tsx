@@ -10,6 +10,7 @@
  *     - Bursts accumulate and end; the sunburst expands then fades out; reduced motion never starts one.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { createConfetti, type ConfettiController } from './confetti-engine.js';
 import { REDUCED_MOTION_MEDIA } from './media.js';
@@ -34,6 +35,7 @@ export interface ConfettiProps {
 export function Confetti({ active = false, sunburst = true }: ConfettiProps): ReactNode {
   const canvas = useRef<HTMLCanvasElement>(null);
   const rays = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
   const controller = useRef<ConfettiController | undefined>(undefined);
 
   useEffect(() => {
@@ -54,22 +56,28 @@ export function Confetti({ active = false, sunburst = true }: ConfettiProps): Re
 
   useEffect(() => {
     const element = canvas.current;
+    const anchor = viewport.current?.parentElement;
 
-    if (element === null || window.matchMedia(REDUCED_MOTION_MEDIA).matches) return;
+    if (element === null || anchor == null || window.matchMedia(REDUCED_MOTION_MEDIA).matches) return;
 
-    controller.current ??= createConfetti(element, null);
+    controller.current ??= createConfetti(element, null, anchor);
     controller.current.setSunburst(sunburst ? rays.current : null);
     controller.current.setActive(active);
   }, [active, sunburst]);
 
   return (
     <>
-      {sunburst ? (
-        <div data-slot="sunburst-viewport" aria-hidden="true">
-          <div ref={rays} data-slot="sunburst" aria-hidden="true" />
-        </div>
-      ) : null}
-      <canvas ref={canvas} data-slot="confetti" aria-hidden="true" />
+      {sunburst && typeof document !== 'undefined'
+        ? createPortal(
+            <div data-slot="sunburst-viewport" aria-hidden="true">
+              <div ref={rays} data-slot="sunburst" aria-hidden="true" />
+            </div>,
+            document.body,
+          )
+        : null}
+      <div ref={viewport} data-slot="confetti-viewport" aria-hidden="true">
+        <canvas ref={canvas} data-slot="confetti" aria-hidden="true" />
+      </div>
     </>
   );
 }
