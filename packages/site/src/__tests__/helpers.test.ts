@@ -24,7 +24,7 @@ describe('formatTitle and absoluteUrl', () => {
         origin: 'https://example.dev',
         defaultLocale: 'en',
         name: 'Acme',
-        titleTemplate: '%s | Acme',
+        titleTemplate: '{title} | {name}',
       }),
     ).toBe('Pricing ($100) | Acme');
     expect(formatTitle(undefined, { origin: 'https://example.dev', defaultLocale: 'en', name: 'Acme' })).toBe('Acme');

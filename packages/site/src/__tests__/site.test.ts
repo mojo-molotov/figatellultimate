@@ -179,10 +179,16 @@ describe('metadataOf: the title carries the site’s name', () => {
     expect(metadataOf(english, withMeta, site).title).toBe('The bot speaks · RTM');
   });
 
-  it('applies the site’s own template, `%s` standing for the page’s title', () => {
-    const titled = metadataOf(english, fields, { ...site, titleTemplate: '%s | RTM, the bot' });
+  it('applies the site’s own template, `{title}` standing for the page’s title and `{name}` for the site’s name', () => {
+    const titled = metadataOf(english, fields, { ...site, titleTemplate: '{title} | {name}, the bot' });
 
     expect(titled.title).toBe('The bot speaks | RTM, the bot');
+  });
+
+  it('rejects an unknown template placeholder with its name and the two valid ones', () => {
+    expect(() => metadataOf(english, fields, { ...site, titleTemplate: '{pageTitle} | {name}' })).toThrow(
+      'Unknown title template placeholder "{pageTitle}": use "{title}" or "{name}".',
+    );
   });
 
   it.each(['$$', '$&', '$`', "$'"])(

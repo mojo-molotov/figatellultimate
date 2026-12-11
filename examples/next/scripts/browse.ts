@@ -209,6 +209,35 @@ try {
     await page.close();
   }
 
+  // Forward links start at the top on the next frame, including the article pager and the footer's Documentation link
+  // on a phone. Back restores the previous page's scroll instead of the top forced by the forward navigation.
+  for (const [start, selector] of [
+    ['/blog/academy/typescript/first-lesson-on-strict-types', '[data-slot="pager-link"][data-direction="next"]'],
+    ['/', 'footer a[href="/docs"]'],
+  ] as const) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    await page.goto(`${base}${start}`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const before = await page.evaluate(() => Math.round(window.scrollY));
+
+    await page.locator(selector).tap();
+    await page.waitForURL((address) => address.pathname !== start);
+    await page.waitForLoadState('networkidle');
+    check(
+      (await page.evaluate(() => Math.round(window.scrollY))) === 0,
+      `${start} → ${selector}: the destination did not start at the top`,
+    );
+
+    await page.goBack();
+    await page.waitForLoadState('networkidle');
+    check(
+      Math.abs((await page.evaluate(() => Math.round(window.scrollY))) - before) <= 2,
+      `${start} → ${selector}: Back did not restore the previous scroll (${String(before)})`,
+    );
+    await page.close();
+  }
+
   // A focused navbar link keeps its outline above the background of the sibling hovered with a mouse.
   {
     const page = await open('/');

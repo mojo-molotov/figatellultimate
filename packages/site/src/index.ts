@@ -126,12 +126,13 @@ export type {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /**
- * Formats a page title with the site's name (`site.titleTemplate ?? '%s · <name>'`), returning the site's name alone
+ * Formats a page title with the site's name (`site.titleTemplate ?? '{title} · {name}'`), returning the site's name alone
  * when `title` is omitted or `title` alone when the site has no name.
  *
  * @param title - The page's own title, or `undefined` for an untitled page.
  * @param site - The site's name and optional `titleTemplate`.
  * @returns The formatted title, or `undefined` when neither title nor site name is set.
+ * @throws {TypeError} When the template contains a placeholder other than `{title}` or `{name}`.
  *
  * @example
  * formatTitle('Not found', { origin: 'https://example.com', defaultLocale: 'en', name: 'Acme' });
@@ -144,8 +145,18 @@ export function formatTitle(title: string | undefined, site: Site): string | und
 
   if (title === undefined) return name;
 
-  // A replacer function, because a replacement string would read `$$` and `$&` in the title as patterns.
-  return (site.titleTemplate ?? `%s · ${name}`).replaceAll('%s', () => title);
+  const template = site.titleTemplate ?? '{title} · {name}';
+
+  for (const match of template.matchAll(/\{([^{}]*)\}/g)) {
+    const placeholder = match[1];
+
+    if (placeholder !== 'title' && placeholder !== 'name') {
+      throw new TypeError(`Unknown title template placeholder "${match[0]}": use "{title}" or "{name}".`);
+    }
+  }
+
+  // Replacer functions, because replacement strings would read `$$` and `$&` in the title as patterns.
+  return template.replaceAll('{title}', () => title).replaceAll('{name}', () => name);
 }
 
 const isHomeUrl = (url: string, locale: string): boolean =>

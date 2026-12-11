@@ -423,14 +423,14 @@ metaTitle: 'Install My site in five minutes' # tab, as written
 A language’s home page is the exception. Its tab shows the site’s name alone, `My site`, unless it has a `metaTitle`.  
 This site’s [home page](/en) has one, so its tab shows “figatellultimate, a static site generator built on Next.js”.
 
-For another shape than `title · name`, give a template to `titleTemplate`, where `%s` stands for the page’s title:
+For another shape than `title · name`, give a template to `titleTemplate`, where `{title}` stands for the page’s title and `{name}` for the site’s name:
 
 ```ts
 // lib/site.ts
 export const site: Site = {
   /* origin, defaultLocale… */
   name: 'My site',
-  titleTemplate: '%s | My site', // tab: "Installation | My site"
+  titleTemplate: '{title} | {name}', // tab: "Installation | My site"
 };
 ```
 

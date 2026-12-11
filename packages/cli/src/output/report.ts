@@ -261,6 +261,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
             ? `add its ${d.data.locale} version, or choose another key`
             : 'choose an entry key from the same collection and locale'),
       };
+    case 'missing-mdx-component':
+      return {
+        message: `MDX component ${quote(d.data.component)} points to missing module ${quote(d.data.from)}`,
+        hint: `create the module, or fix \`mdx.clientComponents.${d.data.component}\` in figatellultimate.config.ts`,
+      };
     case 'unsupported-mdx-esm':
       return {
         message: `MDX ${d.data.kind}s are not supported: content must stay static`,

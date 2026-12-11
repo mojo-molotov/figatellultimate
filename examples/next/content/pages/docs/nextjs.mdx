@@ -32,7 +32,7 @@ Toutes les routes partagent une description du site, écrite une fois&nbsp;:
 
 ```ts
 // lib/site.ts
-// nom ajouté après chaque titre : `Blog · Mon site` (`titleTemplate: '%s | Mon site'` pour une autre forme)
+// nom ajouté après chaque titre : `Blog · Mon site` (`titleTemplate: '{title} | {name}'` pour une autre forme)
 export const site = { origin: 'https://example.com', name: 'Mon site', defaultLocale: 'fr' };
 ```
 

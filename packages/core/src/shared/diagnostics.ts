@@ -251,6 +251,13 @@ export type UnknownRelatedEntryDiagnostic = DiagnosticOf<
   'error',
   { readonly field: string; readonly key: string; readonly locale: string; readonly known: boolean }
 >;
+/** A configured MDX client component whose module does not exist. */
+export type MissingMdxComponentDiagnostic = DiagnosticOf<
+  'missing-mdx-component',
+  'error',
+  { readonly component: string; readonly from: string },
+  string | null
+>;
 /** An MDX import or export, outside the static content contract. */
 export type UnsupportedMdxEsmDiagnostic = DiagnosticOf<
   'unsupported-mdx-esm',
@@ -343,6 +350,7 @@ export type ErrorDiagnostic =
   | DuplicateRelatedEntryDiagnostic
   | SelfRelatedEntryDiagnostic
   | UnknownRelatedEntryDiagnostic
+  | MissingMdxComponentDiagnostic
   | UnsupportedMdxEsmDiagnostic
   | UnsupportedMdxExpressionDiagnostic
   | UnsupportedMdxPropDiagnostic

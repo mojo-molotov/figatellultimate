@@ -30,7 +30,7 @@ Every route shares one description of the site, written once:
 
 ```ts
 // lib/site.ts
-// name added after every title: `Blog · My site` (`titleTemplate: '%s | My site'` for another shape)
+// name added after every title: `Blog · My site` (`titleTemplate: '{title} | {name}'` for another shape)
 export const site = { origin: 'https://example.com', name: 'My site', defaultLocale: 'en' };
 ```
 

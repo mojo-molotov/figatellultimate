@@ -13,7 +13,8 @@ export interface Site {
   /** Open Graph `site_name`, and what follows every page's title (see `titleTemplate`). */
   readonly name?: string | undefined;
   /**
-   * How a page's title carries the site's name, `%s` standing for the page's title: `'%s · <name>'` by default.
+   * How a page's title carries the site's name, `{title}` standing for the page's title and `{name}` for the site's:
+   * `'{title} · {name}'` by default.
    * Without a name, a page's title stays alone.
    */
   readonly titleTemplate?: string | undefined;

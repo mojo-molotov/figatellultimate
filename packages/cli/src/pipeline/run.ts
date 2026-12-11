@@ -37,6 +37,7 @@ import { createNodeFileWriter, createNodePathLister, type CommitStats } from '@f
 import type { Mode } from '../input/args.js';
 import { loadMessageModules } from '../input/load-messages.js';
 import { missingImages } from './images.js';
+import { missingMdxComponents } from './mdx.js';
 import { scanKeyUsage } from './usage.js';
 
 /**
@@ -200,13 +201,15 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
     signal,
   });
 
-  // The content's local images, checked on disk: a missing one is an error, as any other content error.
+  // Content files and configured MDX modules, checked on disk: a missing one is an error, as any other content error.
   const images = await missingImages(config, directory, loaded.entries);
+  const components = await missingMdxComponents(config, directory);
+  const missing = [...images, ...components];
 
   const assembly: Assembly =
-    images.length === 0
+    missing.length === 0
       ? loaded
-      : { ...loaded, diagnostics: [...loaded.diagnostics, ...images].sort(compareDiagnostics) };
+      : { ...loaded, diagnostics: [...loaded.diagnostics, ...missing].sort(compareDiagnostics) };
 
   const messages = await analyzeMessagesOf(config, directory, assembly);
   const contentDone = performance.now();

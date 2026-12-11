@@ -82,6 +82,21 @@ describe('report', () => {
     });
   });
 
+  it('names the missing MDX component module and where to fix it', () => {
+    expect(
+      explain({
+        ...base,
+        collection: 'mdx',
+        code: 'missing-mdx-component',
+        sourcePath: null,
+        data: { component: 'Faq', from: './components/missing' },
+      }),
+    ).toEqual({
+      message: 'MDX component "Faq" points to missing module "./components/missing"',
+      hint: 'create the module, or fix `mdx.clientComponents.Faq` in figatellultimate.config.ts',
+    });
+  });
+
   it('explains how to replace MDX ESM and computed component props', () => {
     expect(
       explain({

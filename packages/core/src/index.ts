@@ -84,6 +84,7 @@ export type {
   MissingDocumentDiagnostic,
   MissingFrontmatterFieldDiagnostic,
   MissingLocaleDiagnostic,
+  MissingMdxComponentDiagnostic,
   MissingTranslationDiagnostic,
   NameTooLongDiagnostic,
   OrphanTaxonomyOrderDiagnostic,
