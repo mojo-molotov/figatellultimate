@@ -95,6 +95,12 @@
   list-style: none;
 }
 
+/* A hovered sibling's background must not paint over the focused link's outline. */
+:is([data-slot='navbar-link'], [data-slot='navbar-trigger']):focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 [data-slot='navbar-link'][aria-current='page'],
 [data-slot='navbar-item'][data-active] > [data-slot='navbar-trigger'],
 [data-slot='navbar-item'][data-active] > [data-slot='navbar-link'] {

@@ -38,6 +38,8 @@
     --fig-whirl-turn: 540deg;
     --fig-whirl-duration: 900ms;
     --fig-whirl-easing: cubic-bezier(0.12, 0.9, 0.25, 1);
+    --fig-sunburst-color: var(--fig-accent);
+    --fig-sunburst-opacity: 0.04;
     /* Above panels docked over the page (the table of contents, 40), below popups (50) and dialogs (60). */
     --fig-reveal-layer: 45;
     --fig-backdrop-opacity: 0.05;
@@ -336,6 +338,54 @@
   @keyframes fig-whirl {
     to {
       rotate: var(--fig-whirl-turn);
+    }
+  }
+
+  /* Around the CTA, outside its own clipping box and never in the layout. */
+  [data-slot='confetti'] {
+    position: absolute;
+    inset: -7rem;
+    z-index: 2;
+    width: calc(100% + 14rem);
+    height: calc(100% + 14rem);
+    pointer-events: none;
+  }
+
+  /* The burst's center is the CTA's own center, not the viewport's. It only exists while the CTA is active. */
+  [data-slot='sunburst'] {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 0;
+    width: 1rem;
+    height: 1rem;
+    margin: -0.5rem;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      var(--fig-sunburst-color) 0deg 4deg,
+      transparent 4deg 11deg
+    );
+    opacity: var(--fig-sunburst-opacity);
+    pointer-events: none;
+  }
+
+  [data-slot='sunburst'][data-active] {
+    display: block;
+  }
+
+  /* The engine keeps the angle across activations instead of restarting a CSS animation. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot='sunburst'][data-active] {
+      animation: none;
+    }
+  }
+
+  @media print {
+    [data-slot='confetti'],
+    [data-slot='sunburst'] {
+      display: none;
     }
   }
 }

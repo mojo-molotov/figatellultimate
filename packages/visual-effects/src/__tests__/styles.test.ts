@@ -19,7 +19,7 @@ const rules = [...CSS.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((match) => ({
 }));
 
 /** The effects laid over the page: never catching a pointer. */
-const LAYERS = ['collector', 'sparkles', 'cursor-glow', 'backdrop'];
+const LAYERS = ['collector', 'sparkles', 'cursor-glow', 'backdrop', 'confetti', 'sunburst'];
 const SLOTS = [...LAYERS, 'hearts', 'heart', 'hearts-label', 'reveal', 'reveal-content', 'backdrop-image', 'whirl'];
 /** The tokens' rules: the page's root, and its dark theme (chosen, or the system's). */
 const ROOTS = [':root', ":root[data-theme='dark']", ":root:not([data-theme='light'])"];
@@ -110,6 +110,20 @@ describe('styles.css', () => {
     // Precondition: the backdrop does fade in.
     expect(animated.length).toBeGreaterThan(0);
     expect(still).toMatch(/\[data-slot='backdrop-image'\][^{]*\{[^}]*animation: none/);
+  });
+
+  it('sizes the confetti canvas around the CTA, not from its intrinsic bitmap size', () => {
+    expect(SOURCE).toMatch(
+      /\[data-slot='confetti'\][^{]*\{[^}]*width: calc\(100% \+ 14rem\);[^}]*height: calc\(100% \+ 14rem\)/,
+    );
+  });
+
+  it('centers the sunburst on the CTA and stops it with reduced motion', () => {
+    expect(SOURCE).toMatch(/\[data-slot='sunburst'\][^{]*\{[^}]*top: 50%;[^}]*left: 50%;[^}]*margin: -0.5rem/);
+    expect(SOURCE).not.toMatch(/\[data-slot='sunburst'\]\[data-active\][^{]*\{[^}]*animation: fig-sunburst/);
+    expect(SOURCE).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\[data-slot='sunburst'\]\[data-active\][^{]*\{[^}]*animation: none/,
+    );
   });
 
   it('shows the cursor glow and the sparkles on a screen only, never on paper', () => {

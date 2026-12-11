@@ -209,6 +209,31 @@ try {
     await page.close();
   }
 
+  // A focused navbar link keeps its outline above the background of the sibling hovered with a mouse.
+  {
+    const page = await open('/');
+    const trigger = page.locator('[data-slot="navbar-trigger"]').filter({ hasText: 'Blog' });
+
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const links = page.locator('[data-slot="navbar-content"] [data-slot="navbar-link"]');
+
+    await links.first().waitFor();
+    await links.first().focus();
+    await links.nth(1).hover();
+
+    const stacking = await links.first().evaluate((link) => ({
+      zIndex: getComputedStyle(link).zIndex,
+      outlineWidth: getComputedStyle(link).outlineWidth,
+    }));
+
+    check(
+      stacking.zIndex === '1' && stacking.outlineWidth === '2px',
+      `navbar: the hovered sibling covers the focused link's outline (${JSON.stringify(stacking)})`,
+    );
+    await page.close();
+  }
+
   // The section's series starts open on its first page. On client navigation, the next page gets its own disclosure,
   // closed, rather than keeping the first page's open state.
   {
@@ -1351,7 +1376,83 @@ try {
         Math.abs(mobileFrame.x + mobileFrame.width / 2 - (mobileLabel.x + mobileLabel.width / 2)) < 1,
       'mobile /en: the CTA badge is visible or the label is not centered',
     );
+    check(
+      (await phone.locator('canvas[data-slot="confetti"]').count()) === 0 &&
+        (await phone.locator('[data-slot="sunburst"]').count()) === 0,
+      'mobile /en: confetti or its sunburst loads on a touch screen',
+    );
     await phone.close();
+  }
+
+  // Confetti loads on the first hover and overlaps bursts. The sunburst grows from the CTA to the viewport, keeps its
+  // full size on mouse leave and fades out; the canvas becomes fully transparent once every particle is spent.
+  {
+    const home = await open('/');
+    const button = home.locator('[data-slot="call-to-action-button"]').first();
+
+    check(
+      (await home.locator('canvas[data-slot="confetti"]').count()) === 0,
+      '/: confetti loads before the first hover',
+    );
+    await button.hover();
+    const canvas = home.locator('canvas[data-slot="confetti"]');
+
+    await canvas.waitFor();
+    await home.locator('[data-slot="sunburst"][data-active]').waitFor();
+
+    const centers = await home.evaluate(() => {
+      const center = (selector: string): { readonly x: number; readonly y: number } => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+
+        return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
+      };
+
+      return {
+        button: center('[data-slot="call-to-action-button"]'),
+        rays: center('[data-slot="sunburst"]'),
+        canvas: center('canvas[data-slot="confetti"]'),
+      };
+    });
+
+    for (const key of ['rays', 'canvas'] as const)
+      check(
+        Math.abs(centers.button.x - centers[key].x) <= 1 && Math.abs(centers.button.y - centers[key].y) <= 1,
+        `/: the ${key} is not centered on the CTA (${JSON.stringify(centers)})`,
+      );
+
+    await home.waitForFunction(() => {
+      const box = document.querySelector('[data-slot="sunburst"]')?.getBoundingClientRect();
+
+      return box !== undefined && box.width >= window.innerWidth && box.height >= window.innerHeight;
+    });
+    await home.mouse.move(0, 0);
+    check(
+      await home.locator('[data-slot="sunburst"]').evaluate((element) => element.hasAttribute('data-active')),
+      '/: the sunburst disappears immediately on mouse leave instead of fading at full size',
+    );
+
+    for (let index = 0; index < 3; index += 1) {
+      await button.hover();
+      await home.mouse.move(0, 0);
+    }
+
+    await home.waitForFunction(() => {
+      const element = document.querySelector<HTMLCanvasElement>('canvas[data-slot="confetti"]');
+      const context = element?.getContext('2d');
+
+      if (element == null || context == null) return true;
+
+      const pixels = context.getImageData(0, 0, element.width, element.height).data;
+
+      for (let index = 3; index < pixels.length; index += 4) if (pixels[index] !== 0) return false;
+
+      return true;
+    });
+    check(
+      await home.locator('[data-slot="sunburst"]').evaluate((element) => getComputedStyle(element).display === 'none'),
+      '/: the sunburst stays visible after the CTA hover',
+    );
+    await home.close();
   }
 
   // The home page's parade (`components/corsicamon-parade.tsx`): Corsicamons cross it now and then, never the same

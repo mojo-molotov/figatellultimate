@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * A page's call to action (`<CallToAction>` in the MDX): one button, centered, toward where a reader starts.
  *
@@ -12,6 +14,8 @@
  *       button, then lights up and shakes once. The badge appears on wide screens with a fine pointer. With reduced
  *       motion, the bulb lights up and stays still.
  *     - Next's `<Link>`, so that the destination is prefetched and reached without reloading the page.
+ *     - Confetti loads only on the first hover or keyboard focus. Every CTA shares one scheduler; particles finish
+ *       after the pointer leaves, with reduced motion and touch screens never loading it.
  *     - Prettier puts the button's words on their own line in the MDX, which MDX then wraps in a paragraph, kept
  *       without margins.
  *
@@ -19,7 +23,9 @@
  */
 import { LightBulbIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+
+const Confetti = lazy(async () => ({ default: (await import('@figatellultimate/visual-effects')).Confetti }));
 
 /** What a `<CallToAction>` receives. */
 export interface CallToActionProps {
@@ -39,12 +45,29 @@ export interface CallToActionProps {
  * <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
  */
 export function CallToAction({ href, children }: CallToActionProps): ReactNode {
+  const [loaded, setLoaded] = useState(false);
+  const [active, setActive] = useState(false);
+
+  const celebrate = (): void => {
+    const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (desktop && !reduced) {
+      setLoaded(true);
+      setActive(true);
+    }
+  };
+
   return (
-    <div data-slot="call-to-action" className="my-10 flex justify-center">
+    <div data-slot="call-to-action" className="relative my-10 flex justify-center">
       <Link
         href={href}
         data-slot="call-to-action-button"
         className="relative inline-flex max-w-full overflow-hidden rounded-full p-[3px] no-underline"
+        onMouseEnter={celebrate}
+        onMouseLeave={() => setActive(false)}
+        onFocus={celebrate}
+        onBlur={() => setActive(false)}
       >
         <div data-slot="call-to-action-face" className="relative min-w-0 rounded-[inherit] text-center [&_p]:m-0">
           <div data-slot="call-to-action-label" className="min-w-0">
@@ -59,6 +82,11 @@ export function CallToAction({ href, children }: CallToActionProps): ReactNode {
           </span>
         </div>
       </Link>
+      {loaded ? (
+        <Suspense fallback={null}>
+          <Confetti active={active} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

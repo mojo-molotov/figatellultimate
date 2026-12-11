@@ -5,13 +5,14 @@
  *     Effects ──┬─> CursorGlow  (a mouse)                         ┐ each a chunk of its own, fetched only
  *               └─> Sparkles    (a mouse and room for margins)    ┘ where it can show, never on the server
  *     Collector ── a preview card lighting up under the mouse
+ *     Confetti ── a burst and faint conic rays around a CTA, one shared scheduler for every instance
  *     Hearts ──── a heart changing color every few seconds, cross-fading (a footer's "made with ❤️")
  *     Reveal ──── a footer revealed from under the page as it scrolls into view, where the page has the room
  *     Backdrop ── an image behind a section's content, faint, vignetted and faded in (a 404)
  *     siteThemeTransition ── a layout's change as a blur (`AppearancePicker`'s `transition`), motion from the theme
  *     sitePaletteTransition ── a palette's change as a soft fade (`paletteTransition`), motion from the theme
  *     styles.css ── positions, masks, motion; colors and sizes as tokens (--fig-glow-*, --fig-collector-color,
- *                   --fig-sparkles-*, --fig-backdrop-*)
+ *                   --fig-sparkles-*, --fig-backdrop-*, --fig-sunburst-*)
  *
  * Key design decisions:
  *     - Out of `@figatellultimate/ui`, a minimal design system, and out of the themes: effects are generic components,
@@ -23,6 +24,7 @@
  */
 export { Backdrop, type BackdropImageProps } from './backdrop.js';
 export { Collector } from './collector.js';
+export { Confetti, type ConfettiProps } from './confetti.js';
 export { CursorGlow } from './cursor-glow.js';
 export { Effects } from './effects.js';
 export { HEARTS, Hearts, type HeartsProps } from './hearts.js';
