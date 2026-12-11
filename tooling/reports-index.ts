@@ -182,7 +182,7 @@ a:hover, a:focus-visible { text-decoration: underline; }
 .scroll { overflow-x: auto; margin: 12px 0; }
 table { border-collapse: collapse; width: 100%; }
 th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 24px 4px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
-td { padding: 4px 24px 4px 0; vertical-align: top; white-space: nowrap; }
+td { padding: 4px 24px 4px 0; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
 .count, .coverage { display: block; }
 .count::before { content: '●'; margin-right: 6px; }

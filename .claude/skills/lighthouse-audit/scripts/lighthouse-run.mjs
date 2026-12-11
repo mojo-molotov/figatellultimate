@@ -270,30 +270,52 @@ for (const r of results) {
 
 if (hasError) {
   console.log('\n## Audit errors\n');
+  console.log('| Page | Mode | Error |');
+  console.log('| --- | --- | --- |');
 
   for (const r of results) {
     if (r.error !== undefined) {
-      console.log(`- [${r.mode}] \`${r.path}\`: ${r.error.replace(/\s+/g, ' ')}`);
+      console.log(`| \`${r.path}\` | ${r.mode} | ${r.error.replace(/\s+/g, ' ')} |`);
     }
   }
 }
 
 console.log('\n## Downloaded `/_next/image` widths\n');
+console.log('| Page | Mode | Width | Type | Transfer |');
+console.log('| --- | --- | ---: | --- | ---: |');
+
 for (const r of results) {
   if (!r.images?.length) continue;
 
-  const summary = r.images.map((i) => `w=${i.w} (${i.type}, ${i.kb} kB)`).join(', ');
-
-  console.log(`- [${r.mode}] \`${r.path}\`: ${summary}`);
+  for (const image of r.images) {
+    console.log(`| \`${r.path}\` | ${r.mode} | ${image.w} | ${image.type} | ${image.kb} kB |`);
+  }
 }
 
 const flagged = results.filter((r) => r.nonPerfect?.length);
 
 if (flagged.length > 0) {
   console.log('\n## Non-perfect audits');
+  console.log('| Page | Mode | Category | Audit | Score | Detail |');
+  console.log('| --- | --- | --- | --- | ---: | --- |');
+
   for (const r of flagged) {
-    console.log(`\n[${r.mode}] \`${r.path}\`:`);
-    for (const np of r.nonPerfect) console.log(`- ${JSON.stringify(np)}`);
+    for (const np of r.nonPerfect) {
+      if (np.items !== undefined) {
+        for (const item of np.items) {
+          const wasted = ((item.wastedBytes ?? 0) / 1024).toFixed(1);
+          const reasons = (item.reasons ?? []).join(' ');
+
+          console.log(
+            `| \`${r.path}\` | ${r.mode} | ${np.cat} | ${np.id} | ${Math.round(np.score * 100)} | ${wasted} KiB · ${reasons} |`,
+          );
+        }
+      } else {
+        console.log(
+          `| \`${r.path}\` | ${r.mode} | ${np.cat} | ${np.id} | ${Math.round(np.score * 100)} | ${np.display} |`,
+        );
+      }
+    }
   }
 }
 
