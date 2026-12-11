@@ -68,19 +68,22 @@ jobs:
           echo "//localhost:4873/:_authToken=${token}" >> ~/.npmrc
       - name: Publish the packages to it
         run: pnpm --recursive --filter './packages/**' publish --no-git-checks --access public --registry http://localhost:4873/
-      - name: Create a site
+      - id: create
+        name: Create a site
         working-directory: ${{ runner.temp }}
         env:
           npm_config_registry: http://localhost:4873/
         run: |
           # shellcheck disable=SC2086 # the answers are flags, split on purpose
           npm create figatellultimate@latest site -- $CREATE --yes
-      - name: Build and typecheck it
+      - id: build
+        name: Build and typecheck it
         working-directory: ${{ runner.temp }}/site
         run: |
           npm run build
           npm run typecheck
-      - name: Add to it, then build and typecheck again
+      - id: add
+        name: Add to it, then build and typecheck again
         working-directory: ${{ runner.temp }}/site
         env:
           npm_config_registry: http://localhost:4873/
@@ -90,3 +93,58 @@ jobs:
           npm install
           npm run build
           npm run typecheck
+      - name: Write the report
+        if: always()
+        run: |
+          mkdir -p scaffolding-report
+          {
+            echo "# Scaffolding: ${{ matrix.name }}"
+            echo
+            echo "| Step | Command | Result |"
+            echo "| --- | --- | --- |"
+            echo "| Create | \`npm create figatellultimate ${{ matrix.create }}\` | ${{ steps.create.outcome }} |"
+            echo "| Build and typecheck | \`npm run build && npm run typecheck\` | ${{ steps.build.outcome }} |"
+            echo "| Add and rebuild | \`npx figatellultimate add ${{ matrix.add }}\` | ${{ steps.add.outcome }} |"
+          } > scaffolding-report/report.md
+          cat scaffolding-report/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scaffolding-report-${{ matrix.name }}
+          path: scaffolding-report/report.md
+
+  # One Markdown page for every matrix combination, published under /scaffolding/ next to the other test reports.
+  report:
+    name: Publish the report
+    needs: scaffold
+    if: always() && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: allure-reports-scaffolding
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: scaffolding-report-*
+          path: scaffolding-reports
+          merge-multiple: true
+      - name: Merge the matrix reports
+        run: |
+          mkdir -p scaffolding-reports scaffolding-report
+          find scaffolding-reports -name report.md -print0 | sort -z | xargs -0 cat > scaffolding-report/report.md
+      - if: hashFiles('scaffolding-report/report.md') != ''
+        uses: ./.github/actions/reports-publish
+        with:
+          family: scaffolding
+          title: Scaffolding
+          frequency: weekly
+          markdown: scaffolding-report/report.md
