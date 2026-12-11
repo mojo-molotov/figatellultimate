@@ -1,6 +1,6 @@
 name: Lighthouse
 
-# Audit the production build of the checked-out commit. Scores are informational.
+# Audit the production deployment at https://figatellultimate.vercel.app. Scores are informational.
 on:
   schedule:
     - cron: '0 7 * * 1'
@@ -30,24 +30,12 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter figatellultimate-example-next example:build
-      - name: Run Lighthouse against Next.js
+      - name: Run Lighthouse against production
         shell: bash
         run: |
           mkdir -p "$REPORT_DIR"
-          origin=http://127.0.0.1:4173
-          (
-            cd examples/next
-            exec ./node_modules/.bin/next start --hostname 127.0.0.1 --port 4173
-          ) > "$REPORT_DIR/server.log" 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          if ! curl --fail --silent --retry 30 --retry-connrefused --retry-delay 1 --max-time 5 "$origin/" >/dev/null; then
-            cat "$REPORT_DIR/server.log"
-            exit 1
-          fi
           chrome=$(pnpm --filter figatellultimate-example-next exec node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath());')
-          node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --origin "$origin" --chrome "$chrome" \
+          node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --origin "https://figatellultimate.vercel.app" --chrome "$chrome" \
             --out "$REPORT_DIR" | tee "$REPORT_DIR/lighthouse-report.md"
       - name: Add the report to the job summary
         if: always()
