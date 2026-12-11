@@ -74,45 +74,100 @@ jobs:
         env:
           npm_config_registry: http://localhost:4873/
         run: |
+          set -o pipefail
+          mkdir -p "${{ runner.temp }}/scaffolding-report"
           # shellcheck disable=SC2086 # the answers are flags, split on purpose
-          npm create figatellultimate@latest site -- $CREATE --yes
+          time npm create figatellultimate@latest site -- $CREATE --yes 2>&1 | tee "${{ runner.temp }}/scaffolding-report/create.log"
       - id: build
         name: Build and typecheck it
         working-directory: ${{ runner.temp }}/site
         run: |
-          npm run build
-          npm run typecheck
+          set -o pipefail
+          time npm run build 2>&1 | tee "${{ runner.temp }}/scaffolding-report/build.log"
+          time npm run typecheck 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/build.log"
       - id: add
         name: Add to it, then build and typecheck again
         working-directory: ${{ runner.temp }}/site
         env:
           npm_config_registry: http://localhost:4873/
         run: |
-          # shellcheck disable=SC2086
-          npx figatellultimate add $ADD
-          npm install
-          npm run build
-          npm run typecheck
+          set -o pipefail
+          time npx figatellultimate add $ADD 2>&1 | tee "${{ runner.temp }}/scaffolding-report/add.log"
+          time npm install 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
+          time npm run build 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
+          time npm run typecheck 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
       - name: Write the report
         if: always()
+        working-directory: ${{ runner.temp }}
         run: |
           mkdir -p scaffolding-report
+          print_log() {
+            if [ -f "$1" ]; then cat "$1"; else echo 'No console output — step did not run.'; fi
+          }
+          passed=0
+          failed=0
+          skipped=0
+          case "${{ steps.create.outcome }}" in
+            success) passed=$((passed + 1)); create_result='✓' ;;
+            failure) failed=$((failed + 1)); create_result='✖' ;;
+            *) skipped=$((skipped + 1)); create_result='⏭' ;;
+          esac
+          case "${{ steps.build.outcome }}" in
+            success) passed=$((passed + 1)); build_result='✓' ;;
+            failure) failed=$((failed + 1)); build_result='✖' ;;
+            *) skipped=$((skipped + 1)); build_result='⏭' ;;
+          esac
+          case "${{ steps.add.outcome }}" in
+            success) passed=$((passed + 1)); add_result='✓' ;;
+            failure) failed=$((failed + 1)); add_result='✖' ;;
+            *) skipped=$((skipped + 1)); add_result='⏭' ;;
+          esac
+          results="$passed passed"
+          if [ "$failed" -gt 0 ]; then results="$results, $failed failed"; fi
+          if [ "$skipped" -gt 0 ]; then results="$results, $skipped skipped"; fi
           {
             echo "# Scaffolding: ${{ matrix.name }}"
             echo
+            echo "- results: $results"
+            echo
             echo "| Step | Command | Result |"
             echo "| --- | --- | --- |"
-            echo "| Create | \`npm create figatellultimate ${{ matrix.create }}\` | ${{ steps.create.outcome }} |"
-            echo "| Build and typecheck | \`npm run build && npm run typecheck\` | ${{ steps.build.outcome }} |"
-            echo "| Add and rebuild | \`npx figatellultimate add ${{ matrix.add }}\` | ${{ steps.add.outcome }} |"
+            echo "| Create the site | \`npm create figatellultimate@latest site -- ${{ matrix.create }}\` | $create_result |"
+            echo "| Build and typecheck | \`npm run build && npm run typecheck\` | $build_result |"
+            echo "| Add, install, rebuild and typecheck | \`npx figatellultimate add ${{ matrix.add }} && npm install && npm run build && npm run typecheck\` | $add_result |"
           } > scaffolding-report/report.md
+          {
+            echo
+            echo '<details><summary>Console output — create</summary><pre>'
+            print_log scaffolding-report/create.log
+            echo '</pre></details>'
+            echo '<details><summary>Console output — build and typecheck</summary><pre>'
+            print_log scaffolding-report/build.log
+            echo '</pre></details>'
+            echo '<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>'
+            print_log scaffolding-report/add.log
+            echo '</pre></details>'
+            echo '<details><summary>Generated project tree (depth 3)</summary><pre>'
+            if [ -d site ]; then
+              find site -maxdepth 4 -type f \
+                ! -path 'site/node_modules/*' \
+                ! -path 'site/.next/*' \
+                ! -path 'site/.figatellultimate/*' \
+                ! -path 'site/.git/*' \
+                ! -path 'site/scaffolding-report/*' \
+                | sort | sed 's|^site/||'
+            else
+              echo 'The project directory was not created.'
+            fi
+            echo '</pre></details>'
+          } >> scaffolding-report/report.md
           cat scaffolding-report/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scaffolding-report-${{ matrix.name }}
-          path: scaffolding-report/report.md
+          path: ${{ runner.temp }}/scaffolding-report/report.md
 
   # One Markdown page for every matrix combination, published under /scaffolding/ next to the other test reports.
   report:

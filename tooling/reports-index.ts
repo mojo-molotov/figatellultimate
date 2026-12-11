@@ -195,6 +195,9 @@ td { padding: 4px 24px 4px 0; vertical-align: top; white-space: normal; overflow
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ul { margin: 0; padding-left: 20px; }
 code { font: inherit; }
+details { margin: 12px 0; }
+summary { cursor: pointer; font-weight: 600; }
+pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 footer p { margin: 0; color: var(--muted); }
 `;
 
@@ -395,7 +398,27 @@ export function renderMarkdownPage(
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
 
-    if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
+    if (line === '<details>' || line === '</details>') html.push(line);
+    else if (line.startsWith('<summary>')) html.push(line);
+    else if (line === '<pre>' || (line.startsWith('<details><summary>') && line.endsWith('<pre>'))) {
+      html.push(line);
+
+      const end = lines.findIndex(
+        (candidate, index) => index > i && (candidate === '</pre>' || candidate === '</pre></details>'),
+      );
+
+      html.push(
+        lines
+          .slice(i + 1, end === -1 ? lines.length : end)
+          .map(escape)
+          .join('\n'),
+      );
+
+      if (end !== -1) {
+        html.push(lines[end] ?? '</pre>');
+        i = end;
+      } else html.push('</pre>');
+    } else if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
     else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
     else if (line.startsWith('- ')) {
       const items: string[] = [];

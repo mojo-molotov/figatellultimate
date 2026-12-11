@@ -224,6 +224,23 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('<td>open &lt;a&gt; post</td><td><strong>93.6 kB</strong></td>');
   });
 
+  it('renders collapsible console output with escaped preformatted text', () => {
+    const html = renderMarkdownPage(
+      'Scaffolding',
+      [
+        '<details><summary>Console output — create</summary><pre>',
+        '> build',
+        '> error <fatal> & retry',
+        '</pre></details>',
+      ].join('\n'),
+      '../',
+    );
+
+    expect(html).toContain('<details><summary>Console output — create</summary><pre>');
+    expect(html).toContain('&gt; build\n&gt; error &lt;fatal&gt; &amp; retry');
+    expect(html).toContain('</pre></details>');
+  });
+
   it('lists the previous runs below the report, newest first: each linked, dated, with its budgets', () => {
     const html = renderMarkdownPage('Load test', '# Load test', '../', {
       previous: [
