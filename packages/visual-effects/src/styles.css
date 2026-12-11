@@ -379,7 +379,7 @@
     background: repeating-conic-gradient(
       from 0deg at 50% 50%,
       var(--fig-sunburst-color) 0deg 4deg,
-      transparent 4deg 11deg
+      transparent 4deg 12deg
     );
     opacity: var(--fig-sunburst-opacity);
     pointer-events: none;

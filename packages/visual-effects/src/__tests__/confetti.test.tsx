@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Confetti } from '../confetti.js';
@@ -140,6 +141,10 @@ describe('Confetti', () => {
     });
 
     expect(rays?.hasAttribute('data-active')).toBe(false);
+  });
+
+  it('prerenders without reading the document during render', () => {
+    expect(renderToStaticMarkup(<Confetti active />)).not.toContain('sunburst-viewport');
   });
 
   it('is decorative and stays still with reduced motion', () => {

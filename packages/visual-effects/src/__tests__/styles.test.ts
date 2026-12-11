@@ -128,6 +128,11 @@ describe('styles.css', () => {
     );
   });
 
+  it('repeats the sunburst in whole angular periods, without a narrower seam', () => {
+    expect(SOURCE).toMatch(/var\(--fig-sunburst-color\) 0deg 4deg,\s*transparent 4deg 12deg/);
+    expect(360 % 12).toBe(0);
+  });
+
   it('clips the sunburst to a fixed viewport and stops it with reduced motion', () => {
     expect(SOURCE).toMatch(
       /\[data-slot='sunburst-viewport'\][^{]*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: -1;[^}]*overflow: clip/,
