@@ -88,11 +88,11 @@ function argumentType(type: ArgumentType): string | WriterFunction {
   }
 }
 
-/** The content-required part only: the namespaces of `content` and `taxonomies`. */
+/** The required part only: the namespaces of `content`, `taxonomies` and `codeGroups`. */
 const requiredPart = (reference: Group): Group => ({
   kind: 'group',
   children: Object.fromEntries(
-    Object.entries(reference.children).filter(([key]) => key === 'content' || key === 'taxonomies'),
+    Object.entries(reference.children).filter((entry) => ['content', 'taxonomies', 'codeGroups'].includes(entry[0])),
   ),
 });
 
@@ -115,7 +115,7 @@ export function messageTypesFile(
     file.addTypeAlias({
       name: 'ContentMessages',
       isExported: true,
-      docs: ['What the content requires in every locale: one key per folder and per taxonomy term.'],
+      docs: ['What the content requires in every locale: one key per folder, taxonomy term and configured code tab.'],
       type: shapeType(requiredPart(model.reference)),
     });
     file.addTypeAlias({

@@ -55,6 +55,7 @@ export {
   type MdxOptions,
   type MdxClientComponent,
 } from './config.js';
+export { DEFAULT_CODE_GROUPS, type MdxCodeGroup } from './declarations/code-groups.js';
 export type {
   CannotListDirectoryDiagnostic,
   MissingImageDiagnostic,

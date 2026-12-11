@@ -71,8 +71,8 @@ describe('rehypeCodeGroups', () => {
   });
 
   const groups = {
-    routes: { label: 'Routes', tabs: { 'one-route': 'One route', 'per-base': 'One route per base' } },
-    package: { tabs: { npm: 'npm', pnpm: 'pnpm' }, remembered: true },
+    routes: { tabs: ['one-route', 'per-base'] },
+    package: { tabs: ['npm', 'pnpm'], remembered: true },
   };
 
   it('takes the groups it is given, each block grouped with the blocks of its own group', () => {
@@ -80,7 +80,7 @@ describe('rehypeCodeGroups', () => {
       run([block('one-route', 'a'), block('per-base', 'b'), block('npm', 'c'), block('pnpm', 'd')], { groups }),
     ).toEqual({
       root: [
-        { group: 'routes', label: 'Routes', tabs: ['One route', 'One route per base'] },
+        { group: 'routes', tabs: ['one-route', 'per-base'] },
         { group: 'package', remembered: true, tabs: ['npm', 'pnpm'] },
       ],
     });
@@ -93,7 +93,7 @@ describe('rehypeCodeGroups', () => {
   });
 
   it('throws when a marker belongs to two groups, as its tab would be ambiguous', () => {
-    expect(() => rehypeCodeGroups({ groups: { a: { tabs: { npm: 'npm' } }, b: { tabs: { npm: 'npm' } } } })).toThrow(
+    expect(() => rehypeCodeGroups({ groups: { a: { tabs: ['npm'] }, b: { tabs: ['npm'] } } })).toThrow(
       /"npm".*"a".*"b"/,
     );
   });

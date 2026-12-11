@@ -169,6 +169,32 @@ describe('defineConfig: MDX components', () => {
       /"mdx" is reserved/,
     );
   });
+
+  it('keeps code groups as stable markers, without localized labels', () => {
+    const mdx = {
+      runtime: 'next',
+      clientComponents: {},
+      codeGroups: {
+        'package-manager': { tabs: ['npm', 'pnpm'], remembered: true },
+        routes: { tabs: ['one-route', 'route-per-base'] },
+      },
+    } as const;
+
+    expect(defineConfig({ ...valid, mdx }).mdx?.codeGroups).toEqual(mdx.codeGroups);
+  });
+
+  it.each([
+    { codeGroups: [] },
+    { codeGroups: { Routes: { tabs: ['one-route'] } } },
+    { codeGroups: { routes: { tabs: [] } } },
+    { codeGroups: { routes: { tabs: ['one-route', 'one-route'] } } },
+    { codeGroups: { routes: { tabs: ['One route'] } } },
+    { codeGroups: { routes: { tabs: ['one-route'], remembered: 'yes' } } },
+  ])('rejects an invalid code group declaration (%j)', (codeGroups) => {
+    expect(() => parseConfig({ ...valid, mdx: { runtime: 'next', clientComponents: {}, ...codeGroups } })).toThrow(
+      /`mdx.codeGroups/,
+    );
+  });
 });
 
 describe('defineConfig: navigation', () => {

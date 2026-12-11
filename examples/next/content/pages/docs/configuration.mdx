@@ -39,14 +39,14 @@ L’article paraît dans les langues où vous l’avez écrit, et sa traduction 
 Avec `strict: true`, au contraire, chaque entrée doit exister dans chaque langue.  
 Une seule traduction absente arrête le build sur ce fichier&nbsp;:
 
-```text correct
+```text valid
 content/blog/news/releases/
 ├── first.mdx        # version française, la langue par défaut
 └── ar/
     └── first.mdx    # version arabe : le build passe
 ```
 
-```text erreur
+```text invalid
 content/blog/news/releases/
 └── first.mdx        # aucune version arabe
 
@@ -123,7 +123,7 @@ Next.js redirige la version sans barre oblique vers l’adresse générée.
 
 Oui. Déclarez l’extension `.md` à côté de `.mdx`, ou à sa place, dans les deux fichiers de configuration&nbsp;:
 
-```ts mdx-seul
+```ts mdx-only
 // figatellultimate.config.ts
 defineConfig({ /* … */ extensions: ['.mdx'] });
 
@@ -131,7 +131,7 @@ defineConfig({ /* … */ extensions: ['.mdx'] });
 defineCollection({ /* … */ include: '**/*.mdx' });
 ```
 
-```ts mdx-et-md
+```ts mdx-and-md
 // figatellultimate.config.ts
 defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 
@@ -139,7 +139,7 @@ defineConfig({ /* … */ extensions: ['.mdx', '.md'] });
 defineCollection({ /* … */ include: '**/*.{mdx,md}' });
 ```
 
-```ts md-seul
+```ts md-only
 // figatellultimate.config.ts
 defineConfig({ /* … */ extensions: ['.md'] });
 
@@ -167,12 +167,12 @@ Avec `false`, une seule route, `app/[locale]/[[...url]]/page.tsx`, sert toutes l
 
 Avec `true`, chaque base de collection a sa route, comme `app/[locale]/blog/[[...url]]/page.tsx` pour le blog. Chaque page ne charge alors que le code client de son type. Le build vérifie que chaque page est servie par sa propre route, et signale `route-shadowed` pour une page tombée sous la base d’une autre.
 
-```text une-route
+```text one-route
 app/[locale]/
 └── [[...url]]/page.tsx       # pages, blog et landing pages
 ```
 
-```text route-par-base
+```text route-per-base
 app/[locale]/
 ├── [[...url]]/page.tsx       # pages
 ├── blog/[[...url]]/page.tsx  # blog
@@ -240,7 +240,7 @@ pages: defineCollection({
 
 Si une clé de `reserved` ou de `testOnly` ne désigne aucune entrée, le build affiche un avertissement qui propose la clé la plus proche. Il écrit tout de même le code généré&nbsp;:
 
-```ts correct
+```ts valid
 // figatellultimate.config.ts
 blog: defineCollection({
   /* … */
@@ -248,7 +248,7 @@ blog: defineCollection({
 }),
 ```
 
-```ts erreur
+```ts invalid
 // figatellultimate.config.ts
 blog: defineCollection({
   /* … */
@@ -546,14 +546,14 @@ content: {
 
 L’option `messages` de la collection déclare les champs que chaque niveau doit avoir. `folderPages.metadata` nomme celui qui sert de meta description. Chaque niveau qui a une page doit déclarer ce champ, sinon la configuration est refusée au chargement&nbsp;:
 
-```ts correct
+```ts valid
 // figatellultimate.config.ts
 // `$root` : la page du blog elle-même
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
 folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
 ```
 
-```ts erreur
+```ts invalid
 // figatellultimate.config.ts
 // `subcategory` ne déclare pas `description`
 messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title'] },
@@ -664,7 +664,7 @@ export default defineConfig({
 });
 ```
 
-```md correct
+```md valid
 ---
 # content/blog/news/releases/first.mdx
 title: 'Première version'
@@ -673,7 +673,7 @@ authors: [ada]
 ---
 ```
 
-```md erreur
+```md invalid
 ---
 # content/blog/news/releases/first.mdx
 title: 'Première version'
@@ -905,6 +905,66 @@ mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
 ```
 
 Le contenu MDX reste statique. Les imports, les exports, les expressions JavaScript du texte et les props calculées sont refusés au build. Utilisez des composants déclarés avec des props littérales, comme `count={3}` ou `tags={['a']}`. Les commentaires `{/* … */}` restent disponibles.
+
+### Groupes de code en onglets
+
+Des blocs de code consécutifs peuvent devenir des onglets. Déclarez leurs marqueurs dans `mdx.codeGroups`, avec des identifiants anglais partagés par toutes les langues. `remembered` garde le choix du lecteur dans tout le site.
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  codeGroups: {
+    'package-manager': { tabs: ['npm', 'pnpm', 'yarn', 'bun'], remembered: true },
+    routes: { tabs: ['one-route', 'route-per-base'] },
+  },
+  clientComponents: { /* … */ },
+},
+```
+
+Le skeleton ajoute le titre du groupe et le libellé de chaque onglet aux messages obligatoires de chaque langue. Le build et le typecheck échouent tant qu’une traduction manque.
+
+```ts
+// messages/fr.ts
+const codeGroups = {
+  'package-manager': {
+    label: 'Gestionnaire de paquets',
+    tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
+  },
+  routes: {
+    label: 'Organisation des routes',
+    tabs: { 'one-route': 'Une route', 'route-per-base': 'Une route par base' },
+  },
+} as const satisfies AppMessages['codeGroups'];
+```
+
+```ts
+// messages/en.ts
+const codeGroups = {
+  'package-manager': {
+    label: 'Package manager',
+    tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
+  },
+  routes: {
+    label: 'Route layout',
+    tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' },
+  },
+} as const satisfies AppMessages['codeGroups'];
+```
+
+Dans le Markdown, le marqueur suit le langage du bloc. Deux blocs ou plus du même groupe forment les onglets&nbsp;; un bloc seul reste un bloc de code ordinaire.
+
+````mdx
+```sh npm
+npx figatellultimate dev
+```
+
+```sh pnpm
+pnpm figatellultimate dev
+```
+````
+
+Les libellés sont traduits au rendu, tandis que les identifiants restent les valeurs techniques des onglets&nbsp;: le choix mémorisé est donc conservé d’une langue à l’autre.
 
 ## Images
 

@@ -15,6 +15,7 @@ import {
 import { rehypeImageSizes } from '@figatellultimate/content-collections/images';
 import { resolve } from 'node:path';
 
+import config from './figatellultimate.config.ts';
 import { SITE_ORIGIN } from './site-origin.ts';
 import * as v from 'valibot';
 
@@ -36,36 +37,6 @@ const common = {
   content: v.string(),
 };
 
-const CODE_GROUPS = {
-  'package-manager': { tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' }, remembered: true },
-  'routes-fr': {
-    label: 'Organisation des routes',
-    tabs: { 'une-route': 'Une route', 'route-par-base': 'Une route par base' },
-  },
-  'routes-en': { label: 'Route layout', tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' } },
-  'dev-fr': {
-    label: 'Lancement avec Next',
-    tabs: { 'plugin-next': 'Plugin Next', 'commande-dev': 'Commande dev' },
-  },
-  'dev-en': { label: 'Start with Next', tabs: { 'next-plugin': 'Next plugin', 'dev-command': 'dev command' } },
-  'build-fr': {
-    label: 'Script de build',
-    tabs: { 'build-unique': 'Un seul script', 'build-prebuild': 'Avec prebuild' },
-  },
-  'build-en': { label: 'Build script', tabs: { 'single-build': 'One script', 'with-prebuild': 'With prebuild' } },
-  // A valid input next to the invalid one and the error it gets.
-  'verdict-fr': { label: 'Résultat', tabs: { correct: 'Correct', erreur: 'Erreur' } },
-  'verdict-en': { label: 'Outcome', tabs: { valid: 'Valid', invalid: 'Invalid' } },
-  'formats-fr': {
-    label: 'Formats du contenu',
-    tabs: { 'mdx-seul': 'MDX seul', 'mdx-et-md': 'MDX et Markdown', 'md-seul': 'Markdown seul' },
-  },
-  'formats-en': {
-    label: 'Content formats',
-    tabs: { 'mdx-only': 'MDX only', 'mdx-and-md': 'MDX and Markdown', 'md-only': 'Markdown only' },
-  },
-};
-
 // Compile the code, table of contents and component names in one pass and cache them together.
 const transform = async <D extends { content: string; _meta: Meta }>(
   document: D,
@@ -76,9 +47,9 @@ const transform = async <D extends { content: string; _meta: Meta }>(
     compileMDX(cache, document, {
       remarkPlugins: [remarkGfm],
       rehypePlugins: [
-        // Consecutive blocks of one group (```sh pnpm, ```tsx one-route…): one block in tabs. The package manager is
-        // chosen once for the site; the other groups are a page's alternatives, one group per language for their names.
-        [rehypeCodeGroups, { groups: CODE_GROUPS }],
+        // Consecutive blocks of one configured group (```sh pnpm, ```tsx one-route…): one block in tabs. Labels are
+        // translated from the generated `codeGroups` messages when the page renders.
+        [rehypeCodeGroups, { groups: config.mdx?.codeGroups }],
         // GitHub's callouts (`> [!NOTE]`, folded with `-` or `+`), shown by the design system's `Callout`.
         rehypeCallouts,
         // An image alone in its paragraph, with a title: a figure, its title its caption.

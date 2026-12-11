@@ -99,7 +99,7 @@ export type SiteStaticLabelKey =
 
 /** Translator shape required by `createNextSite`. */
 export interface SiteTranslator<K extends string = string> extends SiteCoreTranslator<K> {
-  (key: SiteStaticLabelKey): string;
+  (key: SiteStaticLabelKey | `codeGroups.${string}`): string;
   (key: 'ui.image.open', values: { readonly alt: string }): string;
 }
 
@@ -271,6 +271,16 @@ export function createNextSite<
 
       return {
         code: { copy: t('ui.code.copy'), copied: t('ui.code.copied'), tabs: t('ui.code.tabs') },
+        translateGroup: (group: string, tab?: string) => {
+          const key: `codeGroups.${string}` =
+            tab === undefined ? `codeGroups.${group}.label` : `codeGroups.${group}.tabs.${tab}`;
+
+          try {
+            return t(key);
+          } catch {
+            return undefined;
+          }
+        },
         image: { open: (alt) => t('ui.image.open', { alt }), close: t('ui.image.close') },
         callouts: calloutLabelsFrom(t),
       };

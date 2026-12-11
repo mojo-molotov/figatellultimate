@@ -110,6 +110,26 @@ describe('CodeTabs', () => {
     expect(window.localStorage.getItem(CODE_TABS_STORAGE_KEY)).toBeNull();
   });
 
+  it('translates labels for display while remembering their stable markers', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <CodeTabs
+        labels={{
+          list: 'Organisation des routes',
+          tabs: { 'route-per-base': 'Une route par base' },
+        }}
+        storageKey="routes"
+      >
+        <div data-label="one-route">One route</div>
+        <div data-label="route-per-base">Route per base</div>
+      </CodeTabs>,
+    );
+    await user.click(screen.getByRole('tab', { name: 'Une route par base' }));
+
+    expect(window.localStorage.getItem('routes')).toBe('route-per-base');
+  });
+
   it('without a key, keeps the choice to its own block and forgets it', async () => {
     const user = userEvent.setup();
 

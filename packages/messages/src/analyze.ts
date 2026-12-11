@@ -41,7 +41,7 @@ type Group = Extract<ShapeNode, { kind: 'group' }>;
 type Raw = string | { readonly [key: string]: Raw };
 
 /** Namespaces derived from the content: checked against the required tree, not against the reference. */
-const CONTENT_ROOTS: readonly string[] = ['content', 'taxonomies'];
+const CONTENT_ROOTS: readonly string[] = ['content', 'taxonomies', 'codeGroups'];
 const EMPTY_ARGS: Readonly<Record<string, ArgumentType>> = Object.freeze({});
 
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -91,11 +91,23 @@ function requiredShape(tree: MessageTree): Group {
     ]),
   );
 
+  const codeGroups = Object.fromEntries(
+    Object.entries(tree.codeGroups ?? {}).map(([name, declaration]) => [
+      name,
+      group({
+        label: message(EMPTY_ARGS),
+        tabs: group(Object.fromEntries(declaration.tabs.map((tab) => [tab, message(EMPTY_ARGS)]))),
+      }),
+    ]),
+  );
+
   const root: Record<string, ShapeNode> = {};
 
   if (Object.keys(content).length > 0) root['content'] = group(content);
 
   if (Object.keys(taxonomies).length > 0) root['taxonomies'] = group(taxonomies);
+
+  if (Object.keys(codeGroups).length > 0) root['codeGroups'] = group(codeGroups);
 
   return group(root);
 }

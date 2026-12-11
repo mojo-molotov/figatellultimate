@@ -126,7 +126,7 @@ L’application lit le contenu dans du code généré, que le build range dans l
 
 Il reste à régénérer ce code à chaque `next dev` et à chaque `next build`. Le plugin Next s’en charge dans le fichier `next.config.ts`. Si vous préférez vous en passer, deux scripts de `package.json` lancent figatellultimate avant Next&nbsp;:
 
-```ts plugin-next
+```ts next-plugin
 // next.config.ts
 import { withFigatellultimateNext } from '@figatellultimate/cli/next';
 import type { NextConfig } from 'next';
@@ -141,7 +141,7 @@ export default withFigatellultimateNext(nextConfig);
 "build": "next build"
 ```
 
-```json commande-dev
+```json dev-command
 // package.json
 // figatellultimate watch, puis next dev une fois le contenu construit
 "dev": "figatellultimate dev -- next dev",
@@ -151,12 +151,12 @@ export default withFigatellultimateNext(nextConfig);
 Avec la commande dev, le build peut aussi se répartir sur deux scripts.  
 `prebuild` construit alors le contenu, puis `build` lance Next&nbsp;:
 
-```json build-unique
+```json single-build
 // package.json
 "build": "figatellultimate build && next build"
 ```
 
-```json build-prebuild
+```json with-prebuild
 // package.json
 // lancé avant `build`, qui ne démarre pas s’il échoue
 "prebuild": "figatellultimate build",
@@ -225,7 +225,7 @@ export default defineConfig({
 Une seule route peut servir toutes les pages du site.  
 Pour séparer les sections, l’onglet «&nbsp;Une route par base&nbsp;» montre la variante avec `splitRoutes: true`.
 
-```tsx une-route
+```tsx one-route
 // app/[[...url]]/page.tsx (remplace app/page.tsx)
 import { MDXContent } from '@content-collections/mdx/react';
 import { notFound } from 'next/navigation';
@@ -248,7 +248,7 @@ export default async function Page(props: PageProps<'/[[...url]]'>) {
 }
 ```
 
-```tsx route-par-base
+```tsx route-per-base
 // app/[[...url]]/page.tsx, avec `splitRoutes: true` dans figatellultimate.config.ts
 import { MDXContent } from '@content-collections/mdx/react';
 import { notFound } from 'next/navigation';

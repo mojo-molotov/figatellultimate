@@ -905,6 +905,66 @@ mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
 
 MDX content stays static. Imports, exports, JavaScript expressions in text and computed props are rejected at build time. Use declared components with literal props, such as `count={3}` or `tags={['a']}`. Comments `{/* … */}` remain available.
 
+### Code groups as tabs
+
+Consecutive code blocks can become tabs. Declare their markers in `mdx.codeGroups`, with English identifiers shared by every language. `remembered` keeps the reader’s choice across the whole site.
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  codeGroups: {
+    'package-manager': { tabs: ['npm', 'pnpm', 'yarn', 'bun'], remembered: true },
+    routes: { tabs: ['one-route', 'route-per-base'] },
+  },
+  clientComponents: { /* … */ },
+},
+```
+
+The skeleton adds the group’s title and every tab’s label to the required messages of each language. The build and typecheck fail until every translation is written.
+
+```ts
+// messages/fr.ts
+const codeGroups = {
+  'package-manager': {
+    label: 'Gestionnaire de paquets',
+    tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
+  },
+  routes: {
+    label: 'Organisation des routes',
+    tabs: { 'one-route': 'Une route', 'route-per-base': 'Une route par base' },
+  },
+} as const satisfies AppMessages['codeGroups'];
+```
+
+```ts
+// messages/en.ts
+const codeGroups = {
+  'package-manager': {
+    label: 'Package manager',
+    tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
+  },
+  routes: {
+    label: 'Route layout',
+    tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' },
+  },
+} as const satisfies AppMessages['codeGroups'];
+```
+
+In Markdown, the marker follows the block’s language. Two or more blocks of one group form tabs; a lone block stays a plain code block.
+
+````mdx
+```sh npm
+npx figatellultimate dev
+```
+
+```sh pnpm
+pnpm figatellultimate dev
+```
+````
+
+Labels are translated at render time while identifiers remain the tabs’ technical values: a remembered choice survives a language change.
+
 ## Images
 
 <Corsicamon who="coppa" size="mini" mood="scared">

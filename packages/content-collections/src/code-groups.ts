@@ -8,9 +8,9 @@
  * Key design decisions:
  *     - The author writes each variant; nothing is converted, so nothing can be wrong or fail the build.
  *     - Named groups: each marker belongs to one group (the package managers by default, a page's own alternatives
- *       such as "one route" and "one route per base"), so a run of blocks is one group and its tab list has the
- *       group's name. A group a reader picks once for the whole site (the package manager) is `remembered`; the
- *       others are choices of the moment, forgotten on the next page.
+ *       such as "one route" and "one route per base"), so a run of blocks is one group. Labels are translated at
+ *       render time from the `codeGroups` messages. A group a reader picks once for the whole site (the package
+ *       manager) is `remembered`; the others are choices of the moment, forgotten on the next page.
  *     - A marked block alone stays a plain block: a group is two tabs at least.
  *     - Structural hast types, as `rehypeHeadings`: no dependency for the user's config to load.
  *
@@ -20,20 +20,15 @@
  *     - A marker belongs to one group at most.
  */
 
-/** A group of tabs: the markers of its blocks, each with its tab's name. */
+import { DEFAULT_CODE_GROUPS } from '@figatellultimate/core';
+
+/** A group of tabs: the markers of its blocks. Their labels are translated at render time. */
 export interface CodeGroup {
-  /** The tab list's accessible name; default the app's own (e.g. "Package manager"). */
-  readonly label?: string | undefined;
-  /** Each marker a block may carry (its fence's meta, ```sh pnpm) and its tab's name. */
-  readonly tabs: Readonly<Record<string, string>>;
+  /** Each marker a block may carry (its fence's meta, ```sh pnpm), also its stable tab value. */
+  readonly tabs: readonly string[];
   /** The reader's choice is kept for the whole site, from page to page; default `false`. */
   readonly remembered?: boolean | undefined;
 }
-
-/** The groups by default: the package managers, under their own names, the choice kept for the whole site. */
-const DEFAULT_GROUPS: Readonly<Record<string, CodeGroup>> = {
-  'package-manager': { tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' }, remembered: true },
-};
 
 /** A marker's group and tab. */
 interface Tab {
@@ -65,8 +60,8 @@ function tabOf(node: CodeGroupNode, tabs: ReadonlyMap<string, Tab>): Tab | undef
 function tabsOf(groups: Readonly<Record<string, CodeGroup>>): ReadonlyMap<string, Tab> {
   const tabs = new Map<string, Tab>();
 
-  for (const [group, { tabs: labels }] of Object.entries(groups)) {
-    for (const [marker, label] of Object.entries(labels)) {
+  for (const [group, { tabs: markers }] of Object.entries(groups)) {
+    for (const marker of markers) {
       const other = tabs.get(marker);
 
       if (other !== undefined) {
@@ -76,7 +71,7 @@ function tabsOf(groups: Readonly<Record<string, CodeGroup>>): ReadonlyMap<string
         );
       }
 
-      tabs.set(marker, { group, label });
+      tabs.set(marker, { group, label: marker });
     }
   }
 
@@ -101,7 +96,7 @@ const isBlank = (node: CodeGroupNode): boolean => node.type === 'text' && (node.
 export function rehypeCodeGroups(
   options: { readonly groups?: Readonly<Record<string, CodeGroup>> | undefined } = {},
 ): (tree: CodeGroupNode) => void {
-  const groups = options.groups ?? DEFAULT_GROUPS;
+  const groups = options.groups ?? DEFAULT_CODE_GROUPS;
   const tabs = tabsOf(groups);
 
   const visit = (parent: CodeGroupNode): void => {
@@ -131,14 +126,13 @@ export function rehypeCodeGroups(
       }
 
       if (group !== undefined && run.length >= 2) {
-        const { label, remembered = false } = groups[group] ?? {};
+        const { remembered = false } = groups[group] ?? {};
 
         grouped.push({
           type: 'element',
           tagName: 'div',
           properties: {
             dataCodeGroup: group,
-            ...(label === undefined ? {} : { dataCodeGroupLabel: label }),
             ...(remembered ? { dataCodeGroupRemembered: '' } : {}),
           },
           children: run.map((block) => ({

@@ -96,6 +96,14 @@ export default defineConfig({
   messages: { directory: 'messages', schema: 'schema.ts', runtime: 'use-intl' },
   mdx: {
     runtime: 'next',
+    codeGroups: {
+      'package-manager': { tabs: ['npm', 'pnpm', 'yarn', 'bun'], remembered: true },
+      routes: { tabs: ['one-route', 'route-per-base'] },
+      dev: { tabs: ['next-plugin', 'dev-command'] },
+      build: { tabs: ['single-build', 'with-prebuild'] },
+      verdict: { tabs: ['valid', 'invalid'] },
+      formats: { tabs: ['mdx-only', 'mdx-and-md', 'md-only'] },
+    },
     clientComponents: {
       CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', ssr: false },
       Faq: './components/content/faq',

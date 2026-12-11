@@ -343,7 +343,47 @@ const ui = {
   },
 } as const satisfies AppMessages['ui'];
 
+const codeGroups = {
+  'package-manager': {
+    label: 'Gestionnaire de paquets',
+    tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
+  },
+  routes: {
+    label: 'Organisation des routes',
+    tabs: {
+      'one-route': 'Une route',
+      'route-per-base': 'Une route par base',
+    },
+  },
+  dev: {
+    label: 'Lancement avec Next',
+    tabs: {
+      'next-plugin': 'Plugin Next',
+      'dev-command': 'Commande dev',
+    },
+  },
+  build: {
+    label: 'Script de build',
+    tabs: {
+      'single-build': 'Un seul script',
+      'with-prebuild': 'Avec prebuild',
+    },
+  },
+  verdict: {
+    label: 'Résultat',
+    tabs: { valid: 'Correct', invalid: 'Invalide' },
+  },
+  formats: {
+    label: 'Formats du contenu',
+    tabs: {
+      'mdx-only': 'MDX seul',
+      'mdx-and-md': 'MDX et Markdown',
+      'md-only': 'Markdown seul',
+    },
+  },
+} as const satisfies AppMessages['codeGroups'];
+
 // The whole locale, composed from its sections and locked by the schema: a missing or extra key does not compile.
-const fr = { nav, content, taxonomies, ui } as const satisfies AppMessages;
+const fr = { nav, content, taxonomies, codeGroups, ui } as const satisfies AppMessages;
 
 export default fr;

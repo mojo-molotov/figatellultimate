@@ -129,6 +129,8 @@ describe('@figatellultimate/next16/kit', () => {
         code: { copy: 'Copy', copied: 'Copied', tabs: 'Code tabs' },
         image: { open: (alt) => `Open ${alt}`, close: 'Close' },
         callouts: { tip: 'Tip', note: 'Note' },
+        translateGroup: (group, tab) =>
+          tab === undefined ? (group === 'routes' ? 'Routes' : 'Package manager') : tab === 'One' ? 'One route' : tab,
       }),
       getDir: () => 'ltr',
     });
@@ -175,8 +177,9 @@ describe('@figatellultimate/next16/kit', () => {
       </>,
     );
 
-    expect(await screen.findByRole('tablist', { name: 'Code tabs' })).toBeTruthy();
+    expect(await screen.findByRole('tablist', { name: 'Package manager' })).toBeTruthy();
     expect(await screen.findByRole('tablist', { name: 'Routes' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'One route' })).toBeTruthy();
     expect(container.querySelector('[data-slot="callout"][data-kind="tip"]')?.textContent).toContain('Tip');
     expect(container.querySelector('aside')?.textContent).toBe('Plain aside');
   });

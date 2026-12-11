@@ -112,6 +112,7 @@ async function analyzeMessagesOf(
     collections: config.collections,
     taxonomies: config.taxonomies ?? {},
     entries: assembly.structure,
+    ...(config.mdx?.codeGroups === undefined ? {} : { codeGroups: config.mdx.codeGroups }),
   });
 
   const loaded = await loadMessageModules(

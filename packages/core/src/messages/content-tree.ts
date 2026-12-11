@@ -8,6 +8,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
+import type { MdxCodeGroup } from '../declarations/code-groups.js';
 import type { EntryDescriptor } from '../paths/descriptor.js';
 import { compareText } from '../shared/diagnostics.js';
 
@@ -23,6 +24,8 @@ export interface MessageTree {
   readonly content: Readonly<Record<string, MessageNode>>;
   /** Per taxonomy declaring `messages`: the fields of each term. */
   readonly taxonomies: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** Code tab groups whose labels are required in every locale. */
+  readonly codeGroups?: Readonly<Record<string, MdxCodeGroup>>;
 }
 
 interface MutableNode {
@@ -84,6 +87,7 @@ export function contentMessageTree(input: {
   readonly collections: Readonly<Record<string, Collection>>;
   readonly taxonomies: Readonly<Record<string, Taxonomy>>;
   readonly entries: readonly EntryDescriptor[];
+  readonly codeGroups?: Readonly<Record<string, MdxCodeGroup>> | undefined;
 }): MessageTree {
   const content: Record<string, MessageNode> = {};
 
@@ -142,5 +146,9 @@ export function contentMessageTree(input: {
     );
   }
 
-  return Object.freeze({ content: Object.freeze(content), taxonomies: Object.freeze(taxonomies) });
+  return Object.freeze({
+    content: Object.freeze(content),
+    taxonomies: Object.freeze(taxonomies),
+    codeGroups: input.codeGroups ?? {},
+  });
 }

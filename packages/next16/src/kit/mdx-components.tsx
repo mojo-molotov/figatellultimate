@@ -22,7 +22,7 @@ import {
   type CodeGroupProps,
   type MdxHeadingLevel,
 } from '@figatellultimate/ui';
-import type { ComponentProps, ReactNode } from 'react';
+import { Children, isValidElement, type ComponentProps, type ReactNode } from 'react';
 
 /** Localized labels required by `createNextMdxComponents`. */
 export interface NextMdxLabels {
@@ -39,6 +39,8 @@ export interface NextMdxLabels {
   };
   /** Labels keyed by callout kind (e.g. from `calloutLabelsFrom(t)`). */
   readonly callouts: Readonly<Partial<Record<string, string>>>;
+  /** Translates a configured group's list label, or one tab when given its stable marker. */
+  readonly translateGroup?: ((group: string, tab?: string) => string | undefined) | undefined;
 }
 
 /** Options of `createNextMdxComponents`. */
@@ -61,6 +63,25 @@ export type NextMdxCoreComponents = {
   readonly img: (props: ComponentProps<'img'>) => Promise<ReactNode>;
   readonly aside: (props: Omit<CalloutAsideProps, 'labels'>) => Promise<ReactNode>;
 };
+
+function translatedTabsOf(
+  children: ReactNode,
+  translate: ((tab: string) => string | undefined) | undefined,
+): Readonly<Record<string, string>> | undefined {
+  if (translate === undefined) return undefined;
+
+  const tabs: Record<string, string> = {};
+
+  for (const child of Children.toArray(children)) {
+    if (!isValidElement<{ readonly 'data-label'?: unknown }>(child)) continue;
+
+    const label = child.props['data-label'];
+
+    if (typeof label === 'string' && label !== '') tabs[label] = translate(label) ?? label;
+  }
+
+  return tabs;
+}
 
 /**
  * Builds the complete MDX component map for a Next.js 16 app: standard `data-slot="mdx-*"` typography elements,
@@ -96,12 +117,20 @@ export function createNextMdxComponents<Extra extends Readonly<Record<string, un
   }
 
   async function CodeGroup({ children, group, label, remembered }: CodeGroupProps): Promise<ReactNode> {
-    const { code } = await getLabels();
+    const { code, translateGroup } = await getLabels();
     const dir = getDir === undefined ? undefined : await getDir();
+
+    const tabs = translatedTabsOf(
+      children,
+      translateGroup === undefined ? undefined : (tab) => translateGroup(group, tab),
+    );
 
     return (
       <LazyCodeTabs
-        labels={{ list: label ?? code.tabs }}
+        labels={{
+          list: translateGroup?.(group) ?? label ?? code.tabs,
+          ...(tabs === undefined ? {} : { tabs }),
+        }}
         storageKey={remembered ? `${CODE_TABS_STORAGE_KEY}-${group}` : null}
         {...(dir === undefined ? {} : { dir })}
       >

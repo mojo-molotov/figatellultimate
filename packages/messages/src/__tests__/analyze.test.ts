@@ -85,6 +85,17 @@ describe('analyzeMessages', () => {
     });
   });
 
+  it('requires every configured code group label and tab in every locale', () => {
+    const tree: MessageTree = { ...TREE, codeGroups: { routes: { tabs: ['one-route'] } } };
+    const { diagnostics } = analyzeMessages({ locales, tree, modules: VALID });
+
+    expect(codes(diagnostics)).toEqual([
+      'ar.ts codeGroups missing-message',
+      'en.ts codeGroups missing-message',
+      'fr.ts codeGroups missing-message',
+    ]);
+  });
+
   it('adding a folder requires its key in every locale, the reference included', () => {
     const tree = treeOf(['patch-notes/bot/post.mdx', 'patch-notes/dashboard/post.mdx']);
     const { diagnostics } = analyzeMessages({ locales, tree, modules: VALID });

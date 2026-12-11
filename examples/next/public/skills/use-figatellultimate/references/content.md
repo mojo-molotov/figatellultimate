@@ -111,16 +111,28 @@ To change the default language or the notation (implicit or explicit language fo
 
 ## Code groups
 
-Consecutive code blocks marked alike become tabs: `rehypeCodeGroups` of `@figatellultimate/content-collections/config`, declared in `content-collections.ts`, rendered by `CodeTabs` through the MDX components (`codeGroup` of `createMdxComponents`, wired by `createNextMdxComponents`). Each marker belongs to one named group; a group the reader picks once for the whole site, such as the package manager, is `remembered`.
+Consecutive code blocks marked alike become tabs: `rehypeCodeGroups` of `@figatellultimate/content-collections/config` groups them, then `CodeTabs` renders them through the MDX components. Declare each group’s stable English markers in `mdx.codeGroups` in `figatellultimate.config.ts`; `remembered` keeps the reader’s choice across the site. Labels are required `codeGroups` messages in every locale, generated in the skeleton and translated at render time, never in the config.
 
 ```ts
-// content-collections.ts, in the MDX options' rehypePlugins
-[rehypeCodeGroups, {
-  groups: {
-    'package-manager': { tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' }, remembered: true },
-    routes: { label: 'Route layout', tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' } },
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  codeGroups: {
+    'package-manager': { tabs: ['npm', 'pnpm', 'yarn', 'bun'], remembered: true },
+    routes: { tabs: ['one-route', 'route-per-base'] },
   },
-}]
+  clientComponents: {},
+},
 ```
 
-In the content, write each variant as its own block, its marker after the language (```` ```sh npm ````, then ```` ```sh pnpm ````). A marked block alone stays a plain block.
+```ts
+// messages/en.ts
+const codeGroups = {
+  routes: {
+    label: 'Route layout',
+    tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' },
+  },
+} as const satisfies AppMessages['codeGroups'];
+```
+
+In the content, write each variant as its own block, its marker after the language (```` ```sh npm ````, then ```` ```sh pnpm ````). A marked block alone stays a plain block. The stable marker is the tab’s value, so a remembered choice survives a language change.

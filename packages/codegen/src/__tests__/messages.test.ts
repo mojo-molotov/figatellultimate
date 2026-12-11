@@ -99,16 +99,33 @@ const home = (messages: Module): Record<string, unknown> => group(messages, 'hom
 const patchNotes = (messages: Module): Record<string, unknown> => group(messages, 'content', 'blog', 'patch-notes');
 
 /** The generated modules, from the real analysis of the modules above (evaluated as plain objects). */
-function generate(): GeneratedFile[] {
+function generate(codeGroups?: Parameters<typeof contentMessageTree>[0]['codeGroups']): GeneratedFile[] {
   const analysis = analyze({ locales: config.locales, collections: config.collections, sources: SOURCES });
 
   const tree = contentMessageTree({
     collections: config.collections,
     taxonomies: config.taxonomies ?? {},
     entries: analysis.entries,
+    ...(codeGroups === undefined ? {} : { codeGroups }),
   });
 
-  const messages = analyzeMessages({ locales: config.locales, tree, modules: { 'fr.ts': FR, 'en.ts': EN } });
+  const localized =
+    codeGroups === undefined
+      ? {}
+      : {
+          codeGroups: Object.fromEntries(
+            Object.entries(codeGroups).map(([name, declaration]) => [
+              name,
+              { label: name, tabs: Object.fromEntries(declaration.tabs.map((tab) => [tab, tab])) },
+            ]),
+          ),
+        };
+
+  const messages = analyzeMessages({
+    locales: config.locales,
+    tree,
+    modules: { 'fr.ts': { ...FR, ...localized }, 'en.ts': { ...EN, ...localized } },
+  });
 
   // Precondition: the fixtures are valid, so the generated types describe them.
   expect(messages.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
@@ -180,6 +197,17 @@ describe('emit: messages', () => {
     expect(file(generated, 'messages/types.d.ts')).toMatchSnapshot();
     expect(file(generated, 'messages/index.js')).toMatchSnapshot();
     expect(file(generated, 'messages/index.d.ts')).toMatchSnapshot();
+  });
+
+  it('adds every code group label and tab to the required messages and skeleton', () => {
+    const generated = generate({ routes: { tabs: ['one-route', 'route-per-base'] } });
+    const types = file(generated, 'messages/types.d.ts');
+    const loader = file(generated, 'messages/index.js');
+
+    expect(types).toContain('readonly "codeGroups"');
+    expect(types).toContain('readonly "route-per-base": string');
+    expect(loader).toContain('codeGroups');
+    expect(loader).toContain('one-route');
   });
 
   it('valid message modules and an app using them typecheck', () => {

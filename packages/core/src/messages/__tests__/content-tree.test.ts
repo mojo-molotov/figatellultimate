@@ -44,6 +44,17 @@ function tree(
 }
 
 describe('contentMessageTree', () => {
+  it('keeps code group and tab identifiers as required message keys', () => {
+    const result = contentMessageTree({
+      collections: {},
+      taxonomies: {},
+      entries: [],
+      codeGroups: { routes: { tabs: ['one-route', 'route-per-base'] } },
+    });
+
+    expect(result.codeGroups).toEqual({ routes: { tabs: ['one-route', 'route-per-base'] } });
+  });
+
   it('nests segment values in grammar order, with their own fields under `$`', () => {
     const result = tree(
       { blog },

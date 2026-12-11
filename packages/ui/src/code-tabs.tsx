@@ -71,6 +71,8 @@ function subscribe(key: string, onChange: () => void): () => void {
 export interface CodeTabsLabels {
   /** The tab list's accessible name, e.g. "Package manager". */
   readonly list: string;
+  /** Localized labels by stable tab value; values and remembered choices stay language-independent. */
+  readonly tabs?: Readonly<Record<string, string>> | undefined;
 }
 
 /** A panel: its label (the tab's name) and what it shows. */
@@ -150,7 +152,7 @@ export function CodeTabs({
       <Tabs.List data-slot="code-tabs-list" aria-label={labels.list} data-pagefind-ignore="all">
         {panels.map((panel) => (
           <Tabs.Trigger key={panel.label} data-slot="code-tabs-trigger" value={panel.label}>
-            {panel.label}
+            {labels.tabs?.[panel.label] ?? panel.label}
           </Tabs.Trigger>
         ))}
       </Tabs.List>
