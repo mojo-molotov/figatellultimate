@@ -351,7 +351,16 @@
     pointer-events: none;
   }
 
-  /* The burst's center is the CTA's own center, not the viewport's. It only exists while the CTA is active. */
+  /* Fixed clipping keeps the transformed rays out of the page's scrollable overflow. */
+  [data-slot='sunburst-viewport'] {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: clip;
+    pointer-events: none;
+  }
+
+  /* The engine positions the burst at the CTA's viewport center. It only exists while the CTA is active. */
   [data-slot='sunburst'] {
     display: none;
     position: absolute;
@@ -384,6 +393,7 @@
 
   @media print {
     [data-slot='confetti'],
+    [data-slot='sunburst-viewport'],
     [data-slot='sunburst'] {
       display: none;
     }

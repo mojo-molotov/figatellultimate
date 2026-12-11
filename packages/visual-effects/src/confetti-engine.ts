@@ -4,6 +4,7 @@
  */
 const MAX_PER_BURST = 90;
 const MAX_TOTAL = 240;
+const EDGE_FADE = 96;
 const COLORS = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a78bfa', '#ec4899'] as const;
 
 interface Particle {
@@ -32,6 +33,7 @@ interface Instance {
   readonly canvas: HTMLCanvasElement;
   readonly context: CanvasRenderingContext2D;
   particles: Particle[];
+  sunburst: HTMLElement | null;
   rays: Rays | undefined;
   active: boolean;
   angle: number;
@@ -41,6 +43,7 @@ interface Instance {
 /** One CTA's controller: each activation appends particles, it never clears those already in flight. */
 export interface ConfettiController {
   setActive(active: boolean): void;
+  setSunburst(element: HTMLElement | null): void;
   destroy(): void;
 }
 
@@ -90,7 +93,15 @@ function drawParticles(instance: Instance, seconds: number): void {
     particle.vy += 360 * seconds;
     particle.rotation += particle.spin * seconds;
 
-    const opacity = 1 - particle.age / particle.life;
+    const distance = Math.min(
+      particle.x,
+      particle.y,
+      canvas.clientWidth - particle.x,
+      canvas.clientHeight - particle.y,
+    );
+
+    const edge = Math.min(1, Math.max(0, distance) / EDGE_FADE);
+    const opacity = (1 - particle.age / particle.life) * edge;
 
     context.save();
     context.globalAlpha = opacity;
@@ -109,6 +120,19 @@ function drawParticles(instance: Instance, seconds: number): void {
   instance.particles = particles.filter((particle) => particle.age < particle.life);
 }
 
+function positionRays(instance: Instance): { readonly x: number; readonly y: number } {
+  const box = instance.canvas.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+
+  if (instance.sunburst !== null) {
+    instance.sunburst.style.left = `${String(x)}px`;
+    instance.sunburst.style.top = `${String(y)}px`;
+  }
+
+  return { x, y };
+}
+
 function drawRays(instance: Instance, seconds: number): void {
   const rays = instance.rays;
 
@@ -120,9 +144,11 @@ function drawRays(instance: Instance, seconds: number): void {
   rays.opacity = phase === 'expanding' ? Math.min(1, rays.progress * 2) : Math.max(0, rays.opacity - seconds * 1.5);
 
   const size = Math.min(element.clientWidth, element.clientHeight) || 1;
-  const scale = (Math.hypot(window.innerWidth, window.innerHeight) / size) * 1.1;
+  const { x, y } = positionRays(instance);
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) * 1.1;
+  const scale = (radius * 2) / size;
 
-  instance.angle = (instance.angle + seconds * 45) % 360;
+  instance.angle = (instance.angle + seconds * 15) % 360;
   element.style.scale = String(rays.progress * scale);
   element.style.rotate = `${String(instance.angle)}deg`;
   element.style.opacity = String(rays.baseOpacity * rays.opacity);
@@ -131,6 +157,32 @@ function drawRays(instance: Instance, seconds: number): void {
     element.removeAttribute('data-active');
     instance.rays = undefined;
   }
+}
+
+function activateRays(instance: Instance): void {
+  const element = instance.sunburst;
+
+  if (element === null) return;
+
+  if (instance.rays === undefined) {
+    instance.rays = {
+      element,
+      baseOpacity: Number.parseFloat(getComputedStyle(element).opacity) || 0.04,
+      progress: 0,
+      opacity: 0,
+      phase: 'expanding',
+    };
+    positionRays(instance);
+    element.setAttribute('data-active', '');
+  } else instance.rays.phase = 'expanding';
+}
+
+function clearRays(instance: Instance): void {
+  if (instance.rays === undefined) return;
+
+  instance.rays.element.style.opacity = '0';
+  instance.rays.element.removeAttribute('data-active');
+  instance.rays = undefined;
 }
 
 function draw(instance: Instance, time: number): void {
@@ -180,13 +232,13 @@ function stop(): void {
  * Creates a CTA's confetti and sunburst controller. Every activation appends a burst, overlapping the previous ones.
  *
  * @param canvas - The decorative canvas around the CTA.
- * @param rays - The decorative sunburst element centered on the same CTA.
+ * @param rays - The decorative sunburst element centered on the same CTA, or `null` for confetti alone.
  * @returns The controller: `setActive` starts or fades a burst, `destroy` removes every reference and running frame.
  */
-export function createConfetti(canvas: HTMLCanvasElement, rays: HTMLElement): ConfettiController {
+export function createConfetti(canvas: HTMLCanvasElement, rays: HTMLElement | null): ConfettiController {
   const context = canvas.getContext('2d');
 
-  if (context === null) return { setActive: () => undefined, destroy: () => undefined };
+  if (context === null) return { setActive: () => undefined, setSunburst: () => undefined, destroy: () => undefined };
 
   const ratio = window.devicePixelRatio || 1;
 
@@ -194,7 +246,16 @@ export function createConfetti(canvas: HTMLCanvasElement, rays: HTMLElement): Co
   canvas.height = Math.round(canvas.clientHeight * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-  const instance: Instance = { canvas, context, particles: [], rays: undefined, active: false, angle: 0, last: 0 };
+  const instance: Instance = {
+    canvas,
+    context,
+    particles: [],
+    sunburst: rays,
+    rays: undefined,
+    active: false,
+    angle: 0,
+    last: 0,
+  };
 
   instances.add(instance);
   listen();
@@ -210,25 +271,25 @@ export function createConfetti(canvas: HTMLCanvasElement, rays: HTMLElement): Co
       instance.active = active;
 
       if (active) {
-        if (instance.rays === undefined) {
-          instance.rays = {
-            element: rays,
-            baseOpacity: Number.parseFloat(getComputedStyle(rays).opacity) || 0.04,
-            progress: 0,
-            opacity: 0,
-            phase: 'expanding',
-          };
-          rays.setAttribute('data-active', '');
-        } else instance.rays.phase = 'expanding';
-
+        activateRays(instance);
         spawn(instance);
       } else if (instance.rays !== undefined) instance.rays.phase = 'fading';
 
       schedule();
     },
+    setSunburst(element) {
+      if (instance.sunburst === element) return;
+
+      clearRays(instance);
+      instance.sunburst = element;
+
+      if (instance.active) activateRays(instance);
+
+      schedule();
+    },
     destroy() {
-      rays.style.opacity = '0';
-      rays.removeAttribute('data-active');
+      clearRays(instance);
+      instance.sunburst = null;
       context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
       instances.delete(instance);
 

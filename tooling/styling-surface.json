@@ -279,6 +279,7 @@
     "sort-select-viewport": ["@figatellultimate/facets"],
     "sparkles": ["@figatellultimate/visual-effects"],
     "sunburst": ["@figatellultimate/visual-effects"],
+    "sunburst-viewport": ["@figatellultimate/visual-effects"],
     "theme-horizon": ["@figatellultimate/ui"],
     "toc": ["@figatellultimate/ui"],
     "toc-indicator": ["@figatellultimate/ui"],

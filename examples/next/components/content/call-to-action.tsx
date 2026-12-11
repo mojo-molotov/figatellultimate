@@ -15,13 +15,15 @@
  *       motion, the bulb lights up and stays still.
  *     - Next's `<Link>`, so that the destination is prefetched and reached without reloading the page.
  *     - Confetti loads only on the first hover or keyboard focus. Every CTA shares one scheduler; particles finish
- *       after the pointer leaves, with reduced motion and touch screens never loading it.
+ *       after the pointer leaves, with reduced motion and touch screens never loading it. The theme provider only
+ *       creates the sunburst when it resolves to dark; confetti plays in both brightnesses.
  *     - Prettier puts the button's words on their own line in the MDX, which MDX then wraps in a paragraph, kept
  *       without margins.
  *
  * Where a page holds one, and what it says, is an editorial rule: the home-copywriting skill.
  */
 import { LightBulbIcon } from '@heroicons/react/24/outline';
+import { useTheme } from '@wrksz/themes/client';
 import Link from 'next/link';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 
@@ -45,6 +47,7 @@ export interface CallToActionProps {
  * <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
  */
 export function CallToAction({ href, children }: CallToActionProps): ReactNode {
+  const { resolvedTheme } = useTheme();
   const [loaded, setLoaded] = useState(false);
   const [active, setActive] = useState(false);
 
@@ -84,7 +87,7 @@ export function CallToAction({ href, children }: CallToActionProps): ReactNode {
       </Link>
       {loaded ? (
         <Suspense fallback={null}>
-          <Confetti active={active} />
+          <Confetti active={active} sunburst={resolvedTheme === 'dark'} />
         </Suspense>
       ) : null}
     </div>

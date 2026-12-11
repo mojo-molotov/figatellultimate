@@ -19,7 +19,7 @@ const rules = [...CSS.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((match) => ({
 }));
 
 /** The effects laid over the page: never catching a pointer. */
-const LAYERS = ['collector', 'sparkles', 'cursor-glow', 'backdrop', 'confetti', 'sunburst'];
+const LAYERS = ['collector', 'sparkles', 'cursor-glow', 'backdrop', 'confetti', 'sunburst-viewport', 'sunburst'];
 const SLOTS = [...LAYERS, 'hearts', 'heart', 'hearts-label', 'reveal', 'reveal-content', 'backdrop-image', 'whirl'];
 /** The tokens' rules: the page's root, and its dark theme (chosen, or the system's). */
 const ROOTS = [':root', ":root[data-theme='dark']", ":root:not([data-theme='light'])"];
@@ -118,7 +118,10 @@ describe('styles.css', () => {
     );
   });
 
-  it('centers the sunburst on the CTA and stops it with reduced motion', () => {
+  it('clips the sunburst to a fixed viewport and stops it with reduced motion', () => {
+    expect(SOURCE).toMatch(
+      /\[data-slot='sunburst-viewport'\][^{]*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*overflow: clip/,
+    );
     expect(SOURCE).toMatch(/\[data-slot='sunburst'\][^{]*\{[^}]*top: 50%;[^}]*left: 50%;[^}]*margin: -0.5rem/);
     expect(SOURCE).not.toMatch(/\[data-slot='sunburst'\]\[data-active\][^{]*\{[^}]*animation: fig-sunburst/);
     expect(SOURCE).toMatch(

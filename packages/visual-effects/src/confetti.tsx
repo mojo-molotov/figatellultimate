@@ -2,8 +2,8 @@
 
 /**
  * Confetti and a sunburst around a CTA: decorative canvas, a shared scheduler, and a full cleanup on unmount or when
- * reduced motion becomes required. `active` adds a burst and grows the rays; inactivity lets particles finish and fades
- * the rays out at full size. Repeated activations overlap without resetting existing particles.
+ * reduced motion becomes required. `active` adds a burst and grows optional rays; inactivity lets particles finish and
+ * fades the rays out at full size. Repeated activations overlap without resetting existing particles.
  *
  * Invariants, checked by `confetti.test.tsx`:
  *     - Every active instance shares one animation loop, stopped when the last instance unmounts.
@@ -18,18 +18,20 @@ import { REDUCED_MOTION_MEDIA } from './media.js';
 export interface ConfettiProps {
   /** Add a burst and grow the sunburst; leaving lets particles finish and fades the rays out. */
   readonly active?: boolean | undefined;
+  /** Create the sunburst; when false, no rays are rendered or computed and confetti still plays. Default: `true`. */
+  readonly sunburst?: boolean | undefined;
 }
 
 /**
  * Decorative confetti and sunburst around a CTA. Load on demand with `Suspense`.
  *
- * @param props - `active` adds a burst and propagates the sunburst, without resetting earlier bursts.
+ * @param props - `active` adds bursts without resetting earlier ones; `sunburst` creates or removes only the rays.
  * @returns An `aria-hidden` canvas and rays, with no text or pointer handling.
  *
  * @example
  * <Confetti active={hovered} />
  */
-export function Confetti({ active = false }: ConfettiProps): ReactNode {
+export function Confetti({ active = false, sunburst = true }: ConfettiProps): ReactNode {
   const canvas = useRef<HTMLCanvasElement>(null);
   const rays = useRef<HTMLDivElement>(null);
   const controller = useRef<ConfettiController | undefined>(undefined);
@@ -52,17 +54,21 @@ export function Confetti({ active = false }: ConfettiProps): ReactNode {
 
   useEffect(() => {
     const element = canvas.current;
-    const elementRays = rays.current;
 
-    if (element === null || elementRays === null || window.matchMedia(REDUCED_MOTION_MEDIA).matches) return;
+    if (element === null || window.matchMedia(REDUCED_MOTION_MEDIA).matches) return;
 
-    controller.current ??= createConfetti(element, elementRays);
+    controller.current ??= createConfetti(element, null);
+    controller.current.setSunburst(sunburst ? rays.current : null);
     controller.current.setActive(active);
-  }, [active]);
+  }, [active, sunburst]);
 
   return (
     <>
-      <div ref={rays} data-slot="sunburst" aria-hidden="true" />
+      {sunburst ? (
+        <div data-slot="sunburst-viewport" aria-hidden="true">
+          <div ref={rays} data-slot="sunburst" aria-hidden="true" />
+        </div>
+      ) : null}
       <canvas ref={canvas} data-slot="confetti" aria-hidden="true" />
     </>
   );

@@ -104,6 +104,24 @@ describe('Confetti', () => {
     expect(frames.size).toBe(0);
   });
 
+  it('renders and animates no sunburst when disabled, while confetti plays', () => {
+    const { container } = render(<Confetti active sunburst={false} />);
+
+    expect(container.querySelector('[data-slot="sunburst"]')).toBeNull();
+    expect(frames.size).toBe(1);
+
+    act(() => {
+      for (let time = 0; time < 4000; time += 16) {
+        for (const [id, frame] of [...frames.entries()]) {
+          frames.delete(id);
+          frame(time);
+        }
+      }
+    });
+
+    expect(frames.size).toBe(0);
+  });
+
   it('fades the sunburst out after the CTA becomes inactive', () => {
     const { container, rerender } = render(<Confetti active />);
     const rays = container.querySelector('[data-slot="sunburst"]');

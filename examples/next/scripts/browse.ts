@@ -1413,20 +1413,40 @@ try {
     await phone.close();
   }
 
-  // Confetti loads on the first hover and overlaps bursts. The sunburst grows from the CTA to the viewport, keeps its
-  // full size on mouse leave and fades out; the canvas becomes fully transparent once every particle is spent.
+  // Confetti loads on the first hover and overlaps bursts in both themes. Only dark renders the sunburst, clipped to the
+  // viewport without scrollable overflow, covering every corner under the big Corsicamons, then fading at full size.
   {
     const home = await open('/');
     const button = home.locator('[data-slot="call-to-action-button"]').first();
+
+    const dimensions = await home.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight,
+    }));
+
+    const overflowUnchanged = (): Promise<boolean> =>
+      home.evaluate(
+        (before) =>
+          document.documentElement.scrollWidth === before.width &&
+          document.documentElement.scrollHeight === before.height,
+        dimensions,
+      );
 
     check(
       (await home.locator('canvas[data-slot="confetti"]').count()) === 0,
       '/: confetti loads before the first hover',
     );
+    await home.emulateMedia({ colorScheme: 'light' });
     await button.hover();
     const canvas = home.locator('canvas[data-slot="confetti"]');
 
     await canvas.waitFor();
+    check((await home.locator('[data-slot="sunburst"]').count()) === 0, '/: the sunburst renders in the light theme');
+    check(await overflowUnchanged(), '/: confetti changes the page’s scrollable overflow');
+
+    await home.mouse.move(0, 0);
+    await home.emulateMedia({ colorScheme: 'dark' });
+    await button.hover();
     await home.locator('[data-slot="sunburst"][data-active]').waitFor();
 
     const centers = await home.evaluate(() => {
@@ -1452,8 +1472,35 @@ try {
     await home.waitForFunction(() => {
       const box = document.querySelector('[data-slot="sunburst"]')?.getBoundingClientRect();
 
-      return box !== undefined && box.width >= window.innerWidth && box.height >= window.innerHeight;
+      if (box === undefined) return false;
+
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const radius = box.width / 2;
+
+      return (
+        [
+          [0, 0],
+          [window.innerWidth, 0],
+          [0, window.innerHeight],
+          [window.innerWidth, window.innerHeight],
+        ] as const
+      ).every(([cornerX, cornerY]) => Math.hypot(cornerX - x, cornerY - y) < radius);
     });
+    check(await overflowUnchanged(), '/: the sunburst changes the page’s scrollable overflow');
+    check(
+      await home.evaluate(() => {
+        const mascot = document.querySelector('[data-corsicamon="big"]');
+        const rays = document.querySelector('[data-slot="sunburst"]');
+
+        return (
+          mascot !== null &&
+          rays !== null &&
+          Number(getComputedStyle(mascot).zIndex) > Number(getComputedStyle(rays).zIndex)
+        );
+      }),
+      '/: a big Corsicamon is not above the sunburst',
+    );
     await home.mouse.move(0, 0);
     check(
       await home.locator('[data-slot="sunburst"]').evaluate((element) => element.hasAttribute('data-active')),
@@ -1481,6 +1528,8 @@ try {
       await home.locator('[data-slot="sunburst"]').evaluate((element) => getComputedStyle(element).display === 'none'),
       '/: the sunburst stays visible after the CTA hover',
     );
+    await home.emulateMedia({ colorScheme: 'light' });
+    await home.locator('[data-slot="sunburst"]').waitFor({ state: 'detached' });
     await home.close();
   }
 
