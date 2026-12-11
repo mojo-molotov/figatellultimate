@@ -8,6 +8,7 @@ import { FileSystem } from '@japa/file-system';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { EXIT, main } from '../main.js';
+import { scanKeyUsage } from '../pipeline/usage.js';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
 
@@ -37,6 +38,10 @@ export default defineConfig({
     }),
   },
   messages: { directory: 'messages', runtime: 'use-intl', schema: 'schema.ts' },
+  mdx: {
+    runtime: 'next', clientComponents: {},
+    codeGroups: { build: { tabs: ['single-build', 'with-prebuild'] } },
+  },
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),
     projectRoot: import.meta.dirname,
@@ -70,6 +75,12 @@ const messages = (locale: 'fr' | 'en', extra = ''): string => `import type { App
 
 export default {
   content: { blog: { news: { $: { title: 'news (${locale})' } } } },
+  codeGroups: {
+    build: {
+      label: 'Build',
+      tabs: { 'single-build': 'One script', 'with-prebuild': 'With prebuild' },
+    },
+  },
   ui: {
     title: 'title', sort: { asc: 'asc', desc: 'desc' }, search: { trigger: 'trigger', found: 'found' },
     legacy: { a: 'a', b: 'b' }, picked: 'picked', dead: 'dead',${extra}
@@ -82,6 +93,8 @@ const APP = `import { createTranslator } from '@figatellultimate/use-intl';
 import { loadMessages, type MessageKey } from '#figatellultimate/messages';
 
 const SORTS = ['asc', 'desc'] as const;
+const group = 'build';
+const tab = 'single-build';
 
 export async function render(): Promise<string[]> {
   const messages = await loadMessages('fr');
@@ -93,6 +106,8 @@ export async function render(): Promise<string[]> {
 
   return [
     t('content.blog.news.$.title'),
+    t(\`codeGroups.\${group}.label\`),
+    t(\`codeGroups.\${group}.tabs.\${tab}\`),
     ...SORTS.map((sort) => t(\`ui.sort.\${sort}\`)),
     search('trigger'),
     search('found'),
@@ -174,6 +189,19 @@ describe('unused messages, end to end', () => {
 
     expect(code).toBe(EXIT.ok);
     expect(unusedIn(output)).toEqual(['ui.dead']);
+  });
+
+  it('resolves package sources and matches dynamic code group keys', () => {
+    const usage = scanKeyUsage({
+      directory: project.basePath,
+      keys: ['codeGroups.build.label', 'codeGroups.build.tabs.single-build', 'codeGroups.build.tabs.with-prebuild'],
+      skip: [],
+      markers: [],
+    });
+
+    expect(usage?.used.has('codeGroups.build.label')).toBe(true);
+    expect(usage?.used.has('codeGroups.build.tabs.single-build')).toBe(true);
+    expect(usage?.used.has('codeGroups.build.tabs.with-prebuild')).toBe(false);
   });
 
   it.each(['build', 'check'] as const)('%s --no-unused skips the scan, silently', async (command) => {

@@ -109,6 +109,17 @@ function namespacesOf(literals: readonly string[], keys: ReadonlySet<string>, by
   return literals.every((literal) => keys.has(literal)) ? ['', ...scoped] : scoped;
 }
 
+function templatePatternOf(node: ts.TemplateExpression): string {
+  return `${node.head.text}.*${node.templateSpans.map((span) => span.literal.text).join('.*')}`;
+}
+
+function matchesPattern(key: string, pattern: string): boolean {
+  const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const expression = new RegExp(`^${escaped.replaceAll('\\*', '.*')}$`);
+
+  return expression.test(key);
+}
+
 /** The dot path of an object property: the names of the properties around it, outermost first. */
 function pathOf(node: Node): string[] {
   const names: string[] = [];
@@ -144,7 +155,11 @@ export function scanKeyUsage(input: {
 
   if (!existsSync(tsConfigFilePath)) return undefined;
 
-  const project = new Project({ tsConfigFilePath });
+  const project = new Project({
+    tsConfigFilePath,
+    compilerOptions: { customConditions: ['@figatellultimate/source'] },
+  });
+
   const checker = project.getTypeChecker().compilerObject;
   const keys = new Set(input.keys);
   const bySuffix = new Map<string, string[]>();
@@ -193,6 +208,12 @@ export function scanKeyUsage(input: {
       const named = literalsOf(checker.getTypeAtLocation(node), checker);
 
       if (accepted !== undefined && named !== undefined) use(accepted, named);
+
+      if (ts.isTemplateExpression(node)) {
+        const pattern = templatePatternOf(node);
+
+        for (const key of keys) if (matchesPattern(key, pattern)) used.add(key);
+      }
     }
 
     // A value narrower than what the function takes: a constant, a variable typed by a few keys, or a translator/compiler

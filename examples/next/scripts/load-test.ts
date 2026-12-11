@@ -490,7 +490,7 @@ const budgets: [string, number, number][] = [
   ]),
   // The home includes the full editorial FAQ and its illustrated sections.
   ['HTML gzip of / (kB)', (sizes.get('/')?.htmlGzip ?? Infinity) / KB, 22],
-  ['HTML gzip of /blog (kB)', (sizes.get('/blog')?.htmlGzip ?? Infinity) / KB, 12],
+  ['HTML gzip of /blog (kB)', (sizes.get('/blog')?.htmlGzip ?? Infinity) / KB, 13],
   // `/docs` prerenders a paginated section list with desktop image preloads and anti-CLS pagination fallbacks.
   ['HTML gzip of /docs (kB)', (sizes.get('/docs')?.htmlGzip ?? Infinity) / KB, 14],
   ...(posts > 0

@@ -44,7 +44,7 @@ export const llms: Feature<'llms'> = defineFeature({
       root: { kind: 'default-export' },
       path: ['collections', 'pages'],
       key: 'llms',
-      value: "{ include: ['docs', 'docs/*'] }",
+      value: "{ include: ['docs', 'docs/*'], exclude: null }",
     },
     ...["'/llms.txt'", "'/llms-full.txt'", "'/((?!_next|pagefind).*\\\\.md)'"].map((value): ItemEdit => ({
       kind: 'item',

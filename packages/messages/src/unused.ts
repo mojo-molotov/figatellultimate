@@ -25,7 +25,7 @@ import type { UnusedMessageDiagnostic } from './diagnostics.js';
 import type { MessagesModel, ShapeNode } from './model.js';
 
 /** The top-level groups the skeleton fills from the content: never the app's to remove. */
-const CONTENT_GROUPS: readonly string[] = ['content', 'taxonomies'];
+const CONTENT_GROUPS: readonly string[] = ['content', 'taxonomies', 'codeGroups'];
 
 function keysOf(node: ShapeNode, path: readonly string[]): string[] {
   if (node.kind === 'message') return [path.join('.')];

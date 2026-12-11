@@ -315,6 +315,7 @@ export function createConfetti(
       instance.active = active;
 
       if (active) {
+        resize(instance);
         activateRays(instance);
         spawn(instance);
       } else if (instance.rays !== undefined) instance.rays.phase = 'fading';

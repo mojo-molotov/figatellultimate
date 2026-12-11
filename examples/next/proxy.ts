@@ -1,6 +1,7 @@
 /** The locale proxy: unprefixed URLs served in the default locale; a page's Markdown served at its URL with `.md`. */
 import { createMarkdownProxy } from '@figatellultimate/next16/routes';
 import createMiddleware from 'next-intl/middleware';
+import { NextResponse } from 'next/server';
 
 import { routing } from './i18n/routing';
 
@@ -14,7 +15,14 @@ const proxy = createMarkdownProxy({
   fallback: locales,
 });
 
-export default proxy;
+export default function middleware(request: Parameters<typeof proxy>[0]): ReturnType<typeof proxy> {
+  const defaultPrefix = `/${routing.defaultLocale}`;
+  const { pathname } = request.nextUrl;
+
+  if (pathname === defaultPrefix || pathname.startsWith(`${defaultPrefix}/`)) return NextResponse.next();
+
+  return proxy(request);
+}
 
 export const config = {
   // Pages only: not Next's own files, the search bundles, nor files with an extension (sitemap.xml, images); but the

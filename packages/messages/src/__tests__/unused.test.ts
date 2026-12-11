@@ -8,6 +8,7 @@ const locales = defineLocales({ list: ['fr', 'en'], default: 'fr' });
 const reference = {
   content: { blog: { news: { $: { title: 'Nouvelles' } } } },
   taxonomies: { tags: { bot: { label: 'Robot' } } },
+  codeGroups: { build: { label: 'Build', tabs: { 'single-build': 'One script' } } },
   nav: { blog: 'Blog' },
   ui: {
     title: 'Titre',
@@ -22,6 +23,7 @@ const { model } = analyzeMessages({
   tree: {
     content: { blog: { fields: [], children: { news: { fields: ['title'], children: {} } } } },
     taxonomies: { tags: { bot: ['label'] } },
+    codeGroups: { build: { tabs: ['single-build'] } },
   },
   modules: { 'fr.ts': reference, 'en.ts': reference },
 });
@@ -41,6 +43,8 @@ describe('referenceKeys', () => {
     expect(referenceKeys(model)).toEqual([
       'content.blog.news.$.title',
       'taxonomies.tags.bot.label',
+      'codeGroups.build.label',
+      'codeGroups.build.tabs.single-build',
       'nav.blog',
       'ui.title',
       'ui.sort.asc',

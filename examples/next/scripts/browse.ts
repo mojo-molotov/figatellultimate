@@ -1589,6 +1589,7 @@ try {
           canvas.height === Math.round(canvas.clientHeight * ratio)
         );
       });
+      await home.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
       check(
         await home.evaluate(() => {
           const buttonBox = document.querySelector('[data-slot="call-to-action-button"]')?.getBoundingClientRect();
