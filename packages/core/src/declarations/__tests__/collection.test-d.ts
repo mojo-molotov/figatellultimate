@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
 import { defineCollection } from '../collection.js';
-import { join, locale, segment, slug, type SegmentNames } from '../grammar.js';
+import { join, locale, rest, segment, slug, type SegmentNames } from '../grammar.js';
 import type { blog, pages } from '../../__tests__/scenarios/collections.js';
 
 describe('defineCollection (types)', () => {
@@ -21,6 +21,26 @@ describe('defineCollection (types)', () => {
     defineCollection({ entry: 'post', base: '', grammar: [segment('category')] });
     // @ts-expect-error an empty grammar has no final slug
     defineCollection({ entry: 'post', base: '', grammar: [] });
+  });
+
+  it('allows one rest with fixed segments on either side, and requires a locale with rest to come first', () => {
+    defineCollection({ entry: 'page', base: '', grammar: [rest('path'), slug()] });
+    defineCollection({ entry: 'page', base: '', grammar: [rest('path'), segment('format'), slug()] });
+    defineCollection({
+      entry: 'page',
+      base: '',
+      grammar: [segment('section'), rest('path'), segment('format'), slug()],
+    });
+    defineCollection({ entry: 'page', base: '', grammar: [locale({ optional: true }), rest('path'), slug()] });
+    defineCollection({ entry: 'page', base: '', grammar: [segment('section'), locale(), slug()] });
+    // @ts-expect-error only one rest is allowed
+    defineCollection({ entry: 'page', base: '', grammar: [rest('path'), rest('ancestors'), slug()] });
+    // @ts-expect-error locale cannot follow rest
+    defineCollection({ entry: 'page', base: '', grammar: [rest('path'), locale(), slug()] });
+    // @ts-expect-error with a rest, locale must be the first part
+    defineCollection({ entry: 'page', base: '', grammar: [segment('section'), locale(), rest('path'), slug()] });
+    // @ts-expect-error only one locale is allowed, even without a rest
+    defineCollection({ entry: 'page', base: '', grammar: [locale(), locale(), slug()] });
   });
 
   it('requires automatic weights except for a manual related list', () => {

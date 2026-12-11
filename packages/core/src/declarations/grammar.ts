@@ -73,7 +73,8 @@ export function segment<const N extends string>(name: N): SegmentPart<N> {
 }
 
 /**
- * Any number of folders, joined with `/` in the descriptor: a free-depth grammar.
+ * Any number of folders, joined with `/` in the descriptor: a free-depth grammar. At most one per grammar, with fixed
+ * segments allowed on either side. When a locale is also present, it must be the first part.
  *
  * @param name - Its name.
  * @returns The part, frozen.

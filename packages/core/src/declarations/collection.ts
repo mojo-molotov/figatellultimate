@@ -20,10 +20,20 @@
  *       list overriding automatic suggestions. Nothing by default; never from a collection without pages.
  *
  * Invariants, checked by `collection.test.ts`, `collection.test-d.ts`:
- *     - Every invalid declaration throws; typed grammars have exactly one final slug before runtime.
+ *     - Every invalid declaration throws; typed grammars have exactly one final slug, at most one rest and locale,
+ *       and their locale first with a rest, before runtime.
  *     - Segment names inferred.
  */
-import type { Grammar, GrammarPart, RouteNames, RoutePart, SegmentNames } from './grammar.js';
+import type {
+  Grammar,
+  GrammarPart,
+  LocalePart,
+  RestPart,
+  RouteNames,
+  RoutePart,
+  SegmentNames,
+  SegmentPart,
+} from './grammar.js';
 import { isValidName } from '../shared/names.js';
 import { INHERIT_FIELD } from '../shared/inherit-field.js';
 
@@ -411,6 +421,32 @@ function validateRoute(entry: string, route: readonly RoutePart[], allowed: read
 
 const RESERVED_ENTRY_NAMES = new Set(['locale', 'urlItem', 'urlEntry', 'folderData']);
 
+type LocalePosition = 'none' | 'first' | 'later';
+
+/** Mirrors the runtime grammar rules that a simple variadic tuple cannot express. */
+type GrammarConstraint<
+  G extends readonly GrammarPart[],
+  SeenRest extends boolean = false,
+  Position extends LocalePosition = 'none',
+  First extends boolean = true,
+> = G extends readonly [infer Head extends GrammarPart, ...infer Tail extends readonly GrammarPart[]]
+  ? Head extends SegmentPart
+    ? GrammarConstraint<Tail, SeenRest, Position, false>
+    : Head extends LocalePart
+      ? SeenRest extends true
+        ? never
+        : Position extends 'none'
+          ? GrammarConstraint<Tail, SeenRest, First extends true ? 'first' : 'later', false>
+          : never
+      : Head extends RestPart
+        ? SeenRest extends true
+          ? never
+          : Position extends 'later'
+            ? never
+            : GrammarConstraint<Tail, true, Position, false>
+        : GrammarConstraint<Tail, SeenRest, Position, false>
+  : unknown;
+
 /**
  * Validates the declaration and infers segment names. Throws `InvalidCollectionError` on an invalid declaration.
  *
@@ -433,7 +469,7 @@ const RESERVED_ENTRY_NAMES = new Set(['locale', 'urlItem', 'urlEntry', 'folderDa
  * });
  */
 export function defineCollection<const E extends string, const G extends Grammar>(
-  input: CollectionInput<E, G>,
+  input: CollectionInput<E, G> & { readonly grammar: GrammarConstraint<G> },
 ): Collection<E, G> {
   const { entry, base, grammar } = input;
 

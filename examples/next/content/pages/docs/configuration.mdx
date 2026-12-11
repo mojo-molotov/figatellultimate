@@ -270,6 +270,37 @@ Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `
 | `slug()`                        | Le nom du fichier, toujours en dernier.                                                                      |
 | `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                                                            |
 
+TypeScript et le build imposent les mêmes règles&nbsp;: un seul `slug()`, toujours dernier&nbsp;; un seul `rest()` et un seul `locale()` au maximum. Lorsque `rest()` et `locale()` sont présents ensemble, `locale()` doit être la première partie.
+
+Pour une documentation dont la profondeur est libre&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+grammar: [locale({ optional: true }), rest('path'), slug()];
+
+// setup.mdx              → path: '', slug: 'setup'
+// docs/guides/setup.mdx  → path: 'docs/guides', slug: 'setup'
+```
+
+`rest()` peut aussi avoir des segments fixes avant et après lui&nbsp;: il prend les dossiers qui restent entre leurs positions.
+
+```ts
+// figatellultimate.config.ts
+grammar: [rest('path'), segment('format'), slug()];
+
+// guides/pdf/setup.mdx  → path: 'guides', format: 'pdf', slug: 'setup'
+```
+
+Ces déclarations sont refusées par TypeScript et par `figatellultimate build`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+grammar: [rest('path'), rest('ancestors'), slug()]; // deux rest()
+grammar: [rest('path'), locale(), slug()]; // locale() après rest()
+grammar: [segment('section'), locale(), rest('path'), slug()]; // locale() n’est pas la première partie
+grammar: [locale(), locale(), slug()]; // deux locale()
+```
+
 ## Options des collections
 
 | Option                                        | Effet                                                                                                                 |

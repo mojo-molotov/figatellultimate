@@ -268,6 +268,37 @@ A key of `testOnly` with no entry gives the same warning, under the `unused-test
 | `slug()`                        | The file name, always last.                                                                  |
 | `join('-', 'category', 'slug')` | In `route`, two parts joined into one segment.                                               |
 
+TypeScript and the build enforce the same rules: exactly one `slug()`, always last; at most one `rest()` and one `locale()`. When `rest()` and `locale()` appear together, `locale()` must be the first part.
+
+For documentation with a free folder depth:
+
+```ts
+// figatellultimate.config.ts
+grammar: [locale({ optional: true }), rest('path'), slug()];
+
+// setup.mdx              → path: '', slug: 'setup'
+// docs/guides/setup.mdx  → path: 'docs/guides', slug: 'setup'
+```
+
+`rest()` can also have fixed segments before and after it: it takes the folders left between their positions.
+
+```ts
+// figatellultimate.config.ts
+grammar: [rest('path'), segment('format'), slug()];
+
+// guides/pdf/setup.mdx  → path: 'guides', format: 'pdf', slug: 'setup'
+```
+
+TypeScript and `figatellultimate build` reject these declarations:
+
+```ts
+// figatellultimate.config.ts
+grammar: [rest('path'), rest('ancestors'), slug()]; // two rest() parts
+grammar: [rest('path'), locale(), slug()]; // locale() after rest()
+grammar: [segment('section'), locale(), rest('path'), slug()]; // locale() is not the first part
+grammar: [locale(), locale(), slug()]; // two locale() parts
+```
+
 ## Collection options
 
 | Option                                        | Effect                                                                                                                      |
