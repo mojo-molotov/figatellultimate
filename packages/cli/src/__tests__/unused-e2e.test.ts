@@ -265,6 +265,27 @@ export async function render(): Promise<string[]> {`,
     await project.create('app.ts', APP);
   });
 
+  it('reads the static keys a factory requires of its translator, aliases included', async () => {
+    const declaration = `
+type AcceptedKeys<T> = T extends (key: infer Key, ...rest: never[]) => unknown ? Key : never;
+type RequiredMessages<T, Needed extends string> = [Exclude<Needed, AcceptedKeys<T>>] extends [never]
+  ? unknown
+  : { readonly missingMessages: Exclude<Needed, AcceptedKeys<T>> };
+type CoreMessages<T> = RequiredMessages<T, 'ui.dead'>;
+declare function requireUi<T>(options: { readonly t: T } & CoreMessages<T>): void;
+`;
+
+    await project.create(
+      'app.ts',
+      APP.replace('export async function render', declaration + '\nexport async function render').replace(
+        '  return [',
+        '  requireUi({ t });\n\n  return [',
+      ),
+    );
+
+    expect(unusedIn((await run('check')).output)).toEqual([]);
+  });
+
   it('a call reaching the message silences it', async () => {
     await project.create('app.ts', APP.replace("pick('ui.title'),", "pick('ui.title'),\n    t('ui.dead'),"));
 

@@ -17,7 +17,8 @@
  *       marked every key used, since generated data (a folder's label, a crumb's) is typed as any key: such a value
  *       says nothing, its keys are counted where they are written (here, by the content: never the app's).
  *     - Any typed place counts, not only the translators of one library: use-intl's `t`, `t.rich`, a scoped
- *       translator, an app's own helper such as `compiled(locale, key)`.
+ *       translator, an app's own helper such as `compiled(locale, key)`. A factory's `RequiredMessages` declaration
+ *       also marks its static keys, aliases included, without reading package files as app code.
  *     - A scoped translator's namespace is read from its own signature, which has the scope applied: the accepted keys
  *       are relative, and the one prefix making them keys is the namespace (`search('found')` under `ui.search` uses
  *       `ui.search.found`). Two prefixes possible: both count.
@@ -82,6 +83,64 @@ function callableKeysOf(type: ts.Type, checker: ts.TypeChecker): string[] | unde
   const collected = callableSignatureKeysOf(type, checker).flat();
 
   return collected.length > 0 ? [...new Set(collected)] : undefined;
+}
+
+const isTypeReference = (node: ts.Node): node is ts.TypeReferenceNode => node.kind === ts.SyntaxKind.TypeReference;
+
+const isTypeAliasDeclaration = (node: ts.Node): node is ts.TypeAliasDeclaration =>
+  node.kind === ts.SyntaxKind.TypeAliasDeclaration;
+
+const isParameterDeclaration = (node: ts.Node): node is ts.ParameterDeclaration =>
+  node.kind === ts.SyntaxKind.Parameter;
+
+/** Literal keys named by `RequiredMessages<T, Needed>` in a parameter's type, including through its aliases. */
+function requiredKeysOfTypeNode(
+  typeNode: ts.Node,
+  checker: ts.TypeChecker,
+  seen = new Set<string>(),
+): readonly string[] {
+  const references: ts.TypeReferenceNode[] = [];
+
+  const collect = (node: ts.Node): void => {
+    if (isTypeReference(node)) references.push(node);
+
+    ts.forEachChild(node, collect);
+  };
+
+  collect(typeNode);
+
+  return references.flatMap((reference) => {
+    const name = reference.typeName.getText();
+
+    if (name === 'RequiredMessages') {
+      const needed = reference.typeArguments?.[1];
+
+      return needed === undefined ? [] : (literalsOf(checker.getTypeAtLocation(needed), checker) ?? []);
+    }
+
+    if (seen.has(name)) return [];
+
+    seen.add(name);
+
+    const declarations = checker.getSymbolAtLocation(reference.typeName)?.declarations ?? [];
+
+    return declarations.flatMap((declaration) =>
+      isTypeAliasDeclaration(declaration) ? requiredKeysOfTypeNode(declaration.type, checker, seen) : [],
+    );
+  });
+}
+
+/** Static message keys a factory explicitly requires of its translator, as its own signature says. */
+function requiredMessageKeysOf(signature: ts.Signature, checker: ts.TypeChecker): readonly string[] {
+  return signature.parameters.flatMap((parameter) =>
+    (parameter.declarations ?? []).flatMap((declaration) => {
+      if (!isParameterDeclaration(declaration)) return [];
+
+      const typeNode = declaration.type;
+
+      return typeNode === undefined ? [] : requiredKeysOfTypeNode(typeNode, checker);
+    }),
+  );
 }
 
 /** Unwraps an async/sync factory function's return type (e.g. `(locale) => Promise<Translator>` -> `Translator`). */
@@ -264,6 +323,12 @@ export function scanKeyUsage(input: {
           useCallable(checker.getTypeOfSymbol(argProp), checker.getTypeOfSymbol(paramProp), depth + 1);
         }
       };
+
+      if (signature !== undefined) {
+        for (const key of requiredMessageKeysOf(signature, checker)) {
+          if (keys.has(key)) used.add(key);
+        }
+      }
 
       node.arguments.forEach((arg, index) => {
         const parameter = signature?.parameters[index];
