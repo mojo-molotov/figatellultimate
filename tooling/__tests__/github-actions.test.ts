@@ -34,6 +34,12 @@ describe('GitHub Actions', () => {
     expect(uses.length).toBeGreaterThan(1);
   });
 
+  it('names every shell step instead of showing its first command as its label', () => {
+    for (const file of files) {
+      expect(readFileSync(file, 'utf8'), relative(ROOT, file)).not.toMatch(/^\s+- run:/m);
+    }
+  });
+
   it('pins every external action to a commit, its version in a comment (supply chain)', () => {
     const loose = uses
       .filter(({ action }) => !action.startsWith('./'))

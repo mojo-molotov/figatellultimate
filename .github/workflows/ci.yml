@@ -32,8 +32,10 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm format:check
       # ESLint's cache (`pnpm lint --cache`, by content): a pull request lints only the files changed since main's last
       # run. A cached file is not linted again when only the types it imports changed, so main lints everything and
       # saves the cache for the next pull requests. The heap typed linting needs is set by the script.
@@ -43,22 +45,29 @@ jobs:
           path: node_modules/.cache/eslint
           key: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.ts', 'examples/next/eslint.config.ts', 'tooling/boundaries/**') }}-${{ github.sha }}
           restore-keys: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.ts', 'examples/next/eslint.config.ts', 'tooling/boundaries/**') }}-
-      - run: pnpm lint
+      - name: Lint the workspace and example
+        run: pnpm lint
       - if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/eslint
           key: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.ts', 'examples/next/eslint.config.ts', 'tooling/boundaries/**') }}-${{ github.sha }}
-      - run: pnpm depcruise
-      - run: pnpm knip
-      - run: pnpm typecheck
-      - run: pnpm build
+      - name: Check package boundaries
+        run: pnpm depcruise
+      - name: Find unused exports and dependencies
+        run: pnpm knip
+      - name: Typecheck every package
+        run: pnpm typecheck
+      - name: Build every package
+        run: pnpm build
       # The example app's types on each pull request, against the packages just built and its generated code: its full
       # `next build` stays weekly (example.yml).
-      - run: pnpm --filter figatellultimate-example-next example:typecheck
+      - name: Typecheck the example app
+        run: pnpm --filter figatellultimate-example-next example:typecheck
       - name: No generated artifact is committed
         run: test -z "$(git status --porcelain)"
-      - run: pnpm lint:packages
+      - name: Validate package publication
+        run: pnpm lint:packages
       # Not for Dependabot's pull requests, by their author (a commit pushed on one by someone else keeps it his): they
       # change packages without a changeset (none before the first release), and their commits' bodies quote release
       # notes over commitlint's line length.
@@ -98,10 +107,13 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck every package
+        run: pnpm typecheck
       # Coverage once (a report, no threshold); the same tests elsewhere.
       - if: matrix.os == 'ubuntu-latest' && matrix.node == 26
+        name: Run tests with coverage
         run: pnpm test:coverage
       # The coverage per package in the job's summary; the link to the full report, published on pushes to main.
       - name: Add the coverage to the job's summary
@@ -115,10 +127,13 @@ jobs:
             node tooling/coverage-summary.ts coverage/coverage-summary.json "$REPORT_URL" >> "$GITHUB_STEP_SUMMARY"
           fi
       - if: matrix.os != 'ubuntu-latest' || matrix.node != 26
+        name: Run all package tests
         run: pnpm test
-      - run: pnpm build
+      - name: Build every package
+        run: pnpm build
       # The command line's surface: the built binary in real processes.
-      - run: pnpm test:cli
+      - name: Test the built CLI
+        run: pnpm test:cli
       - name: Upload the Allure results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -155,7 +170,8 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: allure-results-*

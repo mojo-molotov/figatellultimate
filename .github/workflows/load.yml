@@ -34,10 +34,13 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
       # The example consumes the packages as a user would: built.
-      - run: pnpm build
-      - env:
+      - name: Build the workspace packages
+        run: pnpm build
+      - name: Generate posts and measure the build
+        env:
           POSTS: ${{ inputs.posts || '2500' }}
         run: |
           case "$POSTS" in
@@ -47,7 +50,8 @@ jobs:
               ;;
           esac
           pnpm --filter figatellultimate-example-next example:load --posts "$POSTS"
-      - if: always()
+      - name: Add the report to the job summary
+        if: always()
         run: |
           for report in .tmp/load-*/load-report.md; do
             if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
@@ -89,6 +93,7 @@ jobs:
           path: load-report
         continue-on-error: true
       - id: report
+        name: Locate the generated report
         run: |
           if [ -d load-report ]; then
             report=$(find load-report -name load-report.md | head -1)

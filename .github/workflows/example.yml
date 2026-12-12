@@ -30,10 +30,13 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
       # The example consumes the packages as a user would: built.
-      - run: pnpm --filter figatellultimate-example-next example:build
-      - run: pnpm --filter figatellultimate-example-next example:verify
+      - name: Build the example app
+        run: pnpm --filter figatellultimate-example-next example:build
+      - name: Verify the prerendered output
+        run: pnpm --filter figatellultimate-example-next example:verify
 
   example:
     name: Example app (${{ matrix.os }})
@@ -64,24 +67,29 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
       # The example consumes the packages as a user would: built.
       # Builds the packages it uses first, then the app.
       - id: build
+        name: Build the app and its packages
         shell: bash
         run: |
           set -o pipefail
           mkdir -p "$EXAMPLE_REPORT_DIR"
           time pnpm --filter figatellultimate-example-next example:build 2>&1 | tee "$EXAMPLE_REPORT_DIR/build.log"
       - id: verify
+        name: Verify the prerendered output
         shell: bash
         run: |
           set -o pipefail
           time pnpm --filter figatellultimate-example-next example:verify 2>&1 | tee "$EXAMPLE_REPORT_DIR/verify.log"
       # What only a browser and Next's router show: the screen still on a list's next page, filters applied.
-      - if: runner.os != 'Linux'
+      - name: Install Chromium on Windows
+        if: runner.os != 'Linux'
         run: pnpm --filter figatellultimate-example-next exec playwright install chromium-headless-shell
       - id: browse
+        name: Exercise navigation in Chromium
         shell: bash
         run: |
           set -o pipefail

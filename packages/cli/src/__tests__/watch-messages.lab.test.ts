@@ -55,7 +55,11 @@ function messages(locale: 'fr' | 'en', categories: Categories, app: Readonly<Rec
     ]),
   );
 
-  return `export default ${JSON.stringify({ content: { blog }, home: app })};\n`;
+  const codeGroups = {
+    'package-manager': { label: 'Package manager', tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' } },
+  };
+
+  return `export default ${JSON.stringify({ codeGroups, content: { blog }, home: app })};\n`;
 }
 
 const INITIAL: Categories = { 'patch-notes': ['bot'] };
