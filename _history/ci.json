@@ -1,0 +1,21 @@
+{
+  "family": "ci",
+  "title": "CI (every pull request and push to main)",
+  "frequency": "push",
+  "published": "2026-12-12T18:36:26.707Z",
+  "counts": {
+    "passed": 16930
+  },
+  "coverage": {
+    "lines": 97.3,
+    "href": "ci/coverage/"
+  },
+  "commit": {
+    "sha": "c273555",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/c273555ff1b5b5e38c3ed3ba9b23e2e049096674"
+  },
+  "run": {
+    "number": "530",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/49010446636"
+  }
+}

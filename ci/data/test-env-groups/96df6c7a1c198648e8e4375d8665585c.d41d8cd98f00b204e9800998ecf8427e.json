@@ -1,0 +1,1 @@
+{"id":"96df6c7a1c198648e8e4375d8665585c.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/facets/src/react/__tests__/hook.test.ts#useFacetedCollection never writes the remembered page in the URL","name":"never writes the remembered page in the URL","status":"passed","testResultsByEnv":{"linux-node-26":"ef0bfd9720d5f8ee2568d36273777a09"}}

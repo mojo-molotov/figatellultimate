@@ -1,0 +1,1 @@
+{"id":"78867e66126ab50dba1b18a3507223fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/core/src/declarations/__tests__/collection.test.ts#defineCollection: llms exposes a key outside the patterns as told","name":"exposes a key outside the patterns as told","status":"passed","testResultsByEnv":{"linux-node-26":"47680d2da11a3c7e13b3b39181d8ab84"}}

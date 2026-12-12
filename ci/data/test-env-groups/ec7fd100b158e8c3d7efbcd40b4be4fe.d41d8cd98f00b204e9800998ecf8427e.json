@@ -1,0 +1,1 @@
+{"id":"ec7fd100b158e8c3d7efbcd40b4be4fe.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/mdx-literals.test.ts#MDX expressions evaluated in an isolate renders primitive values as text","name":"renders primitive values as text","status":"passed","testResultsByEnv":{"linux-node-26":"402311327b18f43360586e22c3396746"}}

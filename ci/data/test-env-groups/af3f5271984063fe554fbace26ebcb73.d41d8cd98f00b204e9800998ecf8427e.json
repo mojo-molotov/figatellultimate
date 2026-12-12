@@ -1,0 +1,1 @@
+{"id":"af3f5271984063fe554fbace26ebcb73.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/mdx-literals.test.ts#MDX expressions evaluated in an isolate rejects process.env","name":"rejects process.env","status":"passed","testResultsByEnv":{"linux-node-26":"154f324ce985c358382fe88732e0ee0d"}}

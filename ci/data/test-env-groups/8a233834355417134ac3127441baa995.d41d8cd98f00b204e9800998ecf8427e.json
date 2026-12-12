@@ -1,0 +1,1 @@
+{"id":"8a233834355417134ac3127441baa995.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/mdx-literals.test.ts#MDX expressions evaluated in an isolate evaluates 2 + 2","name":"evaluates 2 + 2","status":"passed","testResultsByEnv":{"linux-node-26":"2f009bf0854ee73ceecfd6335d58c94e"}}

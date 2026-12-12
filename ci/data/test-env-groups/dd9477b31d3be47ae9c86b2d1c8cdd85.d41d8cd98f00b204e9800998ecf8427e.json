@@ -1,0 +1,1 @@
+{"id":"dd9477b31d3be47ae9c86b2d1c8cdd85.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/mdx-literals.test.ts#MDX expressions evaluated in an isolate rejects fetch(\"/api\")","name":"rejects fetch(\"/api\")","status":"passed","testResultsByEnv":{"linux-node-26":"7931b831c3a92bece7011594bab6e9b5"}}

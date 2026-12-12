@@ -1,0 +1,1 @@
+{"id":"efe5a5c8f40715d54efe20dded746250.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/core/src/declarations/__tests__/taxonomy.test.ts#defineTaxonomy throws InvalidTaxonomyError on an empty term","name":"throws InvalidTaxonomyError on an empty term","status":"passed","testResultsByEnv":{"linux-node-26":"58897707fec454c7ddab893074d6c0f4"}}
