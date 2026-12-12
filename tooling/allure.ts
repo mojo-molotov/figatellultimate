@@ -20,8 +20,8 @@
  *     - Suites come from the vitest projects (one per package) and the `describe` blocks.
  *     - Matchers are not reported as steps: a `waitFor` retrying an assertion every 50 ms would record each attempt,
  *       and under load slow a test past its timeout.
- *     - CI publishes one report per family on GitHub Pages (`/ci/`, `/browsers/`, `/watch-lab/`), each in its own
- *       folder of the `allure-reports` branch with its own history: a weekly run never overwrites the CI's report
+ *     - CI publishes one report per family on GitHub Pages (`/ci/`, `/browsers/`, `/watch-lab/`), each on its own
+ *       `allure-reports-<family>` branch with its own history: a weekly run never overwrites the CI's report
  *       (`.github/actions/reports-publish`).
  *
  * Invariants, checked by `__tests__/allure.test.ts`:

@@ -64,17 +64,19 @@ describe('GitHub Actions', () => {
     );
   });
 
-  it("keeps the reports branch under GitHub's file limit, and from growing: compressed histories, a size guard, one commit", () => {
-    const publish = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'action.yml'), 'utf8');
+  it("keeps every reports branch under GitHub's file limit, and from growing: compressed histories, a size guard, one commit", () => {
+    const action = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'action.yml'), 'utf8');
+    const publish = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'publish.sh'), 'utf8');
 
-    expect(publish).toMatch(/gunzip -c "\$history" > history\.jsonl/);
-    expect(publish).toMatch(/gzip -9 -c history\.jsonl > "\$history"/);
+    expect(action).toMatch(/gunzip -c "\$history" > history\.jsonl/);
+    expect(action).toMatch(/gzip -9 -c history\.jsonl > "\$history"/);
     expect(publish).toMatch(/-size \+90M/);
-    expect(publish).toContain('--orphan allure-reports');
+    expect(publish).toContain('git checkout -q --orphan "$branch"');
   });
 
-  it('publishes each family on its own: the branch read again, the report laid over it, pushed only if unchanged', () => {
-    const publish = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'action.yml'), 'utf8');
+  it('gives each family its own branch and concurrency group, so simultaneous publications never share a ref', () => {
+    const action = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'action.yml'), 'utf8');
+    const publish = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'publish.sh'), 'utf8');
 
     const publishers = files.filter((file) =>
       readFileSync(file, 'utf8').includes('uses: ./.github/actions/reports-publish'),
@@ -83,8 +85,7 @@ describe('GitHub Actions', () => {
     // Precondition: the workflows publishing a report were found.
     expect(publishers.length).toBeGreaterThanOrEqual(4);
 
-    // A group per family: GitHub keeps one waiting job per group, a newer one cancelling it, so a shared group let a
-    // weekly report's publication cancel the CI's. One family's publications still wait for each other.
+    // A group per family serializes reruns of one report. Different families have different branches and cannot race.
     for (const file of publishers) {
       const source = readFileSync(file, 'utf8');
       const family = /family: ([\w-]+)/.exec(source)?.[1];
@@ -95,16 +96,13 @@ describe('GitHub Actions', () => {
       );
     }
 
-    // Another family may push meanwhile: each attempt reads the branch again, lays the report over it, and pushes
-    // only if it is still the one read (`--force-with-lease`); a refusal, that race or GitHub's own error, tries again
-    // after a pause.
-    expect(publish).toMatch(/git push -q --force-with-lease="allure-reports:\$base"/);
-    expect(publish).toMatch(/for pause in [\d ]+; do\n\s+if publish; then exit 0; fi\n\s+sleep "\$pause"\n\s+done/);
-    expect(publish).toMatch(/publish\(\) \{\n\s+rm -rf \.allure-reports\n\s+if git clone/);
+    expect(action).toContain('BRANCH: allure-reports-${{ inputs.family }}');
+    expect(publish).toContain('branch="allure-reports-$FAMILY"');
+    expect(publish).toContain('git push -q --force-with-lease="$branch:$base" "$remote" "$branch"');
   });
 
-  it("keeps Vercel from deploying the reports branch: a vercel.json in the app's folder turns its deployments off", () => {
-    const publish = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'action.yml'), 'utf8');
+  it("keeps Vercel from deploying the reports branches: a vercel.json in the app's folder turns their deployments off", () => {
+    const publish = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'publish.sh'), 'utf8');
     const written = /echo '([^']+)' > \.allure-reports\/(\S+)\/vercel\.json/.exec(publish);
 
     // Vercel builds every pushed branch from the example's folder, its Root Directory, where it reads vercel.json.
@@ -113,7 +111,9 @@ describe('GitHub Actions', () => {
     expect(JSON.parse(written?.[1] ?? '{}')).toEqual({ git: { deploymentEnabled: false } });
   });
 
-  it('publishes the reports by their branch alone, which Pages serves: no artifact, no deployment to fail', () => {
+  it('assembles every family branch and deploys one Pages site, with only the latest deployment waiting', () => {
+    const site = readFileSync(join(ROOT, '.github', 'workflows', 'reports-site.yml'), 'utf8');
+
     const publishers = files.filter((file) =>
       readFileSync(file, 'utf8').includes('uses: ./.github/actions/reports-publish'),
     );
@@ -121,13 +121,18 @@ describe('GitHub Actions', () => {
     // Precondition: the workflows publishing a report were found.
     expect(publishers.length).toBeGreaterThanOrEqual(4);
 
-    // Pages deploys the `allure-reports` branch on each push: a pages artifact deployed by a job lagged, the
-    // deployment not finding it, or finding two after a rerun.
-    for (const file of files) {
-      expect(readFileSync(file, 'utf8'), relative(ROOT, file)).not.toMatch(/deploy-pages|upload-pages-artifact/);
+    for (const file of publishers) {
+      const name = /^name: (.+)$/m.exec(readFileSync(file, 'utf8'))?.[1];
+
+      expect(site, relative(ROOT, file)).toContain(name);
     }
 
-    // A publication only pushes: no environment, no Pages permission.
+    expect(site).toMatch(/concurrency:\n {2}group: allure-reports-site\n {2}cancel-in-progress: false/);
+    expect(site).toContain('bash .github/actions/reports-publish/assemble.sh');
+    expect(site).toContain('actions/upload-pages-artifact@');
+    expect(site).toContain('actions/deploy-pages@');
+    expect(site).toContain('ref: main');
+
     for (const file of publishers) {
       expect(readFileSync(file, 'utf8'), relative(ROOT, file)).not.toMatch(/pages: write|id-token: write|environment:/);
     }

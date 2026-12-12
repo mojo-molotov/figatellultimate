@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    # A family's publications one at a time; another family's may run meanwhile (the action pushes with a lease).
+    # A family's publications one at a time; each family has its own branch, so families publish independently.
     concurrency:
       group: allure-reports-platforms
       cancel-in-progress: false

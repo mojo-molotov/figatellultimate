@@ -1,0 +1,54 @@
+name: Reports site
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [CI, Browsers, Example app, Lighthouse, Load test, Platforms, Scaffolding, Watch lab]
+    types: [completed]
+
+permissions:
+  contents: read
+  id-token: write
+  pages: write
+
+# Every run assembles the branches' current state, so only the latest waiting deployment is needed.
+concurrency:
+  group: allure-reports-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Assemble and deploy the reports
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event != 'pull_request' && github.repository_visibility != 'private') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Assemble every family's report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          remote="https://github.com/$REPO.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="$auth"
+          bash .github/actions/reports-publish/assemble.sh "$remote" \
+            browsers ci example lighthouse load platforms scaffolding watch-lab
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: .site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
