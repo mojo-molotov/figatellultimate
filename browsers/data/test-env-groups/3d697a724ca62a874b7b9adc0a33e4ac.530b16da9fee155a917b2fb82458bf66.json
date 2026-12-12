@@ -1,0 +1,1 @@
+{"id":"3d697a724ca62a874b7b9adc0a33e4ac.530b16da9fee155a917b2fb82458bf66","fullName":"figatellultimate-monorepo:packages/ui/src/__tests__/provider.test.tsx#UiProvider falls back to plain elements for omitted providers","name":"falls back to plain elements for omitted providers","status":"passed","testResultsByEnv":{"linux-node-26":"397ae5b1db260f7754a5632a17f31de2"}}
