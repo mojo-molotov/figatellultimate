@@ -178,6 +178,7 @@ main { width: 100%; max-width: 1100px; margin: 0 auto; }
 h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
 h2 { font-size: 15px; margin: 28px 0 8px; }
 h3 { font-size: 14px; margin: 24px 0 8px; }
+h4 { font-size: 14px; margin: 20px 0 8px; }
 hr { border: 0; border-top: 1px solid var(--rule); margin: 12px 0; }
 a { color: var(--link); text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; }
@@ -185,6 +186,7 @@ a:hover, a:focus-visible { text-decoration: underline; }
 table { border-collapse: collapse; width: max-content; min-width: 100%; }
 th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 24px 6px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 td { padding: 6px 24px 6px 0; vertical-align: top; white-space: nowrap; }
+.image-files td { vertical-align: middle; }
 .muted { color: var(--muted); }
 .count, .coverage { display: block; }
 .count::before { content: '●'; margin-right: 6px; }
@@ -439,6 +441,7 @@ export function renderMarkdownPage(
     } else if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
     else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
     else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);
+    else if (line.startsWith('#### ')) html.push(`<h4>${inline(line.slice(5))}</h4>`);
     else if (line.startsWith('- ')) {
       const items: string[] = [];
 
@@ -454,9 +457,11 @@ export function renderMarkdownPage(
 
       i--;
       const [head = '', , ...body] = block;
+      const headings = cells(head);
+      const imageFiles = headings.includes('Preview') ? ' class="image-files"' : '';
 
       html.push(
-        `<div class="scroll"><table><thead><tr>${cells(head)
+        `<div class="scroll"><table${imageFiles}><thead><tr>${headings
           .map((cell) => `<th>${inline(cell)}</th>`)
           .join('')}</tr></thead><tbody>${body
           .map(

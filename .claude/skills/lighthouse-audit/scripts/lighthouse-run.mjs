@@ -15,7 +15,9 @@
  */
 import { spawnSync } from 'node:child_process';
 import console from 'node:console';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -147,6 +149,33 @@ function imageRequest(item) {
   };
 }
 
+async function localizeImage(image, outDir) {
+  const hash = createHash('sha256').update(image.url).digest('hex').slice(0, 12);
+  const base = image.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]+/g, '-');
+  const extension = image.type.startsWith('image/') ? image.type.slice('image/'.length) : 'img';
+  const relative = `images/${hash}-${base}.${extension}`;
+  const absolute = join(outDir, relative);
+
+  if (existsSync(absolute)) return relative;
+
+  try {
+    const response = await globalThis.fetch(image.url, { signal: globalThis.AbortSignal.timeout(15_000) });
+
+    if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
+
+    mkdirSync(join(outDir, 'images'), { recursive: true });
+    await writeFile(absolute, new Uint8Array(await response.arrayBuffer()));
+
+    return relative;
+  } catch (error) {
+    console.error(
+      `Image preview unavailable (${image.url}): ${error instanceof Error ? error.message : String(error)}`,
+    );
+
+    return undefined;
+  }
+}
+
 function markdownCell(value) {
   return (
     String(value ?? '-')
@@ -182,7 +211,7 @@ function printEvidence(items) {
   for (const row of rows) console.log(`| ${columns.map((key) => markdownCell(row[key])).join(' | ')} |`);
 }
 
-function runOne(origin, path, mode, outDir, chromePath) {
+async function runOne(origin, path, mode, outDir, chromePath) {
   const slug = `${path === '/' ? 'home' : path.slice(1).replaceAll('/', '_')}-${mode}`;
   const outPrefix = join(outDir, slug);
   const args = [
@@ -271,9 +300,15 @@ function runOne(origin, path, mode, outDir, chromePath) {
     });
   }
 
-  const images = (audit('network-requests')?.details?.items ?? [])
-    .filter((item) => item.url.includes('/_next/image'))
-    .map(imageRequest);
+  const images = [];
+
+  for (const item of audit('network-requests')?.details?.items ?? []) {
+    if (!item.url.includes('/_next/image')) continue;
+
+    const image = imageRequest(item);
+
+    images.push({ ...image, preview: await localizeImage(image, outDir) });
+  }
 
   return {
     path,
@@ -307,100 +342,112 @@ const results = [];
 
 for (const mode of options.modes) {
   for (const path of options.paths) {
-    results.push(runOne(options.origin, path, mode, outDir, chromePath));
+    results.push(await runOne(options.origin, path, mode, outDir, chromePath));
   }
 }
 
-console.log('| Page | Mode | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |');
-console.log('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |');
-
-let hasError = false;
-let hasStrictFailure = false;
-
-for (const r of results) {
-  if (r.error !== undefined) {
-    hasError = true;
-    console.log(`| \`${r.path}\` | ${r.mode} | - | - | - | - | - | - | - | - | - | ✖ | - |`);
-    continue;
-  }
-
-  console.log(
-    `| \`${r.path}\` | ${r.mode} | ${r.perf} | ${r.a11y} | ${r.bp} | ${r.seo} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${r.imgWastedKiB} KiB | ✓ | [HTML](files/${r.report}.report.html) · [JSON](files/${r.report}.report.json) |`,
-  );
-
-  if (options.strict && (r.perf < 99 || r.a11y < 100 || r.bp < 100 || r.seo < 100 || r.cls > 0.01)) {
-    hasStrictFailure = true;
-  }
-}
-
-if (hasError) {
-  console.log('\n## Audit errors\n');
-  console.log('| Page | Mode | Error |');
-  console.log('| --- | --- | --- |');
+function printMode(mode, results) {
+  console.log(`\n## ${mode === 'desktop' ? 'Desktop' : 'Mobile'}\n`);
+  console.log('### Scores\n');
+  console.log('| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |');
+  console.log('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |');
 
   for (const r of results) {
     if (r.error !== undefined) {
-      console.log(`| \`${r.path}\` | ${r.mode} | ${r.error.replace(/\s+/g, ' ')} |`);
+      console.log(`| \`${r.path}\` | - | - | - | - | - | - | - | - | - | ✖ | - |`);
+      continue;
     }
-  }
-}
 
-console.log('\n## Downloaded `/_next/image` files\n');
-console.log('| Page | Mode | Preview | File | Source URL | Width | Type | Transfer | Optimized request URL |');
-console.log('| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |');
-
-for (const r of results) {
-  if (!r.images?.length) continue;
-
-  for (const image of r.images) {
     console.log(
-      `| \`${r.path}\` | ${r.mode} | ![${image.name}](${image.url}) | ${image.name} | [${image.sourceUrl}](${image.sourceUrl}) | ${image.w} | ${image.type} | ${image.kb} kB | [${image.url}](${image.url}) |`,
+      `| \`${r.path}\` | ${r.perf} | ${r.a11y} | ${r.bp} | ${r.seo} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${r.imgWastedKiB} KiB | ✓ | [HTML](files/${r.report}.report.html) · [JSON](files/${r.report}.report.json) |`,
     );
   }
-}
 
-const flagged = results.filter((r) => r.nonPerfect?.length);
+  if (results.some((r) => r.error !== undefined)) {
+    console.log('\n### Audit errors\n');
+    console.log('| Page | Error |');
+    console.log('| --- | --- |');
 
-if (flagged.length > 0) {
-  console.log('\n## Non-perfect audits');
-  console.log('| Page | Mode | Category | Audit | Score | Finding | Explanation | Warnings |');
-  console.log('| --- | --- | --- | --- | ---: | --- | --- | --- |');
+    for (const r of results) {
+      if (r.error !== undefined) console.log(`| \`${r.path}\` | ${r.error.replace(/\s+/g, ' ')} |`);
+    }
+  }
 
-  for (const r of flagged) {
-    for (const np of r.nonPerfect) {
-      const audit = `${np.title} (\`${np.id}\`)`;
-      const explanation = markdownCell(np.description);
-      const warnings = markdownCell((np.warnings ?? []).join(' '));
+  if (results.some((r) => r.images?.length)) {
+    console.log('\n### Downloaded `/_next/image` files\n');
+    console.log(
+      '| Page | Preview | File | Source path | Source URL | Width | Type | Transfer | Optimized request URL |',
+    );
+    console.log('| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |');
 
-      if (np.items !== undefined) {
-        for (const item of np.items) {
-          const wasted = ((item.wastedBytes ?? 0) / 1024).toFixed(1);
-          const reasons = markdownCell((item.reasons ?? []).join(' '));
+    for (const r of results) {
+      for (const image of r.images ?? []) {
+        const preview = image.preview === undefined ? '-' : `![${image.name}](files/${image.preview})`;
 
-          console.log(
-            `| \`${r.path}\` | ${r.mode} | ${np.cat} | ${audit} | ${Math.round(np.score * 100)} | ${wasted} KiB · ${reasons} | ${explanation} | ${warnings} |`,
-          );
-        }
-      } else {
         console.log(
-          `| \`${r.path}\` | ${r.mode} | ${np.cat} | ${audit} | ${Math.round(np.score * 100)} | ${markdownCell(np.display)} | ${explanation} | ${warnings} |`,
+          `| \`${r.path}\` | ${preview} | ${image.name} | \`${image.sourcePath}\` | [${image.sourceUrl}](${image.sourceUrl}) | ${image.w} | ${image.type} | ${image.kb} kB | [${image.url}](${image.url}) |`,
         );
       }
     }
   }
 
-  if (flagged.some((r) => r.nonPerfect.some((np) => np.evidence?.length))) {
-    console.log('\n## Audit evidence');
+  const flagged = results.filter((r) => r.nonPerfect?.length);
+
+  if (flagged.length > 0) {
+    console.log('\n### Non-perfect audits');
+    console.log('| Page | Category | Audit | Score | Finding | Explanation | Warnings |');
+    console.log('| --- | --- | --- | ---: | --- | --- | --- |');
 
     for (const r of flagged) {
       for (const np of r.nonPerfect) {
-        if (!np.evidence?.length) continue;
+        const audit = `${np.title} (\`${np.id}\`)`;
+        const explanation = markdownCell(np.description);
+        const warnings = markdownCell((np.warnings ?? []).join(' '));
 
-        console.log(`\n### ${r.mode} \`${r.path}\` — ${np.title} (\`${np.id}\`)\n`);
-        printEvidence(np.evidence);
+        if (np.items !== undefined) {
+          for (const item of np.items) {
+            const wasted = ((item.wastedBytes ?? 0) / 1024).toFixed(1);
+            const reasons = markdownCell((item.reasons ?? []).join(' '));
+
+            console.log(
+              `| \`${r.path}\` | ${np.cat} | ${audit} | ${Math.round(np.score * 100)} | ${wasted} KiB · ${reasons} | ${explanation} | ${warnings} |`,
+            );
+          }
+        } else {
+          console.log(
+            `| \`${r.path}\` | ${np.cat} | ${audit} | ${Math.round(np.score * 100)} | ${markdownCell(np.display)} | ${explanation} | ${warnings} |`,
+          );
+        }
+      }
+    }
+
+    if (flagged.some((r) => r.nonPerfect.some((np) => np.evidence?.length))) {
+      console.log('\n### Audit evidence');
+
+      for (const r of flagged) {
+        for (const np of r.nonPerfect) {
+          if (!np.evidence?.length) continue;
+
+          console.log(`\n#### \`${r.path}\` — ${np.title} (\`${np.id}\`)\n`);
+          printEvidence(np.evidence);
+        }
       }
     }
   }
 }
+
+for (const mode of options.modes) {
+  printMode(
+    mode,
+    results.filter((r) => r.mode === mode),
+  );
+}
+
+const hasError = results.some((r) => r.error !== undefined);
+const hasStrictFailure =
+  options.strict &&
+  results.some(
+    (r) => r.error === undefined && (r.perf < 99 || r.a11y < 100 || r.bp < 100 || r.seo < 100 || r.cls > 0.01),
+  );
 
 if (hasError || hasStrictFailure) process.exit(1);

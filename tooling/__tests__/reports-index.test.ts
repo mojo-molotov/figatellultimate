@@ -232,6 +232,18 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('white-space: nowrap; }');
   });
 
+  it('centers the text of image file rows vertically', () => {
+    const html = renderMarkdownPage(
+      'Lighthouse',
+      '#### Evidence\n\n| Page | Preview | File |\n| --- | --- | --- |\n| `/docs` | ![cover](images/cover.avif) | cover.jpeg |',
+      '../',
+    );
+
+    expect(html).toContain('<h4>Evidence</h4>');
+    expect(html).toContain('<table class="image-files">');
+    expect(html).toContain('.image-files td { vertical-align: middle; }');
+  });
+
   it('renders image previews and links with their URLs escaped', () => {
     const html = renderMarkdownPage(
       'Lighthouse',
