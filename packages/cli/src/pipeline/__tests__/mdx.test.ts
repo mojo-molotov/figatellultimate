@@ -42,7 +42,9 @@ function configured(): Parameters<typeof missingMdxComponents>[0] {
         Questions: './components/content/questions',
         Directory: './components/directory',
         Missing: './components/missing',
-        Package: 'react',
+        Package: 'plain-package',
+        ImportOnly: 'import-only/entry',
+        MissingExport: 'import-only/missing-file',
         MissingPackage: '@missing/package',
       },
     },
@@ -52,6 +54,16 @@ function configured(): Parameters<typeof missingMdxComponents>[0] {
 beforeAll(async () => {
   await project.create('components/content/questions.tsx', 'export const Questions = () => null;');
   await project.create('components/directory/index.tsx', 'export const Directory = () => null;');
+  await project.create('node_modules/plain-package/index.js', 'export const Component = () => null;');
+  await project.create('node_modules/plain-package/package.json', '{"type":"module","main":"./index.js"}');
+  await project.create('node_modules/import-only/entry.js', 'export const ImportOnly = () => null;');
+  await project.create(
+    'node_modules/import-only/package.json',
+    JSON.stringify({
+      type: 'module',
+      exports: { './entry': { import: './entry.js' }, './missing-file': { import: './missing-file.js' } },
+    }),
+  );
 });
 
 afterAll(() => project.cleanup());
@@ -65,6 +77,10 @@ describe('missingMdxComponents', () => {
         collection: 'mdx',
         sourcePath: null,
         data: { component: 'Missing', from: './components/missing' },
+      },
+      {
+        code: 'missing-mdx-component',
+        data: { component: 'MissingExport', from: 'import-only/missing-file' },
       },
       {
         code: 'missing-mdx-component',

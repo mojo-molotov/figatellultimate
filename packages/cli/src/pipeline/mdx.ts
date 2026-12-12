@@ -2,9 +2,11 @@
  * MDX client component modules checked before code generation: relative paths accept TypeScript and JavaScript
  * extensions and `index` files; package specifiers use Node's own resolver. A missing module is a build diagnostic.
  */
-import { access } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { stat } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { resolve as resolveImport } from 'import-meta-resolve';
 
 import type { Diagnostic, FigatellultimateConfig } from '@figatellultimate/core';
 
@@ -12,9 +14,7 @@ const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'] as const;
 
 async function exists(path: string): Promise<boolean> {
   try {
-    await access(path);
-
-    return true;
+    return (await stat(path)).isFile();
   } catch {
     return false;
   }
@@ -34,11 +34,11 @@ async function relativeModuleExists(directory: string, from: string): Promise<bo
   return false;
 }
 
-function packageModuleExists(directory: string, from: string): boolean {
+async function packageModuleExists(directory: string, from: string): Promise<boolean> {
   try {
-    createRequire(resolve(directory, 'package.json')).resolve(from);
+    const url = new URL(resolveImport(from, pathToFileURL(resolve(directory, 'package.json')).href));
 
-    return true;
+    return url.protocol === 'file:' && (await exists(fileURLToPath(url)));
   } catch {
     return false;
   }
@@ -59,7 +59,7 @@ export async function missingMdxComponents(config: FigatellultimateConfig, direc
 
     const exists = from.startsWith('./')
       ? await relativeModuleExists(directory, from)
-      : packageModuleExists(directory, from);
+      : await packageModuleExists(directory, from);
 
     if (!exists) {
       diagnostics.push({

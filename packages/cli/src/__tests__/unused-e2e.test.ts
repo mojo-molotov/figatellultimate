@@ -266,12 +266,19 @@ export async function render(): Promise<string[]> {`,
   });
 
   it('reads the static keys a factory requires of its translator, aliases included', async () => {
-    const declaration = `
+    await project.create(
+      'required-messages.ts',
+      `
 type AcceptedKeys<T> = T extends (key: infer Key, ...rest: never[]) => unknown ? Key : never;
-type RequiredMessages<T, Needed extends string> = [Exclude<Needed, AcceptedKeys<T>>] extends [never]
+export type RequiredMessages<T, Needed extends string> = [Exclude<Needed, AcceptedKeys<T>>] extends [never]
   ? unknown
   : { readonly missingMessages: Exclude<Needed, AcceptedKeys<T>> };
-type CoreMessages<T> = RequiredMessages<T, 'ui.dead'>;
+`,
+    );
+
+    const declaration = `
+import type { RequiredMessages as NeededMessages } from './required-messages.js';
+type CoreMessages<T> = NeededMessages<T, 'ui.dead'>;
 declare function requireUi<T>(options: { readonly t: T } & CoreMessages<T>): void;
 `;
 
@@ -284,6 +291,23 @@ declare function requireUi<T>(options: { readonly t: T } & CoreMessages<T>): voi
     );
 
     expect(unusedIn((await run('check')).output)).toEqual([]);
+  });
+
+  it('ignores a homonymous type without the required-message contract', async () => {
+    const declaration = `
+type RequiredMessages<T, Needed extends string> = { readonly t: T; title?: Needed };
+declare function labels<T>(options: RequiredMessages<T, 'ui.dead'>): void;
+`;
+
+    await project.create(
+      'app.ts',
+      APP.replace('export async function render', declaration + '\nexport async function render').replace(
+        '  return [',
+        '  labels({ t });\n\n  return [',
+      ),
+    );
+
+    expect(unusedIn((await run('check')).output)).toEqual(['ui.dead']);
   });
 
   it('a call reaching the message silences it', async () => {

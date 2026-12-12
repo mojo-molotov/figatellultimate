@@ -97,7 +97,7 @@ const isParameterDeclaration = (node: ts.Node): node is ts.ParameterDeclaration 
 function requiredKeysOfTypeNode(
   typeNode: ts.Node,
   checker: ts.TypeChecker,
-  seen = new Set<string>(),
+  seen = new Set<ts.Symbol>(),
 ): readonly string[] {
   const references: ts.TypeReferenceNode[] = [];
 
@@ -110,19 +110,36 @@ function requiredKeysOfTypeNode(
   collect(typeNode);
 
   return references.flatMap((reference) => {
-    const name = reference.typeName.getText();
+    const resolved = checker.getSymbolAtLocation(reference.typeName);
 
-    if (name === 'RequiredMessages') {
+    if (resolved === undefined) return [];
+
+    const symbol = resolved.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(resolved) : resolved;
+    const declarations = symbol.declarations ?? [];
+
+    // The marker is part of the factory contract, including in emitted declarations.
+    const requiredMessages =
+      symbol.name === 'RequiredMessages' &&
+      declarations.some((declaration) => {
+        if (!isTypeAliasDeclaration(declaration) || !ts.isConditionalTypeNode(declaration.type)) return false;
+
+        const missing = declaration.type.falseType;
+
+        return (
+          ts.isTypeLiteralNode(missing) &&
+          missing.members.some((member) => member.name?.getText() === 'missingMessages')
+        );
+      });
+
+    if (requiredMessages) {
       const needed = reference.typeArguments?.[1];
 
       return needed === undefined ? [] : (literalsOf(checker.getTypeAtLocation(needed), checker) ?? []);
     }
 
-    if (seen.has(name)) return [];
+    if (seen.has(symbol)) return [];
 
-    seen.add(name);
-
-    const declarations = checker.getSymbolAtLocation(reference.typeName)?.declarations ?? [];
+    seen.add(symbol);
 
     return declarations.flatMap((declaration) =>
       isTypeAliasDeclaration(declaration) ? requiredKeysOfTypeNode(declaration.type, checker, seen) : [],
