@@ -15,6 +15,17 @@ import {
 } from '../index.js';
 
 describe('formatTitle and absoluteUrl', () => {
+  it('keeps placeholder-like text and replacement patterns in titles and names', () => {
+    expect(
+      formatTitle('A {name} example $&', {
+        origin: 'https://example.dev',
+        defaultLocale: 'en',
+        name: 'Acme {title}',
+        titleTemplate: '{name} | {title}',
+      }),
+    ).toBe('Acme {title} | A {name} example $&');
+  });
+
   it('formats page titles with the site name or template and handles missing names/titles', () => {
     expect(formatTitle('Not found', { origin: 'https://example.dev', defaultLocale: 'en', name: 'Acme' })).toBe(
       'Not found · Acme',

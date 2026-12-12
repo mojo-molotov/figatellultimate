@@ -151,16 +151,13 @@ export function formatTitle(title: string | undefined, site: Site): string | und
 
   if (typeof template === 'function') return template({ title, name });
 
-  for (const match of template.matchAll(/\{([^{}]*)\}/g)) {
-    const placeholder = match[1];
+  return template.replace(/\{([^{}]*)\}/g, (placeholder, key: string) => {
+    if (key === 'title') return title;
 
-    if (placeholder !== 'title' && placeholder !== 'name') {
-      throw new TypeError(`Unknown title template placeholder "${match[0]}": use "{title}" or "{name}".`);
-    }
-  }
+    if (key === 'name') return name;
 
-  // Replacer functions, because replacement strings would read `$$` and `$&` in the title as patterns.
-  return template.replaceAll('{title}', () => title).replaceAll('{name}', () => name);
+    throw new TypeError(`Unknown title template placeholder "${placeholder}": use "{title}" or "{name}".`);
+  });
 }
 
 const isHomeUrl = (url: string, locale: string): boolean =>
