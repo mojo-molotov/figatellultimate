@@ -1,9 +1,9 @@
 // Acceptance on the real `next build`: every mounted URL is prerendered with its metadata, the draft is absent in
 // production, the sitemap lists every mounted URL.
 // Run after `pnpm example:build`: `pnpm example:verify` (plain Node).
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { createSearch, type SearchResult, type SearchSort } from '@figatellultimate/search';
@@ -27,8 +27,11 @@ import { listingFacets } from '@figatellultimate/site/blog';
 const ORIGIN = site.origin;
 const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
 const problems: string[] = [];
+let checks = 0;
 
 const check = (condition: boolean, problem: string): void => {
+  checks += 1;
+
   if (!condition) problems.push(problem);
 };
 
@@ -2064,6 +2067,13 @@ for (const [url, file] of [
       html.includes('<meta name="twitter:card" content="summary_large_image"/>'),
     `${url}: its preview has no image of its own, in large (${image})`,
   );
+}
+
+const verifyReport = process.env['EXAMPLE_VERIFY_REPORT'];
+
+if (verifyReport !== undefined && verifyReport !== '') {
+  mkdirSync(dirname(verifyReport), { recursive: true });
+  writeFileSync(verifyReport, `${JSON.stringify({ checks, problems }, null, 2)}\n`);
 }
 
 if (problems.length > 0) {
