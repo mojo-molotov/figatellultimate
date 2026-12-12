@@ -2168,6 +2168,8 @@ try {
 
       await page.keyboard.press('Escape');
       await page.getByRole('dialog').waitFor({ state: 'detached' });
+      // Detached removes the portal; Radix's scroll-lock cleanup may land on the next frame on a busy runner.
+      await page.waitForFunction((expected) => Math.round(window.scrollY) === expected, open);
       const after = await page.evaluate(() => Math.round(window.scrollY));
 
       if (tops.some((top) => !(top >= 0 && top < 900)))
