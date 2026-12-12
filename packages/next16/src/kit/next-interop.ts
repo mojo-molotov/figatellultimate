@@ -6,15 +6,17 @@
  * `Component`.
  *
  * Key design decisions:
- *     - Forward link navigations start at the top on the next frame, after Next's layout effects: Next 16 otherwise
- *       keeps the old scroll when the destination's top is visible, a layout-dependent race on mobile browsers. Hash
- *       links and `scroll={false}` keep Next's behavior; cancelled navigations change nothing, and Back restores the
- *       previous page's scroll after the forward page opened at the top.
+ *     - Forward link navigations start at the top when the destination commits, before paint: Next 16 otherwise keeps
+ *       the old scroll when the destination's top is visible. Back restores the previous page's scroll at the same
+ *       point. A newer history traversal replaces the pending one, never racing a timer against another navigation.
+ *       Hash links and `scroll={false}` keep Next's behavior; cancelled navigations change nothing.
  *
  * Invariants, checked by `next-interop.test.tsx`:
- *     - Only an uncancelled forward navigation without a scroll opt-out schedules a scroll to the top after render.
+ *     - Only an uncancelled forward navigation without a scroll opt-out scrolls to the top after the destination
+ *       renders.
  */
-import { createElement, type ComponentProps, type ReactNode } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation.js';
+import { createElement, useLayoutEffect, type ComponentProps, type ReactNode } from 'react';
 import NextImageModule from 'next/image.js';
 import NextLinkModule from 'next/link.js';
 
@@ -27,17 +29,66 @@ const Link: typeof NextLinkModule.default = unwrap<typeof NextLinkModule.default
 type LinkProps = ComponentProps<typeof Link>;
 type NavigateEvent = Parameters<NonNullable<LinkProps['onNavigate']>>[0];
 
+interface PendingScroll {
+  readonly pathname: string;
+  readonly search: string;
+  readonly top: number;
+}
+
+let pendingScroll: PendingScroll | undefined;
+
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', (event) => {
     const state: unknown = event.state;
     const top: unknown = state !== null && typeof state === 'object' ? Reflect.get(state, '__figScroll') : undefined;
 
-    if (typeof top !== 'number') return;
-
-    setTimeout(() => {
-      window.scrollTo({ top, behavior: 'instant' });
-    }, 0);
+    pendingScroll =
+      typeof top === 'number' ? { pathname: window.location.pathname, search: window.location.search, top } : undefined;
   });
+}
+
+/**
+ * Applies the latest navigation's scroll only once its URL has committed, after Next's own layout scroll handlers.
+ *
+ * @returns Nothing rendered.
+ */
+export function NextNavigationScroll(): ReactNode {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const search = params.size === 0 ? '' : `?${params.toString()}`;
+
+  useLayoutEffect(() => {
+    const pending = pendingScroll;
+
+    if (pending === undefined || pending.pathname !== pathname || pending.search !== search) return;
+
+    pendingScroll = undefined;
+    window.scrollTo({ top: pending.top, behavior: 'instant' });
+  }, [pathname, search]);
+
+  return null;
+}
+
+function targetOf(href: LinkProps['href']): Pick<PendingScroll, 'pathname' | 'search'> {
+  const target = new URL(
+    typeof href === 'string' ? href : (href.pathname ?? window.location.pathname),
+    window.location.href,
+  );
+
+  if (typeof href !== 'string') {
+    if (href.search !== undefined && href.search !== null) target.search = href.search;
+    else if (href.query !== undefined && href.query !== null) {
+      target.search = '';
+
+      for (const [key, value] of Object.entries(href.query)) {
+        for (const item of Array.isArray(value) ? value : [value]) {
+          if (item !== undefined && item !== null) target.searchParams.append(key, String(item));
+        }
+      }
+    }
+  }
+
+  return { pathname: target.pathname, search: target.search };
 }
 
 function isSamePageHash(href: LinkProps['href']): boolean {
@@ -80,12 +131,8 @@ export function NextLink({ href, onNavigate, scroll, ...props }: LinkProps): Rea
 
       if (navigation.prevented || scroll === false || isSamePageHash(href)) return;
 
-      const previous = { url: window.location.href, top: window.scrollY };
-
-      window.history.replaceState({ ...window.history.state, __figScroll: previous.top }, '', previous.url);
-      setTimeout(() => {
-        window.scrollTo({ top: 0, behavior: 'instant' });
-      }, 0);
+      window.history.replaceState({ ...window.history.state, __figScroll: window.scrollY }, '');
+      pendingScroll = { ...targetOf(href), top: 0 };
     },
   });
 }

@@ -16,6 +16,8 @@ declare global {
   // axe-core, injected into a page for its contrast check.
   interface Window {
     readonly axe: { run: (context: ElementContext, options: RunOptions) => Promise<AxeResults> };
+    __scrollFrames?: { path: string; y: number }[];
+    __stopScrollFrames?: () => void;
   }
 }
 
@@ -61,6 +63,38 @@ const placeOf = (page: Page, slot: string) =>
 
     return { scroll: Math.round(window.scrollY), top: Math.round(element?.getBoundingClientRect().top ?? NaN) };
   }, slot);
+
+const recordScroll = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    window.__scrollFrames = [];
+    let active = true;
+
+    const frame = (): void => {
+      const frames = window.__scrollFrames;
+      const current = { path: window.location.pathname, y: Math.round(window.scrollY) };
+      const previous = frames?.at(-1);
+
+      if (
+        frames !== undefined &&
+        (previous === undefined || previous.path !== current.path || previous.y !== current.y)
+      )
+        frames.push(current);
+
+      if (active) requestAnimationFrame(frame);
+    };
+
+    requestAnimationFrame(frame);
+    window.__stopScrollFrames = () => {
+      active = false;
+    };
+  });
+
+const stopScroll = (page: Page): Promise<{ path: string; y: number }[]> =>
+  page.evaluate(() => {
+    window.__stopScrollFrames?.();
+
+    return window.__scrollFrames ?? [];
+  });
 
 const server = spawn(join(import.meta.dirname, '..', 'node_modules/.bin/next'), ['start', '-p', values.port], {
   cwd: join(import.meta.dirname, '..'),
@@ -221,19 +255,136 @@ try {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const before = await page.evaluate(() => Math.round(window.scrollY));
 
+    await recordScroll(page);
     await page.locator(selector).tap();
     await page.waitForURL((address) => address.pathname !== start);
     await page.waitForLoadState('networkidle');
+    const forwardFrames = await stopScroll(page);
+
     check(
       (await page.evaluate(() => Math.round(window.scrollY))) === 0,
       `${start} → ${selector}: the destination did not start at the top`,
     );
+    check(
+      !forwardFrames.some((frame) => frame.path === start && frame.y === 0),
+      `${start} → ${selector}: the old page flashed at the top before the destination`,
+    );
 
+    await recordScroll(page);
     await page.goBack();
     await page.waitForLoadState('networkidle');
+    const backFrames = await stopScroll(page);
+
     check(
       Math.abs((await page.evaluate(() => Math.round(window.scrollY))) - before) <= 2,
       `${start} → ${selector}: Back did not restore the previous scroll (${String(before)})`,
+    );
+    check(
+      !backFrames.some((frame) => frame.path === start && frame.y === 0),
+      `${start} → ${selector}: Back flashed the previous page at the top before restoring ${String(before)}`,
+    );
+    await page.close();
+  }
+
+  // A long archive navigates straight from the clicked item to its article: no old page scrolled to the top while the
+  // destination loads, and no intermediate top on the way back.
+  {
+    const page = await open('/archive');
+
+    await page.locator('[data-slot="archive-toggle"]').click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-slot="archive-toggle"]')?.getAttribute('aria-pressed') === 'true',
+    );
+    const last = page.locator('[data-slot="archive-link"]').last();
+
+    await last.scrollIntoViewIfNeeded();
+    await recordScroll(page);
+    await last.evaluate((link) => (link as HTMLElement).click());
+    await page.waitForURL((address) => address.pathname !== '/archive');
+    await page.waitForLoadState('networkidle');
+    const forward = await stopScroll(page);
+
+    check(
+      !forward.some((frame) => frame.path === '/archive' && frame.y === 0),
+      '/archive: the long list flashed at the top before its article',
+    );
+
+    await recordScroll(page);
+    await page.goBack();
+    await page.waitForLoadState('networkidle');
+    const back = await stopScroll(page);
+
+    check(
+      !back.some((frame) => frame.path === '/archive' && frame.y === 0),
+      '/archive: Back flashed the long list at the top before restoring it',
+    );
+    await page.close();
+  }
+
+  // Several forward navigations, each left from the bottom, then as many Back traversals: every page returns directly
+  // to its own place, including when a new traversal supersedes the scroll that was still pending.
+  {
+    const start = '/blog/academy/typescript/first-lesson-on-strict-types';
+    const page = await open(start);
+    const visited = [start];
+    const leftAt = new Map<string, number>();
+
+    for (let step = 0; step < 3; step += 1) {
+      const from = visited.at(-1) ?? start;
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(100);
+      leftAt.set(from, await page.evaluate(() => Math.round(window.scrollY)));
+      await recordScroll(page);
+      await page
+        .locator('[data-slot="pager-link"][data-direction="next"]')
+        .evaluate((link) => (link as HTMLElement).click());
+      await page.waitForURL((address) => address.pathname !== from);
+      await page.waitForLoadState('networkidle');
+      const forward = await stopScroll(page);
+
+      check(
+        !forward.some((frame) => frame.path === from && frame.y === 0),
+        `${from}: the article flashed at the top before the next one`,
+      );
+      visited.push(new URL(page.url()).pathname);
+    }
+
+    for (let step = visited.length - 2; step >= 0; step -= 1) {
+      const target = visited[step] ?? start;
+      const expected = leftAt.get(target) ?? 0;
+
+      await recordScroll(page);
+      await page.goBack();
+      await page.waitForLoadState('networkidle');
+      const back = await stopScroll(page);
+      const restored = await page.evaluate(() => Math.round(window.scrollY));
+
+      check(
+        !back.some((frame) => frame.path === target && frame.y === 0) && Math.abs(restored - expected) <= 2,
+        `${target}: Back did not restore ${String(expected)} directly (landed at ${String(restored)})`,
+      );
+    }
+
+    await page.close();
+  }
+
+  // A table-of-contents anchor keeps Next's own hash behavior: no global forward scroll supersedes its target.
+  {
+    const page = await open('/blog/academy/typescript/first-lesson-on-strict-types');
+    const link = page.locator('[data-slot="toc-link"]').last();
+    const hash = await link.getAttribute('href');
+
+    await link.click();
+    await page.waitForTimeout(500);
+
+    check(
+      hash?.startsWith('#') === true && decodeURIComponent(new URL(page.url()).hash) === hash,
+      'A table-of-contents link did not reach its anchor',
+    );
+    check(
+      (await page.evaluate(() => window.scrollY)) > 0,
+      'A table-of-contents link was superseded by a scroll to the top',
     );
     await page.close();
   }
@@ -871,8 +1022,12 @@ try {
 
       check(captured === 'none', `the appearance dialog left out of the page's transition (${captured})`);
 
-      // A burst of clicks on the dialog while it plays: never closing it, never selecting the page's text.
-      for (let click = 0; click < 6; click += 1) await picker.locator('[data-slot="appearance-title"]').click();
+      // Raw clicks at the title's place: a locator would wait for the transition's layer to stop taking the pointer,
+      // defeating this check (and sometimes waiting forever) instead of clicking through it as a reader does.
+      const title = await picker.locator('[data-slot="appearance-title"]').boundingBox();
+
+      for (let click = 0; click < 6; click += 1)
+        await picker.mouse.click((title?.x ?? 0) + (title?.width ?? 0) / 2, (title?.y ?? 0) + (title?.height ?? 0) / 2);
 
       check(
         (await picker.evaluate(() => String(getSelection()))) === '',
@@ -2098,21 +2253,33 @@ try {
     await last.scrollIntoViewIfNeeded();
     const left = { count: await count(), y: await page.evaluate(() => Math.round(window.scrollY)) };
 
+    await recordScroll(page);
     await last.tap();
     await page.waitForURL((address) => address.pathname !== url);
     await page.waitForLoadState('networkidle');
+    const forward = await stopScroll(page);
     const opened = await page.evaluate(() => Math.round(window.scrollY));
 
+    await recordScroll(page);
     await page.goBack();
     await page.waitForFunction(([selector, expected]) => document.querySelectorAll(selector).length >= expected, [
       item,
       left.count,
     ] as const);
     await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 2, left.y);
+    const back = await stopScroll(page);
 
     check(
       left.count > first && opened === 0,
       `${url} on a phone: ${String(left.count)} items after scrolling (from ${String(first)}), the page opened at ${String(opened)}`,
+    );
+    check(
+      !forward.some((frame) => frame.path === url && frame.y === 0),
+      `${url} on a phone: the list flashed at the top before the next page`,
+    );
+    check(
+      !back.some((frame) => frame.path === url && frame.y === 0),
+      `${url} on a phone: Back flashed the restored list at the top`,
     );
     await page.close();
   }

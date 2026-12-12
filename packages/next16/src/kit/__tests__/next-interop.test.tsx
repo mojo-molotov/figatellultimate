@@ -1,15 +1,22 @@
 // @vitest-environment happy-dom
-import { isValidElement, type ComponentProps } from 'react';
+import { cleanup, render } from '@testing-library/react';
+import { createElement, isValidElement, type ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NextLink } from '../next-interop.js';
+const at = { pathname: '/', search: '' };
+
+vi.mock('next/navigation.js', () => ({
+  usePathname: () => at.pathname,
+  useSearchParams: () => new URLSearchParams(at.search),
+}));
+
+const { NextLink, NextNavigationScroll } = await import('../next-interop.js');
 
 interface NavigateEvent {
   readonly preventDefault: ReturnType<typeof vi.fn>;
 }
 
-function navigate(props: ComponentProps<typeof NextLink>, schedule: (callback: () => void) => void): NavigateEvent {
-  vi.stubGlobal('setTimeout', schedule);
+function navigate(props: ComponentProps<typeof NextLink>): NavigateEvent {
   const element = NextLink(props);
 
   if (!isValidElement<{ readonly onNavigate: (event: NavigateEvent) => void }>(element))
@@ -22,64 +29,122 @@ function navigate(props: ComponentProps<typeof NextLink>, schedule: (callback: (
   return event;
 }
 
+function renderScroll() {
+  const view = render(createElement(NextNavigationScroll));
+
+  return {
+    commit(pathname: string, search = '') {
+      at.pathname = pathname;
+      at.search = search;
+      view.rerender(createElement(NextNavigationScroll));
+    },
+  };
+}
+
 afterEach(() => {
+  cleanup();
+  at.pathname = '/';
+  at.search = '';
+  window.history.replaceState(null, '', '/');
+  window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
   vi.restoreAllMocks();
 });
 
 describe('NextLink navigation scroll', () => {
-  it.each([
-    { name: 'a forward navigation', props: { href: '/next' }, expected: 1 },
-    { name: 'an in-page anchor', props: { href: '#part' }, expected: 0 },
-    { name: 'an explicit scroll opt-out', props: { href: '/next', scroll: false }, expected: 0 },
-  ] as const)('scrolls only for $name after render', ({ props, expected }) => {
+  it('scrolls a forward navigation only after its destination commits', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
 
-    navigate({ ...props, children: 'Next' }, (callback) => {
-      callback();
-    });
+    navigate({ href: '/next', children: 'Next' });
 
-    expect(scroll).toHaveBeenCalledTimes(expected);
+    expect(scroll).not.toHaveBeenCalled();
 
-    if (expected === 1) expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+    manager.commit('/next');
+
+    expect(scroll).toHaveBeenCalledOnce();
+    expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
   });
 
-  it('restores the previous page’s scroll on Back', () => {
+  it.each([
+    { name: 'an in-page anchor', props: { href: '#part' } },
+    { name: 'an explicit scroll opt-out', props: { href: '/next', scroll: false } },
+  ] as const)('keeps Next’s behavior for $name', ({ props }) => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
+
+    navigate({ ...props, children: 'Next' });
+    manager.commit('/next');
+
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('restores the previous page’s scroll when Back commits', () => {
     let position = 1234;
 
-    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation((x: number | ScrollToOptions) => {
-      if (typeof x === 'object') {
-        const top = Reflect.get(x, 'top');
-
-        if (typeof top === 'number') position = top;
-      }
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation((options: number | ScrollToOptions) => {
+      if (typeof options === 'object' && typeof options.top === 'number') position = options.top;
     });
 
     Object.defineProperty(window, 'scrollY', { configurable: true, get: () => position });
+    const manager = renderScroll();
 
-    navigate({ href: '/next', children: 'Next' }, (callback) => {
-      callback();
-    });
+    navigate({ href: '/next', children: 'Next' });
+    manager.commit('/next');
+    expect(position).toBe(0);
+
+    at.pathname = '/';
+    window.history.replaceState({ __figScroll: 1234 }, '', '/');
     window.dispatchEvent(new PopStateEvent('popstate', { state: { __figScroll: 1234 } }));
+    manager.commit('/');
 
     expect(position).toBe(1234);
     expect(scroll).toHaveBeenLastCalledWith({ top: 1234, behavior: 'instant' });
   });
 
+  it('applies only the latest of several history traversals before their commit', () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
+
+    at.pathname = '/first';
+    window.history.replaceState({ __figScroll: 100 }, '', '/first');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: { __figScroll: 100 } }));
+    at.pathname = '/second';
+    window.history.replaceState({ __figScroll: 200 }, '', '/second');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: { __figScroll: 200 } }));
+
+    expect(scroll).not.toHaveBeenCalled();
+
+    manager.commit('/second');
+
+    expect(scroll).toHaveBeenCalledOnce();
+    expect(scroll).toHaveBeenCalledWith({ top: 200, behavior: 'instant' });
+  });
+
+  it('cancels a pending forward scroll when the history traverses instead', () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
+
+    navigate({ href: '/next', children: 'Next' });
+    window.history.replaceState(null, '', '/previous');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    manager.commit('/previous');
+
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it('keeps the scroll when the app cancels the navigation', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
 
-    const event = navigate(
-      {
-        href: '/next',
-        onNavigate: (navigation) => {
-          navigation.preventDefault();
-        },
-        children: 'Next',
+    const event = navigate({
+      href: '/next',
+      onNavigate: (navigation) => {
+        navigation.preventDefault();
       },
-      (callback: () => void) => {
-        callback();
-      },
-    );
+      children: 'Next',
+    });
+
+    manager.commit('/next');
 
     expect(event.preventDefault).toHaveBeenCalledOnce();
     expect(scroll).not.toHaveBeenCalled();
