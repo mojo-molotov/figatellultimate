@@ -124,6 +124,12 @@ export interface NextSiteUrls<L extends string, Base extends string, C extends s
   readonly pageSegment: string;
 }
 
+/** Limits of isolated MDX evaluation forwarded by the generated site manifest. */
+export interface NextMdxEvaluation {
+  readonly timeoutMs?: number | undefined;
+  readonly memoryLimitMb?: number | undefined;
+}
+
 /** Generated `#figatellultimate/site` manifest shape consumed directly by `createNextSiteCore`. */
 export interface NextSiteManifest<
   L extends string,
@@ -142,6 +148,8 @@ export interface NextSiteManifest<
   readonly urls: NextSiteUrls<L, Base, C, Found>;
   /** Generated `navigationOf(locale)` from `#figatellultimate/navigation`. */
   readonly navigationOf: (locale: L) => readonly NavigationNode<K>[];
+  /** Limits of isolated MDX evaluation, declared in `figatellultimate.config.ts`. */
+  readonly evaluation?: NextMdxEvaluation | undefined;
 }
 
 /** The ARD / AI Catalog an app offers agents (`agents` of `createNextSiteCore`). */
@@ -166,7 +174,7 @@ export interface CreateNextSiteCoreOptions<L extends string, T, Compiler> {
     readonly compileFor: (locale: L) => Promise<Compiler>;
   };
   /** Converts a raw MDX body to Markdown for LLMs (`llmsMarkdownOf`). */
-  readonly toMarkdown: (body: string) => string;
+  readonly toMarkdown: (body: string, options?: { readonly evaluation?: NextMdxEvaluation | undefined }) => string;
   /** Optional ARD / AI Catalog builder. */
   readonly agents?: NextSiteAgents | undefined;
 }
@@ -282,7 +290,7 @@ export function createNextSiteCore<
       return { kind: 'entry', collection: found.collection, entry: found.entry };
     },
     fields: urls.metadataFields,
-    toMarkdown,
+    toMarkdown: (body) => toMarkdown(body, { evaluation: manifest.evaluation }),
   });
 
   const llmsRoutes = {

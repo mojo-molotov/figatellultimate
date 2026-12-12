@@ -22,7 +22,9 @@
 import type { Collection } from './declarations/collection.js';
 import type { MdxCodeGroup } from './declarations/code-groups.js';
 import type { Locales } from './declarations/locales.js';
-import type { ContentSource } from './content/ports.js';
+import type { ContentSource, MdxEvaluation } from './content/ports.js';
+
+export type { MdxEvaluation } from './content/ports.js';
 import type { Taxonomy } from './declarations/taxonomy.js';
 import { InvalidUrlOptionsError, resolveUrlOptions, type UrlOptions } from './paths/url.js';
 
@@ -102,6 +104,8 @@ export interface MdxOptions {
   readonly clientComponents: Readonly<Record<string, string | MdxClientComponent>>;
   /** Code tab groups by name; their labels become required messages under `codeGroups`. */
   readonly codeGroups?: Readonly<Record<string, MdxCodeGroup>> | undefined;
+  /** Limits of the isolated evaluation. Defaults: 100 ms and 32 MiB per expression. */
+  readonly evaluation?: MdxEvaluation | undefined;
 }
 
 /** A client component with an explicit export name or rendering mode. */
@@ -167,6 +171,22 @@ function validateMdx(mdx: unknown, collections: Readonly<Record<string, unknown>
       fail(`\`mdx.clientComponents.${name}.export\` must name a module export`);
 
     if (ssr !== undefined && typeof ssr !== 'boolean') fail(`\`mdx.clientComponents.${name}.ssr\` must be a boolean`);
+  }
+
+  const evaluation = mdx['evaluation'];
+
+  if (evaluation !== undefined) {
+    if (!isRecord(evaluation)) fail('`mdx.evaluation` must be an object');
+
+    for (const name of ['timeoutMs', 'memoryLimitMb'] as const) {
+      const value = evaluation[name];
+
+      if (value !== undefined && (typeof value !== 'number' || !Number.isInteger(value) || value <= 0))
+        fail(`\`mdx.evaluation.${name}\` must be a positive integer`);
+
+      if (name === 'memoryLimitMb' && typeof value === 'number' && value < 8)
+        fail('`mdx.evaluation.memoryLimitMb` must be at least 8 (the V8 minimum)');
+    }
   }
 
   const { codeGroups } = mdx;
@@ -486,9 +506,11 @@ export function defineConfig(config: FigatellultimateConfig): FigatellultimateCo
 export function parseConfig(value: unknown): FigatellultimateConfig {
   validate(value);
   const config = value;
+  const evaluation = config.mdx?.evaluation === undefined ? undefined : Object.freeze({ ...config.mdx.evaluation });
 
   return Object.freeze({
     ...config,
+    source: evaluation === undefined ? config.source : { ...config.source, evaluation },
     output: config.output ?? DEFAULT_OUTPUT,
     publicDirectory: config.publicDirectory ?? DEFAULT_PUBLIC_DIRECTORY,
     extensions: Object.freeze([...(config.extensions ?? ['.mdx'])]),
@@ -497,6 +519,7 @@ export function parseConfig(value: unknown): FigatellultimateConfig {
       : {
           mdx: Object.freeze({
             ...config.mdx,
+            ...(evaluation === undefined ? {} : { evaluation }),
             clientComponents: Object.freeze(
               Object.fromEntries(
                 Object.entries(config.mdx.clientComponents).map(([name, component]) => [

@@ -54,6 +54,7 @@ export {
   type MessagesOptions,
   type MdxOptions,
   type MdxClientComponent,
+  type MdxEvaluation,
 } from './config.js';
 export { DEFAULT_CODE_GROUPS, type MdxCodeGroup } from './declarations/code-groups.js';
 export type {

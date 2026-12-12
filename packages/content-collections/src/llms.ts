@@ -32,9 +32,11 @@ import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 
+import type { MdxEvaluation } from '@figatellultimate/core';
+
 import { mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
 
-/** A component's props as written in the content: literal values only. */
+/** A component's props as written in the content, with expressions evaluated in isolation. */
 export type LlmsProps = Readonly<Record<string, unknown>>;
 
 /** A component written as Markdown: from its props and its content, already Markdown. */
@@ -44,6 +46,8 @@ export type LlmsComponent = (props: LlmsProps, content: string) => string;
 export interface LlmsMarkdownOptions {
   /** The app's components as Markdown, by name (`Callout`); one left out is its content. */
   readonly components?: Readonly<Record<string, LlmsComponent>> | undefined;
+  /** Limits of each isolated expression. Defaults: 100 ms and 32 MiB. */
+  readonly evaluation?: MdxEvaluation | undefined;
 }
 
 /** The part of an mdast node this module reads and writes: structural, so that no cast is needed. */
@@ -74,7 +78,7 @@ const LEFT_OUT = new Set(['mdxjsEsm']);
 const isJsx = (node: MdNode): boolean => node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement';
 
 /** A component's props: a string, `true` for a name alone, an isolated expression's computed value. */
-function propsOf(node: MdNode): LlmsProps {
+function propsOf(node: MdNode, evaluation?: MdxEvaluation): LlmsProps {
   const props: Record<string, unknown> = {};
 
   for (const attribute of node.attributes ?? []) {
@@ -83,7 +87,11 @@ function propsOf(node: MdNode): LlmsProps {
     const { value } = attribute;
 
     const read =
-      value === null || value === undefined ? true : typeof value === 'string' ? value : mdxLiteral(value.value);
+      value === null || value === undefined
+        ? true
+        : typeof value === 'string'
+          ? value
+          : mdxLiteral(value.value, evaluation);
 
     if (read !== UNKNOWN)
       Object.defineProperty(props, attribute.name, {
@@ -152,7 +160,10 @@ function stringifyChildren(children: readonly MdNode[]): string {
  *
  * @param components - The app's components as Markdown.
  */
-function forLlms(components: Readonly<Record<string, LlmsComponent>>): (tree: MdNode) => void {
+function forLlms(
+  components: Readonly<Record<string, LlmsComponent>>,
+  evaluation?: MdxEvaluation,
+): (tree: MdNode) => void {
   const visit = (parent: MdNode): void => {
     if (parent.children === undefined) return;
 
@@ -160,7 +171,7 @@ function forLlms(components: Readonly<Record<string, LlmsComponent>>): (tree: Md
       if (LEFT_OUT.has(node.type) || (isJsx(node) && node.name === EXCLUDE)) return [];
 
       if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression') {
-        const text = mdxText(node.value);
+        const text = mdxText(node.value, evaluation);
 
         return text === UNKNOWN || text === null || text === undefined || typeof text === 'boolean'
           ? []
@@ -176,7 +187,7 @@ function forLlms(components: Readonly<Record<string, LlmsComponent>>): (tree: Md
         visit(node);
         const content = stringifyChildren(node.children ?? []);
 
-        return [{ type: 'html', value: component(propsOf(node), content) }];
+        return [{ type: 'html', value: component(propsOf(node, evaluation), content) }];
       }
 
       visit(node);
@@ -203,7 +214,7 @@ function forLlms(components: Readonly<Record<string, LlmsComponent>>): (tree: Md
 export function llmsMarkdownOf(source: string, options: LlmsMarkdownOptions = {}): string {
   const tree = mdxProcessor.parse(source);
 
-  forLlms(options.components ?? {})(tree);
+  forLlms(options.components ?? {}, options.evaluation)(tree);
 
   return `${mdxProcessor.stringify(tree).trimEnd()}\n`;
 }

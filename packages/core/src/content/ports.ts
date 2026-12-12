@@ -71,8 +71,18 @@ export interface TypeSource {
   readonly type: string;
 }
 
+/** Limits applied to each isolated JavaScript expression evaluated from MDX. */
+export interface MdxEvaluation {
+  /** Maximum execution time per expression, in milliseconds. Default: 100. */
+  readonly timeoutMs?: number | undefined;
+  /** Maximum memory used by an isolate, in MiB. Default: 32; V8 minimum: 8. */
+  readonly memoryLimitMb?: number | undefined;
+}
+
 /** Port: the delegated content pipeline. Its errors come back as figatellultimate diagnostics. */
 export interface ContentSource {
+  /** Limits of isolated JavaScript evaluation for this source. Defaults to 100 ms and 32 MiB per expression. */
+  readonly evaluation?: MdxEvaluation | undefined;
   /** Project-relative POSIX directory of each collection: the single declaration of where files live. */
   directories(): Promise<Readonly<Record<string, string>>>;
   /**
@@ -83,6 +93,8 @@ export interface ContentSource {
   documents(options?: {
     readonly signal?: AbortSignalLike | undefined;
     readonly paths?: Readonly<Record<string, readonly string[]>> | undefined;
+    /** Limits forwarded from the project configuration to the delegated MDX validator. */
+    readonly evaluation?: MdxEvaluation | undefined;
   }): AsyncIterable<SourceEvent>;
   /**
    * Validates a frontmatter by its collection's schema: required when documents carry `written`, for the

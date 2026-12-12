@@ -906,7 +906,18 @@ No. Only the pages that use it load its code.
 mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-MDX content stays static. Imports and exports are rejected at build time. JavaScript expressions are evaluated in an isolated V8 context, capped at 100 ms and 32 MB per expression, without `process`, `require`, filesystem, network or application objects. Their result is cloned for props and `llms.txt`. Functions and promises cannot be cloned and are rejected. Comments `{/* … */}` remain available.
+MDX content stays static. Imports and exports are rejected at build time. JavaScript expressions are evaluated in an isolated V8 context, capped by default at 100 ms and 32 MiB per expression, without `process`, `require`, filesystem, network or application objects. Their result is cloned for props and `llms.txt`. Functions and promises cannot be cloned and are rejected. Comments `{/* … */}` remain available.
+
+You can adjust both limits once in `figatellultimate.config.ts`. They apply to build validation and to the conversion of pages into Markdown for `llms.txt`. `timeoutMs` must be a strictly positive integer and `memoryLimitMb` an integer of at least 8, the minimum accepted by V8.
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { Questions: './components/content/questions' },
+  evaluation: { timeoutMs: 200, memoryLimitMb: 64 },
+},
+```
 
 > [!WARNING]
 > An expression is not necessarily deterministic. `Math.random()` or `new Date()` may produce a different result on every build. An infinite loop is stopped by the timeout, but it is up to you to avoid non-deterministic calculations and side effects.

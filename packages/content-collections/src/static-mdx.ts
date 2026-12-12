@@ -7,6 +7,8 @@ import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
+import type { MdxEvaluation } from '@figatellultimate/core';
+
 import { mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
 
 /** One violation of the static MDX contract. */
@@ -46,12 +48,13 @@ function isComment(node: MdxNode): boolean {
  * Finds the ESM and expressions that fail to evaluate or clone in the isolated MDX context.
  *
  * @param source - The MDX body, without its frontmatter.
+ * @param evaluation - Execution limits; defaults to 100 ms and 32 MiB.
  * @returns Every static-contract problem in source order; malformed MDX is left to the compiler's own diagnostic.
  *
  * @example
  * staticMdxProblems("import { Chart } from './chart';"); // [{ code: 'unsupported-mdx-esm', kind: 'import' }]
  */
-export function staticMdxProblems(source: string): StaticMdxProblem[] {
+export function staticMdxProblems(source: string, evaluation?: MdxEvaluation): StaticMdxProblem[] {
   let tree: MdxNode;
 
   try {
@@ -74,7 +77,7 @@ export function staticMdxProblems(source: string): StaticMdxProblem[] {
       for (const kind of kinds.length === 0 ? (['import'] as const) : kinds)
         problems.push({ code: 'unsupported-mdx-esm', kind });
     } else if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression') {
-      if (!isComment(node) && mdxText(node.value) === UNKNOWN) {
+      if (!isComment(node) && mdxText(node.value, evaluation) === UNKNOWN) {
         problems.push({
           code: 'unsupported-mdx-expression',
           location: node.type === 'mdxFlowExpression' ? 'flow' : 'text',
@@ -89,7 +92,7 @@ export function staticMdxProblems(source: string): StaticMdxProblem[] {
         } else if (
           typeof attribute.value === 'object' &&
           attribute.value !== null &&
-          mdxLiteral(attribute.value.value) === UNKNOWN
+          mdxLiteral(attribute.value.value, evaluation) === UNKNOWN
         ) {
           problems.push({ code: 'unsupported-mdx-prop', component, property: attribute.name ?? 'unknown' });
         }

@@ -63,6 +63,26 @@ describe('loadContent', () => {
     expect(assembly.diagnostics.map((d) => d.code)).toEqual(['unused-test-only', 'unknown-locale']);
   });
 
+  it('forwards the configured MDX evaluation limits to the delegated source', async () => {
+    const evaluation = { timeoutMs: 200, memoryLimitMb: 64 };
+    let received: Parameters<ContentSource['documents']>[0] | undefined;
+    const baseSource = fakeSource({ blog: 'content/blog' }, []);
+
+    const source: ContentSource = {
+      ...baseSource,
+      evaluation,
+      async *documents(options) {
+        received = options;
+        yield* [];
+        await Promise.resolve();
+      },
+    };
+
+    await loadContent({ ...base, paths: memoryLister({ 'content/blog': [] }), source });
+
+    expect(received?.evaluation).toBe(evaluation);
+  });
+
   it('reports a term page at a folder page’s URL, once every entry is known', async () => {
     const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx'] });
 

@@ -55,6 +55,10 @@ describe('MDX expressions evaluated in an isolate', () => {
     expect(mdxLiteral('(() => { while (true) {} })()')).toBe(UNKNOWN);
   });
 
+  it('honours a custom timeout', () => {
+    expect(mdxLiteral('(() => { while (true) {} })()', { timeoutMs: 1 })).toBe(UNKNOWN);
+  });
+
   it('renders primitive values as text', () => {
     expect(mdxText('2 + 2')).toBe(4);
     expect(mdxText('[1, 2]')).toBe(UNKNOWN);

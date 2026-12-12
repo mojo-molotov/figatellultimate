@@ -915,7 +915,18 @@ Non. Seules les pages qui l’utilisent chargent son code.
 mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-Le contenu MDX reste statique. Les imports et les exports sont refusés au build. Les expressions JavaScript sont évaluées dans un contexte V8 isolé, limité à 100 ms et 32 MB par expression, sans `process`, `require`, système de fichiers, réseau ni objet de l’application. Leur résultat est cloné pour les props et pour `llms.txt`. Les fonctions et les promesses ne sont pas clonables et sont donc refusées. Les commentaires `{/* … */}` restent disponibles.
+Le contenu MDX reste statique. Les imports et les exports sont refusés au build. Les expressions JavaScript sont évaluées dans un contexte V8 isolé, limité par défaut à 100 ms et 32 Mio par expression, sans `process`, `require`, système de fichiers, réseau ni objet de l’application. Leur résultat est cloné pour les props et pour `llms.txt`. Les fonctions et les promesses ne sont pas clonables et sont donc refusées. Les commentaires `{/* … */}` restent disponibles.
+
+Vous pouvez ajuster ces deux limites une seule fois dans `figatellultimate.config.ts`. Elles s’appliquent à la validation du build comme à la conversion des pages en Markdown pour `llms.txt`. `timeoutMs` doit être un entier strictement positif et `memoryLimitMb` un entier d’au moins 8, le minimum accepté par V8.
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { Questions: './components/content/questions' },
+  evaluation: { timeoutMs: 200, memoryLimitMb: 64 },
+},
+```
 
 > [!WARNING]
 > Une expression n’est pas nécessairement déterministe. `Math.random()` ou `new Date()` peuvent produire un résultat différent à chaque build. Une boucle infinie est interrompue par le timeout, mais il vous appartient d’éviter les calculs non déterministes et les effets de bord.

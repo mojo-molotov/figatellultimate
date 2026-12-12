@@ -212,7 +212,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     return undefined;
   };
 
-  for await (const event of source.documents({ signal, paths: listing.listed })) {
+  for await (const event of source.documents({ signal, paths: listing.listed, evaluation: source.evaluation })) {
     // Checkpoint between documents: the only place where cancelling saves real work.
     signal?.throwIfAborted();
 

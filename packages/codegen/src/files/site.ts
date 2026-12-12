@@ -246,6 +246,16 @@ export function siteFile(
                 }),
               ),
               ...(config.navigation === undefined ? [] : [property('navigationOf', 'typeof navigationOf')]),
+              ...(config.mdx?.evaluation === undefined
+                ? []
+                : [
+                    property(
+                      'evaluation',
+                      Writers.objectType({
+                        properties: [property('timeoutMs', 'number'), property('memoryLimitMb', 'number')],
+                      }),
+                    ),
+                  ]),
               property(
                 'collections',
                 Writers.objectType({
@@ -271,6 +281,7 @@ export function siteFile(
               pageSegment: 'pageSegment',
             }),
             ...(config.navigation === undefined ? {} : { navigationOf: 'navigationOf' }),
+            ...(config.mdx?.evaluation === undefined ? {} : { evaluation: literal(config.mdx.evaluation) }),
             collections: Writers.object(
               Object.fromEntries(mounted.map((model) => [model.name, collectionDescriptor(model)])),
             ),

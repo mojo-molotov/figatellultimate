@@ -149,6 +149,22 @@ describe('emit', () => {
     expect(file(generated, 'mdx/index.d.ts')).toContain('typeof import("../../../components/chart")["default"]');
   });
 
+  it('emits the configured MDX evaluation limits in the site manifest', () => {
+    const configured = defineConfig({
+      ...config,
+      mdx: {
+        runtime: 'next',
+        clientComponents: {},
+        evaluation: { timeoutMs: 200, memoryLimitMb: 64 },
+      },
+    });
+
+    const generated = [...emit({ config: configured, assembly: assembly(), outputDirectory: OUTPUT })];
+
+    expect(file(generated, 'site/index.js')).toContain('evaluation: { "timeoutMs": 200, "memoryLimitMb": 64 }');
+    expect(file(generated, 'site/index.d.ts')).toContain('evaluation: {');
+  });
+
   it('emits locales, then per collection an index (.js + .d.ts), types (.d.ts) and one data module per entry (.js)', () => {
     expect(
       generate()

@@ -161,6 +161,36 @@ describe('defineConfig: MDX components', () => {
     expect(() => parseConfig({ ...valid, mdx })).toThrow(/`mdx/);
   });
 
+  it('accepts isolated evaluation limits and forwards them to the content source', () => {
+    const evaluation = { timeoutMs: 200, memoryLimitMb: 64 };
+
+    const config = defineConfig({
+      ...valid,
+      mdx: { runtime: 'next', clientComponents: {}, evaluation },
+    });
+
+    expect(config.mdx?.evaluation).toEqual(evaluation);
+    expect(config.source.evaluation).toBe(config.mdx?.evaluation);
+    expect(Object.isFrozen(config.mdx?.evaluation)).toBe(true);
+  });
+
+  it.each([
+    { evaluation: [] },
+    { evaluation: { timeoutMs: 0 } },
+    { evaluation: { timeoutMs: -1 } },
+    { evaluation: { timeoutMs: 1.5 } },
+    { evaluation: { timeoutMs: '100' } },
+    { evaluation: { memoryLimitMb: 0 } },
+    { evaluation: { memoryLimitMb: 7 } },
+    { evaluation: { memoryLimitMb: -32 } },
+    { evaluation: { memoryLimitMb: 32.5 } },
+    { evaluation: { memoryLimitMb: '32' } },
+  ])('rejects invalid isolated evaluation limits (%j)', (mdx) => {
+    expect(() => parseConfig({ ...valid, mdx: { runtime: 'next', clientComponents: {}, ...mdx } })).toThrow(
+      /`mdx\.evaluation/,
+    );
+  });
+
   it('reserves the generated MDX module only when configured', () => {
     const collections = { mdx: pages, blog };
 

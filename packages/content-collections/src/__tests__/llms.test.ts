@@ -125,6 +125,27 @@ describe('llmsMarkdownOf', () => {
     expect(markdown).toBe('1. Installer\n\n1. Configurer\n');
   });
 
+  it('applies custom evaluation limits to text and component props', () => {
+    const seen: unknown[] = [];
+
+    const markdown = llmsMarkdownOf(
+      'Avant {(() => { while (true) {} })()} après\n\n<Note value={(() => { while (true) {} })()} />',
+      {
+        evaluation: { timeoutMs: 1 },
+        components: {
+          Note: (props) => {
+            seen.push(props);
+
+            return 'Note';
+          },
+        },
+      },
+    );
+
+    expect(markdown).toBe('Avant après\n\nNote\n');
+    expect(seen).toEqual([{}]);
+  });
+
   it("keeps GitHub's tables, a code block's meta and the typography as written", () => {
     const source = [
       'Un texte\u00a0: espacé\u202f!',

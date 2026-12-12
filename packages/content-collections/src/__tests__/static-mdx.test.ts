@@ -33,6 +33,20 @@ describe('staticMdxProblems', () => {
     expect(staticMdxProblems('Result: {2 + 2}\n\n{["a", "b"].join(", ")}')).toEqual([]);
   });
 
+  it('applies custom evaluation limits to text and component props', () => {
+    expect(
+      staticMdxProblems(
+        'Avant {(() => { while (true) {} })()} après\n\n<Note value={(() => { while (true) {} })()} />',
+        {
+          timeoutMs: 1,
+        },
+      ),
+    ).toEqual([
+      { code: 'unsupported-mdx-expression', location: 'text' },
+      { code: 'unsupported-mdx-prop', component: 'Note', property: 'value' },
+    ]);
+  });
+
   it('ignores ESM and expressions shown in code blocks and code spans', () => {
     expect(
       staticMdxProblems(

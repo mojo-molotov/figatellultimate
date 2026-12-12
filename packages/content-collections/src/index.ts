@@ -54,6 +54,7 @@ import {
   InvalidContentSourceError,
   ok,
   type ContentSource,
+  type MdxEvaluation,
   type FileErrorDiagnostic,
   type SourceDocument,
 } from '@figatellultimate/core';
@@ -104,7 +105,12 @@ function toDocument(collection: string, document: unknown): SourceDocument {
   };
 }
 
-function validateSessionMdx(session: Session, collection: string, document: unknown): boolean {
+function validateSessionMdx(
+  session: Session,
+  collection: string,
+  document: unknown,
+  evaluation?: MdxEvaluation,
+): boolean {
   if (!isRecord(document)) return true;
 
   const meta = document['_meta'];
@@ -113,7 +119,7 @@ function validateSessionMdx(session: Session, collection: string, document: unkn
 
   if (typeof filePath !== 'string' || typeof content !== 'string') return true;
 
-  const problems = staticMdxProblems(content);
+  const problems = staticMdxProblems(content, evaluation);
 
   for (const problem of problems) session.mdxIssues.push({ collection, sourcePath: toPosix(filePath), problem });
 
@@ -146,6 +152,8 @@ export interface ContentCollectionsSourceOptions {
   readonly configPath: string;
   /** Root the `PathLister` lists from: directories are reported relative to it. */
   readonly projectRoot: string;
+  /** Limits of isolated MDX evaluation, forwarded from `figatellultimate.config.ts`. */
+  readonly evaluation?: MdxEvaluation | undefined;
 }
 
 /**
@@ -294,6 +302,8 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   };
 
   return {
+    evaluation: options.evaluation,
+
     async directories() {
       await prepare();
 
@@ -307,7 +317,9 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       // Content Collections 0.15 hands every document of a collection at once (`onSuccess`): this adapter streams
       // what it receives; the memory gain is on figatellultimate's side.
       const { documents, diagnostics } = await exclusive(async (session) => {
-        session.validateMdx = (collection, document) => validateSessionMdx(session, collection, document);
+        const evaluation = documentOptions?.evaluation ?? options.evaluation;
+
+        session.validateMdx = (collection, document) => validateSessionMdx(session, collection, document, evaluation);
         documentOptions?.signal?.throwIfAborted();
         const listed = documentOptions?.paths;
 
@@ -327,7 +339,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
         // Cached documents skip the transform: validate them again, then deduplicate the problems found on both paths.
         for (const [collection, docs] of delivered)
-          for (const document of docs) validateSessionMdx(session, collection, document);
+          for (const document of docs) validateSessionMdx(session, collection, document, evaluation);
 
         const issues = new Map(session.mdxIssues.map((issue) => [JSON.stringify(issue), issue]));
         const held = delivered.flatMap(([collection, docs]) => docs.map((doc) => toDocument(collection, doc)));
