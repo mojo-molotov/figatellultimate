@@ -12,8 +12,9 @@
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
+
 import { createConfetti, type ConfettiController } from './confetti-engine.js';
-import { REDUCED_MOTION_MEDIA } from './media.js';
 
 /** Props of `<Confetti>`. */
 export interface ConfettiProps {
@@ -29,21 +30,6 @@ export interface ConfettiProps {
 const subscribeNever = (): (() => void) => () => {};
 const getBody = (): HTMLElement => document.body;
 const getNoBody = (): undefined => undefined;
-
-/* Reduced motion: a real external store, since the user can toggle the OS setting while the page is open. */
-const subscribeReducedMotion = (onChange: () => void): (() => void) => {
-  const query = window.matchMedia(REDUCED_MOTION_MEDIA);
-
-  query.addEventListener('change', onChange);
-
-  return () => {
-    query.removeEventListener('change', onChange);
-  };
-};
-
-const getReducedMotion = (): boolean => window.matchMedia(REDUCED_MOTION_MEDIA).matches;
-/* Never animate on the server or while hydrating; the client snapshot takes over right after. */
-const getServerReducedMotion = (): boolean => true;
 
 /**
  * Decorative confetti and sunburst around a CTA. Load on demand with `Suspense`.
@@ -61,7 +47,7 @@ export function Confetti({ active = false, sunburst = true }: ConfettiProps): Re
   const controller = useRef<ConfettiController | undefined>(undefined);
 
   const portal = useSyncExternalStore(subscribeNever, getBody, getNoBody);
-  const reduced = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, getServerReducedMotion);
+  const reduced = useMedia(REDUCED_MOTION_MEDIA, true);
 
   // Owns the controller's lifetime: runs its cleanup when reduced motion turns on and on unmount.
   // Declared before the sync effect so that, on a change of `reduced`, teardown happens first.

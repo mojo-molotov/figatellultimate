@@ -39,20 +39,21 @@ const PAGINATION_LABELS = {
   more: (hidden: readonly number[]) => `Pages ${String(hidden[0] ?? 0)}–${String(hidden.at(-1) ?? 0)}`,
 };
 
-function stubMatchMedia(matches: boolean): void {
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({
-      matches,
-      media: '(max-width: 36rem)',
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  );
+function stubMatchMedia(matches: boolean) {
+  const media = vi.fn(() => ({
+    matches,
+    media: '(max-width: 36rem)',
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+
+  vi.stubGlobal('matchMedia', media);
+
+  return media;
 }
 
 const LABELS = { unavailable: '«indisponible»', retry: '«réessayer»' };
@@ -127,7 +128,13 @@ function stubObserver() {
   };
 }
 
-function Demo({ load }: { readonly load: (url: string) => Promise<readonly TestItem[]> }) {
+function Demo({
+  load,
+  phoneMedia,
+}: {
+  readonly load: (url: string) => Promise<readonly TestItem[]>;
+  readonly phoneMedia?: string | undefined;
+}) {
   const [search, setSearch] = useState('');
 
   const url: UrlAdapter = {
@@ -144,6 +151,7 @@ function Demo({ load }: { readonly load: (url: string) => Promise<readonly TestI
       batchUrls={['/batches/1', '/batches/2']}
       load={load}
       renderItem={(item) => ({ key: item.id, node: <span>{item.label}</span> })}
+      phoneMedia={phoneMedia}
       renderPagination={({ onPageChange, onPrefetchPage, renderedPage }) => (
         <BatchPagination
           totalItems={5}
@@ -178,6 +186,9 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     expect(container.querySelector('[data-slot="section-list-status"]')).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Go to page' })).toBeDefined();
     expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeDefined();
+    await waitFor(() => {
+      expect(container.querySelector('[data-slot="section-list"]')?.getAttribute('data-batch-mode')).toBe('paged');
+    });
 
     await userEvent.click(screen.getByRole('link', { name: 'Next' }));
     await waitFor(() => {
@@ -185,6 +196,18 @@ describe('ResponsiveBatchList and BatchPagination', () => {
       expect(screen.getByText('Item 4')).toBeDefined();
     });
     expect(screen.queryByText('Item 1')).toBeNull();
+  });
+
+  it('exposes the paginated mode resolved from a custom phone media query', async () => {
+    const media = stubMatchMedia(false);
+    const load = vi.fn((url: string) => Promise.resolve(BATCHES[url] ?? []));
+    const { container } = render(<Demo load={load} phoneMedia="(max-width: 30rem)" />);
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-slot="section-list"]')?.getAttribute('data-batch-mode')).toBe('paged');
+    });
+    expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeDefined();
+    expect(media).toHaveBeenCalledWith('(max-width: 30rem)');
   });
 
   it('unmounts pagination on phones and reveals batches sequentially on scroll', async () => {
@@ -199,6 +222,7 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     });
     expect(load).not.toHaveBeenCalled();
     expect(container.querySelector('[data-slot="section-list-status"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="section-list"]')?.getAttribute('data-batch-mode')).toBe('scroll');
 
     const before = built();
 

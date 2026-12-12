@@ -40,6 +40,7 @@ import {
   createNextSiteCore,
 } from '../routes.js';
 import { createNextSections, NextArchivePages } from '../sections.js';
+import { loadSectionBatch } from '../section-batch-loader.js';
 
 describe('@figatellultimate/next16/kit', () => {
   afterEach(() => {
@@ -349,7 +350,7 @@ describe('@figatellultimate/next16/kit', () => {
     expect(container.querySelector('[data-slot="post-footer"]')?.textContent).toContain('Ada');
   });
 
-  it('creates bound site and section kits via createNextSite and createNextSections', () => {
+  it('creates bound site and section kits via createNextSite and createNextSections', async () => {
     const translator = (key: string): string => key;
 
     const compiler = <K extends string>(key: K): { readonly key: K; readonly message: string } => ({
@@ -483,6 +484,19 @@ describe('@figatellultimate/next16/kit', () => {
       { locale: 'en', url: ['docs', 'page', '2'] },
       { locale: 'en', url: ['archive', 'page', '2'] },
     ]);
+
+    const produced = await sectionBatches.sectionBatchesRoute.GET(
+      new Request('https://example.com/en/section-batches/docs/0'),
+      { params: Promise.resolve({ locale: 'en', slug: ['docs', '0'] }) },
+    );
+
+    const payload: unknown = await produced.clone().json();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(produced)),
+    );
+    expect(await loadSectionBatch('/section-batches/contract')).toEqual(payload);
 
     const { container } = render(
       <NextUiProvider>
@@ -672,11 +686,30 @@ describe('@figatellultimate/next16/kit', () => {
       locale: 'en' as const,
       terms: { tags: [], authors: [], series: ['releases'] as const },
       reading: { minutes: 3 },
-      data: { title: 'Launch', date: '2026-05-01' },
+      data: {
+        headline: 'Launch',
+        publishedAt: '2026-05-01',
+        revisedAt: '2026-05-03',
+        title: 'Conventional title',
+        date: '1999-01-01',
+        updated: '1999-01-02',
+      },
       related: [],
     };
 
-    const next = { ...post, url: '/blog/news/update', data: { title: 'Update', date: '2026-05-02' } };
+    const next: typeof post = {
+      ...post,
+      url: '/blog/news/update',
+      data: {
+        headline: 'Update',
+        publishedAt: '2026-05-02',
+        revisedAt: '2026-05-04',
+        title: 'Other conventional title',
+        date: '1999-01-01',
+        updated: '1999-01-02',
+      },
+    };
+
     const posts = new Map([post, next].map((item) => [item.url, item]));
 
     const entryOf = (item: typeof post) => ({
@@ -686,7 +719,7 @@ describe('@figatellultimate/next16/kit', () => {
         url: item.url,
         locale: item.locale,
         alternates: {},
-        data: { title: item.data.title, headings: [] },
+        data: { ...item.data, headings: [] },
         body: '',
       },
     });
@@ -716,7 +749,7 @@ describe('@figatellultimate/next16/kit', () => {
           routeParamsOf: () => [],
           segmentsOf: (url) => url.split('/').filter(Boolean),
           urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
-          metadataFields: { blog: { title: 'title' } },
+          metadataFields: { blog: { title: 'headline', publishedTime: 'publishedAt', modifiedTime: 'revisedAt' } },
           pageSegment: 'page',
         },
         navigationOf: () => [],
@@ -738,38 +771,50 @@ describe('@figatellultimate/next16/kit', () => {
       search: { collections: () => ({ blog: 'Blog' }) },
     });
 
-    const blog = createNextBlog(
-      siteKit,
-      createNextBlogRoutes(siteCore, {
-        collection: 'blog',
-        base: 'blog',
-        index: [],
-        findByUrl: (url) => Promise.resolve(posts.get(url)),
-        findFolderByUrl: () => undefined,
-        listingIndexes: () => [],
-        folderBatches: () => [],
-        taxonomies: {
-          tags: { terms: [] },
-          authors: {
-            base: 'authors',
-            terms: [],
-            data: {},
-            findByUrl: () => undefined,
-            termUrl: () => undefined,
-            listingIndexes: () => [],
-          },
-          series: {
-            base: 'series',
-            terms: ['releases'],
-            findByUrl: (url) => (url === series.url ? series : undefined),
-            termUrl: () => series.url,
-          },
+    const blogRoutes = createNextBlogRoutes(siteCore, {
+      collection: 'blog',
+      base: 'blog',
+      index: [],
+      findByUrl: (url) => Promise.resolve(posts.get(url)),
+      findFolderByUrl: () => undefined,
+      listingIndexes: () => [],
+      folderBatches: () => [],
+      taxonomies: {
+        tags: { terms: [] },
+        authors: {
+          base: 'authors',
+          terms: [],
+          data: {},
+          findByUrl: () => undefined,
+          termUrl: () => undefined,
+          listingIndexes: () => [],
         },
-      }),
-    );
+        series: {
+          base: 'series',
+          terms: ['releases'],
+          findByUrl: (url) => (url === series.url ? series : undefined),
+          termUrl: () => series.url,
+        },
+      },
+    });
 
-    return { blog, post, next };
+    const blog = createNextBlog(siteKit, blogRoutes);
+
+    return { blog, blogRoutes, post, next };
   }
+
+  it('uses the configured editorial fields in oEmbed instead of conventional frontmatter names', async () => {
+    const { blogRoutes } = blogWithSeries();
+
+    const response = await blogRoutes.oembedRoute.GET(new Request('https://example.com/en/oembed/blog/news/launch'), {
+      params: Promise.resolve({ locale: 'en', url: ['blog', 'news', 'launch'] }),
+    });
+
+    const json: unknown = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json).toMatchObject({ title: 'Launch' });
+  });
 
   it("builds an app's own page at a post's URL as the blog route does, its children added, any other locale a 404", async () => {
     const { blog, post } = blogWithSeries();
@@ -777,11 +822,16 @@ describe('@figatellultimate/next16/kit', () => {
     const props = { params: Promise.resolve({ locale: 'en' }) };
     const page = await own.Page(props);
 
-    type EntryPageProps = { readonly found: { readonly entry: { readonly url: string } }; readonly footer: ReactNode };
+    type EntryPageProps = {
+      readonly found: { readonly entry: { readonly url: string } };
+      readonly footer: ReactNode;
+      readonly meta: ReactNode;
+    };
     expect(isValidElement<EntryPageProps>(page)).toBe(true);
 
     if (isValidElement<EntryPageProps>(page)) {
       expect(page.props.found.entry.url).toBe('/blog/news/launch');
+      expect(page.props.meta).toMatchObject({ props: { date: '2026-05-01', updated: '2026-05-03' } });
       render(page.props.footer);
       expect(screen.getByTestId('castagna')).toBeTruthy();
     }

@@ -121,14 +121,19 @@ describe('GitHub Actions', () => {
     // Precondition: the workflows publishing a report were found.
     expect(publishers.length).toBeGreaterThanOrEqual(4);
 
-    for (const file of publishers) {
-      const name = /^name: (.+)$/m.exec(readFileSync(file, 'utf8'))?.[1];
+    const expected = publishers.map((file) => /^name: (.+)$/m.exec(readFileSync(file, 'utf8'))?.[1]).sort();
 
-      expect(site, relative(ROOT, file)).toContain(name);
-    }
+    const declared = /workflows: \[([^\]]+)]/
+      .exec(site)?.[1]
+      ?.split(',')
+      .map((name) => name.trim())
+      .sort();
 
+    expect(declared).toEqual(expected);
+    expect(site).toContain('mapfile -t families');
+    expect(site).toContain('.github/workflows/*.yml | sort -u');
     expect(site).toMatch(/concurrency:\n {2}group: allure-reports-site\n {2}cancel-in-progress: false/);
-    expect(site).toContain('bash .github/actions/reports-publish/assemble.sh');
+    expect(site).toContain('bash .github/actions/reports-publish/assemble.sh "$remote" "${families[@]}"');
     expect(site).toContain('actions/upload-pages-artifact@');
     expect(site).toContain('actions/deploy-pages@');
     expect(site).toContain('ref: main');

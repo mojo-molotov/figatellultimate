@@ -45,8 +45,8 @@ jobs:
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
           export GIT_CONFIG_VALUE_0="$auth"
-          bash .github/actions/reports-publish/assemble.sh "$remote" \
-            browsers ci example lighthouse load platforms scaffolding watch-lab
+          mapfile -t families < <(awk '/^[[:space:]]+family: [a-z0-9-]+[[:space:]]*$/ { print $2 }' .github/workflows/*.yml | sort -u)
+          bash .github/actions/reports-publish/assemble.sh "$remote" "${families[@]}"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: .site

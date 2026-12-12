@@ -70,6 +70,7 @@
     "lint:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints ./styles.css"
   },
   "dependencies": {
+    "@figatellultimate/facets": "workspace:*",
     "@figatellultimate/site": "workspace:*",
     "@figatellultimate/toc": "workspace:*",
     "@heroicons/react": "2.2.0",
@@ -83,7 +84,6 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@figatellultimate/facets": "workspace:*",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.14",

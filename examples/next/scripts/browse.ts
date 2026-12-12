@@ -12,6 +12,7 @@ import { chromium, type Page } from 'playwright';
 
 import { blogIndex, findBlogFolderByUrl } from '#figatellultimate/blog';
 
+import { AUTHOR_PER_PAGE } from '../demo-data.ts';
 import { createAcceptanceSuite } from './acceptance.ts';
 import { checkDiscovery } from './browse-discovery.ts';
 import { checkFooter } from './browse-footer.ts';
@@ -37,7 +38,7 @@ const posts = blogIndex.filter((item) => item.locale === 'fr' && item.url.starts
 // going to/from it changes the page height while keeping the bottom pagination at the same screen position.
 const AUTHOR_LISTING = '/authors/igor';
 const authorPosts = blogIndex.filter((item) => item.locale === 'fr' && item.terms.authors.includes('igor')).length;
-const authorPerPage = 12;
+const authorPerPage = AUTHOR_PER_PAGE;
 const authorLast = Math.ceil(authorPosts / authorPerPage);
 
 check(posts % perPage !== 0, `${LISTING}: its last page is full, so no page change alters the page's height`);
@@ -2235,6 +2236,45 @@ try {
     );
     await page.close();
   }
+
+  suite.group('Listings', 'Responsive controls follow the effective batch mode');
+
+  const initialResponsive = await browser.newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+
+  await initialResponsive.goto(`${base}/docs`);
+  check(
+    await initialResponsive
+      .locator(
+        '[data-slot="page-select-trigger"], [data-slot="page-select-fallback"], [data-slot="pagination"], [data-slot="pagination-fallback"]',
+      )
+      .first()
+      .evaluate((element) => getComputedStyle(element).display === 'none'),
+    '/docs without hydration at the default phone width: pagination stays hidden',
+  );
+  await initialResponsive.close();
+
+  const customResponsive = await browser.newPage({ viewport: { width: 550, height: 800 } });
+
+  await customResponsive.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+  await customResponsive
+    .locator('[data-slot="section-list"][data-batch-mode]')
+    .first()
+    .evaluate((element) => {
+      // The component test resolves a custom `(max-width: 30rem)` query to this state; here the real theme consumes it.
+      element.setAttribute('data-batch-mode', 'paged');
+      const pagination = document.createElement('nav');
+
+      pagination.setAttribute('data-slot', 'pagination');
+      element.append(pagination);
+    });
+  check(
+    await customResponsive
+      .locator('[data-slot="pagination"]')
+      .first()
+      .evaluate((element) => getComputedStyle(element).display !== 'none'),
+    '/docs at 550px with a 30rem phone query: the effective paged mode keeps pagination visible',
+  );
+  await customResponsive.close();
 
   // A phone in landscape, as short as a screen gets: the appearance's dialog and the search's within the screen, their
   // last choice or result reached by scrolling inside them, never the page.

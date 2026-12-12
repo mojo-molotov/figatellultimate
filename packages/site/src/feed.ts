@@ -65,6 +65,45 @@ const escape = (value: string): string =>
 const element = (name: string, value: string | undefined): string[] =>
   value === undefined ? [] : [`<${name}>${escape(value)}</${name}>`];
 
+/** An entry retained for a feed, with its parsed publication date. */
+export interface FeedSelection<T extends SiteEntryWithData = SiteEntryWithData> {
+  readonly entry: T;
+  readonly date: Date | undefined;
+}
+
+/**
+ * Selects indexable entries once, newest first, before any feed-specific enrichment.
+ *
+ * @param entries - Loaded entries in any order.
+ * @param fields - The collection's configured metadata fields.
+ * @param limit - Maximum number of entries; default 20.
+ * @returns Indexable entries with parsed dates, newest first and URL order breaking ties.
+ *
+ * @example
+ * selectFeedEntries(entries, metadataFields.blog, 10);
+ */
+export function selectFeedEntries<T extends SiteEntryWithData>(
+  entries: readonly T[],
+  fields: MetadataFields,
+  limit?: number,
+): FeedSelection<T>[] {
+  const read = (entry: T, field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
+
+  return entries
+    .filter((entry) => !forbidsIndexing(read(entry, fields.robots)))
+    .map((entry) => {
+      const value = text(read(entry, fields.publishedTime));
+
+      return { entry, date: value === undefined ? undefined : parseDate(value) };
+    })
+    .sort(
+      (a, b) =>
+        (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity) ||
+        (a.entry.url < b.entry.url ? -1 : a.entry.url > b.entry.url ? 1 : 0),
+    )
+    .slice(0, Math.max(0, limit ?? 20));
+}
+
 /**
  * An RSS 2.0 feed of a collection in one locale.
  *
@@ -80,25 +119,25 @@ const element = (name: string, value: string | undefined): string[] =>
  * return new Response(xml, { headers: { 'content-type': 'application/rss+xml; charset=utf-8' } });
  */
 export function rssOf(input: FeedInput): string {
+  return rssOfSelection(input, selectFeedEntries(input.entries, input.fields, input.limit));
+}
+
+/**
+ * Serializes an already selected feed, shared with the enriched blog path.
+ *
+ * @param input - The channel, fields, site and localized authors/categories.
+ * @param dated - The entries retained by `selectFeedEntries`.
+ * @returns The RSS 2.0 XML without selecting or limiting a second time.
+ *
+ * @example
+ * rssOfSelection(input, selectFeedEntries(input.entries, input.fields, input.limit));
+ */
+export function rssOfSelection(input: FeedInput, dated: readonly FeedSelection[]): string {
   const { channel, fields, site } = input;
   const absolute = absoluteOn(site);
 
   const read = (entry: SiteEntryWithData, field: string | undefined): unknown =>
     field === undefined ? undefined : entry.data[field];
-
-  const dated = input.entries
-    .filter((entry) => !forbidsIndexing(text(read(entry, fields.robots))))
-    .map((entry) => {
-      const value = text(read(entry, fields.publishedTime));
-
-      return { entry, date: value === undefined ? undefined : parseDate(value) };
-    })
-    .sort(
-      (a, b) =>
-        (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity) ||
-        (a.entry.url < b.entry.url ? -1 : a.entry.url > b.entry.url ? 1 : 0),
-    )
-    .slice(0, Math.max(0, input.limit ?? 20));
 
   const items = dated.map(({ entry, date }) => {
     const link = absolute(entry.url);

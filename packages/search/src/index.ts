@@ -32,6 +32,8 @@
  *     - `result.date` is the indexed date, only when it is text.
  *     - `result.anchor` is the best matching heading's id from Pagefind's `sub_results`, when present.
  */
+import { PAGEFIND_COLLECTION_FILTER, PAGEFIND_DATE_META, PAGEFIND_SORT_KEYS } from '@figatellultimate/core';
+
 /**
  * One search result, read from its Pagefind fragment.
  *
@@ -84,10 +86,10 @@ export type SearchSort = (typeof SEARCH_SORTS)[number];
  */
 const PAGEFIND_SORTS = {
   relevance: undefined,
-  'title-asc': { title: 'asc' },
-  'title-desc': { title: 'desc' },
-  'date-desc': { newest: 'desc' },
-  'date-asc': { oldest: 'asc' },
+  'title-asc': { [PAGEFIND_SORT_KEYS.title]: 'asc' },
+  'title-desc': { [PAGEFIND_SORT_KEYS.title]: 'desc' },
+  'date-desc': { [PAGEFIND_SORT_KEYS.newest]: 'desc' },
+  'date-asc': { [PAGEFIND_SORT_KEYS.oldest]: 'asc' },
 } as const satisfies Record<SearchSort, Readonly<Record<string, 'asc' | 'desc'>> | undefined>;
 
 /** How one query searches. */
@@ -373,7 +375,7 @@ function resultOf<C extends string>(data: unknown, collections: readonly C[]): S
     excerpt: typeof data['excerpt'] === 'string' ? withoutTitle(data['excerpt'], title) : '',
     collection,
     meta: Object.freeze(texts),
-    ...(texts['date'] === undefined ? {} : { date: texts['date'] }),
+    ...(texts[PAGEFIND_DATE_META] === undefined ? {} : { date: texts[PAGEFIND_DATE_META] }),
     ...(anchor === undefined ? {} : { anchor }),
   };
 }
@@ -487,7 +489,7 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
   const filtersOf = (query?: QueryOptions<C>): { filters?: unknown } => {
     const collections = query?.collections ?? [];
 
-    return collections.length === 0 ? {} : { filters: { collection: { any: [...collections] } } };
+    return collections.length === 0 ? {} : { filters: { [PAGEFIND_COLLECTION_FILTER]: { any: [...collections] } } };
   };
 
   const searchOptionsOf = (query?: QueryOptions<C>): { filters?: unknown; sort?: unknown } => {

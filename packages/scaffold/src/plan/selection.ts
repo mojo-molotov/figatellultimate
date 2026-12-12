@@ -21,8 +21,7 @@
  *       tell the user to change it before publishing; one person in a hurry should not need a domain to try the kit.
  *       A given origin is kept in its bare form (`https://my-site.dev`), and one without its scheme gets `https://`
  *       as a suggestion.
- *     - The theme and its palette are those `@figatellultimate/themes` ships, listed here so the engine stays free of
- *       it (`themes.test.ts` checks the lists against it); without a palette, a theme shows its own.
+ *     - The theme and its palette come from `@figatellultimate/themes`; without a palette, a theme shows its own.
  *
  * Invariants, checked by `selection.test.ts`:
  *     - Any input gives a selection or diagnostics, never a throw.
@@ -30,6 +29,7 @@
  *       and a bare origin.
  */
 import { combine, err, isLocaleCode, ok, suggest, type Result } from '@figatellultimate/core';
+import { SITE_PALETTES, SITE_THEMES, THEME_OWN_PALETTE } from '@figatellultimate/themes';
 
 import type { FeatureRegistry, Selection } from '../features/define.js';
 
@@ -54,16 +54,16 @@ export interface SelectionInput {
 
 const NOTATIONS = ['implicit', 'explicit'] as const;
 
-const DEFAULT_THEME = 'maquis';
+const DEFAULT_THEME = SITE_THEMES[0];
 
 /** The themes `@figatellultimate/themes` ships, the default first. */
-export const THEMES: readonly string[] = [DEFAULT_THEME, 'scandola'];
+export const THEMES: readonly string[] = SITE_THEMES;
 
 /** The palettes `@figatellultimate/themes` ships, the default first. */
-export const PALETTES: readonly string[] = ['maquis', 'calanque', 'scandola'];
+export const PALETTES: readonly string[] = SITE_PALETTES;
 
 /** Each theme's own palette, shown while the visitor has chosen none. */
-export const OWN_PALETTE: Readonly<Record<string, string>> = { maquis: 'maquis', scandola: 'scandola' };
+export const OWN_PALETTE: Readonly<Record<string, string>> = THEME_OWN_PALETTE;
 
 /** The origin of a project whose user has not given theirs yet. */
 export const PLACEHOLDER_ORIGIN = 'https://example.com';

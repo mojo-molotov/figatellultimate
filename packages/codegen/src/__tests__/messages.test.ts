@@ -48,7 +48,12 @@ const SOURCES = ['patch-notes/bot/post.mdx'].map((sourcePath) => ({ collection: 
 
 type Module = Record<string, unknown>;
 
+const CODE_GROUP_MESSAGES: Module = {
+  'package-manager': { label: 'Package manager', tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' } },
+};
+
 const FR: Module = {
+  codeGroups: CODE_GROUP_MESSAGES,
   content: { blog: { 'patch-notes': { $: { title: 'Notes' }, bot: { $: { title: 'Bot' } } } } },
   taxonomies: { tags: { bot: { label: 'Bot' } } },
   home: {
@@ -61,6 +66,7 @@ const FR: Module = {
 };
 
 const EN: Module = {
+  codeGroups: CODE_GROUP_MESSAGES,
   content: { blog: { 'patch-notes': { $: { title: 'Patch notes' }, bot: { $: { title: 'Bot' } } } } },
   taxonomies: { tags: { bot: { label: 'Bot' } } },
   home: {
@@ -109,17 +115,14 @@ function generate(codeGroups?: Parameters<typeof contentMessageTree>[0]['codeGro
     ...(codeGroups === undefined ? {} : { codeGroups }),
   });
 
-  const localized =
-    codeGroups === undefined
-      ? {}
-      : {
-          codeGroups: Object.fromEntries(
-            Object.entries(codeGroups).map(([name, declaration]) => [
-              name,
-              { label: name, tabs: Object.fromEntries(declaration.tabs.map((tab) => [tab, tab])) },
-            ]),
-          ),
-        };
+  const localized = {
+    codeGroups: Object.fromEntries(
+      Object.entries(tree.codeGroups ?? {}).map(([name, declaration]) => [
+        name,
+        { label: name, tabs: Object.fromEntries(declaration.tabs.map((tab) => [tab, tab])) },
+      ]),
+    ),
+  };
 
   const messages = analyzeMessages({
     locales: config.locales,

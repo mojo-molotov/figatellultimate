@@ -55,6 +55,14 @@ describe('contentMessageTree', () => {
     expect(result.codeGroups).toEqual({ routes: { tabs: ['one-route', 'route-per-base'] } });
   });
 
+  it('requires the built-in code group messages when no groups are declared', () => {
+    const result = contentMessageTree({ collections: {}, taxonomies: {}, entries: [] });
+
+    expect(result.codeGroups).toEqual({
+      'package-manager': { tabs: ['npm', 'pnpm', 'yarn', 'bun'], remembered: true },
+    });
+  });
+
   it('nests segment values in grammar order, with their own fields under `$`', () => {
     const result = tree(
       { blog },

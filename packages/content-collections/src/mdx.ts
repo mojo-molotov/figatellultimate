@@ -13,7 +13,7 @@
  *     - The code and its headings in one pass.
  *     - A cached document keeps its headings, never compiled again, the compiler's own cache passed through.
  */
-import type { MdxEvaluation } from '@figatellultimate/core';
+import { DEFAULT_MDX_EVALUATION, type MdxEvaluation } from '@figatellultimate/core';
 
 import { rehypeHeadings } from './headings.js';
 import { mdxText, mdxValueSource, readMdxValue, UNKNOWN } from './mdx-literals.js';
@@ -176,7 +176,7 @@ export async function compileWithMdxMetadata<R>(
   const { mdx, headings } = await compileCached(
     context,
     document,
-    `${KEY}_components_v2_${String(evaluation?.timeoutMs ?? 100)}_${String(evaluation?.memoryLimitMb ?? 32)}`,
+    `${KEY}_components_v2_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`,
     async (cache, headingPlugin) => {
       const usage: ComponentUsage = { names: new Set(), complete: false, evaluation };
       const code = await compile(cache, headingPlugin, [rehypeMdxComponents, usage]);

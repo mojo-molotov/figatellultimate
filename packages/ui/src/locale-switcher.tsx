@@ -11,8 +11,9 @@
  *     - Real links in their own language, the current one marked, axe, the keyboard, right-to-left.
  *     - With codes, the current one's in the trigger, its name kept.
  */
+import { revealNextMenuItem } from '@figatellultimate/facets/react';
 import { Direction, DropdownMenu, VisuallyHidden } from 'radix-ui';
-import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { Link } from './link.js';
 
@@ -43,68 +44,6 @@ export interface LocaleSwitcherProps extends Omit<ComponentProps<typeof Dropdown
   readonly labels: LocaleSwitcherLabels;
   readonly dir?: 'ltr' | 'rtl' | undefined;
   readonly className?: string | undefined;
-}
-
-function menuItemsOf(root: Element): HTMLElement[] {
-  const items: HTMLElement[] = [];
-
-  for (const child of root.children) {
-    if (
-      child instanceof HTMLElement &&
-      child.getAttribute('role') === 'menuitem' &&
-      !child.hasAttribute('data-disabled')
-    )
-      items.push(child);
-    else items.push(...menuItemsOf(child));
-  }
-
-  return items;
-}
-
-/**
- * Keeps the next keyboard-targeted item inside a scrollable locale menu before Radix focuses it, avoiding Blink's
- * half-menu centering jump on off-screen items.
- */
-function revealNextLocaleItem(event: KeyboardEvent<HTMLElement>): void {
-  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-
-  const list = event.currentTarget;
-  const items = menuItemsOf(list);
-
-  if (items.length === 0) return;
-
-  let next: HTMLElement | undefined;
-
-  if (event.target === list) {
-    if (event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'PageUp') next = items[0];
-    else if (event.key === 'ArrowUp' || event.key === 'End' || event.key === 'PageDown') next = items.at(-1);
-  } else {
-    const index = event.target instanceof HTMLElement ? items.indexOf(event.target) : -1;
-
-    if (index === -1) return;
-
-    if (event.key === 'ArrowDown') next = items[index + 1];
-    else if (event.key === 'ArrowUp') next = items[index - 1];
-    else if (event.key === 'Home' || event.key === 'PageUp') next = items[0];
-    else if (event.key === 'End' || event.key === 'PageDown') next = items.at(-1);
-  }
-
-  if (next === undefined) return;
-
-  const containerRect = list.getBoundingClientRect();
-  const itemRect = next.getBoundingClientRect();
-  const style = getComputedStyle(list);
-
-  const topEdge =
-    containerRect.top + (Number.parseFloat(style.borderTopWidth) || 0) + (Number.parseFloat(style.paddingTop) || 0);
-
-  const bottomEdge =
-    containerRect.bottom -
-    (Number.parseFloat(style.borderBottomWidth) || 0) -
-    (Number.parseFloat(style.paddingBottom) || 0);
-
-  if (itemRect.bottom > bottomEdge) list.scrollTop += Math.ceil(itemRect.bottom - bottomEdge);
-  else if (itemRect.top < topEdge) list.scrollTop -= Math.ceil(topEdge - itemRect.top);
 }
 
 /**
@@ -150,7 +89,7 @@ export function LocaleSwitcher({
         <span data-slot="locale-switcher-icon" aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content data-slot="locale-switcher-content" align="end" onKeyDownCapture={revealNextLocaleItem}>
+        <DropdownMenu.Content data-slot="locale-switcher-content" align="end" onKeyDownCapture={revealNextMenuItem}>
           {links.map((link) => (
             <DropdownMenu.Item key={link.locale} asChild data-slot="locale-switcher-item">
               <Link

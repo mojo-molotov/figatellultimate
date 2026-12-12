@@ -27,6 +27,7 @@ export { analyze, hasErrors, type Analysis, type AnalyzeInput, type SourceInput 
 export { assemble, type Assembly, type AssembleInput, type Entry } from './content/assemble.js';
 export { localImageReferences, type ImageReference, type ImageSource } from './content/images.js';
 export { readingOf, WORDS_PER_MINUTE, type Reading } from './content/reading.js';
+export { publishedTimeOf } from './content/published-time.js';
 export { relatedOf, type RelatedInput as RelatedOfInput } from './content/related.js';
 export {
   defineCollection,
@@ -56,7 +57,7 @@ export {
   type MdxClientComponent,
   type MdxEvaluation,
 } from './config.js';
-export { DEFAULT_CODE_GROUPS, type MdxCodeGroup } from './declarations/code-groups.js';
+export { codeGroupMarkerConflict, DEFAULT_CODE_GROUPS, type MdxCodeGroup } from './declarations/code-groups.js';
 export type {
   CannotListDirectoryDiagnostic,
   MissingImageDiagnostic,
@@ -162,6 +163,7 @@ export {
   type MigrationTarget,
   type MigrationWarning,
 } from './paths/migration.js';
+export { DEFAULT_MDX_EVALUATION } from './declarations/mdx-evaluation.js';
 export type {
   AbortSignalLike,
   ContentSource,
@@ -189,6 +191,7 @@ export {
 } from './shared/result.js';
 export { suggest } from './shared/suggest.js';
 export { parseContentDate } from './shared/dates.js';
+export { PAGEFIND_COLLECTION_FILTER, PAGEFIND_DATE_META, PAGEFIND_SORT_KEYS } from './shared/pagefind.js';
 export { forbidsIndexing } from './shared/robots.js';
 export { compareDiagnostics } from './shared/diagnostics.js';
 export {

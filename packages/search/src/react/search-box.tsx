@@ -28,6 +28,8 @@
  *     - The highlight is announced once per change.
  *     - A result is named by its title, place and date, and described by its excerpt.
  */
+import { parseContentDate } from '@figatellultimate/core';
+
 import type { Search, SearchResult, SearchSort } from '../index.js';
 import { Command } from 'cmdk';
 import { Direction, Select, ToggleGroup, VisuallyHidden } from 'radix-ui';
@@ -708,24 +710,9 @@ function dateFormatterFor(locale: string): Intl.DateTimeFormat {
  * never shifts by a day. `undefined` when it is not a valid calendar date.
  */
 function formatDate(value: string, locale: string): string | undefined {
-  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/i.exec(
-    value,
-  );
+  const date = parseContentDate(value);
 
-  if (match === null) return undefined;
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const calendar = new Date(Date.UTC(year, month - 1, day));
-
-  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day)
-    return undefined;
-
-  const iso = `${match[1] ?? ''}-${match[2] ?? ''}-${match[3] ?? ''}T${match[4] ?? '00:00'}${match[5] ?? 'Z'}`;
-  const date = new Date(iso);
-
-  return Number.isNaN(date.getTime()) ? undefined : dateFormatterFor(locale).format(date);
+  return date === undefined ? undefined : dateFormatterFor(locale).format(date);
 }
 
 const hasModifier = (event: {

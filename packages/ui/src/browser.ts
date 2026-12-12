@@ -18,62 +18,10 @@
  *     - Every component works without storage (`appearance-picker.test.tsx`, `table-of-contents.test.tsx`,
  *       `code-tabs.test.tsx`).
  */
-import { useMemo, useSyncExternalStore } from 'react';
-
-/** A mouse or a trackpad: hover effects and pointer-driven motion. */
-const DESKTOP_MEDIA = '(hover: hover) and (pointer: fine)';
-
-/** The visitor asks for less motion. */
-export const REDUCED_MOTION_MEDIA = '(prefers-reduced-motion: reduce)';
+export { animates, matches, REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 
 /** A touch screen: no hover, a coarse pointer (a finger). */
 export const TOUCH_MEDIA = '(hover: none) and (pointer: coarse)';
-
-/**
- * Whether a media query holds now.
- *
- * @param query - The media query.
- * @returns Whether it matches.
- */
-export const matches = (query: string): boolean => window.matchMedia(query).matches;
-
-/**
- * Whether motion plays: on a desktop (a mouse or a trackpad), motion allowed.
- *
- * @returns `false` on a touch screen or with reduced motion.
- */
-export const animates = (): boolean => matches(DESKTOP_MEDIA) && !matches(REDUCED_MOTION_MEDIA);
-
-/**
- * Follows a media query in a component.
- *
- * @param query - The media query.
- * @returns Whether it holds, again as it changes (a window resized, a mouse plugged in); `false` on the server.
- *
- * @example
- * const wide = useMedia('(min-width: 64rem)');
- */
-export function useMedia(query: string): boolean {
-  const subscribe = useMemo(
-    () =>
-      (onChange: () => void): (() => void) => {
-        const media = window.matchMedia(query);
-
-        media.addEventListener('change', onChange);
-
-        return () => {
-          media.removeEventListener('change', onChange);
-        };
-      },
-    [query],
-  );
-
-  return useSyncExternalStore(
-    subscribe,
-    () => matches(query),
-    () => false,
-  );
-}
 
 /**
  * A remembered value.

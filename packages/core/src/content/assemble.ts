@@ -297,7 +297,7 @@ const isRelatedKeyList = (value: unknown): value is readonly string[] =>
  * @param entries - Lightweight kept entries and their explicit related field when present.
  * @returns Every invalid shape, duplicate, self reference and unknown or untranslated key.
  */
-export function relatedReferenceDiagnostics(
+function relatedReferenceDiagnostics(
   collections: Readonly<Record<string, Collection>>,
   entries: readonly OrderedEntry[],
 ): FileErrorDiagnostic[] {
@@ -387,7 +387,7 @@ export function relatedReferenceDiagnostics(
  * @param data - The entry's frontmatter.
  * @returns Each ordered taxonomy's place, by taxonomy name; only positive whole numbers, the rest being reported.
  */
-export function orderedValuesOf(
+function orderedValuesOf(
   collection: Collection,
   taxonomies: Readonly<Record<string, Taxonomy>>,
   data: Readonly<Record<string, unknown>>,
@@ -415,7 +415,7 @@ export function orderedValuesOf(
  * @param entries - The kept entries (or their lightweight `OrderedEntry` slices).
  * @returns One `duplicate-taxonomy-order` error per colliding entry.
  */
-export function duplicateTaxonomyOrders(
+function duplicateTaxonomyOrders(
   collections: Readonly<Record<string, Collection>>,
   taxonomies: Readonly<Record<string, Taxonomy>>,
   entries: readonly OrderedEntry[],
@@ -601,7 +601,7 @@ export function joinEntry(
  * @param descriptors - Every structurally valid entry.
  * @returns One warning per pattern matching nothing.
  */
-export function unusedTestOnly(
+function unusedTestOnly(
   collections: Readonly<Record<string, Collection>>,
   descriptors: readonly EntryDescriptor[],
 ): Diagnostic[] {
@@ -650,6 +650,52 @@ export const idOf = (source: SourceInput): string => `${source.collection}\u0000
  */
 export function compareExcluded(a: { readonly entry: SourceInput }, b: { readonly entry: SourceInput }): number {
   return idOf(a.entry) < idOf(b.entry) ? -1 : idOf(a.entry) > idOf(b.entry) ? 1 : 0;
+}
+
+/**
+ * Projects a kept entry to the lightweight form shared by taxonomy and related-entry checks.
+ *
+ * @param entry - The kept entry.
+ * @param collections - Declared collections.
+ * @param taxonomies - Declared taxonomies.
+ * @returns The entry's descriptor, terms, orders and explicit related field.
+ */
+export function orderedEntryOf(
+  entry: Entry,
+  collections: Readonly<Record<string, Collection>>,
+  taxonomies: Readonly<Record<string, Taxonomy>>,
+): OrderedEntry {
+  const collection = collections[entry.descriptor.collection];
+  const explicit = explicitRelatedOf(collection, entry.data);
+
+  return {
+    descriptor: entry.descriptor,
+    terms: entry.terms,
+    orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, entry.data),
+    ...(explicit === undefined ? {} : { related: explicit }),
+  };
+}
+
+/**
+ * Runs the checks shared by the synchronous and streaming content pipelines.
+ *
+ * @param collections - Declared collections.
+ * @param taxonomies - Declared taxonomies.
+ * @param entries - Kept entries in their lightweight projection.
+ * @param structure - Every structurally valid entry.
+ * @returns Unused test-content, duplicate-order and related-reference diagnostics.
+ */
+export function contentReferenceDiagnostics(
+  collections: Readonly<Record<string, Collection>>,
+  taxonomies: Readonly<Record<string, Taxonomy>>,
+  entries: readonly OrderedEntry[],
+  structure: readonly EntryDescriptor[],
+): Diagnostic[] {
+  return [
+    ...unusedTestOnly(collections, structure),
+    ...duplicateTaxonomyOrders(collections, taxonomies, entries),
+    ...relatedReferenceDiagnostics(collections, entries),
+  ];
 }
 
 /**
@@ -718,21 +764,9 @@ export function assemble(input: AssembleInput): Assembly {
     } else diagnostics.push(...outcome.errors);
   }
 
-  const lightEntries = entries.map((entry): OrderedEntry => {
-    const collection = collections[entry.descriptor.collection];
-    const explicit = explicitRelatedOf(collection, entry.data);
+  const lightEntries = entries.map((entry) => orderedEntryOf(entry, collections, taxonomies));
 
-    return {
-      descriptor: entry.descriptor,
-      terms: entry.terms,
-      orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, entry.data),
-      ...(explicit === undefined ? {} : { related: explicit }),
-    };
-  });
-
-  diagnostics.push(...unusedTestOnly(collections, analysis.entries));
-  diagnostics.push(...duplicateTaxonomyOrders(collections, taxonomies, lightEntries));
-  diagnostics.push(...relatedReferenceDiagnostics(collections, lightEntries));
+  diagnostics.push(...contentReferenceDiagnostics(collections, taxonomies, lightEntries, analysis.entries));
 
   return Object.freeze({
     entries: Object.freeze(entries),

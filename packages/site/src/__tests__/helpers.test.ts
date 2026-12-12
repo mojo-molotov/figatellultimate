@@ -123,6 +123,11 @@ describe('paged section helpers', () => {
     expect(parsePagedSegments(['docs', 'page', '1'], 'page')).toBeUndefined();
     expect(parsePagedSegments(['docs', 'page', '0'], 'page')).toBeUndefined();
     expect(parsePagedSegments(['docs', 'page', '02'], 'page')).toBeUndefined();
+    expect(parsePagedSegments(['docs', 'page', '1000000000'], 'page')).toEqual({
+      base: ['docs'],
+      page: 1000000000,
+    });
+    expect(parsePagedSegments(['docs', 'page', '9007199254740992'], 'page')).toBeUndefined();
     expect(parsePagedSegments(['page', '2'], 'page')).toBeUndefined();
     expect(parsePagedSegments(['docs', 'other', '2'], 'page')).toBeUndefined();
   });

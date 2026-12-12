@@ -46,6 +46,7 @@ import {
 import {
   blogArchiveOf,
   blogCardsOf,
+  blogEditorialOf,
   blogSectionsOf,
   blogSeriesBadgeOf,
   blogSeriesOf,
@@ -607,9 +608,6 @@ export interface NextBlogPost<
   };
   readonly reading: { readonly minutes: number };
   readonly data: Readonly<Record<string, unknown>> & {
-    readonly title: string;
-    readonly date: string;
-    readonly updated?: string | undefined;
     readonly seriesOpened?: boolean | undefined;
   };
   readonly related: readonly string[];
@@ -924,7 +922,7 @@ export function createNextBlogRoutes<
     segmentsOf: urls.segmentsOf,
     urlOf: urls.urlOf,
     find: findByUrl,
-    titleOf: (entry) => entry.data.title,
+    titleOf: (entry) => blogEditorialOf(entry, blogFields).title,
     authorsOf: (entry) => authorsOf(entry.terms.authors, entry.locale),
     site,
   });

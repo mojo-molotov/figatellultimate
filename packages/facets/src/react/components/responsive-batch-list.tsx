@@ -105,6 +105,7 @@ export function ResponsiveBatchList<TItem>({
 }: ResponsiveBatchListProps<TItem>): ReactNode {
   const {
     scrollMode,
+    mediaResolved,
     renderedPage,
     loadedScrollBatches,
     activeDesktopBatch,
@@ -149,7 +150,11 @@ export function ResponsiveBatchList<TItem>({
   const controls = { onPageChange: selectPage, onPrefetchPage: prefetchPage, renderedPage };
 
   return (
-    <div data-slot="section-list" data-scroll-batches={initialPage === 1 && batchUrls.length > 0 ? '' : undefined}>
+    <div
+      data-slot="section-list"
+      data-scroll-batches={initialPage === 1 && batchUrls.length > 0 ? '' : undefined}
+      data-batch-mode={mediaResolved ? (scrollMode ? 'scroll' : 'paged') : undefined}
+    >
       {!scrollMode && renderLayout !== undefined ? renderLayout(list, controls) : list}
       {hasMoreScroll || (scrollMode && status === 'loading') ? (
         <BatchStatus

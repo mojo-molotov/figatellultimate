@@ -69,6 +69,7 @@
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {
+    "@figatellultimate/core": "workspace:*",
     "cmdk": "1.1.1",
     "radix-ui": "1.8.2"
   },

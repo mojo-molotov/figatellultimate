@@ -51,6 +51,7 @@
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {
+    "@figatellultimate/core": "workspace:*",
     "pagefind": "1.6.0"
   },
   "figatellultimate": {

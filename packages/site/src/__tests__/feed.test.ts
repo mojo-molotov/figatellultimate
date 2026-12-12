@@ -72,6 +72,18 @@ describe('rssOf', () => {
     expect(values(rssOf({ channel, entries, fields, site, limit: 1 }), 'title')).toEqual(['Blog', 'new']);
   });
 
+  it('does not let a newer robots:none entry consume the limit', () => {
+    const xml = rssOf({
+      channel,
+      entries: [entry('public', { date: '2026-01-01' }), entry('hidden-none', { date: '2026-12-01', robots: 'none' })],
+      fields,
+      site,
+      limit: 1,
+    });
+
+    expect(values(xml, 'title')).toEqual(['Blog', 'public']);
+  });
+
   it('escapes every text, so that any title gives a well-formed feed', () => {
     const tricky = 'Q&A <bot> "quotes" ]]> \'s';
 

@@ -12,7 +12,7 @@
  * Invariants, checked by `folders.test.ts`:
  *     - A listing's facets those its entries carry, in the references' order, none without a term.
  */
-import { parseContentDate, type Collection, type Entry, type FolderPage } from '@figatellultimate/core';
+import { publishedTimeOf, type Collection, type Entry, type FolderPage } from '@figatellultimate/core';
 
 import { compareText } from './model.js';
 
@@ -110,16 +110,7 @@ export function folderData(
   // A folder's data once, at its first page; its further pages are slices of it.
   const mine = all.filter((folder) => folder.page === 1);
   const named = collection.grammar.flatMap((part) => (part.kind === 'segment' ? [part.name] : []));
-  const dateField = collection.metadata.publishedTime;
-
-  const moments = new Map<Entry, number>(
-    entries.map((entry) => {
-      const value = dateField === undefined ? undefined : entry.data[dateField];
-      const date = typeof value === 'string' ? parseContentDate(value) : undefined;
-
-      return [entry, date?.getTime() ?? Number.NEGATIVE_INFINITY];
-    }),
-  );
+  const moments = new Map<Entry, number>(entries.map((entry) => [entry, publishedTimeOf(entry, collection)]));
 
   // Newest first; without a date field (or equal dates), the content's order (by key).
   const newestFirst = (a: Entry, b: Entry): number => {

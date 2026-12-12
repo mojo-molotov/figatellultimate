@@ -54,6 +54,9 @@ const TREE = treeOf(['patch-notes/bot/post.mdx']);
 
 /** A complete, valid module for the tree above, plus the app's own keys. */
 const complete = (title: string, posts: string): Record<string, unknown> => ({
+  codeGroups: {
+    'package-manager': { label: 'Package manager', tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' } },
+  },
   content: { blog: { 'patch-notes': { $: { title }, bot: { $: { title: `${title} bot` } } } } },
   taxonomies: { tags: { bot: { label: 'Bot' } } },
   home: { posts, welcome: 'Hello {name}' },
@@ -90,9 +93,12 @@ describe('analyzeMessages', () => {
     const { diagnostics } = analyzeMessages({ locales, tree, modules: VALID });
 
     expect(codes(diagnostics)).toEqual([
-      'ar.ts codeGroups missing-message',
-      'en.ts codeGroups missing-message',
-      'fr.ts codeGroups missing-message',
+      'ar.ts codeGroups.routes missing-message',
+      'ar.ts codeGroups.package-manager unknown-message',
+      'en.ts codeGroups.routes missing-message',
+      'en.ts codeGroups.package-manager unknown-message',
+      'fr.ts codeGroups.routes missing-message',
+      'fr.ts codeGroups.package-manager unknown-message',
     ]);
   });
 
@@ -187,7 +193,7 @@ describe('analyzeMessages', () => {
     });
 
     expect(codes(diagnostics)).toEqual(['fr.ts - missing-message-module']);
-    expect(Object.keys(model.reference.children)).toEqual(['content', 'taxonomies']);
+    expect(Object.keys(model.reference.children)).toEqual(['content', 'taxonomies', 'codeGroups']);
   });
 
   it('types the arguments of select, date and nested arguments; a plural count reused as text stays a number', () => {

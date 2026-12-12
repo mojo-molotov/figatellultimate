@@ -24,7 +24,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
-import { parseContentDate } from '../shared/dates.js';
+import { publishedTimeOf } from './published-time.js';
 import { compareText } from '../shared/diagnostics.js';
 import { explicitRelatedOf, type Entry } from './assemble.js';
 
@@ -90,9 +90,8 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
   for (const entry of entries) {
     const value = dateField === undefined ? undefined : entry.data[dateField];
     const raw = typeof value === 'string' ? value : '';
-    const parsed = raw === '' ? undefined : parseContentDate(raw);
 
-    dateInfo.set(entry, { raw, time: parsed === undefined ? Number.NEGATIVE_INFINITY : parsed.getTime() });
+    dateInfo.set(entry, { raw, time: publishedTimeOf(entry, collection) });
   }
 
   // Inverted index per locale: `(field, term) -> non-reserved entries` so scoring only visits entries sharing a term.

@@ -60,6 +60,7 @@ export {
   type ResponsivePaginationItem,
 } from './pagination.js';
 export { isDefaultView, pagedHref, pagedSearch, type PagedNames } from './paged.js';
+export { pageNumberOf } from './page-number.js';
 export { PAGES_PER_BATCH, batchItems, batchPath, batchStart, batchesOf, pageItems } from './batches.js';
 export { readPage } from './codec.js';
 export {

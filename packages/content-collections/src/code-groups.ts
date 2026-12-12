@@ -20,7 +20,7 @@
  *     - A marker belongs to one group at most.
  */
 
-import { DEFAULT_CODE_GROUPS } from '@figatellultimate/core';
+import { codeGroupMarkerConflict, DEFAULT_CODE_GROUPS } from '@figatellultimate/core';
 
 /** A group of tabs: the markers of its blocks. Their labels are translated at render time. */
 export interface CodeGroup {
@@ -58,24 +58,19 @@ function tabOf(node: CodeGroupNode, tabs: ReadonlyMap<string, Tab>): Tab | undef
 
 /** Every marker's group and tab. */
 function tabsOf(groups: Readonly<Record<string, CodeGroup>>): ReadonlyMap<string, Tab> {
-  const tabs = new Map<string, Tab>();
+  const conflict = codeGroupMarkerConflict(groups);
 
-  for (const [group, { tabs: markers }] of Object.entries(groups)) {
-    for (const marker of markers) {
-      const other = tabs.get(marker);
+  if (conflict !== undefined)
+    throw new TypeError(
+      `rehypeCodeGroups: the marker "${conflict.marker}" belongs to the groups "${conflict.first}" and ` +
+        `"${conflict.second}"; give it to one group only.`,
+    );
 
-      if (other !== undefined) {
-        throw new TypeError(
-          `rehypeCodeGroups: the marker "${marker}" belongs to the groups "${other.group}" and "${group}"; ` +
-            'give it to one group only.',
-        );
-      }
-
-      tabs.set(marker, { group, label: marker });
-    }
-  }
-
-  return tabs;
+  return new Map(
+    Object.entries(groups).flatMap(([group, { tabs: markers }]) =>
+      markers.map((marker) => [marker, { group, label: marker }]),
+    ),
+  );
 }
 
 const isBlank = (node: CodeGroupNode): boolean => node.type === 'text' && (node.value ?? '').trim() === '';

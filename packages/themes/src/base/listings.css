@@ -280,7 +280,7 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
 }
 
 @media (max-width: 36rem) {
-  [data-slot='section-list'][data-scroll-batches]
+  [data-slot='section-list'][data-scroll-batches]:not([data-batch-mode='paged'])
     > :is(
       [data-slot='page-select-trigger'],
       [data-slot='page-select-fallback'],
@@ -288,7 +288,7 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
       [data-slot='pagination'],
       [data-slot='pagination-fallback']
     ),
-  main[data-scroll-batches]
+  main[data-scroll-batches]:not([data-batch-mode='paged'])
     :is(
       [data-slot='page-select-trigger'],
       [data-slot='page-select-fallback'],

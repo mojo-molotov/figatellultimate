@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { isDefaultView, pagedHref, pagedSearch } from '../index.js';
+import { isDefaultView, pagedHref, pagedSearch, pageNumberOf, readPage } from '../index.js';
 import { engine } from './scenario.js';
 
 /** A location from an href: its path and its query string. */
@@ -59,6 +59,27 @@ describe('a listing paginated in its path', () => {
     ['/blog/news', '?sort=date-asc', '/blog/news?sort=date-asc'],
   ])('writes %s with %s as %s: a default page in the path, anything else in the query', (first, query, href) => {
     expect(pagedHref(first, query)).toBe(href);
+  });
+
+  it.each([
+    ['1', 1],
+    ['2', 2],
+    ['1000000000', 1000000000],
+    ['01', undefined],
+    ['0', undefined],
+    ['-1', undefined],
+    ['9007199254740992', undefined],
+  ])('parses the canonical page number %s', (raw, expected) => {
+    expect(pageNumberOf(raw)).toBe(expected);
+  });
+
+  it('uses the same page grammar in paths and queries', () => {
+    expect(pagedHref('/blog/news', '?page=02')).toBe('/blog/news');
+    expect(pagedSearch({ pathname: '/blog/news/page/02', search: '' }, '/blog/news')).toBe('');
+    expect(readPage('?page=02')).toBe(1);
+    expect(pagedHref('/blog/news', '?page=1000000000')).toBe('/blog/news/page/1000000000');
+    expect(pagedSearch({ pathname: '/blog/news/page/1000000000', search: '' }, '/blog/news')).toBe('?page=1000000000');
+    expect(readPage('?page=1000000000')).toBe(1000000000);
   });
 
   it.each([

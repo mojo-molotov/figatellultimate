@@ -8,7 +8,7 @@
  * taxonomy's `perPage`) are listed with their own URLs and translations, and found as the term with their number; the
  * app slices the entries, as for a folder. A page's translations are the same page in other locales.
  */
-import { parseContentDate, type Entry, type FigatellultimateConfig, type TermPage } from '@figatellultimate/core';
+import { publishedTimeOf, type Entry, type FigatellultimateConfig, type TermPage } from '@figatellultimate/core';
 import { VariableDeclarationKind, type Project } from 'ts-morph';
 
 import { compareText, literal, pascal, type CollectionModel } from '../model.js';
@@ -66,13 +66,7 @@ export function termData(
 ): readonly TermData[] {
   // A date's moment (`parseContentDate`), never its text: dates written with different zones compare as they are.
   const moments = new Map<Entry, number>(
-    entries.map((entry) => {
-      const field = config.collections[entry.descriptor.collection]?.metadata.publishedTime;
-      const value = field === undefined ? undefined : entry.data[field];
-      const date = typeof value === 'string' ? parseContentDate(value) : undefined;
-
-      return [entry, date?.getTime() ?? Number.NEGATIVE_INFINITY];
-    }),
+    entries.map((entry) => [entry, publishedTimeOf(entry, config.collections[entry.descriptor.collection])]),
   );
 
   const momentOf = (entry: Entry): number => moments.get(entry) ?? Number.NEGATIVE_INFINITY;

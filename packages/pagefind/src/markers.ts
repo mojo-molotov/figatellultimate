@@ -5,6 +5,8 @@
  * Invariant (`markers.test.ts`): every value as written, escaped, whatever it holds (`$&`, `$$`: a replacement
  * string would read them as patterns).
  */
+import { PAGEFIND_COLLECTION_FILTER, PAGEFIND_DATE_META, PAGEFIND_SORT_KEYS } from '@figatellultimate/core';
+
 /** A built page to index: its URL, locale and collection come from figatellultimate (one rule). */
 export interface SearchPage {
   readonly url: string;
@@ -26,7 +28,7 @@ export interface SearchPage {
  * The sort keys every page gets, read by `@figatellultimate/search`: `title` lowercased without accents (Pagefind
  * compares raw strings), and the date twice, so that undated pages come last both newest and oldest first.
  */
-export const SORT_KEYS = { title: 'title', newest: 'newest', oldest: 'oldest' } as const;
+export { PAGEFIND_SORT_KEYS as SORT_KEYS } from '@figatellultimate/core';
 const UNDATED = { newest: '0000-00-00', oldest: '9999-12-31' } as const;
 
 const titleKey = (title: string): string =>
@@ -53,17 +55,17 @@ export function withMarkers(page: SearchPage): string {
   const dateOrder = page.sort?.dateOrder ?? date;
 
   const keys: [string, string][] = [
-    [SORT_KEYS.title, titleKey(page.sort?.title ?? page.url)],
-    [SORT_KEYS.newest, dateOrder ?? UNDATED.newest],
-    [SORT_KEYS.oldest, dateOrder ?? UNDATED.oldest],
+    [PAGEFIND_SORT_KEYS.title, titleKey(page.sort?.title ?? page.url)],
+    [PAGEFIND_SORT_KEYS.newest, dateOrder ?? UNDATED.newest],
+    [PAGEFIND_SORT_KEYS.oldest, dateOrder ?? UNDATED.oldest],
   ];
 
   const marker = [
-    `<span hidden data-pagefind-ignore data-pagefind-filter="collection:${attribute(page.collection)}"></span>`,
+    `<span hidden data-pagefind-ignore data-pagefind-filter="${PAGEFIND_COLLECTION_FILTER}:${attribute(page.collection)}"></span>`,
     // Its date, shown by the search's results.
     ...(date === undefined
       ? []
-      : [`<span hidden data-pagefind-ignore data-pagefind-meta="date:${attribute(date)}"></span>`]),
+      : [`<span hidden data-pagefind-ignore data-pagefind-meta="${PAGEFIND_DATE_META}:${attribute(date)}"></span>`]),
     ...keys.map(
       ([key, value]) => `<span hidden data-pagefind-ignore data-pagefind-sort="${key}:${attribute(value)}"></span>`,
     ),

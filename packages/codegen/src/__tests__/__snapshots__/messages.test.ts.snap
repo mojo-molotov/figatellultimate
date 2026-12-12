@@ -25,6 +25,17 @@ export type ContentMessages = {
       };
     };
   };
+  readonly "codeGroups": {
+    readonly "package-manager": {
+      readonly "label": string;
+      readonly "tabs": {
+        readonly "npm": string;
+        readonly "pnpm": string;
+        readonly "yarn": string;
+        readonly "bun": string;
+      };
+    };
+  };
 };
 /** \`ContentMessages\` with every text a hole: the type of \`skeleton\`, which an app schema spreads. */
 export type ContentSkeleton = {
@@ -46,6 +57,17 @@ export type ContentSkeleton = {
     readonly "tags": {
       readonly "bot": {
         readonly "label": "";
+      };
+    };
+  };
+  readonly "codeGroups": {
+    readonly "package-manager": {
+      readonly "label": "";
+      readonly "tabs": {
+        readonly "npm": "";
+        readonly "pnpm": "";
+        readonly "yarn": "";
+        readonly "bun": "";
       };
     };
   };
@@ -89,6 +111,17 @@ export type Messages = {
       };
     };
   };
+  readonly "codeGroups": {
+    readonly "package-manager": {
+      readonly "label": string;
+      readonly "tabs": {
+        readonly "npm": string;
+        readonly "pnpm": string;
+        readonly "yarn": string;
+        readonly "bun": string;
+      };
+    };
+  };
   readonly "home": {
     readonly "posts": string;
     readonly "greeting": string;
@@ -104,6 +137,11 @@ export interface MessageTable {
   readonly "content.blog.patch-notes.$.title": undefined;
   readonly "content.blog.patch-notes.bot.$.title": undefined;
   readonly "taxonomies.tags.bot.label": undefined;
+  readonly "codeGroups.package-manager.label": undefined;
+  readonly "codeGroups.package-manager.tabs.npm": undefined;
+  readonly "codeGroups.package-manager.tabs.pnpm": undefined;
+  readonly "codeGroups.package-manager.tabs.yarn": undefined;
+  readonly "codeGroups.package-manager.tabs.bun": undefined;
   readonly "home.posts": {
     readonly "count": number;
   };
@@ -122,7 +160,7 @@ export interface MessageTable {
 /** Every message, as a dot path. */
 export type MessageKey = keyof MessageTable;
 /** Every group of messages, as a dot path: the scopes a translator accepts. */
-export type MessageNamespace = "content" | "content.blog" | "content.blog.patch-notes" | "content.blog.patch-notes.$" | "content.blog.patch-notes.bot" | "content.blog.patch-notes.bot.$" | "taxonomies" | "taxonomies.tags" | "taxonomies.tags.bot" | "home";
+export type MessageNamespace = "content" | "content.blog" | "content.blog.patch-notes" | "content.blog.patch-notes.$" | "content.blog.patch-notes.bot" | "content.blog.patch-notes.bot.$" | "taxonomies" | "taxonomies.tags" | "taxonomies.tags.bot" | "codeGroups" | "codeGroups.package-manager" | "codeGroups.package-manager.tabs" | "home";
 "
 `;
 
@@ -148,6 +186,17 @@ export const skeleton = Object.freeze({
         "tags": Object.freeze({
             "bot": Object.freeze({
                 "label": ""
+            })
+        })
+    }),
+    "codeGroups": Object.freeze({
+        "package-manager": Object.freeze({
+            "label": "",
+            "tabs": Object.freeze({
+                "npm": "",
+                "pnpm": "",
+                "yarn": "",
+                "bun": ""
             })
         })
     })

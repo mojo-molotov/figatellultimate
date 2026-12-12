@@ -85,6 +85,11 @@ describe('generated urlOf and segmentsOf', () => {
     ['every locale prefixed', { defaultLocale: 'explicit' }],
     ['with a trailing slash', { trailingSlash: true }],
     ['every locale prefixed, with a trailing slash', { defaultLocale: 'explicit', trailingSlash: true }],
+    ['with a custom page segment', { page: 'pages' }],
+    [
+      'every locale prefixed, with a trailing slash and custom page segment',
+      { defaultLocale: 'explicit', trailingSlash: true, page: 'pages' },
+    ],
   ])('give the URLs of the core’s builder, and back: %s', async (_, options) => {
     const helpers = await helpersFor(options);
     const builder = createUrlBuilder(locales, options);

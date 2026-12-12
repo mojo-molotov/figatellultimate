@@ -8,10 +8,10 @@ import { CARD_CHUNK, indexStrategyOf, ranksOf, termsOf } from '@figatellultimate
 import { archiveOf, type ArchiveYear } from './archive.js';
 import type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
 import type { PostItem } from './blog-facets.js';
-import { rssOf } from './feed.js';
+import { rssOfSelection, selectFeedEntries } from './feed.js';
 import { seriesOf, type SeriesNavigation } from './index.js';
 import { parseDate, text } from './shared.js';
-import type { MetadataFields, Site, SiteEntryWithData } from './types.js';
+import type { MetadataFields, Site } from './types.js';
 
 export type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
 export { SORTS, listingFacets, postsEngine, type Facet, type PostItem } from './blog-facets.js';
@@ -21,6 +21,27 @@ export interface BlogListingPost {
   readonly url: string;
   readonly data: Readonly<Record<string, unknown>>;
   readonly terms: { readonly authors: readonly string[]; readonly tags: readonly string[] };
+}
+
+/**
+ * Editorial fields shared by every rendering and protocol view of a blog post.
+ *
+ * @param post - The post and its frontmatter.
+ * @param fields - The collection's configured metadata fields.
+ * @returns Its title, publication date and optional modification date, with conventional names as fallbacks.
+ *
+ * @example
+ * blogEditorialOf(post, { title: 'headline', publishedTime: 'publishedAt' });
+ */
+export function blogEditorialOf(
+  post: Pick<BlogListingPost, 'url' | 'data'>,
+  fields: MetadataFields,
+): { readonly title: string; readonly date: string; readonly updated: string | undefined } {
+  return {
+    title: readField(post.data, fields.title, 'title') ?? post.url,
+    date: readField(post.data, fields.publishedTime, 'date') ?? '',
+    updated: readField(post.data, fields.modifiedTime, 'updated'),
+  };
 }
 
 /** Compact wire representation of a large blog listing. */
@@ -568,26 +589,18 @@ export async function blogRssOf<
   } = options;
 
   const items = index.filter((item) => item.locale === locale && item.reserved !== true);
-  const loaded = await Promise.all(items.map(async (item) => ({ item, data: (await item.load()).data })));
 
-  const selected = loaded
-    .filter(({ data }) => {
-      const robots = fields.robots === undefined ? undefined : data[fields.robots];
+  const loaded = await Promise.all(
+    items.map(async (item) => ({
+      url: item.url,
+      locale: item.locale,
+      alternates: item.alternates,
+      data: (await item.load()).data,
+      item,
+    })),
+  );
 
-      return typeof robots !== 'string' || !/\bnoindex\b/i.test(robots);
-    })
-    .map((entry) => {
-      const raw = fields.publishedTime === undefined ? undefined : entry.data[fields.publishedTime];
-
-      const time =
-        typeof raw === 'string' ? (parseDate(raw)?.getTime() ?? Number.NEGATIVE_INFINITY) : Number.NEGATIVE_INFINITY;
-
-      return { ...entry, time };
-    })
-    .sort((a, b) =>
-      a.time === b.time ? (a.item.url < b.item.url ? -1 : a.item.url > b.item.url ? 1 : 0) : b.time - a.time,
-    )
-    .slice(0, Math.max(0, limit ?? 20));
+  const selected = selectFeedEntries(loaded, fields, limit);
 
   const folderLabelsOf = (item: BlogFeedIndexItem<L, T, A, S>): readonly string[] => {
     if (findFolder === undefined || urlOf === undefined || label === undefined) return [];
@@ -605,7 +618,7 @@ export async function blogRssOf<
   };
 
   const categoriesByUrl = new Map<string, readonly string[]>(
-    selected.map(({ item }) => [
+    selected.map(({ entry: { item } }) => [
       item.url,
       [
         ...(tag === undefined ? [] : (item.terms.tags ?? []).map(tag)),
@@ -620,31 +633,26 @@ export async function blogRssOf<
       ? undefined
       : new Map<string, readonly string[]>(
           await Promise.all(
-            selected.map(async ({ item }): Promise<readonly [string, readonly string[]]> => [
+            selected.map(async ({ entry: { item } }): Promise<readonly [string, readonly string[]]> => [
               item.url,
               await authors(item.terms.authors ?? []),
             ]),
           ),
         );
 
-  const entries: SiteEntryWithData[] = selected.map(({ item, data }) => ({
-    url: item.url,
-    locale: item.locale,
-    alternates: item.alternates,
-    data,
-  }));
-
-  return rssOf({
-    channel: { ...channel, locale },
-    entries,
-    fields,
-    site,
-    ...(authorsByUrl === undefined ? {} : { authors: (entry) => authorsByUrl.get(entry.url) ?? [] }),
-    ...(tag !== undefined || findFolder !== undefined || series !== undefined
-      ? { categories: (entry) => categoriesByUrl.get(entry.url) ?? [] }
-      : {}),
-    ...(limit === undefined ? {} : { limit }),
-  });
+  return rssOfSelection(
+    {
+      channel: { ...channel, locale },
+      entries: selected.map(({ entry }) => entry),
+      fields,
+      site,
+      ...(authorsByUrl === undefined ? {} : { authors: (entry) => authorsByUrl.get(entry.url) ?? [] }),
+      ...(tag !== undefined || findFolder !== undefined || series !== undefined
+        ? { categories: (entry) => categoriesByUrl.get(entry.url) ?? [] }
+        : {}),
+    },
+    selected,
+  );
 }
 
 /** A post's resolved series: its key, localized title and description, series page URL, and ordered navigation. */

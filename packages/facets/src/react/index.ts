@@ -20,6 +20,8 @@ export * from './components/pagination.js';
 export * from './components/responsive-batch-list.js';
 export * from './components/sort-select.js';
 export * from './lazy-resilient.js';
+export * from './media.js';
+export * from './menu-navigation.js';
 export * from './pagination-labels.js';
 export * from './use-faceted-collection.js';
 export * from './use-idle-preload.js';

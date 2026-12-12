@@ -14,6 +14,7 @@
  *       assumed; anything printing as a query string is accepted, a `URLSearchParams` included.
  *     - Code-unit order for values: the URL never depends on the reader's locale.
  */
+import { pageNumberOf } from './page-number.js';
 import type { SelectionState } from './types.js';
 
 /** Code-unit order: the URL never depends on the reader's locale. */
@@ -107,7 +108,7 @@ export function readSort(search: Search, sorts: readonly string[], name = 'sort'
  *
  * @param search - The query string.
  * @param name - The page's URL parameter; default `page`.
- * @returns A positive whole number of at most nine digits, 1 otherwise; the caller clamps it to the view's pages.
+ * @returns A safe positive whole number without a leading zero, 1 otherwise; the caller clamps it to the view's pages.
  *
  * @example
  * readPage('?page=-3'); // 1
@@ -115,9 +116,7 @@ export function readSort(search: Search, sorts: readonly string[], name = 'sort'
 export function readPage(search: Search, name = 'page'): number {
   const raw = parameters(search).get(name)?.[0];
 
-  if (raw === undefined || !/^\d{1,9}$/.test(raw)) return 1;
-
-  return Math.max(1, Number(raw));
+  return pageNumberOf(raw) ?? 1;
 }
 
 /**

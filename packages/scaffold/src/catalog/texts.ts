@@ -185,6 +185,21 @@ export function interfaceTexts(locale: string): Texts {
 }
 
 /**
+ * Labels required by the built-in package-manager code group.
+ *
+ * @param locale - A locale code.
+ * @returns The French labels for `fr` and its regions, the English ones otherwise.
+ */
+export function codeGroupTexts(locale: string): Texts {
+  return {
+    'package-manager': {
+      label: isFrench(locale) ? 'Gestionnaire de paquets' : 'Package manager',
+      tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
+    },
+  };
+}
+
+/**
  * The schema of the interface texts: their keys, each text an empty hole.
  *
  * @returns The keys of the texts, as the messages' schema declares them.

@@ -52,6 +52,8 @@
  *     - A home page is recognized by its URL, `/` or `/<locale>`: a site mounting its home elsewhere gets the
  *       ordinary `title · name`.
  */
+import { pageNumberOf } from '@figatellultimate/facets';
+
 import type {
   EntryMetadata,
   LocaleLink,
@@ -767,12 +769,9 @@ export interface PagedSegments {
 export function parsePagedSegments(segments: readonly string[], pageSegment: string): PagedSegments | undefined {
   const pageRaw = segments.at(-1);
 
-  if (segments.length < 3 || segments.at(-2) !== pageSegment || pageRaw === undefined || !/^[1-9]\d*$/.test(pageRaw))
-    return undefined;
+  const page = pageNumberOf(pageRaw);
 
-  const page = Number(pageRaw);
-
-  if (!Number.isSafeInteger(page) || page < 2) return undefined;
+  if (segments.length < 3 || segments.at(-2) !== pageSegment || page === undefined || page < 2) return undefined;
 
   return Object.freeze({ base: Object.freeze(segments.slice(0, -2)), page });
 }

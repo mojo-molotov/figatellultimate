@@ -35,7 +35,7 @@ import { OWN_PALETTE, PALETTES, PLACEHOLDER_ORIGIN, THEMES } from '../plan/selec
 
 import { printValue } from './code.js';
 import { localeLabel } from './locales.js';
-import { interfaceSchema, interfaceTexts } from './texts.js';
+import { codeGroupTexts, interfaceSchema, interfaceTexts } from './texts.js';
 
 /** The base of every project; the sections require it. */
 export const base: Feature<'base'> = defineFeature({
@@ -175,12 +175,15 @@ export default defineConfig({
 
 function messages(locale: string): string {
   const ui = printValue(interfaceTexts(locale));
+  const codeGroups = printValue(codeGroupTexts(locale));
 
   return `import type { AppMessages } from './schema.ts';
 
 const ui = ${ui} as const satisfies AppMessages['ui'];
 
-const messages = { ui } as const satisfies AppMessages;
+const codeGroups = ${codeGroups} as const satisfies AppMessages['codeGroups'];
+
+const messages = { ui, codeGroups } as const satisfies AppMessages;
 
 export default messages;
 `;

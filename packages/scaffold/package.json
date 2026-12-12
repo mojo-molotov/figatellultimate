@@ -52,12 +52,11 @@
   },
   "dependencies": {
     "@figatellultimate/core": "workspace:*",
+    "@figatellultimate/themes": "workspace:*",
     "ts-morph": "28.0.0"
   },
   "figatellultimate": {
     "role": "tooling"
   },
-  "devDependencies": {
-    "@figatellultimate/themes": "workspace:*"
-  }
+  "devDependencies": {}
 }

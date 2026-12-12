@@ -179,6 +179,47 @@ describe('@figatellultimate/site/blog', () => {
     expect(xml).toContain('<dc:creator>author:ada</dc:creator>');
   });
 
+  it('selects the RSS entries before applying the limit and resolving their authors', async () => {
+    const enriched: string[] = [];
+
+    const xml = await blogRssOf({
+      locale: 'en',
+      index: [
+        {
+          url: '/en/blog/hidden',
+          locale: 'en',
+          alternates: { en: '/en/blog/hidden' },
+          reserved: false,
+          segments: {},
+          terms: { tags: [], authors: ['hidden'], series: [] },
+          load: () => Promise.resolve({ data: { title: 'Hidden', date: '2026-12-01', robots: 'none' } }),
+        },
+        {
+          url: '/en/blog/public',
+          locale: 'en',
+          alternates: { en: '/en/blog/public' },
+          reserved: false,
+          segments: {},
+          terms: { tags: [], authors: ['public'], series: [] },
+          load: () => Promise.resolve({ data: { title: 'Public', date: '2026-01-01' } }),
+        },
+      ],
+      fields: { title: 'title', publishedTime: 'date', robots: 'robots' },
+      site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'fr' },
+      channel: { title: 'Blog', description: 'Posts', url: '/en/blog' },
+      authors: (keys) => {
+        enriched.push(...keys);
+
+        return keys;
+      },
+      limit: 1,
+    });
+
+    expect(xml).toContain('<title>Public</title>');
+    expect(xml).not.toContain('Hidden');
+    expect(enriched).toEqual(['public']);
+  });
+
   it('resolves ordered series navigation and metadata via blogSeriesOf', async () => {
     const byUrl = new Map([
       ['/blog/a', { url: '/blog/a', data: { headline: 'Part One', seriesOrder: 1 } }],

@@ -20,7 +20,7 @@
  *     - Every invalid configuration throws `InvalidConfigError` with what to fix.
  */
 import type { Collection } from './declarations/collection.js';
-import type { MdxCodeGroup } from './declarations/code-groups.js';
+import { codeGroupMarkerConflict, type MdxCodeGroup } from './declarations/code-groups.js';
 import type { Locales } from './declarations/locales.js';
 import type { ContentSource, MdxEvaluation } from './content/ports.js';
 
@@ -195,6 +195,8 @@ function validateMdx(mdx: unknown, collections: Readonly<Record<string, unknown>
 
   if (!isRecord(codeGroups)) fail('`mdx.codeGroups` must map group names to their tabs');
 
+  const validated: Record<string, { readonly tabs: readonly string[] }> = {};
+
   for (const [group, declaration] of Object.entries(codeGroups)) {
     if (!CODE_GROUP_NAME.test(group)) fail(`\`mdx.codeGroups\`: "${group}" must be a lowercase kebab-case name`);
 
@@ -210,7 +212,17 @@ function validateMdx(mdx: unknown, collections: Readonly<Record<string, unknown>
 
     if (declaration['remembered'] !== undefined && typeof declaration['remembered'] !== 'boolean')
       fail(`\`mdx.codeGroups.${group}.remembered\` must be a boolean`);
+
+    validated[group] = { tabs: tabs.map(String) };
   }
+
+  const conflict = codeGroupMarkerConflict(validated);
+
+  if (conflict !== undefined)
+    fail(
+      `\`mdx.codeGroups\`: marker "${conflict.marker}" belongs to both "${conflict.first}" and ` +
+        `"${conflict.second}"`,
+    );
 }
 
 /**

@@ -220,6 +220,7 @@ describe('defineConfig: MDX components', () => {
     { codeGroups: { routes: { tabs: ['one-route', 'one-route'] } } },
     { codeGroups: { routes: { tabs: ['One route'] } } },
     { codeGroups: { routes: { tabs: ['one-route'], remembered: 'yes' } } },
+    { codeGroups: { routes: { tabs: ['npm'] }, managers: { tabs: ['pnpm', 'npm'] } } },
   ])('rejects an invalid code group declaration (%j)', (codeGroups) => {
     expect(() => parseConfig({ ...valid, mdx: { runtime: 'next', clientComponents: {}, ...codeGroups } })).toThrow(
       /`mdx.codeGroups/,

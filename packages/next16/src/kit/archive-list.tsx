@@ -21,8 +21,6 @@
 import {
   BatchFailure,
   BatchStatus,
-  formatPaginationLabels,
-  LazyBatchPagination,
   useResponsiveBatches,
   useScrollBatchFocus,
   type PaginationIcons,
@@ -31,18 +29,12 @@ import {
 } from '@figatellultimate/facets/react';
 import { groupArchiveItems, type ArchiveBatchItem } from '@figatellultimate/site';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
-import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
-import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { NextUrlBoundary } from '../facets.js';
 import { NextLink } from './next-interop.js';
+import { NextPagination, useNextPaginationLabels } from './pagination.js';
 import { loadArchiveBatch } from './section-batch-loader.js';
-
-const DEFAULT_PAGINATION_ICONS = {
-  previous: <ArrowLeftIcon />,
-  next: <ArrowRightIcon />,
-} as const satisfies PaginationIcons;
 
 /** Maximum concurrent batch fetches when expanding the full archive on desktop. */
 const LOAD_ALL_CONCURRENCY = 4;
@@ -163,11 +155,12 @@ export function NextArchiveList<
   paginationLabels,
   batchLabels,
   toggleLabels,
-  paginationIcons = DEFAULT_PAGINATION_ICONS,
+  paginationIcons,
   storageKey = ARCHIVE_VIEW_STORAGE_KEY,
 }: NextArchiveListProps<KPage, KPageOf, KRange>): ReactNode {
   const {
     scrollMode,
+    mediaResolved,
     renderedPage,
     loadedScrollBatches,
     activeDesktopBatch,
@@ -268,10 +261,7 @@ export function NextArchiveList<
     itemAt: (index) => archiveItemAt(archiveRef.current, index),
   });
 
-  const { pageSelect, pagination } = useMemo(
-    () => formatPaginationLabels(paginationLabels, createPrecompiledFormatter(locale)),
-    [paginationLabels, locale],
-  );
+  const { pageSelect, pagination } = useNextPaginationLabels(paginationLabels, locale);
 
   const groups = groupArchiveItems(visibleItems);
   const effectiveStatus = loadingAll ? 'loading' : status;
@@ -320,7 +310,11 @@ export function NextArchiveList<
   );
 
   return (
-    <div data-slot="section-list" data-scroll-batches={page === 1 && batchUrls.length > 0 ? '' : undefined}>
+    <div
+      data-slot="section-list"
+      data-scroll-batches={page === 1 && batchUrls.length > 0 ? '' : undefined}
+      data-batch-mode={mediaResolved ? (scrollMode ? 'scroll' : 'paged') : undefined}
+    >
       {scrollMode ? (
         list
       ) : (
@@ -330,7 +324,7 @@ export function NextArchiveList<
               <div data-slot="archive-controls">
                 {toggleButton}
                 {showingAll ? null : (
-                  <LazyBatchPagination
+                  <NextPagination
                     totalItems={totalItems}
                     batchSize={batchSize}
                     url={url}
@@ -347,7 +341,7 @@ export function NextArchiveList<
               </div>
               {list}
               {showingAll ? null : (
-                <LazyBatchPagination
+                <NextPagination
                   totalItems={totalItems}
                   batchSize={batchSize}
                   url={url}

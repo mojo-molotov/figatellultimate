@@ -22,6 +22,7 @@ import { pageItems } from '@figatellultimate/facets';
 import { notFound } from 'next/navigation.js';
 import { listingLocalesOf, type ListingLocales } from '@figatellultimate/site';
 import {
+  blogEditorialOf,
   itemsOf,
   listingFacets,
   paginatedListingsWithoutIndex,
@@ -209,6 +210,8 @@ export function createNextBlog<
       Promise.all<Post | undefined>(post.related.map((url) => findPostByUrl(url))),
     ]);
 
+    const editorial = blogEditorialOf(post, blogFields);
+
     return (
       <EntryPage
         found={found}
@@ -216,9 +219,9 @@ export function createNextBlog<
         authors={postAuthors}
         meta={
           <NextPostMeta
-            date={post.data.date}
+            date={editorial.date}
             locale={post.locale}
-            updated={post.data.updated}
+            updated={editorial.updated}
             formatUpdated={(date) => t('ui.article.updated', { date })}
             reading={t('ui.article.reading', { minutes: post.reading.minutes })}
           />
@@ -255,23 +258,25 @@ export function createNextBlog<
             <NextPostFooter
               site={site}
               url={post.url}
-              title={post.data.title}
-              date={post.data.date}
+              title={editorial.title}
+              date={editorial.date}
               locale={post.locale}
               tags={post.terms.tags.map((key) => ({ key, label: t(`taxonomies.tags.${key}.label`) }))}
               authors={postAuthors}
-              related={relatedPosts.flatMap((related) =>
-                related === undefined
-                  ? []
-                  : [
-                      {
-                        url: related.url,
-                        title: related.data.title,
-                        date: related.data.date,
-                        reading: t('ui.article.reading', { minutes: related.reading.minutes }),
-                      },
-                    ],
-              )}
+              related={relatedPosts.flatMap((related) => {
+                if (related === undefined) return [];
+
+                const fields = blogEditorialOf(related, blogFields);
+
+                return [
+                  {
+                    url: related.url,
+                    title: fields.title,
+                    date: fields.date,
+                    reading: t('ui.article.reading', { minutes: related.reading.minutes }),
+                  },
+                ];
+              })}
               shareLabels={{ share: t('ui.share.share'), copy: t('ui.share.copy'), copied: t('ui.share.copied') }}
               labels={{ tags: t('ui.card.tags'), authors: t('ui.card.authors'), related: t('ui.related.title') }}
             />
@@ -509,7 +514,7 @@ export function createNextBlog<
                 title={title}
                 description={description}
                 header={<SiteHeader locale={locale} url={page.url} title={title} listing={seriesListing} />}
-                parts={posts.map((post) => ({ url: post.url, title: post.data.title }))}
+                parts={posts.map((post) => ({ url: post.url, title: blogEditorialOf(post, blogFields).title }))}
                 cards={await cardDataOf(posts, locale)}
               />
             );

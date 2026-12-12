@@ -1,13 +1,11 @@
 'use client';
 
 /**
- * Paginated and scroll-loaded section list for Next.js 16: binds `ResponsiveBatchList`, `LazyBatchPagination`,
+ * Paginated and scroll-loaded section list for Next.js 16: binds `ResponsiveBatchList`, `NextPagination`,
  * `NextUrlBoundary`, `Collector`, `EntryCard`, Heroicons arrows and `createPrecompiledFormatter`.
  */
 import { Collector } from '@figatellultimate/visual-effects';
 import {
-  formatPaginationLabels,
-  LazyBatchPagination,
   ResponsiveBatchList,
   type PaginationIcons,
   type PaginationLabelsInput,
@@ -16,17 +14,11 @@ import {
 } from '@figatellultimate/facets/react';
 import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
-import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
-import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { NextUrlBoundary } from '../facets.js';
+import { NextPagination, useNextPaginationLabels } from './pagination.js';
 import { loadSectionBatch } from './section-batch-loader.js';
-
-const DEFAULT_PAGINATION_ICONS = {
-  previous: <ArrowLeftIcon />,
-  next: <ArrowRightIcon />,
-} as const satisfies PaginationIcons;
 
 /** Props of `NextSectionList`. */
 export interface NextSectionListProps<
@@ -62,7 +54,7 @@ export interface NextSectionListProps<
  * Interactive section list: scroll-loaded on narrow viewports, paginated on desktop, sharing static JSON batches.
  *
  * @param props - Section URL, initial batch, batch URLs, locale, labels and optional icons.
- * @returns `ResponsiveBatchList` with lazy desktop `LazyBatchPagination`.
+ * @returns `ResponsiveBatchList` with lazy desktop `NextPagination`.
  *
  * @example
  * <NextSectionList
@@ -98,12 +90,9 @@ export function NextSectionList<
   labels,
   paginationLabels,
   batchLabels,
-  paginationIcons = DEFAULT_PAGINATION_ICONS,
+  paginationIcons,
 }: NextSectionListProps<KPage, KPageOf, KRange>): ReactNode {
-  const { pageSelect, pagination } = useMemo(
-    () => formatPaginationLabels(paginationLabels, createPrecompiledFormatter(locale)),
-    [paginationLabels, locale],
-  );
+  const { pageSelect, pagination } = useNextPaginationLabels(paginationLabels, locale);
 
   return (
     <ResponsiveBatchList
@@ -135,7 +124,7 @@ export function NextSectionList<
         <NextUrlBoundary first={first} page={page} segment={pageSegment}>
           {(url) => (
             <>
-              <LazyBatchPagination
+              <NextPagination
                 totalItems={totalCards}
                 batchSize={batchSize}
                 url={url}
@@ -149,7 +138,7 @@ export function NextSectionList<
                 part="select"
               />
               {list}
-              <LazyBatchPagination
+              <NextPagination
                 totalItems={totalCards}
                 batchSize={batchSize}
                 url={url}

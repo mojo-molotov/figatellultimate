@@ -22,6 +22,8 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { DEMO_AUTHOR_COMBINATIONS, DEMO_TAGS } from '../demo-data.ts';
+
 const ROOT = join(import.meta.dirname, '..', 'content', 'blog', 'empire', 'registry');
 
 /** What the registry records, in French and English, with its slug. */
@@ -128,42 +130,9 @@ const SENTENCES: readonly (readonly [string, string])[] = [
   ],
 ];
 
-const TAGS = [
-  'accordion',
-  'bagpipes',
-  'balalaika',
-  'banjo',
-  'bassoon',
-  'cajon',
-  'cello',
-  'clarinet',
-  'didgeridoo',
-  'drums',
-  'flute',
-  'guitar',
-  'harmonica',
-  'harp',
-  'harpsichord',
-  'horn',
-  'kalimba',
-  'lute',
-  'mandolin',
-  'marimba',
-  'oboe',
-  'organ',
-  'piano',
-  'saxophone',
-  'sitar',
-  'theremin',
-  'trombone',
-  'trumpet',
-  'tuba',
-  'ukulele',
-  'violin',
-  'xylophone',
-] as const;
+const TAGS = DEMO_TAGS;
 
-const AUTHORS = [['igor'], ['napoleon'], ['igor', 'napoleon']] as const;
+const AUTHORS = DEMO_AUTHOR_COMBINATIONS;
 const COVERS = 260;
 
 /** A seeded draw (mulberry32): the same registry on every run. */

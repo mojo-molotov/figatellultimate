@@ -133,7 +133,7 @@ describe('the catalog', () => {
       }),
     );
 
-    expect(scripts[0]).toContain('prerenderedSites({ next })');
+    expect(scripts[0]).toContain('indexNextSearch({');
     expect(scripts[1]).toBe(scripts[0]);
   });
 

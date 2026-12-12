@@ -31,32 +31,12 @@ export const search: Feature<'search'> = defineFeature({
 });
 
 function script(): string {
-  return `// The search index, after \`next build\`: \`figatellultimate search\` on the folders where Next wrote the indexed
-// pages, then copied into the deployment adapter's output when there is one, where a bundle written to
-// \`public/pagefind\` only would not be deployed.
-import { join, relative } from 'node:path';
+  return `// The search index, after \`next build\`, through the recipe shared with the example.
+import { join } from 'node:path';
 import process, { argv } from 'node:process';
 
-import { main } from '@figatellultimate/cli';
-import { copyIntoOutput, prerenderedSites } from '@figatellultimate/next16/build';
+import { indexNextSearch } from '@figatellultimate/cli/next';
 
-const next = join(import.meta.dirname, '..', '.next');
-// Under an adapter, each route writes its pages in a folder of its own.
-const sites = prerenderedSites({ next });
-const out = join(import.meta.dirname, '..', 'public', 'pagefind');
-
-const shown = (path: string): string => relative(process.cwd(), path);
-const code = await main([
-  'search',
-  ...sites.flatMap((site) => ['--site', shown(site)]),
-  '--out',
-  shown(out),
-  '--locale-folders',
-  ...argv.slice(2),
-]);
-
-process.exitCode = code;
-
-if (code === 0 && copyIntoOutput({ next, from: out, to: 'pagefind' })) console.log('Copied the search index');
+process.exitCode = await indexNextSearch({ cwd: join(import.meta.dirname, '..'), argv: argv.slice(2) });
 `;
 }

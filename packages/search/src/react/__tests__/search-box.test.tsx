@@ -220,6 +220,40 @@ describe('SearchBox', () => {
     expect(options()[4]?.querySelector('time')).toBeNull();
   });
 
+  it('does not reinterpret an invalid indexed calendar time', async () => {
+    const invalid = {
+      search: () =>
+        Promise.resolve({
+          results: [
+            {
+              data: () =>
+                Promise.resolve({
+                  url: '/blog/invalid',
+                  excerpt: 'chevaux',
+                  meta: { title: 'Invalid', date: '2026-12-01 24:00' },
+                  filters: { collection: ['blog'] },
+                }),
+            },
+          ],
+        }),
+    };
+
+    const search = createSearch<Collection>({
+      collections: ['pages', 'blog'],
+      locale: 'fr',
+      debounce: 0,
+      load: () => Promise.resolve(invalid),
+    });
+
+    const { user, field } = renderBox({ search, locale: 'fr' });
+
+    await user.type(field(), 'chevaux');
+    await waitFor(() => {
+      expect(options()).toHaveLength(1);
+    });
+    expect(options()[0]?.querySelector('time')).toBeNull();
+  });
+
   it('shows no date without a locale', async () => {
     const { user, field } = renderBox();
 

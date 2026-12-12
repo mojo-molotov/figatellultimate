@@ -18,6 +18,7 @@
  *     - A default page lives in the path, never in the query, and a default view is told from the query alone.
  */
 import type { Search } from './codec.js';
+import { pageNumberOf } from './page-number.js';
 
 /** The names a paginated listing's location uses: the page segment in its path, the page parameter in its query. */
 export interface PagedNames {
@@ -94,12 +95,13 @@ export function pagedHref(first: string, search: Search, paged: PagedNames = {})
 
   if (params.length === 0) return first;
 
-  const page = new RegExp(`^\\??${escape(paged.param ?? 'page')}=(\\d{1,9})$`).exec(query)?.[1];
+  const raw = new RegExp(`^\\??${escape(paged.param ?? 'page')}=([^&]*)$`).exec(query)?.[1];
 
-  if (page !== undefined && params.length === 1) {
+  if (raw !== undefined && params.length === 1) {
+    const page = pageNumberOf(raw);
     const { base, slash } = split(first);
 
-    return Number(page) > 1 ? `${base === '/' ? '' : base}/${segment}/${String(Number(page))}${slash}` : first;
+    return page !== undefined && page > 1 ? `${base === '/' ? '' : base}/${segment}/${String(page)}${slash}` : first;
   }
 
   return `${first}${query.startsWith('?') ? query : `?${query}`}`;
@@ -128,7 +130,7 @@ export function pagedSearch(
   const { base } = split(first);
   const { base: path } = split(location.pathname);
   const prefix = `${base === '/' ? '' : base}/${paged.segment ?? 'page'}/`;
-  const page = path.startsWith(prefix) ? /^\d{1,9}$/.exec(path.slice(prefix.length))?.[0] : undefined;
+  const page = path.startsWith(prefix) ? pageNumberOf(path.slice(prefix.length)) : undefined;
 
   if (page === undefined) return search;
 
@@ -143,5 +145,5 @@ export function pagedSearch(
     return query === '' ? '' : `?${query}`;
   }
 
-  return Number(page) > 1 ? `?${param}=${String(Number(page))}` : '';
+  return page > 1 ? `?${param}=${String(page)}` : '';
 }

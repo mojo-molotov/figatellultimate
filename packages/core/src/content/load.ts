@@ -19,15 +19,12 @@
 import { analyze, type Analysis, type SourceInput } from '../paths/analyze.js';
 import {
   compareExcluded,
-  duplicateTaxonomyOrders,
-  explicitRelatedOf,
+  contentReferenceDiagnostics,
   idOf,
   joinEntry,
   missingDocument,
-  orderedValuesOf,
-  relatedReferenceDiagnostics,
+  orderedEntryOf,
   resolveTaxonomies,
-  unusedTestOnly,
   type Assembly,
   type Entry,
   type OrderedEntry,
@@ -182,15 +179,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   /** A join's outcome recorded: the entry kept (and returned), excluded, or its errors reported. */
   const settle = (outcome: ReturnType<typeof joinEntry>, document: SourceDocument): Entry | undefined => {
     if (outcome.kind === 'entry') {
-      const collection = collections[outcome.entry.descriptor.collection];
-      const explicit = explicitRelatedOf(collection, outcome.entry.data);
-
-      kept.push({
-        descriptor: outcome.entry.descriptor,
-        terms: outcome.entry.terms,
-        orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, outcome.entry.data),
-        ...(explicit === undefined ? {} : { related: explicit }),
-      });
+      kept.push(orderedEntryOf(outcome.entry, collections, taxonomies));
 
       return outcome.entry;
     }
@@ -289,9 +278,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     if (!seen.has(id) && !failedInSource.has(id)) diagnostics.push(missingDocument(descriptor));
   }
 
-  diagnostics.push(...unusedTestOnly(collections, analysis.entries));
-  diagnostics.push(...duplicateTaxonomyOrders(collections, taxonomies, kept));
-  diagnostics.push(...relatedReferenceDiagnostics(collections, kept));
+  diagnostics.push(...contentReferenceDiagnostics(collections, taxonomies, kept, analysis.entries));
   diagnostics.push(...pagesDiagnostics(input, taxonomies, kept));
 
   yield Object.freeze({

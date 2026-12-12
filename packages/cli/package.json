@@ -70,6 +70,7 @@
     "@figatellultimate/core": "workspace:*",
     "@figatellultimate/fs-node": "workspace:*",
     "@figatellultimate/messages": "workspace:*",
+    "@figatellultimate/next16": "workspace:*",
     "@figatellultimate/pagefind": "workspace:*",
     "@figatellultimate/scaffold": "workspace:*",
     "import-meta-resolve": "4.2.0",

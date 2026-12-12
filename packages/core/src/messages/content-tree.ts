@@ -8,7 +8,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
-import type { MdxCodeGroup } from '../declarations/code-groups.js';
+import { DEFAULT_CODE_GROUPS, type MdxCodeGroup } from '../declarations/code-groups.js';
 import type { EntryDescriptor } from '../paths/descriptor.js';
 import { compareText } from '../shared/diagnostics.js';
 
@@ -149,6 +149,6 @@ export function contentMessageTree(input: {
   return Object.freeze({
     content: Object.freeze(content),
     taxonomies: Object.freeze(taxonomies),
-    codeGroups: input.codeGroups ?? {},
+    codeGroups: input.codeGroups ?? DEFAULT_CODE_GROUPS,
   });
 }

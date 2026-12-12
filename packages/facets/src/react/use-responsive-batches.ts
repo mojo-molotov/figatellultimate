@@ -76,6 +76,8 @@ export interface ResponsiveBatchesOptions<T> {
 export interface ResponsiveBatches<T> {
   /** Whether the current viewport matches `phoneMedia`. */
   readonly phone: boolean;
+  /** Whether the browser has resolved `phoneMedia`; false during SSR and the first hydration render. */
+  readonly mediaResolved: boolean;
   /** Whether scroll-loading mode is active (`phone && initialPage === 1 && batchUrls.length > 0`). */
   readonly scrollMode: boolean;
   /** Active page number, starting at `initialPage`. */
@@ -127,6 +129,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const [page, setPage] = useState(initialPage);
   const [renderedPage, setRenderedPage] = useState(initialPage);
   const [phone, setPhone] = useState(false);
+  const [mediaResolved, setMediaResolved] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   // The page whose batch failed, fetched again by `retry`.
   const [failed, setFailed] = useState<number | undefined>(undefined);
@@ -219,6 +222,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
     const update = (): void => {
       setPhone(query.matches);
+      setMediaResolved(true);
     };
 
     update();
@@ -426,6 +430,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
   return {
     phone,
+    mediaResolved,
     scrollMode,
     page,
     renderedPage,

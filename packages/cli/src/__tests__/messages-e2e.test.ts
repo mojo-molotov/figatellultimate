@@ -78,7 +78,11 @@ function messages(locale: 'fr' | 'en', categories: Readonly<Record<string, reado
         : '{count, plural, one {# post} other {# posts}}',
   };
 
-  return `import type { ${type} } from '#figatellultimate/messages';\n\nexport default ${JSON.stringify({ content: { blog }, home })} as const satisfies ${type};\n`;
+  const codeGroups = {
+    'package-manager': { label: 'Package manager', tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' } },
+  };
+
+  return `import type { ${type} } from '#figatellultimate/messages';\n\nexport default ${JSON.stringify({ codeGroups, content: { blog }, home })} as const satisfies ${type};\n`;
 }
 
 const project = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));

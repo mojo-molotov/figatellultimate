@@ -25,6 +25,10 @@
  * Limitations: the config must be an object (a function config is wrapped by hand); the watch stops with Next's
  * process.
  */
+import { join, relative } from 'node:path';
+
+import { copyIntoOutput, prerenderedSites } from '@figatellultimate/next16/build';
+
 import { main } from './main.js';
 
 /** Runs a command of the CLI, told after each run of a watch whether the content built: the plugin's seam. */
@@ -53,6 +57,47 @@ const runCli: NextPluginRun = (argv, onRun) =>
       onRun(event.ok);
     },
   });
+
+/** Options of `indexNextSearch`; the seams are for tests. */
+export interface NextSearchOptions {
+  /** Application root holding `.next` and `public`. */
+  readonly cwd: string;
+  /** Additional arguments for `figatellultimate search`. */
+  readonly argv?: readonly string[] | undefined;
+  readonly run?: ((argv: readonly string[]) => Promise<number>) | undefined;
+  readonly copy?: typeof copyIntoOutput | undefined;
+  readonly log?: ((message: string) => void) | undefined;
+}
+
+/**
+ * Builds Pagefind over Next's prerendered pages and copies it into a deployment adapter's output when present.
+ *
+ * @param options - Application root, additional CLI arguments and test seams.
+ * @returns The search command's exit code.
+ *
+ * @example
+ * process.exitCode = await indexNextSearch({ cwd: import.meta.dirname, argv: argv.slice(2) });
+ */
+export async function indexNextSearch(options: NextSearchOptions): Promise<number> {
+  const { cwd, argv = [], run = main, copy = copyIntoOutput, log = console.log } = options;
+  const next = join(cwd, '.next');
+  const out = join(cwd, 'public', 'pagefind');
+  const shown = (path: string): string => relative(cwd, path);
+
+  const code = await run([
+    'search',
+    ...prerenderedSites({ next }).flatMap((site) => ['--site', shown(site)]),
+    '--out',
+    shown(out),
+    '--locale-folders',
+    ...argv,
+  ]);
+
+  if (code === 0 && copy({ next, from: out, to: 'pagefind' }))
+    log('Copied the search index into the adapter’s output (.next/output/static/pagefind)');
+
+  return code;
+}
 
 /**
  * Wraps the app's Next configuration so that `next dev` runs figatellultimate's watch and `next build` builds the

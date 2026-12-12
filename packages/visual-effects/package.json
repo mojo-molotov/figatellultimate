@@ -59,6 +59,9 @@
     "test": "vitest run --config ../../vitest.config.ts --project visual-effects",
     "lint:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints ./styles.css"
   },
+  "dependencies": {
+    "@figatellultimate/facets": "workspace:*"
+  },
   "figatellultimate": {
     "role": "adapter"
   },

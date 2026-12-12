@@ -4,12 +4,10 @@
  */
 import ivm from 'isolated-vm';
 
-import type { MdxEvaluation } from '@figatellultimate/core';
+import { DEFAULT_MDX_EVALUATION, type MdxEvaluation } from '@figatellultimate/core';
 
 /** A value that cannot be computed and cloned from the MDX source alone. */
 export const UNKNOWN: unique symbol = Symbol('unknown');
-
-const DEFAULT_EVALUATION: MdxEvaluation = { timeoutMs: 100, memoryLimitMb: 32 };
 
 /**
  * Evaluates JavaScript in a fresh V8 context, without `process`, `require`, filesystem, network or host objects.
@@ -18,16 +16,19 @@ const DEFAULT_EVALUATION: MdxEvaluation = { timeoutMs: 100, memoryLimitMb: 32 };
  * @param evaluation - Execution limits; defaults to 100 ms and 32 MiB.
  * @returns Its cloned result, or `UNKNOWN` for a syntax/runtime error, a timeout or an uncloneable function/promise.
  */
-export function mdxLiteral(source: unknown, evaluation: MdxEvaluation = DEFAULT_EVALUATION): unknown {
+export function mdxLiteral(source: unknown, evaluation: MdxEvaluation = DEFAULT_MDX_EVALUATION): unknown {
   if (typeof source !== 'string') return UNKNOWN;
 
   let isolate: ivm.Isolate | undefined;
 
   try {
-    isolate = new ivm.Isolate({ memoryLimit: evaluation.memoryLimitMb ?? 32 });
+    isolate = new ivm.Isolate({ memoryLimit: evaluation.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb });
     const context = isolate.createContextSync();
 
-    return context.evalSync(`(${source})`, { timeout: evaluation.timeoutMs ?? 100, copy: true });
+    return context.evalSync(`(${source})`, {
+      timeout: evaluation.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs,
+      copy: true,
+    });
   } catch {
     return UNKNOWN;
   } finally {
