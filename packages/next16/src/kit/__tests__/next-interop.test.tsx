@@ -65,14 +65,42 @@ describe('NextLink navigation scroll', () => {
     expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
   });
 
+  it('matches encoded whitespace on forward and Back navigations', () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
+
+    navigate({ href: '/search?q=two%20words', children: 'Search' });
+    manager.commit('/search', '?q=two+words');
+    expect(scroll).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
+
+    manager.commit('/other');
+    window.history.replaceState({ __figScroll: 325 }, '', '/search?q=two%20words');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: { __figScroll: 325 } }));
+    manager.commit('/search', '?q=two+words');
+    expect(scroll).toHaveBeenLastCalledWith({ top: 325, behavior: 'instant' });
+  });
+
   it.each([
     { name: 'an in-page anchor', props: { href: '#part' } },
+    { name: 'a cross-page anchor', props: { href: '/next#part' } },
+    { name: 'an object link with a cross-page anchor', props: { href: { pathname: '/next', hash: '#part' } } },
     { name: 'an explicit scroll opt-out', props: { href: '/next', scroll: false } },
   ] as const)('keeps Next’s behavior for $name', ({ props }) => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const manager = renderScroll();
 
     navigate({ ...props, children: 'Next' });
+    manager.commit('/next');
+
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('drops pending scroll when a newer navigation leaves scrolling to Next', () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
+
+    navigate({ href: '/next', children: 'Next' });
+    navigate({ href: '/next#part', children: 'Part' });
     manager.commit('/next');
 
     expect(scroll).not.toHaveBeenCalled();

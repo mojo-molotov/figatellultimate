@@ -35,6 +35,8 @@ interface PendingScroll {
   readonly top: number;
 }
 
+const normalizedSearch = (params: URLSearchParams): string => (params.size === 0 ? '' : `?${params.toString()}`);
+
 let pendingScroll: PendingScroll | undefined;
 
 if (typeof window !== 'undefined') {
@@ -43,7 +45,13 @@ if (typeof window !== 'undefined') {
     const top: unknown = state !== null && typeof state === 'object' ? Reflect.get(state, '__figScroll') : undefined;
 
     pendingScroll =
-      typeof top === 'number' ? { pathname: window.location.pathname, search: window.location.search, top } : undefined;
+      typeof top === 'number'
+        ? {
+            pathname: window.location.pathname,
+            search: normalizedSearch(new URLSearchParams(window.location.search)),
+            top,
+          }
+        : undefined;
   });
 }
 
@@ -55,7 +63,7 @@ if (typeof window !== 'undefined') {
 export function NextNavigationScroll(): ReactNode {
   const pathname = usePathname();
   const params = useSearchParams();
-  const search = params.size === 0 ? '' : `?${params.toString()}`;
+  const search = normalizedSearch(params);
 
   useLayoutEffect(() => {
     const pending = pendingScroll;
@@ -88,21 +96,13 @@ function targetOf(href: LinkProps['href']): Pick<PendingScroll, 'pathname' | 'se
     }
   }
 
-  return { pathname: target.pathname, search: target.search };
+  return { pathname: target.pathname, search: normalizedSearch(target.searchParams) };
 }
 
-function isSamePageHash(href: LinkProps['href']): boolean {
-  if (typeof href !== 'string') {
-    const hasHash = href.hash !== undefined && href.hash !== null && href.hash !== '';
+function hasFragment(href: LinkProps['href']): boolean {
+  const hash = typeof href === 'string' ? new URL(href, window.location.href).hash : href.hash;
 
-    return (
-      hasHash && (href.pathname === undefined || href.pathname === null || href.pathname === window.location.pathname)
-    );
-  }
-
-  const target = new URL(href, window.location.href);
-
-  return target.hash !== '' && target.origin === window.location.origin && target.pathname === window.location.pathname;
+  return hash !== undefined && hash !== null && hash !== '';
 }
 
 /**
@@ -129,7 +129,13 @@ export function NextLink({ href, onNavigate, scroll, ...props }: LinkProps): Rea
         },
       });
 
-      if (navigation.prevented || scroll === false || isSamePageHash(href)) return;
+      if (navigation.prevented) return;
+
+      if (scroll === false || hasFragment(href)) {
+        pendingScroll = undefined;
+
+        return;
+      }
 
       window.history.replaceState({ ...window.history.state, __figScroll: window.scrollY }, '');
       pendingScroll = { ...targetOf(href), top: 0 };
