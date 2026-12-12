@@ -17,17 +17,25 @@ describe('the Example app report', () => {
         { locale: 'en', mounted: 118, posts: 79 },
       ],
       routes: { mounted: 238, prerendered: 240, static: 239, other: ['/drafts (PARTIAL)'] },
-      checks: { total: 654, problems: ['/docs: wrong | canonical\nretry'] },
+      verify: {
+        criteria: [
+          { area: 'Metadata', criterion: 'Canonical URLs', checks: 654, problems: ['/docs: wrong | canonical\nretry'] },
+          { area: 'Metadata', criterion: 'Alternates', checks: 0, problems: [], skipped: 'No localized test content' },
+        ],
+      },
       artifacts: [{ name: 'Prerendered HTML', files: 240, bytes: 2_048_000, gzip: 512_000 }],
     });
 
     expect(markdown).toContain('- results: 1 passed, 1 failed, 1 skipped');
     expect(markdown).toContain('| fr | 120 | 80 |');
     expect(markdown).toContain('| Fully static routes | 239 |');
-    expect(markdown).toContain('| Static acceptance checks | 654 |');
+    expect(markdown).toContain('| Metadata | Canonical URLs | 654 | Failed |');
+    expect(markdown).toContain('| Metadata | Alternates | 0 | Skipped |');
+    expect(markdown).toContain('| Alternates | No localized test content |');
     expect(markdown).toContain('| Prerendered HTML | 240 | 2000.0 KiB | 500.0 KiB |');
     expect(markdown).toContain('| /drafts (PARTIAL) |');
-    expect(markdown).toContain('| 1 | /docs: wrong ｜ canonical retry |');
+    expect(markdown).toContain('| Canonical URLs | /docs: wrong ｜ canonical retry |');
+    expect(markdown).toContain('## Browser acceptance\n\nThe step was skipped.');
     expect(markdown).toContain('<details><summary>Build the app</summary><pre>\n> build\n✓ built\n</pre></details>');
     expect(markdown).toContain('No console output — step did not run.');
   });

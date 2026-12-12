@@ -64,6 +64,90 @@ describe('reports publication', () => {
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
   });
 
+  it('adds the structured counts of distinct matrix artifacts', () => {
+    const root = temporaryDirectory();
+
+    write(join(root, 'example-report-ubuntu', 'results.json'), '{"passed":3}');
+    write(join(root, 'example-report-windows', 'results.json'), '{"passed":1,"failed":1,"skipped":1}');
+    write(join(root, 'example-report-windows', 'browse.json'), '{"passed":100}');
+    write(join(root, 'example-report-ubuntu', 'report.md'), '| Criterion | ✓ |');
+
+    const output = execFileSync(
+      process.execPath,
+      [join(ROOT, 'tooling', 'reports-index.ts'), 'merge-counts', '--dir', root],
+      { encoding: 'utf8' },
+    );
+
+    expect(JSON.parse(output)).toEqual({ passed: 4, failed: 1, skipped: 1 });
+  });
+
+  it('uses the newest Markdown run for the root assets and metadata, including when a run is retried', () => {
+    const root = temporaryDirectory();
+    const site = join(root, 'site');
+    const family = join(site, 'example');
+
+    const page = (
+      run: string,
+      label: string,
+      file: string,
+      counts: { readonly passed?: number; readonly failed?: number; readonly skipped?: number },
+    ): void => {
+      const source = join(root, label);
+      const markdown = join(source, 'report.md');
+      const results = join(source, 'results.json');
+      const assets = join(source, 'assets');
+
+      write(markdown, `# ${label}\n\n| Detailed criterion | Result |\n| --- | --- |\n| check | ✖ |\n`);
+      write(results, JSON.stringify(counts));
+      write(join(assets, file), label);
+      execFileSync(
+        process.execPath,
+        [
+          join(ROOT, 'tooling', 'reports-index.ts'),
+          'page',
+          '--family',
+          'example',
+          '--site',
+          site,
+          '--dir',
+          family,
+          '--title',
+          'Example',
+          '--markdown',
+          markdown,
+          '--counts',
+          results,
+          '--assets',
+          assets,
+        ],
+        {
+          env: {
+            ...process.env,
+            GITHUB_REPOSITORY: 'owner/repo',
+            GITHUB_RUN_ID: `123${run}`,
+            GITHUB_RUN_NUMBER: run,
+            GITHUB_SHA: label,
+          },
+        },
+      );
+    };
+
+    page('12', 'Newer', 'original.html', { passed: 2, skipped: 1 });
+    page('11', 'Older', 'older.html', { failed: 1 });
+    expect(readFileSync(join(family, 'index.html'), 'utf8')).toContain('Newer');
+    expect(readFileSync(join(family, 'files', 'original.html'), 'utf8')).toBe('Newer');
+    expect(JSON.parse(readFileSync(join(site, '_history', 'example.json'), 'utf8'))).toMatchObject({
+      counts: { passed: 2, skipped: 1 },
+      run: { number: '12' },
+      commit: { sha: 'Newer' },
+    });
+
+    page('12', 'Retried', 'replacement.html', { passed: 3 });
+    expect(readFileSync(join(family, 'files', 'replacement.html'), 'utf8')).toBe('Retried');
+    expect(() => readFileSync(join(family, 'runs', '12', 'files', 'original.html'))).toThrow();
+    expect(() => readFileSync(join(family, 'files', 'original.html'))).toThrow();
+  });
+
   it('publishes simultaneous families independently and assembles only their current branches', async () => {
     const root = temporaryDirectory();
     const remote = join(root, 'remote.git');

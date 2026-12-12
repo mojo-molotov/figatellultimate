@@ -1,9 +1,9 @@
 // Acceptance on the real `next build`: every mounted URL is prerendered with its metadata, the draft is absent in
 // production, the sitemap lists every mounted URL.
 // Run after `pnpm example:build`: `pnpm example:verify` (plain Node).
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, join, relative, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { createSearch, type SearchResult, type SearchSort } from '@figatellultimate/search';
@@ -24,16 +24,12 @@ import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 import { listingFacets } from '@figatellultimate/site/blog';
 
+import { createAcceptanceSuite } from './acceptance.ts';
+
 const ORIGIN = site.origin;
 const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
-const problems: string[] = [];
-let checks = 0;
-
-const check = (condition: boolean, problem: string): void => {
-  checks += 1;
-
-  if (!condition) problems.push(problem);
-};
+const suite = createAcceptanceSuite();
+const { check } = suite;
 
 /**
  * The prerendered HTML of a public URL. With next-intl's `app/[locale]`, Next writes every locale under its own
@@ -76,6 +72,7 @@ const objectAt = (value: unknown, key: string): Readonly<Record<string, unknown>
 };
 
 // Classic static generation: every prerendered route is fully static.
+suite.group('Rendering', 'Static routes and prerender manifest');
 const manifest: unknown = JSON.parse(readFileSync(join(app, '..', '..', 'prerender-manifest.json'), 'utf8'));
 
 for (const [route, value] of Object.entries(objectAt(manifest, 'routes'))) {
@@ -90,18 +87,20 @@ for (const [route, value] of Object.entries(objectAt(manifest, 'routes'))) {
 check(mountedUrls.length >= 10, `expected every content route, found ${String(mountedUrls.length)} mounted URLs`);
 
 for (const item of mountedUrls) {
+  suite.group('Rendering', 'Mounted URLs are prerendered');
   const html = htmlOf(item.url);
 
-  if (html === undefined) {
-    problems.push(`${item.url}: not prerendered`);
-    continue;
-  }
+  check(html !== undefined, `${item.url}: not prerendered`);
 
+  if (html === undefined) continue;
+
+  suite.group('Metadata', 'Canonical URLs');
   check(
     html.includes(`<link rel="canonical" href="${absolute(item.url)}"/>`),
     `${item.url}: wrong or missing canonical`,
   );
 
+  suite.group('Accessibility', 'Skip link and main landmark');
   // The keyboard's first stop, past the header (WCAG 2.4.1): the skip link first in <body> (after Next's own hidden
   // element, which holds nothing to reach), to the one `#content`.
   check(
@@ -112,6 +111,8 @@ for (const item of mountedUrls) {
     [...html.matchAll(/<main id="content"/g)].length === 1,
     `${item.url}: the skip link's target is not its one <main id="content">`,
   );
+
+  suite.group('Metadata', 'Language alternates and x-default');
 
   for (const [locale, url] of Object.entries(item.alternates)) {
     check(
@@ -128,6 +129,7 @@ for (const item of mountedUrls) {
       : html.includes(`hrefLang="x-default" href="${absolute(xDefault)}"`),
     `${item.url}: wrong x-default`,
   );
+  suite.group('Metadata', 'Open Graph and publication dates');
   check(html.includes(`<meta property="og:url" content="${absolute(item.url)}"`), `${item.url}: missing og:url`);
   check(
     html.includes(item.kind === 'entry' ? `data-collection="${item.collection}"` : 'data-folder=') ||
@@ -136,6 +138,7 @@ for (const item of mountedUrls) {
   );
 
   if (item.kind === 'entry' && item.collection === 'blog') {
+    suite.group('Metadata', 'Open Graph URLs and article metadata');
     check(html.includes('<meta property="og:type" content="article"'), `${item.url}: not an article`);
     check(html.includes('<meta property="article:published_time"'), `${item.url}: missing published time`);
     // Its tags as metadata, when it has any: a post without one carries none.
@@ -147,6 +150,7 @@ for (const item of mountedUrls) {
   }
 }
 
+suite.group('Rendering', 'Drafts excluded from production');
 check(htmlOf('/blog/maquis/corsicamon/castagna-in-a-tournament') === undefined, 'the draft is published in production');
 
 // The page sizes, as the configuration sets them (`perPage` of `folderPages`): the checks follow it.
@@ -162,6 +166,8 @@ const perPost = sizeOf('/blog/empire/decrees');
 const perSection = sizeOf('/blog/empire');
 
 // The subcategory page: the default view prerendered in full, with real pagination links.
+suite.group('Listings', 'Default cards and pagination links');
+
 for (const [listing, expectedFirst] of [
   ['/blog/empire/decrees', '/blog/empire/decrees/amending-decree-on-pushing-to-main-without-review'],
   ['/en/blog/empire/decrees', '/en/blog/empire/decrees/amending-decree-on-pushing-to-main-without-review'],
@@ -169,7 +175,7 @@ for (const [listing, expectedFirst] of [
   const html = htmlOf(listing);
 
   if (html === undefined) {
-    problems.push(`${listing}: listing not prerendered`);
+    check(false, `${listing}: listing not prerendered`);
     continue;
   }
 
@@ -192,6 +198,8 @@ check([...french.matchAll(/data-key="/g)].length === perPost, '/blog/empire/decr
 check(french.includes('href="/blog/empire/decrees/page/2"'), '/blog/empire/decrees: no real link to page 2');
 
 // Each further page is prerendered with its own slice and title; the listing's index holds every post, once.
+suite.group('Listings', 'Prerendered pages and listing index');
+
 const decrees = blogIndex.filter(
   (item) => item.locale === 'fr' && !item.reserved && item.url.startsWith('/blog/empire/decrees/'),
 );
@@ -236,6 +244,7 @@ check(
 );
 
 // A large listing's index is split by volume: numbers only, its cards in chunks beside it, every post in one of them.
+suite.group('Listings', 'Large listing chunks');
 {
   const registry = blogIndex.filter(
     (item) => item.locale === 'fr' && !item.reserved && item.url.startsWith('/blog/empire/registry/'),
@@ -289,6 +298,7 @@ check(
 }
 
 // A listing has one batch per ten pages, each a run of the default view's keys and cards, the first from page 1.
+suite.group('Listings', 'Batches of listing cards');
 {
   const folder = findBlogFolderByUrl('/blog/empire/decrees');
   const pages = folder?.pages ?? 0;
@@ -324,6 +334,8 @@ check(
 }
 
 // The folder pages' batches: the blog's and a category's runs of sections, each section's link on its prerendered page.
+suite.group('Listings', 'Batches of folder sections');
+
 for (const url of ['/blog', '/blog/maquis']) {
   const folder = findBlogFolderByUrl(url);
   const segments = Object.values(folder?.segments ?? {});
@@ -373,6 +385,8 @@ for (const url of ['/blog', '/blog/maquis']) {
 }
 
 // The unstyled components are prerendered: the pagination's real links, the sort, the gear holding the facets.
+suite.group('Listings', 'Prerendered controls and translations');
+
 for (const slot of [
   'sort-select-trigger',
   'listing-options-trigger',
@@ -399,6 +413,7 @@ check(
 check(french.includes('data-slot="pagination"'), '/blog/empire/decrees: no pagination');
 
 // The site's icon (`app/icon.svg`): linked from every page, served.
+suite.group('Metadata', 'Site icon');
 check(
   /<link rel="icon" href="\/icon\.svg[^"]*"[^>]*type="image\/svg\+xml"/.test(htmlOf('/blog') ?? '') &&
     existsSync(join(app, 'icon.svg.body')),
@@ -408,6 +423,8 @@ check(
 const sitemap = readFileSync(join(app, 'sitemap.xml.body'), 'utf8');
 
 // Every indexed mounted URL; the noindex ones are checked absent below.
+suite.group('Metadata', 'Mounted URLs in sitemap');
+
 for (const item of mountedUrls.filter((candidate) => candidate.indexed))
   check(sitemap.includes(`<loc>${absolute(item.url)}</loc>`), `sitemap: missing ${item.url}`);
 
@@ -415,6 +432,7 @@ check(new Set(mountedUrls.map((item) => item.url)).size === mountedUrls.length, 
 
 // The minimal design system: every page has the navbar generated from the content, in its own language,
 // and the locale switcher never leads to a URL that is not mounted.
+suite.group('Navigation', 'Navbar and locale links');
 const mountedSet = new Set(mountedUrls.map((item) => item.url));
 
 for (const item of mountedUrls) {
@@ -438,6 +456,7 @@ check(
 check(french.includes('data-slot="navbar"'), '/blog/empire/decrees: the listing has no navbar');
 check(french.includes('>Décrets impériaux</h1>'), '/blog/empire/decrees: the listing title is not translated');
 // The breadcrumb: static, real links, on the listing and on a post, in each page's language.
+suite.group('Navigation', 'Prerendered breadcrumbs');
 check(french.includes('aria-label="Fil d’Ariane"'), '/blog/empire/decrees: no breadcrumb');
 const post = htmlOf('/blog/empire/decrees/imperial-decree-on-banning-of-cors-errors') ?? '';
 
@@ -454,6 +473,8 @@ check(
 
 // Folder pages: the blog, a category and a subcategory, from the single catch-all, in both
 // locales where they hold posts; every breadcrumb step of a post is a link; the navbar links the categories.
+suite.group('Navigation', 'Folder pages and translated hierarchy');
+
 for (const url of [
   '/blog',
   '/blog/empire',
@@ -480,6 +501,7 @@ for (const item of mountedUrls.filter(
   );
 
 // A category's subcategories, a page at a time (`perPage.category`): a page of sections, the rest further on.
+suite.group('Listings', 'Category pagination and facets');
 const sectionsOf = (url: string): number => [...(htmlOf(url) ?? '').matchAll(/data-slot="folder-section"/g)].length;
 
 // A listing's options hold the facets its posts carry, and nothing without one: neither the gear nor a facet's list.
@@ -533,6 +555,7 @@ const blogHome = allPagesOf('/blog');
 
 // Images: every one served, and none twice within a category, its posts' covers and bodies alike (a post and its
 // translation share theirs); the categories' own images all differ.
+suite.group('Images', 'Image availability and reuse');
 const blogDir = join(import.meta.dirname, '..', 'content', 'blog');
 
 /** A post's path under the blog, from its file, with forward slashes whatever the system (`/academy/linting/x`). */
@@ -581,6 +604,8 @@ check(
 check(blogHome.includes('href="/blog/empire"') && blogHome.includes('data-folder="root"'), '/blog: no category');
 
 // "See the n posts" only leads to a list of posts: a category's section links its page by its heading alone.
+suite.group('Navigation', 'Links to category and documentation pages');
+
 const moreOf = (url: string): string[] =>
   [...(htmlOf(url) ?? '').matchAll(/data-slot="folder-more"[^>]*>([^<]*)</g)].map((m) => m[1] ?? '');
 
@@ -596,6 +621,8 @@ check(
 check(/data-slot="folder-list".*href="\/docs\/installation"/s.test(docs), '/docs: the page does not list its pages');
 
 // The blog's own pages list its categories, a page at a time, with their descriptions, as previews linking their pages, and no post.
+suite.group('Listings', 'Blog category previews');
+
 for (const [url, description] of [
   ['/blog', 'Les décrets et les chroniques de l’Empire d’Igoristan, gravés puis versionnés.'],
   ['/en/blog', 'The decrees and chronicles of the Empire of Igoristan, carved, then versioned.'],
@@ -631,6 +658,8 @@ check(
 
 // Every post and documentation page prerenders a table of contents matching its h2 to h4 ids in order.
 // These headings also link to themselves.
+suite.group('Content', 'Table of contents and heading anchors');
+
 for (const item of mountedUrls.filter(
   (entry) => entry.kind === 'entry' && (entry.collection === 'blog' || entry.key.startsWith('docs/')),
 )) {
@@ -652,6 +681,8 @@ for (const item of mountedUrls.filter(
 
 // The headings' outline, on every page: a single h1, and never a level skipped on the way down (a card's title right
 // under the page's is an h2, under a section's heading an h3).
+suite.group('Accessibility', 'Semantic heading order');
+
 for (const item of mountedUrls) {
   const html = htmlOf(item.url);
 
@@ -669,6 +700,7 @@ for (const item of mountedUrls) {
 // Authors' pages: one per author in every locale where they wrote a post, and nowhere else, a page per slice of
 // their posts (`perPage`), each prerendered with its slice only (an author's page once held every post, megabytes);
 // every card's author links their page in the card's locale.
+suite.group('Content', 'Author pages and pagination');
 const authorPages = mountedUrls.filter((item) => item.kind === 'term' && item.collection === 'authors');
 
 for (const author of taxonomies.authors.terms) {
@@ -735,6 +767,8 @@ for (const item of mountedUrls.filter((entry) => entry.kind === 'folder' || entr
 
 // A section's page lists its pages, and the blog its categories, as post previews: an image and a description each;
 // every folder page carries its image in its Open Graph metadata.
+suite.group('Content', 'Folder previews and Open Graph images');
+
 for (const [url, count] of [
   // First batch prerendered; the remaining cards live in static JSON batches (`section-batches`).
   ['/docs', 4],
@@ -767,6 +801,7 @@ check(
 );
 
 // The MDX registry: every primitive of every body goes through it (its `data-slot`), none left as is.
+suite.group('MDX', 'Rendered primitives and post attribution');
 let primitives = 0;
 
 for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
@@ -813,6 +848,7 @@ for (const post of blogIndex.filter((item) => !item.reserved)) {
 
 // Image zoom: the content's images are prerendered as plain images (the button only arrives on a
 // desktop, once hydrated); precondition: the posts hold some.
+suite.group('Images', 'Prerendered content images');
 let images = 0;
 
 for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
@@ -826,6 +862,7 @@ check(images >= 4, `image zoom: only ${String(images)} content images found`);
 
 // Code blocks: every prerendered block is highlighted by Shiki with both themes' variables
 // and wrapped with its copy button; precondition: the posts hold some (a vacuous pass is impossible).
+suite.group('MDX', 'Code highlighting and copy controls');
 let blocks = 0;
 
 for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
@@ -846,13 +883,14 @@ for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
 check(blocks >= 4, `code blocks: only ${String(blocks)} found in the posts`);
 
 // Local search: one Pagefind bundle per locale, holding exactly its mounted, searchable entries.
+suite.group('Search', 'Pagefind bundles and indexed entries');
 const bundles = join(import.meta.dirname, '..', 'public', 'pagefind');
 
 for (const locale of ['fr', 'en']) {
   const entryFile = join(bundles, locale, 'pagefind-entry.json');
 
   if (!existsSync(entryFile)) {
-    problems.push(`search: no bundle for ${locale} (run figatellultimate search)`);
+    check(false, `search: no bundle for ${locale} (run figatellultimate search)`);
     continue;
   }
 
@@ -872,6 +910,7 @@ check(
 // Search acceptance: the bundles searched like a browser would (Pagefind's own `pagefind.js`, figatellultimate's client),
 // `fetch` reading the bundle's `file:` URLs. Each locale finds its own entries only, with its stemming; landing pages
 // are not searchable; the collection filter applies.
+suite.group('Search', 'Search queries, stemming and collection filters');
 const realFetch = globalThis.fetch;
 
 globalThis.fetch = async (input, init) => {
@@ -933,6 +972,7 @@ for (const [locale, archive] of [
 }
 
 // The collection filter: the blog's Igoristan in the blog only, none of it among the pages.
+suite.group('Search', 'Collection filters and search metadata');
 {
   const inBlog = await found('fr', 'igoristan', ['blog']);
 
@@ -965,6 +1005,8 @@ for (const [locale, term, url, trail] of [
 }
 
 // Sorted search: every result of "igoristan", loaded to the last, in the order each sort promises.
+suite.group('Search', 'Sorting and dates on search results');
+
 const everything = async (sort: SearchSort): Promise<readonly SearchResult<'pages' | 'blog'>[]> => {
   let page = await searchers['fr']?.query('igoristan', { sort });
 
@@ -1027,6 +1069,8 @@ globalThis.fetch = realFetch;
 
 // SEO: structured data on every page, the blog's feed per locale, robots.txt, dated sitemap
 // entries, and a `noindex` page mounted but kept from crawlers.
+suite.group('Metadata', 'Sitemap exclusions, structured data, feeds and robots');
+
 /** Every JSON-LD object of a page, parsed: a page's data must be valid JSON. */
 const structuredDataOf = (html: string): Readonly<Record<string, unknown>>[] =>
   [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].flatMap((match) => {
@@ -1073,6 +1117,7 @@ check(
 );
 // The messages are precompiled (`i18n/precompile.ts`): no client chunk ships the ICU parser, whose error kinds are
 // strings in its code.
+suite.group('Payload', 'Client bundles omit message and content registries');
 const chunks = join(import.meta.dirname, '..', '.next', 'static', 'chunks');
 
 const parsing = readdirSync(chunks).filter(
@@ -1110,6 +1155,8 @@ for (const url of ['/docs/cli', '/en/blog/empire/chronicles', '/'])
 // the visitor's choice (`lib/site-themes.ts`); `<html>` must hardcode neither, otherwise switching locales re-renders
 // `[locale]/layout.tsx` and resets the visitor's appearance. The appearance button sits in the header, not in the
 // footer.
+suite.group('Appearance', 'Theme, palette and appearance controls');
+
 for (const url of ['/', '/en/docs/cli']) {
   const html = htmlOf(url) ?? '';
 
@@ -1192,6 +1239,7 @@ for (const locale of locales) {
 // What the site exposes to LLMs (llms.txt): exactly the documentation pages the configuration exposes, its own page
 // left out by its frontmatter (`llmExclude`); per locale, an llms.txt after the proposal (its H1, its summary, its
 // documentation's list), each link the served Markdown of an exposed page, and an llms-full.txt holding them all.
+suite.group('Discovery', 'Localized llms.txt and Markdown links');
 const exposed = mountedUrls.filter((item) => item.llms);
 const readBody = (path: string): string => (existsSync(path) ? readFileSync(path, 'utf8') : '');
 
@@ -1234,6 +1282,7 @@ for (const locale of locales) {
 
 // `<llm-exclude>`: shown in the page without its tag, gone from the Markdown; an exposed page links its Markdown and
 // its locale's llms.txt (the proposal's discovery), a page left out links neither.
+suite.group('Discovery', 'Markdown content exclusions');
 const installation = htmlOf('/docs/installation') ?? '';
 const tailwind = htmlOf('/docs/tailwind') ?? '';
 const tailwindMarkdown = readBody(join(app, 'fr', 'llms', 'docs', 'tailwind.body'));
@@ -1268,6 +1317,7 @@ check(
 // What the site offers AI agents (ARD): one manifest at ARD's well-known path and its predecessor's, the same
 // document, listing the agent skill with an identifier ARD's pattern accepts and a URL the site serves; the skill
 // served as the repository holds it; every page pointing agents to the manifest (`rel="ard"`).
+suite.group('Discovery', 'Agent manifest and skill');
 const ard = readBody(join(app, '.well-known', 'ard.json.body'));
 const catalog: unknown = ard === '' ? undefined : JSON.parse(ard);
 const entries: unknown = typeof catalog === 'object' && catalog !== null ? Reflect.get(catalog, 'entries') : undefined;
@@ -1309,6 +1359,8 @@ check(robotsTxt.includes(`Sitemap: ${absolute('/sitemap.xml')}`), 'robots.txt: n
 
 // Sparkles: loaded on demand on desktops, so never in the prerendered HTML; the stylesheet shows them on
 // listing pages only, which carry its markers (a folder or author page's `main`, a section's list of pages).
+suite.group('Effects', 'Desktop effects outside prerendered HTML');
+
 for (const item of mountedUrls)
   check(!(htmlOf(item.url) ?? '').includes('data-slot="sparkles"'), `${item.url}: sparkles prerendered`);
 
@@ -1321,6 +1373,8 @@ for (const url of ['/blog/empire/decrees/imperial-decree-on-banning-of-cors-erro
   check(!listingMarker.test(htmlOf(url) ?? ''), `${url}: marked as a listing`);
 
 // Authors' long bios: on their page under the short one where written (Napoléon has none in English), never a page.
+suite.group('Content', 'Author bios and Markdown tables');
+
 for (const url of ['/authors/igor', '/en/authors/igor', '/authors/napoleon'])
   check(htmlOf(url)?.includes('data-slot="author-bio"') === true, `${url}: no long bio`);
 
@@ -1337,6 +1391,7 @@ for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
 // The documentation in its reading order (`order`), and each page linking the previous and next ones; its place in
 // the section, and the section's other pages, in a box as a series' (open on the first page, closed on the next ones,
 // linking the section), never in the pager.
+suite.group('Content', 'Documentation order, pager and section box');
 {
   const order = hrefsOf(htmlOf('/docs') ?? '', 'entry-card-link');
 
@@ -1393,6 +1448,8 @@ for (const url of ['/docs/faceted-collections', '/en/docs/cli'])
 
 // A section's own page is an index of its pages, and a home page the site's front, whose headings are its parts: the
 // plain layout, never the article's table of contents.
+suite.group('Content', 'Home and section headings');
+
 for (const url of ['/docs', '/en/docs', '/', '/en']) {
   const html = htmlOf(url) ?? '';
 
@@ -1413,6 +1470,8 @@ for (const url of ['/', '/en']) {
 }
 
 // Package manager commands: one block in tabs (npm, pnpm, yarn, bun), every variant prerendered, npm shown first.
+suite.group('MDX', 'Prerendered code tabs');
+
 for (const url of ['/docs/installation', '/en/docs/cli', '/docs/nextjs']) {
   const html = htmlOf(url) ?? '';
   const tabs = [...html.matchAll(/data-slot="code-tabs-trigger"[^>]*>([^<]+)</g)].map((match) => match[1]);
@@ -1425,6 +1484,7 @@ for (const url of ['/docs/installation', '/en/docs/cli', '/docs/nextjs']) {
 }
 
 // Printed, each page carries its title in its margins (the maquis theme's `@top-right`).
+suite.group('Appearance', 'Print title');
 check(
   (htmlOf('/blog/empire/decrees/imperial-decree-on-banning-of-cors-errors') ?? '').includes(
     `--fig-print-title:"Décret impérial sur l’interdiction des erreurs CORS"`,
@@ -1433,6 +1493,8 @@ check(
 );
 
 // The footer: on every page, out of the search, with links to the navigation's sections.
+suite.group('Navigation', 'Footer links and search exclusion');
+
 for (const item of mountedUrls) {
   const html = htmlOf(item.url) ?? '';
 
@@ -1449,6 +1511,7 @@ for (const item of mountedUrls) {
 
 // Images through `next/image` (`components/providers.tsx`): the cards' covers and the authors' avatars resized, every
 // local content image with its measured size (`rehypeImageSizes`), so that its room is reserved before it loads.
+suite.group('Images', 'Optimized images and responsive preloads');
 {
   const imagesOf = (html: string, slot: string): string[] =>
     [...html.matchAll(new RegExp(`<img[^>]*data-slot="${slot}"[^>]*>`, 'g'))].map((match) => match[0]);
@@ -1516,6 +1579,7 @@ for (const item of mountedUrls) {
 
 // The documentation's section list (`components/sections/section-list.tsx`): only the first four cards are in the prerendered
 // HTML; the rest live in static JSON batches (`app/[locale]/section-batches/[...slug]/route.ts`) fetched on scroll.
+suite.group('Listings', 'Documentation section batches');
 {
   const docs = htmlOf('/docs') ?? '';
   const docsMain = /<main\b[^>]*>[\s\S]*?<\/main>/.exec(docs)?.[0] ?? '';
@@ -1582,6 +1646,7 @@ for (const item of mountedUrls) {
 
 // The SEO of pages without frontmatter (`folderPages.metadata`, `pages.metadata`): every category, subcategory and
 // author page, the blog's own page too (`messages.$root`), each of its further pages too, in each locale, has a meta description.
+suite.group('Metadata', 'Folder and author descriptions');
 {
   const descriptionOf = (html: string): string | undefined =>
     /<meta name="description" content="([^"]*)"/.exec(html)?.[1];
@@ -1620,6 +1685,7 @@ for (const item of mountedUrls) {
 }
 
 // External links in MDX (`rehypeExternalLinks`): every external link carries `rel="nofollow"`, internal links do not.
+suite.group('MDX', 'External link attributes');
 {
   const mdxLinksOf = (html: string): string[] =>
     [...html.matchAll(/<a\b[^>]*data-slot="mdx-a"[^>]*>/g)].map((match) => match[0]);
@@ -1646,6 +1712,8 @@ for (const item of mountedUrls) {
 
 // The appearance: every non-default layout and palette is statically emitted under `/themes/<name>.css`, each gated
 // by its own attribute.
+suite.group('Appearance', 'Static theme sheets and palette swatches');
+
 for (const [name, attr, value] of [
   ['scandola', 'data-site-theme', 'scandola'],
   ['palette-calanque', 'data-site-palette', 'calanque'],
@@ -1730,6 +1798,7 @@ check(
 // page lists its parts in reading order, in both locales; each part shows its box (its place, the others linked, the
 // series' page), the pager to its neighbours and `isPartOf` with its position; its box opens only when the post asks
 // (`seriesOpened`); its card carries its badge. Precondition: the example has series.
+suite.group('Content', 'Series order, badges and structured data');
 const seriesParts = new Map<string, { slug: string; order: number; opened: boolean }[]>();
 
 for (const file of frenchFiles(blogDir)) {
@@ -1806,6 +1875,7 @@ for (const [series, unordered] of seriesParts) {
 // Each post's oEmbed response, what Discord shows its authors from: announced in its head by an absolute URL, served
 // for it in its locale, naming every author its page names (`article:author`), linked to the first one's page (its
 // `rel="author"`), in its own language. Precondition: some posts have several authors.
+suite.group('Metadata', 'Localized oEmbed and authors');
 let coWritten = 0;
 
 for (const item of mountedUrls.filter((page) => page.kind === 'entry' && page.collection === 'blog')) {
@@ -1818,7 +1888,7 @@ for (const item of mountedUrls.filter((page) => page.kind === 'entry' && page.co
   if (names.length > 1) coWritten += 1;
 
   if (href === undefined || !href.startsWith(`${ORIGIN}/`)) {
-    problems.push(`${item.url}: no oEmbed link in its head`);
+    check(false, `${item.url}: no oEmbed link in its head`);
     continue;
   }
 
@@ -1849,6 +1919,8 @@ check(coWritten > 0, 'oEmbed: no post with several authors to check');
 // series; every article its share button and no other page; the documentation its callouts and its
 // figure; each locale's archive every post of its language once, newest year first. Preconditions: a post updated, a
 // post with related posts.
+suite.group('Content', 'Reading time, related posts, callouts and archive');
+
 const frontmatterOf = (file: string) => {
   const text = readFileSync(file, 'utf8');
 
@@ -1930,6 +2002,7 @@ check(
 
 // The share button on a blog post only, its footer's last row, under its related posts: never on a documentation page, the home, a
 // section's page nor the archive.
+suite.group('Content', 'Share controls on blog posts only');
 let shared = 0;
 
 for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
@@ -1953,6 +2026,8 @@ for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
 check(shared > 0, 'share: no post to check');
 
 // The archive out of the navbar, linked by the footer, in each locale.
+suite.group('Navigation', 'Archive links and localized navigation');
+
 for (const prefix of ['', '/en']) {
   const html = htmlOf(prefix === '' ? '/blog' : `${prefix}/blog`) ?? '';
 
@@ -2045,6 +2120,8 @@ for (const [prefix, language] of [
 
 // A home page's tab and preview titled by its meta title as written in its frontmatter, else by the site's name,
 // never by its own title (the navigation's « Accueil »), in each locale.
+suite.group('Metadata', 'Home page title and preview');
+
 for (const [url, file] of [
   ['/', join(import.meta.dirname, '..', 'content', 'pages', 'index.mdx')],
   ['/en', join(import.meta.dirname, '..', 'content', 'pages', 'en', 'index.mdx')],
@@ -2069,18 +2146,4 @@ for (const [url, file] of [
   );
 }
 
-const verifyReport = process.env['EXAMPLE_VERIFY_REPORT'];
-
-if (verifyReport !== undefined && verifyReport !== '') {
-  mkdirSync(dirname(verifyReport), { recursive: true });
-  writeFileSync(verifyReport, `${JSON.stringify({ checks, problems }, null, 2)}\n`);
-}
-
-if (problems.length > 0) {
-  console.error(`✖ ${String(problems.length)} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
-  process.exitCode = 1;
-} else {
-  console.log(
-    `✓ ${String(mountedUrls.length)} mounted URLs prerendered with canonical, alternates, x-default and Open Graph; subcategory pages with their default view and pagination links; sitemap (dated, noindex left out), structured data, feeds, robots.txt, drafts, the footer, the listings' and the folder pages' batches, one search bundle per locale (French and English queries, stemming, collection filter), an llms.txt per locale listing the documentation's Markdown, each page's Markdown without what <llm-exclude> holds, the ARD manifest listing the agent skill, images through next/image with their sizes, the cards only a desktop shows on arrival preloaded for it with their own sources, the documentation's section list with its first four cards shown on a phone and the rest marked for scroll reveal, the documentation's pages in reading order, each with its pager and its section's box (Page 2 sur 11), the series (their pages in reading order, each part's box, pager, isPartOf and badge), each post's oEmbed naming its authors, each post's reading time, its modification date when updated and its related posts, the share button on blog posts only, in their footer, the archive out of the navbar and in the footer, the documentation's callouts and figure, each locale's archive by year, a meta description on every folder and author page, with plain spaces, and the navbar from the content in each page's language as expected.`,
-  );
-}
+suite.finish(process.env['EXAMPLE_VERIFY_REPORT']);

@@ -7,6 +7,8 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
+import { acceptanceStatus, type AcceptanceCriterion, type AcceptanceResults } from './acceptance.ts';
+
 interface Step {
   readonly name: string;
   readonly command: string;
@@ -41,7 +43,8 @@ export interface ExampleReportInput {
   readonly steps: readonly Step[];
   readonly locales: readonly LocaleMetric[];
   readonly routes: RouteMetric;
-  readonly checks: { readonly total: number; readonly problems: readonly string[] };
+  readonly verify?: AcceptanceResults | undefined;
+  readonly browse?: AcceptanceResults | undefined;
   readonly artifacts: readonly ArtifactMetric[];
 }
 
@@ -51,24 +54,59 @@ const cell = (value: unknown): string =>
     .replace(/\s+/g, ' ')
     .trim() || '-';
 
-const mark = (outcome: string): string => (outcome === 'success' ? '✓' : outcome === 'failure' ? '✖' : '⏭');
+const mark = (outcome: string): string =>
+  outcome === 'success' ? '✓' : outcome === 'failure' || outcome === 'cancelled' ? '✖' : '⏭';
 
 const kib = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KiB`;
+
+function stepCounts(steps: readonly Step[]): { passed: number; failed: number; skipped: number } {
+  const passed = steps.filter((step) => step.outcome === 'success').length;
+  const failed = steps.filter((step) => step.outcome === 'failure' || step.outcome === 'cancelled').length;
+
+  return { passed, failed, skipped: steps.length - passed - failed };
+}
+
+function acceptanceTable(title: string, results: AcceptanceResults | undefined, step: Step | undefined): string[] {
+  const heading = ['', `## ${title}`, ''];
+
+  if (results === undefined)
+    return [...heading, step?.outcome === 'skipped' ? 'The step was skipped.' : 'Criterion results are unavailable.'];
+
+  const details = results.criteria.flatMap(({ criterion, problems, skipped }) => [
+    ...problems.map((problem) => `| ${cell(criterion)} | ${cell(problem)} |`),
+    ...(skipped === undefined ? [] : [`| ${cell(criterion)} | ${cell(skipped)} |`]),
+  ]);
+
+  const counts = results.criteria.reduce((total, { checks }) => total + checks, 0);
+
+  return [
+    ...heading,
+    `- ${String(results.criteria.length)} criteria, ${String(counts)} assertions executed`,
+    ...(step?.outcome === 'success' ? [] : ['- Results available for the checks the script completed.']),
+    '',
+    '| Area | Criterion | Checks | Result |',
+    '| --- | --- | ---: | --- |',
+    ...results.criteria.map(
+      (row) => `| ${cell(row.area)} | ${cell(row.criterion)} | ${String(row.checks)} | ${acceptanceStatus(row)} |`,
+    ),
+    ...(details.length === 0
+      ? []
+      : ['', '### Details', '', '| Criterion | Problem or skip reason |', '| --- | --- |', ...details]),
+  ];
+}
 
 /**
  * Renders one OS's build, acceptance and browser report as Markdown.
  *
  * @param input - The step results, content and route counts, static checks, artifact sizes and console logs.
- * @returns The report's Markdown, including a result count read by the reports index and collapsible console output.
+ * @returns The report's Markdown, including step results, structured acceptance tables and collapsible console output.
  *
  * @example
  * renderExampleReport({ os: 'Linux', node: 'v26.0.0', steps: [], locales: [], routes: { mounted: 10, prerendered: 12,
- *   static: 12, other: [] }, checks: { total: 100, problems: [] }, artifacts: [] });
+ *   static: 12, other: [] }, artifacts: [] });
  */
 export function renderExampleReport(input: ExampleReportInput): string {
-  const passed = input.steps.filter((step) => step.outcome === 'success').length;
-  const failed = input.steps.filter((step) => step.outcome === 'failure').length;
-  const skipped = input.steps.length - passed - failed;
+  const { passed, failed, skipped } = stepCounts(input.steps);
   const results = [`${String(passed)} passed`];
 
   if (failed > 0) results.push(`${String(failed)} failed`);
@@ -97,8 +135,6 @@ export function renderExampleReport(input: ExampleReportInput): string {
     `| Routes in the prerender manifest | ${String(input.routes.prerendered)} |`,
     `| Fully static routes | ${String(input.routes.static)} |`,
     `| Other rendering modes | ${String(input.routes.other.length)} |`,
-    `| Static acceptance checks | ${String(input.checks.total)} |`,
-    `| Static acceptance failures | ${String(input.checks.problems.length)} |`,
     '',
     '## Generated artifacts',
     '',
@@ -120,16 +156,20 @@ export function renderExampleReport(input: ExampleReportInput): string {
     );
   }
 
-  if (input.checks.problems.length > 0) {
-    lines.push(
-      '',
-      '## Static acceptance failures',
-      '',
-      '| # | Problem |',
-      '| ---: | --- |',
-      ...input.checks.problems.map((problem, index) => `| ${String(index + 1)} | ${cell(problem)} |`),
-    );
-  }
+  lines.push(
+    ...acceptanceTable(
+      'Static acceptance',
+      input.verify,
+      input.steps.find(({ command }) => command === 'pnpm example:verify'),
+    ),
+  );
+  lines.push(
+    ...acceptanceTable(
+      'Browser acceptance',
+      input.browse,
+      input.steps.find(({ command }) => command === 'pnpm example:browse'),
+    ),
+  );
 
   lines.push('', '## Console output', '');
 
@@ -189,6 +229,31 @@ const records = (value: unknown): readonly Readonly<Record<string, unknown>>[] =
     ? value.filter((entry): entry is Readonly<Record<string, unknown>> => typeof entry === 'object' && entry !== null)
     : [];
 
+function isCriterion(value: unknown): value is AcceptanceCriterion {
+  const { area, criterion, checks, problems, skipped } = object(value);
+
+  return (
+    typeof area === 'string' &&
+    typeof criterion === 'string' &&
+    typeof checks === 'number' &&
+    Number.isSafeInteger(checks) &&
+    checks >= 0 &&
+    Array.isArray(problems) &&
+    problems.every((problem: unknown) => typeof problem === 'string') &&
+    (skipped === undefined || typeof skipped === 'string')
+  );
+}
+
+function readAcceptance(path: string): AcceptanceResults | undefined {
+  try {
+    const criteria = object(JSON.parse(read(path)))['criteria'];
+
+    return Array.isArray(criteria) && criteria.every(isCriterion) ? { criteria } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 if (import.meta.main) {
   const reportDir = process.env['EXAMPLE_REPORT_DIR'] ?? '.tmp/example-report';
   const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
@@ -203,8 +268,6 @@ if (import.meta.main) {
     return mode === undefined || mode === 'STATIC' ? [] : [`${route} (${String(mode)})`];
   });
 
-  const verification = object(JSON.parse(read(join(reportDir, 'verify.json')) || '{}'));
-  const problems = Array.isArray(verification['problems']) ? verification['problems'].map(String) : [];
   const locales: LocaleMetric[] = [];
   let mounted: number | undefined;
 
@@ -247,7 +310,8 @@ if (import.meta.main) {
     ],
     locales,
     routes: { mounted, prerendered: routes.length, static: routes.length - other.length, other },
-    checks: { total: typeof verification['checks'] === 'number' ? verification['checks'] : 0, problems },
+    verify: readAcceptance(join(reportDir, 'verify.json')),
+    browse: readAcceptance(join(reportDir, 'browse.json')),
     artifacts: [
       measure(
         'Prerendered HTML',
@@ -270,6 +334,7 @@ if (import.meta.main) {
 
   mkdirSync(reportDir, { recursive: true });
   writeFileSync(join(reportDir, 'report.md'), renderExampleReport(input));
+  writeFileSync(join(reportDir, 'results.json'), `${JSON.stringify(stepCounts(input.steps))}\n`);
 
   // Keep the generated files' sizes visible in the workflow log too.
   console.log(

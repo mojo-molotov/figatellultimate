@@ -54,6 +54,7 @@ jobs:
     env:
       EXAMPLE_REPORT_DIR: ${{ github.workspace }}/.tmp/example-report
       EXAMPLE_VERIFY_REPORT: ${{ github.workspace }}/.tmp/example-report/verify.json
+      EXAMPLE_BROWSE_REPORT: ${{ github.workspace }}/.tmp/example-report/browse.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -128,8 +129,9 @@ jobs:
       - name: Merge the OS reports
         shell: bash
         run: |
-          mkdir -p example-report
+          mkdir -p example-reports example-report
           find example-reports -name report.md -print0 2>/dev/null | sort -z | xargs -0 -r cat > example-report/report.md
+          node tooling/reports-index.ts merge-counts --dir example-reports > example-report/results.json
       - if: hashFiles('example-report/report.md') != ''
         uses: ./.github/actions/reports-publish
         with:
@@ -137,3 +139,4 @@ jobs:
           title: Example app
           frequency: weekly
           markdown: example-report/report.md
+          counts: example-report/results.json

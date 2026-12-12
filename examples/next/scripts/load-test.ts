@@ -543,4 +543,8 @@ if (over.length > 0) process.exitCode = 1;
 const text = `${report.join('\n')}\n`;
 
 writeFileSync(join(target, 'load-report.md'), text);
+writeFileSync(
+  join(target, 'results.json'),
+  JSON.stringify({ passed: budgets.length - over.length, failed: over.length, skipped: 0 }),
+);
 console.log(`\n${text}\nReport: ${relative(process.cwd(), join(target, 'load-report.md'))}`);

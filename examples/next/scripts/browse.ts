@@ -12,6 +12,10 @@ import { chromium, type Page } from 'playwright';
 
 import { blogIndex, findBlogFolderByUrl } from '#figatellultimate/blog';
 
+import { createAcceptanceSuite } from './acceptance.ts';
+import { checkDiscovery } from './browse-discovery.ts';
+import { checkFooter } from './browse-footer.ts';
+
 declare global {
   // axe-core, injected into a page for its contrast check.
   interface Window {
@@ -23,11 +27,8 @@ declare global {
 
 const { values } = parseArgs({ options: { port: { type: 'string', default: '3198' } } });
 const base = `http://localhost:${values.port}`;
-const problems: string[] = [];
-
-const check = (condition: boolean, problem: string): void => {
-  if (!condition) problems.push(problem);
-};
+const suite = createAcceptanceSuite();
+const { check } = suite;
 
 const LISTING = '/blog/maquis/corsicamon';
 const perPage = findBlogFolderByUrl(LISTING)?.perPage ?? 0;
@@ -126,6 +127,8 @@ try {
   if (!ready) throw new Error(`next start did not respond on ${base} within 30s`);
 
   // The security headers on every response: a page, a 404 and a static file.
+  suite.group('Headers', 'Page, 404 and static file headers');
+
   for (const url of ['/', '/no-such-page', '/covers/placeholder-258.jpeg']) {
     const { headers } = await fetch(`${base}${url}`);
 
@@ -206,6 +209,8 @@ try {
   // Previous and next keep the button under the mouse: the browser's scroll anchoring once picked an element of the
   // new page (or the revealed footer) and scrolled to keep it in place; and from the shorter last page, the taller
   // page before it once pushed the pagination down the screen, the click landing elsewhere.
+  suite.group('Navigation', 'Pagination keeps the controls in place');
+
   for (const [url, slot, fromBottom] of [
     [LISTING, 'pagination-next', 150],
     [LISTING, 'pagination-next', 50],
@@ -245,6 +250,8 @@ try {
 
   // Forward links start at the top on the next frame, including the article pager and the footer's Documentation link
   // on a phone. Back restores the previous page's scroll instead of the top forced by the forward navigation.
+  suite.group('Navigation', 'Forward navigation and Back restore scroll');
+
   for (const [start, selector] of [
     ['/blog/academy/typescript/first-lesson-on-strict-types', '[data-slot="pager-link"][data-direction="next"]'],
     ['/', 'footer a[href="/docs"]'],
@@ -288,6 +295,7 @@ try {
 
   // A long archive navigates straight from the clicked item to its article: no old page scrolled to the top while the
   // destination loads, and no intermediate top on the way back.
+  suite.group('Navigation', 'Archive scroll during client navigation');
   {
     const page = await open('/archive');
 
@@ -323,6 +331,7 @@ try {
 
   // Several forward navigations, each left from the bottom, then as many Back traversals: every page returns directly
   // to its own place, including when a new traversal supersedes the scroll that was still pending.
+  suite.group('Navigation', 'Repeated history traversal');
   {
     const start = '/blog/academy/typescript/first-lesson-on-strict-types';
     const page = await open(start);
@@ -370,6 +379,7 @@ try {
   }
 
   // A table-of-contents anchor keeps Next's own hash behavior: no global forward scroll supersedes its target.
+  suite.group('Navigation', 'In-page anchors');
   {
     const page = await open('/blog/academy/typescript/first-lesson-on-strict-types');
     const link = page.locator('[data-slot="toc-link"]').last();
@@ -390,6 +400,7 @@ try {
   }
 
   // A focused navbar link keeps its outline above the background of the sibling hovered with a mouse.
+  suite.group('Accessibility', 'Visible navbar focus ring');
   {
     const page = await open('/');
     const trigger = page.locator('[data-slot="navbar-trigger"]').filter({ hasText: 'Blog' });
@@ -416,6 +427,7 @@ try {
 
   // The section's series starts open on its first page. On client navigation, the next page gets its own disclosure,
   // closed, rather than keeping the first page's open state.
+  suite.group('Content', 'Series disclosure state per page');
   {
     const page = await open('/docs/installation');
     const details = page.locator('[data-slot="series-details"]');
@@ -435,6 +447,7 @@ try {
 
   // A big Corsicamon's bubble is positioned, so its shadow, 50 pixels deep in a dark theme, once painted over the
   // sprite under it, a static box: the sprite must be positioned too, after the bubble, to stand in front of it.
+  suite.group('Effects', 'Corsicamon stacking');
   {
     const page = await open('/docs/configuration');
 
@@ -460,6 +473,8 @@ try {
 
   // A filter in the URL, of a term the page's own posts lack: read before the index, which then loads; the
   // unfiltered list's pages never show. The engine, holding the slice alone, once dropped the term.
+  suite.group('Listings', 'Filters applied before the index loads');
+
   const harp = blogIndex.filter(
     (item) => item.locale === 'fr' && item.url.startsWith(`${LISTING}/`) && item.terms.tags.includes('harp'),
   ).length;
@@ -477,6 +492,7 @@ try {
     `${LISTING}?tags=harp: the unfiltered list's pagination`,
   );
   // The cards of a view the browser renders, from the listing's index, as the server's: their reading time kept.
+  suite.group('Listings', 'Server and browser card parity');
   check(
     (await filtered.locator('[data-slot="listing-cards"] [data-slot="entry-card-reading"]').count()) === harp,
     `${LISTING}?tags=harp: the cards the browser renders lost their reading time`,
@@ -485,6 +501,7 @@ try {
 
   // A large listing's index is split: a filter and a sort show their cards from the chunks they need, in the order of
   // the build's ranks, and the next page's cards are there on a click; never the whole listing's cards at once.
+  suite.group('Listings', 'Lazy chunks for large listings');
   {
     const registry = '/blog/empire/registry';
     const total = blogIndex.filter((item) => item.locale === 'fr' && item.url.startsWith(`${registry}/`)).length;
@@ -538,6 +555,7 @@ try {
   }
 
   // The next three pages loaded ahead once a listing shows, before any click: their payloads, through Next's router.
+  suite.group('Listings', 'Page prefetch');
   {
     const ahead = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const asked: string[] = [];
@@ -555,6 +573,7 @@ try {
 
   // A listing's batch loaded on idle: its pages shown here, without the server, the address moving to /page/N, the
   // cards those of the prerendered page, the switcher following; Back brings the page before back.
+  suite.group('Listings', 'Listing batch navigation and Back');
   {
     const paging = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const asked: string[] = [];
@@ -623,6 +642,7 @@ try {
   }
 
   // A category's batch: its next page of subcategories shown here, without the server, as the prerendered page 2.
+  suite.group('Listings', 'Category batch navigation');
   {
     const category = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const asked: string[] = [];
@@ -694,6 +714,7 @@ try {
 
   // A listing reached from its category shows at once: its code loaded while the category was idle, never awaited
   // with an empty <main> (each script made slow, as the deployed site is).
+  suite.group('Listings', 'Prefetched navigation from a category');
   {
     const arrival = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -736,6 +757,8 @@ try {
 
   // The navbar on one line at any width: whole while its links fit (a desktop), compact once they do not (a phone),
   // measured, never two lines.
+  suite.group('Navigation', 'Responsive navbar fits one line');
+
   for (const [width, compact] of [
     [1280, false],
     [800, undefined],
@@ -769,6 +792,7 @@ try {
 
   // Tab reaches what a reader acts on: from a snippet's tabs straight to its copy button, a snippet or a table that
   // fits taking no stop; one that overflows (a table on a phone) takes one, to scroll it with the keyboard.
+  suite.group('Accessibility', 'Keyboard stops in code and tables');
   {
     const keyboard = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -815,6 +839,7 @@ try {
   }
 
   // A filter chosen before the index arrives is applied once it is here, never lost.
+  suite.group('Listings', 'Early filter selection');
   const early = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
   await early.route('**/listing/**', async (route) => {
@@ -823,6 +848,7 @@ try {
   });
   await early.goto(`${base}${LISTING}`, { waitUntil: 'networkidle' });
   // The facets behind the gear: its panel first, then the tags' list.
+  suite.group('Listings', 'Facet controls');
   await early.getByRole('button', { name: /^Filtres et tri/ }).click();
   await early.getByRole('button', { name: /^Tags/ }).click();
   await early.getByRole('option').first().click();
@@ -831,6 +857,7 @@ try {
   await early.close();
 
   // The compact pagination reaches a prerendered page.
+  suite.group('Listings', 'Compact pagination links');
   const select = await open(LISTING);
 
   await select.getByRole('combobox', { name: 'Aller à la page' }).click();
@@ -842,6 +869,7 @@ try {
   // Right to left (both locales of the example read left to right: the page's direction forced): the layout
   // mirrors, its table of contents on the right, the navbar's extras before its menu, and code still reads left to
   // right; nothing overflows sideways.
+  suite.group('Accessibility', 'Right-to-left layout');
   {
     const mirrored = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
@@ -872,6 +900,7 @@ try {
 
   // A content image's zoom preloads its enlarged image as the mouse comes over it: the dialog opens on a loaded
   // image, its entrance seen, and no second fetch.
+  suite.group('Images', 'Zoom image preloads on hover');
   {
     const zoomPage = await open('/blog/maquis/chestnut-grove/tree-of-thousand-git-branches');
     const fetched: string[] = [];
@@ -923,6 +952,7 @@ try {
   // The appearance picker: framed as the search dialog in every layout (its veil, its place, its width, its close
   // button), changes with the page inside the same transition, stays open on a click while that transition plays
   // (the transition's layer takes the pointer), and closes on Escape.
+  suite.group('Appearance', 'Picker transitions and keyboard dismissal');
   {
     const picker = await open('/docs');
 
@@ -1078,6 +1108,7 @@ try {
 
   // The appearance dialog readable with every layout and palette, light and dark: axe on the open dialog (WCAG AA,
   // its contrast included), its options' names, figures and pressed ring as a reader meets them.
+  suite.group('Accessibility', 'Appearance picker passes axe');
   {
     const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
     const failed: string[] = [];
@@ -1130,6 +1161,7 @@ try {
   // The content security policy blocks nothing the site uses: no violation on every kind of page, in every look, the
   // search run too (its WebAssembly), its appearance's lazy stylesheets loaded. A violation that breaks nothing seen
   // would otherwise go unnoticed.
+  suite.group('Headers', 'Content security policy in the browser');
   {
     const violations: string[] = [];
 
@@ -1186,6 +1218,7 @@ try {
   // the navbar on one line (its search a magnifier, its locale a code), every target a finger aims at at least 24px
   // wide and tall (WCAG 2.5.8; a link inside a sentence aside); the table of contents' handle under the navbar, over
   // the page without changing its margins.
+  suite.group('Accessibility', 'Mobile viewport and minimum touch targets');
   {
     const problems: string[] = [];
 
@@ -1339,6 +1372,7 @@ try {
 
   // A search result's line, too long for one line, breaks between its trail and its date, the date never leaving its
   // dot at its line's start, with every look (a cover's result indented as the others).
+  suite.group('Search', 'Date and separator wrapping');
   {
     const dots: string[] = [];
 
@@ -1387,6 +1421,7 @@ try {
   // The Tailwind page's block, utilities alone, follows the palette and the brightness the reader picks: its colors are
   // the tokens' (the bridge, `@figatellultimate/themes/tailwind.css`), its `dark:` badge the dark's: the system's, or
   // the one the reader forced against it (a light page on a dark system shows its day badge).
+  suite.group('Appearance', 'Tailwind palette and brightness');
   {
     const unbound: string[] = [];
 
@@ -1466,6 +1501,7 @@ try {
   }
 
   // Chromium used to update the light's CSS variables while leaving the painted gradient stationary.
+  suite.group('Effects', 'CTA outline animation');
   {
     const home = await open('/');
     const button = home.locator('[data-slot="call-to-action-button"]').first();
@@ -1570,6 +1606,7 @@ try {
 
   // Confetti loads on the first hover and overlaps bursts in both themes. Only dark renders the sunburst, clipped to the
   // viewport without scrollable overflow, covering every corner under the big Corsicamons, then fading at full size.
+  suite.group('Effects', 'Lazy confetti and dark-mode sunburst');
   {
     const home = await open('/');
     const button = home.locator('[data-slot="call-to-action-button"]').first();
@@ -1718,6 +1755,8 @@ try {
 
   // Changing layout in either direction resizes the canvas instead of stretching its old bitmap. The fixed viewport
   // keeps both effects from leaving horizontal overflow, even after the particles and rays have disappeared.
+  suite.group('Effects', 'Confetti fits both layouts');
+
   for (const first of ['maquis', 'scandola'] as const) {
     const home = await open('/');
     const button = home.locator('[data-slot="call-to-action-button"]').first();
@@ -1774,6 +1813,7 @@ try {
 
   // The home page's parade (`components/corsicamon-parade.tsx`): Corsicamons cross it now and then, never the same
   // one twice on screen; for a reader who asks for less motion, the parade stays still and none walks.
+  suite.group('Effects', 'Parade and reduced motion');
   {
     const moving = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -1830,6 +1870,21 @@ try {
     await still.close();
   }
 
+  suite.group('Effects', 'Castagna follows the motion preference');
+  {
+    const url = '/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass';
+    const page = await browser.newPage({ reducedMotion: 'no-preference' });
+    const stroll = page.locator('[data-slot="castagna-stroll"]');
+    const walker = stroll.locator('[data-slot="corsicamon-walk"]');
+
+    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+    await walker.waitFor();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await stroll.and(page.locator('[data-motion="reduce"]')).waitFor({ state: 'attached' });
+    check((await walker.count()) === 0, `${url}: Castagna kept walking after reduced motion was requested`);
+    await page.close();
+  }
+
   // The Corsicamons (`components/content/corsicamon.tsx`, `questions.tsx`): a mini stands above its answer, both starting
   // at the text's edge, its face 72 pixels, never less, before its bubble, at every width; the home page's questions
   // open as an accordion, every answer in the page and hidden until its question is pressed, unfolding and folding back
@@ -1837,6 +1892,7 @@ try {
   // on a phone, every question's bubble is as wide as the others. A documentation page ends on its recap, a big one
   // centered under its bubble, its caption under it, the pager after it. Every sprite loads, resized by next/image, and
   // on a computer each pointer entry replays a face's wobble from its start.
+  suite.group('Content', 'Corsicamon layout and questions accordion');
   {
     const misplaced: string[] = [];
 
@@ -2071,6 +2127,7 @@ try {
 
   // At the end of a page, the appearance changed from its dialog: the wide table of contents (sticky) stays on screen
   // while each change plays, whichever it is, and closing the dialog leaves the reader where they were.
+  suite.group('Navigation', 'Appearance changes preserve reading position');
   {
     const lost: string[] = [];
 
@@ -2127,6 +2184,7 @@ try {
 
   // At the end of a page, the search opened then closed: the reader stays where they were, never taken back up to the
   // header's button.
+  suite.group('Search', 'Closing search preserves reading position');
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
@@ -2150,6 +2208,8 @@ try {
 
   // A section's desktop pagination (`/docs`), a chunk of its own: fetched on a desktop, never on a phone, which
   // scrolls through the batches instead and hides the pagination its HTML holds.
+  suite.group('Listings', 'Desktop-only pagination code');
+
   for (const [device, viewport, expected] of [
     ['phone', { width: 390, height: 844 }, false],
     ['desktop', { width: 1280, height: 800 }, true],
@@ -2178,6 +2238,8 @@ try {
 
   // A phone in landscape, as short as a screen gets: the appearance's dialog and the search's within the screen, their
   // last choice or result reached by scrolling inside them, never the page.
+  suite.group('Accessibility', 'Dialogs fit landscape phones');
+
   for (const [width, height] of [
     [667, 375],
     [852, 393],
@@ -2229,6 +2291,8 @@ try {
 
   // A phone's scroll-loaded lists, left by their last link and back: the next page opened at its top, then the list as
   // the reader left it, its batches and their place.
+  suite.group('Navigation', 'Back restores mobile batches and scroll');
+
   for (const [url, item, link] of [
     ['/archive', '[data-slot="archive-post"]', '[data-slot="archive-link"]'],
     ['/docs', '[data-slot="folder-list"] > li', '[data-slot="folder-list"] [data-slot="entry-card-link"]'],
@@ -2289,6 +2353,7 @@ try {
   }
 
   // A listing's gear, wrapped by its whirl: drawn at its size, never collapsed to nothing.
+  suite.group('Listings', 'Listing filter trigger size');
   {
     const page = await open(LISTING);
 
@@ -2304,6 +2369,8 @@ try {
 
   // A long listing's ellipsis: its menu of hidden pages within the screen, scrolling, the arrows moving through its
   // pages, each one reached in sight; on a desktop and a phone.
+  suite.group('Listings', 'Pagination menu size and keyboard access');
+
   for (const width of [1280, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
 
@@ -2365,6 +2432,7 @@ try {
 
   // Switching locale preserves the visitor's appearance (the Calanque palette stays when moving from `/docs` to
   // `/en/docs`, never reset to the default by the `[locale]` layout re-rendering `<html>`).
+  suite.group('Appearance', 'Locale navigation preserves appearance');
   {
     const switched = await open('/docs');
 
@@ -2385,6 +2453,7 @@ try {
   // Hovering another layout on a fresh visit (when `<html data-site-theme>` starts unset) loads it ahead but never
   // takes the page over before a click, and reloading with a non-default appearance remembered blocks the first paint
   // until its lazy stylesheets load (no flash of the default one).
+  suite.group('Appearance', 'Appearance prefetch and first paint');
   {
     const stable = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -2444,6 +2513,8 @@ try {
 
   // A post's series box unfolds and folds its parts, in every site theme: its height grows and shrinks over frames,
   // never at once (the native disclosure, animated by the stylesheet).
+  suite.group('Content', 'Animated series disclosure and related posts');
+
   for (const site of ['maquis', 'calanque', 'scandola'] as const) {
     const unfolding = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -2554,6 +2625,8 @@ try {
   }
 
   // The title link owns only its text on each wrapped line. The grid cell beside the text stays inert.
+  suite.group('Content', 'Title link hit area');
+
   for (const [path, slot] of [
     ['/blog/maquis/chestnut-grove/flour-of-build', 'related-link'],
     ['/archive', 'archive-link'],
@@ -2592,6 +2665,8 @@ try {
 
   // The table of contents opens and closes as it slides, docked or as a drawer, in every site theme: never a jump of
   // the panel or of the article beside it (Scandola's docked column once vanished in one frame).
+  suite.group('Navigation', 'Table-of-contents transitions');
+
   for (const site of ['maquis', 'calanque', 'scandola'] as const)
     for (const width of [1440, 1100]) {
       const sliding = await browser.newPage({ viewport: { width, height: 900 } });
@@ -2631,6 +2706,7 @@ try {
 
   // Scandola's docked table of contents on a wide desktop: under the attached bar at the page's top, then flush with
   // the screen's top once the bar floats aside, never an empty band above it (it once stayed in the header's row).
+  suite.group('Navigation', 'Docked table-of-contents position');
   {
     const docked = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 
@@ -2704,6 +2780,7 @@ try {
 
   // Scandola's navbar, detached on a desktop: a resize adapts it where it floats. Never pinned back to the top to replay
   // its detaching: the bar's measurement (`data-measuring`, at full width) never shows, nor starts a transition.
+  suite.group('Navigation', 'Detached navbar resizing');
   {
     const floating = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -2752,6 +2829,7 @@ try {
   // Scandola's table of contents as a drawer (below 80rem), opened with the navbar attached at the page's top or
   // detached, on a phone and wider, light and dark (whose glass lifts the navbar): its content is never under the
   // navbar, its title the first thing seen in it.
+  suite.group('Navigation', 'Table-of-contents drawer stacking');
   {
     const drawer = await browser.newPage({ viewport: { width: 1100, height: 800 } });
 
@@ -2832,6 +2910,7 @@ try {
 
   // Scandola's detached navbar never lets its content out: where it no longer fits the detached bar (narrower than
   // the attached one, beside the table of contents' handle), the bar stays attached instead.
+  suite.group('Navigation', 'Detached navbar overflow');
   {
     const narrow = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
@@ -2903,6 +2982,7 @@ try {
 
   // A footer link's keyboard focus, in every theme: the design system's outline, the breadcrumb's, never the
   // browser's own ring.
+  suite.group('Accessibility', 'Footer keyboard focus ring');
   {
     const focus = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const differs: string[] = [];
@@ -2939,306 +3019,14 @@ try {
     await focus.close();
   }
 
-  // The footer return button follows the room measured by Reveal as the viewport changes.
-  {
-    const wide = { width: 1280, height: 1200 };
-    const page = await browser.newPage({ viewport: wide, reducedMotion: 'reduce' });
-    const returnButton = page.locator('[data-slot="site-footer"]').getByRole('button', { name: 'Retour haut de page' });
+  await checkFooter(base, browser, suite);
 
-    for (const url of ['/blog', '/docs']) {
-      await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-      check(!(await returnButton.isVisible()), `${url}: the footer return button is visible on a short page`);
-
-      await page.setViewportSize({ ...wide, height: 420 });
-      await returnButton.waitFor({ state: 'visible' });
-
-      await page.setViewportSize(wide);
-      await returnButton.waitFor({ state: 'hidden' });
-    }
-
-    await page.close();
-  }
-
-  // The return button slides in after some scrolling and starts sliding out when the footer reaches it.
-  for (const [url, label, viewport] of [
-    ['/', 'Revenir en haut de page', { width: 1280, height: 900 }],
-    ['/en', 'Back to top', { width: 390, height: 844 }],
-  ] as const) {
-    const page = await browser.newPage({ viewport, hasTouch: url === '/en', reducedMotion: 'no-preference' });
-    const button = page.locator('[data-slot="back-to-top"]');
-    const frame = page.locator('[data-slot="back-to-top-frame"]');
-
-    const scrollTo = async (top: number): Promise<void> => {
-      await page.evaluate((position) => window.scrollTo({ top: position, behavior: 'instant' }), top);
-    };
-
-    const offscreen = () => button.evaluate((element) => element.getBoundingClientRect().top >= window.innerHeight);
-
-    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-    await scrollTo(100);
-    check(!(await button.isVisible()) && (await offscreen()), `${url}: the back-to-top button appears too early`);
-
-    await scrollTo(480);
-    await button.and(page.getByRole('button', { name: label })).waitFor();
-    check(await button.isEnabled(), `${url}: the back-to-top button cannot be used while reading`);
-
-    const slide = await button.evaluate(async (element) => {
-      await Promise.all(element.getAnimations().map((animation) => animation.finished));
-      const style = getComputedStyle(element);
-
-      return {
-        animated: style.transitionProperty.includes('translate'),
-        bottom: element.getBoundingClientRect().bottom,
-        viewport: window.innerHeight,
-      };
-    });
-
-    check(
-      slide.animated && slide.bottom < slide.viewport,
-      `${url}: the back-to-top button did not slide into the viewport (${JSON.stringify(slide)})`,
-    );
-
-    const exit = await frame.evaluate((element) => {
-      const footer = document.querySelector('[data-slot="reveal"]:has([data-slot="site-footer"])');
-      const control = element.querySelector<HTMLButtonElement>('[data-slot="back-to-top"]');
-
-      if (footer === null || control === null) throw new Error('Missing footer reveal or return button');
-
-      const overlap = footer.getBoundingClientRect().top - element.getBoundingClientRect().bottom + 6;
-      const controller = new AbortController();
-
-      return new Promise<boolean>((resolve) => {
-        const timeout = window.setTimeout(() => {
-          controller.abort();
-          resolve(false);
-        }, 1500);
-
-        control.addEventListener(
-          'transitionrun',
-          (event) => {
-            if (event.propertyName !== 'translate') return;
-
-            window.clearTimeout(timeout);
-            controller.abort();
-            const style = getComputedStyle(control);
-
-            resolve(control.disabled && style.pointerEvents === 'none' && style.visibility === 'visible');
-          },
-          { signal: controller.signal },
-        );
-        window.scrollBy({ top: overlap, behavior: 'instant' });
-      });
-    });
-
-    check(exit, `${url}: the back-to-top button did not stay visible and disabled while sliding out at the footer`);
-
-    await button.waitFor({ state: 'hidden' });
-    check(await offscreen(), `${url}: the hidden back-to-top button did not leave the viewport`);
-
-    await scrollTo(1_000_000);
-
-    const footerReceivesPointer = await page
-      .waitForFunction(
-        () => {
-          const element = document.querySelector('[data-slot="back-to-top-frame"]');
-
-          if (element === null) return false;
-
-          const { x, y, width, height } = element.getBoundingClientRect();
-          const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-
-          return hit !== null && hit.closest('[data-slot="site-footer"]') !== null;
-        },
-        null,
-        { timeout: 5000 },
-      )
-      .then(
-        () => true,
-        () => false,
-      );
-
-    check(footerReceivesPointer, `${url}: the footer did not receive the pointer at the bottom of the page`);
-
-    await scrollTo(480);
-    await page.waitForFunction(() => document.querySelector('[data-slot="back-to-top"]:enabled') !== null);
-    await button.focus();
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(
-      () => window.scrollY < 1 && document.querySelector('[data-slot="back-to-top"]:disabled'),
-    );
-    check(
-      await page.evaluate(() => document.activeElement === document.getElementById('content')),
-      `${url}: the back-to-top button left keyboard focus away from the top of the page`,
-    );
-
-    const footer = page.locator('[data-slot="site-footer"]');
-    const logo = footer.getByRole('link', { name: 'GitHub', exact: true });
-    const returnButton = footer.getByRole('button', { name: url === '/en' ? 'Back to top' : 'Retour haut de page' });
-
-    for (const look of ['maquis', 'scandola'] as const) {
-      if (look === 'scandola') {
-        await page.evaluate(() => localStorage.setItem('figatellultimate-site-theme', 'scandola'));
-        await page.reload({ waitUntil: 'networkidle' });
-        await page.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
-      }
-
-      await scrollTo(1_000_000);
-      await returnButton.focus();
-      // Let the browser settle the footer's scroll-driven position before measuring and pressing Space.
-      await page.evaluate(
-        () =>
-          new Promise<void>((resolve) => {
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => resolve());
-            });
-          }),
-      );
-      const [returnBox, logoBox] = await Promise.all([returnButton.boundingBox(), logo.boundingBox()]);
-      const beside = look === 'scandola' && url === '/';
-
-      check(
-        returnBox !== null &&
-          logoBox !== null &&
-          (beside
-            ? returnBox.x + returnBox.width <= logoBox.x && Math.abs(returnBox.y - logoBox.y) < 2
-            : returnBox.y >= logoBox.y + logoBox.height),
-        `${url} (${look}): the footer return button is misplaced relative to GitHub`,
-      );
-
-      const before = page.url();
-
-      await page.keyboard.press('Space');
-      await page.waitForFunction(
-        () => window.scrollY < 2 && document.activeElement === document.getElementById('content'),
-      );
-      check(page.url() === before, `${url} (${look}): the footer return button changed the URL`);
-    }
-
-    await page.close();
-  }
-
-  // Pressing a button in the exposed part of the footer must leave the page in place until the click fires.
-  {
-    const url = '/blog/academy';
-    const page = await browser.newPage({ viewport: { width: 1280, height: 600 }, reducedMotion: 'no-preference' });
-
-    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-    const footer = page.locator('#figatellultimate-site-footer[data-revealing]');
-    const button = footer.getByRole('button', { name: 'Retour haut de page' });
-
-    const position = await button.evaluate(async (control) => {
-      const slot = control.closest('[data-slot="reveal"]');
-      const sheet = slot?.querySelector('[data-slot="reveal-content"]');
-      const github = slot?.querySelector('a[aria-label="GitHub"]');
-
-      if (slot === null || sheet == null || github == null) throw new Error('Missing footer reveal or GitHub link');
-
-      const amount = sheet.getBoundingClientRect().bottom - control.getBoundingClientRect().top + 2;
-      const top = window.scrollY + slot.getBoundingClientRect().top - window.innerHeight + amount;
-
-      window.scrollTo({ top, behavior: 'instant' });
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-
-      const clip = slot.getBoundingClientRect();
-      const box = control.getBoundingClientRect();
-      const x = box.left + box.width / 2;
-      const y = box.top + box.height / 2;
-
-      return {
-        x,
-        y,
-        scroll: window.scrollY,
-        partlyRevealed:
-          clip.bottom > window.innerHeight &&
-          github.getBoundingClientRect().bottom < clip.top &&
-          control.contains(document.elementFromPoint(x, y)),
-      };
-    });
-
-    check(position.partlyRevealed, `${url}: the test did not expose the return button alone`);
-    await page.mouse.move(position.x, position.y);
-    await page.mouse.down();
-
-    const afterPress = await page.evaluate(async () => {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-
-      return window.scrollY;
-    });
-
-    await page.mouse.up();
-    check(Math.abs(afterPress - position.scroll) < 2, `${url}: pressing the return button scrolled to the footer`);
-    await page.waitForFunction(() => window.scrollY < 2 && document.activeElement?.id === 'content');
-    await page.close();
-  }
-
-  // What the site exposes to LLMs at its public URLs, through the proxy: each llms.txt, and a page's Markdown at its
-  // URL with `.md` in either locale; a page left out has none.
-  {
-    const served = async (path: string): Promise<{ status: number; type: string; text: string }> => {
-      const response = await fetch(`${base}${path}`);
-
-      return { status: response.status, type: response.headers.get('content-type') ?? '', text: await response.text() };
-    };
-
-    const [llms, english, markdown, englishMarkdown, left] = await Promise.all([
-      served('/llms.txt'),
-      served('/en/llms.txt'),
-      served('/docs/installation.md'),
-      served('/en/docs/cli.md'),
-      served('/docs.md'),
-    ]);
-
-    check(
-      llms.status === 200 &&
-        llms.type.startsWith('text/plain') &&
-        llms.text.startsWith('# ') &&
-        llms.text.includes('/docs/installation.md'),
-      `/llms.txt: ${String(llms.status)} ${llms.type}`,
-    );
-    check(
-      english.status === 200 && english.text.includes('/en/docs/cli.md'),
-      `/en/llms.txt: ${String(english.status)}`,
-    );
-    check(
-      markdown.status === 200 &&
-        markdown.type.startsWith('text/markdown') &&
-        markdown.text.startsWith('# Installation'),
-      `/docs/installation.md: ${String(markdown.status)} ${markdown.type}`,
-    );
-    check(
-      englishMarkdown.status === 200 && englishMarkdown.text.startsWith('# '),
-      `/en/docs/cli.md: ${String(englishMarkdown.status)}`,
-    );
-    check(left.status === 404, `/docs.md: ${String(left.status)}, the page left out of llms.txt`);
-
-    // What the site offers agents, at its public URLs: the ARD manifest at both well-known paths, and the skill it
-    // lists, never taken for a page's Markdown by the proxy.
-    const [ard, catalog, skill] = await Promise.all([
-      served('/.well-known/ard.json'),
-      served('/.well-known/ai-catalog.json'),
-      served('/skills/use-figatellultimate/SKILL.md'),
-    ]);
-
-    check(
-      ard.status === 200 && ard.type.startsWith('application/json') && ard.text.includes('application/agent-skills+md'),
-      `/.well-known/ard.json: ${String(ard.status)} ${ard.type}`,
-    );
-    check(
-      catalog.status === 200 && catalog.text === ard.text,
-      `/.well-known/ai-catalog.json: ${String(catalog.status)}`,
-    );
-    check(
-      skill.status === 200 &&
-        skill.type.startsWith('text/markdown') &&
-        skill.text.startsWith('---\nname: use-figatellultimate'),
-      `/skills/use-figatellultimate/SKILL.md: ${String(skill.status)} ${skill.type}`,
-    );
-  }
+  await checkDiscovery(base, suite);
 
   // The search's shortcut after its label, the reader's keys (⌘K on an Apple device, Ctrl K elsewhere) on the
   // trigger's line, on a desktop; never on a touch screen, where no keyboard is at hand.
+  suite.group('Search', 'Desktop search shortcut');
+
   for (const [device, options, shown] of [
     ['a desktop', { viewport: { width: 1280, height: 900 } }, true],
     ['a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, false],
@@ -3270,6 +3058,7 @@ try {
 
   // The search field's placeholder shown where typed text begins, never heard (its ellipsis read aloud once): the
   // field described by its spoken text instead.
+  suite.group('Search', 'Search accessible label and input');
   {
     const dialog = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -3618,6 +3407,7 @@ try {
   // the default theme, and an article and the documentation's callouts in every site theme, light and dark. Each
   // component passes on its own; this catches what breaks once they are put together (landmarks, headings, a theme's
   // real contrast).
+  suite.group('Accessibility', 'Full pages pass axe');
   {
     const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
     const article = '/blog/academy/linting/rule-written-then-checked';
@@ -3695,6 +3485,7 @@ try {
 
   // The code readable in every site theme, light and dark: axe's color contrast (WCAG AA) on every token of the code
   // blocks. A highlighter's palette drawn for white once fell below it on a theme's tinted surface.
+  suite.group('Accessibility', 'Code contrast across themes');
   {
     // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
     const code = await browser.newPage({
@@ -3766,6 +3557,8 @@ try {
   }
 
   // The footer revealed from under the page on a desktop only: on a phone, it scrolls in as any content.
+  suite.group('Footer', 'Desktop Reveal and responsive controls');
+
   for (const [device, options, revealed] of [
     ['a desktop', { viewport: { width: 1280, height: 900 } }, true],
     ['a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, false],
@@ -4144,6 +3937,7 @@ try {
   // stay hidden and scrolling to the bottom fetches each static JSON batch until every card is rendered and the
   // spinner sentinel disappears; on a desktop, the observer stays off (four cards remain on arrival) and pagination
   // controls switch pages via `?page=N`.
+  suite.group('Listings', 'Documentation batches and pagination');
   {
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -4379,6 +4173,7 @@ try {
 
   // The blog's archive: scroll-loaded in batches on a phone (merging consecutive batches of the same year without
   // duplicating headings) and paginated on a desktop.
+  suite.group('Listings', 'Archive batches, years and pagination');
   {
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -4586,6 +4381,7 @@ try {
   // Navbar keyboard navigation: on a wide bar, ArrowRight/ArrowLeft traverse every top-level control including extras
   // (search, locale switcher, appearance picker) and ArrowDown opens a closed section submenu; in the compact
   // (hamburger) menu, ArrowDown on a closed section trigger moves down without opening its submenu.
+  suite.group('Accessibility', 'Navbar keyboard navigation');
   {
     const wide = await open('/');
 
@@ -4682,6 +4478,8 @@ try {
   }
 
   // An unknown URL: a real 404, yet a page of the site in its locale, with the navigation and a link home.
+  suite.group('Navigation', 'Localized 404 status and links');
+
   for (const [url, lang, title, home, link] of [
     ['/nope/never', 'fr', 'Page introuvable · Figatellultimate', '/', 'Retour à l’accueil'],
     ['/en/nope/never', 'en', 'Page not found · Figatellultimate', '/en', 'Back to the home page'],
@@ -4707,16 +4505,13 @@ try {
     );
     await missing.close();
   }
+} catch (error) {
+  check(false, error instanceof Error ? (error.stack ?? error.message) : String(error));
 } finally {
-  await browser?.close();
-  server.kill();
-}
-
-if (problems.length > 0) {
-  console.error(`✖ ${String(problems.length)} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
-  process.exitCode = 1;
-} else {
-  console.log(
-    "✓ the Tailwind page's utilities following the palette and the brightness; a search result's date wrapping without its dot; every kind of page at 320px with every look, never sideways, the navbar on one line, every target 24px at least, the handle under it; the appearance's dialog passing axe with every layout and palette, light and dark, framed as the search's in every layout and centered, a blur behind it, a layout blurring and a palette fading, palettes tried in a row with the mouse, the dialog changing with the page inside its transition, never closed nor selecting the page by a burst of clicks while it plays, open until Escape; previous and next keep the button under the mouse, the page taller or shorter, and under the thumb on a phone; the next pages loaded ahead; the pages of a batch shown without the server, those of a category too, a listing reached from its category at once, the switcher following, Back restoring; Tab straight to the copy buttons, a region a stop only while it overflows; a filter in the URL, or chosen early, is applied, the cards the browser renders as the server's, a large listing's from the chunks its view needs; the heading beside the compact pagination when they fit, always for a category, its full pagination on its last line on a desktop, every see more as far below its cards, every full pagination at the end of its line; the listing controls on one line on a phone; the page select reaches its page; a right-to-left layout mirrored; the menu toggle crossed when open; the navbar on one line at any width, compact once its links do not fit, Scandola's detached one staying where it floats on a resize, its docked table of contents flush with the screen's top once it floats, sliding open and shut in every theme, a post's series box spaced alike above and below, it unfolding and folding, the related posts a compact list in the post's footer, its share button an author pill's size, every related line laid out alike, never over its table of contents' drawer, left in the page, as on a phone, where its links would not fit it; a zoom preloaded on hover; the footer's links focused as the breadcrumb's, in every look; the code at AA contrast in every look, light and dark (Scandola's dark glass aside); the search placeholder shown where the text begins, never heard; the shortcut of the search, the keys of the reader, on a desktop only; llms.txt and each page as Markdown at their public URLs, the ARD manifest and its skill; the pagination on one line on a phone; whole pages passing axe, every kind in the default theme, an article and the callouts with every layout and palette; the cards hovered with a mouse only; the search within a phone screen; the footer revealed on a desktop only; the documentation's list revealed in batches on scroll on a phone and paginated on a desktop; the home page's Corsicamons strolling, never one twice on screen, and still for a reader asking for less motion; an unknown URL is a 404 of the site in its locale.",
-  );
+  try {
+    await browser?.close();
+  } finally {
+    server.kill();
+    suite.finish(process.env['EXAMPLE_BROWSE_REPORT']);
+  }
 }

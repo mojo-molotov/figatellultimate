@@ -109,17 +109,17 @@ jobs:
           skipped=0
           case "${{ steps.create.outcome }}" in
             success) passed=$((passed + 1)); create_result='✓' ;;
-            failure) failed=$((failed + 1)); create_result='✖' ;;
+            failure|cancelled) failed=$((failed + 1)); create_result='✖' ;;
             *) skipped=$((skipped + 1)); create_result='⏭' ;;
           esac
           case "${{ steps.build.outcome }}" in
             success) passed=$((passed + 1)); build_result='✓' ;;
-            failure) failed=$((failed + 1)); build_result='✖' ;;
+            failure|cancelled) failed=$((failed + 1)); build_result='✖' ;;
             *) skipped=$((skipped + 1)); build_result='⏭' ;;
           esac
           case "${{ steps.add.outcome }}" in
             success) passed=$((passed + 1)); add_result='✓' ;;
-            failure) failed=$((failed + 1)); add_result='✖' ;;
+            failure|cancelled) failed=$((failed + 1)); add_result='✖' ;;
             *) skipped=$((skipped + 1)); add_result='⏭' ;;
           esac
           results="$passed passed"
@@ -136,6 +136,7 @@ jobs:
             echo "| Build and typecheck | \`npm run build && npm run typecheck\` | $build_result |"
             echo "| Add, install, rebuild and typecheck | \`npx figatellultimate add ${{ matrix.add }} && npm install && npm run build && npm run typecheck\` | $add_result |"
           } > scaffolding-report/report.md
+          printf '{"passed":%s,"failed":%s,"skipped":%s}\n' "$passed" "$failed" "$skipped" > scaffolding-report/results.json
           {
             echo
             echo '<details><summary>Console output — create</summary><pre>'
@@ -161,7 +162,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scaffolding-report-${{ matrix.name }}
-          path: ${{ runner.temp }}/scaffolding-report/report.md
+          path: |
+            ${{ runner.temp }}/scaffolding-report/report.md
+            ${{ runner.temp }}/scaffolding-report/results.json
 
   # One Markdown page for every matrix combination, published under /scaffolding/ next to the other test reports.
   report:
@@ -185,11 +188,11 @@ jobs:
         with:
           pattern: scaffolding-report-*
           path: scaffolding-reports
-          merge-multiple: true
       - name: Merge the matrix reports
         run: |
           mkdir -p scaffolding-reports scaffolding-report
           find scaffolding-reports -name report.md -print0 | sort -z | xargs -0 cat > scaffolding-report/report.md
+          node tooling/reports-index.ts merge-counts --dir scaffolding-reports > scaffolding-report/results.json
       - if: hashFiles('scaffolding-report/report.md') != ''
         uses: ./.github/actions/reports-publish
         with:
@@ -197,3 +200,4 @@ jobs:
           title: Scaffolding
           frequency: weekly
           markdown: scaffolding-report/report.md
+          counts: scaffolding-report/results.json

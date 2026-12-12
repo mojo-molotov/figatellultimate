@@ -341,7 +341,25 @@ const outDir = options.out
 const chromePath = resolveChrome(options.chrome);
 
 console.error(`Chrome: ${chromePath ?? 'default (auto)'}\nReports: ${outDir}`);
-console.log(`# Lighthouse audit\n\n- Audited origin \`${options.origin}\`\n- Lighthouse \`${LIGHTHOUSE_VERSION}\`\n`);
+const provenance = {
+  origin: options.origin,
+  auditedAt: new Date().toISOString(),
+  auditorRevision: process.env.GITHUB_SHA ?? null,
+  auditedRevision: process.env.LIGHTHOUSE_AUDITED_REVISION ?? null,
+};
+
+console.log(
+  [
+    '# Lighthouse audit',
+    '',
+    `- Audited origin \`${provenance.origin}\``,
+    `- Started at \`${provenance.auditedAt}\``,
+    `- Auditor revision \`${provenance.auditorRevision ?? 'unknown'}\``,
+    `- Audited revision \`${provenance.auditedRevision ?? 'unknown'}\``,
+    `- Lighthouse \`${LIGHTHOUSE_VERSION}\``,
+    '',
+  ].join('\n'),
+);
 console.log('Audit status records whether the run completed. The scores are shown separately.\n');
 
 const results = [];
@@ -449,11 +467,16 @@ for (const mode of options.modes) {
   );
 }
 
-const hasError = results.some((r) => r.error !== undefined);
+const failed = results.filter((r) => r.error !== undefined).length;
+
+await writeFile(
+  join(outDir, 'results.json'),
+  JSON.stringify({ ...provenance, passed: results.length - failed, failed, skipped: 0 }, null, 2) + '\n',
+);
 const hasStrictFailure =
   options.strict &&
   results.some(
     (r) => r.error === undefined && (r.perf < 99 || r.a11y < 100 || r.bp < 100 || r.seo < 100 || r.cls > 0.01),
   );
 
-if (hasError || hasStrictFailure) process.exit(1);
+if (failed > 0 || hasStrictFailure) process.exit(1);

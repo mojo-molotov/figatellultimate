@@ -27,9 +27,8 @@
  *       run is its number;
  *       the frequency its shortest word (`push`, `weekly`). No size, no notes, no host: what the reader scans for.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
- *       escaped, in the same look; their counts are their successful and failed rows. Optional assets, such as
- *       Lighthouse's original HTML and JSON, are kept beside each run and the newest report. Rejected: a Markdown
- *       library for these pages.
+ *       escaped, in the same look. Structured producer counts take precedence over the legacy status rows.
+ *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
  *     - The load test keeps its last five runs, as Allure keeps five reports of history: each run its own page
  *       (`runs/<run number>/`), the newest at `load/` with the previous ones listed below it, linked, dated, with
  *       their budgets; an older run is deleted. Rejected: one page of every run, which grows without end.
@@ -99,6 +98,31 @@ function contextOf(env: Environment): Pick<ReportMeta, 'commit' | 'run'> {
 const nonEmpty = (counts: Readonly<Record<string, number>>): Counts =>
   Object.fromEntries(KINDS.flatMap((kind) => ((counts[kind] ?? 0) > 0 ? [[kind, counts[kind] ?? 0]] : [])));
 
+function reportCounts(value: unknown): Counts {
+  const counts: Record<string, number> = {};
+
+  for (const kind of KINDS) {
+    const number = field(value, kind);
+
+    if (number === undefined) continue;
+
+    if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 0)
+      throw new Error(`Invalid report count for ${kind}`);
+
+    counts[kind] = number;
+  }
+
+  return nonEmpty(counts);
+}
+
+function writeMetadata(site: string, meta: ReportMeta): void {
+  const history = join(site, '_history');
+
+  mkdirSync(history, { recursive: true });
+  writeFileSync(join(history, `${meta.family}.json`), `${JSON.stringify(meta, null, 2)}\n`);
+  writeFileSync(join(history, `${meta.family}.title`), `${meta.title}\n`);
+}
+
 /**
  * An Allure report's metadata: its counts by kind from its summary.
  *
@@ -149,10 +173,13 @@ export function markdownMeta(input: {
   readonly title: string;
   readonly frequency?: string | undefined;
   readonly markdown: string;
+  readonly counts?: Counts | undefined;
   readonly env: Environment;
   readonly now: Date;
 }): ReportMeta {
-  const rows = input.markdown.split('\n').filter((line) => /\|\s*(✓|✖)\s*\|/.test(line));
+  const rows =
+    input.counts === undefined ? input.markdown.split('\n').filter((line) => /\|\s*(✓|✖)\s*\|/.test(line)) : [];
+
   const over = rows.filter((line) => /\|\s*✖\s*\|/.test(line)).length;
 
   return {
@@ -160,7 +187,7 @@ export function markdownMeta(input: {
     title: input.title,
     frequency: input.frequency,
     published: input.now.toISOString(),
-    counts: nonEmpty({ passed: rows.length - over, failed: over }),
+    counts: input.counts ?? nonEmpty({ passed: rows.length - over, failed: over }),
     ...contextOf(input.env),
   };
 }
@@ -569,6 +596,7 @@ if (import.meta.main) {
       keep: { type: 'string' },
       assets: { type: 'string' },
       'assets-name': { type: 'string' },
+      counts: { type: 'string' },
     },
   });
 
@@ -603,9 +631,23 @@ if (import.meta.main) {
               now,
             });
 
-      mkdirSync(join(site, '_history'), { recursive: true });
-      writeFileSync(join(site, '_history', `${family}.json`), `${JSON.stringify(meta, null, 2)}\n`);
-      writeFileSync(join(site, '_history', `${family}.title`), `${title}\n`);
+      writeMetadata(site, meta);
+      break;
+    }
+
+    case 'merge-counts': {
+      const root = values.dir ?? '.';
+      const totals: Record<string, number> = {};
+
+      for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+        if (!entry.isFile() || entry.name !== 'results.json') continue;
+
+        const counts = reportCounts(JSON.parse(readFileSync(join(entry.parentPath, entry.name), 'utf8')));
+
+        for (const kind of KINDS) totals[kind] = (totals[kind] ?? 0) + (counts[kind] ?? 0);
+      }
+
+      process.stdout.write(`${JSON.stringify(nonEmpty(totals))}\n`);
       break;
     }
 
@@ -621,6 +663,7 @@ if (import.meta.main) {
       // at the root with the previous ones listed.
       const dir = values.dir ?? '.';
       const title = values.title ?? '';
+      const family = values.family ?? 'run';
       const markdown = readFileSync(values.markdown ?? '', 'utf8');
       const runs = join(dir, 'runs');
       const run = process.env['GITHUB_RUN_NUMBER'] ?? '0';
@@ -628,12 +671,16 @@ if (import.meta.main) {
       const assets = values.assets;
       const assetsName = values['assets-name'] ?? 'files';
 
+      const counts =
+        values.counts === undefined ? undefined : reportCounts(JSON.parse(readFileSync(values.counts, 'utf8')));
+
+      rmSync(own, { recursive: true, force: true });
       mkdirSync(own, { recursive: true });
       writeFileSync(join(own, 'report.md'), markdown);
       writeFileSync(join(own, 'index.html'), renderMarkdownPage(title, markdown, '../../', { run }));
       writeFileSync(
         join(own, 'meta.json'),
-        `${JSON.stringify(markdownMeta({ family: 'run', title, markdown, env: process.env, now }), null, 2)}\n`,
+        `${JSON.stringify(markdownMeta({ family, title, frequency: values.frequency, markdown, counts, env: process.env, now }), null, 2)}\n`,
       );
 
       if (assets !== undefined && existsSync(assets)) cpSync(assets, join(own, assetsName), { recursive: true });
@@ -645,11 +692,16 @@ if (import.meta.main) {
 
       const [newest = '', ...older] = kept;
 
-      const previous = older.map((name): PreviousRun => {
+      const readRun = (name: string): ReportMeta | undefined => {
         const recorded = join(runs, name, 'meta.json');
-        const read = existsSync(recorded) ? metaOf(JSON.parse(readFileSync(recorded, 'utf8')), name) : undefined;
 
-        return { name, published: read?.published, counts: read?.counts };
+        return existsSync(recorded) ? metaOf(JSON.parse(readFileSync(recorded, 'utf8')), family) : undefined;
+      };
+
+      const previous = older.map((name): PreviousRun => {
+        const meta = readRun(name);
+
+        return { name, published: meta?.published, counts: meta?.counts };
       });
 
       writeFileSync(
@@ -660,16 +712,23 @@ if (import.meta.main) {
         }),
       );
 
-      if (assets !== undefined && existsSync(assets)) {
-        rmSync(join(dir, assetsName), { recursive: true, force: true });
-        cpSync(assets, join(dir, assetsName), { recursive: true });
-      }
+      const latestAssets = join(runs, newest, assetsName);
+      const rootAssets = join(dir, assetsName);
+
+      rmSync(rootAssets, { recursive: true, force: true });
+
+      if (existsSync(latestAssets)) cpSync(latestAssets, rootAssets, { recursive: true });
+
+      const latest = readRun(newest);
+
+      if (values.site !== undefined && latest !== undefined)
+        writeMetadata(values.site, { ...latest, family, title, frequency: latest.frequency ?? values.frequency });
 
       break;
     }
 
     default:
-      process.stderr.write('usage: node tooling/reports-index.ts meta|index|page [options]\n');
+      process.stderr.write('usage: node tooling/reports-index.ts meta|index|page|merge-counts [options]\n');
       process.exitCode = 2;
   }
 }

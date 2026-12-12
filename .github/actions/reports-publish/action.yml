@@ -26,6 +26,9 @@ inputs:
   markdown:
     description: A Markdown report published as the family's page instead of an Allure report (the load test's)
     default: ''
+  counts:
+    description: Optional JSON counts from the Markdown report producer
+    default: ''
   extra-dir:
     description: A folder published inside the report's, as <family>/<extra-name> (e.g. the coverage)
     default: ''
@@ -96,6 +99,7 @@ runs:
       env:
         FAMILY: ${{ inputs.family }}
         MARKDOWN: ${{ inputs.markdown }}
+        COUNTS: ${{ inputs.counts }}
         TITLE: ${{ inputs.title }}
         FREQUENCY: ${{ inputs.frequency }}
         EXTRA_DIR: ${{ inputs.extra-dir }}
@@ -106,10 +110,11 @@ runs:
         if [ -n "$EXTRA_DIR" ] && [ -d "$EXTRA_DIR" ]; then
           assets=(--assets "$EXTRA_DIR" --assets-name "${EXTRA_NAME:-files}")
         fi
-        node tooling/reports-index.ts page --markdown "$MARKDOWN" --title "$TITLE" \
-          --dir ".allure-reports/$FAMILY" --keep 5 "${assets[@]}"
-        node tooling/reports-index.ts meta --site .allure-reports --family "$FAMILY" --title "$TITLE" \
-          --frequency "$FREQUENCY" --markdown "$MARKDOWN"
+        counts=()
+        if [ -n "$COUNTS" ]; then counts=(--counts "$COUNTS"); fi
+        node tooling/reports-index.ts page --site .allure-reports --family "$FAMILY" --title "$TITLE" \
+          --frequency "$FREQUENCY" --markdown "$MARKDOWN" --dir ".allure-reports/$FAMILY" --keep 5 \
+          "${assets[@]}" "${counts[@]}"
 
     - name: Set the report aside
       shell: bash

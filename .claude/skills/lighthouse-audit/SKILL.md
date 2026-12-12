@@ -45,7 +45,7 @@ Each default route exercises a distinct layout and loading pattern of `examples/
    - Actual `/_next/image` widths, MIME types, and transfer sizes fetched per route.
    - Every non-perfect audit (`score < 1`) and `image-delivery-insight` item.
 
-   The **Lighthouse** GitHub Actions workflow runs the same five routes weekly and on demand against the checked-out commit's local production build. Its job summary and the reports index's `lighthouse/` page show the scores, and the `lighthouse-report` artifact contains the HTML and JSON files. The audit status reflects execution success. Scores are informational, and canonical checks against localhost can differ from the deployed site.
+   The **Lighthouse** GitHub Actions workflow audits the production deployment weekly and on demand. The job summary and the reports index's `lighthouse/` page show the audit origin, start time, scores and auditor revision from `GITHUB_SHA`. For a target with a verified deployment revision, set `LIGHTHOUSE_AUDITED_REVISION` when running the script. The artifact includes the HTML, JSON and the structured counts of completed and failed audits. Scores are informational, and canonical checks against localhost can differ from the deployed site.
 
 2. **Triage non-perfect audits.**
    - **Real regression:** any `CLS > 0`, `A11y < 100`, `SEO < 100`, `BP < 100`, `imgWastedKiB > 0`, or desktop `LCP` / `TBT` spike. Inspect the raw JSON in `--out` to pinpoint the exact DOM element or network request.
