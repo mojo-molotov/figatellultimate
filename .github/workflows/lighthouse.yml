@@ -81,3 +81,5 @@ jobs:
           title: Lighthouse
           frequency: weekly
           markdown: lighthouse-report/lighthouse-report.md
+          extra-dir: lighthouse-report
+          extra-name: files

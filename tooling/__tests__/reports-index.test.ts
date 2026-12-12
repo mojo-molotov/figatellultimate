@@ -224,6 +224,38 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('<td>open &lt;a&gt; post</td><td><strong>93.6 kB</strong></td>');
   });
 
+  it('keeps wide tables readable within their own horizontal scroll', () => {
+    const html = renderMarkdownPage('Report', '| Column |\n| --- |\n| value |', '../');
+
+    expect(html).toContain('.scroll { max-width: 100%; overflow-x: auto;');
+    expect(html).toContain('table { border-collapse: collapse; width: max-content; min-width: 100%; }');
+    expect(html).toContain('white-space: nowrap; }');
+  });
+
+  it('renders image previews and links with their URLs escaped', () => {
+    const html = renderMarkdownPage(
+      'Lighthouse',
+      [
+        '### Evidence',
+        '',
+        '![cover.jpeg](https://example.org/_next/image?url=%2Fcovers%2Fcover.jpeg&w=640)',
+        '',
+        '[Full image](https://example.org/covers/cover.jpeg?x=1&y=2)',
+        '',
+        '![unsafe](javascript:alert(1))',
+      ].join('\n'),
+      '../',
+    );
+
+    expect(html).toContain('<h3>Evidence</h3>');
+    expect(html).toContain(
+      '<img class="image-preview" src="https://example.org/_next/image?url=%2Fcovers%2Fcover.jpeg&amp;w=640" alt="cover.jpeg" loading="lazy">',
+    );
+    expect(html).toContain('<a href="https://example.org/covers/cover.jpeg?x=1&amp;y=2">Full image</a>');
+    expect(html).toContain('![unsafe](javascript:alert(1))');
+    expect(html).not.toContain('src="javascript:');
+  });
+
   it('renders collapsible console output with escaped preformatted text', () => {
     const html = renderMarkdownPage(
       'Scaffolding',

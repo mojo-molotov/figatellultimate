@@ -98,10 +98,16 @@ runs:
         MARKDOWN: ${{ inputs.markdown }}
         TITLE: ${{ inputs.title }}
         FREQUENCY: ${{ inputs.frequency }}
+        EXTRA_DIR: ${{ inputs.extra-dir }}
+        EXTRA_NAME: ${{ inputs.extra-name }}
       run: |
         # Its folder kept: the page keeps the last five runs under runs/<run number>/, the newest at its root.
+        assets=()
+        if [ -n "$EXTRA_DIR" ] && [ -d "$EXTRA_DIR" ]; then
+          assets=(--assets "$EXTRA_DIR" --assets-name "${EXTRA_NAME:-files}")
+        fi
         node tooling/reports-index.ts page --markdown "$MARKDOWN" --title "$TITLE" \
-          --dir ".allure-reports/$FAMILY" --keep 5
+          --dir ".allure-reports/$FAMILY" --keep 5 "${assets[@]}"
         node tooling/reports-index.ts meta --site .allure-reports --family "$FAMILY" --title "$TITLE" \
           --frequency "$FREQUENCY" --markdown "$MARKDOWN"
 

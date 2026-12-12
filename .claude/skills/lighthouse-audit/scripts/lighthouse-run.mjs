@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'n
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
+import { URL } from 'node:url';
 
 const DEFAULT_ORIGIN = 'https://figatellultimate.vercel.app';
 const LIGHTHOUSE_VERSION = '13.7.0';
@@ -130,6 +131,57 @@ function resolveChrome(explicit) {
   return undefined;
 }
 
+function imageRequest(item) {
+  const request = new URL(item.url);
+  const source = request.searchParams.get('url') ?? '';
+  const sourceUrl = new URL(source, request.origin);
+
+  return {
+    url: item.url,
+    sourcePath: source,
+    sourceUrl: sourceUrl.href,
+    name: decodeURIComponent(sourceUrl.pathname.split('/').pop() ?? source),
+    w: request.searchParams.get('w') ?? '?',
+    type: item.mimeType ?? '?',
+    kb: +((item.transferSize ?? 0) / 1024).toFixed(1),
+  };
+}
+
+function markdownCell(value) {
+  return (
+    String(value ?? '-')
+      .replaceAll('|', '｜')
+      .replace(/\s+/g, ' ')
+      .trim() || '-'
+  );
+}
+
+function flattenEvidence(value, prefix = '', target = {}) {
+  if (Array.isArray(value)) {
+    target[prefix.slice(0, -1)] = value
+      .map((item) => (typeof item === 'object' && item !== null ? JSON.stringify(item) : String(item)))
+      .join('; ');
+  } else if (typeof value === 'object' && value !== null) {
+    for (const [key, nested] of Object.entries(value)) flattenEvidence(nested, `${prefix}${key}.`, target);
+  } else if (value !== undefined && value !== null) {
+    target[prefix.slice(0, -1)] = String(value);
+  }
+
+  return target;
+}
+
+function printEvidence(items) {
+  const rows = items.map((item) => flattenEvidence(item));
+  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+
+  if (columns.length === 0) return;
+
+  console.log(`| ${columns.map(markdownCell).join(' | ')} |`);
+  console.log(`| ${columns.map(() => '---').join(' | ')} |`);
+
+  for (const row of rows) console.log(`| ${columns.map((key) => markdownCell(row[key])).join(' | ')} |`);
+}
+
 function runOne(origin, path, mode, outDir, chromePath) {
   const slug = `${path === '/' ? 'home' : path.slice(1).replaceAll('/', '_')}-${mode}`;
   const outPrefix = join(outDir, slug);
@@ -186,7 +238,16 @@ function runOne(origin, path, mode, outDir, chromePath) {
       const a = report.audits[ref.id];
 
       if (a && a.score !== null && a.score < 1 && a.scoreDisplayMode !== 'notApplicable') {
-        nonPerfect.push({ cat: catId, id: ref.id, score: a.score, display: a.displayValue ?? a.title });
+        nonPerfect.push({
+          cat: catId,
+          id: ref.id,
+          score: a.score,
+          title: a.title,
+          display: a.displayValue ?? a.title,
+          description: a.description ?? '',
+          warnings: a.warnings ?? [],
+          evidence: a.details?.items ?? [],
+        });
       }
     }
   }
@@ -200,20 +261,24 @@ function runOne(origin, path, mode, outDir, chromePath) {
       reasons: it.subItems?.items?.map((s) => s.reason),
     }));
 
-    nonPerfect.push({ cat: 'insight', id: 'image-delivery-insight', score: imgInsight.score, items });
+    nonPerfect.push({
+      cat: 'insight',
+      id: 'image-delivery-insight',
+      score: imgInsight.score,
+      title: imgInsight.title,
+      description: imgInsight.description ?? '',
+      items,
+    });
   }
 
   const images = (audit('network-requests')?.details?.items ?? [])
     .filter((item) => item.url.includes('/_next/image'))
-    .map((item) => ({
-      w: /w=(\d+)/.exec(item.url)?.[1] ?? '?',
-      type: item.mimeType ?? '?',
-      kb: +((item.transferSize ?? 0) / 1024).toFixed(1),
-    }));
+    .map(imageRequest);
 
   return {
     path,
     mode,
+    report: slug,
     perf: cat('performance'),
     a11y: cat('accessibility'),
     bp: cat('best-practices'),
@@ -246,8 +311,8 @@ for (const mode of options.modes) {
   }
 }
 
-console.log('| Page | Mode | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit |');
-console.log('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |');
+console.log('| Page | Mode | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |');
+console.log('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |');
 
 let hasError = false;
 let hasStrictFailure = false;
@@ -255,12 +320,12 @@ let hasStrictFailure = false;
 for (const r of results) {
   if (r.error !== undefined) {
     hasError = true;
-    console.log(`| \`${r.path}\` | ${r.mode} | - | - | - | - | - | - | - | - | - | ✖ |`);
+    console.log(`| \`${r.path}\` | ${r.mode} | - | - | - | - | - | - | - | - | - | ✖ | - |`);
     continue;
   }
 
   console.log(
-    `| \`${r.path}\` | ${r.mode} | ${r.perf} | ${r.a11y} | ${r.bp} | ${r.seo} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${r.imgWastedKiB} KiB | ✓ |`,
+    `| \`${r.path}\` | ${r.mode} | ${r.perf} | ${r.a11y} | ${r.bp} | ${r.seo} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${r.imgWastedKiB} KiB | ✓ | [HTML](files/${r.report}.report.html) · [JSON](files/${r.report}.report.json) |`,
   );
 
   if (options.strict && (r.perf < 99 || r.a11y < 100 || r.bp < 100 || r.seo < 100 || r.cls > 0.01)) {
@@ -280,15 +345,17 @@ if (hasError) {
   }
 }
 
-console.log('\n## Downloaded `/_next/image` widths\n');
-console.log('| Page | Mode | Width | Type | Transfer |');
-console.log('| --- | --- | ---: | --- | ---: |');
+console.log('\n## Downloaded `/_next/image` files\n');
+console.log('| Page | Mode | Preview | File | Source URL | Width | Type | Transfer | Optimized request URL |');
+console.log('| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |');
 
 for (const r of results) {
   if (!r.images?.length) continue;
 
   for (const image of r.images) {
-    console.log(`| \`${r.path}\` | ${r.mode} | ${image.w} | ${image.type} | ${image.kb} kB |`);
+    console.log(
+      `| \`${r.path}\` | ${r.mode} | ![${image.name}](${image.url}) | ${image.name} | [${image.sourceUrl}](${image.sourceUrl}) | ${image.w} | ${image.type} | ${image.kb} kB | [${image.url}](${image.url}) |`,
+    );
   }
 }
 
@@ -296,24 +363,41 @@ const flagged = results.filter((r) => r.nonPerfect?.length);
 
 if (flagged.length > 0) {
   console.log('\n## Non-perfect audits');
-  console.log('| Page | Mode | Category | Audit | Score | Detail |');
-  console.log('| --- | --- | --- | --- | ---: | --- |');
+  console.log('| Page | Mode | Category | Audit | Score | Finding | Explanation | Warnings |');
+  console.log('| --- | --- | --- | --- | ---: | --- | --- | --- |');
 
   for (const r of flagged) {
     for (const np of r.nonPerfect) {
+      const audit = `${np.title} (\`${np.id}\`)`;
+      const explanation = markdownCell(np.description);
+      const warnings = markdownCell((np.warnings ?? []).join(' '));
+
       if (np.items !== undefined) {
         for (const item of np.items) {
           const wasted = ((item.wastedBytes ?? 0) / 1024).toFixed(1);
-          const reasons = (item.reasons ?? []).join(' ');
+          const reasons = markdownCell((item.reasons ?? []).join(' '));
 
           console.log(
-            `| \`${r.path}\` | ${r.mode} | ${np.cat} | ${np.id} | ${Math.round(np.score * 100)} | ${wasted} KiB · ${reasons} |`,
+            `| \`${r.path}\` | ${r.mode} | ${np.cat} | ${audit} | ${Math.round(np.score * 100)} | ${wasted} KiB · ${reasons} | ${explanation} | ${warnings} |`,
           );
         }
       } else {
         console.log(
-          `| \`${r.path}\` | ${r.mode} | ${np.cat} | ${np.id} | ${Math.round(np.score * 100)} | ${np.display} |`,
+          `| \`${r.path}\` | ${r.mode} | ${np.cat} | ${audit} | ${Math.round(np.score * 100)} | ${markdownCell(np.display)} | ${explanation} | ${warnings} |`,
         );
+      }
+    }
+  }
+
+  if (flagged.some((r) => r.nonPerfect.some((np) => np.evidence?.length))) {
+    console.log('\n## Audit evidence');
+
+    for (const r of flagged) {
+      for (const np of r.nonPerfect) {
+        if (!np.evidence?.length) continue;
+
+        console.log(`\n### ${r.mode} \`${r.path}\` — ${np.title} (\`${np.id}\`)\n`);
+        printEvidence(np.evidence);
       }
     }
   }

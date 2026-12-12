@@ -4,8 +4,8 @@
  *
  *     a family publishes ──> its metadata (`_history/<family>.json`: date, counts, coverage, commit, run, frequency)
  *     every publication  ──> renderIndex(every family's metadata) ──> index.html
- *     the load test      ──> renderMarkdownPage(load-report.md) ──> load/runs/<run>/index.html, its own page
- *                            └─> the newest, with the previous runs listed ──> load/index.html
+ *     a Markdown report  ──> renderMarkdownPage(report.md) ──> <family>/runs/<run>/index.html, its own page
+ *                            └─> the newest, with the previous runs listed ──> <family>/index.html
  *
  *     node tooling/reports-index.ts meta --family ci --title … --frequency push --site .allure-reports
  *                                        [--report <allure report> [--coverage <coverage-summary.json>]]
@@ -26,9 +26,10 @@
  *       its share of lines linked to its report, is the last line of its results (no column for one family); the
  *       run is its number;
  *       the frequency its shortest word (`push`, `weekly`). No size, no notes, no host: what the reader scans for.
- *     - The load test's report is Markdown (its job summary): rendered here for its subset (headings, lists,
- *       tables, code, bold), escaped, in the same look; its counts are its budgets, within and over. Rejected: a
- *       Markdown library for one page.
+ *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
+ *       escaped, in the same look; their counts are their successful and failed rows. Optional assets, such as
+ *       Lighthouse's original HTML and JSON, are kept beside each run and the newest report. Rejected: a Markdown
+ *       library for these pages.
  *     - The load test keeps its last five runs, as Allure keeps five reports of history: each run its own page
  *       (`runs/<run number>/`), the newest at `load/` with the previous ones listed below it, linked, dated, with
  *       their budgets; an older run is deleted. Rejected: one page of every run, which grows without end.
@@ -41,7 +42,7 @@
  *     - A family without metadata is still listed.
  *     - A metadata file is read field by field, older phrasings included.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -173,16 +174,17 @@ const STYLE = `
 @media (prefers-color-scheme: dark) { :root { --ink: #d7dade; --muted: #8b9097; --rule: #3a3e44; --link: #7cacf8; --passed: #3fb950; --failed: #f85149; --broken: #db6d28; --skipped: #6e7681; --paper: #16181b; } }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 32px 16px; background: var(--paper); color: var(--ink); font: 14px/1.6 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
-main { max-width: 1100px; margin: 0 auto; }
+main { width: 100%; max-width: 1100px; margin: 0 auto; }
 h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
 h2 { font-size: 15px; margin: 28px 0 8px; }
+h3 { font-size: 14px; margin: 24px 0 8px; }
 hr { border: 0; border-top: 1px solid var(--rule); margin: 12px 0; }
 a { color: var(--link); text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; }
-.scroll { overflow-x: auto; margin: 12px 0; }
-table { border-collapse: collapse; width: 100%; }
-th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 24px 4px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
-td { padding: 4px 24px 4px 0; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
+.scroll { max-width: 100%; overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: max-content; min-width: 100%; }
+th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 24px 6px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+td { padding: 6px 24px 6px 0; vertical-align: top; white-space: nowrap; }
 .muted { color: var(--muted); }
 .count, .coverage { display: block; }
 .count::before { content: '●'; margin-right: 6px; }
@@ -195,6 +197,7 @@ td { padding: 4px 24px 4px 0; vertical-align: top; white-space: normal; overflow
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ul { margin: 0; padding-left: 20px; }
 code { font: inherit; }
+.image-preview { display: block; width: 96px; height: 96px; object-fit: contain; background: var(--paper); }
 details { margin: 12px 0; }
 summary { cursor: pointer; font-weight: 600; }
 pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -308,15 +311,30 @@ ${rows.join('\n')}
   );
 }
 
-/** Inline Markdown: code spans, then bold, the rest escaped. */
+/** Inline Markdown: code spans, images, links and bold, the rest escaped. */
 const inline = (text: string): string =>
   text
-    .split(/(`[^`]*`)/)
-    .map((part) =>
-      part.startsWith('`') && part.endsWith('`') && part.length > 1
-        ? `<code>${escape(part.slice(1, -1))}</code>`
-        : escape(part).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'),
-    )
+    .split(/(`[^`]*`|!?\[[^\]]*\]\([^)]+\))/g)
+    .map((part) => {
+      if (part.startsWith('`') && part.endsWith('`') && part.length > 1)
+        return `<code>${escape(part.slice(1, -1))}</code>`;
+
+      const match = /^(!?)\[([^\]]*)\]\(([^)]+)\)$/.exec(part);
+
+      if (match !== null) {
+        const [, image = '', label = '', href = ''] = match;
+        const safe = safeHref(href);
+
+        if (safe !== undefined) {
+          if (image === '!')
+            return `<img class="image-preview" src="${escape(safe)}" alt="${escape(label)}" loading="lazy">`;
+
+          return `<a href="${escape(safe)}">${escape(label)}</a>`;
+        }
+      }
+
+      return escape(part).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    })
     .join('');
 
 const cells = (line: string): string[] =>
@@ -420,6 +438,7 @@ export function renderMarkdownPage(
       } else html.push('</pre>');
     } else if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
     else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
+    else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);
     else if (line.startsWith('- ')) {
       const items: string[] = [];
 
@@ -543,6 +562,8 @@ if (import.meta.main) {
       coverage: { type: 'string' },
       dir: { type: 'string' },
       keep: { type: 'string' },
+      assets: { type: 'string' },
+      'assets-name': { type: 'string' },
     },
   });
 
@@ -599,6 +620,8 @@ if (import.meta.main) {
       const runs = join(dir, 'runs');
       const run = process.env['GITHUB_RUN_NUMBER'] ?? '0';
       const own = join(runs, run);
+      const assets = values.assets;
+      const assetsName = values['assets-name'] ?? 'files';
 
       mkdirSync(own, { recursive: true });
       writeFileSync(join(own, 'report.md'), markdown);
@@ -607,6 +630,9 @@ if (import.meta.main) {
         join(own, 'meta.json'),
         `${JSON.stringify(markdownMeta({ family: 'run', title, markdown, env: process.env, now }), null, 2)}\n`,
       );
+
+      if (assets !== undefined && existsSync(assets)) cpSync(assets, join(own, assetsName), { recursive: true });
+
       const numbered = readdirSync(runs).filter((name) => /^\d+$/.test(name));
       const { kept, dropped } = keptRuns(numbered, Number(values.keep ?? '5'));
 
@@ -628,6 +654,12 @@ if (import.meta.main) {
           previous,
         }),
       );
+
+      if (assets !== undefined && existsSync(assets)) {
+        rmSync(join(dir, assetsName), { recursive: true, force: true });
+        cpSync(assets, join(dir, assetsName), { recursive: true });
+      }
+
       break;
     }
 
