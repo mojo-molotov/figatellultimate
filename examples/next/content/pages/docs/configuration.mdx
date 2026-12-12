@@ -912,7 +912,22 @@ Non. Seules les pages qui l’utilisent chargent son code.
 mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-Le contenu MDX reste statique. Les imports, les exports, les expressions JavaScript du texte et les props calculées sont refusés au build. Utilisez des composants déclarés avec des props littérales, comme `count={3}` ou `tags={['a']}`. Les commentaires `{/* … */}` restent disponibles.
+Le contenu MDX reste statique. Les imports et les exports sont refusés au build. Les expressions pures et auto-contenues sont évaluées au build, sans `eval`&nbsp;: opérateurs, ternaires, templates, propriétés et méthodes `map`, `filter`, `join`, `slice`, `includes`. Les variables externes, appels arbitraires, spreads et effets de bord restent refusés. Les commentaires `{/* … */}` restent disponibles.
+
+```mdx
+{/* content/blog/related-posts.mdx */}
+
+<RelatedPosts
+  posts={[
+    { title: 'Premier article', url: '/blog/first', featured: true },
+    { title: 'Second article', url: '/blog/second', featured: false },
+  ]
+    .filter((post) => post.featured)
+    .map((post) => ({ title: post.title, url: post.url }))}
+/>
+
+<Feature title={`${'Documentation'} — Next.js`} count={2 + 2} />
+```
 
 ### Groupes de code en onglets
 

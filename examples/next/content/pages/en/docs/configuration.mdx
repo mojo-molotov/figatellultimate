@@ -903,7 +903,22 @@ No. Only the pages that use it load its code.
 mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-MDX content stays static. Imports, exports, JavaScript expressions in text and computed props are rejected at build time. Use declared components with literal props, such as `count={3}` or `tags={['a']}`. Comments `{/* … */}` remain available.
+MDX content stays static. Imports and exports are rejected at build time. Pure, self-contained expressions are evaluated at build time without `eval`: operators, ternaries, templates, properties, and `map`, `filter`, `join`, `slice`, `includes`. External variables, arbitrary calls, spreads and side effects remain rejected. Comments `{/* … */}` remain available.
+
+```mdx
+{/* content/blog/related-posts.mdx */}
+
+<RelatedPosts
+  posts={[
+    { title: 'First post', url: '/blog/first', featured: true },
+    { title: 'Second post', url: '/blog/second', featured: false },
+  ]
+    .filter((post) => post.featured)
+    .map((post) => ({ title: post.title, url: post.url }))}
+/>
+
+<Feature title={`${'Documentation'} — Next.js`} count={2 + 2} />
+```
 
 ### Code groups as tabs
 

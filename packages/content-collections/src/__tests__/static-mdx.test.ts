@@ -17,16 +17,20 @@ describe('staticMdxProblems', () => {
     ]);
   });
 
-  it('accepts literal component props and rejects computed values and spreads', () => {
+  it('accepts literal and pure component props and rejects dynamic values and spreads', () => {
     expect(
       staticMdxProblems(
-        '<Chart count={3} enabled tags={[\'a\', "b"]} meta={{ level: -1 }} title="Literal" />\n\n' +
+        "<Chart count={3 + 1} enabled tags={['a', \"b\"].filter(tag => tag === 'a')} meta={{ level: -1 }} title={`Literal`} />\n\n" +
           '<Chart value={computed} {...props} />',
       ),
     ).toEqual([
       { code: 'unsupported-mdx-prop', component: 'Chart', property: 'value' },
       { code: 'unsupported-mdx-prop', component: 'Chart', property: 'spread' },
     ]);
+  });
+
+  it('accepts pure expressions in flow and text', () => {
+    expect(staticMdxProblems('Result: {2 + 2}\n\n{["a", "b"].join(", ")}')).toEqual([]);
   });
 
   it('ignores ESM and expressions shown in code blocks and code spans', () => {

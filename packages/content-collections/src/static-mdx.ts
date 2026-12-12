@@ -1,12 +1,13 @@
 /**
- * The static MDX contract enforced by the adapter: no ESM or JavaScript in the content, and only literal component
- * props. Code blocks and spans are content, comments render nothing, and literal props are shared with the LLM reader.
+ * The static MDX contract enforced by the adapter: no ESM, and only pure, self-contained expressions evaluated
+ * without `eval`. Code blocks and spans are content, comments render nothing, and computed props are shared with the
+ * LLM reader.
  */
 import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
-import { mdxExpressionOf, mdxLiteral, UNKNOWN } from './mdx-literals.js';
+import { mdxExpressionOf, mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
 
 /** One violation of the static MDX contract. */
 type StaticMdxProblem =
@@ -41,7 +42,7 @@ function isComment(node: MdxNode): boolean {
 }
 
 /**
- * Finds the ESM, content expressions and computed component props that figatellultimate rejects.
+ * Finds the ESM, dynamic content expressions and dynamic component props that figatellultimate rejects.
  *
  * @param source - The MDX body, without its frontmatter.
  * @returns Every static-contract problem in source order; malformed MDX is left to the compiler's own diagnostic.
@@ -72,7 +73,7 @@ export function staticMdxProblems(source: string): StaticMdxProblem[] {
       for (const kind of kinds.length === 0 ? (['import'] as const) : kinds)
         problems.push({ code: 'unsupported-mdx-esm', kind });
     } else if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression') {
-      if (!isComment(node)) {
+      if (!isComment(node) && mdxText(mdxExpressionOf(node.data?.estree)) === UNKNOWN) {
         problems.push({
           code: 'unsupported-mdx-expression',
           location: node.type === 'mdxFlowExpression' ? 'flow' : 'text',

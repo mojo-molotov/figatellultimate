@@ -50,7 +50,7 @@ describe('llmsMarkdownOf', () => {
     expect(markdown).toContain('## Suite');
   });
 
-  it("leaves out MDX's imports, exports, expressions and comments", () => {
+  it("leaves out MDX's imports, exports, dynamic expressions and comments, but evaluates pure ones", () => {
     const markdown = llmsMarkdownOf(
       [
         "import { Note } from './note';",
@@ -64,7 +64,7 @@ describe('llmsMarkdownOf', () => {
       ].join('\n'),
     );
 
-    expect(markdown).toBe('# Titre\n\nTexte suivi.\n');
+    expect(markdown).toBe('# Titre\n\nTexte 2 suivi.\n');
   });
 
   it('shows an unmapped component by its content, a self-closing one by nothing, an HTML element by its content', () => {
@@ -90,7 +90,7 @@ describe('llmsMarkdownOf', () => {
 
     const markdown = llmsMarkdownOf(
       [
-        '<Callout type="warning" open count={3} tags={[\'a\', "b"]} meta={{ level: -1 }} computed={value} {...rest}>',
+        "<Callout type=\"warning\" open count={1 + 2} tags={['a', \"b\"]} meta={{ level: -1 }} titles={[{ title: 'A' }, { title: 'B' }].map(item => item.title)} computed={value} {...rest}>",
         '',
         'Le cœur ne lit **aucun** fichier.',
         '',
@@ -107,8 +107,10 @@ describe('llmsMarkdownOf', () => {
       },
     );
 
-    // A prop whose value is not a literal (a variable, a spread) is left out: it has no value before the app runs.
-    expect(seen).toEqual([{ type: 'warning', open: true, count: 3, tags: ['a', 'b'], meta: { level: -1 } }]);
+    // A dynamic prop (a variable, a spread) is left out: it has no value within the pure expression contract.
+    expect(seen).toEqual([
+      { type: 'warning', open: true, count: 3, tags: ['a', 'b'], meta: { level: -1 }, titles: ['A', 'B'] },
+    ]);
     expect(markdown).toBe('> **warning:** Le cœur ne lit **aucun** fichier.\n');
   });
 

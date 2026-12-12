@@ -19,8 +19,9 @@
  *       structural diagnostics (with Content Collections driving, it would never reach figatellultimate).
  *     - Documents come through `withFigatellultimate`, never by guessing the names of Content Collections' generated
  *       exports: the adapter stays replaceable, the only package importing Content Collections.
- *     - Static MDX only: ESM, content expressions and computed props are diagnostics recorded before the transform;
- *       comments and literal props remain. Cached documents are checked again and duplicate problems removed.
+ *     - Static MDX only: ESM and dynamic expressions are diagnostics recorded before the transform; comments,
+ *       literals and pure, self-contained expressions remain. Cached documents are checked again and duplicates
+ *       removed.
  *     - The schema's verdict is deferred (`withFigatellultimate`): a translation may leave out what it inherits from
  *       another version, so every parsed file is delivered, flagged, and core validates the completed frontmatter
  *       through `validate`, with the user's own schema (its types stay the schema's). A transform therefore sees a
