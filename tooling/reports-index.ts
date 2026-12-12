@@ -136,7 +136,7 @@ export function allureMeta(input: {
 }
 
 /**
- * The load test's metadata: its budgets, within (passed) and over (failed), from its report.
+ * A Markdown report's metadata: its rows with a ✓ (passed) or ✖ (failed) status cell, wherever that cell sits.
  *
  * @param input - The family, title and frequency, the report's Markdown, GitHub Actions' variables and the date.
  * @returns What the family records.
@@ -152,8 +152,8 @@ export function markdownMeta(input: {
   readonly env: Environment;
   readonly now: Date;
 }): ReportMeta {
-  const rows = input.markdown.split('\n').filter((line) => /^\|.*\|\s*(✓|✖)\s*\|$/.test(line));
-  const over = rows.filter((line) => /✖\s*\|$/.test(line)).length;
+  const rows = input.markdown.split('\n').filter((line) => /\|\s*(✓|✖)\s*\|/.test(line));
+  const over = rows.filter((line) => /\|\s*✖\s*\|/.test(line)).length;
 
   return {
     family: input.family,

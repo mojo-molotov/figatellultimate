@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 interface Step {
@@ -183,6 +184,11 @@ const read = (path: string): string => (existsSync(path) ? readFileSync(path, 'u
 const object = (value: unknown): Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null ? (value as Readonly<Record<string, unknown>>) : {};
 
+const records = (value: unknown): readonly Readonly<Record<string, unknown>>[] =>
+  Array.isArray(value)
+    ? value.filter((entry): entry is Readonly<Record<string, unknown>> => typeof entry === 'object' && entry !== null)
+    : [];
+
 if (import.meta.main) {
   const reportDir = process.env['EXAMPLE_REPORT_DIR'] ?? '.tmp/example-report';
   const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
@@ -203,16 +209,21 @@ if (import.meta.main) {
   let mounted: number | undefined;
 
   try {
-    const { mountedUrls } = await import('#figatellultimate/urls');
-    const { blogIndex } = await import('#figatellultimate/blog');
+    const generated = join(import.meta.dirname, '..', '.figatellultimate');
+    const urls = object(await import(pathToFileURL(join(generated, 'urls', 'index.js')).href));
+    const blog = object(await import(pathToFileURL(join(generated, 'blog', 'index.js')).href));
+    const mountedUrls = records(urls['mountedUrls']);
+    const blogIndex = records(blog['blogIndex']);
 
     mounted = mountedUrls.length;
 
-    for (const locale of new Set(mountedUrls.map((entry) => entry.locale))) {
+    for (const locale of new Set(
+      mountedUrls.map((entry) => entry['locale']).filter((locale) => typeof locale === 'string'),
+    )) {
       locales.push({
         locale,
-        mounted: mountedUrls.filter((entry) => entry.locale === locale).length,
-        posts: blogIndex.filter((entry) => entry.locale === locale && !entry.reserved).length,
+        mounted: mountedUrls.filter((entry) => entry['locale'] === locale).length,
+        posts: blogIndex.filter((entry) => entry['locale'] === locale && entry['reserved'] !== true).length,
       });
     }
   } catch {

@@ -85,6 +85,20 @@ describe('markdownMeta', () => {
       markdownMeta({ family: 'load', title: 'Load', markdown: budgets(marks), env: ENV, now: NOW }).counts,
     ).toEqual(counts);
   });
+
+  it('counts Lighthouse results whose full-report links follow their status', () => {
+    const markdown = [
+      '| Page | Perf | Audit | Full report |',
+      '| --- | ---: | --- | --- |',
+      '| `/docs` | 100 | ✓ | [HTML](files/docs.html) |',
+      '| `/archive` | 90 | ✖ | [HTML](files/archive.html) |',
+    ].join('\n');
+
+    expect(markdownMeta({ family: 'lighthouse', title: 'Lighthouse', markdown, env: ENV, now: NOW }).counts).toEqual({
+      passed: 1,
+      failed: 1,
+    });
+  });
 });
 
 describe('metaOf', () => {
