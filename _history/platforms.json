@@ -1,0 +1,17 @@
+{
+  "family": "platforms",
+  "title": "Every platform, macOS included (weekly)",
+  "frequency": "weekly",
+  "published": "2026-12-12T18:35:54.896Z",
+  "counts": {
+    "passed": 21084
+  },
+  "commit": {
+    "sha": "2e4c706",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/2e4c70635bd2d27c7a39ffc586e6b42dabb06c80"
+  },
+  "run": {
+    "number": "9",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/49010283128"
+  }
+}
