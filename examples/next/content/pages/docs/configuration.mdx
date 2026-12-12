@@ -776,8 +776,7 @@ Sur ce site, la section «&nbsp;À lire aussi&nbsp;» de [La légende du cache i
 
 ### Manuel
 
-Seules les clés listées dans le frontmatter sont retenues, dans leur ordre d’écriture.  
-Sans liste, l’article n’a aucune entrée liée.
+Seuls les identifiants d’entrée listés dans le frontmatter sont retenus, dans leur ordre d’écriture.
 
 ```ts
 // figatellultimate.config.ts
@@ -796,7 +795,16 @@ related: [news/releases/first, academy/typescript/strict-types]
 ```
 
 > [!WARNING]
-> La valeur de `related.field` doit correspondre exactement au champ du frontmatter. Chaque clé doit exister dans la même collection et la même langue, sinon le build échoue.
+> La valeur de `related.field` doit correspondre exactement au champ du frontmatter. Une clé est ici le chemin de l’entrée sans son extension, en commençant par le nom de la collection. Par exemple, `news/releases/first` désigne `content/news/releases/first.mdx`. Chaque identifiant listé dans `related` doit exister dans la même collection et la même langue que l’article, sinon le build échoue.
+
+Sans liste, l’article n’a aucune entrée liée. En `manual`, l’absence de champ `related` équivaut à une liste vide par défaut, sans erreur de build.
+
+```md
+---
+# content/blog/academy/typescript/generics.mdx
+title: 'Les génériques'
+---
+```
 
 ### Automatique avec override
 
