@@ -151,17 +151,21 @@ export interface CollectionInput<E extends string, G extends Grammar> {
   readonly related?: RelatedInput | null;
 }
 
-interface RelatedListOptions {
-  /** Frontmatter field holding explicit entry keys. Default: `'related'`. */
-  readonly field?: string;
+interface RelatedOptions {
   /** How many related entries to keep, at most. Default: 3. */
   readonly limit?: number;
 }
 
+interface RelatedListOptions extends RelatedOptions {
+  /** Frontmatter field holding explicit entry keys. Default: `'related'`. */
+  readonly field?: string;
+}
+
 /** How a collection relates its entries: automatically, manually, or with an explicit list overriding automatic ones. */
 export type RelatedInput =
-  | (RelatedListOptions & {
+  | (RelatedOptions & {
       readonly mode?: 'auto';
+      readonly field?: never;
       /** What a term shared in each reference field is worth. */
       readonly weights: Readonly<Record<string, number>>;
     })
@@ -178,7 +182,7 @@ interface ValidatedRelatedListOptions {
 
 /** A collection's related entries, as validated. */
 export type Related =
-  | (ValidatedRelatedListOptions & { readonly mode: 'auto'; readonly weights: Readonly<Record<string, number>> })
+  | { readonly mode: 'auto'; readonly limit: number; readonly weights: Readonly<Record<string, number>> }
   | (ValidatedRelatedListOptions & { readonly mode: 'override'; readonly weights: Readonly<Record<string, number>> })
   | (ValidatedRelatedListOptions & { readonly mode: 'manual'; readonly weights: Readonly<Record<string, never>> });
 
@@ -625,12 +629,16 @@ function validateRelated(entry: string, input: unknown, references: Readonly<Rec
   if (typeof input !== 'object') fail(entry, 'related must declare a mode, a list field and weights');
 
   const mode: unknown = Reflect.get(input, 'mode') ?? 'auto';
-  const field: unknown = Reflect.get(input, 'field') ?? 'related';
+  const namedField: unknown = Reflect.get(input, 'field');
+  const field = namedField ?? 'related';
   const weights: unknown = Reflect.get(input, 'weights');
   const limit: unknown = Reflect.get(input, 'limit') ?? DEFAULT_RELATED_LIMIT;
 
   if (mode !== 'auto' && mode !== 'manual' && mode !== 'override')
     fail(entry, 'related.mode must be "auto", "manual" or "override"');
+
+  if (mode === 'auto' && namedField !== undefined)
+    fail(entry, 'related.field has no effect in auto mode: remove it or use manual or override');
 
   if (typeof field !== 'string' || field === '')
     fail(entry, 'related.field must be a non-empty frontmatter field name');
@@ -662,11 +670,9 @@ function validateRelated(entry: string, input: unknown, references: Readonly<Rec
     kept[name] = weight;
   }
 
-  const declaration = { field, weights: Object.freeze(kept), limit };
+  const declaration = { weights: Object.freeze(kept), limit };
 
-  if (mode === 'auto') return Object.freeze({ mode, ...declaration });
-
-  return Object.freeze({ mode, ...declaration });
+  return mode === 'auto' ? Object.freeze({ mode, ...declaration }) : Object.freeze({ mode, field, ...declaration });
 }
 
 /** Freezes a value in place and gives it back with its own type (`Object.freeze` would give `Readonly<T>`). */

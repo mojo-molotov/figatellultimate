@@ -26,7 +26,7 @@ import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
 import { parseContentDate } from '../shared/dates.js';
 import { compareText } from '../shared/diagnostics.js';
-import type { Entry } from './assemble.js';
+import { explicitRelatedOf, type Entry } from './assemble.js';
 
 /** What `relatedOf` reads: a collection's kept entries, its declaration, and the taxonomies its fields reference. */
 export interface RelatedInput {
@@ -63,9 +63,7 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
   }
 
   const explicitOf = (entry: Entry): readonly Entry[] | undefined => {
-    if (related.mode === 'auto' || !Object.hasOwn(entry.data, related.field)) return undefined;
-
-    const keys = entry.data[related.field];
+    const keys = explicitRelatedOf(collection, entry.data)?.value;
 
     if (!Array.isArray(keys)) return undefined;
 

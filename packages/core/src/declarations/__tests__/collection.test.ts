@@ -403,7 +403,6 @@ describe('defineCollection: related', () => {
 
     expect(collection.related).toEqual({
       mode: 'auto',
-      field: 'related',
       weights: { tags: 2, authors: 1 },
       limit: 3,
     });
@@ -439,6 +438,7 @@ describe('defineCollection: related', () => {
     ['no weight', { weights: {} }],
     ['an unknown mode', { mode: 'editorial', weights: { tags: 1 } }],
     ['an empty list field', { mode: 'manual', field: '' }],
+    ['a list field in auto mode', { field: 'related', weights: { tags: 1 } }],
     ['weights in manual mode', { mode: 'manual', weights: { tags: 1 } }],
     ['override without weights', { mode: 'override' }],
     ['a field that references no taxonomy', { weights: { categories: 1 } }],

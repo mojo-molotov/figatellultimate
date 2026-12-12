@@ -20,6 +20,7 @@ import { analyze, type Analysis, type SourceInput } from '../paths/analyze.js';
 import {
   compareExcluded,
   duplicateTaxonomyOrders,
+  explicitRelatedOf,
   idOf,
   joinEntry,
   missingDocument,
@@ -182,15 +183,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   const settle = (outcome: ReturnType<typeof joinEntry>, document: SourceDocument): Entry | undefined => {
     if (outcome.kind === 'entry') {
       const collection = collections[outcome.entry.descriptor.collection];
-      const related = collection?.related;
-
-      const explicit =
-        related === undefined ||
-        related === null ||
-        related.mode === 'auto' ||
-        !Object.hasOwn(outcome.entry.data, related.field)
-          ? undefined
-          : { field: related.field, value: outcome.entry.data[related.field] };
+      const explicit = explicitRelatedOf(collection, outcome.entry.data);
 
       kept.push({
         descriptor: outcome.entry.descriptor,

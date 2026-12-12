@@ -273,6 +273,20 @@ export interface OrderedEntry {
   readonly related?: { readonly field: string; readonly value: unknown } | undefined;
 }
 
+/**
+ * Reads the explicitly configured related field, preserving the difference between absent and empty.
+ * @param collection - The entry's collection, when declared.
+ * @param data - The entry's frontmatter.
+ * @returns The field and its written value, or `undefined` when the mode or entry has no explicit list.
+ */
+export function explicitRelatedOf(collection: Collection | undefined, data: Entry['data']): OrderedEntry['related'] {
+  const related = collection?.related;
+
+  return related === undefined || related === null || related.mode === 'auto' || !Object.hasOwn(data, related.field)
+    ? undefined
+    : { field: related.field, value: data[related.field] };
+}
+
 const isRelatedKeyList = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every((key) => typeof key === 'string' && key !== '');
 
@@ -706,12 +720,7 @@ export function assemble(input: AssembleInput): Assembly {
 
   const lightEntries = entries.map((entry): OrderedEntry => {
     const collection = collections[entry.descriptor.collection];
-    const related = collection?.related;
-
-    const explicit =
-      related === undefined || related === null || related.mode === 'auto' || !Object.hasOwn(entry.data, related.field)
-        ? undefined
-        : { field: related.field, value: entry.data[related.field] };
+    const explicit = explicitRelatedOf(collection, entry.data);
 
     return {
       descriptor: entry.descriptor,

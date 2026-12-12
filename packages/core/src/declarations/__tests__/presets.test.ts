@@ -72,7 +72,6 @@ describe('presets', () => {
     });
     expect(config.collections['blog']?.related).toEqual({
       mode: 'auto',
-      field: 'related',
       limit: 3,
       weights: { tags: 2, authors: 1 },
     });
