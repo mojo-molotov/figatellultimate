@@ -14,7 +14,7 @@
  *     - A cached document keeps its headings, never compiled again, the compiler's own cache passed through.
  */
 import { rehypeHeadings } from './headings.js';
-import { mdxExpressionOf, mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
+import { mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
 
 /** Content Collections' cache, as a transform's context carries it (`context.cache`). */
 export type CacheFn = <I, O>(
@@ -33,6 +33,7 @@ interface MdxNode {
   readonly type: string;
   readonly tagName?: string | undefined;
   readonly name?: string | null | undefined;
+  readonly value?: unknown;
   readonly data?: { readonly estree?: unknown } | undefined;
   readonly attributes?: readonly { readonly type: string; readonly value?: unknown }[] | undefined;
   readonly children?: readonly MdxNode[] | undefined;
@@ -54,17 +55,13 @@ function isComment(node: MdxNode): boolean {
 
 function isDynamicExpression(node: MdxNode): boolean {
   if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression')
-    return !isComment(node) && mdxText(mdxExpressionOf(field(field(node, 'data'), 'estree'))) === UNKNOWN;
+    return !isComment(node) && mdxText(node.value) === UNKNOWN;
 
   return (
     node.attributes?.some(({ type, value }) => {
       if (type === 'mdxJsxExpressionAttribute') return true;
 
-      return (
-        typeof value === 'object' &&
-        value !== null &&
-        mdxLiteral(mdxExpressionOf(field(field(value, 'data'), 'estree'))) === UNKNOWN
-      );
+      return typeof value === 'object' && value !== null && mdxLiteral(field(value, 'value')) === UNKNOWN;
     }) === true
   );
 }

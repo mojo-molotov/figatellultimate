@@ -115,22 +115,7 @@ describe('compileWithMdxMetadata', () => {
             attributes: [
               {
                 type: 'mdxJsxAttribute',
-                value: {
-                  data: {
-                    estree: {
-                      body: [
-                        {
-                          expression: {
-                            type: 'BinaryExpression',
-                            operator: '+',
-                            left: { type: 'Literal', value: 1 },
-                            right: { type: 'Literal', value: 1 },
-                          },
-                        },
-                      ],
-                    },
-                  },
-                },
+                value: { value: '1 + 1' },
               },
             ],
           },

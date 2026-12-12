@@ -276,8 +276,8 @@ export function explain(diagnostic: Diagnostic): Explanation {
       };
     case 'unsupported-mdx-expression':
       return {
-        message: 'Dynamic JavaScript expressions are not supported in MDX content',
-        hint: 'use a pure, self-contained expression, or move the logic into a declared component',
+        message: 'The JavaScript expression could not be evaluated in the isolated MDX context',
+        hint: 'check its syntax and runtime behavior, or move the logic into a declared component',
       };
     case 'unsupported-mdx-prop':
       return {

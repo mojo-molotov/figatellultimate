@@ -1,13 +1,13 @@
 /**
- * The static MDX contract enforced by the adapter: no ESM, and only pure, self-contained expressions evaluated
- * without `eval`. Code blocks and spans are content, comments render nothing, and computed props are shared with the
- * LLM reader.
+ * The static MDX contract enforced by the adapter: no ESM, with JavaScript expressions evaluated in an isolated V8
+ * context. Code blocks and spans are content, comments render nothing, and computed props are shared with the LLM
+ * reader.
  */
 import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
-import { mdxExpressionOf, mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
+import { mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
 
 /** One violation of the static MDX contract. */
 type StaticMdxProblem =
@@ -18,7 +18,8 @@ type StaticMdxProblem =
 interface MdxAttribute {
   readonly type: string;
   readonly name?: string | undefined;
-  readonly value?: string | null | { readonly data?: { readonly estree?: unknown } | undefined } | undefined;
+  readonly value?:
+    string | null | { readonly value: string; readonly data?: { readonly estree?: unknown } | undefined } | undefined;
 }
 
 interface MdxNode {
@@ -42,7 +43,7 @@ function isComment(node: MdxNode): boolean {
 }
 
 /**
- * Finds the ESM, dynamic content expressions and dynamic component props that figatellultimate rejects.
+ * Finds the ESM and expressions that fail to evaluate or clone in the isolated MDX context.
  *
  * @param source - The MDX body, without its frontmatter.
  * @returns Every static-contract problem in source order; malformed MDX is left to the compiler's own diagnostic.
@@ -73,7 +74,7 @@ export function staticMdxProblems(source: string): StaticMdxProblem[] {
       for (const kind of kinds.length === 0 ? (['import'] as const) : kinds)
         problems.push({ code: 'unsupported-mdx-esm', kind });
     } else if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression') {
-      if (!isComment(node) && mdxText(mdxExpressionOf(node.data?.estree)) === UNKNOWN) {
+      if (!isComment(node) && mdxText(node.value) === UNKNOWN) {
         problems.push({
           code: 'unsupported-mdx-expression',
           location: node.type === 'mdxFlowExpression' ? 'flow' : 'text',
@@ -88,7 +89,7 @@ export function staticMdxProblems(source: string): StaticMdxProblem[] {
         } else if (
           typeof attribute.value === 'object' &&
           attribute.value !== null &&
-          mdxLiteral(mdxExpressionOf(attribute.value.data?.estree)) === UNKNOWN
+          mdxLiteral(attribute.value.value) === UNKNOWN
         ) {
           problems.push({ code: 'unsupported-mdx-prop', component, property: attribute.name ?? 'unknown' });
         }

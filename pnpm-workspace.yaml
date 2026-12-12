@@ -11,3 +11,4 @@ allowBuilds:
   esbuild: false
   '@parcel/watcher': false
   '@swc/core': false
+  isolated-vm: true

@@ -2,7 +2,7 @@
  * `@figatellultimate/content-collections/llms`: a page's Markdown for LLMs, from its MDX source, what llms.txt links
  * (`llmsTxtOf` of `@figatellultimate/site` writes the file).
  *
- *     MDX source ──> remark (MDX, GFM) ──> mdast ──> leave out: ESM, dynamic expressions, comments, <llm-exclude>
+ *     MDX source ──> remark (MDX, GFM) ──> mdast ──> leave out: ESM, failed expressions, comments, <llm-exclude>
  *                                                ──> a component: mapped to Markdown by the app, else its content
  *                                                ──> Markdown (remark-stringify)
  *
@@ -10,8 +10,8 @@
  *     - Parsed as MDX, not read as text: a code block or a code span is a node of its own,
  *       so that a tag, an import or a component shown in code is kept as written, never applied.
  *     - Components handled as the app renders them: it maps a component to Markdown (`components`, as its MDX
- *       `components` map them to React), its props given (literal and pure expressions evaluated here) and its
- *       content already converted; an unmapped component is its content, a self-closing one
+ *       `components` map them to React), its props given by isolated evaluation, and its content already converted; an
+ *       unmapped component is its content, a self-closing one
  *       nothing. Rejected: the mapping in `figatellultimate.config.ts`, whose functions the generated code, which an
  *       app imports instead of the config, could not carry.
  *     - A mapped component's content converted from its own source, nested components included: the same function,
@@ -20,11 +20,11 @@
  *     - The rest as the author wrote it, through remark: GitHub's tables, code blocks and their meta, the typography.
  *
  * Invariants, checked by `llms.test.ts`:
- *     - `<llm-exclude>`, ESM, dynamic expressions and comments are left out; code, tables and typography stay as
+ *     - `<llm-exclude>`, ESM, failed expressions and comments are left out; code, tables and typography stay as
  *       written.
  *     - An unmapped component gives its content; a mapped one its Markdown, nested ones converted first.
  *
- * Limitations: a dynamic prop (an external variable, an arbitrary call, a spread) is left out of `props`.
+ * Limitations: an expression that fails to evaluate or clone is left out of `props`.
  */
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
@@ -32,7 +32,7 @@ import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 
-import { mdxExpressionOf, mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
+import { mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
 
 /** A component's props as written in the content: literal values only. */
 export type LlmsProps = Readonly<Record<string, unknown>>;
@@ -73,7 +73,7 @@ const EXCLUDE = 'llm-exclude';
 const LEFT_OUT = new Set(['mdxjsEsm']);
 const isJsx = (node: MdNode): boolean => node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement';
 
-/** A component's props: a string, `true` for a name alone, a literal or pure expression's computed value. */
+/** A component's props: a string, `true` for a name alone, an isolated expression's computed value. */
 function propsOf(node: MdNode): LlmsProps {
   const props: Record<string, unknown> = {};
 
@@ -83,11 +83,7 @@ function propsOf(node: MdNode): LlmsProps {
     const { value } = attribute;
 
     const read =
-      value === null || value === undefined
-        ? true
-        : typeof value === 'string'
-          ? value
-          : mdxLiteral(mdxExpressionOf(value.data?.estree));
+      value === null || value === undefined ? true : typeof value === 'string' ? value : mdxLiteral(value.value);
 
     if (read !== UNKNOWN)
       Object.defineProperty(props, attribute.name, {
@@ -164,7 +160,7 @@ function forLlms(components: Readonly<Record<string, LlmsComponent>>): (tree: Md
       if (LEFT_OUT.has(node.type) || (isJsx(node) && node.name === EXCLUDE)) return [];
 
       if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression') {
-        const text = mdxText(mdxExpressionOf(node.data?.estree));
+        const text = mdxText(node.value);
 
         return text === UNKNOWN || text === null || text === undefined || typeof text === 'boolean'
           ? []
@@ -198,7 +194,7 @@ function forLlms(components: Readonly<Record<string, LlmsComponent>>): (tree: Md
  *
  * @param source - The page's MDX, its frontmatter apart (a generated entry's `body`).
  * @param options - `components`: the app's components as Markdown, by name.
- * @returns The page's Markdown, ending with one newline. `<llm-exclude>`, ESM, dynamic expressions and comments are left out.
+ * @returns The page's Markdown, ending with one newline. `<llm-exclude>`, ESM, failed expressions and comments are left out.
  *   A component becomes its mapped Markdown, or else its content. Code, tables and typography stay as written.
  *
  * @example

@@ -915,7 +915,10 @@ Non. Seules les pages qui l’utilisent chargent son code.
 mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-Le contenu MDX reste statique. Les imports et les exports sont refusés au build. Les expressions pures et auto-contenues sont évaluées au build, sans `eval`&nbsp;: opérateurs, ternaires, templates, propriétés et méthodes `map`, `filter`, `join`, `slice`, `includes`. Les variables externes, appels arbitraires, spreads et effets de bord restent refusés. Les commentaires `{/* … */}` restent disponibles.
+Le contenu MDX reste statique. Les imports et les exports sont refusés au build. Les expressions JavaScript sont évaluées dans un contexte V8 isolé, limité à 100 ms et 32 MB par expression, sans `process`, `require`, système de fichiers, réseau ni objet de l’application. Leur résultat est cloné pour les props et pour `llms.txt`. Les fonctions et les promesses ne sont pas clonables et sont donc refusées. Les commentaires `{/* … */}` restent disponibles.
+
+> [!WARNING]
+> Une expression n’est pas nécessairement déterministe. `Math.random()` ou `new Date()` peuvent produire un résultat différent à chaque build. Une boucle infinie est interrompue par le timeout, mais il vous appartient d’éviter les calculs non déterministes et les effets de bord.
 
 ```mdx
 {/* content/blog/related-posts.mdx */}
