@@ -1,16 +1,16 @@
 ---
 title: 'Home'
-metaTitle: 'figatellultimate, a static site generator built on Next.js'
-metadescription: 'Docs or a blog written in MDX become a static Next.js site, in one language or several, fully checked before every release.'
+metaTitle: 'figatellultimate, like a static site generator, but with Next.js'
+metadescription: 'Docs or a blog written in MDX become a prerendered Next.js site, in one language or several, fully checked before every release.'
 featuredPictureUrl: /og/home-en.jpeg
 ---
 
-# A static site generator, built on Next.js
+# Like a static site generator, but with Next.js
 
 <CorsicamonParade />
 
 <Corsicamon who="figatellu" size="big" mood="smug">
-  The static site generator approved by Napoleon
+  The Next.js site generator approved by Napoleon
 </Corsicamon>
 
 <CallToAction href="/en/docs/installation">Create my first site</CallToAction>
@@ -60,6 +60,11 @@ Here, all content is written in files.
 ## Before you dive in
 
 <Faq>
+  <FaqItem who="coppa" mood="thinking" question="Does figatellultimate produce a static site?">
+
+Pages are prerendered at build time, just like with a static site generator. They are served by Next.js, though: a Node.js server or a serverless platform is still required, especially for routing and image optimization. You do not deploy a plain folder of static files.
+
+  </FaqItem>
   <FaqItem who="donkey-sausage" mood="confused" question="Will I find my way around if I’m coming from Hugo?">
 
 Yes. Content folders, frontmatter, categories and tags play the same roles as in Hugo. Only templates change: you’ll write them in React.

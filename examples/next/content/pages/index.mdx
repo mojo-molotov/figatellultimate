@@ -1,16 +1,16 @@
 ---
 title: 'Accueil'
-metaTitle: 'figatellultimate, un générateur de sites statiques construit sur Next.js'
-metadescription: 'Une documentation ou un blog écrit en MDX devient un site Next.js statique, en une ou plusieurs langues, relu en entier avant chaque mise en ligne.'
+metaTitle: 'figatellultimate, comme un générateur de sites statiques, mais avec Next.js'
+metadescription: 'Une documentation ou un blog écrit en MDX devient un site Next.js prérendu, en une ou plusieurs langues, relu en entier avant chaque mise en ligne.'
 featuredPictureUrl: /og/home.jpeg
 ---
 
-# Un générateur de sites statiques, construit sur Next.js
+# Comme un générateur de sites statiques, mais avec Next.js
 
 <CorsicamonParade />
 
 <Corsicamon who="figatellu" size="big" mood="smug">
-  Le générateur de sites statiques approuvé par Napoléon
+  Le générateur de sites Next.js approuvé par Napoléon
 </Corsicamon>
 
 <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
@@ -60,6 +60,11 @@ Ici, tout le contenu s’écrit dans des fichiers.
 ## Avant de vous lancer
 
 <Faq>
+  <FaqItem who="coppa" mood="thinking" question="Est-ce que figatellultimate produit un site statique&nbsp;?">
+
+Les pages sont prérendues au build, comme avec un générateur de sites statiques. En revanche, elles sont servies par Next.js&nbsp;: un serveur Node.js ou une plateforme serverless reste nécessaire, notamment pour le routage et l’optimisation des images. Vous ne déployez donc pas un simple dossier de fichiers statiques.
+
+  </FaqItem>
   <FaqItem who="donkey-sausage" mood="confused" question="Je viens de Hugo, est-ce que je vais retrouver mes repères&nbsp;?">
 
 Oui. Les dossiers de contenu, le frontmatter, les catégories et les tags jouent le même rôle que dans Hugo. Seuls les gabarits changent&nbsp;: vous les écrirez en React.
