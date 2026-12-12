@@ -1830,7 +1830,7 @@ try {
     await still.close();
   }
 
-  // The Corsicamons (`components/content/corsicamon.tsx`, `faq.tsx`): a mini stands above its answer, both starting
+  // The Corsicamons (`components/content/corsicamon.tsx`, `questions.tsx`): a mini stands above its answer, both starting
   // at the text's edge, its face 72 pixels, never less, before its bubble, at every width; the home page's questions
   // open as an accordion, every answer in the page and hidden until its question is pressed, unfolding and folding back
   // as an animation, the question with no tap highlight and each face on its own layer (iOS flashes them otherwise);
@@ -1954,11 +1954,11 @@ try {
 
       await page.goto(`${base}/`, { waitUntil: 'networkidle' });
       await facesLoaded(page);
-      const question = page.locator('[data-slot="faq-question"]').first();
-      const answer = page.locator('[data-slot="faq-answer"]').first();
+      const question = page.locator('[data-slot="question-trigger"]').first();
+      const answer = page.locator('[data-slot="question-answer"]').first();
 
       const before = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-slot="faq-answer"]')].map((element) => ({
+        [...document.querySelectorAll('[data-slot="question-answer"]')].map((element) => ({
           hidden: element.getBoundingClientRect().height === 0,
           words: (element.textContent ?? '').trim().length > 0,
         })),
@@ -1979,10 +1979,14 @@ try {
       };
 
       const looks = await page.evaluate(() => {
-        const content = document.querySelector('[data-slot="faq-fold"]');
-        const trigger = document.querySelector('[data-slot="faq-question"]');
+        const content = document.querySelector('[data-slot="question-fold"]');
+        const trigger = document.querySelector('[data-slot="question-trigger"]');
         const face = trigger?.querySelector('[data-slot="corsicamon-face"]');
-        const bubbles = [...document.querySelectorAll('[data-slot="faq-question"] [data-slot="corsicamon-bubble"]')];
+
+        const bubbles = [
+          ...document.querySelectorAll('[data-slot="question-trigger"] [data-slot="corsicamon-bubble"]'),
+        ];
+
         const widths = new Set(bubbles.map((bubble) => Math.round(bubble.getBoundingClientRect().width)));
 
         return {
@@ -2013,8 +2017,8 @@ try {
         misplaced.push(`/ ${device}: pressing a question does not open its answer`);
 
       const edges = await page.evaluate(() => {
-        const trigger = document.querySelector('[data-slot="faq-question"]')?.getBoundingClientRect();
-        const opened = document.querySelector('[data-slot="faq-answer"] p')?.getBoundingClientRect();
+        const trigger = document.querySelector('[data-slot="question-trigger"]')?.getBoundingClientRect();
+        const opened = document.querySelector('[data-slot="question-answer"] p')?.getBoundingClientRect();
 
         return Math.abs((trigger?.left ?? Infinity) - (opened?.left ?? -Infinity));
       });
@@ -2030,7 +2034,7 @@ try {
       const folded = await answer.evaluate(
         (element) =>
           element.getBoundingClientRect().height === 0 &&
-          getComputedStyle(element.querySelector('[data-slot="faq-fold"]') ?? element).visibility === 'hidden',
+          getComputedStyle(element.querySelector('[data-slot="question-fold"]') ?? element).visibility === 'hidden',
       );
 
       if (!folding || !folded) misplaced.push(`/ ${device}: a closed answer does not fold back, then hide`);

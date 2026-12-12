@@ -76,7 +76,7 @@ The FAQ follows the reader's train of thought: each question is the one the prev
   - Before: "No, except in strict mode."
   - After: "No. A post written only in French is published only in French. […] If you want every post in every language instead, one setting makes it required."
 - **A closed question when the answer is yes or no**, so that the answer can open on it; an open question (« Et si… ? ») only when its answer still opens as an answer does.
-- Five to eight questions, as an accordion: a reader opens the ones they have, and the page stays short. On the example site, `<Faq>` holds one `<FaqItem>` per question, each asked by a Corsicamon in its bubble, the answer unfolding under it (docs-writing's `references/mascots.md`: the role table picks the Corsicamon).
+- Five to eight questions, as an accordion: a reader opens the ones they have, and the page stays short. On the example site, `<Questions>` holds one `<Question>` per question, each asked by a Corsicamon in its bubble, the answer unfolding under it (docs-writing's `references/mascots.md`: the role table picks the Corsicamon).
 
 ## Calls to action
 

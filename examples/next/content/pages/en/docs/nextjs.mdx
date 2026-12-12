@@ -288,19 +288,19 @@ In the `createNextSite` options, set `toc.maxDepth` to `4` to include `h4` headi
   Can I add an expandable FAQ to one of my posts?
 </Corsicamon>
 
-Yes. Create the FAQ in the `components/content/faq.tsx` file, then register its components in `mdx.clientComponents` to use their tags in MDX.
+Yes. Create the FAQ in the `components/content/questions.tsx` file, then register its components in `mdx.clientComponents` to use their tags in MDX.
 
 ```tsx
-// components/content/faq.tsx
+// components/content/questions.tsx
 'use client';
 
 import { useState, type ReactNode } from 'react';
 
-export function Faq({ children }: { readonly children: ReactNode }): ReactNode {
+export function Questions({ children }: { readonly children: ReactNode }): ReactNode {
   return <div>{children}</div>;
 }
 
-export function FaqItem({
+export function Question({
   question,
   children,
 }: {
@@ -329,8 +329,8 @@ export default defineConfig({
   mdx: {
     runtime: 'next',
     clientComponents: {
-      Faq: './components/content/faq', // <Faq> tag, `Faq` export
-      FaqItem: './components/content/faq', // <FaqItem> tag, `FaqItem` export
+      Questions: './components/content/questions', // <Questions> tag, `Questions` export
+      Question: './components/content/questions', // <Question> tag, `Question` export
       Chart: { from: './components/chart', export: 'default' }, // default export
     },
   },
@@ -393,9 +393,9 @@ Finally, write the FAQ in any page:
 ```mdx
 {/* content/pages/help.mdx */}
 
-<Faq>
-  <FaqItem question="Is the site free?">Yes, under the MIT license.</FaqItem>
-</Faq>
+<Questions>
+  <Question question="Is the site free?">Yes, under the MIT license.</Question>
+</Questions>
 ```
 
 For each page, the kit reads `data.mdxComponents` and gives only the registry entries the page uses. A page without an FAQ therefore does not load its code. A document without this metadata, compiled before this setup, gets the full registry. Even then, each import stays deferred until the component renders. If you call `siteKit.Body` yourself, pass it the same list:

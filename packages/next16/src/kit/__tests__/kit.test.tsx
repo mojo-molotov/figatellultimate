@@ -418,10 +418,10 @@ describe('@figatellultimate/next16/kit', () => {
     const siteKit = createNextSite(siteCore, {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: {
-        lazyComponents: { Faq: () => null, Demo: () => null },
+        lazyComponents: { Questions: () => null, Demo: () => null },
         render: (code, components) => (
           <p>
-            {code}: {['Faq', 'Demo'].filter((name) => Object.hasOwn(components, name)).join(', ') || 'none'}
+            {code}: {['Questions', 'Demo'].filter((name) => Object.hasOwn(components, name)).join(', ') || 'none'}
           </p>
         ),
       },
@@ -505,13 +505,13 @@ describe('@figatellultimate/next16/kit', () => {
     render(
       <>
         <siteKit.Body code="Static" componentNames={[]} />
-        <siteKit.Body code="Selective" componentNames={['Faq']} />
+        <siteKit.Body code="Selective" componentNames={['Questions']} />
         <siteKit.Body code="Legacy" />
       </>,
     );
     expect(screen.getByText('Static: none')).toBeTruthy();
-    expect(screen.getByText('Selective: Faq')).toBeTruthy();
-    expect(screen.getByText('Legacy: Faq, Demo')).toBeTruthy();
+    expect(screen.getByText('Selective: Questions')).toBeTruthy();
+    expect(screen.getByText('Legacy: Questions, Demo')).toBeTruthy();
   });
 
   describe('heading links', () => {

@@ -140,7 +140,7 @@ describe('defineConfig: MDX components', () => {
     const mdx = {
       runtime: 'next',
       clientComponents: {
-        Faq: './components/faq',
+        Questions: './components/questions',
         Chart: { from: './components/chart', export: 'default', ssr: false },
       },
     } as const;
@@ -154,9 +154,9 @@ describe('defineConfig: MDX components', () => {
 
   it.each([
     { runtime: 'unknown', clientComponents: {} },
-    { runtime: 'next', clientComponents: { 'Faq.Item': './components/faq' } },
-    { runtime: 'next', clientComponents: { Faq: '../components/faq' } },
-    { runtime: 'next', clientComponents: { Faq: { from: './components/faq', ssr: 'false' } } },
+    { runtime: 'next', clientComponents: { 'Questions.Item': './components/questions' } },
+    { runtime: 'next', clientComponents: { Questions: '../components/questions' } },
+    { runtime: 'next', clientComponents: { Questions: { from: './components/questions', ssr: 'false' } } },
   ])('rejects invalid client module declarations (%j)', (mdx) => {
     expect(() => parseConfig({ ...valid, mdx })).toThrow(/`mdx/);
   });

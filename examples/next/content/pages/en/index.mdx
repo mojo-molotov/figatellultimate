@@ -37,7 +37,7 @@ Templates were another annoyance. They were written in a language of their own, 
 
 ### Static and serverless
 
-Like a static site generator, figatellultimate builds every page from files. There is no database to install or back up. On top of that, figatellultimate builds on Next.js, which keeps a serverless server: it exists, but you never have to look after it. Each part of a page then runs where it works best.
+Like a static site generator, figatellultimate builds every page from files. There is no database to install or back up. On top of that, figatellultimate builds on Next.js and serverless platforms: their infrastructure exists, but you never have to look after it. Each part of a page then runs where it works best.
 
 Several engines were written for the project itself.  
 You keep a static site generator’s approach, with a modern layer built in: React, Tailwind, TypeScript and Next.js.
@@ -59,49 +59,49 @@ Here, all content is written in files.
 
 ## Before you dive in
 
-<Faq>
-  <FaqItem who="coppa" mood="thinking" question="Does figatellultimate produce a static site?">
+<Questions>
+  <Question who="casu-martzu" mood="suspicious" question="Does figatellultimate produce a static site?">
 
 No. Pages are prerendered at build time, just like with a static site generator. They are served by Next.js, though: a Node.js server or a serverless platform is still required, especially for routing and image optimization. You do not deploy a plain folder of static files.
 
-  </FaqItem>
-  <FaqItem who="donkey-sausage" mood="confused" question="Will I find my way around if I’m coming from Hugo?">
+  </Question>
+  <Question who="donkey-sausage" mood="confused" question="Will I find my way around if I’m coming from Hugo?">
 
 Yes. Content folders, frontmatter, categories and tags play the same roles as in Hugo. Only templates change: you’ll write them in React.
 
-  </FaqItem>
-  <FaqItem who="castagna" mood="thinking" question="Do I need to know React to write my posts?">
+  </Question>
+  <Question who="castagna" mood="thinking" question="Do I need to know React to write my posts?">
 
 No. You write posts in Markdown, like any plain text. Only the person who builds the site needs React.
 
-  </FaqItem>
-  <FaqItem who="coppa" mood="scared" question="Does every post on my site have to exist in all my languages?">
+  </Question>
+  <Question who="coppa" mood="scared" question="Does every post on my site have to exist in all my languages?">
 
 No. A post written only in French is published only in French. On its page, the “English” link leads to its category in English, failing that to the English blog, and otherwise to the English home page. If you want every post in every language instead, one setting makes it required.
 
-  </FaqItem>
-  <FaqItem who="prisuttu" mood="suspicious" question="With a thousand posts, will my site keep up?">
+  </Question>
+  <Question who="prisuttu" mood="suspicious" question="With a thousand posts, will my site keep up?">
 
 Yes. Each page of the blog’s listing stays as light with a thousand posts as with ten. A post’s own page loads only that post.
 
-  </FaqItem>
-  <FaqItem who="pietra" mood="thinking" question="Will my visitors be able to search my site?">
+  </Question>
+  <Question who="pietra" mood="thinking" question="Will my visitors be able to search my site?">
 
 Yes, in their own language.  
 Results show up as they type.
 
-  </FaqItem>
-  <FaqItem who="fiadone" mood="smiling" question="Can I give my site a look of its own?">
+  </Question>
+  <Question who="fiadone" mood="smiling" question="Can I give my site a look of its own?">
 
 Yes. You pick a theme and a color palette, which comes with its own dark mode. Your Tailwind styles then use that palette’s colors.
 
-  </FaqItem>
-  <FaqItem who="figatellu" mood="surprised" question="How much will it cost me?">
+  </Question>
+  <Question who="figatellu" mood="surprised" question="How much will it cost me?">
 
 Nothing. figatellultimate is free and open source, under the MIT license. You only pay for hosting, if your host charges for it.
 
-  </FaqItem>
-</Faq>
+  </Question>
+</Questions>
 
 ## I’m diving in!
 

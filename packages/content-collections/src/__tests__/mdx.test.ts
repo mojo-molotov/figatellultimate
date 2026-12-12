@@ -81,8 +81,8 @@ describe('compileWithMdxMetadata', () => {
       components(usage)({
         type: 'root',
         children: [
-          { type: 'mdxJsxFlowElement', name: 'Faq.Item' },
-          { type: 'mdxJsxTextElement', name: 'Faq' },
+          { type: 'mdxJsxFlowElement', name: 'Questions.Item' },
+          { type: 'mdxJsxTextElement', name: 'Questions' },
           { type: 'element', tagName: 'pre' },
         ],
       });
@@ -97,7 +97,7 @@ describe('compileWithMdxMetadata', () => {
     expect(await compileWithMdxMetadata({ cache }, DOCUMENT, process)).toEqual({
       mdx: 'compiled code',
       headings: [{ id: 'bonjour', text: 'Bonjour', depth: 1 }],
-      mdxComponents: ['Faq', 'pre'],
+      mdxComponents: ['Questions', 'pre'],
     });
     expect(process).toHaveBeenCalledTimes(1);
   });

@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * Frequently asked questions as an accordion (`<Faq>` and `<FaqItem>` in the MDX), each question asked by a Corsicamon
+ * Frequently asked questions as an accordion (`<Questions>` and `<Question>` in the MDX), each question asked by a Corsicamon
  * in its bubble, its answer unfolding under it.
  *
- *     <Faq>                      Radix's Accordion, several answers open at once
- *       <FaqItem who mood question>
+ *     <Questions>                      Radix's Accordion, several answers open at once
+ *       <Question who mood question>
  *         answer                 ──>  ▸ [face] ◁ question   (the trigger, in a heading)
- *       </FaqItem>                      answer             (folded until opened, aligned with the trigger)
- *     </Faq>
+ *       </Question>                      answer             (folded until opened, aligned with the trigger)
+ *     </Questions>
  *
  * Key design decisions:
  *     - Radix's Accordion, for its keyboard, focus and ARIA behaviors (a heading per question, `aria-expanded`), as the
@@ -26,7 +26,7 @@
  *       question is one sentence that a button can hold.
  *     - A rule under each question, none above the first: the section's heading, ruled under it, already opens the
  *       list, and a second rule right under it would double the line.
- *     - The face and bubble are `CorsicamonAsks` (`corsicamon.tsx`), so a question looks the same in a FAQ and in a
+ *     - The face and bubble are `CorsicamonAsks` (`corsicamon.tsx`), so a question looks the same in a question list and in a
  *       page; the answer starts at the text's edge, as the trigger does.
  *
  * Which questions, in which order, and how they are answered is an editorial rule: the home-copywriting skill.
@@ -36,9 +36,9 @@ import type { ReactNode } from 'react';
 
 import { CorsicamonAsks, type CorsicamonName } from './corsicamon';
 
-/** What a `<Faq>` receives. */
-export interface FaqProps {
-  /** Its `<FaqItem>`s, in the order a reader's questions come. */
+/** What a `<Questions>` receives. */
+export interface QuestionsProps {
+  /** Its `<Question>`s, in the order a reader's questions come. */
   readonly children: ReactNode;
 }
 
@@ -46,21 +46,21 @@ export interface FaqProps {
  * A list of frequently asked questions, each opening on its answer.
  *
  * @param props - The questions.
- * @returns The accordion, `data-slot="faq"`, every answer closed.
+ * @returns The accordion, `data-slot="questions"`, every answer closed.
  *
  * @example
- * <Faq><FaqItem who="figatellu" mood="surprised" question="Is it free?">Yes, under the MIT license.</FaqItem></Faq>
+ * <Questions><Question who="figatellu" mood="surprised" question="Is it free?">Yes, under the MIT license.</Question></Questions>
  */
-export function Faq({ children }: FaqProps): ReactNode {
+export function Questions({ children }: QuestionsProps): ReactNode {
   return (
-    <Accordion.Root type="multiple" data-slot="faq" className="my-6">
+    <Accordion.Root type="multiple" data-slot="questions" className="my-6">
       {children}
     </Accordion.Root>
   );
 }
 
-/** What a `<FaqItem>` receives. */
-export interface FaqItemProps {
+/** What a `<Question>` receives. */
+export interface QuestionProps {
   /** The Corsicamon asking, by its role (the docs-writing skill's `references/mascots.md`). */
   readonly who: CorsicamonName;
   /** Its mini sprite's mood. */
@@ -72,20 +72,20 @@ export interface FaqItemProps {
 }
 
 /**
- * One question of a `<Faq>`, asked by a Corsicamon, its answer under it.
+ * One question of a `<Questions>`, asked by a Corsicamon, its answer under it.
  *
  * @param props - Who asks, its mood, the question and the answer.
  * @returns The accordion item: a heading holding the trigger, then the answer.
  *
  * @example
- * <FaqItem who="pietra" mood="thinking" question="Will visitors be able to search the site?">Yes.</FaqItem>
+ * <Question who="pietra" mood="thinking" question="Will visitors be able to search the site?">Yes.</Question>
  */
-export function FaqItem({ who, mood, question, children }: FaqItemProps): ReactNode {
+export function Question({ who, mood, question, children }: QuestionProps): ReactNode {
   return (
-    <Accordion.Item value={question} data-slot="faq-item" className="border-b border-border">
-      <Accordion.Header data-slot="faq-heading" className="m-0 text-base font-normal">
+    <Accordion.Item value={question} data-slot="question-item" className="border-b border-border">
+      <Accordion.Header data-slot="question-heading" className="m-0 text-base font-normal">
         <Accordion.Trigger
-          data-slot="faq-question"
+          data-slot="question-trigger"
           className="group flex w-full cursor-pointer items-center [-webkit-tap-highlight-color:transparent] justify-between gap-4 border-0 bg-transparent px-0 py-3 text-start font-[inherit] text-[length:inherit] text-fg"
         >
           <CorsicamonAsks who={who} mood={mood} as="span" stretch>
@@ -100,9 +100,9 @@ export function FaqItem({ who, mood, question, children }: FaqItemProps): ReactN
           </svg>
         </Accordion.Trigger>
       </Accordion.Header>
-      <Accordion.Content forceMount data-slot="faq-answer" className="group/answer">
+      <Accordion.Content forceMount data-slot="question-answer" className="group/answer">
         <div
-          data-slot="faq-fold"
+          data-slot="question-fold"
           className="grid grid-rows-[1fr] transition-[grid-template-rows,visibility] duration-300 ease-in-out group-data-[state=closed]/answer:invisible group-data-[state=closed]/answer:grid-rows-[0fr] motion-reduce:transition-none"
         >
           <div className="min-h-0 overflow-hidden">

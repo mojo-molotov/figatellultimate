@@ -900,7 +900,7 @@ No. Only the pages that use it load its code.
 
 ```ts
 // figatellultimate.config.ts
-mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
+mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
 MDX content stays static. Imports, exports, JavaScript expressions in text and computed props are rejected at build time. Use declared components with literal props, such as `count={3}` or `tags={['a']}`. Comments `{/* … */}` remain available.

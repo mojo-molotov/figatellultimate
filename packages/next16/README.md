@@ -40,7 +40,7 @@ Declare the client components available to MDX in `figatellultimate.config.ts`.
 mdx: {
   runtime: 'next',
   clientComponents: {
-    Faq: './components/faq',
+    Questions: './components/questions',
     Chart: { from: './components/chart', export: 'default' },
   },
 },

@@ -909,7 +909,7 @@ Non. Seules les pages qui l’utilisent chargent son code.
 
 ```ts
 // figatellultimate.config.ts
-mdx: { runtime: 'next', clientComponents: { Faq: './components/content/faq' } },
+mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
 Le contenu MDX reste statique. Les imports, les exports, les expressions JavaScript du texte et les props calculées sont refusés au build. Utilisez des composants déclarés avec des props littérales, comme `count={3}` ou `tags={['a']}`. Les commentaires `{/* … */}` restent disponibles.

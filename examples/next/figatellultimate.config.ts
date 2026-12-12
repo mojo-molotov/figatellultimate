@@ -106,8 +106,8 @@ export default defineConfig({
     },
     clientComponents: {
       CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', ssr: false },
-      Faq: './components/content/faq',
-      FaqItem: './components/content/faq',
+      Questions: './components/content/questions',
+      Question: './components/content/questions',
     },
   },
   source: createContentCollectionsSource({

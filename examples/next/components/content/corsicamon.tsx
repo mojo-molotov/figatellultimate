@@ -4,7 +4,7 @@
  *
  *     mini   above the answer, aligned with its text:   [face] ◁ question bubble
  *            the face 72 pixels wide, on the bubble's inline start (its left, in a left-to-right page);
- *            `CorsicamonAsks` alone, the same face and bubble, in a frequently asked question (`faq.tsx`)
+ *            `CorsicamonAsks` alone, the same face and bubble, in a frequently asked question (`questions.tsx`)
  *     big    centered across the page, 14 to 18rem high, an optional bubble above it, an optional caption under it:
  *                       ◁ bubble ▷
  *                        [sprite]
@@ -15,7 +15,7 @@
  *     - A mini's face is shown at 72 pixels, never less: below that, its expression can no longer be read. It casts a
  *       light shadow toward the bottom and the inline end, so that it stands on the page. Its face is painted on a
  *       layer of its own (`will-change: transform`): iOS otherwise repaints that shadow, and the sprite flashes, each
- *       time the page's height changes under it, as when a question of `faq.tsx` opens.
+ *       time the page's height changes under it, as when a question of `questions.tsx` opens.
  *     - The question stands on its own line, the answer below it, at every width, both starting at the text's edge:
  *       the reader meets the question first, as in a comic strip, and reads on down one straight margin.
  *     - A big sprite stands in front of its bubble's shadow, which a dark theme casts 50 pixels down, past the gap:
@@ -24,10 +24,10 @@
  *     - A big sprite's hover box follows the image's width at its display height. The stroller's frame reserves
  *       space before the image loads; `corsicamons.test.ts` checks that each sprite a page names exists.
  *     - The sprite says nothing a reader needs (`alt=""`): the bubble carries the words, the face the tone.
- *     - In a list of questions (`faq.tsx`), every bubble fills the width on a phone (`stretch`), so that the bubbles of
+ *     - In a list of questions (`questions.tsx`), every bubble fills the width on a phone (`stretch`), so that the bubbles of
  *       short and long questions line up instead of ending at ragged edges; on a wider screen, each fits its words.
  *     - The bubble is a block, not a paragraph: Prettier puts its words on their own line in the MDX, which MDX then
- *       wraps in a paragraph of their own, kept without margins. Inside a button (a question of `faq.tsx`), the
+ *       wraps in a paragraph of their own, kept without margins. Inside a button (a question of `questions.tsx`), the
  *       face and the bubble are spans, as a button's content must be.
  *     - Its looks come from the theme's tokens (surface, border, radius, shadow), through Tailwind's utilities, so that
  *       it follows the palette, light and dark, as the page does.

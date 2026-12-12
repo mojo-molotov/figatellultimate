@@ -290,19 +290,19 @@ Dans les options de `createNextSite`, réglez `toc.maxDepth` sur `4` pour y incl
   Est-ce que je peux mettre une FAQ qui s’ouvre au clic dans un de mes articles&nbsp;?
 </Corsicamon>
 
-Oui. Créez la FAQ dans le fichier `components/content/faq.tsx`, puis déclarez ses composants dans `mdx.clientComponents` pour utiliser leurs balises dans le MDX.
+Oui. Créez la FAQ dans le fichier `components/content/questions.tsx`, puis déclarez ses composants dans `mdx.clientComponents` pour utiliser leurs balises dans le MDX.
 
 ```tsx
-// components/content/faq.tsx
+// components/content/questions.tsx
 'use client';
 
 import { useState, type ReactNode } from 'react';
 
-export function Faq({ children }: { readonly children: ReactNode }): ReactNode {
+export function Questions({ children }: { readonly children: ReactNode }): ReactNode {
   return <div>{children}</div>;
 }
 
-export function FaqItem({
+export function Question({
   question,
   children,
 }: {
@@ -331,8 +331,8 @@ export default defineConfig({
   mdx: {
     runtime: 'next',
     clientComponents: {
-      Faq: './components/content/faq', // balise <Faq>, export `Faq`
-      FaqItem: './components/content/faq', // balise <FaqItem>, export `FaqItem`
+      Questions: './components/content/questions', // balise <Questions>, export `Questions`
+      Question: './components/content/questions', // balise <Question>, export `Question`
       Chart: { from: './components/chart', export: 'default' }, // export par défaut
     },
   },
@@ -395,9 +395,9 @@ La FAQ s’écrit enfin dans n’importe quelle page&nbsp;:
 ```mdx
 {/* content/pages/aide.mdx */}
 
-<Faq>
-  <FaqItem question="Le site est-il gratuit ?">Oui, sous licence MIT.</FaqItem>
-</Faq>
+<Questions>
+  <Question question="Le site est-il gratuit ?">Oui, sous licence MIT.</Question>
+</Questions>
 ```
 
 Pour chaque page, le kit lit `data.mdxComponents` et ne fournit que les entrées du registre que la page utilise. Une page sans FAQ ne charge donc pas son code. Un document sans cette métadonnée, compilé avant ce réglage, reçoit le registre complet. Même alors, chaque import reste différé jusqu’au rendu du composant. Si vous appelez `siteKit.Body` vous-même, passez-lui la même liste&nbsp;:

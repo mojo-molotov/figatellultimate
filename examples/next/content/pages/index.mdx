@@ -37,7 +37,7 @@ Les gabarits s’écrivaient dans un langage à part, que l’éditeur de code n
 
 ### Statique et serverless
 
-Comme un générateur de sites statiques, figatellultimate construit chaque page à partir de fichiers. Il n’y a aucune base de données à installer ni à sauvegarder. De plus, figatellultimate s’appuie sur Next.js, qui garde un serveur serverless&nbsp;: il existe, mais vous n’avez jamais à vous en occuper. Chaque partie d’une page tourne alors là où elle marche le mieux.
+Comme un générateur de sites statiques, figatellultimate construit chaque page à partir de fichiers. Il n’y a aucune base de données à installer ni à sauvegarder. De plus, figatellultimate s’appuie sur Next.js et sur les plateformes serverless&nbsp;: leur infrastructure existe, mais vous n’avez jamais à vous en occuper. Chaque partie d’une page tourne alors là où elle marche le mieux.
 
 Plusieurs moteurs ont été écrits exprès pour le projet.  
 Vous gardez ainsi l’approche d’un générateur de sites statiques, avec une couche moderne intégrée&nbsp;: React, Tailwind, TypeScript et Next.js.
@@ -59,23 +59,23 @@ Ici, tout le contenu s’écrit dans des fichiers.
 
 ## Avant de vous lancer
 
-<Faq>
-  <FaqItem who="coppa" mood="thinking" question="Est-ce que figatellultimate produit un site statique&nbsp;?">
+<Questions>
+  <Question who="casu-martzu" mood="suspicious" question="Est-ce que figatellultimate produit un site statique&nbsp;?">
 
 Non. Les pages sont prérendues au build, comme avec un générateur de sites statiques. En revanche, elles sont servies par Next.js&nbsp;: un serveur Node.js ou une plateforme serverless reste nécessaire, notamment pour le routage et l’optimisation des images. Vous ne déployez donc pas un simple dossier de fichiers statiques.
 
-  </FaqItem>
-  <FaqItem who="donkey-sausage" mood="confused" question="Je viens de Hugo, est-ce que je vais retrouver mes repères&nbsp;?">
+  </Question>
+  <Question who="donkey-sausage" mood="confused" question="Je viens de Hugo, est-ce que je vais retrouver mes repères&nbsp;?">
 
 Oui. Les dossiers de contenu, le frontmatter, les catégories et les tags jouent le même rôle que dans Hugo. Seuls les gabarits changent&nbsp;: vous les écrirez en React.
 
-  </FaqItem>
-  <FaqItem who="castagna" mood="thinking" question="Est-ce que je dois connaître React pour écrire mes articles&nbsp;?">
+  </Question>
+  <Question who="castagna" mood="thinking" question="Est-ce que je dois connaître React pour écrire mes articles&nbsp;?">
 
 Non. Vous écrivez vos articles en Markdown, comme un simple texte. Seule la personne qui construit le site a besoin de React.
 
-  </FaqItem>
-  <FaqItem
+  </Question>
+  <Question
     who="coppa"
     mood="scared"
     question="Est-ce que chaque article de mon site doit exister dans toutes mes langues&nbsp;?"
@@ -83,8 +83,8 @@ Non. Vous écrivez vos articles en Markdown, comme un simple texte. Seule la per
 
 Non. Un article écrit seulement en français n’est publié qu’en français. Sur sa page, le lien «&nbsp;English&nbsp;» mène à sa catégorie en anglais, à défaut au blog anglais, sinon à l’accueil en anglais. Si vous voulez au contraire chaque article dans chaque langue, un réglage le rend obligatoire.
 
-  </FaqItem>
-  <FaqItem
+  </Question>
+  <Question
     who="prisuttu"
     mood="suspicious"
     question="Avec mille articles, est-ce que mon site tiendra la charge&nbsp;?"
@@ -92,8 +92,8 @@ Non. Un article écrit seulement en français n’est publié qu’en français.
 
 Oui. Chaque page de la liste du blog reste aussi légère avec mille articles qu’avec dix. La page d’un article, elle, ne charge que cet article.
 
-  </FaqItem>
-  <FaqItem
+  </Question>
+  <Question
     who="pietra"
     mood="thinking"
     question="Est-ce que mes visiteurs pourront faire une recherche sur mon site&nbsp;?"
@@ -102,18 +102,18 @@ Oui. Chaque page de la liste du blog reste aussi légère avec mille articles qu
 Oui, dans leur langue.  
 Les résultats s’affichent pendant qu’ils tapent.
 
-  </FaqItem>
-  <FaqItem who="fiadone" mood="smiling" question="Est-ce que je peux donner à mon site sa propre apparence&nbsp;?">
+  </Question>
+  <Question who="fiadone" mood="smiling" question="Est-ce que je peux donner à mon site sa propre apparence&nbsp;?">
 
 Oui. Vous choisissez un thème et une palette de couleurs, qui a son propre mode sombre. Vos styles Tailwind reprennent ensuite les couleurs de cette palette.
 
-  </FaqItem>
-  <FaqItem who="figatellu" mood="surprised" question="Combien ça va me coûter&nbsp;?">
+  </Question>
+  <Question who="figatellu" mood="surprised" question="Combien ça va me coûter&nbsp;?">
 
 Rien. figatellultimate est gratuit et open source, sous licence MIT. Vous ne payez que l’hébergement de votre site, si votre hébergeur le fait payer.
 
-  </FaqItem>
-</Faq>
+  </Question>
+</Questions>
 
 ## Je me lance&nbsp;!
 

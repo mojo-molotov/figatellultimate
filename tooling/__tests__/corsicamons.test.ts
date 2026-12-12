@@ -2,14 +2,14 @@
  * The example's Corsicamons (`examples/next/components/content/corsicamon.tsx`): the sprites a page names exist, and
  * the content shows them sparingly, each mini a reader's question answered by the paragraph under it.
  *
- *     content/**.mdx  ──> every <Corsicamon …> and <FaqItem …>  ──> a file of public/corsicamojis/<who>/<size>/<mood>.png
+ *     content/**.mdx  ──> every <Corsicamon …> and <Question …>  ──> a file of public/corsicamojis/<who>/<size>/<mood>.png
  *                                                └─> placed and worded by the rules below
  *
  * The rules, from the docs-writing skill's `references/mascots.md`:
  *     - only the Corsicamons of the Corsicadex exist: the sprites' folders, each post about a Corsicamon and each
  *       table of them name no other;
  *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page but
- *       the home page, which gives life to several; the questions of a `<Faq>` (`<FaqItem>`, one mini each) and the
+ *       the home page, which gives life to several; the questions of a `<Questions>` (`<Question>`, one mini each) and the
  *       closing recap aside;
  *     - a documentation page but its index asks at least one question, and shows one Corsicamon, the one who asks
  *       all its questions; two pages next to each other in reading order show different ones, and none shows on more
@@ -17,13 +17,13 @@
  *     - a documentation page whose minis ask questions ends on its recap: a big Corsicamon, last on the page, the one
  *       who asked, whose caption names it; no other page has one;
  *     - a mini asks one question, in one paragraph ending with "?";
- *     - its answer, the paragraph right under it or the `<FaqItem>`'s children, opens as an answer does ("Oui", "Non",
+ *     - its answer, the paragraph right under it or the `<Question>`'s children, opens as an answer does ("Oui", "Non",
  *       "En effet", "Yes", …), and is prose: never a heading, a code block, a table or another component;
  *     - a page and its translation show the same Corsicamons, in the same order.
  *
  * Key design decision: the MDX is read as text, as the other content checks do: the rules are about where a
  * Corsicamon stands among the lines, which the source shows as the reader sees it. A code block is left out: it shows
- * a component's source, as the Next.js guide does for `<FaqItem>`, not one on the page. Limitations: which Corsicamon
+ * a component's source, as the Next.js guide does for `<Question>`, not one on the page. Limitations: which Corsicamon
  * suits a passage, whether a reader really asks its question there, and whether the answer reassures, is the
  * writer's judgment.
  */
@@ -36,7 +36,7 @@ const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
 const SPRITES = join(EXAMPLE, 'public', 'corsicamojis');
 const CONTENT = join(EXAMPLE, 'content');
 
-/** One `<Corsicamon>` or `<FaqItem>` of a page: its attributes, its words, and its first and last lines (from 0). */
+/** One `<Corsicamon>` or `<Question>` of a page: its attributes, its words, and its first and last lines (from 0). */
 interface Placement {
   readonly who: string;
   readonly size: string;
@@ -44,7 +44,7 @@ interface Placement {
   readonly says: string;
   /** A big one's line under its sprite (`caption`), empty when it has none. */
   readonly caption: string;
-  /** A `<FaqItem>`'s answer, its children; empty for a `<Corsicamon>`, whose answer is the paragraph after it. */
+  /** A `<Question>`'s answer, its children; empty for a `<Corsicamon>`, whose answer is the paragraph after it. */
   readonly answer: string;
   readonly line: number;
   readonly endLine: number;
@@ -57,7 +57,7 @@ interface Placement {
  * @returns Each one with its attributes, its words, and its first and last lines.
  */
 function placementsOf(text: string): Placement[] {
-  const pattern = /<(Corsicamon|FaqItem)\b([^>]*?)(?:\/>|>([^]*?)<\/\1>)/g;
+  const pattern = /<(Corsicamon|Question)\b([^>]*?)(?:\/>|>([^]*?)<\/\1>)/g;
   // A code block shows a component's source, not one on the page: blanked, its lines kept so that the others count true.
   const prose = text.replace(/^```[^]*?^```/gm, (block) => block.replaceAll(/[^\n]/g, ' '));
 
@@ -66,15 +66,15 @@ function placementsOf(text: string): Placement[] {
       [...(match[2] ?? '').matchAll(/(\w+)="([^"]*)"/g)].map(([, name = '', value = '']) => [name, value]),
     );
 
-    const faq = match[1] === 'FaqItem';
+    const question = match[1] === 'Question';
 
     return {
       who: attributes['who'] ?? '',
-      size: faq ? 'mini' : (attributes['size'] ?? ''),
+      size: question ? 'mini' : (attributes['size'] ?? ''),
       mood: attributes['mood'] ?? '',
-      says: faq ? (attributes['question'] ?? '') : (match[3] ?? '').trim(),
+      says: question ? (attributes['question'] ?? '') : (match[3] ?? '').trim(),
       caption: attributes['caption'] ?? '',
-      answer: faq ? (match[3] ?? '').trim() : '',
+      answer: question ? (match[3] ?? '').trim() : '',
       line: text.slice(0, match.index).split('\n').length - 1,
       endLine: text.slice(0, match.index + match[0].length).split('\n').length - 1,
     };
@@ -130,7 +130,7 @@ const nameOf = (who: string): string =>
 describe("the example's Corsicamons", () => {
   it('reads no Corsicamon in a code block, which shows a source', () => {
     const text =
-      '<Corsicamon who="coppa" size="mini" mood="thinking">\n  Ici&nbsp;?\n</Corsicamon>\n\nOui.\n\n```mdx\n<FaqItem question="Là ?">Non.</FaqItem>\n```\n';
+      '<Corsicamon who="coppa" size="mini" mood="thinking">\n  Ici&nbsp;?\n</Corsicamon>\n\nOui.\n\n```mdx\n<Question question="Là ?">Non.</Question>\n```\n';
 
     expect(placementsOf(text).map(({ says, line }) => [says, line])).toEqual([['Ici&nbsp;?', 0]]);
   });

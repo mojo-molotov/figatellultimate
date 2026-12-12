@@ -89,11 +89,11 @@ describe('report', () => {
         collection: 'mdx',
         code: 'missing-mdx-component',
         sourcePath: null,
-        data: { component: 'Faq', from: './components/missing' },
+        data: { component: 'Questions', from: './components/missing' },
       }),
     ).toEqual({
-      message: 'MDX component "Faq" points to missing module "./components/missing"',
-      hint: 'create the module, or fix `mdx.clientComponents.Faq` in figatellultimate.config.ts',
+      message: 'MDX component "Questions" points to missing module "./components/missing"',
+      hint: 'create the module, or fix `mdx.clientComponents.Questions` in figatellultimate.config.ts',
     });
   });
 

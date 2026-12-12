@@ -39,7 +39,7 @@ function configured(): Parameters<typeof missingMdxComponents>[0] {
     mdx: {
       runtime: 'next',
       clientComponents: {
-        Faq: './components/content/faq',
+        Questions: './components/content/questions',
         Directory: './components/directory',
         Missing: './components/missing',
         Package: 'react',
@@ -50,7 +50,7 @@ function configured(): Parameters<typeof missingMdxComponents>[0] {
 }
 
 beforeAll(async () => {
-  await project.create('components/content/faq.tsx', 'export const Faq = () => null;');
+  await project.create('components/content/questions.tsx', 'export const Questions = () => null;');
   await project.create('components/directory/index.tsx', 'export const Directory = () => null;');
 });
 
