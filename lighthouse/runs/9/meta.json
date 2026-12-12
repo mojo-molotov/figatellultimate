@@ -1,0 +1,16 @@
+{
+  "family": "run",
+  "title": "Lighthouse",
+  "published": "2026-12-12T18:33:23.285Z",
+  "counts": {
+    "passed": 10
+  },
+  "commit": {
+    "sha": "2e4c706",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/2e4c70635bd2d27c7a39ffc586e6b42dabb06c80"
+  },
+  "run": {
+    "number": "9",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/49010271590"
+  }
+}
