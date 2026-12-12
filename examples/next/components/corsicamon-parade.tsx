@@ -18,23 +18,13 @@
  *     - Its walkers live in one container portaled to `<body>`, which says whether the parade is still
  *       (`data-motion`), so that a check can read the decision without waiting for a walker that never comes.
  */
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { CorsicamonWalk, walkerHeight, type Walk } from './corsicamon-walk';
 import { PARADE, drawIn, nextWalker, paradeGroupSize, walkerTop } from './strollers';
 
-const REDUCE = '(prefers-reduced-motion: reduce)';
-
-const subscribe = (change: () => void): (() => void) => {
-  const query = window.matchMedia(REDUCE);
-
-  query.addEventListener('change', change);
-
-  return () => {
-    query.removeEventListener('change', change);
-  };
-};
+import { useReducedMotion } from './use-reduced-motion';
 
 /** A walker on screen, keyed by the order it started in. */
 interface Walking extends Walk {
@@ -50,11 +40,7 @@ interface Walking extends Walk {
  * <CorsicamonParade />
  */
 export default function CorsicamonParade(): ReactNode {
-  const reduced = useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(REDUCE).matches,
-    () => true,
-  );
+  const reduced = useReducedMotion();
 
   return createPortal(
     <div data-slot="corsicamon-parade" data-motion={reduced ? 'reduce' : 'no-preference'}>

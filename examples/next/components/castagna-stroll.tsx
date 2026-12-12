@@ -7,8 +7,7 @@
  *     arrival ──2 to 4 s──> a crossing (6 s) ──4 to 8 s──> back the other way ──4 to 8 s──> …
  *
  * Key design decisions:
- *     - Shown to every reader, on every device, reduced motion included: one Corsicamon now and then is the page's
- *       point. The home page's parade (`corsicamon-parade.tsx`) stops for a reader asking for less motion.
+ *     - The same motion preference as the home page's parade. A reduced-motion request unmounts the crossing and timers.
  *     - Back and forth: the first crossing's way is drawn, then each one goes back the way the previous one came, so
  *       that a reader who saw Castagna leave by an edge sees it come back from it.
  *     - Anywhere in the screen's height when it appears, its whole body and its hops inside it.
@@ -19,6 +18,7 @@ import { createPortal } from 'react-dom';
 
 import { CorsicamonWalk, walkerHeight, type Walk } from './corsicamon-walk';
 import { drawIn, walkerTop } from './strollers';
+import { useReducedMotion } from './use-reduced-motion';
 
 /** Milliseconds of a crossing, from one edge to the other. */
 const CROSSING = 6000;
@@ -29,12 +29,23 @@ const BETWEEN = [4000, 8000] as const;
 /**
  * Castagna strolling across the page now and then, for as long as the page is open.
  *
- * @returns Its crossing, portaled to `<body>` while it is out; nothing between two.
+ * @returns Its container in `<body>`, with a crossing while motion is allowed.
  *
  * @example
  * <CastagnaStroll />
  */
 export default function CastagnaStroll(): ReactNode {
+  const reduced = useReducedMotion();
+
+  return createPortal(
+    <div data-slot="castagna-stroll" data-motion={reduced ? 'reduce' : 'no-preference'}>
+      {reduced ? null : <CastagnaWalker />}
+    </div>,
+    document.body,
+  );
+}
+
+function CastagnaWalker(): ReactNode {
   const [walk, setWalk] = useState<Walk | null>(null);
   /** The way of its last crossing, the next one going back; `undefined` before the first, drawn. */
   const lastRightward = useRef<boolean | undefined>(undefined);
@@ -61,13 +72,12 @@ export default function CastagnaStroll(): ReactNode {
 
   if (walk === null) return null;
 
-  return createPortal(
+  return (
     <CorsicamonWalk
       walk={walk}
       onDone={() => {
         setWalk(null);
       }}
-    />,
-    document.body,
+    />
   );
 }

@@ -49,15 +49,16 @@ export interface CallToActionProps {
 export function CallToAction({ href, children }: CallToActionProps): ReactNode {
   const { resolvedTheme } = useTheme();
   const [loaded, setLoaded] = useState(false);
-  const [active, setActive] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
 
-  const celebrate = (): void => {
+  const celebrate = (activate: (next: boolean) => void): void => {
     const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (desktop && !reduced) {
       setLoaded(true);
-      setActive(true);
+      activate(true);
     }
   };
 
@@ -67,10 +68,14 @@ export function CallToAction({ href, children }: CallToActionProps): ReactNode {
         href={href}
         data-slot="call-to-action-button"
         className="relative inline-flex max-w-full overflow-hidden rounded-full p-[3px] no-underline"
-        onMouseEnter={celebrate}
-        onMouseLeave={() => setActive(false)}
-        onFocus={celebrate}
-        onBlur={() => setActive(false)}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') celebrate(setHovered);
+        }}
+        onPointerLeave={() => setHovered(false)}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible')) celebrate(setKeyboardFocused);
+        }}
+        onBlur={() => setKeyboardFocused(false)}
       >
         <div data-slot="call-to-action-face" className="relative min-w-0 rounded-[inherit] text-center [&_p]:m-0">
           <div data-slot="call-to-action-label" className="min-w-0">
@@ -87,7 +92,7 @@ export function CallToAction({ href, children }: CallToActionProps): ReactNode {
       </Link>
       {loaded ? (
         <Suspense fallback={null}>
-          <Confetti active={active} sunburst={resolvedTheme === 'dark'} />
+          <Confetti active={hovered || keyboardFocused} sunburst={resolvedTheme === 'dark'} />
         </Suspense>
       ) : null}
     </div>
