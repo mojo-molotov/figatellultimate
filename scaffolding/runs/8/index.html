@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#8 Scaffolding</title>
+<style>
+:root { color-scheme: light dark; --ink: #1d1f21; --muted: #6a6f75; --rule: #c9ccd1; --link: #0b57d0; --passed: #1a7f37; --failed: #cf222e; --broken: #bc4c00; --skipped: #8c959f; --paper: #fbfbf8; }
+@media (prefers-color-scheme: dark) { :root { --ink: #d7dade; --muted: #8b9097; --rule: #3a3e44; --link: #7cacf8; --passed: #3fb950; --failed: #f85149; --broken: #db6d28; --skipped: #6e7681; --paper: #16181b; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 16px; background: var(--paper); color: var(--ink); font: 14px/1.6 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+main { width: 100%; max-width: 1100px; margin: 0 auto; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
+h2 { font-size: 15px; margin: 28px 0 8px; }
+h3 { font-size: 14px; margin: 24px 0 8px; }
+h4 { font-size: 14px; margin: 20px 0 8px; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 12px 0; }
+a { color: var(--link); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; }
+.scroll { max-width: 100%; overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: max-content; min-width: 100%; }
+th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 24px 6px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+td { padding: 6px 24px 6px 0; vertical-align: top; white-space: nowrap; }
+.image-files td { vertical-align: middle; }
+.muted { color: var(--muted); }
+.count, .coverage { display: block; }
+.count::before { content: '●'; margin-right: 6px; }
+/* The coverage's mark: a half-filled circle, the dots' width, in grey (it is no test's status). */
+.coverage::before { content: '◑'; margin-right: 6px; color: var(--muted); }
+.count.passed::before { color: var(--passed); }
+.count.failed::before { color: var(--failed); }
+.count.broken::before { color: var(--broken); }
+.count.skipped::before { color: var(--skipped); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+ul { margin: 0; padding-left: 20px; }
+code { font: inherit; }
+.image-preview { display: block; width: 96px; height: 96px; object-fit: contain; background: var(--paper); }
+details { margin: 12px 0; }
+summary { cursor: pointer; font-weight: 600; }
+pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+footer p { margin: 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<p><a href="../../">../</a> <span class="muted">Parent Directory</span></p>
+<h1>#8 Scaffolding: blog, explicit notation</h1>
+<ul><li>results: 3 passed</li></ul>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Command</th><th>Result</th></tr></thead><tbody><tr><td>Create the site</td><td><code>npm create figatellultimate@latest site -- --sections blog --locales de,fr-ca --default-locale fr-ca --notation explicit --palette calanque --no-tailwind</code></td><td>✓</td></tr><tr><td>Build and typecheck</td><td><code>npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr><tr><td>Add, install, rebuild and typecheck</td><td><code>npx figatellultimate add tailwind landing &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr></tbody></table></div>
+<details><summary>Console output — create</summary><pre>
+npm warn exec The following package was not found and will be installed: create-figatellultimate@0.0.0
+
+&gt; npx
+&gt; 'create-figatellultimate' site --sections blog --locales de,fr-ca --default-locale fr-ca --notation explicit --palette calanque --no-tailwind --yes
+
+Create a figatellultimate site
+Created 50 files in site.
+npm warn deprecated uuid@9.0.1: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+
+added 645 packages, and audited 646 packages in 2m
+
+148 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 3 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts   @swc/core@1.16.30 (postinstall: node postinstall.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+Next steps:
+  cd site
+  npm run dev
+The site's address is a placeholder (https://example.com): set yours in site-origin.ts before publishing.
+Done.
+</pre></details>
+<details><summary>Console output — build and typecheck</summary><pre>
+
+&gt; build
+&gt; next build &amp;&amp; node scripts/search.ts
+
+▲ Next.js 16.4.6 (Turbopack)
+  Downloading swc package @next/swc-linux-x64-gnu... to /home/runner/.cache/next-swc
+  Downloading swc package @next/swc-linux-x64-musl... to /home/runner/.cache/next-swc
+figatellultimate build
+✓ 10 entries · 0 excluded (production) · 245 ms
+
+0 errors, 50 warnings, 1 info in 2 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  messages/fr-ca.ts
+    ▲ &quot;ui.appearance.brightness&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.centered&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.colors&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.dark&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.full&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.layouts&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.light&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.system&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.breadcrumb.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.caution&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.important&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.note&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.tip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.warning&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copied&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copy&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.tabs&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.retry&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.love&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.made&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.image.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.locales.language&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.menu&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.input&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.more&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.pause&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.placeholder&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.results&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.searching&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.mac&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.other&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.relevance&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.unavailable&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.skip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.toggle&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+
+✓ 31 written · 0 unchanged · 0 removed · 2375 ms
+Done
+✓ Running next.config.ts took 8.2s
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.6s
+  Running TypeScript ...
+  Finished TypeScript in 2.7s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/43) ...
+  Generating static pages using 3 workers (10/43) 
+  Generating static pages using 3 workers (21/43) 
+  Generating static pages using 3 workers (32/43) 
+✓ Generating static pages using 3 workers (43/43) in 654ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ ├ ● /de
+│ ├ ● /fr-ca
+│ ├ ● /de/docs
+│ └ ● [+3 more paths]
+├   /[locale]/author-listing/[...term]
+│ ├ ● /fr-ca/author-listing/editors
+│ ├ ● /de/author-listing/editors
+│ ├ ● /fr-ca/author-listing/editors/pages/1
+│ └ ● /de/author-listing/editors/pages/1
+├   /[locale]/authors/[...url]
+│ ├ ● /fr-ca/authors/editors
+│ └ ● /de/authors/editors
+├   /[locale]/blog/[[...url]]
+│ ├ ● /de/blog/news/first-post
+│ ├ ● /fr-ca/blog/news/first-post
+│ ├ ● /de/blog/news/second-post
+│ └ ● [+5 more paths]
+├   /[locale]/feed.xml
+│ ├ ● /de/feed.xml
+│ └ ● /fr-ca/feed.xml
+├   /[locale]/listing/[[...folder]]
+│ ├ ● /fr-ca/listing/news
+│ ├ ● /de/listing/news
+│ ├ ● /fr-ca/listing/pages/1
+│ └ ● [+3 more paths]
+├   /[locale]/llms-full.txt
+│ ├ ● /de/llms-full.txt
+│ └ ● /fr-ca/llms-full.txt
+├   /[locale]/llms.txt
+│ ├ ● /de/llms.txt
+│ └ ● /fr-ca/llms.txt
+├   /[locale]/llms/[[...url]]
+│ ├ ● /de/llms/docs
+│ ├ ● /fr-ca/llms/docs
+│ ├ ● /de/llms/docs/getting-started
+│ └ ● /fr-ca/llms/docs/getting-started
+├ ○ /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/scandola.css
+  ├ ● /themes/palette-maquis.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+figatellultimate search
+✓ de: 5 pages, 70 words · fr-ca: 5 pages, 73 words
+Done: public/pagefind/&lt;locale&gt;/pagefind.js
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 10 entries · 0 excluded (production) · 135 ms
+
+0 errors, 50 warnings, 1 info in 2 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  messages/fr-ca.ts
+    ▲ &quot;ui.appearance.brightness&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.centered&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.colors&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.dark&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.full&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.layouts&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.light&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.system&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.breadcrumb.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.caution&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.important&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.note&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.tip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.warning&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copied&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copy&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.tabs&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.retry&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.love&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.made&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.image.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.locales.language&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.menu&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.input&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.more&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.pause&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.placeholder&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.results&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.searching&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.mac&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.other&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.relevance&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.unavailable&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.skip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.toggle&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+
+✓ 0 written · 31 unchanged · 0 removed · 2442 ms
+Done
+figatellultimate build
+✓ 10 entries · 0 excluded (production) · 145 ms
+
+0 errors, 50 warnings, 1 info in 2 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  messages/fr-ca.ts
+    ▲ &quot;ui.appearance.brightness&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.centered&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.colors&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.dark&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.full&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.layouts&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.light&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.system&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.breadcrumb.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.caution&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.important&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.note&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.tip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.warning&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copied&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copy&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.tabs&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.retry&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.love&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.made&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.image.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.locales.language&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.menu&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.input&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.more&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.pause&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.placeholder&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.results&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.searching&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.mac&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.other&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.relevance&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.unavailable&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.skip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.toggle&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+
+✓ 0 written · 31 unchanged · 0 removed · 2484 ms
+Done
+Generating route types...
+✓ Types generated successfully
+</pre></details>
+<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>
+figatellultimate add
+
+Written
+  + app/[locale]/lp/[...url]/page.tsx
+  + content/landing-pages/launch/de/welcome.mdx
+  + content/landing-pages/launch/fr-ca/welcome.mdx
+  + postcss.config.mjs
+  ~ content-collections.ts
+  ~ figatellultimate.config.ts
+  ~ package.json
+
+
+Next steps
+  npm install
+  Put Tailwind in app/globals.css:
+    @layer theme, base, fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette, components, utilities;
+    @import 'tailwindcss/theme.css' layer(theme);
+    @import '@figatellultimate/themes/tailwind.css';
+    @import 'tailwindcss/utilities.css' layer(utilities);
+
+Added landing, tailwind.
+
+added 22 packages, and audited 674 packages in 10s
+
+154 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 3 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node-gyp rebuild)
+npm warn install-scripts   @swc/core@1.16.30 (postinstall: node postinstall.js)
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+
+&gt; build
+&gt; next build &amp;&amp; node scripts/search.ts
+
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 244 ms
+
+0 errors, 50 warnings, 1 info in 2 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  messages/fr-ca.ts
+    ▲ &quot;ui.appearance.brightness&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.centered&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.colors&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.dark&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.full&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.layouts&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.light&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.system&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.breadcrumb.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.caution&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.important&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.note&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.tip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.warning&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copied&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copy&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.tabs&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.retry&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.love&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.made&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.image.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.locales.language&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.menu&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.input&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.more&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.pause&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.placeholder&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.results&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.searching&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.mac&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.other&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.relevance&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.unavailable&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.skip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.toggle&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+
+✓ 9 written · 27 unchanged · 0 removed · 2439 ms
+Done
+✓ Running next.config.ts took 3.1s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.1s
+  Running TypeScript ...
+  Finished TypeScript in 2.3s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/45) ...
+  Generating static pages using 3 workers (11/45) 
+  Generating static pages using 3 workers (22/45) 
+  Generating static pages using 3 workers (33/45) 
+✓ Generating static pages using 3 workers (45/45) in 678ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ ├ ● /de
+│ ├ ● /fr-ca
+│ ├ ● /de/docs
+│ └ ● [+3 more paths]
+├   /[locale]/author-listing/[...term]
+│ ├ ● /fr-ca/author-listing/editors
+│ ├ ● /de/author-listing/editors
+│ ├ ● /fr-ca/author-listing/editors/pages/1
+│ └ ● /de/author-listing/editors/pages/1
+├   /[locale]/authors/[...url]
+│ ├ ● /fr-ca/authors/editors
+│ └ ● /de/authors/editors
+├   /[locale]/blog/[[...url]]
+│ ├ ● /de/blog/news/first-post
+│ ├ ● /fr-ca/blog/news/first-post
+│ ├ ● /de/blog/news/second-post
+│ └ ● [+5 more paths]
+├   /[locale]/feed.xml
+│ ├ ● /de/feed.xml
+│ └ ● /fr-ca/feed.xml
+├   /[locale]/listing/[[...folder]]
+│ ├ ● /fr-ca/listing/news
+│ ├ ● /de/listing/news
+│ ├ ● /fr-ca/listing/pages/1
+│ └ ● [+3 more paths]
+├   /[locale]/llms-full.txt
+│ ├ ● /de/llms-full.txt
+│ └ ● /fr-ca/llms-full.txt
+├   /[locale]/llms.txt
+│ ├ ● /de/llms.txt
+│ └ ● /fr-ca/llms.txt
+├   /[locale]/llms/[[...url]]
+│ ├ ● /de/llms/docs
+│ ├ ● /fr-ca/llms/docs
+│ ├ ● /de/llms/docs/getting-started
+│ └ ● /fr-ca/llms/docs/getting-started
+├   /[locale]/lp/[...url]
+│ ├ ● /de/lp/launch-welcome
+│ └ ● /fr-ca/lp/launch-welcome
+├ ○ /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/scandola.css
+  ├ ● /themes/palette-maquis.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+figatellultimate search
+✓ de: 5 pages, 70 words · fr-ca: 5 pages, 73 words · 2 not searchable
+Done: public/pagefind/&lt;locale&gt;/pagefind.js
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 139 ms
+
+0 errors, 50 warnings, 1 info in 2 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  messages/fr-ca.ts
+    ▲ &quot;ui.appearance.brightness&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.centered&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.colors&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.dark&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.full&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.layouts&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.light&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.system&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.breadcrumb.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.caution&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.important&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.note&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.tip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.warning&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copied&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copy&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.tabs&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.retry&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.love&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.made&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.image.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.locales.language&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.menu&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.input&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.more&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.pause&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.placeholder&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.results&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.searching&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.mac&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.other&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.relevance&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.unavailable&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.skip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.toggle&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+
+✓ 0 written · 36 unchanged · 0 removed · 2437 ms
+Done
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 152 ms
+
+0 errors, 50 warnings, 1 info in 2 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  messages/fr-ca.ts
+    ▲ &quot;ui.appearance.brightness&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.centered&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.colors&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.dark&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.full&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.layouts&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.light&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.system&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.appearance.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.breadcrumb.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.caution&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.important&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.note&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.tip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.callout.warning&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copied&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.copy&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.code.tabs&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.retry&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.error.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.love&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.made&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.footer.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.image.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.locales.language&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.menu&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.navbar.nav&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.home&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.text&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.notFound.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.close&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.input&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.more&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.pause&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.placeholder&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.results&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.searching&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.mac&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.shortcut.other&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.relevance&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.sort.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.trigger&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.search.unavailable&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.skip&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.title&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+    ▲ &quot;ui.toc.toggle&quot; is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: &lt;why&gt;, above it in the schema
+
+✓ 0 written · 36 unchanged · 0 removed · 2409 ms
+Done
+Generating route types...
+✓ Types generated successfully
+</pre></details>
+<details><summary>Generated project tree</summary><pre>
+site
+├── app
+│   ├── [locale]
+│   │   ├── [[...url]]
+│   │   │   └── page.tsx
+│   │   ├── author-listing
+│   │   │   └── [...term]
+│   │   │       └── route.ts
+│   │   ├── authors
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── blog
+│   │   │   └── [[...url]]
+│   │   │       └── page.tsx
+│   │   ├── feed.xml
+│   │   │   └── route.ts
+│   │   ├── listing
+│   │   │   └── [[...folder]]
+│   │   │       └── route.ts
+│   │   ├── llms
+│   │   │   └── [[...url]]
+│   │   │       └── route.ts
+│   │   ├── llms-full.txt
+│   │   │   └── route.ts
+│   │   ├── llms.txt
+│   │   │   └── route.ts
+│   │   ├── lp
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── section-batches
+│   │   │   └── [...slug]
+│   │   │       └── route.ts
+│   │   ├── error.tsx
+│   │   ├── layout.tsx
+│   │   └── not-found.tsx
+│   ├── themes
+│   │   └── [name]
+│   │       └── route.ts
+│   ├── global-error.tsx
+│   ├── globals.css
+│   ├── robots.ts
+│   └── sitemap.ts
+├── content
+│   ├── blog
+│   │   └── news
+│   │       ├── de
+│   │       │   ├── first-post.mdx
+│   │       │   └── second-post.mdx
+│   │       └── fr-ca
+│   │           ├── first-post.mdx
+│   │           └── second-post.mdx
+│   ├── landing-pages
+│   │   └── launch
+│   │       ├── de
+│   │       │   └── welcome.mdx
+│   │       └── fr-ca
+│   │           └── welcome.mdx
+│   └── pages
+│       ├── de
+│       │   ├── docs
+│       │   │   ├── getting-started.mdx
+│       │   │   └── index.mdx
+│       │   └── index.mdx
+│       └── fr-ca
+│           ├── docs
+│           │   ├── getting-started.mdx
+│           │   └── index.mdx
+│           └── index.mdx
+├── i18n
+│   ├── labels.ts
+│   ├── request.ts
+│   └── routing.ts
+├── lib
+│   ├── blog.ts
+│   ├── routes.ts
+│   ├── sections.ts
+│   └── site.tsx
+├── messages
+│   ├── de.ts
+│   ├── fr-ca.ts
+│   └── schema.ts
+├── public
+│   ├── authors
+│   │   └── editors.svg
+│   └── pagefind
+│       ├── de
+│       │   ├── filter
+│       │   │   └── de_60fb7c6.pf_filter
+│       │   ├── fragment
+│       │   │   ├── de_1a9844d.pf_fragment
+│       │   │   ├── de_4011c6c.pf_fragment
+│       │   │   ├── de_59656ac.pf_fragment
+│       │   │   ├── de_8abb628.pf_fragment
+│       │   │   └── de_c768344.pf_fragment
+│       │   ├── index
+│       │   │   └── de_dd28403.pf_index
+│       │   ├── pagefind-component-ui.css
+│       │   ├── pagefind-component-ui.js
+│       │   ├── pagefind-entry.json
+│       │   ├── pagefind-highlight.js
+│       │   ├── pagefind-modular-ui.css
+│       │   ├── pagefind-modular-ui.js
+│       │   ├── pagefind-ui.css
+│       │   ├── pagefind-ui.js
+│       │   ├── pagefind-worker.js
+│       │   ├── pagefind.de_5a4da56a3b.pf_meta
+│       │   ├── pagefind.js
+│       │   ├── wasm.de.pagefind
+│       │   └── wasm.unknown.pagefind
+│       └── fr-ca
+│           ├── filter
+│           │   └── fr-ca_60fb7c6.pf_filter
+│           ├── fragment
+│           │   ├── fr-ca_14f7aa3.pf_fragment
+│           │   ├── fr-ca_71dc10b.pf_fragment
+│           │   ├── fr-ca_8467110.pf_fragment
+│           │   ├── fr-ca_cf761c4.pf_fragment
+│           │   └── fr-ca_fc99870.pf_fragment
+│           ├── index
+│           │   └── fr-ca_7ef935c.pf_index
+│           ├── pagefind-component-ui.css
+│           ├── pagefind-component-ui.js
+│           ├── pagefind-entry.json
+│           ├── pagefind-highlight.js
+│           ├── pagefind-modular-ui.css
+│           ├── pagefind-modular-ui.js
+│           ├── pagefind-ui.css
+│           ├── pagefind-ui.js
+│           ├── pagefind-worker.js
+│           ├── pagefind.fr-ca_36dc7c7543ff1.pf_meta
+│           ├── pagefind.js
+│           ├── wasm.fr-ca.pagefind
+│           └── wasm.unknown.pagefind
+├── scripts
+│   └── search.ts
+├── .gitignore
+├── content-collections.ts
+├── figatellultimate.config.ts
+├── global.d.ts
+├── next-env.d.ts
+├── next.config.ts
+├── package-lock.json
+├── package.json
+├── postcss.config.mjs
+├── proxy.ts
+├── site-origin.ts
+├── site.ts
+├── tsconfig.json
+└── tsconfig.tsbuildinfo
+</pre></details>
+<hr>
+<footer><p>figatellultimate test reports · Bonaparte approves</p></footer>
+</main>
+</body>
+</html>

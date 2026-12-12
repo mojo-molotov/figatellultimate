@@ -1,0 +1,16 @@
+{
+  "family": "run",
+  "title": "Load test",
+  "published": "2026-12-09T19:49:31.116Z",
+  "counts": {
+    "passed": 22
+  },
+  "commit": {
+    "sha": "b236a00",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/b236a004bbc1f1e21056fdb1b447087659f78a6a"
+  },
+  "run": {
+    "number": "23",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/48388672401"
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"66aa1b2a112668b39344a197007ab5d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/cli/src/__tests__/add-e2e.test.ts#figatellultimate add writes nothing for no feature, outside a terminal","name":"writes nothing for no feature, outside a terminal","status":"passed","testResultsByEnv":{"linux-node-26":"ed6adb1bb6bb68c673c3f33b279ee245"}}

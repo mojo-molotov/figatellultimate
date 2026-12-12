@@ -1,0 +1,1 @@
+{"id":"254d70a7217e585ac1571ef58bbc236c.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/facets/src/react/__tests__/use-idle-preload.test.tsx#useIdlePreload skips preloading when skipMedia matches","name":"skips preloading when skipMedia matches","status":"passed","testResultsByEnv":{"linux-node-26":"ff7014d01c79fcc7d47f34ae752a4909"}}

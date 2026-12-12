@@ -1,0 +1,1 @@
+{"id":"37fcac4bc90ec0342c5be799e123a91d.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/mdx-literals.test.ts#pure MDX expressions evaluates [1, 2, 3].slice(1).includes(2)","name":"evaluates [1, 2, 3].slice(1).includes(2)","status":"passed","testResultsByEnv":{"linux-node-26":"e9199ab29dbdcecbfe8420480356e44e"}}

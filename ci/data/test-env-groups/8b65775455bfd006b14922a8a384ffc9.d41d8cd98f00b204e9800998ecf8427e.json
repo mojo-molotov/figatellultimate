@@ -1,0 +1,1 @@
+{"id":"8b65775455bfd006b14922a8a384ffc9.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/scaffold/src/features/__tests__/define.test.ts#defineFeature throws for a feature requiring itself","name":"throws for a feature requiring itself","status":"passed","testResultsByEnv":{"linux-node-26":"b44efd7446f90f81fbd00b7b64ff7c03"}}

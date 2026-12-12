@@ -1,0 +1,1 @@
+{"id":"b5d3559e0c860aeed446f30861bb63bf.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/mdx-literals.test.ts#pure MDX expressions rejects new Date()","name":"rejects new Date()","status":"passed","testResultsByEnv":{"linux-node-26":"ee922e83080fc583667f3c33cea92277"}}

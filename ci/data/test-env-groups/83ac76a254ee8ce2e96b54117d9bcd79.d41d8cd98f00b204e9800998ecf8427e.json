@@ -1,0 +1,1 @@
+{"id":"83ac76a254ee8ce2e96b54117d9bcd79.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/mdx-literals.test.ts#pure MDX expressions evaluates ['a', 'b'].join(' / ')","name":"evaluates ['a', 'b'].join(' / ')","status":"passed","testResultsByEnv":{"linux-node-26":"da8e93dea1e51000d3d1238095ebc9e9"}}

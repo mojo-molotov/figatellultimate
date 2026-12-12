@@ -1,0 +1,1 @@
+{"id":"ef18e74a329cfb795f39e271b8b98cab.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/mdx-literals.test.ts#pure MDX expressions rejects items.map(item => item)","name":"rejects items.map(item => item)","status":"passed","testResultsByEnv":{"linux-node-26":"58acd24fded635bbc95f60026011d3b0"}}

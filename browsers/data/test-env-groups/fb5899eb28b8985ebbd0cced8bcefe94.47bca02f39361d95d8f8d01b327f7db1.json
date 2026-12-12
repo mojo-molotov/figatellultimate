@@ -1,0 +1,1 @@
+{"id":"fb5899eb28b8985ebbd0cced8bcefe94.47bca02f39361d95d8f8d01b327f7db1","fullName":"figatellultimate-monorepo:packages/visual-effects/src/__tests__/sparkles.test.tsx#Sparkles, on resize disconnects its ResizeObserver on unmount","name":"disconnects its ResizeObserver on unmount","status":"passed","testResultsByEnv":{"linux-node-26":"4d1a7a583077db17ea99c926041c46a5"}}

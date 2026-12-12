@@ -1,0 +1,1 @@
+{"id":"f3e9e77b7e5f1995816a11e0732f692c.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/scaffold/src/apply/__tests__/locale.test.ts#addLocale refuses a locale the project has and writes nothing","name":"refuses a locale the project has and writes nothing","status":"passed","testResultsByEnv":{"linux-node-26":"09de328bb66f14b9bd9e4b5d3a78db33"}}

@@ -1,0 +1,1 @@
+{"id":"7d63b1dbc4017367c51c2fdc07465170.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/scaffold/src/features/__tests__/define.test.ts#defineFeatures throws for a cycle of requirements","name":"throws for a cycle of requirements","status":"passed","testResultsByEnv":{"linux-node-26":"79b29e91baa8e4949b2813692dfe6bf9"}}

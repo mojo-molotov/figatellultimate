@@ -1,0 +1,1 @@
+{"id":"77dfb5d96131a2d0857648eb33c7ca43.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/scaffold/src/features/__tests__/define.test.ts#defineFeature throws for an id that is not kebab-case","name":"throws for an id that is not kebab-case","status":"passed","testResultsByEnv":{"linux-node-26":"1efd8c669f92b661dbbd21744b4e1717"}}

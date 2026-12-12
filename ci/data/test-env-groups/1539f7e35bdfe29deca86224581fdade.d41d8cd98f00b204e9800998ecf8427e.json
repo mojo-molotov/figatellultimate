@@ -1,0 +1,1 @@
+{"id":"1539f7e35bdfe29deca86224581fdade.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/scaffold/src/plan/__tests__/selection.test.ts#readSelection refuses an origin other than http or https","name":"refuses an origin other than http or https","status":"passed","testResultsByEnv":{"linux-node-26":"2a64cb9c41534e04e37a774d30223bac"}}

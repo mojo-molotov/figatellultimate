@@ -1,0 +1,1 @@
+{"id":"f52128196e0c392443e6153a4d9c9514.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/mdx-literals.test.ts#pure MDX expressions rejects Math.random()","name":"rejects Math.random()","status":"passed","testResultsByEnv":{"linux-node-26":"ed801eaab8d38e843abf081586cad902"}}
