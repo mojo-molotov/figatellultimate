@@ -43,36 +43,40 @@ const transform = async <D extends { content: string; _meta: Meta }>(
   context: Parameters<typeof compileMDX>[0],
 ) => ({
   ...document,
-  ...(await compileWithMdxMetadata(context, document, (cache, headings, components) =>
-    compileMDX(cache, document, {
-      remarkPlugins: [remarkGfm],
-      rehypePlugins: [
-        // Consecutive blocks of one configured group (```sh pnpm, ```tsx one-route…): one block in tabs. Labels are
-        // translated from the generated `codeGroups` messages when the page renders.
-        [rehypeCodeGroups, { groups: config.mdx?.codeGroups }],
-        // GitHub's callouts (`> [!NOTE]`, folded with `-` or `+`), shown by the design system's `Callout`.
-        rehypeCallouts,
-        // An image alone in its paragraph, with a title: a figure, its title its caption.
-        rehypeFigures,
-        // `<llm-exclude>`: its content shown in the page, the tag gone; left out of the page's Markdown for LLMs.
-        rehypeLlmExclude,
-        // External links default to `rel="nofollow"`, leaving links to this site's own origin untouched.
-        [rehypeExternalLinks, { origin: SITE_ORIGIN }],
-        headings,
-        // Each local image's width and height, from its file in `public/`: `next/image` reserves its room. The
-        // build runs from the example's folder (`figatellultimate build`), as Next serves `public/` from it;
-        // `resolve('public')` (not `import.meta.dirname`) is required because `@content-collections/core` bundles
-        // this config into `.content-collections/cache/`.
-        [rehypeImageSizes, { publicDirectory: resolve('public') }],
-        // Code highlighted at build time, both themes as CSS variables picked by the stylesheet. GitHub's high-contrast
-        // palettes: the plain ones are drawn for white, and fall below AA on a theme's tinted surface (`browse.ts`).
-        [
-          rehypeShiki,
-          { themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }, defaultColor: false },
+  ...(await compileWithMdxMetadata(
+    context,
+    document,
+    (cache, headings, components) =>
+      compileMDX(cache, document, {
+        remarkPlugins: [remarkGfm],
+        rehypePlugins: [
+          // Consecutive blocks of one configured group (```sh pnpm, ```tsx one-route…): one block in tabs. Labels are
+          // translated from the generated `codeGroups` messages when the page renders.
+          [rehypeCodeGroups, { groups: config.mdx?.codeGroups }],
+          // GitHub's callouts (`> [!NOTE]`, folded with `-` or `+`), shown by the design system's `Callout`.
+          rehypeCallouts,
+          // An image alone in its paragraph, with a title: a figure, its title its caption.
+          rehypeFigures,
+          // `<llm-exclude>`: its content shown in the page, the tag gone; left out of the page's Markdown for LLMs.
+          rehypeLlmExclude,
+          // External links default to `rel="nofollow"`, leaving links to this site's own origin untouched.
+          [rehypeExternalLinks, { origin: SITE_ORIGIN }],
+          headings,
+          // Each local image's width and height, from its file in `public/`: `next/image` reserves its room. The
+          // build runs from the example's folder (`figatellultimate build`), as Next serves `public/` from it;
+          // `resolve('public')` (not `import.meta.dirname`) is required because `@content-collections/core` bundles
+          // this config into `.content-collections/cache/`.
+          [rehypeImageSizes, { publicDirectory: resolve('public') }],
+          // Code highlighted at build time, both themes as CSS variables picked by the stylesheet. GitHub's high-contrast
+          // palettes: the plain ones are drawn for white, and fall below AA on a theme's tinted surface (`browse.ts`).
+          [
+            rehypeShiki,
+            { themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }, defaultColor: false },
+          ],
+          components,
         ],
-        components,
-      ],
-    }),
+      }),
+    config.mdx?.evaluation,
   )),
 });
 

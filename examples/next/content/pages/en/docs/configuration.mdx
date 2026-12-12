@@ -469,7 +469,7 @@ export const site: Site = {
 };
 ```
 
-Text templates such as `'{title} | {name}'` remain accepted for simple shapes.
+For a text template, write `'{title} | {name}'`. It gives the tab title `Installation | My site`. Replace `%s` in an older template with `{title}`.
 
 ## Page order
 
@@ -906,9 +906,9 @@ No. Only the pages that use it load its code.
 mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-MDX content stays static. Imports and exports are rejected at build time. JavaScript expressions are evaluated in an isolated V8 context, capped by default at 100 ms and 32 MiB per expression, without `process`, `require`, filesystem, network or application objects. Their result is cloned for props and `llms.txt`. Functions and promises cannot be cloned and are rejected. Comments `{/* … */}` remain available.
+The build evaluates each expression once in an isolated V8 context and uses the resulting data in both the page and its Markdown version. Text expressions accept strings and finite numbers. Boolean values, `null` and `undefined` render no text. For component props, use JSON values or `undefined` as the entire prop value. The build rejects imports, exports and JSX spreads.
 
-You can adjust both limits once in `figatellultimate.config.ts`. They apply to build validation and to the conversion of pages into Markdown for `llms.txt`. `timeoutMs` must be a strictly positive integer and `memoryLimitMb` an integer of at least 8, the minimum accepted by V8.
+The default limits are 100 ms and 32 MiB per expression. Set `mdx.evaluation` in the `figatellultimate.config.ts` file to change them. Use a positive integer for `timeoutMs` and an integer of at least 8 for `memoryLimitMb`.
 
 ```ts
 // figatellultimate.config.ts
@@ -920,7 +920,7 @@ mdx: {
 ```
 
 > [!WARNING]
-> An expression is not necessarily deterministic. `Math.random()` or `new Date()` may produce a different result on every build. An infinite loop is stopped by the timeout, but it is up to you to avoid non-deterministic calculations and side effects.
+> `Math.random()` and `Date.now()` can change the published value on each build. Use fixed values when every build should produce the same content.
 
 ```mdx
 {/* content/blog/related-posts.mdx */}

@@ -471,7 +471,7 @@ export const site: Site = {
 };
 ```
 
-Les modèles texte comme `'{title} | {name}'` restent acceptés pour les formes simples.
+Avec le modèle texte `'{title} | {name}'`, l’onglet affiche `Installation | Mon site`. Remplacez `%s` par `{title}` dans un ancien modèle.
 
 ## Ordre des pages
 
@@ -915,9 +915,9 @@ Non. Seules les pages qui l’utilisent chargent son code.
 mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-Le contenu MDX reste statique. Les imports et les exports sont refusés au build. Les expressions JavaScript sont évaluées dans un contexte V8 isolé, limité par défaut à 100 ms et 32 Mio par expression, sans `process`, `require`, système de fichiers, réseau ni objet de l’application. Leur résultat est cloné pour les props et pour `llms.txt`. Les fonctions et les promesses ne sont pas clonables et sont donc refusées. Les commentaires `{/* … */}` restent disponibles.
+Le build évalue chaque expression une fois dans un contexte V8 isolé. La page et sa version Markdown réutilisent le même résultat. Dans le texte, une expression affiche une chaîne ou un nombre fini. Les booléens, `null` et `undefined` restent invisibles. Pour les props d’un composant, écrivez des valeurs JSON ou donnez `undefined` comme valeur entière de la prop. Le build refuse les imports, les exports et les spreads JSX.
 
-Vous pouvez ajuster ces deux limites une seule fois dans `figatellultimate.config.ts`. Elles s’appliquent à la validation du build comme à la conversion des pages en Markdown pour `llms.txt`. `timeoutMs` doit être un entier strictement positif et `memoryLimitMb` un entier d’au moins 8, le minimum accepté par V8.
+Chaque expression peut prendre 100 ms et 32 Mio par défaut. Réglez ces limites sous `mdx.evaluation` dans le fichier `figatellultimate.config.ts`. Donnez un entier positif à `timeoutMs` et un entier d’au moins 8 à `memoryLimitMb`.
 
 ```ts
 // figatellultimate.config.ts
@@ -929,7 +929,7 @@ mdx: {
 ```
 
 > [!WARNING]
-> Une expression n’est pas nécessairement déterministe. `Math.random()` ou `new Date()` peuvent produire un résultat différent à chaque build. Une boucle infinie est interrompue par le timeout, mais il vous appartient d’éviter les calculs non déterministes et les effets de bord.
+> `Math.random()` et `Date.now()` peuvent changer la valeur publiée à chaque build. Utilisez des valeurs fixes si le contenu doit rester identique d’un build à l’autre.
 
 ```mdx
 {/* content/blog/related-posts.mdx */}

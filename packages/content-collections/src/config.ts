@@ -5,20 +5,15 @@
  *
  * Key design decision: Content Collections bundles and imports the user's config as a separate module instance, so
  * `withFigatellultimate` and the adapter only meet on `globalThis`, under a registered symbol only this module writes.
- * The session also carries the static MDX validator, called before the user's transform so ESM never reaches the
- * bundler.
+ * The session prepares MDX before the user's transform. The compiler and Markdown conversion read the same content.
  */
-// `@figatellultimate/content-collections/config`: what the user's Content Collections config imports. Kept free of any
-// import, so the config loads neither the builder nor @figatellultimate/core, whatever the loader or bundler.
+import type { StaticMdxProblem } from './static-mdx.js';
 
 /** A static MDX problem found in one collection document, before its conversion to a core diagnostic. */
 export type SessionMdxIssue = {
   readonly collection: string;
   readonly sourcePath: string;
-  readonly problem:
-    | { readonly code: 'unsupported-mdx-esm'; readonly kind: 'import' | 'export' }
-    | { readonly code: 'unsupported-mdx-expression'; readonly location: 'flow' | 'text' }
-    | { readonly code: 'unsupported-mdx-prop'; readonly component: string; readonly property: string };
+  readonly problem: StaticMdxProblem;
 };
 
 /**
@@ -32,7 +27,7 @@ export interface Session {
   /** Each collection's own schema, as the user wrote it: the adapter validates completed frontmatter with it. */
   readonly schemas: Map<string, unknown>;
   readonly mdxIssues: SessionMdxIssue[];
-  validateMdx: ((collection: string, document: unknown) => boolean) | null;
+  prepareMdx: ((collection: string, document: unknown) => boolean) | null;
 }
 
 /**
@@ -135,7 +130,7 @@ export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T>
       documents: new Map(),
       schemas: new Map(),
       mdxIssues: [],
-      validateMdx: null,
+      prepareMdx: null,
     };
 
     shared.session = session;
@@ -186,7 +181,7 @@ export function withFigatellultimate<C extends WrappableCollection>(collection: 
     ...collection,
     ...(isStandardSchema(schema) ? { schema: deferring(schema) } : {}),
     transform: (document: never, context: never) => {
-      const valid = channel().session?.validateMdx?.(collection.name, document) ?? true;
+      const valid = channel().session?.prepareMdx?.(collection.name, document) ?? true;
 
       if (!valid || userTransform === undefined) return document;
 

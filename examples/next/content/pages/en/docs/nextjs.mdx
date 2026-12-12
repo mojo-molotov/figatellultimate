@@ -149,7 +149,7 @@ If you write your own kit, `ownPage`, from `@figatellultimate/next16/pages`, doe
 
 No. The entry still appears everywhere: in the sitemap, the listings, the language switcher, the search feature and llms.txt. That is the difference with the `reserved` option, which takes it out of all of these. Pick `own` to enrich an entry that keeps its place in the site, and `reserved` for an entry that only its dedicated route should serve.
 
-On the post [Evolving Castagna without spilling your kvass](/en/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass), Castagna strolls across the page now and then: this `page.tsx` file adds that stroll.
+The `page.tsx` file for [Evolving Castagna without spilling your kvass](/en/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass) adds Castagna’s stroll for readers who allow motion.
 
 ### Factories
 
@@ -337,7 +337,7 @@ export default defineConfig({
 });
 ```
 
-With Content Collections, then compile the MDX with `compileWithMdxMetadata`. Its result, spread into the document, adds the list of components the page uses (`mdxComponents`) to the compiled code (`mdx`) and the headings (`headings`). Its third argument is the collector of these components, placed last in `rehypePlugins` so that it sees the final tree:
+With Content Collections, then compile the MDX with `compileWithMdxMetadata`. Its result, spread into the document, adds the list of components the page uses (`mdxComponents`) to the compiled code (`mdx`) and the headings (`headings`). Place the `components` plugin last in `rehypePlugins` so that it sees the final tree.
 
 ```ts
 // content-collections.ts

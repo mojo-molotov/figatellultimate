@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { staticMdxProblems } from '../static-mdx.js';
+import { llmsMarkdownOf } from '../llms.js';
+import { prepareStaticMdx } from '../static-mdx.js';
 
-describe('staticMdxProblems', () => {
+const problemsOf = (...args: Parameters<typeof prepareStaticMdx>) => prepareStaticMdx(...args).problems;
+
+describe('prepareStaticMdx', () => {
   it('reports MDX imports and exports', () => {
-    expect(staticMdxProblems("import { Note } from './note';\nexport const meta = {};\n\n# Title")).toEqual([
+    expect(problemsOf("import { Note } from './note';\nexport const meta = {};\n\n# Title")).toEqual([
       { code: 'unsupported-mdx-esm', kind: 'import' },
       { code: 'unsupported-mdx-esm', kind: 'export' },
     ]);
   });
 
   it('reports flow and text expressions while allowing comments', () => {
-    expect(staticMdxProblems('# Title {props.suffix}\n\n{items.map((item) => item)}\n\n{/* comment */}')).toEqual([
+    expect(problemsOf('# Title {props.suffix}\n\n{items.map((item) => item)}\n\n{/* comment */}')).toEqual([
       { code: 'unsupported-mdx-expression', location: 'text' },
       { code: 'unsupported-mdx-expression', location: 'flow' },
     ]);
@@ -19,7 +22,7 @@ describe('staticMdxProblems', () => {
 
   it('accepts literal and pure component props and rejects dynamic values and spreads', () => {
     expect(
-      staticMdxProblems(
+      problemsOf(
         "<Chart count={3 + 1} enabled tags={['a', \"b\"].filter(tag => tag === 'a')} meta={{ level: -1 }} title={`Literal`} />\n\n" +
           '<Chart value={computed} {...props} />',
       ),
@@ -30,28 +33,48 @@ describe('staticMdxProblems', () => {
   });
 
   it('accepts pure expressions in flow and text', () => {
-    expect(staticMdxProblems('Result: {2 + 2}\n\n{["a", "b"].join(", ")}')).toEqual([]);
+    expect(problemsOf('Result: {2 + 2}\n\n{["a", "b"].join(", ")}')).toEqual([]);
   });
 
   it('applies custom evaluation limits to text and component props', () => {
     expect(
-      staticMdxProblems(
-        'Avant {(() => { while (true) {} })()} après\n\n<Note value={(() => { while (true) {} })()} />',
-        {
-          timeoutMs: 1,
-        },
-      ),
+      problemsOf('Avant {(() => { while (true) {} })()} après\n\n<Note value={(() => { while (true) {} })()} />', {
+        timeoutMs: 1,
+      }),
     ).toEqual([
       { code: 'unsupported-mdx-expression', location: 'text' },
       { code: 'unsupported-mdx-prop', component: 'Note', property: 'value' },
     ]);
   });
 
+  it('freezes isolated text and JSX data while preserving the surrounding MDX', () => {
+    const result = prepareStaticMdx(
+      'A value: {typeof setTimeout} and {Math.random()}\n\n<Demo options={ [{ enabled: true }] } label={undefined} />',
+    );
+
+    const value = /^A value: \{"undefined"\} and \{([^}]+)\}/.exec(result.content)?.[1];
+
+    const markdown = llmsMarkdownOf(result.content, {
+      components: { Demo: ({ options, label }) => `Options: ${JSON.stringify(options)} (${String(label)})` },
+    });
+
+    expect(result.problems).toEqual([]);
+    expect(value).toBeDefined();
+    expect(markdown).toContain(`A value: undefined and ${value ?? ''}`);
+    expect(markdown).toContain('Options: [{"enabled":true}] (undefined)');
+    expect(result.content).toContain('<Demo options={JSON.parse(');
+    expect(result.content).toContain('label={void 0}');
+  });
+
+  it('rejects props that cannot be represented as JSON data', () => {
+    expect(problemsOf('<Demo date={new Date()} nested={{ value: undefined }} infinite={Infinity} />')).toEqual(
+      ['date', 'nested', 'infinite'].map((property) => ({ code: 'unsupported-mdx-prop', component: 'Demo', property })),
+    );
+  });
+
   it('ignores ESM and expressions shown in code blocks and code spans', () => {
     expect(
-      staticMdxProblems(
-        '```mdx\nimport { Note } from "./note";\n{items.map((item) => item)}\n```\n\n`export const x = 1`',
-      ),
+      problemsOf('```mdx\nimport { Note } from "./note";\n{items.map((item) => item)}\n```\n\n`export const x = 1`'),
     ).toEqual([]);
   });
 });

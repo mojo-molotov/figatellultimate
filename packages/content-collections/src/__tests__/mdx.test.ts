@@ -100,6 +100,8 @@ describe('compileWithMdxMetadata', () => {
       mdxComponents: ['Questions', 'pre'],
     });
     expect(process).toHaveBeenCalledTimes(1);
+    await compileWithMdxMetadata({ cache }, DOCUMENT, process, { timeoutMs: 200 });
+    expect(process).toHaveBeenCalledTimes(2);
   });
 
   it('keeps selective metadata for pure expressions and comments', async () => {

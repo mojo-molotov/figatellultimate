@@ -34,7 +34,7 @@ import { unified } from 'unified';
 
 import type { MdxEvaluation } from '@figatellultimate/core';
 
-import { mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
+import { mdxText, readMdxValue, UNKNOWN } from './mdx-literals.js';
 
 /** A component's props as written in the content, with expressions evaluated in isolation. */
 export type LlmsProps = Readonly<Record<string, unknown>>;
@@ -91,7 +91,7 @@ function propsOf(node: MdNode, evaluation?: MdxEvaluation): LlmsProps {
         ? true
         : typeof value === 'string'
           ? value
-          : mdxLiteral(value.value, evaluation);
+          : readMdxValue(value.value, evaluation);
 
     if (read !== UNKNOWN)
       Object.defineProperty(props, attribute.name, {

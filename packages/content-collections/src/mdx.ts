@@ -13,8 +13,10 @@
  *     - The code and its headings in one pass.
  *     - A cached document keeps its headings, never compiled again, the compiler's own cache passed through.
  */
+import type { MdxEvaluation } from '@figatellultimate/core';
+
 import { rehypeHeadings } from './headings.js';
-import { mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
+import { mdxText, mdxValueSource, readMdxValue, UNKNOWN } from './mdx-literals.js';
 
 /** Content Collections' cache, as a transform's context carries it (`context.cache`). */
 export type CacheFn = <I, O>(
@@ -42,6 +44,7 @@ interface MdxNode {
 interface ComponentUsage {
   readonly names: Set<string>;
   complete: boolean;
+  readonly evaluation?: MdxEvaluation | undefined;
 }
 
 const field = (node: unknown, key: string): unknown =>
@@ -53,22 +56,26 @@ function isComment(node: MdxNode): boolean {
   return Array.isArray(body) && body.length === 0;
 }
 
-function isDynamicExpression(node: MdxNode): boolean {
+function isDynamicExpression(node: MdxNode, evaluation?: MdxEvaluation): boolean {
   if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression')
-    return !isComment(node) && mdxText(node.value) === UNKNOWN;
+    return !isComment(node) && mdxText(node.value, evaluation) === UNKNOWN;
 
   return (
     node.attributes?.some(({ type, value }) => {
       if (type === 'mdxJsxExpressionAttribute') return true;
 
-      return typeof value === 'object' && value !== null && mdxLiteral(field(value, 'value')) === UNKNOWN;
+      return (
+        typeof value === 'object' &&
+        value !== null &&
+        mdxValueSource(readMdxValue(field(value, 'value'), evaluation)) === UNKNOWN
+      );
     }) === true
   );
 }
 
 function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
   const visit = (node: MdxNode): void => {
-    if (node.type === 'mdxjsEsm' || isDynamicExpression(node)) usage.complete = false;
+    if (node.type === 'mdxjsEsm' || isDynamicExpression(node, usage.evaluation)) usage.complete = false;
 
     const name =
       node.type === 'element'
@@ -149,6 +156,7 @@ export function compileWithHeadings<R>(
  * @param context - Content Collections' transform context.
  * @param document - Source and metadata identifying the document.
  * @param compile - Compiler receiving the pass-through cache, headings plugin and component collector.
+ * @param evaluation - Execution limits for expressions in documents supplied directly to the compiler.
  * @returns Compiled code, headings and sorted component names when they can be determined statically.
  * @example
  * const data = await compileWithMdxMetadata(context, document, (cache, headings, components) =>
@@ -163,13 +171,14 @@ export async function compileWithMdxMetadata<R>(
     headings: HeadingsPlugin,
     components: MdxComponentsPlugin,
   ) => Promise<R>,
+  evaluation?: MdxEvaluation,
 ): Promise<{ readonly mdx: R; readonly headings: MdxHeading[]; readonly mdxComponents?: string[] }> {
   const { mdx, headings } = await compileCached(
     context,
     document,
-    `${KEY}_components`,
+    `${KEY}_components_v2_${String(evaluation?.timeoutMs ?? 100)}_${String(evaluation?.memoryLimitMb ?? 32)}`,
     async (cache, headingPlugin) => {
-      const usage: ComponentUsage = { names: new Set(), complete: false };
+      const usage: ComponentUsage = { names: new Set(), complete: false, evaluation };
       const code = await compile(cache, headingPlugin, [rehypeMdxComponents, usage]);
 
       return { code, mdxComponents: usage.complete ? [...usage.names].sort() : undefined };

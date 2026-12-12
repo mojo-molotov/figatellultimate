@@ -151,7 +151,7 @@ Si vous écrivez votre propre kit, `ownPage`, de `@figatellultimate/next16/pages
 
 Non. L’entrée reste présente partout&nbsp;: dans le sitemap, les listes, le sélecteur de langue, la fonctionnalité de recherche et llms.txt. C’est la différence avec l’option `reserved`, qui la retire de tout cela. Choisissez `own` pour enrichir une entrée qui garde sa place dans le site, et `reserved` pour une entrée que seule sa route dédiée doit servir.
 
-Sur l’article [Faire évoluer Castagna sans renverser son kvas](/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass), Castagna traverse la page de temps en temps&nbsp;: c’est ce fichier `page.tsx` qui ajoute cette promenade.
+Le fichier `page.tsx` de l’article [Faire évoluer Castagna sans renverser son kvas](/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass) ajoute la promenade de Castagna pour les lecteurs qui autorisent les animations.
 
 ### Fabriques
 
@@ -339,7 +339,7 @@ export default defineConfig({
 });
 ```
 
-Avec Content Collections, compilez ensuite le MDX avec `compileWithMdxMetadata`. Son résultat, étalé dans le document, ajoute au code compilé (`mdx`) et aux titres (`headings`) la liste des composants que la page utilise (`mdxComponents`). Son troisième argument est le collecteur de ces composants, à placer en dernier dans `rehypePlugins` pour qu’il voie l’arbre final&nbsp;:
+Avec Content Collections, compilez ensuite le MDX avec `compileWithMdxMetadata`. Son résultat, étalé dans le document, ajoute au code compilé (`mdx`) et aux titres (`headings`) la liste des composants que la page utilise (`mdxComponents`). Placez le plugin `components` en dernier dans `rehypePlugins` pour qu’il lise l’arbre final.
 
 ```ts
 // content-collections.ts

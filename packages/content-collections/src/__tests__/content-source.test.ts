@@ -68,7 +68,11 @@ ${library.import}
 import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
 const blog = withFigatellultimate(
-  defineCollection({ name: 'blog', directory: 'content/blog', include: '**/*.mdx', schema: ${library.schema} }),
+  defineCollection({ name: 'blog', directory: 'content/blog', include: '**/*.mdx', schema: ${library.schema},
+    transform: (document) => document.title === 'Materialized'
+      ? { ...document, transformedBody: document.content }
+      : document,
+  }),
 );
 export default defineConfig({ content: [blog] });
 `;
@@ -149,6 +153,26 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
         'unsupported-mdx-expression',
       ]);
       expect(summarizeStatic(second.diagnostics)).toEqual(summarizeStatic(first.diagnostics));
+    } finally {
+      await project.remove(path);
+    }
+  });
+
+  it('delivers the same materialized expression to transforms and the document body on both builds', async () => {
+    const path = 'content/blog/cat/sub/materialized-mdx.mdx';
+
+    await project.create(path, '---\ntitle: Materialized\n---\nFrom the isolate: {typeof setTimeout}.\n');
+
+    try {
+      const instance = source();
+
+      for (const { documents, diagnostics } of [await load(instance), await load(instance)]) {
+        const document = documents.find(({ sourcePath }) => sourcePath === 'cat/sub/materialized-mdx.mdx');
+
+        expect(diagnostics).toEqual([]);
+        expect(document?.body).toContain('From the isolate: {"undefined"}.');
+        expect(document?.data['transformedBody']).toBe(document?.body);
+      }
     } finally {
       await project.remove(path);
     }

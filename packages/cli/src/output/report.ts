@@ -276,13 +276,13 @@ export function explain(diagnostic: Diagnostic): Explanation {
       };
     case 'unsupported-mdx-expression':
       return {
-        message: 'The JavaScript expression could not be evaluated in the isolated MDX context',
-        hint: 'check its syntax and runtime behavior, or move the logic into a declared component',
+        message: 'The MDX expression must evaluate to text, a finite number or an empty value',
+        hint: 'check the expression and its build limits, or move the logic into a declared component',
       };
     case 'unsupported-mdx-prop':
       return {
-        message: `prop ${quote(d.data.property)} of <${d.data.component}> must be a literal value`,
-        hint: 'use a string, number, boolean, null, array or object of literals, or compute the value in the component',
+        message: `prop ${quote(d.data.property)} of <${d.data.component}> must evaluate to JSON data or undefined`,
+        hint: 'pass each prop by name and move values that require execution at render time into the component',
       };
     case 'cannot-list-directory':
       return {

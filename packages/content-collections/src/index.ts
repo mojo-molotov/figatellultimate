@@ -61,7 +61,7 @@ import {
 
 import { exclusive, WRITTEN, type Session, type SessionMdxIssue } from './config.js';
 import { diagnosticsFromIssues, hasStandardSchema } from './schema-issues.js';
-import { staticMdxProblems } from './static-mdx.js';
+import { prepareStaticMdx } from './static-mdx.js';
 import { planSync, stateAfterBuild, type CollectionFile, type SyncState } from './sync-plan.js';
 import { watchFiles } from './watcher.js';
 
@@ -103,27 +103,6 @@ function toDocument(collection: string, document: unknown): SourceDocument {
     body: typeof content === 'string' ? content : '',
     written: { frontmatter: written['frontmatter'], valid: written['valid'] },
   };
-}
-
-function validateSessionMdx(
-  session: Session,
-  collection: string,
-  document: unknown,
-  evaluation?: MdxEvaluation,
-): boolean {
-  if (!isRecord(document)) return true;
-
-  const meta = document['_meta'];
-  const filePath = isRecord(meta) ? meta['filePath'] : undefined;
-  const content = document['content'];
-
-  if (typeof filePath !== 'string' || typeof content !== 'string') return true;
-
-  const problems = staticMdxProblems(content, evaluation);
-
-  for (const problem of problems) session.mdxIssues.push({ collection, sourcePath: toPosix(filePath), problem });
-
-  return problems.length === 0;
 }
 
 function mdxDiagnostic(issue: SessionMdxIssue): FileErrorDiagnostic {
@@ -319,7 +298,30 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       const { documents, diagnostics } = await exclusive(async (session) => {
         const evaluation = documentOptions?.evaluation ?? options.evaluation;
 
-        session.validateMdx = (collection, document) => validateSessionMdx(session, collection, document, evaluation);
+        const prepared = new Map<string, { original: string; result: ReturnType<typeof prepareStaticMdx> }>();
+
+        session.prepareMdx = (collection, document) => {
+          if (!isRecord(document)) return true;
+
+          const meta = document['_meta'];
+          const filePath = isRecord(meta) ? meta['filePath'] : undefined;
+          const original = document['content'];
+
+          if (typeof filePath !== 'string' || typeof original !== 'string') return true;
+
+          const sourcePath = toPosix(filePath);
+          const id = bodyId(collection, sourcePath);
+          const previous = prepared.get(id);
+          const result = previous?.original === original ? previous.result : prepareStaticMdx(original, evaluation);
+
+          prepared.set(id, { original, result });
+
+          for (const problem of result.problems) session.mdxIssues.push({ collection, sourcePath, problem });
+
+          Object.assign(document, { content: result.content });
+
+          return result.problems.length === 0;
+        };
         documentOptions?.signal?.throwIfAborted();
         const listed = documentOptions?.paths;
 
@@ -337,16 +339,16 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
         const delivered = [...session.documents];
 
-        // Cached documents skip the transform: validate them again, then deduplicate the problems found on both paths.
-        for (const [collection, docs] of delivered)
-          for (const document of docs) validateSessionMdx(session, collection, document, evaluation);
-
         const issues = new Map(session.mdxIssues.map((issue) => [JSON.stringify(issue), issue]));
         const held = delivered.flatMap(([collection, docs]) => docs.map((doc) => toDocument(collection, doc)));
 
         bodies.clear();
 
-        for (const { collection, sourcePath, body } of held) bodies.set(bodyId(collection, sourcePath), body);
+        for (const { collection, sourcePath, body } of held) {
+          const id = bodyId(collection, sourcePath);
+
+          bodies.set(id, prepared.get(id)?.original ?? body);
+        }
 
         if (listed !== undefined) state = stateAfterBuild(state, listed, held);
 

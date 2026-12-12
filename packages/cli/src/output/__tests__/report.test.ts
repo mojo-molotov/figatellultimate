@@ -116,7 +116,7 @@ describe('report', () => {
         sourcePath: 'a.mdx',
         data: { component: 'Chart', property: 'value' },
       }).message,
-    ).toBe('prop "value" of <Chart> must be a literal value');
+    ).toBe('prop "value" of <Chart> must evaluate to JSON data or undefined');
   });
 
   it('summarizes a problem repeated in many files once, and groups the others by file', () => {
