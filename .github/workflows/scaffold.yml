@@ -147,15 +147,9 @@ jobs:
             echo '<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>'
             print_log scaffolding-report/add.log
             echo '</pre></details>'
-            echo '<details><summary>Generated project tree (depth 3)</summary><pre>'
+            echo '<details><summary>Generated project tree</summary><pre>'
             if [ -d site ]; then
-              find site -maxdepth 4 -type f \
-                ! -path 'site/node_modules/*' \
-                ! -path 'site/.next/*' \
-                ! -path 'site/.figatellultimate/*' \
-                ! -path 'site/.git/*' \
-                ! -path 'site/scaffolding-report/*' \
-                | sort | sed 's|^site/||'
+              node "${{ github.workspace }}/tooling/project-tree.ts" site
             else
               echo 'The project directory was not created.'
             fi

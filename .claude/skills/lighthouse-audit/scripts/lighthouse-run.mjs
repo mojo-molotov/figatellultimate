@@ -185,6 +185,12 @@ function markdownCell(value) {
   );
 }
 
+function sentence(value) {
+  const text = markdownCell(value);
+
+  return text === '-' || /[.!?]$/.test(text) ? text : `${text}.`;
+}
+
 function flattenEvidence(value, prefix = '', target = {}) {
   if (Array.isArray(value)) {
     target[prefix.slice(0, -1)] = value
@@ -401,7 +407,7 @@ function printMode(mode, results) {
     for (const r of flagged) {
       for (const np of r.nonPerfect) {
         const audit = `${np.title} (\`${np.id}\`)`;
-        const explanation = markdownCell(np.description);
+        const explanation = sentence(np.description);
         const warnings = markdownCell((np.warnings ?? []).join(' '));
 
         if (np.items !== undefined) {
