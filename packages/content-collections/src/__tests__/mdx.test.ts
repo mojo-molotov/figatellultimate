@@ -102,6 +102,48 @@ describe('compileWithMdxMetadata', () => {
     expect(process).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps selective metadata for pure expressions and comments', async () => {
+    const { cache } = memoryCache();
+
+    const result = await compileWithMdxMetadata({ cache }, DOCUMENT, (_cache, _headings, [components, usage]) => {
+      components(usage)({
+        type: 'root',
+        children: [
+          {
+            type: 'mdxJsxFlowElement',
+            name: 'Demo',
+            attributes: [
+              {
+                type: 'mdxJsxAttribute',
+                value: {
+                  data: {
+                    estree: {
+                      body: [
+                        {
+                          expression: {
+                            type: 'BinaryExpression',
+                            operator: '+',
+                            left: { type: 'Literal', value: 1 },
+                            right: { type: 'Literal', value: 1 },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            ],
+          },
+          { type: 'mdxFlowExpression', data: { estree: { body: [] } } },
+        ],
+      });
+
+      return Promise.resolve('compiled code');
+    });
+
+    expect(result).toHaveProperty('mdxComponents', ['Demo']);
+  });
+
   it('omits metadata when an expression may render components outside the static tree', async () => {
     const { cache } = memoryCache();
 

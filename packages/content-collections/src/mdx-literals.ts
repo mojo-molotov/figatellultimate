@@ -29,59 +29,65 @@ class Callback {
 /** One expression's evaluator, with a finite budget shared by every nested callback. */
 class PureExpression {
   private budget = 10_000;
+  private depth = 0;
 
   evaluate(node: unknown, scope: Scope = {}): unknown {
+    this.depth += 1;
     this.budget -= 1;
 
-    if (this.budget < 0) return UNKNOWN;
+    try {
+      if (this.depth > 100 || this.budget < 0) return UNKNOWN;
 
-    switch (field(node, 'type')) {
-      case 'Literal':
-        return field(node, 'value');
-      case 'Identifier': {
-        const name = field(node, 'name');
+      switch (field(node, 'type')) {
+        case 'Literal':
+          return field(node, 'value');
+        case 'Identifier': {
+          const name = field(node, 'name');
 
-        if (typeof name !== 'string') return UNKNOWN;
+          if (typeof name !== 'string') return UNKNOWN;
 
-        if (Object.hasOwn(scope, name)) return scope[name];
+          if (Object.hasOwn(scope, name)) return scope[name];
 
-        if (name === 'undefined') return undefined;
+          if (name === 'undefined') return undefined;
 
-        if (name === 'NaN') return Number.NaN;
+          if (name === 'NaN') return Number.NaN;
 
-        if (name === 'Infinity') return Number.POSITIVE_INFINITY;
+          if (name === 'Infinity') return Number.POSITIVE_INFINITY;
 
-        return UNKNOWN;
+          return UNKNOWN;
+        }
+        case 'ParenthesizedExpression':
+          return this.evaluate(field(node, 'expression'), scope);
+        case 'TemplateLiteral':
+          return this.template(node, scope);
+        case 'UnaryExpression':
+          return this.unary(node, scope);
+        case 'BinaryExpression':
+          return this.binary(node, scope);
+        case 'LogicalExpression':
+          return this.logical(node, scope);
+        case 'ConditionalExpression': {
+          const test = this.evaluate(field(node, 'test'), scope);
+
+          return test === UNKNOWN
+            ? UNKNOWN
+            : this.evaluate(field(node, truthy(test) ? 'consequent' : 'alternate'), scope);
+        }
+        case 'ArrayExpression':
+          return this.array(node, scope);
+        case 'ObjectExpression':
+          return this.object(node, scope);
+        case 'MemberExpression':
+          return this.member(node, scope);
+        case 'ArrowFunctionExpression':
+          return this.arrow(node, scope);
+        case 'CallExpression':
+          return this.call(node, scope);
+        default:
+          return UNKNOWN;
       }
-      case 'ParenthesizedExpression':
-        return this.evaluate(field(node, 'expression'), scope);
-      case 'TemplateLiteral':
-        return this.template(node, scope);
-      case 'UnaryExpression':
-        return this.unary(node, scope);
-      case 'BinaryExpression':
-        return this.binary(node, scope);
-      case 'LogicalExpression':
-        return this.logical(node, scope);
-      case 'ConditionalExpression': {
-        const test = this.evaluate(field(node, 'test'), scope);
-
-        return test === UNKNOWN
-          ? UNKNOWN
-          : this.evaluate(field(node, truthy(test) ? 'consequent' : 'alternate'), scope);
-      }
-      case 'ArrayExpression':
-        return this.array(node, scope);
-      case 'ObjectExpression':
-        return this.object(node, scope);
-      case 'MemberExpression':
-        return this.member(node, scope);
-      case 'ArrowFunctionExpression':
-        return this.arrow(node, scope);
-      case 'CallExpression':
-        return this.call(node, scope);
-      default:
-        return UNKNOWN;
+    } finally {
+      this.depth -= 1;
     }
   }
 
@@ -227,11 +233,17 @@ class PureExpression {
     const computed = field(node, 'computed') === true;
     const property = computed ? this.evaluate(field(node, 'property'), scope) : field(field(node, 'property'), 'name');
 
-    if (value === UNKNOWN || property === UNKNOWN || typeof property !== 'string') return UNKNOWN;
+    if (value === UNKNOWN || property === UNKNOWN) return UNKNOWN;
 
     if (property === 'length' && (typeof value === 'string' || Array.isArray(value))) return value.length;
 
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Callback)
+    if (Array.isArray(value)) {
+      const index = typeof property === 'number' ? property : Number(property);
+
+      return computed && Number.isInteger(index) && Object.hasOwn(value, index) ? Reflect.get(value, index) : UNKNOWN;
+    }
+
+    if (typeof value !== 'object' || value === null || value instanceof Callback || typeof property !== 'string')
       return UNKNOWN;
 
     return Object.hasOwn(value, property) ? Reflect.get(value, property) : UNKNOWN;
@@ -305,7 +317,8 @@ class PureExpression {
     if (method === 'join') {
       if (args.length > 1) return UNKNOWN;
 
-      const separator = args.length === 0 ? ',' : this.evaluate(args[0], scope);
+      const given = args.length === 0 ? undefined : this.evaluate(args[0], scope);
+      const separator = given === undefined ? ',' : given;
 
       if (typeof separator !== 'string') return UNKNOWN;
 

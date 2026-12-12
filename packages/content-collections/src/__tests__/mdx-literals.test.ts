@@ -28,6 +28,10 @@ describe('pure MDX expressions', () => {
     ['[1, 2, 3].slice(1).includes(2)', true],
     ["['a', 'b'].join(' / ')", 'a / b'],
     ['[1].map(item => item).join()', '1'],
+    ["['a', 'b'].join(undefined)", 'a,b'],
+    ["['a', 'b'][0]", 'a'],
+    ["[{ title: 'A' }][0].title", 'A'],
+    ['[[1, 2][0], 3].map((item, index) => item + index)', [1, 4]],
     ['[1, 2, 3].map((item, index) => `${index}:${item}`)', ['0:1', '1:2', '2:3']],
     [
       "[{ title: 'A', done: true }, { title: 'B', done: false }].filter(item => item.done).map(item => item.title).join(' / ')",
@@ -50,8 +54,14 @@ describe('pure MDX expressions', () => {
     '[1].map(async item => item)',
     '[1].map(item => { const next = item + 1; return next })',
     '[1].forEach(item => item)',
+    "['a'][1]",
+    '[1][true]',
   ])('rejects %s', (source) => {
     expect(evaluate(source)).toBe(UNKNOWN);
+  });
+
+  it('stops evaluation beyond the nesting limit', () => {
+    expect(evaluate(`${'!'.repeat(101)}true`)).toBe(UNKNOWN);
   });
 
   it('stops evaluation when its operation budget is exhausted', () => {

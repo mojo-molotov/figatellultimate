@@ -14,6 +14,7 @@
  *     - A cached document keeps its headings, never compiled again, the compiler's own cache passed through.
  */
 import { rehypeHeadings } from './headings.js';
+import { mdxExpressionOf, mdxLiteral, mdxText, UNKNOWN } from './mdx-literals.js';
 
 /** Content Collections' cache, as a transform's context carries it (`context.cache`). */
 export type CacheFn = <I, O>(
@@ -32,6 +33,7 @@ interface MdxNode {
   readonly type: string;
   readonly tagName?: string | undefined;
   readonly name?: string | null | undefined;
+  readonly data?: { readonly estree?: unknown } | undefined;
   readonly attributes?: readonly { readonly type: string; readonly value?: unknown }[] | undefined;
   readonly children?: readonly MdxNode[] | undefined;
 }
@@ -41,19 +43,35 @@ interface ComponentUsage {
   complete: boolean;
 }
 
-function isExpressionAttribute({ type, value }: { readonly type: string; readonly value?: unknown }): boolean {
-  return type === 'mdxJsxExpressionAttribute' || (typeof value === 'object' && value !== null);
+const field = (node: unknown, key: string): unknown =>
+  typeof node === 'object' && node !== null ? Reflect.get(node, key) : undefined;
+
+function isComment(node: MdxNode): boolean {
+  const body = field(field(field(node, 'data'), 'estree'), 'body');
+
+  return Array.isArray(body) && body.length === 0;
+}
+
+function isDynamicExpression(node: MdxNode): boolean {
+  if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression')
+    return !isComment(node) && mdxText(mdxExpressionOf(field(field(node, 'data'), 'estree'))) === UNKNOWN;
+
+  return (
+    node.attributes?.some(({ type, value }) => {
+      if (type === 'mdxJsxExpressionAttribute') return true;
+
+      return (
+        typeof value === 'object' &&
+        value !== null &&
+        mdxLiteral(mdxExpressionOf(field(field(value, 'data'), 'estree'))) === UNKNOWN
+      );
+    }) === true
+  );
 }
 
 function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
   const visit = (node: MdxNode): void => {
-    if (
-      node.type === 'mdxFlowExpression' ||
-      node.type === 'mdxTextExpression' ||
-      node.type === 'mdxjsEsm' ||
-      node.attributes?.some(isExpressionAttribute) === true
-    )
-      usage.complete = false;
+    if (node.type === 'mdxjsEsm' || isDynamicExpression(node)) usage.complete = false;
 
     const name =
       node.type === 'element'
@@ -128,7 +146,8 @@ export function compileWithHeadings<R>(
 
 /**
  * Compiles MDX and caches its code, headings and component usage together. Put the component collector last in
- * `rehypePlugins`. Expressions can render components outside the traversed tree, so such documents keep the full registry.
+ * `rehypePlugins`. Dynamic expressions can render components outside the traversed tree, so such documents keep the
+ * full registry; literals and pure expressions keep the selective one.
  *
  * @param context - Content Collections' transform context.
  * @param document - Source and metadata identifying the document.
