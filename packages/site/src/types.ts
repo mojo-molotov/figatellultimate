@@ -1,6 +1,15 @@
 /**
  * The site helpers' types: structural, so that any generated entry, index item or mounted URL fits without a cast.
  */
+/** The page and site names given to a function that formats a page's title. */
+export interface TitleTemplateContext {
+  readonly title: string;
+  readonly name: string;
+}
+
+/** A page title template: placeholders, or a function free to write braces literally. */
+export type TitleTemplate = string | ((context: TitleTemplateContext) => string);
+
 /**
  * The published site: its origin, its name, and the default locale (for `x-default`).
  *
@@ -14,10 +23,10 @@ export interface Site {
   readonly name?: string | undefined;
   /**
    * How a page's title carries the site's name, `{title}` standing for the page's title and `{name}` for the site's:
-   * `'{title} · {name}'` by default.
+   * `'{title} · {name}'` by default, or a function receiving both and returning the formatted title.
    * Without a name, a page's title stays alone.
    */
-  readonly titleTemplate?: string | undefined;
+  readonly titleTemplate?: TitleTemplate | undefined;
   readonly defaultLocale: string;
 }
 

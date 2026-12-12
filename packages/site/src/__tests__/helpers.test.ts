@@ -31,6 +31,17 @@ describe('formatTitle and absoluteUrl', () => {
     expect(formatTitle('Alone', { origin: 'https://example.dev', defaultLocale: 'en' })).toBe('Alone');
   });
 
+  it('accepts a function as the title template, with literal braces and no escaping', () => {
+    expect(
+      formatTitle('Pricing ($100)', {
+        origin: 'https://example.dev',
+        defaultLocale: 'en',
+        name: 'Acme',
+        titleTemplate: ({ title, name }) => `${title} | ${name} · {{ beta }}`,
+      }),
+    ).toBe('Pricing ($100) | Acme · {{ beta }}');
+  });
+
   it('builds absolute URLs without doubling slashes and leaves http(s) URLs unchanged while neutralizing non-http schemes', () => {
     const site = { origin: 'https://example.dev///', defaultLocale: 'en' };
 

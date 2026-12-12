@@ -121,6 +121,8 @@ export type {
   SiteEntryWithData,
   SitemapEntry,
   StructuredData,
+  TitleTemplate,
+  TitleTemplateContext,
 } from './types.js';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -146,6 +148,8 @@ export function formatTitle(title: string | undefined, site: Site): string | und
   if (title === undefined) return name;
 
   const template = site.titleTemplate ?? '{title} · {name}';
+
+  if (typeof template === 'function') return template({ title, name });
 
   for (const match of template.matchAll(/\{([^{}]*)\}/g)) {
     const placeholder = match[1];

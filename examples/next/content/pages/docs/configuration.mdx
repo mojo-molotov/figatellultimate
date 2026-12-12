@@ -459,16 +459,19 @@ metaTitle: 'Installer Mon site en cinq minutes' # onglet, tel quel
 La page d’accueil d’une langue fait exception. Son onglet affiche le nom du site seul, `Mon site`, sauf si elle a un `metaTitle`.  
 Ainsi, l’onglet de la [page d’accueil](/) de ce site affiche son `metaTitle`, «&nbsp;figatellultimate, comme un générateur de sites statiques, mais avec Next.js&nbsp;».
 
-Pour une autre forme que `titre · nom`, donnez un modèle à `titleTemplate`, où `{title}` tient la place du titre de la page et `{name}` celle du nom du site&nbsp;:
+Pour une autre forme que `titre · nom`, donnez une fonction à `titleTemplate`. Elle reçoit le titre de la page et le nom du site, et retourne le titre complet. Les accolades y sont du texte ordinaire&nbsp;:
 
 ```ts
 // lib/site.ts
 export const site: Site = {
   /* origin, defaultLocale… */
   name: 'Mon site',
-  titleTemplate: '{title} | {name}', // onglet : « Installation | Mon site »
+  titleTemplate: ({ title, name }) => `${title} | ${name} · {{ documentation }}`,
+  // onglet : « Installation | Mon site · {{ documentation }} »
 };
 ```
+
+Les modèles texte comme `'{title} | {name}'` restent acceptés pour les formes simples.
 
 ## Ordre des pages
 
