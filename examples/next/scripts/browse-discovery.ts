@@ -1,13 +1,11 @@
 import type { AcceptanceSuite } from './acceptance.ts';
+import type { RegisterBrowseScenario } from './browse-scenarios.ts';
 
 /** Checks discovery behavior against the running example. */
-export async function checkDiscovery(base: string, suite: AcceptanceSuite): Promise<void> {
-  const { check } = suite;
-
+export function checkDiscovery(base: string, scenario: RegisterBrowseScenario, check: AcceptanceSuite['check']): void {
   // What the site exposes to LLMs at its public URLs, through the proxy: each llms.txt, and a page's Markdown at its
   // URL with `.md` in either locale; a page left out has none.
-  suite.group('Discovery', 'Markdown, llms.txt and agent manifest');
-  {
+  scenario('Discovery', 'Markdown, llms.txt and agent manifest', async () => {
     const served = async (path: string): Promise<{ status: number; type: string; text: string }> => {
       const response = await fetch(`${base}${path}`);
 
@@ -67,5 +65,5 @@ export async function checkDiscovery(base: string, suite: AcceptanceSuite): Prom
         skill.text.startsWith('---\nname: use-figatellultimate'),
       `/skills/use-figatellultimate/SKILL.md: ${String(skill.status)} ${skill.type}`,
     );
-  }
+  });
 }

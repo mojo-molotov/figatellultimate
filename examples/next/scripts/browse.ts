@@ -2,6 +2,7 @@
 // HTML (`verify.ts`) nor the packages' own tests. Each check states the bug it guards against.
 // Run after `pnpm example:build`: `pnpm example:browse [--port N]` (plain Node, Chromium).
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -16,6 +17,7 @@ import { AUTHOR_PER_PAGE } from '../demo-data.ts';
 import { createAcceptanceSuite } from './acceptance.ts';
 import { checkDiscovery } from './browse-discovery.ts';
 import { checkFooter } from './browse-footer.ts';
+import { createBrowseScenarios } from './browse-scenarios.ts';
 
 declare global {
   // axe-core, injected into a page for its contrast check.
@@ -30,10 +32,16 @@ const { values } = parseArgs({ options: { port: { type: 'string', default: '3198
 const base = `http://localhost:${values.port}`;
 const suite = createAcceptanceSuite();
 const { check } = suite;
+const { scenario, run } = createBrowseScenarios(suite, base);
 
 const LISTING = '/blog/maquis/corsicamon';
 const perPage = findBlogFolderByUrl(LISTING)?.perPage ?? 0;
 const posts = blogIndex.filter((item) => item.locale === 'fr' && item.url.startsWith(`${LISTING}/`)).length;
+
+const harp = blogIndex.filter(
+  (item) => item.locale === 'fr' && item.url.startsWith(`${LISTING}/`) && item.terms.tags.includes('harp'),
+).length;
+
 // An author listing whose last page is shorter than a full page yet still taller than the viewport (scrollable):
 // going to/from it changes the page height while keeping the bottom pagination at the same screen position.
 const AUTHOR_LISTING = '/authors/igor';
@@ -98,39 +106,49 @@ const stopScroll = (page: Page): Promise<{ path: string; y: number }[]> =>
     return window.__scrollFrames ?? [];
   });
 
-const nextCli = createRequire(import.meta.url).resolve('next/dist/bin/next');
+/** The site's former themes, each now a layout and a palette: what a visitor picks to see one again. */
+const LOOKS = {
+  maquis: { layout: 'maquis', palette: 'maquis' },
+  calanque: { layout: 'maquis', palette: 'calanque' },
+  scandola: { layout: 'scandola', palette: 'scandola' },
+} as const;
 
-const server = spawn(process.execPath, [nextCli, 'start', '-p', values.port], {
-  cwd: join(import.meta.dirname, '..'),
-  stdio: 'ignore',
-});
+/**
+ * Picks a look as a visitor does: the header's appearance button, a layout and a palette in its dialog, closed
+ * again, the look applied and its blur over.
+ */
+const pick = async (page: Page, look: keyof typeof LOOKS): Promise<void> => {
+  const { layout, palette } = LOOKS[look];
 
-let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
-
-try {
-  let ready = false;
-
-  for (let i = 0; i < 60; i++) {
-    if (server.exitCode !== null) throw new Error(`next start exited early with code ${String(server.exitCode)}`);
-
-    const up = await fetch(`${base}/`).then(
-      (response) => response.ok,
-      () => false,
+  const settled = (): Promise<unknown> =>
+    page.waitForFunction(
+      () =>
+        !document.documentElement.hasAttribute('data-site-theme-switch') &&
+        !document.documentElement.hasAttribute('data-site-palette-switch'),
     );
 
-    if (up) {
-      ready = true;
-      break;
-    }
+  await page.locator('header [data-slot="appearance-trigger"]').click();
+  await page
+    .locator(`[data-slot="appearance-group"][data-group="layout"] [data-slot="appearance-option"][value="${layout}"]`)
+    .click();
+  await settled();
+  await page
+    .locator(`[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="${palette}"]`)
+    .click();
+  await page.waitForFunction(
+    ([theme, colors]) =>
+      document.documentElement.dataset['siteTheme'] === theme &&
+      document.documentElement.dataset['sitePalette'] === colors &&
+      !document.documentElement.hasAttribute('data-site-theme-switch') &&
+      !document.documentElement.hasAttribute('data-site-palette-switch'),
+    [layout, palette],
+  );
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelector('[data-slot="appearance-dialog"]') === null);
+};
 
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-
-  if (!ready) throw new Error(`next start did not respond on ${base} within 30s`);
-
-  // The security headers on every response: a page, a 404 and a static file.
-  suite.group('Headers', 'Page, 404 and static file headers');
-
+// The security headers on every response: a page, a 404 and a static file.
+scenario('Headers', 'Page, 404 and static file headers', async () => {
   for (const url of ['/', '/no-such-page', '/covers/placeholder-258.jpeg']) {
     const { headers } = await fetch(`${base}${url}`);
 
@@ -153,66 +171,12 @@ try {
     check(headers.get('permissions-policy') !== null, `${url}: no permissions policy`);
     check(headers.get('strict-transport-security') !== null, `${url}: no strict transport security`);
   }
+});
 
-  browser = await chromium.launch();
-  const launched = browser;
-
-  const open = async (url: string): Promise<Page> => {
-    const page = await launched.newPage({ viewport: { width: 1280, height: 900 } });
-
-    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-
-    return page;
-  };
-
-  /** The site's former themes, each now a layout and a palette: what a visitor picks to see one again. */
-  const LOOKS = {
-    maquis: { layout: 'maquis', palette: 'maquis' },
-    calanque: { layout: 'maquis', palette: 'calanque' },
-    scandola: { layout: 'scandola', palette: 'scandola' },
-  } as const;
-
-  /**
-   * Picks a look as a visitor does: the header's appearance button, a layout and a palette in its dialog, closed
-   * again, the look applied and its blur over.
-   */
-  const pick = async (page: Page, look: keyof typeof LOOKS): Promise<void> => {
-    const { layout, palette } = LOOKS[look];
-
-    const settled = (): Promise<unknown> =>
-      page.waitForFunction(
-        () =>
-          !document.documentElement.hasAttribute('data-site-theme-switch') &&
-          !document.documentElement.hasAttribute('data-site-palette-switch'),
-      );
-
-    await page.locator('header [data-slot="appearance-trigger"]').click();
-    await page
-      .locator(`[data-slot="appearance-group"][data-group="layout"] [data-slot="appearance-option"][value="${layout}"]`)
-      .click();
-    await settled();
-    await page
-      .locator(
-        `[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="${palette}"]`,
-      )
-      .click();
-    await page.waitForFunction(
-      ([theme, colors]) =>
-        document.documentElement.dataset['siteTheme'] === theme &&
-        document.documentElement.dataset['sitePalette'] === colors &&
-        !document.documentElement.hasAttribute('data-site-theme-switch') &&
-        !document.documentElement.hasAttribute('data-site-palette-switch'),
-      [layout, palette],
-    );
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelector('[data-slot="appearance-dialog"]') === null);
-  };
-
-  // Previous and next keep the button under the mouse: the browser's scroll anchoring once picked an element of the
-  // new page (or the revealed footer) and scrolled to keep it in place; and from the shorter last page, the taller
-  // page before it once pushed the pagination down the screen, the click landing elsewhere.
-  suite.group('Navigation', 'Pagination keeps the controls in place');
-
+// Previous and next keep the button under the mouse: the browser's scroll anchoring once picked an element of the
+// new page (or the revealed footer) and scrolled to keep it in place; and from the shorter last page, the taller
+// page before it once pushed the pagination down the screen, the click landing elsewhere.
+scenario('Navigation', 'Pagination keeps the controls in place', async (_browser, open) => {
   for (const [url, slot, fromBottom] of [
     [LISTING, 'pagination-next', 150],
     [LISTING, 'pagination-next', 50],
@@ -249,11 +213,11 @@ try {
 
     await page.close();
   }
+});
 
-  // Forward links start at the top on the next frame, including the article pager and the footer's Documentation link
-  // on a phone. Back restores the previous page's scroll instead of the top forced by the forward navigation.
-  suite.group('Navigation', 'Forward navigation and Back restore scroll');
-
+// Forward links start at the top on the next frame, including the article pager and the footer's Documentation link
+// on a phone. Back restores the previous page's scroll instead of the top forced by the forward navigation.
+scenario('Navigation', 'Forward navigation and Back restore scroll', async (browser) => {
   for (const [start, selector] of [
     ['/blog/academy/typescript/first-lesson-on-strict-types', '[data-slot="pager-link"][data-direction="next"]'],
     ['/', 'footer a[href="/docs"]'],
@@ -294,193 +258,183 @@ try {
     );
     await page.close();
   }
+});
 
-  // A long archive navigates straight from the clicked item to its article: no old page scrolled to the top while the
-  // destination loads, and no intermediate top on the way back.
-  suite.group('Navigation', 'Archive scroll during client navigation');
-  {
-    const page = await open('/archive');
+// A long archive navigates straight from the clicked item to its article: no old page scrolled to the top while the
+// destination loads, and no intermediate top on the way back.
+scenario('Navigation', 'Archive scroll during client navigation', async (_browser, open) => {
+  const page = await open('/archive');
 
-    await page.locator('[data-slot="archive-toggle"]').click();
-    await page.waitForFunction(
-      () => document.querySelector('[data-slot="archive-toggle"]')?.getAttribute('aria-pressed') === 'true',
-    );
-    const last = page.locator('[data-slot="archive-link"]').last();
+  await page.locator('[data-slot="archive-toggle"]').click();
+  await page.waitForFunction(
+    () => document.querySelector('[data-slot="archive-toggle"]')?.getAttribute('aria-pressed') === 'true',
+  );
+  const last = page.locator('[data-slot="archive-link"]').last();
 
-    await last.scrollIntoViewIfNeeded();
+  await last.scrollIntoViewIfNeeded();
+  await recordScroll(page);
+  await last.evaluate((link) => (link as HTMLElement).click());
+  await page.waitForURL((address) => address.pathname !== '/archive');
+  await page.waitForLoadState('networkidle');
+  const forward = await stopScroll(page);
+
+  check(
+    !forward.some((frame) => frame.path === '/archive' && frame.y === 0),
+    '/archive: the long list flashed at the top before its article',
+  );
+
+  await recordScroll(page);
+  await page.goBack();
+  await page.waitForLoadState('networkidle');
+  const back = await stopScroll(page);
+
+  check(
+    !back.some((frame) => frame.path === '/archive' && frame.y === 0),
+    '/archive: Back flashed the long list at the top before restoring it',
+  );
+  await page.close();
+});
+
+// Several forward navigations, each left from the bottom, then as many Back traversals: every page returns directly
+// to its own place, including when a new traversal supersedes the scroll that was still pending.
+scenario('Navigation', 'Repeated history traversal', async (_browser, open) => {
+  const start = '/blog/academy/typescript/first-lesson-on-strict-types';
+  const page = await open(start);
+  const visited = [start];
+  const leftAt = new Map<string, number>();
+
+  for (let step = 0; step < 3; step += 1) {
+    const from = visited.at(-1) ?? start;
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(100);
+    leftAt.set(from, await page.evaluate(() => Math.round(window.scrollY)));
     await recordScroll(page);
-    await last.evaluate((link) => (link as HTMLElement).click());
-    await page.waitForURL((address) => address.pathname !== '/archive');
+    await page
+      .locator('[data-slot="pager-link"][data-direction="next"]')
+      .evaluate((link) => (link as HTMLElement).click());
+    await page.waitForURL((address) => address.pathname !== from);
     await page.waitForLoadState('networkidle');
     const forward = await stopScroll(page);
 
     check(
-      !forward.some((frame) => frame.path === '/archive' && frame.y === 0),
-      '/archive: the long list flashed at the top before its article',
+      !forward.some((frame) => frame.path === from && frame.y === 0),
+      `${from}: the article flashed at the top before the next one`,
     );
+    visited.push(new URL(page.url()).pathname);
+  }
+
+  for (let step = visited.length - 2; step >= 0; step -= 1) {
+    const target = visited[step] ?? start;
+    const expected = leftAt.get(target) ?? 0;
 
     await recordScroll(page);
     await page.goBack();
     await page.waitForLoadState('networkidle');
     const back = await stopScroll(page);
+    const restored = await page.evaluate(() => Math.round(window.scrollY));
 
     check(
-      !back.some((frame) => frame.path === '/archive' && frame.y === 0),
-      '/archive: Back flashed the long list at the top before restoring it',
+      !back.some((frame) => frame.path === target && frame.y === 0) && Math.abs(restored - expected) <= 2,
+      `${target}: Back did not restore ${String(expected)} directly (landed at ${String(restored)})`,
     );
-    await page.close();
   }
 
-  // Several forward navigations, each left from the bottom, then as many Back traversals: every page returns directly
-  // to its own place, including when a new traversal supersedes the scroll that was still pending.
-  suite.group('Navigation', 'Repeated history traversal');
-  {
-    const start = '/blog/academy/typescript/first-lesson-on-strict-types';
-    const page = await open(start);
-    const visited = [start];
-    const leftAt = new Map<string, number>();
+  await page.close();
+});
 
-    for (let step = 0; step < 3; step += 1) {
-      const from = visited.at(-1) ?? start;
+// A table-of-contents anchor keeps Next's own hash behavior: no global forward scroll supersedes its target.
+scenario('Navigation', 'In-page anchors', async (_browser, open) => {
+  const page = await open('/blog/academy/typescript/first-lesson-on-strict-types');
+  const link = page.locator('[data-slot="toc-link"]').last();
+  const hash = await link.getAttribute('href');
 
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await page.waitForTimeout(100);
-      leftAt.set(from, await page.evaluate(() => Math.round(window.scrollY)));
-      await recordScroll(page);
-      await page
-        .locator('[data-slot="pager-link"][data-direction="next"]')
-        .evaluate((link) => (link as HTMLElement).click());
-      await page.waitForURL((address) => address.pathname !== from);
-      await page.waitForLoadState('networkidle');
-      const forward = await stopScroll(page);
+  await link.click();
+  await page.waitForTimeout(500);
 
-      check(
-        !forward.some((frame) => frame.path === from && frame.y === 0),
-        `${from}: the article flashed at the top before the next one`,
-      );
-      visited.push(new URL(page.url()).pathname);
-    }
+  check(
+    hash?.startsWith('#') === true && decodeURIComponent(new URL(page.url()).hash) === hash,
+    'A table-of-contents link did not reach its anchor',
+  );
+  check(
+    (await page.evaluate(() => window.scrollY)) > 0,
+    'A table-of-contents link was superseded by a scroll to the top',
+  );
+  await page.close();
+});
 
-    for (let step = visited.length - 2; step >= 0; step -= 1) {
-      const target = visited[step] ?? start;
-      const expected = leftAt.get(target) ?? 0;
+// A focused navbar link keeps its outline above the background of the sibling hovered with a mouse.
+scenario('Accessibility', 'Visible navbar focus ring', async (_browser, open) => {
+  const page = await open('/');
+  const trigger = page.locator('[data-slot="navbar-trigger"]').filter({ hasText: 'Blog' });
 
-      await recordScroll(page);
-      await page.goBack();
-      await page.waitForLoadState('networkidle');
-      const back = await stopScroll(page);
-      const restored = await page.evaluate(() => Math.round(window.scrollY));
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const links = page.locator('[data-slot="navbar-content"] [data-slot="navbar-link"]');
 
-      check(
-        !back.some((frame) => frame.path === target && frame.y === 0) && Math.abs(restored - expected) <= 2,
-        `${target}: Back did not restore ${String(expected)} directly (landed at ${String(restored)})`,
-      );
-    }
+  await links.first().waitFor();
+  await links.first().focus();
+  await links.nth(1).hover();
 
-    await page.close();
-  }
+  const stacking = await links.first().evaluate((link) => ({
+    zIndex: getComputedStyle(link).zIndex,
+    outlineWidth: getComputedStyle(link).outlineWidth,
+  }));
 
-  // A table-of-contents anchor keeps Next's own hash behavior: no global forward scroll supersedes its target.
-  suite.group('Navigation', 'In-page anchors');
-  {
-    const page = await open('/blog/academy/typescript/first-lesson-on-strict-types');
-    const link = page.locator('[data-slot="toc-link"]').last();
-    const hash = await link.getAttribute('href');
+  check(
+    stacking.zIndex === '1' && stacking.outlineWidth === '2px',
+    `navbar: the hovered sibling covers the focused link's outline (${JSON.stringify(stacking)})`,
+  );
+  await page.close();
+});
 
-    await link.click();
-    await page.waitForTimeout(500);
+// The section's series starts open on its first page. On client navigation, the next page gets its own disclosure,
+// closed, rather than keeping the first page's open state.
+scenario('Content', 'Series disclosure state per page', async (_browser, open) => {
+  const page = await open('/docs/installation');
+  const details = page.locator('[data-slot="series-details"]');
 
-    check(
-      hash?.startsWith('#') === true && decodeURIComponent(new URL(page.url()).hash) === hash,
-      'A table-of-contents link did not reach its anchor',
-    );
-    check(
-      (await page.evaluate(() => window.scrollY)) > 0,
-      'A table-of-contents link was superseded by a scroll to the top',
-    );
-    await page.close();
-  }
+  check((await details.getAttribute('open')) !== null, '/docs/installation: the section series should start open');
+  await page.locator('[data-slot="series-link"][href="/docs/configuration"]').click();
+  await page.waitForURL(`${base}/docs/configuration`);
+  await page.waitForFunction(
+    () => document.querySelector('[data-slot="series-current"]')?.textContent === 'Configuration',
+  );
+  check(
+    (await details.getAttribute('open')) === null,
+    '/docs/configuration: the section series kept the previous page’s open state',
+  );
+  await page.close();
+});
 
-  // A focused navbar link keeps its outline above the background of the sibling hovered with a mouse.
-  suite.group('Accessibility', 'Visible navbar focus ring');
-  {
-    const page = await open('/');
-    const trigger = page.locator('[data-slot="navbar-trigger"]').filter({ hasText: 'Blog' });
+// A big Corsicamon's bubble is positioned, so its shadow, 50 pixels deep in a dark theme, once painted over the
+// sprite under it, a static box: the sprite must be positioned too, after the bubble, to stand in front of it.
+scenario('Effects', 'Corsicamon stacking', async (_browser, open) => {
+  const page = await open('/docs/configuration');
 
-    await trigger.focus();
-    await page.keyboard.press('Enter');
-    const links = page.locator('[data-slot="navbar-content"] [data-slot="navbar-link"]');
+  const stacking = await page.evaluate(() =>
+    [...document.querySelectorAll('figure[data-corsicamon="big"]')].flatMap((figure) => {
+      const bubble = figure.querySelector('[data-slot="corsicamon-bubble"]');
+      const face = figure.querySelector('[data-slot="corsicamon-face"]');
 
-    await links.first().waitFor();
-    await links.first().focus();
-    await links.nth(1).hover();
+      return bubble === null || face === null
+        ? []
+        : [{ face: getComputedStyle(face).position, after: bubble.compareDocumentPosition(face) === 4 }];
+    }),
+  );
 
-    const stacking = await links.first().evaluate((link) => ({
-      zIndex: getComputedStyle(link).zIndex,
-      outlineWidth: getComputedStyle(link).outlineWidth,
-    }));
+  // Precondition: the page has a big Corsicamon with a bubble.
+  check(stacking.length > 0, '/docs/configuration: no big Corsicamon with a bubble to check');
 
-    check(
-      stacking.zIndex === '1' && stacking.outlineWidth === '2px',
-      `navbar: the hovered sibling covers the focused link's outline (${JSON.stringify(stacking)})`,
-    );
-    await page.close();
-  }
+  for (const { face, after } of stacking)
+    check(face !== 'static' && after, `/docs/configuration: a big sprite is ${face}, under its bubble's shadow`);
 
-  // The section's series starts open on its first page. On client navigation, the next page gets its own disclosure,
-  // closed, rather than keeping the first page's open state.
-  suite.group('Content', 'Series disclosure state per page');
-  {
-    const page = await open('/docs/installation');
-    const details = page.locator('[data-slot="series-details"]');
+  await page.close();
+});
 
-    check((await details.getAttribute('open')) !== null, '/docs/installation: the section series should start open');
-    await page.locator('[data-slot="series-link"][href="/docs/configuration"]').click();
-    await page.waitForURL(`${base}/docs/configuration`);
-    await page.waitForFunction(
-      () => document.querySelector('[data-slot="series-current"]')?.textContent === 'Configuration',
-    );
-    check(
-      (await details.getAttribute('open')) === null,
-      '/docs/configuration: the section series kept the previous page’s open state',
-    );
-    await page.close();
-  }
-
-  // A big Corsicamon's bubble is positioned, so its shadow, 50 pixels deep in a dark theme, once painted over the
-  // sprite under it, a static box: the sprite must be positioned too, after the bubble, to stand in front of it.
-  suite.group('Effects', 'Corsicamon stacking');
-  {
-    const page = await open('/docs/configuration');
-
-    const stacking = await page.evaluate(() =>
-      [...document.querySelectorAll('figure[data-corsicamon="big"]')].flatMap((figure) => {
-        const bubble = figure.querySelector('[data-slot="corsicamon-bubble"]');
-        const face = figure.querySelector('[data-slot="corsicamon-face"]');
-
-        return bubble === null || face === null
-          ? []
-          : [{ face: getComputedStyle(face).position, after: bubble.compareDocumentPosition(face) === 4 }];
-      }),
-    );
-
-    // Precondition: the page has a big Corsicamon with a bubble.
-    check(stacking.length > 0, '/docs/configuration: no big Corsicamon with a bubble to check');
-
-    for (const { face, after } of stacking)
-      check(face !== 'static' && after, `/docs/configuration: a big sprite is ${face}, under its bubble's shadow`);
-
-    await page.close();
-  }
-
-  // A filter in the URL, of a term the page's own posts lack: read before the index, which then loads; the
-  // unfiltered list's pages never show. The engine, holding the slice alone, once dropped the term.
-  suite.group('Listings', 'Filters applied before the index loads');
-
-  const harp = blogIndex.filter(
-    (item) => item.locale === 'fr' && item.url.startsWith(`${LISTING}/`) && item.terms.tags.includes('harp'),
-  ).length;
-
+// A filter in the URL, of a term the page's own posts lack: read before the index, which then loads; the
+// unfiltered list's pages never show. The engine, holding the slice alone, once dropped the term.
+scenario('Listings', 'Filters applied before the index loads', async (_browser, open) => {
   const filtered = await open(`${LISTING}?tags=harp`);
 
   check(harp > 0 && harp <= perPage, `${LISTING}: ${String(harp)} posts with harp, the check needs 1 to a page`);
@@ -493,274 +447,266 @@ try {
     (await filtered.locator('[data-slot="pagination"]').count()) === 0,
     `${LISTING}?tags=harp: the unfiltered list's pagination`,
   );
-  // The cards of a view the browser renders, from the listing's index, as the server's: their reading time kept.
-  suite.group('Listings', 'Server and browser card parity');
+});
+
+// The cards of a view the browser renders, from the listing's index, as the server's: their reading time kept.
+scenario('Listings', 'Server and browser card parity', async (_browser, open) => {
+  const filtered = await open(`${LISTING}?tags=harp`);
+
+  await filtered.locator('[data-slot="listing-cards"] [data-key]').first().waitFor();
+
   check(
     (await filtered.locator('[data-slot="listing-cards"] [data-slot="entry-card-reading"]').count()) === harp,
     `${LISTING}?tags=harp: the cards the browser renders lost their reading time`,
   );
   await filtered.close();
+});
 
-  // A large listing's index is split: a filter and a sort show their cards from the chunks they need, in the order of
-  // the build's ranks, and the next page's cards are there on a click; never the whole listing's cards at once.
-  suite.group('Listings', 'Lazy chunks for large listings');
-  {
-    const registry = '/blog/empire/registry';
-    const total = blogIndex.filter((item) => item.locale === 'fr' && item.url.startsWith(`${registry}/`)).length;
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    const chunks: string[] = [];
+// A large listing's index is split: a filter and a sort show their cards from the chunks they need, in the order of
+// the build's ranks, and the next page's cards are there on a click; never the whole listing's cards at once.
+scenario('Listings', 'Lazy chunks for large listings', async (browser) => {
+  const registry = '/blog/empire/registry';
+  const total = blogIndex.filter((item) => item.locale === 'fr' && item.url.startsWith(`${registry}/`)).length;
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const chunks: string[] = [];
 
-    page.on('request', (request) => {
-      if (request.url().includes('/cards/')) chunks.push(request.url());
-    });
-    await page.goto(`${base}${registry}?tags=lute&sort=title-asc`, { waitUntil: 'networkidle' });
+  page.on('request', (request) => {
+    if (request.url().includes('/cards/')) chunks.push(request.url());
+  });
+  await page.goto(`${base}${registry}?tags=lute&sort=title-asc`, { waitUntil: 'networkidle' });
 
-    const titles = async (): Promise<string[]> =>
-      page.locator('[data-slot="listing-cards"] [data-slot="entry-card-title"]').allInnerTexts();
+  const titles = async (): Promise<string[]> =>
+    page.locator('[data-slot="listing-cards"] [data-slot="entry-card-title"]').allInnerTexts();
 
-    const shown = await titles();
+  const shown = await titles();
 
-    // Precondition: the registry is split (`verify.ts` checks its files), and the filter leaves more than a page.
-    check(total > 200, `${registry}: ${String(total)} posts, too few to split its index`);
-    check(
-      shown.length > 0 && shown.length === (await page.locator('[data-slot="listing-cards"] > li').count()),
-      `${registry}?tags=lute&sort=title-asc: a card missing from its chunks (${String(shown.length)} shown)`,
-    );
-    check(
-      shown.every((title, index) => index === 0 || (shown[index - 1] ?? '').localeCompare(title, 'fr') <= 0),
-      `${registry}?tags=lute&sort=title-asc: not in title order (${JSON.stringify(shown)})`,
-    );
-    check(
-      chunks.length > 0 && chunks.length < Math.ceil(total / 24),
-      `${registry}: ${String(chunks.length)} chunks loaded for one view, not some of them`,
-    );
-    await page.locator('[data-slot="pagination-next"]').first().click();
-    await page.waitForURL(/page=2|\/page\/2/);
-    // The address moves before the view: wait for page 2's first card, then for every card of it.
-    await page.waitForFunction(
-      (first) => {
-        const items = [...document.querySelectorAll('[data-slot="listing-cards"] > li')];
+  // Precondition: the registry is split (`verify.ts` checks its files), and the filter leaves more than a page.
+  check(total > 200, `${registry}: ${String(total)} posts, too few to split its index`);
+  check(
+    shown.length > 0 && shown.length === (await page.locator('[data-slot="listing-cards"] > li').count()),
+    `${registry}?tags=lute&sort=title-asc: a card missing from its chunks (${String(shown.length)} shown)`,
+  );
+  check(
+    shown.every((title, index) => index === 0 || (shown[index - 1] ?? '').localeCompare(title, 'fr') <= 0),
+    `${registry}?tags=lute&sort=title-asc: not in title order (${JSON.stringify(shown)})`,
+  );
+  check(
+    chunks.length > 0 && chunks.length < Math.ceil(total / 24),
+    `${registry}: ${String(chunks.length)} chunks loaded for one view, not some of them`,
+  );
+  await page.locator('[data-slot="pagination-next"]').first().click();
+  await page.waitForURL(/page=2|\/page\/2/);
+  // The address moves before the view: wait for page 2's first card, then for every card of it.
+  await page.waitForFunction(
+    (first) => {
+      const items = [...document.querySelectorAll('[data-slot="listing-cards"] > li')];
 
-        return (
-          items[0]?.querySelector('[data-slot="entry-card-title"]')?.textContent !== first &&
-          items.every((item) => item.querySelector('[data-slot="entry-card-title"]') !== null)
-        );
-      },
-      shown[0],
-      { timeout: 30_000 },
-    );
-    check(
-      (await titles()).every((title) => !shown.includes(title)),
-      `${registry}?tags=lute&sort=title-asc: page 2 shows page 1's cards`,
-    );
-    await page.close();
-  }
-
-  // The next three pages loaded ahead once a listing shows, before any click: their payloads, through Next's router.
-  suite.group('Listings', 'Page prefetch');
-  {
-    const ahead = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    const asked: string[] = [];
-
-    ahead.on('request', (request) => {
-      if (request.headers()['rsc'] !== undefined) asked.push(new URL(request.url()).pathname);
-    });
-    await ahead.goto(`${base}${LISTING}`, { waitUntil: 'networkidle' });
-    check(
-      [2, 3, 4].every((page) => asked.includes(`${LISTING}/page/${String(page)}`)),
-      `${LISTING}: its next three pages not loaded ahead (${JSON.stringify(asked)})`,
-    );
-    await ahead.close();
-  }
-
-  // A listing's batch loaded on idle: its pages shown here, without the server, the address moving to /page/N, the
-  // cards those of the prerendered page, the switcher following; Back brings the page before back.
-  suite.group('Listings', 'Listing batch navigation and Back');
-  {
-    const paging = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    const asked: string[] = [];
-
-    const cardsOn = (html: string): string[] =>
-      [...html.slice(html.indexOf('data-slot="listing-cards"')).matchAll(/data-key="([^"]+)"/g)]
-        .map((match) => match[1] ?? '')
-        .slice(0, 3);
-
-    const shown = (): Promise<string[]> =>
-      paging.evaluate(() =>
-        [...(document.querySelector('[data-slot="listing-cards"]')?.querySelectorAll('[data-key]') ?? [])]
-          .slice(0, 3)
-          .map((card) => card.getAttribute('data-key') ?? ''),
+      return (
+        items[0]?.querySelector('[data-slot="entry-card-title"]')?.textContent !== first &&
+        items.every((item) => item.querySelector('[data-slot="entry-card-title"]') !== null)
       );
+    },
+    shown[0],
+    { timeout: 30_000 },
+  );
+  check(
+    (await titles()).every((title) => !shown.includes(title)),
+    `${registry}?tags=lute&sort=title-asc: page 2 shows page 1's cards`,
+  );
+  await page.close();
+});
 
-    paging.on('request', (request) => {
-      const path = new URL(request.url()).pathname;
+// The next three pages loaded ahead once a listing shows, before any click: their payloads, through Next's router.
+scenario('Listings', 'Page prefetch', async (browser) => {
+  const ahead = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const asked: string[] = [];
 
-      if (request.headers()['rsc'] !== undefined || path.includes('/pages/')) asked.push(path);
-    });
+  ahead.on('request', (request) => {
+    if (request.headers()['rsc'] !== undefined) asked.push(new URL(request.url()).pathname);
+  });
+  await ahead.goto(`${base}${LISTING}`, { waitUntil: 'networkidle' });
+  check(
+    [2, 3, 4].every((page) => asked.includes(`${LISTING}/page/${String(page)}`)),
+    `${LISTING}: its next three pages not loaded ahead (${JSON.stringify(asked)})`,
+  );
+  await ahead.close();
+});
 
-    const batch = paging.waitForResponse(
-      (response) => new URL(response.url()).pathname.includes('/listing/') && response.url().includes('/pages/'),
+// A listing's batch loaded on idle: its pages shown here, without the server, the address moving to /page/N, the
+// cards those of the prerendered page, the switcher following; Back brings the page before back.
+scenario('Listings', 'Listing batch navigation and Back', async (browser) => {
+  const paging = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const asked: string[] = [];
+
+  const cardsOn = (html: string): string[] =>
+    [...html.slice(html.indexOf('data-slot="listing-cards"')).matchAll(/data-key="([^"]+)"/g)]
+      .map((match) => match[1] ?? '')
+      .slice(0, 3);
+
+  const shown = (): Promise<string[]> =>
+    paging.evaluate(() =>
+      [...(document.querySelector('[data-slot="listing-cards"]')?.querySelectorAll('[data-key]') ?? [])]
+        .slice(0, 3)
+        .map((card) => card.getAttribute('data-key') ?? ''),
     );
 
-    await paging.goto(`${base}${LISTING}`, { waitUntil: 'networkidle' });
-    await batch;
-    asked.length = 0;
-    await paging.locator('[data-slot="pagination-next"]').first().click();
-    await paging.waitForURL(`**${LISTING}/page/2`);
-    await paging
-      .waitForFunction(
-        (first) => document.querySelector('[data-slot="listing-cards"] [data-key]')?.getAttribute('data-key') !== first,
-        (await shown())[0] ?? '',
-      )
-      .catch(() => undefined);
-    const expected = cardsOn(htmlOf(`${LISTING}/page/2`) ?? '');
+  paging.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
 
-    check(expected.length > 0, `${LISTING}/page/2: no card prerendered`);
-    check(
-      JSON.stringify(await shown()) === JSON.stringify(expected),
-      `${LISTING}: page 2 shown from its batch is not the prerendered page 2 (${JSON.stringify(await shown())} ≠ ${JSON.stringify(expected)})`,
-    );
-    check(
-      !asked.some((path) => path.endsWith(`${LISTING}/page/2`)),
-      `${LISTING}: page 2 asked of the server, its batch at hand (${JSON.stringify(asked)})`,
-    );
-    // The switcher's links, its menu open: English has page 2 too.
-    await paging.locator('[data-slot="locale-switcher"]').first().click();
-    const english = (await paging.locator('a[hreflang="en"]').first().getAttribute('href')) ?? '';
+    if (request.headers()['rsc'] !== undefined || path.includes('/pages/')) asked.push(path);
+  });
 
-    await paging.keyboard.press('Escape');
-    check(
-      english === `/en${LISTING}/page/2`,
-      `${LISTING}/page/2: the switcher leads to ${english}, not English page 2`,
-    );
-    await paging.goBack();
-    await paging.waitForURL(`**${LISTING}`);
-    await paging.waitForTimeout(300);
-    check(
-      JSON.stringify(await shown()) === JSON.stringify(cardsOn(htmlOf(LISTING) ?? '')),
-      `${LISTING}: Back did not bring page 1's cards back`,
-    );
-    await paging.close();
-  }
+  const batch = paging.waitForResponse(
+    (response) => new URL(response.url()).pathname.includes('/listing/') && response.url().includes('/pages/'),
+  );
 
-  // A category's batch: its next page of subcategories shown here, without the server, as the prerendered page 2.
-  suite.group('Listings', 'Category batch navigation');
-  {
-    const category = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    const asked: string[] = [];
+  await paging.goto(`${base}${LISTING}`, { waitUntil: 'networkidle' });
+  await batch;
+  asked.length = 0;
+  await paging.locator('[data-slot="pagination-next"]').first().click();
+  await paging.waitForURL(`**${LISTING}/page/2`);
+  await paging
+    .waitForFunction(
+      (first) => document.querySelector('[data-slot="listing-cards"] [data-key]')?.getAttribute('data-key') !== first,
+      (await shown())[0] ?? '',
+    )
+    .catch(() => undefined);
+  const expected = cardsOn(htmlOf(`${LISTING}/page/2`) ?? '');
 
-    const headings = (html: string): string[] =>
-      [...html.matchAll(/data-slot="folder-section".*?<h2[^>]*>(?:<a[^>]*>)?([^<]*)</gs)].map(
-        (match) => match[1] ?? '',
+  check(expected.length > 0, `${LISTING}/page/2: no card prerendered`);
+  check(
+    JSON.stringify(await shown()) === JSON.stringify(expected),
+    `${LISTING}: page 2 shown from its batch is not the prerendered page 2 (${JSON.stringify(await shown())} ≠ ${JSON.stringify(expected)})`,
+  );
+  check(
+    !asked.some((path) => path.endsWith(`${LISTING}/page/2`)),
+    `${LISTING}: page 2 asked of the server, its batch at hand (${JSON.stringify(asked)})`,
+  );
+  // The switcher's links, its menu open: English has page 2 too.
+  await paging.locator('[data-slot="locale-switcher"]').first().click();
+  const english = (await paging.locator('a[hreflang="en"]').first().getAttribute('href')) ?? '';
+
+  await paging.keyboard.press('Escape');
+  check(english === `/en${LISTING}/page/2`, `${LISTING}/page/2: the switcher leads to ${english}, not English page 2`);
+  await paging.goBack();
+  await paging.waitForURL(`**${LISTING}`);
+  await paging.waitForTimeout(300);
+  check(
+    JSON.stringify(await shown()) === JSON.stringify(cardsOn(htmlOf(LISTING) ?? '')),
+    `${LISTING}: Back did not bring page 1's cards back`,
+  );
+  await paging.close();
+});
+
+// A category's batch: its next page of subcategories shown here, without the server, as the prerendered page 2.
+scenario('Listings', 'Category batch navigation', async (browser) => {
+  const category = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const asked: string[] = [];
+
+  const headings = (html: string): string[] =>
+    [...html.matchAll(/data-slot="folder-section".*?<h2[^>]*>(?:<a[^>]*>)?([^<]*)</gs)].map((match) => match[1] ?? '');
+
+  const shown = (): Promise<string[]> =>
+    category.evaluate(() =>
+      [...document.querySelectorAll('[data-slot="folder-section"] h2')].map((heading) => heading.textContent),
+    );
+
+  category.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+
+    if (request.headers()['rsc'] !== undefined || path.includes('/pages/')) asked.push(path);
+  });
+  const batch = category.waitForResponse((response) => response.url().includes('/listing/maquis/pages/1'));
+
+  await category.goto(`${base}/blog/maquis`, { waitUntil: 'networkidle' });
+  await batch;
+  await category.keyboard.press('Shift');
+
+  const subcategoryFocus = await category
+    .locator('[data-slot="folder-section"] h2 a')
+    .first()
+    .evaluate((link) => {
+      link.focus();
+      const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(link);
+
+      return (
+        link.matches(':focus-visible') && outlineStyle === 'solid' && outlineWidth === '2px' && outlineOffset === '2px'
       );
-
-    const shown = (): Promise<string[]> =>
-      category.evaluate(() =>
-        [...document.querySelectorAll('[data-slot="folder-section"] h2')].map((heading) => heading.textContent),
-      );
-
-    category.on('request', (request) => {
-      const path = new URL(request.url()).pathname;
-
-      if (request.headers()['rsc'] !== undefined || path.includes('/pages/')) asked.push(path);
     });
-    const batch = category.waitForResponse((response) => response.url().includes('/listing/maquis/pages/1'));
 
-    await category.goto(`${base}/blog/maquis`, { waitUntil: 'networkidle' });
-    await batch;
-    await category.keyboard.press('Shift');
+  check(subcategoryFocus, '/blog/maquis: subcategory heading link lacks the design system focus outline');
+  asked.length = 0;
+  const before = JSON.stringify(await shown());
 
-    const subcategoryFocus = await category
-      .locator('[data-slot="folder-section"] h2 a')
-      .first()
-      .evaluate((link) => {
-        link.focus();
-        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(link);
+  await category.locator('[data-slot="pagination-next"]').first().click();
+  await category.waitForURL('**/blog/maquis/page/2');
+  await category
+    .waitForFunction(
+      (was) =>
+        JSON.stringify([...document.querySelectorAll('[data-slot="folder-section"] h2')].map((h) => h.textContent)) !==
+        was,
+      before,
+    )
+    .catch(() => undefined);
+  const expected = headings(htmlOf('/blog/maquis/page/2') ?? '');
 
-        return (
-          link.matches(':focus-visible') &&
-          outlineStyle === 'solid' &&
-          outlineWidth === '2px' &&
-          outlineOffset === '2px'
-        );
-      });
+  check(expected.length > 0, '/blog/maquis/page/2: no section prerendered');
+  check(
+    JSON.stringify(await shown()) === JSON.stringify(expected),
+    `/blog/maquis: page 2 shown from its batch is not the prerendered page 2 (${JSON.stringify(await shown())} ≠ ${JSON.stringify(expected)})`,
+  );
+  check(
+    !asked.some((path) => path.endsWith('/blog/maquis/page/2')),
+    `/blog/maquis: page 2 asked of the server, its batch at hand (${JSON.stringify(asked)})`,
+  );
+  await category.close();
+});
 
-    check(subcategoryFocus, '/blog/maquis: subcategory heading link lacks the design system focus outline');
-    asked.length = 0;
-    const before = JSON.stringify(await shown());
+// A listing reached from its category shows at once: its code loaded while the category was idle, never awaited
+// with an empty <main> (each script made slow, as the deployed site is).
+scenario('Listings', 'Prefetched navigation from a category', async (browser) => {
+  const arrival = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-    await category.locator('[data-slot="pagination-next"]').first().click();
-    await category.waitForURL('**/blog/maquis/page/2');
-    await category
-      .waitForFunction(
-        (was) =>
-          JSON.stringify(
-            [...document.querySelectorAll('[data-slot="folder-section"] h2')].map((h) => h.textContent),
-          ) !== was,
-        before,
-      )
-      .catch(() => undefined);
-    const expected = headings(htmlOf('/blog/maquis/page/2') ?? '');
+  await arrival.route('**/_next/static/**/*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  await arrival.goto(`${base}/blog/maquis`, { waitUntil: 'networkidle' });
+  await arrival.waitForTimeout(1000);
+  const link = arrival.locator('a[data-slot="folder-more"]').first();
+  const target = (await link.getAttribute('href')) ?? '';
 
-    check(expected.length > 0, '/blog/maquis/page/2: no section prerendered');
-    check(
-      JSON.stringify(await shown()) === JSON.stringify(expected),
-      `/blog/maquis: page 2 shown from its batch is not the prerendered page 2 (${JSON.stringify(await shown())} ≠ ${JSON.stringify(expected)})`,
-    );
-    check(
-      !asked.some((path) => path.endsWith('/blog/maquis/page/2')),
-      `/blog/maquis: page 2 asked of the server, its batch at hand (${JSON.stringify(asked)})`,
-    );
-    await category.close();
-  }
+  // Every frame from the click: the address, and whether the main shows anything.
+  await arrival.evaluate(() => {
+    const frames: [string, boolean][] = [];
+    const start = performance.now();
 
-  // A listing reached from its category shows at once: its code loaded while the category was idle, never awaited
-  // with an empty <main> (each script made slow, as the deployed site is).
-  suite.group('Listings', 'Prefetched navigation from a category');
-  {
-    const arrival = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const sample = (): void => {
+      frames.push([location.pathname, (document.querySelector('main')?.textContent ?? '').trim() !== '']);
 
-    await arrival.route('**/_next/static/**/*.js', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await route.continue();
-    });
-    await arrival.goto(`${base}/blog/maquis`, { waitUntil: 'networkidle' });
-    await arrival.waitForTimeout(1000);
-    const link = arrival.locator('a[data-slot="folder-more"]').first();
-    const target = (await link.getAttribute('href')) ?? '';
+      if (performance.now() - start < 2000) requestAnimationFrame(sample);
+    };
 
-    // Every frame from the click: the address, and whether the main shows anything.
-    await arrival.evaluate(() => {
-      const frames: [string, boolean][] = [];
-      const start = performance.now();
+    Reflect.set(window, '__frames', frames);
+    requestAnimationFrame(sample);
+  });
+  await link.click();
+  await arrival.waitForURL(`**${target}`);
+  await arrival.waitForTimeout(2100);
+  const frames: unknown = await arrival.evaluate(() => Reflect.get(window, '__frames'));
+  const shown = Array.isArray(frames) ? frames.filter((frame) => Array.isArray(frame) && frame[0] === target) : [];
 
-      const sample = (): void => {
-        frames.push([location.pathname, (document.querySelector('main')?.textContent ?? '').trim() !== '']);
+  check(target !== '' && shown.length > 0, `/blog/maquis: no frame sampled on ${target}`);
+  check(
+    shown.every((frame) => Array.isArray(frame) && frame[1] === true),
+    `${target}: its main empty a moment, reached from its category`,
+  );
+  await arrival.close();
+});
 
-        if (performance.now() - start < 2000) requestAnimationFrame(sample);
-      };
-
-      Reflect.set(window, '__frames', frames);
-      requestAnimationFrame(sample);
-    });
-    await link.click();
-    await arrival.waitForURL(`**${target}`);
-    await arrival.waitForTimeout(2100);
-    const frames: unknown = await arrival.evaluate(() => Reflect.get(window, '__frames'));
-    const shown = Array.isArray(frames) ? frames.filter((frame) => Array.isArray(frame) && frame[0] === target) : [];
-
-    check(target !== '' && shown.length > 0, `/blog/maquis: no frame sampled on ${target}`);
-    check(
-      shown.every((frame) => Array.isArray(frame) && frame[1] === true),
-      `${target}: its main empty a moment, reached from its category`,
-    );
-    await arrival.close();
-  }
-
-  // The navbar on one line at any width: whole while its links fit (a desktop), compact once they do not (a phone),
-  // measured, never two lines.
-  suite.group('Navigation', 'Responsive navbar fits one line');
-
+// The navbar on one line at any width: whole while its links fit (a desktop), compact once they do not (a phone),
+// measured, never two lines.
+scenario('Navigation', 'Responsive navbar fits one line', async (browser) => {
   for (const [width, compact] of [
     [1280, false],
     [800, undefined],
@@ -791,57 +737,57 @@ try {
     );
     await bar.close();
   }
+});
 
-  // Tab reaches what a reader acts on: from a snippet's tabs straight to its copy button, a snippet or a table that
-  // fits taking no stop; one that overflows (a table on a phone) takes one, to scroll it with the keyboard.
-  suite.group('Accessibility', 'Keyboard stops in code and tables');
-  {
-    const keyboard = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+// Tab reaches what a reader acts on: from a snippet's tabs straight to its copy button, a snippet or a table that
+// fits taking no stop; one that overflows (a table on a phone) takes one, to scroll it with the keyboard.
+scenario('Accessibility', 'Keyboard stops in code and tables', async (browser) => {
+  const keyboard = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-    await keyboard.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
-    await keyboard.locator('[data-slot="code-tabs-trigger"][data-state="active"]').first().focus();
-    await keyboard.keyboard.press('Tab');
-    check(
-      (await keyboard.evaluate(() => document.activeElement?.getAttribute('data-slot'))) === 'code-block-copy',
-      '/docs/installation: Tab from the tabs does not reach the copy button',
+  await keyboard.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
+  await keyboard.locator('[data-slot="code-tabs-trigger"][data-state="active"]').first().focus();
+  await keyboard.keyboard.press('Tab');
+  check(
+    (await keyboard.evaluate(() => document.activeElement?.getAttribute('data-slot'))) === 'code-block-copy',
+    '/docs/installation: Tab from the tabs does not reach the copy button',
+  );
+  await keyboard.goto(`${base}/docs/configuration`, { waitUntil: 'networkidle' });
+
+  const stops = (): Promise<(string | null)[]> =>
+    keyboard.evaluate(() =>
+      [...document.querySelectorAll('[data-slot="mdx-table"], [data-slot="code-block-pre"]')].map((region) =>
+        region.scrollWidth > region.clientWidth + 1
+          ? (region.getAttribute('tabindex') ?? 'none')
+          : region.getAttribute('tabindex'),
+      ),
     );
-    await keyboard.goto(`${base}/docs/configuration`, { waitUntil: 'networkidle' });
 
-    const stops = (): Promise<(string | null)[]> =>
-      keyboard.evaluate(() =>
-        [...document.querySelectorAll('[data-slot="mdx-table"], [data-slot="code-block-pre"]')].map((region) =>
-          region.scrollWidth > region.clientWidth + 1
-            ? (region.getAttribute('tabindex') ?? 'none')
-            : region.getAttribute('tabindex'),
-        ),
-      );
-
-    const overflowing = (): Promise<boolean[]> =>
-      keyboard.evaluate(() =>
-        [...document.querySelectorAll('[data-slot="mdx-table"], [data-slot="code-block-pre"]')].map(
-          (region) => region.scrollWidth > region.clientWidth + 1,
-        ),
-      );
-
-    const consistent = async (): Promise<boolean> => {
-      const [regions, wide] = [await stops(), await overflowing()];
-
-      return regions.every((stop, index) => (wide[index] === true ? stop === '0' : stop === null));
-    };
-
-    check(
-      await consistent(),
-      '/docs/configuration: a region takes a Tab stop without overflowing, or lacks one overflowing',
+  const overflowing = (): Promise<boolean[]> =>
+    keyboard.evaluate(() =>
+      [...document.querySelectorAll('[data-slot="mdx-table"], [data-slot="code-block-pre"]')].map(
+        (region) => region.scrollWidth > region.clientWidth + 1,
+      ),
     );
-    await keyboard.setViewportSize({ width: 390, height: 844 });
-    await keyboard.waitForTimeout(300);
-    check((await overflowing()).some(Boolean), '/docs/configuration: nothing overflows on a phone');
-    check(await consistent(), '/docs/configuration on a phone: an overflowing region without its Tab stop');
-    await keyboard.close();
-  }
 
-  // A filter chosen before the index arrives is applied once it is here, never lost.
-  suite.group('Listings', 'Early filter selection');
+  const consistent = async (): Promise<boolean> => {
+    const [regions, wide] = [await stops(), await overflowing()];
+
+    return regions.every((stop, index) => (wide[index] === true ? stop === '0' : stop === null));
+  };
+
+  check(
+    await consistent(),
+    '/docs/configuration: a region takes a Tab stop without overflowing, or lacks one overflowing',
+  );
+  await keyboard.setViewportSize({ width: 390, height: 844 });
+  await keyboard.waitForTimeout(300);
+  check((await overflowing()).some(Boolean), '/docs/configuration: nothing overflows on a phone');
+  check(await consistent(), '/docs/configuration on a phone: an overflowing region without its Tab stop');
+  await keyboard.close();
+});
+
+// A filter chosen before the index arrives is applied once it is here, never lost.
+scenario('Listings', 'Facet controls', async (browser) => {
   const early = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
   await early.route('**/listing/**', async (route) => {
@@ -850,16 +796,16 @@ try {
   });
   await early.goto(`${base}${LISTING}`, { waitUntil: 'networkidle' });
   // The facets behind the gear: its panel first, then the tags' list.
-  suite.group('Listings', 'Facet controls');
   await early.getByRole('button', { name: /^Filtres et tri/ }).click();
   await early.getByRole('button', { name: /^Tags/ }).click();
   await early.getByRole('option').first().click();
   await early.waitForURL(/tags=/, { timeout: 5000 }).catch(() => undefined);
   check(new URL(early.url()).searchParams.has('tags'), `${LISTING}: a filter chosen before the index was lost`);
   await early.close();
+});
 
-  // The compact pagination reaches a prerendered page.
-  suite.group('Listings', 'Compact pagination links');
+// The compact pagination reaches a prerendered page.
+scenario('Listings', 'Compact pagination links', async (_browser, open) => {
   const select = await open(LISTING);
 
   await select.getByRole('combobox', { name: 'Aller à la page' }).click();
@@ -867,898 +813,882 @@ try {
   await select.waitForURL('**/page/4', { timeout: 5000 }).catch(() => undefined);
   check(new URL(select.url()).pathname === `${LISTING}/page/4`, `${LISTING}: the page select did not reach page 4`);
   await select.close();
+});
 
-  // Right to left (both locales of the example read left to right: the page's direction forced): the layout
-  // mirrors, its table of contents on the right, the navbar's extras before its menu, and code still reads left to
-  // right; nothing overflows sideways.
-  suite.group('Accessibility', 'Right-to-left layout');
-  {
-    const mirrored = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// Right to left (both locales of the example read left to right: the page's direction forced): the layout
+// mirrors, its table of contents on the right, the navbar's extras before its menu, and code still reads left to
+// right; nothing overflows sideways.
+scenario('Accessibility', 'Right-to-left layout', async (browser) => {
+  const mirrored = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
-    await mirrored.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
-    await mirrored.evaluate(() => {
-      document.documentElement.dir = 'rtl';
-    });
+  await mirrored.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
+  await mirrored.evaluate(() => {
+    document.documentElement.dir = 'rtl';
+  });
 
-    const layout = await mirrored.evaluate(() => {
-      const box = (slot: string): DOMRect | undefined =>
-        document.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
+  const layout = await mirrored.evaluate(() => {
+    const box = (slot: string): DOMRect | undefined =>
+      document.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
 
-      const code = document.querySelector('[data-slot="code-block"]');
+    const code = document.querySelector('[data-slot="code-block"]');
 
-      return {
-        tocOnTheRight: (box('toc')?.left ?? 0) > window.innerWidth / 2,
-        extrasFirst: (box('navbar-extras')?.right ?? Infinity) <= (box('navbar-menu')?.left ?? -Infinity),
-        codeLeftToRight: code !== null && getComputedStyle(code).direction === 'ltr',
-        noSideScroll: document.documentElement.scrollWidth <= window.innerWidth,
-      };
-    });
+    return {
+      tocOnTheRight: (box('toc')?.left ?? 0) > window.innerWidth / 2,
+      extrasFirst: (box('navbar-extras')?.right ?? Infinity) <= (box('navbar-menu')?.left ?? -Infinity),
+      codeLeftToRight: code !== null && getComputedStyle(code).direction === 'ltr',
+      noSideScroll: document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  });
 
-    for (const [property, holds] of Object.entries(layout))
-      check(holds, `/docs/installation right to left: ${property} does not hold`);
+  for (const [property, holds] of Object.entries(layout))
+    check(holds, `/docs/installation right to left: ${property} does not hold`);
 
-    await mirrored.close();
-  }
+  await mirrored.close();
+});
 
-  // A content image's zoom preloads its enlarged image as the mouse comes over it: the dialog opens on a loaded
-  // image, its entrance seen, and no second fetch.
-  suite.group('Images', 'Zoom image preloads on hover');
-  {
-    const zoomPage = await open('/blog/maquis/chestnut-grove/tree-of-thousand-git-branches');
-    const fetched: string[] = [];
+// A content image's zoom preloads its enlarged image as the mouse comes over it: the dialog opens on a loaded
+// image, its entrance seen, and no second fetch.
+scenario('Images', 'Zoom image preloads on hover', async (_browser, open) => {
+  const zoomPage = await open('/blog/maquis/chestnut-grove/tree-of-thousand-git-branches');
+  const fetched: string[] = [];
 
-    zoomPage.on('request', (request) => {
-      if (request.url().includes('/_next/image')) fetched.push(request.url());
-    });
-    await zoomPage.locator('[data-slot="image-zoom-trigger"]').first().hover();
-    // As a visitor does, hovering a moment before clicking: until the preloaded image has loaded.
-    await zoomPage
-      .locator('[data-slot="image-zoom-preload"]')
-      .first()
-      .evaluate(
-        (preload) =>
-          new Promise<void>((resolve) => {
-            if (preload instanceof HTMLImageElement && preload.complete) resolve();
-            else
-              preload.addEventListener('load', () => {
-                resolve();
-              });
-          }),
-      );
-    const preloaded = fetched.length;
-
-    await zoomPage.locator('[data-slot="image-zoom-trigger"]').first().click();
-
-    const complete = await zoomPage.evaluate(
-      () =>
-        new Promise<boolean>((resolve) => {
-          requestAnimationFrame(() => {
-            const full = document.querySelector('[data-slot="image-zoom-full"]');
-
-            resolve(full instanceof HTMLImageElement && full.complete && full.naturalWidth > 0);
-          });
+  zoomPage.on('request', (request) => {
+    if (request.url().includes('/_next/image')) fetched.push(request.url());
+  });
+  await zoomPage.locator('[data-slot="image-zoom-trigger"]').first().hover();
+  // As a visitor does, hovering a moment before clicking: until the preloaded image has loaded.
+  await zoomPage
+    .locator('[data-slot="image-zoom-preload"]')
+    .first()
+    .evaluate(
+      (preload) =>
+        new Promise<void>((resolve) => {
+          if (preload instanceof HTMLImageElement && preload.complete) resolve();
+          else
+            preload.addEventListener('load', () => {
+              resolve();
+            });
         }),
     );
+  const preloaded = fetched.length;
 
-    check(preloaded > 0, 'a zoomable image: nothing preloaded as the mouse came over it');
-    check(
-      complete && fetched.length === preloaded,
-      `a zoomable image: its dialog opened on an image still loading (${String(complete)}, ${fetched
-        .slice(preloaded)
-        .map((url) => url.slice(-50))
-        .join(' ')})`,
+  await zoomPage.locator('[data-slot="image-zoom-trigger"]').first().click();
+
+  const complete = await zoomPage.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        requestAnimationFrame(() => {
+          const full = document.querySelector('[data-slot="image-zoom-full"]');
+
+          resolve(full instanceof HTMLImageElement && full.complete && full.naturalWidth > 0);
+        });
+      }),
+  );
+
+  check(preloaded > 0, 'a zoomable image: nothing preloaded as the mouse came over it');
+  check(
+    complete && fetched.length === preloaded,
+    `a zoomable image: its dialog opened on an image still loading (${String(complete)}, ${fetched
+      .slice(preloaded)
+      .map((url) => url.slice(-50))
+      .join(' ')})`,
+  );
+  await zoomPage.close();
+});
+
+// The appearance picker: framed as the search dialog in every layout (its veil, its place, its width, its close
+// button), changes with the page inside the same transition, stays open on a click while that transition plays
+// (the transition's layer takes the pointer), and closes on Escape.
+scenario('Appearance', 'Picker transitions and keyboard dismissal', async (_browser, open) => {
+  const picker = await open('/docs');
+
+  const frame = (dialog: string, veil: string, close: string) =>
+    picker.evaluate(
+      ([box, under, button]) => {
+        const content = document.querySelector(box);
+        const overlay = document.querySelector(under);
+        const cross = document.querySelector(button);
+
+        if (content === null || overlay === null || cross === null) return 'missing';
+
+        const own = getComputedStyle(content);
+        const rect = content.getBoundingClientRect();
+        const x = cross.getBoundingClientRect();
+
+        return JSON.stringify({
+          width: Math.round(rect.width),
+          radius: own.borderRadius,
+          shadow: own.boxShadow,
+          veil: [getComputedStyle(overlay).backgroundColor, getComputedStyle(overlay).backdropFilter],
+          close: [Math.round(x.right - rect.right), Math.round(x.top - rect.top), Math.round(x.width)],
+          animated: content.getAnimations().length,
+        });
+      },
+      [dialog, veil, close] as const,
     );
-    await zoomPage.close();
-  }
 
-  // The appearance picker: framed as the search dialog in every layout (its veil, its place, its width, its close
-  // button), changes with the page inside the same transition, stays open on a click while that transition plays
-  // (the transition's layer takes the pointer), and closes on Escape.
-  suite.group('Appearance', 'Picker transitions and keyboard dismissal');
-  {
-    const picker = await open('/docs');
+  for (const look of ['maquis', 'scandola'] as const) {
+    if (look !== 'maquis') await pick(picker, look);
 
-    const frame = (dialog: string, veil: string, close: string) =>
-      picker.evaluate(
-        ([box, under, button]) => {
-          const content = document.querySelector(box);
-          const overlay = document.querySelector(under);
-          const cross = document.querySelector(button);
+    await picker.getByRole('button', { name: 'Rechercher' }).click();
 
-          if (content === null || overlay === null || cross === null) return 'missing';
-
-          const own = getComputedStyle(content);
-          const rect = content.getBoundingClientRect();
-          const x = cross.getBoundingClientRect();
-
-          return JSON.stringify({
-            width: Math.round(rect.width),
-            radius: own.borderRadius,
-            shadow: own.boxShadow,
-            veil: [getComputedStyle(overlay).backgroundColor, getComputedStyle(overlay).backdropFilter],
-            close: [Math.round(x.right - rect.right), Math.round(x.top - rect.top), Math.round(x.width)],
-            animated: content.getAnimations().length,
-          });
-        },
-        [dialog, veil, close] as const,
-      );
-
-    for (const look of ['maquis', 'scandola'] as const) {
-      if (look !== 'maquis') await pick(picker, look);
-
-      await picker.getByRole('button', { name: 'Rechercher' }).click();
-
-      const search = await frame(
-        '[data-slot="search-dialog-content"]',
-        '[data-slot="search-dialog-overlay"]',
-        '[data-slot="search-dialog-close"]',
-      );
-
-      await picker.keyboard.press('Escape');
-      await picker.locator('header [data-slot="appearance-trigger"]').click();
-
-      const appearance = await frame(
-        '[data-slot="appearance-dialog"]',
-        '[data-slot="appearance-overlay"]',
-        '[data-slot="appearance-close"]',
-      );
-
-      check(
-        search !== 'missing' && appearance === search,
-        `${look}: the appearance dialog framed unlike the search dialog (${appearance} vs ${search})`,
-      );
-      check(search.includes('blur('), `${look}: no blur behind the dialogs (${search})`);
-
-      // Centered on the screen, both ways (the search dialog stays near the top, growing with its results).
-      const offset = await picker.evaluate(() => {
-        const box = document.querySelector('[data-slot="appearance-dialog"]')?.getBoundingClientRect();
-
-        return box === undefined
-          ? 'missing'
-          : [
-              Math.round(box.left + box.width / 2 - innerWidth / 2),
-              Math.round(box.top + box.height / 2 - innerHeight / 2),
-            ];
-      });
-
-      check(
-        Array.isArray(offset) && offset.every((delta) => Math.abs(delta) <= 1),
-        `${look}: the appearance dialog not centered (${JSON.stringify(offset)})`,
-      );
-      await picker.keyboard.press('Escape');
-      await picker.waitForFunction(() => document.querySelector('[data-slot="appearance-dialog"]') === null);
-    }
-
-    await pick(picker, 'maquis');
-    await picker.locator('header [data-slot="appearance-trigger"]').click();
-
-    for (const [group, value, way] of [
-      ['layout', 'scandola', 'data-site-theme-switch'],
-      // A palette alone: its soft fade, never the layout's blur.
-      ['palette', 'calanque', 'data-site-palette-switch'],
-      ['brightness', 'dark', 'data-theme-switch'],
-    ] as const) {
-      await picker
-        .locator(
-          `[data-slot="appearance-group"][data-group="${group}"] [data-slot="appearance-option"][value="${value}"]`,
-        )
-        .click();
-      await picker.waitForFunction((name) => document.documentElement.hasAttribute(name), way);
-
-      // Inside the page's transition, never captured on its own.
-      const captured = await picker.evaluate(
-        () =>
-          getComputedStyle(document.querySelector('[data-slot="appearance-dialog"]') ?? document.body)
-            .viewTransitionName,
-      );
-
-      check(captured === 'none', `the appearance dialog left out of the page's transition (${captured})`);
-
-      // Raw clicks at the title's place: a locator would wait for the transition's layer to stop taking the pointer,
-      // defeating this check (and sometimes waiting forever) instead of clicking through it as a reader does.
-      const title = await picker.locator('[data-slot="appearance-title"]').boundingBox();
-
-      for (let click = 0; click < 6; click += 1)
-        await picker.mouse.click((title?.x ?? 0) + (title?.width ?? 0) / 2, (title?.y ?? 0) + (title?.height ?? 0) / 2);
-
-      check(
-        (await picker.evaluate(() => String(getSelection()))) === '',
-        `the page's text selected by clicks while it changed (${way})`,
-      );
-      check(
-        (await picker.evaluate(() => getComputedStyle(document.documentElement).userSelect)) === 'none',
-        `the page selectable while the appearance dialog is open (${way})`,
-      );
-      await picker.waitForFunction((name) => !document.documentElement.hasAttribute(name), way);
-      check(
-        (await picker.locator('[data-slot="appearance-dialog"]').count()) === 1,
-        `the appearance dialog closed by a click on it while the page changed (${way})`,
-      );
-    }
-
-    // Palettes tried in a row with the mouse, as with the keyboard: a click during a palette's fade picks the next.
-    // A raw click at the option's place: Playwright's own `click` waits until the option receives events, after the
-    // fade, and would hide a click lost to it.
-    const palette = (value: string) =>
-      picker.locator(
-        `[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="${value}"]`,
-      );
-
-    const next = await palette('maquis').boundingBox();
-
-    await palette('scandola').click();
-    await picker.waitForFunction(() => document.documentElement.hasAttribute('data-site-palette-switch'));
-    await picker.mouse.click((next?.x ?? 0) + (next?.width ?? 0) / 2, (next?.y ?? 0) + (next?.height ?? 0) / 2);
-    check(
-      await picker.evaluate(() => document.documentElement.hasAttribute('data-site-palette-switch')),
-      'the palette fade over before the click meant to land during it',
-    );
-    await picker
-      .waitForFunction(() => document.documentElement.dataset['sitePalette'] === 'maquis')
-      .catch(() => undefined);
-    check(
-      (await picker.evaluate(() => document.documentElement.dataset['sitePalette'])) === 'maquis',
-      `a click on a palette during another palette's fade lost (${await picker.evaluate(
-        () => document.documentElement.dataset['sitePalette'],
-      )})`,
+    const search = await frame(
+      '[data-slot="search-dialog-content"]',
+      '[data-slot="search-dialog-overlay"]',
+      '[data-slot="search-dialog-close"]',
     );
 
     await picker.keyboard.press('Escape');
+    await picker.locator('header [data-slot="appearance-trigger"]').click();
+
+    const appearance = await frame(
+      '[data-slot="appearance-dialog"]',
+      '[data-slot="appearance-overlay"]',
+      '[data-slot="appearance-close"]',
+    );
+
+    check(
+      search !== 'missing' && appearance === search,
+      `${look}: the appearance dialog framed unlike the search dialog (${appearance} vs ${search})`,
+    );
+    check(search.includes('blur('), `${look}: no blur behind the dialogs (${search})`);
+
+    // Centered on the screen, both ways (the search dialog stays near the top, growing with its results).
+    const offset = await picker.evaluate(() => {
+      const box = document.querySelector('[data-slot="appearance-dialog"]')?.getBoundingClientRect();
+
+      return box === undefined
+        ? 'missing'
+        : [
+            Math.round(box.left + box.width / 2 - innerWidth / 2),
+            Math.round(box.top + box.height / 2 - innerHeight / 2),
+          ];
+    });
+
+    check(
+      Array.isArray(offset) && offset.every((delta) => Math.abs(delta) <= 1),
+      `${look}: the appearance dialog not centered (${JSON.stringify(offset)})`,
+    );
+    await picker.keyboard.press('Escape');
     await picker.waitForFunction(() => document.querySelector('[data-slot="appearance-dialog"]') === null);
-    await picker.close();
   }
 
-  // The appearance dialog readable with every layout and palette, light and dark: axe on the open dialog (WCAG AA,
-  // its contrast included), its options' names, figures and pressed ring as a reader meets them.
-  suite.group('Accessibility', 'Appearance picker passes axe');
-  {
-    const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-    const failed: string[] = [];
+  await pick(picker, 'maquis');
+  await picker.locator('header [data-slot="appearance-trigger"]').click();
 
-    for (const layout of ['maquis', 'scandola'] as const)
-      for (const palette of ['maquis', 'calanque', 'scandola'] as const)
-        for (const scheme of ['light', 'dark'] as const) {
-          // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
-          const page = await browser.newPage({
-            viewport: { width: 1280, height: 900 },
-            colorScheme: scheme,
-            bypassCSP: true,
-          });
+  for (const [group, value, way] of [
+    ['layout', 'scandola', 'data-site-theme-switch'],
+    // A palette alone: its soft fade, never the layout's blur.
+    ['palette', 'calanque', 'data-site-palette-switch'],
+    ['brightness', 'dark', 'data-theme-switch'],
+  ] as const) {
+    await picker
+      .locator(
+        `[data-slot="appearance-group"][data-group="${group}"] [data-slot="appearance-option"][value="${value}"]`,
+      )
+      .click();
+    await picker.waitForFunction((name) => document.documentElement.hasAttribute(name), way);
 
-          await page.addInitScript(
-            ([theme, colors]) => {
-              localStorage.setItem('figatellultimate-site-theme', theme);
-              localStorage.setItem('figatellultimate-site-palette', colors);
-            },
-            [layout, palette] as const,
+    // Inside the page's transition, never captured on its own.
+    const captured = await picker.evaluate(
+      () =>
+        getComputedStyle(document.querySelector('[data-slot="appearance-dialog"]') ?? document.body).viewTransitionName,
+    );
+
+    check(captured === 'none', `the appearance dialog left out of the page's transition (${captured})`);
+
+    // Raw clicks at the title's place: a locator would wait for the transition's layer to stop taking the pointer,
+    // defeating this check (and sometimes waiting forever) instead of clicking through it as a reader does.
+    const title = await picker.locator('[data-slot="appearance-title"]').boundingBox();
+
+    for (let click = 0; click < 6; click += 1)
+      await picker.mouse.click((title?.x ?? 0) + (title?.width ?? 0) / 2, (title?.y ?? 0) + (title?.height ?? 0) / 2);
+
+    check(
+      (await picker.evaluate(() => String(getSelection()))) === '',
+      `the page's text selected by clicks while it changed (${way})`,
+    );
+    check(
+      (await picker.evaluate(() => getComputedStyle(document.documentElement).userSelect)) === 'none',
+      `the page selectable while the appearance dialog is open (${way})`,
+    );
+    await picker.waitForFunction((name) => !document.documentElement.hasAttribute(name), way);
+    check(
+      (await picker.locator('[data-slot="appearance-dialog"]').count()) === 1,
+      `the appearance dialog closed by a click on it while the page changed (${way})`,
+    );
+  }
+
+  // Palettes tried in a row with the mouse, as with the keyboard: a click during a palette's fade picks the next.
+  // A raw click at the option's place: Playwright's own `click` waits until the option receives events, after the
+  // fade, and would hide a click lost to it.
+  const palette = (value: string) =>
+    picker.locator(
+      `[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="${value}"]`,
+    );
+
+  const next = await palette('maquis').boundingBox();
+
+  await palette('scandola').click();
+  await picker.waitForFunction(() => document.documentElement.hasAttribute('data-site-palette-switch'));
+  await picker.mouse.click((next?.x ?? 0) + (next?.width ?? 0) / 2, (next?.y ?? 0) + (next?.height ?? 0) / 2);
+  check(
+    await picker.evaluate(() => document.documentElement.hasAttribute('data-site-palette-switch')),
+    'the palette fade over before the click meant to land during it',
+  );
+  await picker
+    .waitForFunction(() => document.documentElement.dataset['sitePalette'] === 'maquis')
+    .catch(() => undefined);
+  check(
+    (await picker.evaluate(() => document.documentElement.dataset['sitePalette'])) === 'maquis',
+    `a click on a palette during another palette's fade lost (${await picker.evaluate(
+      () => document.documentElement.dataset['sitePalette'],
+    )})`,
+  );
+
+  await picker.keyboard.press('Escape');
+  await picker.waitForFunction(() => document.querySelector('[data-slot="appearance-dialog"]') === null);
+  await picker.close();
+});
+
+// The appearance dialog readable with every layout and palette, light and dark: axe on the open dialog (WCAG AA,
+// its contrast included), its options' names, figures and pressed ring as a reader meets them.
+scenario('Accessibility', 'Appearance picker passes axe', async (browser) => {
+  const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+  const failed: string[] = [];
+
+  for (const layout of ['maquis', 'scandola'] as const)
+    for (const palette of ['maquis', 'calanque', 'scandola'] as const)
+      for (const scheme of ['light', 'dark'] as const) {
+        // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 900 },
+          colorScheme: scheme,
+          bypassCSP: true,
+        });
+
+        await page.addInitScript(
+          ([theme, colors]) => {
+            localStorage.setItem('figatellultimate-site-theme', theme);
+            localStorage.setItem('figatellultimate-site-palette', colors);
+          },
+          [layout, palette] as const,
+        );
+        await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+        await page.locator('header [data-slot="appearance-trigger"]').click();
+        await page.locator('[data-slot="appearance-dialog"]').waitFor();
+        await page.addScriptTag({ path: axePath });
+
+        const violations = await page.evaluate(async () => {
+          const results = await window.axe.run(
+            { include: [['[data-slot="appearance-dialog"]']] },
+            { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
           );
-          await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
-          await page.locator('header [data-slot="appearance-trigger"]').click();
-          await page.locator('[data-slot="appearance-dialog"]').waitFor();
-          await page.addScriptTag({ path: axePath });
 
-          const violations = await page.evaluate(async () => {
-            const results = await window.axe.run(
-              { include: [['[data-slot="appearance-dialog"]']] },
-              { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
-            );
+          return results.violations.map(
+            (rule) =>
+              `${rule.id} (${rule.nodes
+                .map((node) => node.target.join(' '))
+                .slice(0, 2)
+                .join(' | ')})`,
+          );
+        });
 
-            return results.violations.map(
-              (rule) =>
-                `${rule.id} (${rule.nodes
-                  .map((node) => node.target.join(' '))
-                  .slice(0, 2)
-                  .join(' | ')})`,
-            );
-          });
+        if (violations.length > 0) failed.push(`${layout} + ${palette} ${scheme}: ${violations.join('; ')}`);
 
-          if (violations.length > 0) failed.push(`${layout} + ${palette} ${scheme}: ${violations.join('; ')}`);
+        await page.close();
+      }
 
-          await page.close();
-        }
+  check(failed.length === 0, `the appearance dialog fails axe: ${failed.join(' / ')}`);
+});
 
-    check(failed.length === 0, `the appearance dialog fails axe: ${failed.join(' / ')}`);
+// The content security policy blocks nothing the site uses: no violation on every kind of page, in every look, the
+// search run too (its WebAssembly), its appearance's lazy stylesheets loaded. A violation that breaks nothing seen
+// would otherwise go unnoticed.
+scenario('Headers', 'Content security policy in the browser', async (browser) => {
+  const violations: string[] = [];
+
+  for (const look of ['maquis', 'calanque', 'scandola'] as const) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+
+    await page.addInitScript(
+      ([layout, palette]) => {
+        localStorage.setItem('figatellultimate-site-theme', layout);
+        localStorage.setItem('figatellultimate-site-palette', palette);
+        document.addEventListener('securitypolicyviolation', (event) => {
+          const seen: unknown = Reflect.get(window, '__violations');
+          const list: string[] = Array.isArray(seen) ? seen : [];
+
+          list.push(`${event.effectiveDirective} ${event.blockedURI}`);
+          Reflect.set(window, '__violations', list);
+        });
+      },
+      [LOOKS[look].layout, LOOKS[look].palette] as const,
+    );
+
+    for (const url of [
+      '/',
+      '/docs/tailwind',
+      LISTING,
+      '/blog/academy/typescript/diploma-of-banned-any',
+      '/no-such-page',
+    ]) {
+      await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+
+      if (url === '/') {
+        await page.locator('header [data-slot="search-dialog-trigger"]').click();
+        await page.locator('[data-slot="search-box-input"]').fill('registre');
+        await page.locator('[data-slot="search-box-result"]').first().waitFor();
+      }
+
+      const found = await page.evaluate(() => {
+        const seen: unknown = Reflect.get(window, '__violations');
+
+        return Array.isArray(seen) ? seen.map(String) : [];
+      });
+
+      for (const violation of found) violations.push(`${look} ${url}: ${violation}`);
+    }
+
+    await page.close();
   }
 
-  // The content security policy blocks nothing the site uses: no violation on every kind of page, in every look, the
-  // search run too (its WebAssembly), its appearance's lazy stylesheets loaded. A violation that breaks nothing seen
-  // would otherwise go unnoticed.
-  suite.group('Headers', 'Content security policy in the browser');
-  {
-    const violations: string[] = [];
+  check(violations.length === 0, `the content security policy blocked ${violations.join('; ')}`);
+});
 
+// Every kind of page on a phone, upright at 320px and lying in landscape (a small one and a large one), with every
+// look: never scrolling sideways, nothing out of the screen,
+// the navbar on one line (its search a magnifier, its locale a code), every target a finger aims at at least 24px
+// wide and tall (WCAG 2.5.8; a link inside a sentence aside); the table of contents' handle under the navbar, over
+// the page without changing its margins.
+scenario('Accessibility', 'Mobile viewport and minimum touch targets', async (browser) => {
+  const problems: string[] = [];
+
+  const urls = [
+    '/',
+    '/docs',
+    '/docs/installation',
+    '/blog',
+    '/blog/empire',
+    LISTING,
+    '/blog/academy/typescript/diploma-of-banned-any',
+    AUTHOR_LISTING,
+    '/archive',
+    '/series/type-discipline',
+    '/no-such-page',
+  ];
+
+  for (const [width, height] of [
+    [320, 700],
+    [667, 375],
+    [852, 393],
+  ] as const)
     for (const look of ['maquis', 'calanque', 'scandola'] as const) {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      const context = await browser.newContext({
+        viewport: { width, height },
+        hasTouch: true,
+        isMobile: true,
+      });
+
+      const page = await context.newPage();
 
       await page.addInitScript(
         ([layout, palette]) => {
           localStorage.setItem('figatellultimate-site-theme', layout);
           localStorage.setItem('figatellultimate-site-palette', palette);
-          document.addEventListener('securitypolicyviolation', (event) => {
-            const seen: unknown = Reflect.get(window, '__violations');
-            const list: string[] = Array.isArray(seen) ? seen : [];
-
-            list.push(`${event.effectiveDirective} ${event.blockedURI}`);
-            Reflect.set(window, '__violations', list);
-          });
         },
         [LOOKS[look].layout, LOOKS[look].palette] as const,
       );
 
-      for (const url of [
-        '/',
-        '/docs/tailwind',
-        LISTING,
-        '/blog/academy/typescript/diploma-of-banned-any',
-        '/no-such-page',
-      ]) {
+      for (const url of urls) {
         await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
 
-        if (url === '/') {
-          await page.locator('header [data-slot="search-dialog-trigger"]').click();
-          await page.locator('[data-slot="search-box-input"]').fill('registre');
-          await page.locator('[data-slot="search-box-result"]').first().waitFor();
-        }
-
         const found = await page.evaluate(() => {
-          const seen: unknown = Reflect.get(window, '__violations');
+          const width = document.documentElement.clientWidth;
+          const issues: string[] = [];
 
-          return Array.isArray(seen) ? seen.map(String) : [];
+          // Inside a box scrolling or clipping sideways (a code block, a table): its own business.
+          const contained = (element: Element): boolean => {
+            for (
+              let parent = element.parentElement;
+              parent !== null && parent !== document.body;
+              parent = parent.parentElement
+            )
+              if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(parent).overflowX)) return true;
+
+            return false;
+          };
+
+          if (document.documentElement.scrollWidth > width + 1) issues.push('scrolls sideways');
+
+          for (const element of document.querySelectorAll('body *')) {
+            const box = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+
+            if (box.width === 0 || style.visibility === 'hidden' || style.position === 'fixed') continue;
+
+            if (
+              (box.right > width + 1 || box.left < -1) &&
+              !contained(element) &&
+              element.closest('[aria-hidden="true"]') === null
+            )
+              issues.push(
+                `${element.closest('[data-slot]')?.getAttribute('data-slot') ?? element.tagName} out of the screen`,
+              );
+          }
+
+          for (const target of document.querySelectorAll('a[href], button, summary, input, select')) {
+            const box = target.getBoundingClientRect();
+            const style = getComputedStyle(target);
+
+            if (
+              box.width === 0 ||
+              style.clipPath === 'inset(50%)' ||
+              target.closest('[aria-hidden="true"], [inert]') !== null
+            )
+              continue;
+
+            if (
+              target.tagName === 'A' &&
+              style.display === 'inline' &&
+              target.closest('p, li, td, blockquote') !== null
+            )
+              continue;
+
+            if (box.width < 24 || box.height < 24)
+              issues.push(
+                `${target.getAttribute('data-slot') ?? target.closest('[data-slot]')?.getAttribute('data-slot') ?? target.tagName} ${String(Math.round(box.width))}×${String(Math.round(box.height))}`,
+              );
+          }
+
+          // The navbar on one line: its toggle and every extra on one axis, never a second row.
+          // A wide enough bar shows its links instead of its toggle: the controls it shows, on one row.
+          const row = ['navbar-toggle', 'search-dialog-trigger', 'locale-switcher', 'appearance-trigger'].flatMap(
+            (slot) => {
+              const box = document.querySelector(`header [data-slot="${slot}"]`)?.getBoundingClientRect();
+
+              return box === undefined || box.width === 0 ? [] : [box.top + box.height / 2];
+            },
+          );
+
+          if (row.length < 3) issues.push(`the navbar's controls missing (${String(row.length)})`);
+
+          if (row.some((center) => Number.isNaN(center) || Math.abs(center - (row[0] ?? 0)) > 2))
+            issues.push(`the navbar on more than one line (${row.map(Math.round).join(', ')})`);
+
+          const handle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
+          const navbar = document.querySelector('header > [data-slot="navbar"]')?.getBoundingClientRect();
+
+          if (handle !== undefined && navbar !== undefined && handle.top < navbar.bottom - 0.5)
+            issues.push('the handle over the navbar');
+
+          // The handle lies over the page, the breadcrumb's and the article's margins the same on both sides.
+          if (handle !== undefined)
+            for (const selector of ['header > [data-slot="breadcrumb"]', '[data-layout="article"] > main']) {
+              const element = document.querySelector(selector);
+
+              if (element === null) continue;
+
+              const box = element.getBoundingClientRect();
+              const style = getComputedStyle(element);
+              const start = box.left + Number.parseFloat(style.paddingLeft);
+              const end = width - (box.right - Number.parseFloat(style.paddingRight));
+
+              if (Math.abs(start - end) > 1)
+                issues.push(`${selector}'s margins uneven (${String(Math.round(start))}, ${String(Math.round(end))})`);
+            }
+
+          return [...new Set(issues)];
         });
 
-        for (const violation of found) violations.push(`${look} ${url}: ${violation}`);
+        for (const issue of found) problems.push(`${String(width)}×${String(height)} ${look} ${url}: ${issue}`);
+      }
+
+      await context.close();
+    }
+
+  check(problems.length === 0, `on a phone: ${problems.join('; ')}`);
+});
+
+// A search result's line, too long for one line, breaks between its trail and its date, the date never leaving its
+// dot at its line's start, with every look (a cover's result indented as the others).
+scenario('Search', 'Date and separator wrapping', async (browser) => {
+  const dots: string[] = [];
+
+  for (const look of ['maquis', 'calanque', 'scandola'] as const)
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+
+      await page.addInitScript(
+        ([layout, palette]) => {
+          localStorage.setItem('figatellultimate-site-theme', layout);
+          localStorage.setItem('figatellultimate-site-palette', palette);
+        },
+        [LOOKS[look].layout, LOOKS[look].palette] as const,
+      );
+      await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+      await page.locator('header [data-slot="search-dialog-trigger"]').click();
+      await page.locator('[data-slot="search-box-input"]').fill('décret');
+      await page.locator('[data-slot="search-box-result-date"]').first().waitFor();
+
+      const shown = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-slot="search-box-result-line"]')].flatMap((line) => {
+          const date = line.querySelector('[data-slot="search-box-result-date"]');
+          const trail = line.firstElementChild?.nextElementSibling ?? line.firstElementChild;
+
+          if (date === null || trail === null) return [];
+
+          const box = date.getBoundingClientRect();
+          const edge = line.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(line).paddingLeft);
+          const dot = Number.parseFloat(getComputedStyle(date, '::before').width);
+
+          // Wrapped (below its trail), its dot still inside the line: seen at the line's start.
+          return box.top > trail.getBoundingClientRect().top + 2 && box.left + dot > edge + 0.5
+            ? [date.textContent]
+            : [];
+        }),
+      );
+
+      for (const date of shown) dots.push(`${look} ${String(width)}px: ${date ?? ''}`);
+
+      await page.close();
+    }
+
+  check(dots.length === 0, `a search result's date wrapped with its dot at the line's start: ${dots.join('; ')}`);
+});
+
+// The Tailwind page's block, utilities alone, follows the palette and the brightness the reader picks: its colors are
+// the tokens' (the bridge, `@figatellultimate/themes/tailwind.css`), its `dark:` badge the dark's: the system's, or
+// the one the reader forced against it (a light page on a dark system shows its day badge).
+scenario('Appearance', 'Tailwind palette and brightness', async (browser) => {
+  const unbound: string[] = [];
+
+  for (const look of ['maquis', 'calanque', 'scandola'] as const)
+    for (const [system, forced] of [
+      ['light', ''],
+      ['dark', ''],
+      ['dark', 'light'],
+      ['light', 'dark'],
+    ] as const) {
+      const scheme = forced === '' ? system : forced;
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: system });
+
+      await page.addInitScript(
+        ([layout, palette, brightness]) => {
+          localStorage.setItem('figatellultimate-site-theme', layout);
+          localStorage.setItem('figatellultimate-site-palette', palette);
+
+          if (brightness !== '') localStorage.setItem('figatellultimate-theme', brightness);
+        },
+        [LOOKS[look].layout, LOOKS[look].palette, forced] as const,
+      );
+      await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
+
+      const seen = await page.evaluate(() => {
+        const block = document.querySelector('[data-tailwind-demo]');
+
+        // A token's value as the page computes a color from it.
+        const token = (name: string): string => {
+          const probe = document.createElement('span');
+
+          probe.style.color = `var(${name})`;
+          document.body.append(probe);
+          const color = getComputedStyle(probe).color;
+
+          probe.remove();
+
+          return color;
+        };
+
+        const background = (selector: string): string =>
+          getComputedStyle(block?.querySelector(selector) ?? block ?? document.body).backgroundColor;
+
+        const shown = (element: Element | undefined): boolean =>
+          element !== undefined && getComputedStyle(element).display !== 'none';
+
+        const [day, night] = [...(block?.querySelectorAll('span > span') ?? [])];
+
+        return block === null
+          ? undefined
+          : {
+              surface: [getComputedStyle(block).backgroundColor, token('--fig-surface')],
+              accent: [background('[data-tailwind-tile="accent"]'), token('--fig-accent')],
+              page: [background('[data-tailwind-tile="page"]'), token('--fig-bg')],
+              badge: [shown(day), shown(night)],
+            };
+      });
+
+      if (seen === undefined) unbound.push(`${look} ${system}/${forced || 'system'}: no block`);
+      else {
+        for (const [name, [actual, expected]] of Object.entries({
+          surface: seen.surface,
+          accent: seen.accent,
+          page: seen.page,
+        }))
+          if (actual !== expected)
+            unbound.push(`${look} ${system}/${forced || 'system'} ${name}: ${String(actual)} ≠ ${String(expected)}`);
+
+        if (seen.badge[0] !== (scheme === 'light') || seen.badge[1] !== (scheme === 'dark'))
+          unbound.push(`${look} ${system}/${forced || 'system'}: its dark: badge ${JSON.stringify(seen.badge)}`);
       }
 
       await page.close();
     }
 
-    check(violations.length === 0, `the content security policy blocked ${violations.join('; ')}`);
-  }
+  check(unbound.length === 0, `/docs/tailwind: the utilities not bound to the tokens: ${unbound.join('; ')}`);
+});
+
+// Chromium used to update the light's CSS variables while leaving the painted gradient stationary.
+scenario('Effects', 'CTA outline animation', async (browser, open) => {
+  const home = await open('/');
+  const button = home.locator('[data-slot="call-to-action-button"]').first();
+  const face = button.locator('[data-slot="call-to-action-face"]');
+  const label = face.locator('[data-slot="call-to-action-label"]');
+  const badge = face.locator('[data-slot="call-to-action-badge"]');
+  const bulb = button.locator('[data-slot="call-to-action-bulb"]');
+  const litOf = (element: Element): boolean => getComputedStyle(element).filter !== 'none';
+
+  // A pointer reader sees the bulb off until it hovers the button.
+  await home.mouse.move(0, 0);
+  check(!(await bulb.evaluate(litOf)), '/: the CTA bulb is lit without a hover on a pointer device');
+
+  const [frame, words, circle, icon] = await Promise.all(
+    [face, label, badge, bulb].map((element) => element.boundingBox()),
+  );
+
+  if (frame == null || words == null || circle == null || icon == null) {
+    check(false, '/: the CTA label or badge is missing on a pointer device');
+  } else {
+    const labelInset = words.x - frame.x;
+    const gap = circle.x - words.x - words.width;
+    const badgeInset = frame.x + frame.width - circle.x - circle.width;
 
-  // Every kind of page on a phone, upright at 320px and lying in landscape (a small one and a large one), with every
-  // look: never scrolling sideways, nothing out of the screen,
-  // the navbar on one line (its search a magnifier, its locale a code), every target a finger aims at at least 24px
-  // wide and tall (WCAG 2.5.8; a link inside a sentence aside); the table of contents' handle under the navbar, over
-  // the page without changing its margins.
-  suite.group('Accessibility', 'Mobile viewport and minimum touch targets');
-  {
-    const problems: string[] = [];
-
-    const urls = [
-      '/',
-      '/docs',
-      '/docs/installation',
-      '/blog',
-      '/blog/empire',
-      LISTING,
-      '/blog/academy/typescript/diploma-of-banned-any',
-      AUTHOR_LISTING,
-      '/archive',
-      '/series/type-discipline',
-      '/no-such-page',
-    ];
-
-    for (const [width, height] of [
-      [320, 700],
-      [667, 375],
-      [852, 393],
-    ] as const)
-      for (const look of ['maquis', 'calanque', 'scandola'] as const) {
-        const context = await browser.newContext({
-          viewport: { width, height },
-          hasTouch: true,
-          isMobile: true,
-        });
-
-        const page = await context.newPage();
-
-        await page.addInitScript(
-          ([layout, palette]) => {
-            localStorage.setItem('figatellultimate-site-theme', layout);
-            localStorage.setItem('figatellultimate-site-palette', palette);
-          },
-          [LOOKS[look].layout, LOOKS[look].palette] as const,
-        );
-
-        for (const url of urls) {
-          await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-
-          const found = await page.evaluate(() => {
-            const width = document.documentElement.clientWidth;
-            const issues: string[] = [];
-
-            // Inside a box scrolling or clipping sideways (a code block, a table): its own business.
-            const contained = (element: Element): boolean => {
-              for (
-                let parent = element.parentElement;
-                parent !== null && parent !== document.body;
-                parent = parent.parentElement
-              )
-                if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(parent).overflowX)) return true;
-
-              return false;
-            };
-
-            if (document.documentElement.scrollWidth > width + 1) issues.push('scrolls sideways');
-
-            for (const element of document.querySelectorAll('body *')) {
-              const box = element.getBoundingClientRect();
-              const style = getComputedStyle(element);
-
-              if (box.width === 0 || style.visibility === 'hidden' || style.position === 'fixed') continue;
-
-              if (
-                (box.right > width + 1 || box.left < -1) &&
-                !contained(element) &&
-                element.closest('[aria-hidden="true"]') === null
-              )
-                issues.push(
-                  `${element.closest('[data-slot]')?.getAttribute('data-slot') ?? element.tagName} out of the screen`,
-                );
-            }
-
-            for (const target of document.querySelectorAll('a[href], button, summary, input, select')) {
-              const box = target.getBoundingClientRect();
-              const style = getComputedStyle(target);
-
-              if (
-                box.width === 0 ||
-                style.clipPath === 'inset(50%)' ||
-                target.closest('[aria-hidden="true"], [inert]') !== null
-              )
-                continue;
-
-              if (
-                target.tagName === 'A' &&
-                style.display === 'inline' &&
-                target.closest('p, li, td, blockquote') !== null
-              )
-                continue;
-
-              if (box.width < 24 || box.height < 24)
-                issues.push(
-                  `${target.getAttribute('data-slot') ?? target.closest('[data-slot]')?.getAttribute('data-slot') ?? target.tagName} ${String(Math.round(box.width))}×${String(Math.round(box.height))}`,
-                );
-            }
-
-            // The navbar on one line: its toggle and every extra on one axis, never a second row.
-            // A wide enough bar shows its links instead of its toggle: the controls it shows, on one row.
-            const row = ['navbar-toggle', 'search-dialog-trigger', 'locale-switcher', 'appearance-trigger'].flatMap(
-              (slot) => {
-                const box = document.querySelector(`header [data-slot="${slot}"]`)?.getBoundingClientRect();
-
-                return box === undefined || box.width === 0 ? [] : [box.top + box.height / 2];
-              },
-            );
-
-            if (row.length < 3) issues.push(`the navbar's controls missing (${String(row.length)})`);
-
-            if (row.some((center) => Number.isNaN(center) || Math.abs(center - (row[0] ?? 0)) > 2))
-              issues.push(`the navbar on more than one line (${row.map(Math.round).join(', ')})`);
-
-            const handle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
-            const navbar = document.querySelector('header > [data-slot="navbar"]')?.getBoundingClientRect();
-
-            if (handle !== undefined && navbar !== undefined && handle.top < navbar.bottom - 0.5)
-              issues.push('the handle over the navbar');
-
-            // The handle lies over the page, the breadcrumb's and the article's margins the same on both sides.
-            if (handle !== undefined)
-              for (const selector of ['header > [data-slot="breadcrumb"]', '[data-layout="article"] > main']) {
-                const element = document.querySelector(selector);
-
-                if (element === null) continue;
-
-                const box = element.getBoundingClientRect();
-                const style = getComputedStyle(element);
-                const start = box.left + Number.parseFloat(style.paddingLeft);
-                const end = width - (box.right - Number.parseFloat(style.paddingRight));
-
-                if (Math.abs(start - end) > 1)
-                  issues.push(
-                    `${selector}'s margins uneven (${String(Math.round(start))}, ${String(Math.round(end))})`,
-                  );
-              }
-
-            return [...new Set(issues)];
-          });
-
-          for (const issue of found) problems.push(`${String(width)}×${String(height)} ${look} ${url}: ${issue}`);
-        }
-
-        await context.close();
-      }
-
-    check(problems.length === 0, `on a phone: ${problems.join('; ')}`);
-  }
-
-  // A search result's line, too long for one line, breaks between its trail and its date, the date never leaving its
-  // dot at its line's start, with every look (a cover's result indented as the others).
-  suite.group('Search', 'Date and separator wrapping');
-  {
-    const dots: string[] = [];
-
-    for (const look of ['maquis', 'calanque', 'scandola'] as const)
-      for (const width of [390, 1280]) {
-        const page = await browser.newPage({ viewport: { width, height: 900 } });
-
-        await page.addInitScript(
-          ([layout, palette]) => {
-            localStorage.setItem('figatellultimate-site-theme', layout);
-            localStorage.setItem('figatellultimate-site-palette', palette);
-          },
-          [LOOKS[look].layout, LOOKS[look].palette] as const,
-        );
-        await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
-        await page.locator('header [data-slot="search-dialog-trigger"]').click();
-        await page.locator('[data-slot="search-box-input"]').fill('décret');
-        await page.locator('[data-slot="search-box-result-date"]').first().waitFor();
-
-        const shown = await page.evaluate(() =>
-          [...document.querySelectorAll('[data-slot="search-box-result-line"]')].flatMap((line) => {
-            const date = line.querySelector('[data-slot="search-box-result-date"]');
-            const trail = line.firstElementChild?.nextElementSibling ?? line.firstElementChild;
-
-            if (date === null || trail === null) return [];
-
-            const box = date.getBoundingClientRect();
-            const edge = line.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(line).paddingLeft);
-            const dot = Number.parseFloat(getComputedStyle(date, '::before').width);
-
-            // Wrapped (below its trail), its dot still inside the line: seen at the line's start.
-            return box.top > trail.getBoundingClientRect().top + 2 && box.left + dot > edge + 0.5
-              ? [date.textContent]
-              : [];
-          }),
-        );
-
-        for (const date of shown) dots.push(`${look} ${String(width)}px: ${date ?? ''}`);
-
-        await page.close();
-      }
-
-    check(dots.length === 0, `a search result's date wrapped with its dot at the line's start: ${dots.join('; ')}`);
-  }
-
-  // The Tailwind page's block, utilities alone, follows the palette and the brightness the reader picks: its colors are
-  // the tokens' (the bridge, `@figatellultimate/themes/tailwind.css`), its `dark:` badge the dark's: the system's, or
-  // the one the reader forced against it (a light page on a dark system shows its day badge).
-  suite.group('Appearance', 'Tailwind palette and brightness');
-  {
-    const unbound: string[] = [];
-
-    for (const look of ['maquis', 'calanque', 'scandola'] as const)
-      for (const [system, forced] of [
-        ['light', ''],
-        ['dark', ''],
-        ['dark', 'light'],
-        ['light', 'dark'],
-      ] as const) {
-        const scheme = forced === '' ? system : forced;
-        const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: system });
-
-        await page.addInitScript(
-          ([layout, palette, brightness]) => {
-            localStorage.setItem('figatellultimate-site-theme', layout);
-            localStorage.setItem('figatellultimate-site-palette', palette);
-
-            if (brightness !== '') localStorage.setItem('figatellultimate-theme', brightness);
-          },
-          [LOOKS[look].layout, LOOKS[look].palette, forced] as const,
-        );
-        await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
-
-        const seen = await page.evaluate(() => {
-          const block = document.querySelector('[data-tailwind-demo]');
-
-          // A token's value as the page computes a color from it.
-          const token = (name: string): string => {
-            const probe = document.createElement('span');
-
-            probe.style.color = `var(${name})`;
-            document.body.append(probe);
-            const color = getComputedStyle(probe).color;
-
-            probe.remove();
-
-            return color;
-          };
-
-          const background = (selector: string): string =>
-            getComputedStyle(block?.querySelector(selector) ?? block ?? document.body).backgroundColor;
-
-          const shown = (element: Element | undefined): boolean =>
-            element !== undefined && getComputedStyle(element).display !== 'none';
-
-          const [day, night] = [...(block?.querySelectorAll('span > span') ?? [])];
-
-          return block === null
-            ? undefined
-            : {
-                surface: [getComputedStyle(block).backgroundColor, token('--fig-surface')],
-                accent: [background('[data-tailwind-tile="accent"]'), token('--fig-accent')],
-                page: [background('[data-tailwind-tile="page"]'), token('--fig-bg')],
-                badge: [shown(day), shown(night)],
-              };
-        });
-
-        if (seen === undefined) unbound.push(`${look} ${system}/${forced || 'system'}: no block`);
-        else {
-          for (const [name, [actual, expected]] of Object.entries({
-            surface: seen.surface,
-            accent: seen.accent,
-            page: seen.page,
-          }))
-            if (actual !== expected)
-              unbound.push(`${look} ${system}/${forced || 'system'} ${name}: ${String(actual)} ≠ ${String(expected)}`);
-
-          if (seen.badge[0] !== (scheme === 'light') || seen.badge[1] !== (scheme === 'dark'))
-            unbound.push(`${look} ${system}/${forced || 'system'}: its dark: badge ${JSON.stringify(seen.badge)}`);
-        }
-
-        await page.close();
-      }
-
-    check(unbound.length === 0, `/docs/tailwind: the utilities not bound to the tokens: ${unbound.join('; ')}`);
-  }
-
-  // Chromium used to update the light's CSS variables while leaving the painted gradient stationary.
-  suite.group('Effects', 'CTA outline animation');
-  {
-    const home = await open('/');
-    const button = home.locator('[data-slot="call-to-action-button"]').first();
-    const face = button.locator('[data-slot="call-to-action-face"]');
-    const label = face.locator('[data-slot="call-to-action-label"]');
-    const badge = face.locator('[data-slot="call-to-action-badge"]');
-    const bulb = button.locator('[data-slot="call-to-action-bulb"]');
-    const litOf = (element: Element): boolean => getComputedStyle(element).filter !== 'none';
-
-    // A pointer reader sees the bulb off until it hovers the button.
-    await home.mouse.move(0, 0);
-    check(!(await bulb.evaluate(litOf)), '/: the CTA bulb is lit without a hover on a pointer device');
-
-    const [frame, words, circle, icon] = await Promise.all(
-      [face, label, badge, bulb].map((element) => element.boundingBox()),
-    );
-
-    if (frame == null || words == null || circle == null || icon == null) {
-      check(false, '/: the CTA label or badge is missing on a pointer device');
-    } else {
-      const labelInset = words.x - frame.x;
-      const gap = circle.x - words.x - words.width;
-      const badgeInset = frame.x + frame.width - circle.x - circle.width;
-
-      check(
-        Math.abs(words.y + words.height / 2 - (circle.y + circle.height / 2)) < 1 &&
-          Math.abs(circle.x + circle.width / 2 - (icon.x + icon.width / 2)) < 1 &&
-          Math.abs(circle.y + circle.height / 2 - (icon.y + icon.height / 2)) < 1 &&
-          Math.abs(gap - 8) < 1 &&
-          Math.abs(labelInset - badgeInset) < 1,
-        '/: the CTA badge or label is misaligned',
-      );
-    }
-
-    await home.emulateMedia({ colorScheme: 'light' });
-    await button.hover();
     check(
-      (await button.evaluate((link) => getComputedStyle(link).boxShadow)) === 'none',
-      '/: the CTA has a halo in light mode',
+      Math.abs(words.y + words.height / 2 - (circle.y + circle.height / 2)) < 1 &&
+        Math.abs(circle.x + circle.width / 2 - (icon.x + icon.width / 2)) < 1 &&
+        Math.abs(circle.y + circle.height / 2 - (icon.y + icon.height / 2)) < 1 &&
+        Math.abs(gap - 8) < 1 &&
+        Math.abs(labelInset - badgeInset) < 1,
+      '/: the CTA badge or label is misaligned',
     );
-    check(
-      await bulb.evaluate(async (element) => {
-        await Promise.all(element.getAnimations().map((animation) => animation.finished));
+  }
 
-        return getComputedStyle(element).filter !== 'none';
-      }),
-      '/: the CTA bulb does not light up under the pointer',
-    );
+  await home.emulateMedia({ colorScheme: 'light' });
+  await button.hover();
+  check(
+    (await button.evaluate((link) => getComputedStyle(link).boxShadow)) === 'none',
+    '/: the CTA has a halo in light mode',
+  );
+  check(
+    await bulb.evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished));
 
-    const frames = await button.evaluate(async (link) => {
-      const animation = link
-        .getAnimations({ subtree: true })
-        .find((item) => item instanceof CSSAnimation && item.animationName === 'cta-light');
+      return getComputedStyle(element).filter !== 'none';
+    }),
+    '/: the CTA bulb does not light up under the pointer',
+  );
 
-      if (animation?.playState !== 'running') return [];
+  const frames = await button.evaluate(async (link) => {
+    const animation = link
+      .getAnimations({ subtree: true })
+      .find((item) => item instanceof CSSAnimation && item.animationName === 'cta-light');
 
-      animation.pause();
-      await animation.ready;
+    if (animation?.playState !== 'running') return [];
 
-      return [0, 1000].map((time) => {
-        animation.currentTime = time;
+    animation.pause();
+    await animation.ready;
 
-        return getComputedStyle(link, '::before').transform;
-      });
+    return [0, 1000].map((time) => {
+      animation.currentTime = time;
+
+      return getComputedStyle(link, '::before').transform;
     });
+  });
 
-    check(frames.length === 2 && frames[0] !== frames[1], '/: the CTA light stays still under the pointer');
+  check(frames.length === 2 && frames[0] !== frames[1], '/: the CTA light stays still under the pointer');
 
-    await home.emulateMedia({ reducedMotion: 'reduce' });
+  await home.emulateMedia({ reducedMotion: 'reduce' });
+  check(
+    (await button.evaluate((link) => link.getAnimations({ subtree: true }).length)) === 0,
+    '/: the CTA light moves for a reader who asks for less motion',
+  );
+  await home.close();
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  await phone.goto(`${base}/en`, { waitUntil: 'networkidle' });
+
+  const mobileButton = phone.locator('[data-slot="call-to-action-button"]').first();
+
+  const [mobileFrame, mobileLabel] = await Promise.all(
+    ['call-to-action-face', 'call-to-action-label'].map((slot) =>
+      mobileButton.locator(`[data-slot="${slot}"]`).boundingBox(),
+    ),
+  );
+
+  check(
+    !(await mobileButton.locator('[data-slot="call-to-action-badge"]').isVisible()) &&
+      mobileFrame != null &&
+      mobileLabel != null &&
+      Math.abs(mobileFrame.x + mobileFrame.width / 2 - (mobileLabel.x + mobileLabel.width / 2)) < 1,
+    'mobile /en: the CTA badge is visible or the label is not centered',
+  );
+  check(
+    (await phone.locator('canvas[data-slot="confetti"]').count()) === 0 &&
+      (await phone.locator('[data-slot="sunburst"]').count()) === 0,
+    'mobile /en: confetti or its sunburst loads on a touch screen',
+  );
+  await phone.close();
+});
+
+// Confetti loads on the first hover and overlaps bursts in both themes. Only dark renders the sunburst, clipped to the
+// viewport without scrollable overflow, covering every corner under the big Corsicamons, then fading at full size.
+scenario('Effects', 'Lazy confetti and dark-mode sunburst', async (_browser, open) => {
+  const home = await open('/');
+  const button = home.locator('[data-slot="call-to-action-button"]').first();
+
+  const dimensions = await home.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    height: document.documentElement.scrollHeight,
+  }));
+
+  const overflowUnchanged = (): Promise<boolean> =>
+    home.evaluate(
+      (before) =>
+        document.documentElement.scrollWidth === before.width &&
+        document.documentElement.scrollHeight === before.height,
+      dimensions,
+    );
+
+  check((await home.locator('canvas[data-slot="confetti"]').count()) === 0, '/: confetti loads before the first hover');
+  await home.emulateMedia({ colorScheme: 'light' });
+  await button.hover();
+  const canvas = home.locator('canvas[data-slot="confetti"]');
+
+  await canvas.waitFor();
+  check((await home.locator('[data-slot="sunburst"]').count()) === 0, '/: the sunburst renders in the light theme');
+  check(await overflowUnchanged(), '/: confetti changes the page’s scrollable overflow');
+
+  await home.mouse.move(0, 0);
+  await home.emulateMedia({ colorScheme: 'dark' });
+  await button.hover();
+  await home.locator('[data-slot="sunburst"][data-active]').waitFor();
+
+  const centers = await home.evaluate(() => {
+    const center = (selector: string): { readonly x: number; readonly y: number } => {
+      const box = document.querySelector(selector)?.getBoundingClientRect();
+
+      return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
+    };
+
+    return {
+      button: center('[data-slot="call-to-action-button"]'),
+      rays: center('[data-slot="sunburst"]'),
+      canvas: center('canvas[data-slot="confetti"]'),
+    };
+  });
+
+  for (const key of ['rays', 'canvas'] as const)
     check(
-      (await button.evaluate((link) => link.getAnimations({ subtree: true }).length)) === 0,
-      '/: the CTA light moves for a reader who asks for less motion',
-    );
-    await home.close();
-
-    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-    await phone.goto(`${base}/en`, { waitUntil: 'networkidle' });
-
-    const mobileButton = phone.locator('[data-slot="call-to-action-button"]').first();
-
-    const [mobileFrame, mobileLabel] = await Promise.all(
-      ['call-to-action-face', 'call-to-action-label'].map((slot) =>
-        mobileButton.locator(`[data-slot="${slot}"]`).boundingBox(),
-      ),
+      Math.abs(centers.button.x - centers[key].x) <= 1 && Math.abs(centers.button.y - centers[key].y) <= 1,
+      `/: the ${key} is not centered on the CTA (${JSON.stringify(centers)})`,
     );
 
-    check(
-      !(await mobileButton.locator('[data-slot="call-to-action-badge"]').isVisible()) &&
-        mobileFrame != null &&
-        mobileLabel != null &&
-        Math.abs(mobileFrame.x + mobileFrame.width / 2 - (mobileLabel.x + mobileLabel.width / 2)) < 1,
-      'mobile /en: the CTA badge is visible or the label is not centered',
-    );
-    check(
-      (await phone.locator('canvas[data-slot="confetti"]').count()) === 0 &&
-        (await phone.locator('[data-slot="sunburst"]').count()) === 0,
-      'mobile /en: confetti or its sunburst loads on a touch screen',
-    );
-    await phone.close();
-  }
+  await home.waitForFunction(() => {
+    const box = document.querySelector('[data-slot="sunburst"]')?.getBoundingClientRect();
 
-  // Confetti loads on the first hover and overlaps bursts in both themes. Only dark renders the sunburst, clipped to the
-  // viewport without scrollable overflow, covering every corner under the big Corsicamons, then fading at full size.
-  suite.group('Effects', 'Lazy confetti and dark-mode sunburst');
-  {
-    const home = await open('/');
-    const button = home.locator('[data-slot="call-to-action-button"]').first();
+    if (box === undefined) return false;
 
-    const dimensions = await home.evaluate(() => ({
-      width: document.documentElement.scrollWidth,
-      height: document.documentElement.scrollHeight,
-    }));
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const radius = box.width / 2;
 
-    const overflowUnchanged = (): Promise<boolean> =>
-      home.evaluate(
-        (before) =>
-          document.documentElement.scrollWidth === before.width &&
-          document.documentElement.scrollHeight === before.height,
-        dimensions,
-      );
-
-    check(
-      (await home.locator('canvas[data-slot="confetti"]').count()) === 0,
-      '/: confetti loads before the first hover',
-    );
-    await home.emulateMedia({ colorScheme: 'light' });
-    await button.hover();
-    const canvas = home.locator('canvas[data-slot="confetti"]');
-
-    await canvas.waitFor();
-    check((await home.locator('[data-slot="sunburst"]').count()) === 0, '/: the sunburst renders in the light theme');
-    check(await overflowUnchanged(), '/: confetti changes the page’s scrollable overflow');
-
-    await home.mouse.move(0, 0);
-    await home.emulateMedia({ colorScheme: 'dark' });
-    await button.hover();
-    await home.locator('[data-slot="sunburst"][data-active]').waitFor();
-
-    const centers = await home.evaluate(() => {
-      const center = (selector: string): { readonly x: number; readonly y: number } => {
-        const box = document.querySelector(selector)?.getBoundingClientRect();
-
-        return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
-      };
-
-      return {
-        button: center('[data-slot="call-to-action-button"]'),
-        rays: center('[data-slot="sunburst"]'),
-        canvas: center('canvas[data-slot="confetti"]'),
-      };
-    });
-
-    for (const key of ['rays', 'canvas'] as const)
-      check(
-        Math.abs(centers.button.x - centers[key].x) <= 1 && Math.abs(centers.button.y - centers[key].y) <= 1,
-        `/: the ${key} is not centered on the CTA (${JSON.stringify(centers)})`,
-      );
-
-    await home.waitForFunction(() => {
-      const box = document.querySelector('[data-slot="sunburst"]')?.getBoundingClientRect();
-
-      if (box === undefined) return false;
-
-      const x = box.left + box.width / 2;
-      const y = box.top + box.height / 2;
-      const radius = box.width / 2;
+    return (
+      [
+        [0, 0],
+        [window.innerWidth, 0],
+        [0, window.innerHeight],
+        [window.innerWidth, window.innerHeight],
+      ] as const
+    ).every(([cornerX, cornerY]) => Math.hypot(cornerX - x, cornerY - y) < radius);
+  });
+  check(await overflowUnchanged(), '/: the sunburst changes the page’s scrollable overflow');
+  check(
+    await home.evaluate(() => {
+      const mascot = document.querySelector('[data-corsicamon="big"]');
+      const rays = document.querySelector('[data-slot="sunburst"]');
 
       return (
-        [
-          [0, 0],
-          [window.innerWidth, 0],
-          [0, window.innerHeight],
-          [window.innerWidth, window.innerHeight],
-        ] as const
-      ).every(([cornerX, cornerY]) => Math.hypot(cornerX - x, cornerY - y) < radius);
-    });
-    check(await overflowUnchanged(), '/: the sunburst changes the page’s scrollable overflow');
-    check(
-      await home.evaluate(() => {
-        const mascot = document.querySelector('[data-corsicamon="big"]');
-        const rays = document.querySelector('[data-slot="sunburst"]');
-
-        return (
-          mascot !== null &&
-          rays !== null &&
-          Number(getComputedStyle(mascot).zIndex) > Number(getComputedStyle(rays).zIndex)
-        );
-      }),
-      '/: a big Corsicamon is not above the sunburst',
-    );
-    check(
-      await home.evaluate(() => {
-        const viewport = document.querySelector('[data-slot="sunburst-viewport"]');
-
-        return (
-          viewport !== null &&
-          Number(getComputedStyle(viewport).zIndex) < 0 &&
-          getComputedStyle(document.body).isolation === 'isolate'
-        );
-      }),
-      '/: the sunburst is not behind the page’s text',
-    );
-    await home.mouse.move(0, 0);
-    check(
-      await home.locator('[data-slot="sunburst"]').evaluate((element) => element.hasAttribute('data-active')),
-      '/: the sunburst disappears immediately on mouse leave instead of fading at full size',
-    );
-
-    await home.waitForTimeout(100);
-
-    const fading = await home
-      .locator('[data-slot="sunburst"]')
-      .evaluate((element) => Number.parseFloat(element.style.opacity));
-
-    await button.hover();
-    await home.waitForFunction((before) => {
-      const opacity = Number.parseFloat(
-        document.querySelector<HTMLElement>('[data-slot="sunburst"]')?.style.opacity ?? '0',
+        mascot !== null &&
+        rays !== null &&
+        Number(getComputedStyle(mascot).zIndex) > Number(getComputedStyle(rays).zIndex)
       );
+    }),
+    '/: a big Corsicamon is not above the sunburst',
+  );
+  check(
+    await home.evaluate(() => {
+      const viewport = document.querySelector('[data-slot="sunburst-viewport"]');
 
-      return opacity > before && opacity < 0.04;
-    }, fading);
-    await home.mouse.move(0, 0);
+      return (
+        viewport !== null &&
+        Number(getComputedStyle(viewport).zIndex) < 0 &&
+        getComputedStyle(document.body).isolation === 'isolate'
+      );
+    }),
+    '/: the sunburst is not behind the page’s text',
+  );
+  await home.mouse.move(0, 0);
+  check(
+    await home.locator('[data-slot="sunburst"]').evaluate((element) => element.hasAttribute('data-active')),
+    '/: the sunburst disappears immediately on mouse leave instead of fading at full size',
+  );
 
-    for (let index = 0; index < 3; index += 1) {
-      await button.hover();
-      await home.mouse.move(0, 0);
-    }
+  await home.waitForTimeout(100);
 
-    await home.waitForFunction(() => {
-      const element = document.querySelector<HTMLCanvasElement>('canvas[data-slot="confetti"]');
-      const context = element?.getContext('2d');
+  const fading = await home
+    .locator('[data-slot="sunburst"]')
+    .evaluate((element) => Number.parseFloat(element.style.opacity));
 
-      if (element == null || context == null) return true;
-
-      const pixels = context.getImageData(0, 0, element.width, element.height).data;
-
-      for (let index = 3; index < pixels.length; index += 4) if (pixels[index] !== 0) return false;
-
-      return true;
-    });
-    check(
-      await home.locator('[data-slot="sunburst"]').evaluate((element) => getComputedStyle(element).display === 'none'),
-      '/: the sunburst stays visible after the CTA hover',
+  await button.hover();
+  await home.waitForFunction((before) => {
+    const opacity = Number.parseFloat(
+      document.querySelector<HTMLElement>('[data-slot="sunburst"]')?.style.opacity ?? '0',
     );
-    await home.emulateMedia({ colorScheme: 'light' });
-    await home.locator('[data-slot="sunburst"]').waitFor({ state: 'detached' });
-    await home.close();
+
+    return opacity > before && opacity < 0.04;
+  }, fading);
+  await home.mouse.move(0, 0);
+
+  for (let index = 0; index < 3; index += 1) {
+    await button.hover();
+    await home.mouse.move(0, 0);
   }
 
-  // Changing layout in either direction resizes the canvas instead of stretching its old bitmap. The fixed viewport
-  // keeps both effects from leaving horizontal overflow, even after the particles and rays have disappeared.
-  suite.group('Effects', 'Confetti fits both layouts');
+  await home.waitForFunction(() => {
+    const element = document.querySelector<HTMLCanvasElement>('canvas[data-slot="confetti"]');
+    const context = element?.getContext('2d');
 
+    if (element == null || context == null) return true;
+
+    const pixels = context.getImageData(0, 0, element.width, element.height).data;
+
+    for (let index = 3; index < pixels.length; index += 4) if (pixels[index] !== 0) return false;
+
+    return true;
+  });
+  check(
+    await home.locator('[data-slot="sunburst"]').evaluate((element) => getComputedStyle(element).display === 'none'),
+    '/: the sunburst stays visible after the CTA hover',
+  );
+  await home.emulateMedia({ colorScheme: 'light' });
+  await home.locator('[data-slot="sunburst"]').waitFor({ state: 'detached' });
+  await home.close();
+});
+
+// Changing layout in either direction resizes the canvas instead of stretching its old bitmap. The fixed viewport
+// keeps both effects from leaving horizontal overflow, even after the particles and rays have disappeared.
+scenario('Effects', 'Confetti fits both layouts', async (_browser, open) => {
   for (const first of ['maquis', 'scandola'] as const) {
     const home = await open('/');
     const button = home.locator('[data-slot="call-to-action-button"]').first();
@@ -1812,407 +1742,333 @@ try {
 
     await home.close();
   }
+});
 
-  // The home page's parade (`components/corsicamon-parade.tsx`): Corsicamons cross it now and then, never the same
-  // one twice on screen; for a reader who asks for less motion, the parade stays still and none walks.
-  suite.group('Effects', 'Parade and reduced motion');
-  {
-    const moving = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+// The home page's parade (`components/corsicamon-parade.tsx`): Corsicamons cross it now and then, never the same
+// one twice on screen; for a reader who asks for less motion, the parade stays still and none walks.
+scenario('Effects', 'Parade and reduced motion', async (browser) => {
+  const moving = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-    await moving.goto(`${base}/`, { waitUntil: 'networkidle' });
-    await moving.waitForFunction(
-      () => document.querySelector('[data-slot="corsicamon-parade"] [data-slot="corsicamon-walk"]') !== null,
+  await moving.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await moving.waitForFunction(
+    () => document.querySelector('[data-slot="corsicamon-parade"] [data-slot="corsicamon-walk"]') !== null,
+  );
+
+  const walkers = await moving.evaluate(() =>
+    [...document.querySelectorAll('[data-slot="corsicamon-walk"]')].map((walk) => walk.getAttribute('data-who')),
+  );
+
+  check(new Set(walkers).size === walkers.length, `/: the same Corsicamon twice on screen: ${walkers.join(', ')}`);
+
+  // A zoom out during a crossing widens the screen: the crossing, once drawn in pixels from the width it started at,
+  // stopped in the middle of the screen, and a walker vanished in view or set off from inside it.
+  await moving.setViewportSize({ width: 2400, height: 900 });
+  await moving.waitForTimeout(100);
+
+  const crossing = await moving.evaluate(() => {
+    const walker = document.querySelector('[data-slot="corsicamon-walk"]')?.firstElementChild;
+    const animation = walker?.getAnimations()[0];
+    const duration = Number(animation?.effect?.getComputedTiming().duration ?? 0);
+
+    const at = (time: number): { left: number; right: number } => {
+      if (animation !== undefined) animation.currentTime = time;
+
+      const box = walker?.getBoundingClientRect();
+
+      return { left: box?.left ?? 0, right: box?.right ?? 0 };
+    };
+
+    return { start: at(0), end: at(duration), screen: document.documentElement.clientWidth };
+  });
+
+  const { start, end, screen } = crossing;
+
+  check(
+    (start.right <= 0 && end.left >= screen) || (start.left >= screen && end.right <= 0),
+    `/: after a zoom out, a walker crosses from ${JSON.stringify(start)} to ${JSON.stringify(end)} on a ${String(screen)}px screen`,
+  );
+  await moving.close();
+
+  const still = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+
+  await still.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await still.waitForFunction(
+    () => document.querySelector('[data-slot="corsicamon-parade"]')?.getAttribute('data-motion') === 'reduce',
+  );
+  check(
+    (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0,
+    '/: a Corsicamon walks for a reader who asks for less motion',
+  );
+  await still.close();
+});
+
+scenario('Effects', 'Castagna follows the motion preference', async (browser) => {
+  const url = '/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass';
+  const page = await browser.newPage({ reducedMotion: 'no-preference' });
+  const stroll = page.locator('[data-slot="castagna-stroll"]');
+  const walker = stroll.locator('[data-slot="corsicamon-walk"]');
+
+  await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+  await walker.waitFor();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await stroll.and(page.locator('[data-motion="reduce"]')).waitFor({ state: 'attached' });
+  check((await walker.count()) === 0, `${url}: Castagna kept walking after reduced motion was requested`);
+  await page.close();
+});
+
+// The Corsicamons (`components/content/corsicamon.tsx`, `questions.tsx`): a mini stands above its answer, both starting
+// at the text's edge, its face 72 pixels, never less, before its bubble, at every width; the home page's questions
+// open as an accordion, every answer in the page and hidden until its question is pressed, unfolding and folding back
+// as an animation, the question with no tap highlight and each face on its own layer (iOS flashes them otherwise);
+// on a phone, every question's bubble is as wide as the others. A documentation page ends on its recap, a big one
+// centered under its bubble, its caption under it, the pager after it. Every sprite loads, resized by next/image, and
+// on a computer each pointer entry replays a face's wobble from its start.
+scenario('Content', 'Corsicamon layout and questions accordion', async (browser) => {
+  const misplaced: string[] = [];
+
+  const facesLoaded = async (page: Page): Promise<void> => {
+    // Lazy sprites load as they come into view.
+    await page.evaluate(async () => {
+      for (const sprite of document.querySelectorAll('[data-slot="corsicamon-sprite"]')) {
+        sprite.scrollIntoView();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    });
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].every(
+        (sprite) => sprite instanceof HTMLImageElement && sprite.complete,
+      ),
+    );
+  };
+
+  const facesOf = async (page: Page): Promise<string[]> =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].flatMap((sprite, index) => {
+        const { width, height } = sprite.getBoundingClientRect();
+        const size = `${String(Math.round(width))}x${String(Math.round(height))}`;
+
+        const resized =
+          sprite instanceof HTMLImageElement &&
+          sprite.naturalWidth > 0 &&
+          sprite.currentSrc.includes('/_next/image?url=');
+
+        const mini = sprite.closest('[data-corsicamon="big"]') === null;
+        const hitbox = sprite.closest('[data-slot="corsicamon-face"]')?.getBoundingClientRect();
+
+        const extraWidth =
+          !mini && sprite instanceof HTMLImageElement && sprite.naturalHeight > 0 && hitbox !== undefined
+            ? hitbox.width - Math.min(width, (height * sprite.naturalWidth) / sprite.naturalHeight)
+            : 0;
+
+        return [
+          ...(size === '72x72' || !mini ? [] : [`face #${String(index + 1)} ${size}`]),
+          ...(resized ? [] : [`face #${String(index + 1)} not loaded through next/image`]),
+          ...(extraWidth <= 4
+            ? []
+            : [`face #${String(index + 1)} has ${String(Math.round(extraWidth))}px extra hover width`]),
+        ];
+      }),
     );
 
-    const walkers = await moving.evaluate(() =>
-      [...document.querySelectorAll('[data-slot="corsicamon-walk"]')].map((walk) => walk.getAttribute('data-who')),
+  for (const [device, width] of [
+    ['desktop', 1280],
+    ['phone', 390],
+  ] as const) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+
+    await page.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
+    await facesLoaded(page);
+
+    const minis = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-corsicamon="mini"]')].map((element) => {
+        const box = element.getBoundingClientRect();
+        const answer = element.nextElementSibling?.getBoundingClientRect();
+        const face = element.querySelector('[data-slot="corsicamon-face"]')?.getBoundingClientRect();
+        const bubble = element.querySelector('[data-slot="corsicamon-bubble"]')?.getBoundingClientRect();
+
+        return {
+          aligned: Math.abs((face?.left ?? Infinity) - (answer?.left ?? -Infinity)) <= 1,
+          above: (answer?.top ?? -Infinity) >= box.bottom - 1,
+          faceFirst: (face?.right ?? Infinity) <= (bubble?.left ?? -Infinity),
+        };
+      }),
     );
 
-    check(new Set(walkers).size === walkers.length, `/: the same Corsicamon twice on screen: ${walkers.join(', ')}`);
+    check(minis.length > 0, `/docs/installation (${device}): no mini Corsicamon to check`);
 
-    // A zoom out during a crossing widens the screen: the crossing, once drawn in pixels from the width it started at,
-    // stopped in the middle of the screen, and a walker vanished in view or set off from inside it.
-    await moving.setViewportSize({ width: 2400, height: 900 });
-    await moving.waitForTimeout(100);
+    for (const [index, mini] of minis.entries()) {
+      const name = `/docs/installation ${device} mini #${String(index + 1)}`;
 
-    const crossing = await moving.evaluate(() => {
-      const walker = document.querySelector('[data-slot="corsicamon-walk"]')?.firstElementChild;
-      const animation = walker?.getAnimations()[0];
-      const duration = Number(animation?.effect?.getComputedTiming().duration ?? 0);
+      if (!mini.aligned) misplaced.push(`${name}: not aligned with its answer`);
 
-      const at = (time: number): { left: number; right: number } => {
-        if (animation !== undefined) animation.currentTime = time;
+      if (!mini.above) misplaced.push(`${name}: not above its answer`);
 
-        const box = walker?.getBoundingClientRect();
+      if (!mini.faceFirst) misplaced.push(`${name}: its face not before its bubble`);
+    }
 
-        return { left: box?.left ?? 0, right: box?.right ?? 0 };
+    misplaced.push(...(await facesOf(page)).map((fault) => `/docs/installation ${device}: ${fault}`));
+
+    const recap = await page.evaluate(() => {
+      const figure = document.querySelector('[data-corsicamon="big"]');
+
+      const box = (slot: string): DOMRect | undefined =>
+        figure?.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
+
+      const bubble = box('corsicamon-bubble');
+      const sprite = box('corsicamon-sprite');
+      const caption = box('corsicamon-caption');
+      const pager = document.querySelector('[data-slot="pager"]')?.getBoundingClientRect();
+      const middle = (rect: DOMRect | undefined): number => (rect ? rect.left + rect.width / 2 : NaN);
+
+      return {
+        found: figure !== null && bubble !== undefined && sprite !== undefined && caption !== undefined,
+        stacked:
+          (bubble?.bottom ?? Infinity) <= (sprite?.top ?? -Infinity) + 1 &&
+          (sprite?.bottom ?? Infinity) <= (caption?.top ?? -Infinity) + 1,
+        centered: Math.abs(middle(bubble) - middle(sprite)) <= 2 && Math.abs(middle(caption) - middle(sprite)) <= 2,
+        beforePager: (caption?.bottom ?? Infinity) <= (pager?.top ?? -Infinity),
       };
-
-      return { start: at(0), end: at(duration), screen: document.documentElement.clientWidth };
     });
 
-    const { start, end, screen } = crossing;
+    if (!recap.found) misplaced.push(`/docs/installation ${device}: no recap with its bubble, sprite and caption`);
 
-    check(
-      (start.right <= 0 && end.left >= screen) || (start.left >= screen && end.right <= 0),
-      `/: after a zoom out, a walker crosses from ${JSON.stringify(start)} to ${JSON.stringify(end)} on a ${String(screen)}px screen`,
+    if (!recap.stacked) misplaced.push(`/docs/installation ${device}: the recap not bubble, sprite, then caption`);
+
+    if (!recap.centered) misplaced.push(`/docs/installation ${device}: the recap's parts not centered on each other`);
+
+    if (!recap.beforePager) misplaced.push(`/docs/installation ${device}: the pager not after the recap`);
+
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await facesLoaded(page);
+    const question = page.locator('[data-slot="question-trigger"]').first();
+    const answer = page.locator('[data-slot="question-answer"]').first();
+
+    const before = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-slot="question-answer"]')].map((element) => ({
+        hidden: element.getBoundingClientRect().height === 0,
+        words: (element.textContent ?? '').trim().length > 0,
+      })),
     );
-    await moving.close();
 
-    const still = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+    check(before.length >= 5, `/ (${device}): ${String(before.length)} frequently asked questions, expected 5 or more`);
 
-    await still.goto(`${base}/`, { waitUntil: 'networkidle' });
-    await still.waitForFunction(
-      () => document.querySelector('[data-slot="corsicamon-parade"]')?.getAttribute('data-motion') === 'reduce',
+    if (!before.every(({ hidden, words }) => hidden && words))
+      misplaced.push(`/ ${device}: an answer shown before its question is pressed, or missing from the page`);
+
+    const settled = async (): Promise<void> => {
+      await answer.evaluate(async (element) => {
+        await Promise.all(element.getAnimations({ subtree: true }).map(async (animation) => animation.finished));
+      });
+    };
+
+    const looks = await page.evaluate(() => {
+      const content = document.querySelector('[data-slot="question-fold"]');
+      const trigger = document.querySelector('[data-slot="question-trigger"]');
+      const face = trigger?.querySelector('[data-slot="corsicamon-face"]');
+
+      const bubbles = [...document.querySelectorAll('[data-slot="question-trigger"] [data-slot="corsicamon-bubble"]')];
+
+      const widths = new Set(bubbles.map((bubble) => Math.round(bubble.getBoundingClientRect().width)));
+
+      return {
+        animated:
+          content !== null &&
+          getComputedStyle(content).transitionProperty.includes('grid-template-rows') &&
+          Number.parseFloat(getComputedStyle(content).transitionDuration) > 0,
+        highlight: trigger === null ? '' : getComputedStyle(trigger).getPropertyValue('-webkit-tap-highlight-color'),
+        layer: face === null || face === undefined ? '' : getComputedStyle(face).willChange,
+        widths: widths.size,
+      };
+    });
+
+    if (!looks.animated) misplaced.push(`/ ${device}: an answer does not unfold as an animation`);
+
+    if (looks.highlight !== 'rgba(0, 0, 0, 0)')
+      misplaced.push(`/ ${device}: a question has a tap highlight (${looks.highlight})`);
+
+    if (looks.layer !== 'transform') misplaced.push(`/ ${device}: a question's face is not on its own layer`);
+
+    if (device === 'phone' && looks.widths !== 1)
+      misplaced.push(`/ phone: the questions' bubbles have ${String(looks.widths)} widths, expected one`);
+
+    await question.click();
+    await settled();
+
+    if ((await question.getAttribute('aria-expanded')) !== 'true' || !(await answer.isVisible()))
+      misplaced.push(`/ ${device}: pressing a question does not open its answer`);
+
+    const edges = await page.evaluate(() => {
+      const trigger = document.querySelector('[data-slot="question-trigger"]')?.getBoundingClientRect();
+      const opened = document.querySelector('[data-slot="question-answer"] p')?.getBoundingClientRect();
+
+      return Math.abs((trigger?.left ?? Infinity) - (opened?.left ?? -Infinity));
+    });
+
+    if (edges > 1) misplaced.push(`/ ${device}: an opened answer not aligned with its question`);
+
+    // Folding back: still shown while it folds, then hidden, of no height.
+    await question.click();
+    const folding = await answer.isVisible();
+
+    await settled();
+
+    const folded = await answer.evaluate(
+      (element) =>
+        element.getBoundingClientRect().height === 0 &&
+        getComputedStyle(element.querySelector('[data-slot="question-fold"]') ?? element).visibility === 'hidden',
     );
-    check(
-      (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0,
-      '/: a Corsicamon walks for a reader who asks for less motion',
-    );
-    await still.close();
-  }
 
-  suite.group('Effects', 'Castagna follows the motion preference');
-  {
-    const url = '/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass';
-    const page = await browser.newPage({ reducedMotion: 'no-preference' });
-    const stroll = page.locator('[data-slot="castagna-stroll"]');
-    const walker = stroll.locator('[data-slot="corsicamon-walk"]');
+    if (!folding || !folded) misplaced.push(`/ ${device}: a closed answer does not fold back, then hide`);
 
-    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-    await walker.waitFor();
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await stroll.and(page.locator('[data-motion="reduce"]')).waitFor({ state: 'attached' });
-    check((await walker.count()) === 0, `${url}: Castagna kept walking after reduced motion was requested`);
+    await question.click();
+    await settled();
+
+    misplaced.push(...(await facesOf(page)).map((fault) => `/ ${device}: ${fault}`));
+
+    if (device === 'desktop') {
+      const face = page.locator('[data-slot="corsicamon-face"]').nth(1);
+
+      const playing = async (): Promise<number> =>
+        face.evaluate((element) => {
+          const time = element.getAnimations().find((animation) => animation.playState === 'running')?.currentTime;
+
+          return typeof time === 'number' ? time : -1;
+        });
+
+      await face.hover();
+      await page.mouse.move(0, 0);
+      await face.hover();
+      const replayed = await playing();
+
+      if (replayed < 0 || replayed > 200)
+        misplaced.push(`desktop: a hovered face does not replay its wobble (${String(replayed)})`);
+    }
+
     await page.close();
   }
 
-  // The Corsicamons (`components/content/corsicamon.tsx`, `questions.tsx`): a mini stands above its answer, both starting
-  // at the text's edge, its face 72 pixels, never less, before its bubble, at every width; the home page's questions
-  // open as an accordion, every answer in the page and hidden until its question is pressed, unfolding and folding back
-  // as an animation, the question with no tap highlight and each face on its own layer (iOS flashes them otherwise);
-  // on a phone, every question's bubble is as wide as the others. A documentation page ends on its recap, a big one
-  // centered under its bubble, its caption under it, the pager after it. Every sprite loads, resized by next/image, and
-  // on a computer each pointer entry replays a face's wobble from its start.
-  suite.group('Content', 'Corsicamon layout and questions accordion');
-  {
-    const misplaced: string[] = [];
-
-    const facesLoaded = async (page: Page): Promise<void> => {
-      // Lazy sprites load as they come into view.
-      await page.evaluate(async () => {
-        for (const sprite of document.querySelectorAll('[data-slot="corsicamon-sprite"]')) {
-          sprite.scrollIntoView();
-          await new Promise((resolve) => setTimeout(resolve, 100));
-        }
-      });
-      await page.waitForFunction(() =>
-        [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].every(
-          (sprite) => sprite instanceof HTMLImageElement && sprite.complete,
-        ),
-      );
-    };
-
-    const facesOf = async (page: Page): Promise<string[]> =>
-      page.evaluate(() =>
-        [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].flatMap((sprite, index) => {
-          const { width, height } = sprite.getBoundingClientRect();
-          const size = `${String(Math.round(width))}x${String(Math.round(height))}`;
-
-          const resized =
-            sprite instanceof HTMLImageElement &&
-            sprite.naturalWidth > 0 &&
-            sprite.currentSrc.includes('/_next/image?url=');
-
-          const mini = sprite.closest('[data-corsicamon="big"]') === null;
-          const hitbox = sprite.closest('[data-slot="corsicamon-face"]')?.getBoundingClientRect();
-
-          const extraWidth =
-            !mini && sprite instanceof HTMLImageElement && sprite.naturalHeight > 0 && hitbox !== undefined
-              ? hitbox.width - Math.min(width, (height * sprite.naturalWidth) / sprite.naturalHeight)
-              : 0;
-
-          return [
-            ...(size === '72x72' || !mini ? [] : [`face #${String(index + 1)} ${size}`]),
-            ...(resized ? [] : [`face #${String(index + 1)} not loaded through next/image`]),
-            ...(extraWidth <= 4
-              ? []
-              : [`face #${String(index + 1)} has ${String(Math.round(extraWidth))}px extra hover width`]),
-          ];
-        }),
-      );
-
-    for (const [device, width] of [
-      ['desktop', 1280],
-      ['phone', 390],
-    ] as const) {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
-
-      await page.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
-      await facesLoaded(page);
-
-      const minis = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-corsicamon="mini"]')].map((element) => {
-          const box = element.getBoundingClientRect();
-          const answer = element.nextElementSibling?.getBoundingClientRect();
-          const face = element.querySelector('[data-slot="corsicamon-face"]')?.getBoundingClientRect();
-          const bubble = element.querySelector('[data-slot="corsicamon-bubble"]')?.getBoundingClientRect();
-
-          return {
-            aligned: Math.abs((face?.left ?? Infinity) - (answer?.left ?? -Infinity)) <= 1,
-            above: (answer?.top ?? -Infinity) >= box.bottom - 1,
-            faceFirst: (face?.right ?? Infinity) <= (bubble?.left ?? -Infinity),
-          };
-        }),
-      );
-
-      check(minis.length > 0, `/docs/installation (${device}): no mini Corsicamon to check`);
-
-      for (const [index, mini] of minis.entries()) {
-        const name = `/docs/installation ${device} mini #${String(index + 1)}`;
-
-        if (!mini.aligned) misplaced.push(`${name}: not aligned with its answer`);
-
-        if (!mini.above) misplaced.push(`${name}: not above its answer`);
-
-        if (!mini.faceFirst) misplaced.push(`${name}: its face not before its bubble`);
-      }
-
-      misplaced.push(...(await facesOf(page)).map((fault) => `/docs/installation ${device}: ${fault}`));
-
-      const recap = await page.evaluate(() => {
-        const figure = document.querySelector('[data-corsicamon="big"]');
-
-        const box = (slot: string): DOMRect | undefined =>
-          figure?.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
-
-        const bubble = box('corsicamon-bubble');
-        const sprite = box('corsicamon-sprite');
-        const caption = box('corsicamon-caption');
-        const pager = document.querySelector('[data-slot="pager"]')?.getBoundingClientRect();
-        const middle = (rect: DOMRect | undefined): number => (rect ? rect.left + rect.width / 2 : NaN);
-
-        return {
-          found: figure !== null && bubble !== undefined && sprite !== undefined && caption !== undefined,
-          stacked:
-            (bubble?.bottom ?? Infinity) <= (sprite?.top ?? -Infinity) + 1 &&
-            (sprite?.bottom ?? Infinity) <= (caption?.top ?? -Infinity) + 1,
-          centered: Math.abs(middle(bubble) - middle(sprite)) <= 2 && Math.abs(middle(caption) - middle(sprite)) <= 2,
-          beforePager: (caption?.bottom ?? Infinity) <= (pager?.top ?? -Infinity),
-        };
-      });
-
-      if (!recap.found) misplaced.push(`/docs/installation ${device}: no recap with its bubble, sprite and caption`);
-
-      if (!recap.stacked) misplaced.push(`/docs/installation ${device}: the recap not bubble, sprite, then caption`);
-
-      if (!recap.centered) misplaced.push(`/docs/installation ${device}: the recap's parts not centered on each other`);
-
-      if (!recap.beforePager) misplaced.push(`/docs/installation ${device}: the pager not after the recap`);
-
-      await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-      await facesLoaded(page);
-      const question = page.locator('[data-slot="question-trigger"]').first();
-      const answer = page.locator('[data-slot="question-answer"]').first();
-
-      const before = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-slot="question-answer"]')].map((element) => ({
-          hidden: element.getBoundingClientRect().height === 0,
-          words: (element.textContent ?? '').trim().length > 0,
-        })),
-      );
-
-      check(
-        before.length >= 5,
-        `/ (${device}): ${String(before.length)} frequently asked questions, expected 5 or more`,
-      );
-
-      if (!before.every(({ hidden, words }) => hidden && words))
-        misplaced.push(`/ ${device}: an answer shown before its question is pressed, or missing from the page`);
-
-      const settled = async (): Promise<void> => {
-        await answer.evaluate(async (element) => {
-          await Promise.all(element.getAnimations({ subtree: true }).map(async (animation) => animation.finished));
-        });
-      };
-
-      const looks = await page.evaluate(() => {
-        const content = document.querySelector('[data-slot="question-fold"]');
-        const trigger = document.querySelector('[data-slot="question-trigger"]');
-        const face = trigger?.querySelector('[data-slot="corsicamon-face"]');
-
-        const bubbles = [
-          ...document.querySelectorAll('[data-slot="question-trigger"] [data-slot="corsicamon-bubble"]'),
-        ];
-
-        const widths = new Set(bubbles.map((bubble) => Math.round(bubble.getBoundingClientRect().width)));
-
-        return {
-          animated:
-            content !== null &&
-            getComputedStyle(content).transitionProperty.includes('grid-template-rows') &&
-            Number.parseFloat(getComputedStyle(content).transitionDuration) > 0,
-          highlight: trigger === null ? '' : getComputedStyle(trigger).getPropertyValue('-webkit-tap-highlight-color'),
-          layer: face === null || face === undefined ? '' : getComputedStyle(face).willChange,
-          widths: widths.size,
-        };
-      });
-
-      if (!looks.animated) misplaced.push(`/ ${device}: an answer does not unfold as an animation`);
-
-      if (looks.highlight !== 'rgba(0, 0, 0, 0)')
-        misplaced.push(`/ ${device}: a question has a tap highlight (${looks.highlight})`);
-
-      if (looks.layer !== 'transform') misplaced.push(`/ ${device}: a question's face is not on its own layer`);
-
-      if (device === 'phone' && looks.widths !== 1)
-        misplaced.push(`/ phone: the questions' bubbles have ${String(looks.widths)} widths, expected one`);
-
-      await question.click();
-      await settled();
-
-      if ((await question.getAttribute('aria-expanded')) !== 'true' || !(await answer.isVisible()))
-        misplaced.push(`/ ${device}: pressing a question does not open its answer`);
-
-      const edges = await page.evaluate(() => {
-        const trigger = document.querySelector('[data-slot="question-trigger"]')?.getBoundingClientRect();
-        const opened = document.querySelector('[data-slot="question-answer"] p')?.getBoundingClientRect();
-
-        return Math.abs((trigger?.left ?? Infinity) - (opened?.left ?? -Infinity));
-      });
-
-      if (edges > 1) misplaced.push(`/ ${device}: an opened answer not aligned with its question`);
-
-      // Folding back: still shown while it folds, then hidden, of no height.
-      await question.click();
-      const folding = await answer.isVisible();
-
-      await settled();
-
-      const folded = await answer.evaluate(
-        (element) =>
-          element.getBoundingClientRect().height === 0 &&
-          getComputedStyle(element.querySelector('[data-slot="question-fold"]') ?? element).visibility === 'hidden',
-      );
-
-      if (!folding || !folded) misplaced.push(`/ ${device}: a closed answer does not fold back, then hide`);
-
-      await question.click();
-      await settled();
-
-      misplaced.push(...(await facesOf(page)).map((fault) => `/ ${device}: ${fault}`));
-
-      if (device === 'desktop') {
-        const face = page.locator('[data-slot="corsicamon-face"]').nth(1);
-
-        const playing = async (): Promise<number> =>
-          face.evaluate((element) => {
-            const time = element.getAnimations().find((animation) => animation.playState === 'running')?.currentTime;
-
-            return typeof time === 'number' ? time : -1;
-          });
-
-        await face.hover();
-        await page.mouse.move(0, 0);
-        await face.hover();
-        const replayed = await playing();
-
-        if (replayed < 0 || replayed > 200)
-          misplaced.push(`desktop: a hovered face does not replay its wobble (${String(replayed)})`);
-      }
-
-      await page.close();
-    }
-
-    check(misplaced.length === 0, `Corsicamons misplaced: ${misplaced.join('; ')}`);
-  }
-
-  // At the end of a page, the appearance changed from its dialog: the wide table of contents (sticky) stays on screen
-  // while each change plays, whichever it is, and closing the dialog leaves the reader where they were.
-  suite.group('Navigation', 'Appearance changes preserve reading position');
-  {
-    const lost: string[] = [];
-
-    for (const [change, option] of [
-      ['brightness', 'Sombre'],
-      ['layout', 'Plein'],
-      ['palette', 'Calanque'],
-    ] as const) {
-      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-
-      const position = (): Promise<{ y: number; fromEnd: number }> =>
-        page.evaluate(() => {
-          const { scrollHeight, clientHeight } = document.documentElement;
-          const y = Math.round(window.scrollY);
-
-          return { y, fromEnd: scrollHeight - clientHeight - y };
-        });
-
-      await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
-      await page.evaluate(() => {
-        window.scrollTo(0, document.documentElement.scrollHeight);
-      });
-      const bottom = await page.evaluate(() => Math.round(window.scrollY));
-
-      // Clicked as a reader does, the page left where it is (a locator's click scrolls to the header's button).
-      await page.evaluate(() => {
-        document.querySelector<HTMLElement>('header [data-slot="appearance-trigger"]')?.click();
-      });
-      await page.getByRole('dialog').waitFor();
-      await page.getByRole('dialog').getByRole('button', { name: option, exact: true }).click();
-      const tops: number[] = [];
-
-      // Sampled while the change plays (its view transition), then once it is over.
-      for (let sample = 0; sample < 20; sample++) {
-        tops.push(
-          await page.evaluate(() =>
-            Math.round(document.querySelector('[data-slot="toc"]')?.getBoundingClientRect().top ?? Number.NaN),
-          ),
-        );
-        await page.waitForTimeout(100);
-      }
-
-      await page.getByRole('dialog').getByRole('button', { name: option, exact: true, pressed: true }).waitFor();
-      await page.waitForFunction(
-        () =>
-          !document.documentElement.hasAttribute('data-theme-switch') &&
-          !document.documentElement.hasAttribute('data-site-theme-switch') &&
-          !document.documentElement.hasAttribute('data-site-palette-switch'),
-      );
-      const open = await position();
-
-      await page.keyboard.press('Escape');
-      await page.getByRole('dialog').waitFor({ state: 'detached' });
-      await page.locator('header [data-slot="appearance-trigger"]:focus').waitFor({ state: 'attached' });
-      // Let the browser lay out the document again after the scrollbar returns.
-      await page.evaluate(
-        () =>
-          new Promise<void>((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-          }),
-      );
-      const after = await position();
-
-      if (tops.some((top) => !(top >= 0 && top < 900)))
-        lost.push(`${change}: the table of contents at ${tops.join(',')}`);
-
-      // Restoring the scrollbar can change the document height while the reader stays in place near the footer.
-      if (after.fromEnd !== open.fromEnd || open.y < bottom / 2)
-        lost.push(
-          `${change}: closing the dialog moved from ${String(open.fromEnd)}px to ${String(after.fromEnd)}px from the end (${String(open.y)}px to ${String(after.y)}px from the top)`,
-        );
-
-      await page.close();
-    }
-
-    check(lost.length === 0, `/docs/tailwind, at its end: ${lost.join('; ')}`);
-  }
-
-  // At the end of a page, the search opened then closed: the reader stays where they were, never taken back up to the
-  // header's button.
-  suite.group('Search', 'Closing search preserves reading position');
-  {
+  check(misplaced.length === 0, `Corsicamons misplaced: ${misplaced.join('; ')}`);
+});
+
+// At the end of a page, the appearance changed from its dialog: the wide table of contents (sticky) stays on screen
+// while each change plays, whichever it is, and closing the dialog leaves the reader where they were.
+scenario('Navigation', 'Appearance changes preserve reading position', async (browser) => {
+  const lost: string[] = [];
+
+  for (const [change, option] of [
+    ['brightness', 'Sombre'],
+    ['layout', 'Plein'],
+    ['palette', 'Calanque'],
+  ] as const) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+    const position = (): Promise<{ y: number; fromEnd: number }> =>
+      page.evaluate(() => {
+        const { scrollHeight, clientHeight } = document.documentElement;
+        const y = Math.round(window.scrollY);
+
+        return { y, fromEnd: scrollHeight - clientHeight - y };
+      });
 
     await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
     await page.evaluate(() => {
@@ -2220,22 +2076,86 @@ try {
     });
     const bottom = await page.evaluate(() => Math.round(window.scrollY));
 
+    // Clicked as a reader does, the page left where it is (a locator's click scrolls to the header's button).
     await page.evaluate(() => {
-      document.querySelector<HTMLElement>('header [data-slot="search-dialog-trigger"]')?.click();
+      document.querySelector<HTMLElement>('header [data-slot="appearance-trigger"]')?.click();
     });
     await page.getByRole('dialog').waitFor();
+    await page.getByRole('dialog').getByRole('button', { name: option, exact: true }).click();
+    const tops: number[] = [];
+
+    // Sampled while the change plays (its view transition), then once it is over.
+    for (let sample = 0; sample < 20; sample++) {
+      tops.push(
+        await page.evaluate(() =>
+          Math.round(document.querySelector('[data-slot="toc"]')?.getBoundingClientRect().top ?? Number.NaN),
+        ),
+      );
+      await page.waitForTimeout(100);
+    }
+
+    await page.getByRole('dialog').getByRole('button', { name: option, exact: true, pressed: true }).waitFor();
+    await page.waitForFunction(
+      () =>
+        !document.documentElement.hasAttribute('data-theme-switch') &&
+        !document.documentElement.hasAttribute('data-site-theme-switch') &&
+        !document.documentElement.hasAttribute('data-site-palette-switch'),
+    );
+    const open = await position();
+
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
-    const after = await page.evaluate(() => Math.round(window.scrollY));
+    await page.locator('header [data-slot="appearance-trigger"]:focus').waitFor({ state: 'attached' });
+    // Let the browser lay out the document again after the scrollbar returns.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    const after = await position();
 
-    check(after === bottom, `/docs/tailwind: closing the search scrolled from ${String(bottom)} to ${String(after)}`);
+    if (tops.some((top) => !(top >= 0 && top < 900)))
+      lost.push(`${change}: the table of contents at ${tops.join(',')}`);
+
+    // Restoring the scrollbar can change the document height while the reader stays in place near the footer.
+    if (after.fromEnd !== open.fromEnd || open.y < bottom / 2)
+      lost.push(
+        `${change}: closing the dialog moved from ${String(open.fromEnd)}px to ${String(after.fromEnd)}px from the end (${String(open.y)}px to ${String(after.y)}px from the top)`,
+      );
+
     await page.close();
   }
 
-  // A section's desktop pagination (`/docs`), a chunk of its own: fetched on a desktop, never on a phone, which
-  // scrolls through the batches instead and hides the pagination its HTML holds.
-  suite.group('Listings', 'Desktop-only pagination code');
+  check(lost.length === 0, `/docs/tailwind, at its end: ${lost.join('; ')}`);
+});
 
+// At the end of a page, the search opened then closed: the reader stays where they were, never taken back up to the
+// header's button.
+scenario('Search', 'Closing search preserves reading position', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+  await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  const bottom = await page.evaluate(() => Math.round(window.scrollY));
+
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('header [data-slot="search-dialog-trigger"]')?.click();
+  });
+  await page.getByRole('dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  const after = await page.evaluate(() => Math.round(window.scrollY));
+
+  check(after === bottom, `/docs/tailwind: closing the search scrolled from ${String(bottom)} to ${String(after)}`);
+  await page.close();
+});
+
+// A section's desktop pagination (`/docs`), a chunk of its own: fetched on a desktop, never on a phone, which
+// scrolls through the batches instead and hides the pagination its HTML holds.
+scenario('Listings', 'Desktop-only pagination code', async (browser) => {
   for (const [device, viewport, expected] of [
     ['phone', { width: 390, height: 844 }, false],
     ['desktop', { width: 1280, height: 800 }, true],
@@ -2261,9 +2181,9 @@ try {
     );
     await page.close();
   }
+});
 
-  suite.group('Listings', 'Responsive controls follow the effective batch mode');
-
+scenario('Listings', 'Responsive controls follow the effective batch mode', async (browser) => {
   const initialResponsive = await browser.newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
 
   await initialResponsive.goto(`${base}/docs`);
@@ -2300,11 +2220,11 @@ try {
     '/docs at 550px with a 30rem phone query: the effective paged mode keeps pagination visible',
   );
   await customResponsive.close();
+});
 
-  // A phone in landscape, as short as a screen gets: the appearance's dialog and the search's within the screen, their
-  // last choice or result reached by scrolling inside them, never the page.
-  suite.group('Accessibility', 'Dialogs fit landscape phones');
-
+// A phone in landscape, as short as a screen gets: the appearance's dialog and the search's within the screen, their
+// last choice or result reached by scrolling inside them, never the page.
+scenario('Accessibility', 'Dialogs fit landscape phones', async (browser) => {
   for (const [width, height] of [
     [667, 375],
     [852, 393],
@@ -2353,11 +2273,11 @@ try {
     );
     await context.close();
   }
+});
 
-  // A phone's scroll-loaded lists, left by their last link and back: the next page opened at its top, then the list as
-  // the reader left it, its batches and their place.
-  suite.group('Navigation', 'Back restores mobile batches and scroll');
-
+// A phone's scroll-loaded lists, left by their last link and back: the next page opened at its top, then the list as
+// the reader left it, its batches and their place.
+scenario('Navigation', 'Back restores mobile batches and scroll', async (browser) => {
   for (const [url, item, link] of [
     ['/archive', '[data-slot="archive-post"]', '[data-slot="archive-link"]'],
     ['/docs', '[data-slot="folder-list"] > li', '[data-slot="folder-list"] [data-slot="entry-card-link"]'],
@@ -2429,26 +2349,25 @@ try {
     );
     await page.close();
   }
+});
 
-  // A listing's gear, wrapped by its whirl: drawn at its size, never collapsed to nothing.
-  suite.group('Listings', 'Listing filter trigger size');
-  {
-    const page = await open(LISTING);
+// A listing's gear, wrapped by its whirl: drawn at its size, never collapsed to nothing.
+scenario('Listings', 'Listing filter trigger size', async (_browser, open) => {
+  const page = await open(LISTING);
 
-    const size = await page.evaluate(() => {
-      const box = document.querySelector('[data-slot="listing-options-icon"] svg')?.getBoundingClientRect();
+  const size = await page.evaluate(() => {
+    const box = document.querySelector('[data-slot="listing-options-icon"] svg')?.getBoundingClientRect();
 
-      return box === undefined ? 0 : Math.min(box.width, box.height);
-    });
+    return box === undefined ? 0 : Math.min(box.width, box.height);
+  });
 
-    check(size >= 16, `${LISTING}: the listing options' gear drawn ${String(size)}px wide`);
-    await page.close();
-  }
+  check(size >= 16, `${LISTING}: the listing options' gear drawn ${String(size)}px wide`);
+  await page.close();
+});
 
-  // A long listing's ellipsis: its menu of hidden pages within the screen, scrolling, the arrows moving through its
-  // pages, each one reached in sight; on a desktop and a phone.
-  suite.group('Listings', 'Pagination menu size and keyboard access');
-
+// A long listing's ellipsis: its menu of hidden pages within the screen, scrolling, the arrows moving through its
+// pages, each one reached in sight; on a desktop and a phone.
+scenario('Listings', 'Pagination menu size and keyboard access', async (browser) => {
   for (const width of [1280, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
 
@@ -2507,92 +2426,90 @@ try {
     );
     await page.close();
   }
+});
 
-  // Switching locale preserves the visitor's appearance (the Calanque palette stays when moving from `/docs` to
-  // `/en/docs`, never reset to the default by the `[locale]` layout re-rendering `<html>`).
-  suite.group('Appearance', 'Locale navigation preserves appearance');
-  {
-    const switched = await open('/docs');
+// Switching locale preserves the visitor's appearance (the Calanque palette stays when moving from `/docs` to
+// `/en/docs`, never reset to the default by the `[locale]` layout re-rendering `<html>`).
+scenario('Appearance', 'Locale navigation preserves appearance', async (_browser, open) => {
+  const switched = await open('/docs');
 
-    await pick(switched, 'calanque');
-    await switched.locator('[data-slot="locale-switcher"]').first().click();
-    await switched.locator('a[hreflang="en"]').first().click();
-    await switched.waitForURL('**/en/docs');
-    await switched.waitForTimeout(300);
-    const after = await switched.evaluate(() => ({ ...document.documentElement.dataset }));
+  await pick(switched, 'calanque');
+  await switched.locator('[data-slot="locale-switcher"]').first().click();
+  await switched.locator('a[hreflang="en"]').first().click();
+  await switched.waitForURL('**/en/docs');
+  await switched.waitForTimeout(300);
+  const after = await switched.evaluate(() => ({ ...document.documentElement.dataset }));
 
-    check(
-      after['siteTheme'] === 'maquis' && after['sitePalette'] === 'calanque',
-      `/docs → /en/docs: the appearance was not preserved across locale switch (${JSON.stringify(after)})`,
-    );
-    await switched.close();
-  }
+  check(
+    after['siteTheme'] === 'maquis' && after['sitePalette'] === 'calanque',
+    `/docs → /en/docs: the appearance was not preserved across locale switch (${JSON.stringify(after)})`,
+  );
+  await switched.close();
+});
 
-  // Hovering another layout on a fresh visit (when `<html data-site-theme>` starts unset) loads it ahead but never
-  // takes the page over before a click, and reloading with a non-default appearance remembered blocks the first paint
-  // until its lazy stylesheets load (no flash of the default one).
-  suite.group('Appearance', 'Appearance prefetch and first paint');
-  {
-    const stable = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+// Hovering another layout on a fresh visit (when `<html data-site-theme>` starts unset) loads it ahead but never
+// takes the page over before a click, and reloading with a non-default appearance remembered blocks the first paint
+// until its lazy stylesheets load (no flash of the default one).
+scenario('Appearance', 'Appearance prefetch and first paint', async (browser) => {
+  const stable = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-    await stable.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+  await stable.goto(`${base}/docs`, { waitUntil: 'networkidle' });
 
-    const accentBeforeHover = await stable.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
-    );
+  const accentBeforeHover = await stable.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
+  );
 
-    const scandola = stable.locator(
-      '[data-slot="appearance-group"][data-group="layout"] [data-slot="appearance-option"][value="scandola"]',
-    );
+  const scandola = stable.locator(
+    '[data-slot="appearance-group"][data-group="layout"] [data-slot="appearance-option"][value="scandola"]',
+  );
 
-    await stable.locator('header [data-slot="appearance-trigger"]').click();
-    await scandola.hover();
-    await stable.waitForTimeout(300);
+  await stable.locator('header [data-slot="appearance-trigger"]').click();
+  await scandola.hover();
+  await stable.waitForTimeout(300);
 
-    const afterHover = await stable.evaluate(() => ({
-      siteTheme: document.documentElement.dataset['siteTheme'] ?? null,
-      accent: getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
-    }));
+  const afterHover = await stable.evaluate(() => ({
+    siteTheme: document.documentElement.dataset['siteTheme'] ?? null,
+    accent: getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
+  }));
 
-    check(
-      afterHover.siteTheme === 'maquis' && afterHover.accent === accentBeforeHover,
-      `/docs: hovering scandola hijacked the active appearance before clicking (${JSON.stringify({ accentBeforeHover, afterHover })})`,
-    );
+  check(
+    afterHover.siteTheme === 'maquis' && afterHover.accent === accentBeforeHover,
+    `/docs: hovering scandola hijacked the active appearance before clicking (${JSON.stringify({ accentBeforeHover, afterHover })})`,
+  );
 
-    await scandola.click();
-    await stable.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
-    await stable.route('**/themes/*.css', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      await route.continue();
+  await scandola.click();
+  await stable.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
+  await stable.route('**/themes/*.css', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await route.continue();
+  });
+  await stable.addInitScript(() => {
+    requestAnimationFrame(() => {
+      Reflect.set(
+        window,
+        '__firstPaintAccent',
+        getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
+      );
     });
-    await stable.addInitScript(() => {
-      requestAnimationFrame(() => {
-        Reflect.set(
-          window,
-          '__firstPaintAccent',
-          getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
-        );
-      });
-    });
-    await stable.reload({ waitUntil: 'networkidle' });
-    await stable.waitForTimeout(100);
-    const firstPaintAccent: unknown = await stable.evaluate(() => Reflect.get(window, '__firstPaintAccent'));
+  });
+  await stable.reload({ waitUntil: 'networkidle' });
+  await stable.waitForTimeout(100);
+  const firstPaintAccent: unknown = await stable.evaluate(() => Reflect.get(window, '__firstPaintAccent'));
 
-    const settledAccent = await stable.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
-    );
+  const settledAccent = await stable.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
+  );
 
-    check(
-      firstPaintAccent === settledAccent && settledAccent !== accentBeforeHover,
-      `/docs reload on scandola: flashed wrong theme on first paint (${JSON.stringify({ firstPaintAccent, settledAccent, accentBeforeHover })})`,
-    );
-    await stable.close();
-  }
+  check(
+    firstPaintAccent === settledAccent && settledAccent !== accentBeforeHover,
+    `/docs reload on scandola: flashed wrong theme on first paint (${JSON.stringify({ firstPaintAccent, settledAccent, accentBeforeHover })})`,
+  );
+  await stable.close();
+});
 
-  // A post's series box unfolds and folds its parts, in every site theme: its height grows and shrinks over frames,
-  // never at once (the native disclosure, animated by the stylesheet).
-  suite.group('Content', 'Animated series disclosure and related posts');
-
+// A post's series box unfolds and folds its parts, in every site theme: its height grows and shrinks over frames,
+// never at once (the native disclosure, animated by the stylesheet).
+scenario('Content', 'Animated series disclosure and related posts', async (browser) => {
   for (const site of ['maquis', 'calanque', 'scandola'] as const) {
     const unfolding = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -2701,10 +2618,10 @@ try {
 
     await unfolding.close();
   }
+});
 
-  // The title link owns only its text on each wrapped line. The grid cell beside the text stays inert.
-  suite.group('Content', 'Title link hit area');
-
+// The title link owns only its text on each wrapped line. The grid cell beside the text stays inert.
+scenario('Content', 'Title link hit area', async (_browser, open) => {
   for (const [path, slot] of [
     ['/blog/maquis/chestnut-grove/flour-of-build', 'related-link'],
     ['/archive', 'archive-link'],
@@ -2740,11 +2657,11 @@ try {
 
     await page.close();
   }
+});
 
-  // The table of contents opens and closes as it slides, docked or as a drawer, in every site theme: never a jump of
-  // the panel or of the article beside it (Scandola's docked column once vanished in one frame).
-  suite.group('Navigation', 'Table-of-contents transitions');
-
+// The table of contents opens and closes as it slides, docked or as a drawer, in every site theme: never a jump of
+// the panel or of the article beside it (Scandola's docked column once vanished in one frame).
+scenario('Navigation', 'Table-of-contents transitions', async (browser) => {
   for (const site of ['maquis', 'calanque', 'scandola'] as const)
     for (const width of [1440, 1100]) {
       const sliding = await browser.newPage({ viewport: { width, height: 900 } });
@@ -2781,330 +2698,320 @@ try {
       );
       await sliding.close();
     }
+});
 
-  // Scandola's docked table of contents on a wide desktop: under the attached bar at the page's top, then flush with
-  // the screen's top once the bar floats aside, never an empty band above it (it once stayed in the header's row).
-  suite.group('Navigation', 'Docked table-of-contents position');
-  {
-    const docked = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+// Scandola's docked table of contents on a wide desktop: under the attached bar at the page's top, then flush with
+// the screen's top once the bar floats aside, never an empty band above it (it once stayed in the header's row).
+scenario('Navigation', 'Docked table-of-contents position', async (browser) => {
+  const docked = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 
-    const tocTop = () =>
-      docked.evaluate(async () => {
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const toc = document.querySelector('[data-layout="article"] > [data-slot="toc"]');
-        const navbar = document.querySelector('header > [data-slot="navbar"]');
-
-        return {
-          toc: Math.round(toc?.getBoundingClientRect().top ?? -1),
-          bar: Math.round(navbar?.getBoundingClientRect().bottom ?? -1),
-          detached: navbar?.hasAttribute('data-scrolled') ?? false,
-        };
-      });
-
-    await docked.addInitScript(() => {
-      localStorage.setItem('figatellultimate-site-theme', 'scandola');
-    });
-    await docked.goto(`${base}/blog/academy/linting/workshop-on-airy-lines`, { waitUntil: 'networkidle' });
-    const top = await tocTop();
-
-    check(
-      !top.detached && top.toc >= top.bar && top.toc - top.bar <= 2,
-      `scandola toc at the page's top: ${JSON.stringify(top)}`,
-    );
-
-    // The article stays under the attached bar: its breadcrumb never under it, at every width the table docks at.
-    for (const width of [1280, 1440, 1710]) {
-      await docked.setViewportSize({ width, height: 900 });
-
-      const { bar, crumb } = await docked.evaluate(async () => {
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-
-        return {
-          bar: Math.round(
-            document.querySelector('header > [data-slot="navbar"]')?.getBoundingClientRect().bottom ?? -1,
-          ),
-          crumb: Math.round(document.querySelector('main [data-slot="breadcrumb"]')?.getBoundingClientRect().top ?? -1),
-        };
-      });
-
-      check(
-        crumb >= bar,
-        `scandola at ${String(width)}px, the page's top: the breadcrumb (${String(crumb)}) under the bar (${String(bar)})`,
-      );
-    }
-
-    await docked.setViewportSize({ width: 1440, height: 900 });
-
-    for (const y of [30, 120]) {
-      // From the top, its scroll announced: a resize may leave the page where it was, and no scroll event follows.
-      await docked.evaluate((offset) => {
-        window.scrollTo(0, 0);
-        window.scrollTo(0, offset);
-        window.dispatchEvent(new Event('scroll'));
-      }, y);
-      await docked.waitForFunction(
-        () => document.querySelector('header > [data-slot="navbar"]')?.hasAttribute('data-scrolled') === true,
-      );
-      const scrolled = await tocTop();
-
-      check(
-        scrolled.toc === 0,
-        `scandola toc scrolled to ${String(y)}px, the bar detached: a band above it (${JSON.stringify(scrolled)})`,
-      );
-    }
-
-    await docked.close();
-  }
-
-  // Scandola's navbar, detached on a desktop: a resize adapts it where it floats. Never pinned back to the top to replay
-  // its detaching: the bar's measurement (`data-measuring`, at full width) never shows, nor starts a transition.
-  suite.group('Navigation', 'Detached navbar resizing');
-  {
-    const floating = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-
-    const state = () =>
-      floating.evaluate(async () => {
-        // Two frames: a transition the resize started is running by then.
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const navbar = document.querySelector('header > [data-slot="navbar"]');
-
-        return {
-          detached: navbar?.hasAttribute('data-scrolled') ?? false,
-          top: navbar === null ? '' : getComputedStyle(navbar).top,
-          running: (navbar?.getAnimations({ subtree: true }) ?? []).map((animation) =>
-            animation instanceof CSSTransition ? animation.transitionProperty : 'animation',
-          ),
-        };
-      });
-
-    await floating.goto(`${base}/blog/academy/typescript/diploma-of-banned-any`, { waitUntil: 'networkidle' });
-    await pick(floating, 'scandola');
-    await floating.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
-    await floating.evaluate(() => {
-      window.scrollTo(0, 1200);
-    });
-    // Detached, its detaching over.
-    await floating.waitForFunction(() => {
+  const tocTop = () =>
+    docked.evaluate(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const toc = document.querySelector('[data-layout="article"] > [data-slot="toc"]');
       const navbar = document.querySelector('header > [data-slot="navbar"]');
 
-      return navbar?.hasAttribute('data-scrolled') === true && navbar.getAnimations({ subtree: true }).length === 0;
+      return {
+        toc: Math.round(toc?.getBoundingClientRect().top ?? -1),
+        bar: Math.round(navbar?.getBoundingClientRect().bottom ?? -1),
+        detached: navbar?.hasAttribute('data-scrolled') ?? false,
+      };
     });
-    const before = await state();
 
-    for (const width of [1180, 1100, 1240]) {
-      await floating.setViewportSize({ width, height: 900 });
-      const after = await state();
+  await docked.addInitScript(() => {
+    localStorage.setItem('figatellultimate-site-theme', 'scandola');
+  });
+  await docked.goto(`${base}/blog/academy/linting/workshop-on-airy-lines`, { waitUntil: 'networkidle' });
+  const top = await tocTop();
 
-      check(
-        after.detached && after.top === before.top && after.running.length === 0,
-        `scandola navbar, detached, resized to ${String(width)}px: pinned back or replaying its detaching (${JSON.stringify({ before, after })})`,
-      );
-    }
+  check(
+    !top.detached && top.toc >= top.bar && top.toc - top.bar <= 2,
+    `scandola toc at the page's top: ${JSON.stringify(top)}`,
+  );
 
-    await floating.close();
+  // The article stays under the attached bar: its breadcrumb never under it, at every width the table docks at.
+  for (const width of [1280, 1440, 1710]) {
+    await docked.setViewportSize({ width, height: 900 });
+
+    const { bar, crumb } = await docked.evaluate(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      return {
+        bar: Math.round(document.querySelector('header > [data-slot="navbar"]')?.getBoundingClientRect().bottom ?? -1),
+        crumb: Math.round(document.querySelector('main [data-slot="breadcrumb"]')?.getBoundingClientRect().top ?? -1),
+      };
+    });
+
+    check(
+      crumb >= bar,
+      `scandola at ${String(width)}px, the page's top: the breadcrumb (${String(crumb)}) under the bar (${String(bar)})`,
+    );
   }
 
-  // Scandola's table of contents as a drawer (below 80rem), opened with the navbar attached at the page's top or
-  // detached, on a phone and wider, light and dark (whose glass lifts the navbar): its content is never under the
-  // navbar, its title the first thing seen in it.
-  suite.group('Navigation', 'Table-of-contents drawer stacking');
-  {
-    const drawer = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+  await docked.setViewportSize({ width: 1440, height: 900 });
 
-    await drawer.goto(`${base}/blog/maquis/corsicamon/corsicadex-entry-castagna`, { waitUntil: 'networkidle' });
-    await pick(drawer, 'scandola');
-    // The theme applied, its switching transition over.
-    await drawer.waitForFunction(
-      () =>
-        document.documentElement.dataset['siteTheme'] === 'scandola' &&
-        !document.documentElement.hasAttribute('data-site-theme-switch'),
+  for (const y of [30, 120]) {
+    // From the top, its scroll announced: a resize may leave the page where it was, and no scroll event follows.
+    await docked.evaluate((offset) => {
+      window.scrollTo(0, 0);
+      window.scrollTo(0, offset);
+      window.dispatchEvent(new Event('scroll'));
+    }, y);
+    await docked.waitForFunction(
+      () => document.querySelector('header > [data-slot="navbar"]')?.hasAttribute('data-scrolled') === true,
     );
+    const scrolled = await tocTop();
 
-    for (const scheme of ['light', 'dark'] as const)
-      for (const [width, height] of [
-        [390, 800],
-        // A phone in landscape: wider than its portrait, as short as a screen gets.
-        [852, 393],
-        [900, 800],
-        [1100, 800],
-      ] as const)
-        for (const [where, y] of [
-          ['at the top', 0],
-          ['scrolled', 1200],
-        ] as const) {
-          await drawer.emulateMedia({ colorScheme: scheme });
-          await drawer.setViewportSize({ width, height });
+    check(
+      scrolled.toc === 0,
+      `scandola toc scrolled to ${String(y)}px, the bar detached: a band above it (${JSON.stringify(scrolled)})`,
+    );
+  }
 
-          // Closed first: an open drawer may hold the page still, and the navbar would stay as it was.
-          if ((await drawer.locator('[data-slot="toc"]').getAttribute('data-open')) === 'true')
-            await drawer.locator('[data-slot="toc-toggle"]').click();
+  await docked.close();
+});
 
-          await drawer.evaluate((top) => {
-            window.scrollTo(0, top);
-          }, y);
-          await drawer.waitForFunction(
-            (detached) =>
-              document.querySelector('header > [data-slot="navbar"]')?.hasAttribute('data-scrolled') === detached,
-            y > 0,
-          );
+// Scandola's navbar, detached on a desktop: a resize adapts it where it floats. Never pinned back to the top to replay
+// its detaching: the bar's measurement (`data-measuring`, at full width) never shows, nor starts a transition.
+scenario('Navigation', 'Detached navbar resizing', async (browser) => {
+  const floating = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+  const state = () =>
+    floating.evaluate(async () => {
+      // Two frames: a transition the resize started is running by then.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const navbar = document.querySelector('header > [data-slot="navbar"]');
+
+      return {
+        detached: navbar?.hasAttribute('data-scrolled') ?? false,
+        top: navbar === null ? '' : getComputedStyle(navbar).top,
+        running: (navbar?.getAnimations({ subtree: true }) ?? []).map((animation) =>
+          animation instanceof CSSTransition ? animation.transitionProperty : 'animation',
+        ),
+      };
+    });
+
+  await floating.goto(`${base}/blog/academy/typescript/diploma-of-banned-any`, { waitUntil: 'networkidle' });
+  await pick(floating, 'scandola');
+  await floating.waitForFunction(() => document.documentElement.dataset['siteTheme'] === 'scandola');
+  await floating.evaluate(() => {
+    window.scrollTo(0, 1200);
+  });
+  // Detached, its detaching over.
+  await floating.waitForFunction(() => {
+    const navbar = document.querySelector('header > [data-slot="navbar"]');
+
+    return navbar?.hasAttribute('data-scrolled') === true && navbar.getAnimations({ subtree: true }).length === 0;
+  });
+  const before = await state();
+
+  for (const width of [1180, 1100, 1240]) {
+    await floating.setViewportSize({ width, height: 900 });
+    const after = await state();
+
+    check(
+      after.detached && after.top === before.top && after.running.length === 0,
+      `scandola navbar, detached, resized to ${String(width)}px: pinned back or replaying its detaching (${JSON.stringify({ before, after })})`,
+    );
+  }
+
+  await floating.close();
+});
+
+// Scandola's table of contents as a drawer (below 80rem), opened with the navbar attached at the page's top or
+// detached, on a phone and wider, light and dark (whose glass lifts the navbar): its content is never under the
+// navbar, its title the first thing seen in it.
+scenario('Navigation', 'Table-of-contents drawer stacking', async (browser) => {
+  const drawer = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+
+  await drawer.goto(`${base}/blog/maquis/corsicamon/corsicadex-entry-castagna`, { waitUntil: 'networkidle' });
+  await pick(drawer, 'scandola');
+  // The theme applied, its switching transition over.
+  await drawer.waitForFunction(
+    () =>
+      document.documentElement.dataset['siteTheme'] === 'scandola' &&
+      !document.documentElement.hasAttribute('data-site-theme-switch'),
+  );
+
+  for (const scheme of ['light', 'dark'] as const)
+    for (const [width, height] of [
+      [390, 800],
+      // A phone in landscape: wider than its portrait, as short as a screen gets.
+      [852, 393],
+      [900, 800],
+      [1100, 800],
+    ] as const)
+      for (const [where, y] of [
+        ['at the top', 0],
+        ['scrolled', 1200],
+      ] as const) {
+        await drawer.emulateMedia({ colorScheme: scheme });
+        await drawer.setViewportSize({ width, height });
+
+        // Closed first: an open drawer may hold the page still, and the navbar would stay as it was.
+        if ((await drawer.locator('[data-slot="toc"]').getAttribute('data-open')) === 'true')
           await drawer.locator('[data-slot="toc-toggle"]').click();
 
-          // Opened, the navbar and the drawer settled.
-          await drawer.waitForFunction(
-            () =>
-              document.querySelector('[data-slot="toc"]')?.getAttribute('data-open') === 'true' &&
-              ['header > [data-slot="navbar"]', '[data-slot="toc"]'].every(
-                (selector) => (document.querySelector(selector)?.getAnimations({ subtree: true }) ?? []).length === 0,
-              ),
-          );
+        await drawer.evaluate((top) => {
+          window.scrollTo(0, top);
+        }, y);
+        await drawer.waitForFunction(
+          (detached) =>
+            document.querySelector('header > [data-slot="navbar"]')?.hasAttribute('data-scrolled') === detached,
+          y > 0,
+        );
+        await drawer.locator('[data-slot="toc-toggle"]').click();
 
-          const covered = await drawer.evaluate(() => {
-            const title = document.querySelector('[data-slot="toc-title"]');
-            const toc = document.querySelector('[data-slot="toc"]');
+        // Opened, the navbar and the drawer settled.
+        await drawer.waitForFunction(
+          () =>
+            document.querySelector('[data-slot="toc"]')?.getAttribute('data-open') === 'true' &&
+            ['header > [data-slot="navbar"]', '[data-slot="toc"]'].every(
+              (selector) => (document.querySelector(selector)?.getAnimations({ subtree: true }) ?? []).length === 0,
+            ),
+        );
 
-            if (title === null || toc === null) return 'no title';
+        const covered = await drawer.evaluate(() => {
+          const title = document.querySelector('[data-slot="toc-title"]');
+          const toc = document.querySelector('[data-slot="toc"]');
 
-            const box = title.getBoundingClientRect();
-            const hit = document.elementFromPoint(box.left + 8, box.top + box.height / 2);
-            const surface = getComputedStyle(toc);
-            // Opaque, never a glass over the article and the navbar: an `rgb()` color, no blur behind it.
-            const opaque = surface.backgroundColor.startsWith('rgb(') && surface.backdropFilter === 'none';
+          if (title === null || toc === null) return 'no title';
 
-            if (!opaque) return `a glass (${surface.backgroundColor}, ${surface.backdropFilter})`;
+          const box = title.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + 8, box.top + box.height / 2);
+          const surface = getComputedStyle(toc);
+          // Opaque, never a glass over the article and the navbar: an `rgb()` color, no blur behind it.
+          const opaque = surface.backgroundColor.startsWith('rgb(') && surface.backdropFilter === 'none';
 
-            return hit !== null && toc.contains(hit)
-              ? ''
-              : (hit?.closest('[data-slot]')?.getAttribute('data-slot') ?? 'nothing');
-          });
+          if (!opaque) return `a glass (${surface.backgroundColor}, ${surface.backdropFilter})`;
 
-          check(
-            covered === '',
-            `scandola toc drawer at ${String(width)}×${String(height)}px, ${scheme}, ${where}: its title under ${covered}`,
-          );
-        }
+          return hit !== null && toc.contains(hit)
+            ? ''
+            : (hit?.closest('[data-slot]')?.getAttribute('data-slot') ?? 'nothing');
+        });
 
-    await drawer.close();
-  }
+        check(
+          covered === '',
+          `scandola toc drawer at ${String(width)}×${String(height)}px, ${scheme}, ${where}: its title under ${covered}`,
+        );
+      }
 
-  // Scandola's detached navbar never lets its content out: where it no longer fits the detached bar (narrower than
-  // the attached one, beside the table of contents' handle), the bar stays attached instead.
-  suite.group('Navigation', 'Detached navbar overflow');
-  {
-    const narrow = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await drawer.close();
+});
 
-    await narrow.goto(`${base}/blog/academy/linting/rule-written-then-checked`, { waitUntil: 'networkidle' });
-    await pick(narrow, 'scandola');
+// Scandola's detached navbar never lets its content out: where it no longer fits the detached bar (narrower than
+// the attached one, beside the table of contents' handle), the bar stays attached instead.
+scenario('Navigation', 'Detached navbar overflow', async (browser) => {
+  const narrow = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+
+  await narrow.goto(`${base}/blog/academy/linting/rule-written-then-checked`, { waitUntil: 'networkidle' });
+  await pick(narrow, 'scandola');
+  await narrow.waitForFunction(
+    () =>
+      document.documentElement.dataset['siteTheme'] === 'scandola' &&
+      !document.documentElement.hasAttribute('data-site-theme-switch'),
+  );
+  await narrow.evaluate(() => {
+    window.scrollTo(0, 1200);
+  });
+  const escaped: string[] = [];
+  const pinned: string[] = [];
+  let cramped = 0;
+
+  for (let width = 900; width >= 640; width -= 10) {
+    await narrow.setViewportSize({ width, height: 800 });
+    // Two frames: the bar's resize observer, which measures it again, runs before the next one paints.
+    await narrow.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await narrow.waitForFunction(
       () =>
-        document.documentElement.dataset['siteTheme'] === 'scandola' &&
-        !document.documentElement.hasAttribute('data-site-theme-switch'),
+        (document.querySelector('header > [data-slot="navbar"]')?.getAnimations({ subtree: true }) ?? []).length === 0,
     );
-    await narrow.evaluate(() => {
-      window.scrollTo(0, 1200);
+
+    const out = await narrow.evaluate(() => {
+      const navbar = document.querySelector('header > [data-slot="navbar"]');
+      const toggle = navbar?.querySelector('[data-slot="appearance-trigger"]');
+
+      if (navbar === null || navbar === undefined || toggle === null || toggle === undefined) return 'no navbar';
+
+      const bar = navbar.getBoundingClientRect();
+      const button = toggle.getBoundingClientRect();
+
+      return navbar.scrollWidth > navbar.clientWidth + 1 ||
+        button.right > bar.right + 0.5 ||
+        button.left < bar.left - 0.5
+        ? `${String(Math.round(button.right - bar.right))}px out`
+        : '';
     });
-    const escaped: string[] = [];
-    const pinned: string[] = [];
-    let cramped = 0;
 
-    for (let width = 900; width >= 640; width -= 10) {
-      await narrow.setViewportSize({ width, height: 800 });
-      // Two frames: the bar's resize observer, which measures it again, runs before the next one paints.
-      await narrow.evaluate(
-        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-      );
-      await narrow.waitForFunction(
-        () =>
-          (document.querySelector('header > [data-slot="navbar"]')?.getAnimations({ subtree: true }) ?? []).length ===
-          0,
-      );
+    if (out !== '') escaped.push(`${String(width)}px: ${out}`);
 
-      const out = await narrow.evaluate(() => {
-        const navbar = document.querySelector('header > [data-slot="navbar"]');
-        const toggle = navbar?.querySelector('[data-slot="appearance-trigger"]');
+    // Too narrow to detach: in the page, as on a phone, scrolled away with it, never pinned to the screen's top.
+    const left = await narrow.evaluate(() => {
+      const navbar = document.querySelector('header > [data-slot="navbar"]');
 
-        if (navbar === null || navbar === undefined || toggle === null || toggle === undefined) return 'no navbar';
+      return navbar?.hasAttribute('data-cramped') === true
+        ? { fixed: getComputedStyle(navbar).position === 'fixed', bottom: navbar.getBoundingClientRect().bottom }
+        : undefined;
+    });
 
-        const bar = navbar.getBoundingClientRect();
-        const button = toggle.getBoundingClientRect();
+    if (left !== undefined) {
+      cramped += 1;
 
-        return navbar.scrollWidth > navbar.clientWidth + 1 ||
-          button.right > bar.right + 0.5 ||
-          button.left < bar.left - 0.5
-          ? `${String(Math.round(button.right - bar.right))}px out`
-          : '';
-      });
-
-      if (out !== '') escaped.push(`${String(width)}px: ${out}`);
-
-      // Too narrow to detach: in the page, as on a phone, scrolled away with it, never pinned to the screen's top.
-      const left = await narrow.evaluate(() => {
-        const navbar = document.querySelector('header > [data-slot="navbar"]');
-
-        return navbar?.hasAttribute('data-cramped') === true
-          ? { fixed: getComputedStyle(navbar).position === 'fixed', bottom: navbar.getBoundingClientRect().bottom }
-          : undefined;
-      });
-
-      if (left !== undefined) {
-        cramped += 1;
-
-        if (left.fixed || left.bottom > 0) pinned.push(`${String(width)}px`);
-      }
+      if (left.fixed || left.bottom > 0) pinned.push(`${String(width)}px`);
     }
-
-    check(escaped.length === 0, `scandola navbar, detached: its appearance button out of it at ${escaped.join(', ')}`);
-    check(cramped > 0, 'scandola navbar: never too narrow to detach between 900px and 640px');
-    check(pinned.length === 0, `scandola navbar, too narrow to detach, still pinned at ${pinned.join(', ')}`);
-    await narrow.close();
   }
 
-  // A footer link's keyboard focus, in every theme: the design system's outline, the breadcrumb's, never the
-  // browser's own ring.
-  suite.group('Accessibility', 'Footer keyboard focus ring');
-  {
-    const focus = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const differs: string[] = [];
+  check(escaped.length === 0, `scandola navbar, detached: its appearance button out of it at ${escaped.join(', ')}`);
+  check(cramped > 0, 'scandola navbar: never too narrow to detach between 900px and 640px');
+  check(pinned.length === 0, `scandola navbar, too narrow to detach, still pinned at ${pinned.join(', ')}`);
+  await narrow.close();
+});
 
-    await focus.goto(`${base}/docs/configuration`, { waitUntil: 'networkidle' });
+// A footer link's keyboard focus, in every theme: the design system's outline, the breadcrumb's, never the
+// browser's own ring.
+scenario('Accessibility', 'Footer keyboard focus ring', async (browser) => {
+  const focus = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const differs: string[] = [];
 
-    for (const site of ['maquis', 'calanque', 'scandola'] as const) {
-      await focus.evaluate(() => {
-        window.scrollTo(0, document.documentElement.scrollHeight);
-      });
+  await focus.goto(`${base}/docs/configuration`, { waitUntil: 'networkidle' });
 
-      if (site !== 'maquis') await pick(focus, site);
+  for (const site of ['maquis', 'calanque', 'scandola'] as const) {
+    await focus.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
 
-      // A key pressed: a focus given afterwards is a keyboard's (`:focus-visible`).
-      await focus.keyboard.press('Shift');
+    if (site !== 'maquis') await pick(focus, site);
 
-      const outlines = await focus.evaluate(() =>
-        ['[data-slot="breadcrumb"] a', '[data-slot="site-footer"] a'].map((selector) => {
-          const link = document.querySelector(selector);
+    // A key pressed: a focus given afterwards is a keyboard's (`:focus-visible`).
+    await focus.keyboard.press('Shift');
 
-          if (!(link instanceof HTMLElement)) return 'no link';
+    const outlines = await focus.evaluate(() =>
+      ['[data-slot="breadcrumb"] a', '[data-slot="site-footer"] a'].map((selector) => {
+        const link = document.querySelector(selector);
 
-          link.focus();
-          const style = getComputedStyle(link);
+        if (!(link instanceof HTMLElement)) return 'no link';
 
-          return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.outlineOffset}`;
-        }),
-      );
+        link.focus();
+        const style = getComputedStyle(link);
 
-      if (outlines[0] !== outlines[1]) differs.push(`${site}: ${outlines.join(' / ')}`);
-    }
+        return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.outlineOffset}`;
+      }),
+    );
 
-    check(differs.length === 0, `footer link focus outline unlike the breadcrumb's: ${differs.join('; ')}`);
-    await focus.close();
+    if (outlines[0] !== outlines[1]) differs.push(`${site}: ${outlines.join(' / ')}`);
   }
 
-  await checkFooter(base, browser, suite);
+  check(differs.length === 0, `footer link focus outline unlike the breadcrumb's: ${differs.join('; ')}`);
+  await focus.close();
+});
 
-  await checkDiscovery(base, suite);
+checkFooter(base, scenario, check);
 
-  // The search's shortcut after its label, the reader's keys (⌘K on an Apple device, Ctrl K elsewhere) on the
-  // trigger's line, on a desktop; never on a touch screen, where no keyboard is at hand.
-  suite.group('Search', 'Desktop search shortcut');
+checkDiscovery(base, scenario, check);
 
+// The search's shortcut after its label, the reader's keys (⌘K on an Apple device, Ctrl K elsewhere) on the
+// trigger's line, on a desktop; never on a touch screen, where no keyboard is at hand.
+scenario('Search', 'Desktop search shortcut', async (browser) => {
   for (const [device, options, shown] of [
     ['a desktop', { viewport: { width: 1280, height: 900 } }, true],
     ['a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, false],
@@ -3133,510 +3040,506 @@ try {
     );
     await search.close();
   }
+});
 
-  // The search field's placeholder shown where typed text begins, never heard (its ellipsis read aloud once): the
-  // field described by its spoken text instead.
-  suite.group('Search', 'Search accessible label and input');
-  {
-    const dialog = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+// The search field's placeholder shown where typed text begins, never heard (its ellipsis read aloud once): the
+// field described by its spoken text instead.
+scenario('Search', 'Search accessible label and input', async (browser) => {
+  const dialog = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-    // Settled first, as every other page here: a card's image still moving under the trigger once took its click.
-    await dialog.goto(`${base}/docs`, { waitUntil: 'networkidle' });
-    await dialog.getByRole('button', { name: 'Rechercher' }).click();
-    const field = dialog.getByRole('combobox', { name: 'Termes de recherche' });
+  // Settled first, as every other page here: a card's image still moving under the trigger once took its click.
+  await dialog.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+  await dialog.getByRole('button', { name: 'Rechercher' }).click();
+  const field = dialog.getByRole('combobox', { name: 'Termes de recherche' });
 
-    await field.waitFor();
+  await field.waitFor();
 
-    const placed = await dialog.evaluate(() => {
-      const input = document.querySelector('[data-slot="search-box-input"]');
-      const shown = document.querySelector('[data-slot="search-box-placeholder"]');
+  const placed = await dialog.evaluate(() => {
+    const input = document.querySelector('[data-slot="search-box-input"]');
+    const shown = document.querySelector('[data-slot="search-box-placeholder"]');
 
-      if (input === null || shown === null) return undefined;
+    if (input === null || shown === null) return undefined;
 
-      const begins = (element: Element): number =>
-        element.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(element).paddingLeft);
+    const begins = (element: Element): number =>
+      element.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(element).paddingLeft);
 
-      return {
-        aligned: Math.abs(begins(input) - begins(shown)) < 1,
-        text: shown.textContent,
-        hidden: shown.getAttribute('aria-hidden') === 'true',
-        attribute: input.hasAttribute('placeholder'),
-      };
-    });
+    return {
+      aligned: Math.abs(begins(input) - begins(shown)) < 1,
+      text: shown.textContent,
+      hidden: shown.getAttribute('aria-hidden') === 'true',
+      attribute: input.hasAttribute('placeholder'),
+    };
+  });
 
-    const described = await field.evaluate((input) =>
-      (input.getAttribute('aria-describedby') ?? '')
-        .split(' ')
-        .map((id) => document.getElementById(id)?.textContent)
-        .join(' '),
-    );
+  const described = await field.evaluate((input) =>
+    (input.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(' '),
+  );
 
-    check(
-      placed !== undefined &&
-        placed.aligned &&
-        placed.text === 'Rechercher…' &&
-        placed.hidden &&
-        !placed.attribute &&
-        described === 'Tapez au moins 3 caractères.',
-      `/docs: the search placeholder not shown where typed text begins, or heard (${JSON.stringify({ placed, described })})`,
-    );
+  check(
+    placed !== undefined &&
+      placed.aligned &&
+      placed.text === 'Rechercher…' &&
+      placed.hidden &&
+      !placed.attribute &&
+      described === 'Tapez au moins 3 caractères.',
+    `/docs: the search placeholder not shown where typed text begins, or heard (${JSON.stringify({ placed, described })})`,
+  );
 
-    // On a desktop, the field and every result span the dialog's whole width with equal padding on both sides, while the
-    // floating close button stays anchored on the outer top-right corner even while scrolling.
-    await field.fill('figatellu');
-    await dialog.locator('[data-slot="search-box-result"]').first().waitFor();
+  // On a desktop, the field and every result span the dialog's whole width with equal padding on both sides, while the
+  // floating close button stays anchored on the outer top-right corner even while scrolling.
+  await field.fill('figatellu');
+  await dialog.locator('[data-slot="search-box-result"]').first().waitFor();
 
-    const layout = await dialog.evaluate(() => {
-      const content = document.querySelector('[data-slot="search-dialog-content"]');
-      const body = document.querySelector('[data-slot="search-dialog-body"]');
-      const row = document.querySelector('[data-slot="search-box-field"]');
-      const close = document.querySelector('[data-slot="search-dialog-close"]');
-      const results = [...document.querySelectorAll('[data-slot="search-box-result"]')];
+  const layout = await dialog.evaluate(() => {
+    const content = document.querySelector('[data-slot="search-dialog-content"]');
+    const body = document.querySelector('[data-slot="search-dialog-body"]');
+    const row = document.querySelector('[data-slot="search-box-field"]');
+    const close = document.querySelector('[data-slot="search-dialog-close"]');
+    const results = [...document.querySelectorAll('[data-slot="search-box-result"]')];
 
-      if (content === null || body === null || row === null || close === null || results.length === 0) return undefined;
+    if (content === null || body === null || row === null || close === null || results.length === 0) return undefined;
 
-      const contentBox = content.getBoundingClientRect();
-      const bodyBox = body.getBoundingClientRect();
-      const innerLeft = bodyBox.left + body.clientLeft;
-      const innerRight = innerLeft + body.clientWidth;
-      const closeBox = close.getBoundingClientRect();
-      const fieldBox = row.getBoundingClientRect();
+    const contentBox = content.getBoundingClientRect();
+    const bodyBox = body.getBoundingClientRect();
+    const innerLeft = bodyBox.left + body.clientLeft;
+    const innerRight = innerLeft + body.clientWidth;
+    const closeBox = close.getBoundingClientRect();
+    const fieldBox = row.getBoundingClientRect();
 
-      const closeBorderRadius = Number.parseFloat(getComputedStyle(close).borderRadius);
-      const fieldBorderRadius = Number.parseFloat(getComputedStyle(row).borderRadius);
-      // The field's focus outline sits 4px outside its border (2px offset + 2px width); check clearance between the
-      // rounded corners of the close button and the focus outline.
-      const outlineCornerRadius = fieldBorderRadius + 4;
+    const closeBorderRadius = Number.parseFloat(getComputedStyle(close).borderRadius);
+    const fieldBorderRadius = Number.parseFloat(getComputedStyle(row).borderRadius);
+    // The field's focus outline sits 4px outside its border (2px offset + 2px width); check clearance between the
+    // rounded corners of the close button and the focus outline.
+    const outlineCornerRadius = fieldBorderRadius + 4;
 
-      const clearOfOutline =
-        Math.hypot(
-          closeBox.left + closeBorderRadius - (fieldBox.right - fieldBorderRadius),
-          closeBox.bottom - closeBorderRadius - (fieldBox.top + fieldBorderRadius),
-        ) >
-        closeBorderRadius + outlineCornerRadius;
+    const clearOfOutline =
+      Math.hypot(
+        closeBox.left + closeBorderRadius - (fieldBox.right - fieldBorderRadius),
+        closeBox.bottom - closeBorderRadius - (fieldBox.top + fieldBorderRadius),
+      ) >
+      closeBorderRadius + outlineCornerRadius;
 
-      return {
-        closeBeforeScroll: { top: Math.round(closeBox.top), right: Math.round(closeBox.right) },
-        floatingCorner:
-          closeBox.top < contentBox.top &&
-          closeBox.right > contentBox.right &&
-          clearOfOutline &&
-          Math.abs(closeBorderRadius - fieldBorderRadius) <= 1,
-        fieldFullWidth: Math.abs(fieldBox.left - innerLeft - (innerRight - fieldBox.right)) <= 1,
-        symmetric: results.every((result) => {
-          const rect = result.getBoundingClientRect();
+    return {
+      closeBeforeScroll: { top: Math.round(closeBox.top), right: Math.round(closeBox.right) },
+      floatingCorner:
+        closeBox.top < contentBox.top &&
+        closeBox.right > contentBox.right &&
+        clearOfOutline &&
+        Math.abs(closeBorderRadius - fieldBorderRadius) <= 1,
+      fieldFullWidth: Math.abs(fieldBox.left - innerLeft - (innerRight - fieldBox.right)) <= 1,
+      symmetric: results.every((result) => {
+        const rect = result.getBoundingClientRect();
 
-          return (
-            Math.abs(rect.left - innerLeft - (innerRight - rect.right)) <= 1 &&
-            Math.abs(rect.left - fieldBox.left) <= 1 &&
-            Math.abs(rect.right - fieldBox.right) <= 1
-          );
-        }),
-      };
-    });
+        return (
+          Math.abs(rect.left - innerLeft - (innerRight - rect.right)) <= 1 &&
+          Math.abs(rect.left - fieldBox.left) <= 1 &&
+          Math.abs(rect.right - fieldBox.right) <= 1
+        );
+      }),
+    };
+  });
 
-    check(
-      layout !== undefined && layout.floatingCorner && layout.fieldFullWidth && layout.symmetric,
-      `/docs: desktop search dialog field/results not full width or close button not floating on corner (${JSON.stringify(layout)})`,
-    );
-    // ↓ past the last result focuses "see more" alone (no result highlighted); Enter activates it instead of navigating.
-    await dialog.keyboard.press('End');
-    await dialog.keyboard.press('ArrowDown');
+  check(
+    layout !== undefined && layout.floatingCorner && layout.fieldFullWidth && layout.symmetric,
+    `/docs: desktop search dialog field/results not full width or close button not floating on corner (${JSON.stringify(layout)})`,
+  );
+  // ↓ past the last result focuses "see more" alone (no result highlighted); Enter activates it instead of navigating.
+  await dialog.keyboard.press('End');
+  await dialog.keyboard.press('ArrowDown');
 
-    const onMore = await dialog.evaluate(() => ({
-      focused: document.activeElement === document.querySelector('[data-slot="search-box-more"]'),
+  const onMore = await dialog.evaluate(() => ({
+    focused: document.activeElement === document.querySelector('[data-slot="search-box-more"]'),
+    selected: document.querySelector('[data-slot="search-box-result"][aria-selected="true"]') !== null,
+  }));
+
+  check(
+    onMore.focused && !onMore.selected,
+    `/docs: arrowing down to "see more" left a result highlighted (${JSON.stringify(onMore)})`,
+  );
+  const initialResults = await dialog.locator('[data-slot="search-box-result"]').count();
+
+  await dialog.keyboard.press('Enter');
+  await dialog.waitForFunction(
+    (previous) => document.querySelectorAll('[data-slot="search-box-result"]').length > previous,
+    initialResults,
+  );
+  check(
+    new URL(dialog.url()).pathname === '/docs',
+    `/docs: pressing Enter on "see more" navigated away (${dialog.url()})`,
+  );
+  const total = await dialog.locator('[data-slot="search-box-result"]').count();
+
+  await dialog.keyboard.press('End');
+
+  const scrolledAway = await dialog.evaluate(() => {
+    const body = document.querySelector('[data-slot="search-dialog-body"]');
+    const row = document.querySelector('[data-slot="search-box-field"]');
+    const close = document.querySelector('[data-slot="search-dialog-close"]');
+
+    if (body === null || row === null || close === null) return undefined;
+
+    const closeBox = close.getBoundingClientRect();
+
+    return {
+      fieldOffTop: body.scrollTop > 0 && row.getBoundingClientRect().top < body.getBoundingClientRect().top,
+      closeAfterScroll: { top: Math.round(closeBox.top), right: Math.round(closeBox.right) },
+    };
+  });
+
+  for (let step = 0; step < total; step += 1) await dialog.keyboard.press('ArrowUp');
+
+  const returned = await dialog.evaluate(() => {
+    const body = document.querySelector('[data-slot="search-dialog-body"]');
+    const row = document.querySelector('[data-slot="search-box-field"]');
+    const input = document.querySelector('[data-slot="search-box-input"]');
+
+    if (body === null || row === null || input === null) return undefined;
+
+    const box = body.getBoundingClientRect();
+    const fieldBox = row.getBoundingClientRect();
+
+    return {
+      focused: document.activeElement === input,
       selected: document.querySelector('[data-slot="search-box-result"][aria-selected="true"]') !== null,
-    }));
+      scrollTop: Math.round(body.scrollTop),
+      visible: fieldBox.top >= box.top && fieldBox.bottom <= box.bottom,
+    };
+  });
 
-    check(
-      onMore.focused && !onMore.selected,
-      `/docs: arrowing down to "see more" left a result highlighted (${JSON.stringify(onMore)})`,
-    );
-    const initialResults = await dialog.locator('[data-slot="search-box-result"]').count();
+  check(
+    layout !== undefined &&
+      scrolledAway !== undefined &&
+      scrolledAway.fieldOffTop &&
+      Math.abs(scrolledAway.closeAfterScroll.top - layout.closeBeforeScroll.top) <= 1 &&
+      Math.abs(scrolledAway.closeAfterScroll.right - layout.closeBeforeScroll.right) <= 1 &&
+      returned !== undefined &&
+      returned.focused &&
+      !returned.selected &&
+      returned.scrollTop === 0 &&
+      returned.visible,
+    `/docs: arrowing back up past the first search result did not reveal the focused field, or close button moved on scroll (${JSON.stringify({ layout, scrolledAway, returned })})`,
+  );
+  // The Calanque palette, picked: `/themes/palette-calanque.css` loaded.
+  await dialog.locator('[data-slot="search-dialog-close"]').click();
+  await pick(dialog, 'calanque');
+  // With the Calanque palette, dark: tags and author pills inside a card stand out from the card's own background.
+  await dialog.goto(`${base}/blog/maquis/corsicamon`, { waitUntil: 'networkidle' });
 
-    await dialog.keyboard.press('Enter');
-    await dialog.waitForFunction(
-      (previous) => document.querySelectorAll('[data-slot="search-box-result"]').length > previous,
-      initialResults,
-    );
-    check(
-      new URL(dialog.url()).pathname === '/docs',
-      `/docs: pressing Enter on "see more" navigated away (${dialog.url()})`,
-    );
-    const total = await dialog.locator('[data-slot="search-box-result"]').count();
+  const darkCardPills = await dialog.evaluate(() => {
+    document.documentElement.dataset['siteTheme'] = 'maquis';
+    document.documentElement.dataset['sitePalette'] = 'calanque';
+    document.documentElement.dataset['theme'] = 'dark';
+    const card = document.querySelector('[data-slot="entry-card"]');
+    const tag = card?.querySelector('[data-slot="entry-card-tag"]');
+    const author = card?.querySelector('[data-slot="entry-card-author"]');
 
-    await dialog.keyboard.press('End');
+    if (card === null || tag === null || tag === undefined || author === null || author === undefined) return undefined;
 
-    const scrolledAway = await dialog.evaluate(() => {
-      const body = document.querySelector('[data-slot="search-dialog-body"]');
-      const row = document.querySelector('[data-slot="search-box-field"]');
-      const close = document.querySelector('[data-slot="search-dialog-close"]');
+    const cardBg = getComputedStyle(card).backgroundColor;
+    const tagBg = getComputedStyle(tag).backgroundColor;
+    const authorBg = getComputedStyle(author).backgroundColor;
 
-      if (body === null || row === null || close === null) return undefined;
+    return { cardBg, tagBg, authorBg, distinct: tagBg !== cardBg && authorBg !== cardBg };
+  });
 
-      const closeBox = close.getBoundingClientRect();
+  check(
+    darkCardPills !== undefined && darkCardPills.distinct,
+    `/blog/maquis/corsicamon on calanque dark: tag/author pills blend into card background (${JSON.stringify(darkCardPills)})`,
+  );
+  // Switching to Scandola loads `/themes/scandola.css`, expands listings into a multi-column adaptive grid of
+  // uniform cards, and keeps dark card pills contrasted against the card surface.
+  await pick(dialog, 'scandola');
 
-      return {
-        fieldOffTop: body.scrollTop > 0 && row.getBoundingClientRect().top < body.getBoundingClientRect().top,
-        closeAfterScroll: { top: Math.round(closeBox.top), right: Math.round(closeBox.right) },
-      };
-    });
+  const scandolaLayout = await dialog.evaluate(() => {
+    document.documentElement.dataset['theme'] = 'dark';
+    const main = document.querySelector('main');
+    const cards = [...document.querySelectorAll('[data-slot="listing-cards"] > li')];
+    const rects = cards.map((card) => card.getBoundingClientRect());
+    const first = rects[0];
+    const second = rects[1];
+    const card = document.querySelector('[data-slot="entry-card"]');
+    const tag = card?.querySelector('[data-slot="entry-card-tag"]');
 
-    for (let step = 0; step < total; step += 1) await dialog.keyboard.press('ArrowUp');
+    if (
+      main === null ||
+      first === undefined ||
+      second === undefined ||
+      card === null ||
+      tag === null ||
+      tag === undefined
+    )
+      return undefined;
 
-    const returned = await dialog.evaluate(() => {
-      const body = document.querySelector('[data-slot="search-dialog-body"]');
-      const row = document.querySelector('[data-slot="search-box-field"]');
-      const input = document.querySelector('[data-slot="search-box-input"]');
+    const rowSizes = new Map<number, number>();
 
-      if (body === null || row === null || input === null) return undefined;
+    for (const rect of rects) {
+      const key = [...rowSizes.keys()].find((top) => Math.abs(top - rect.top) < 5) ?? Math.round(rect.top);
 
-      const box = body.getBoundingClientRect();
-      const fieldBox = row.getBoundingClientRect();
-
-      return {
-        focused: document.activeElement === input,
-        selected: document.querySelector('[data-slot="search-box-result"][aria-selected="true"]') !== null,
-        scrollTop: Math.round(body.scrollTop),
-        visible: fieldBox.top >= box.top && fieldBox.bottom <= box.bottom,
-      };
-    });
-
-    check(
-      layout !== undefined &&
-        scrolledAway !== undefined &&
-        scrolledAway.fieldOffTop &&
-        Math.abs(scrolledAway.closeAfterScroll.top - layout.closeBeforeScroll.top) <= 1 &&
-        Math.abs(scrolledAway.closeAfterScroll.right - layout.closeBeforeScroll.right) <= 1 &&
-        returned !== undefined &&
-        returned.focused &&
-        !returned.selected &&
-        returned.scrollTop === 0 &&
-        returned.visible,
-      `/docs: arrowing back up past the first search result did not reveal the focused field, or close button moved on scroll (${JSON.stringify({ layout, scrolledAway, returned })})`,
-    );
-    // The Calanque palette, picked: `/themes/palette-calanque.css` loaded.
-    await dialog.locator('[data-slot="search-dialog-close"]').click();
-    await pick(dialog, 'calanque');
-    // With the Calanque palette, dark: tags and author pills inside a card stand out from the card's own background.
-    await dialog.goto(`${base}/blog/maquis/corsicamon`, { waitUntil: 'networkidle' });
-
-    const darkCardPills = await dialog.evaluate(() => {
-      document.documentElement.dataset['siteTheme'] = 'maquis';
-      document.documentElement.dataset['sitePalette'] = 'calanque';
-      document.documentElement.dataset['theme'] = 'dark';
-      const card = document.querySelector('[data-slot="entry-card"]');
-      const tag = card?.querySelector('[data-slot="entry-card-tag"]');
-      const author = card?.querySelector('[data-slot="entry-card-author"]');
-
-      if (card === null || tag === null || tag === undefined || author === null || author === undefined)
-        return undefined;
-
-      const cardBg = getComputedStyle(card).backgroundColor;
-      const tagBg = getComputedStyle(tag).backgroundColor;
-      const authorBg = getComputedStyle(author).backgroundColor;
-
-      return { cardBg, tagBg, authorBg, distinct: tagBg !== cardBg && authorBg !== cardBg };
-    });
-
-    check(
-      darkCardPills !== undefined && darkCardPills.distinct,
-      `/blog/maquis/corsicamon on calanque dark: tag/author pills blend into card background (${JSON.stringify(darkCardPills)})`,
-    );
-    // Switching to Scandola loads `/themes/scandola.css`, expands listings into a multi-column adaptive grid of
-    // uniform cards, and keeps dark card pills contrasted against the card surface.
-    await pick(dialog, 'scandola');
-
-    const scandolaLayout = await dialog.evaluate(() => {
-      document.documentElement.dataset['theme'] = 'dark';
-      const main = document.querySelector('main');
-      const cards = [...document.querySelectorAll('[data-slot="listing-cards"] > li')];
-      const rects = cards.map((card) => card.getBoundingClientRect());
-      const first = rects[0];
-      const second = rects[1];
-      const card = document.querySelector('[data-slot="entry-card"]');
-      const tag = card?.querySelector('[data-slot="entry-card-tag"]');
-
-      if (
-        main === null ||
-        first === undefined ||
-        second === undefined ||
-        card === null ||
-        tag === null ||
-        tag === undefined
-      )
-        return undefined;
-
-      const rowSizes = new Map<number, number>();
-
-      for (const rect of rects) {
-        const key = [...rowSizes.keys()].find((top) => Math.abs(top - rect.top) < 5) ?? Math.round(rect.top);
-
-        rowSizes.set(key, (rowSizes.get(key) ?? 0) + 1);
-      }
-
-      const counts = [...rowSizes.values()];
-
-      return {
-        mainWidth: Math.round(main.getBoundingClientRect().width),
-        sameWidth: rects.every((rect) => Math.abs(rect.width - first.width) <= 2),
-        multiColumn: Math.abs(first.top - second.top) < 5,
-        balancedRows: counts.length >= 2 && counts.every((count) => count === counts[0]),
-        distinctTag: getComputedStyle(tag).backgroundColor !== getComputedStyle(card).backgroundColor,
-      };
-    });
-
-    check(
-      scandolaLayout !== undefined &&
-        scandolaLayout.mainWidth > 900 &&
-        scandolaLayout.sameWidth &&
-        scandolaLayout.multiColumn &&
-        scandolaLayout.balancedRows &&
-        scandolaLayout.distinctTag,
-      `/blog/maquis/corsicamon on scandola: fluid balanced grid or dark card pill contrast failed (${JSON.stringify(scandolaLayout)})`,
-    );
-    // On an article in Scandola, the table of contents docks on the right edge beside the full-width article and
-    // collapses without horizontal overflow.
-    await dialog.goto(`${base}/blog/maquis/chestnut-grove/harvest-that-delayed-work`, { waitUntil: 'networkidle' });
-
-    const scandolaArticleOpen = await dialog.evaluate(() => {
-      const main = document.querySelector('[data-layout="article"] > main')?.getBoundingClientRect();
-      const toc = document.querySelector('[data-slot="toc"]')?.getBoundingClientRect();
-      const toggle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
-
-      if (main === undefined || toc === undefined || toggle === undefined) return undefined;
-
-      return {
-        tocOnRight: toc.left >= main.right - 1 && Math.abs(toc.right - window.innerWidth) <= 2,
-        toggleOnInnerEdge: Math.abs(toggle.right - toc.left) <= 2,
-        mainWidth: Math.round(main.width),
-        noSideScroll: document.documentElement.scrollWidth <= window.innerWidth,
-      };
-    });
-
-    await dialog.locator('[data-slot="toc-toggle"]').click();
-    await dialog.waitForFunction(
-      () => document.querySelector('[data-slot="toc"]')?.getAttribute('data-open') === 'false',
-    );
-    await dialog.waitForTimeout(300);
-
-    const scandolaArticleClosed = await dialog.evaluate(() => {
-      const main = document.querySelector('[data-layout="article"] > main')?.getBoundingClientRect();
-      const toggle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
-
-      if (main === undefined || toggle === undefined) return undefined;
-
-      return {
-        mainWidth: Math.round(main.width),
-        toggleAtRightEdge: Math.abs(toggle.right - window.innerWidth) <= 2,
-        noSideScroll: document.documentElement.scrollWidth <= window.innerWidth,
-      };
-    });
-
-    check(
-      scandolaArticleOpen !== undefined &&
-        scandolaArticleClosed !== undefined &&
-        scandolaArticleOpen.tocOnRight &&
-        scandolaArticleOpen.toggleOnInnerEdge &&
-        scandolaArticleOpen.noSideScroll &&
-        scandolaArticleClosed.mainWidth > scandolaArticleOpen.mainWidth + 100 &&
-        scandolaArticleClosed.toggleAtRightEdge &&
-        scandolaArticleClosed.noSideScroll,
-      `article on scandola: right-docked table of contents or collapse check failed (${JSON.stringify({ scandolaArticleOpen, scandolaArticleClosed })})`,
-    );
-    // In Scandola's 3-column search gallery, all four arrow keys navigate between preview cards.
-    await dialog.getByRole('button', { name: 'Rechercher' }).click();
-    const scandolaInput = dialog.getByRole('combobox', { name: 'Termes de recherche' });
-
-    await scandolaInput.waitFor();
-    await scandolaInput.fill('figatellu');
-    await dialog.locator('[data-slot="search-box-result"]').first().waitFor();
-    await dialog.waitForTimeout(200);
-
-    const activeIndex = (): Promise<number> =>
-      dialog.evaluate(() =>
-        [...document.querySelectorAll('[data-slot="search-box-result"]')].findIndex(
-          (item) => item.getAttribute('aria-selected') === 'true',
-        ),
-      );
-
-    const step0 = await activeIndex();
-
-    await dialog.keyboard.press('ArrowRight');
-    const stepRight = await activeIndex();
-
-    await dialog.keyboard.press('ArrowDown');
-    const stepDown = await activeIndex();
-
-    await dialog.keyboard.press('ArrowUp');
-    const stepUp = await activeIndex();
-
-    await dialog.keyboard.press('ArrowLeft');
-    const stepLeft = await activeIndex();
-
-    check(
-      step0 === 0 && stepRight === 1 && stepDown === 4 && stepUp === 1 && stepLeft === 0,
-      `scandola search gallery: 4-way arrow navigation failed (${JSON.stringify({ step0, stepRight, stepDown, stepUp, stepLeft })})`,
-    );
-    await dialog.close();
-  }
-
-  // Whole pages pass axe (WCAG 2.1 A and AA, and its best practices), as a reader meets them: every kind of page in
-  // the default theme, and an article and the documentation's callouts in every site theme, light and dark. Each
-  // component passes on its own; this catches what breaks once they are put together (landmarks, headings, a theme's
-  // real contrast).
-  suite.group('Accessibility', 'Full pages pass axe');
-  {
-    const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-    const article = '/blog/academy/linting/rule-written-then-checked';
-
-    type Look = readonly ['maquis' | 'scandola', 'maquis' | 'calanque' | 'scandola'];
-
-    const audits: readonly (readonly [string, Look, 'light' | 'dark'])[] = [
-      ...[
-        '/',
-        '/blog',
-        LISTING,
-        article,
-        '/docs',
-        '/docs/content',
-        '/archive',
-        '/en/archive',
-        AUTHOR_LISTING,
-        '/series/type-discipline',
-        '/no-such-page',
-      ].map((url) => [url, ['maquis', 'maquis'], 'light'] as const),
-      // Every layout with every palette, light and dark: any combination a visitor can pick.
-      ...(['maquis', 'scandola'] as const).flatMap((layout) =>
-        (['maquis', 'calanque', 'scandola'] as const).flatMap((palette) =>
-          (['light', 'dark'] as const).flatMap((scheme) => [
-            [article, [layout, palette], scheme] as const,
-            ['/docs/content', [layout, palette], scheme] as const,
-          ]),
-        ),
-      ),
-    ];
-
-    for (const [url, look, scheme] of audits) {
-      const site = look.join(' + ');
-
-      // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
-      const page = await browser.newPage({
-        viewport: { width: 1280, height: 900 },
-        colorScheme: scheme,
-        reducedMotion: 'reduce',
-        bypassCSP: true,
-      });
-
-      await page.addInitScript(([layout, palette]) => {
-        localStorage.setItem('figatellultimate-site-theme', layout);
-        localStorage.setItem('figatellultimate-site-palette', palette);
-      }, look);
-      await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-      // Wait for the page and its deferred controls before axe checks keyboard access to scrollable code blocks.
-      await page.locator('main').first().waitFor();
-      await page.waitForFunction(() => document.title !== '' && document.documentElement.lang !== '');
-      await page.addScriptTag({ path: axePath });
-
-      const { passed, violations } = await page.evaluate(async () => {
-        const results = await window.axe.run(document, {
-          runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
-        });
-
-        return {
-          passed: results.passes.length,
-          violations: results.violations.map(
-            (rule) =>
-              `${rule.id} (${rule.nodes
-                .map((node) => node.target.join(' '))
-                .slice(0, 2)
-                .join(' | ')})`,
-          ),
-        };
-      });
-
-      check(passed > 0, `${url}, ${site} ${scheme}: axe checked nothing`);
-      check(violations.length === 0, `${url}, ${site} ${scheme}: ${violations.join('; ')}`);
-      await page.close();
+      rowSizes.set(key, (rowSizes.get(key) ?? 0) + 1);
     }
-  }
 
-  // The code readable in every site theme, light and dark: axe's color contrast (WCAG AA) on every token of the code
-  // blocks. A highlighter's palette drawn for white once fell below it on a theme's tinted surface.
-  suite.group('Accessibility', 'Code contrast across themes');
-  {
+    const counts = [...rowSizes.values()];
+
+    return {
+      mainWidth: Math.round(main.getBoundingClientRect().width),
+      sameWidth: rects.every((rect) => Math.abs(rect.width - first.width) <= 2),
+      multiColumn: Math.abs(first.top - second.top) < 5,
+      balancedRows: counts.length >= 2 && counts.every((count) => count === counts[0]),
+      distinctTag: getComputedStyle(tag).backgroundColor !== getComputedStyle(card).backgroundColor,
+    };
+  });
+
+  check(
+    scandolaLayout !== undefined &&
+      scandolaLayout.mainWidth > 900 &&
+      scandolaLayout.sameWidth &&
+      scandolaLayout.multiColumn &&
+      scandolaLayout.balancedRows &&
+      scandolaLayout.distinctTag,
+    `/blog/maquis/corsicamon on scandola: fluid balanced grid or dark card pill contrast failed (${JSON.stringify(scandolaLayout)})`,
+  );
+  // On an article in Scandola, the table of contents docks on the right edge beside the full-width article and
+  // collapses without horizontal overflow.
+  await dialog.goto(`${base}/blog/maquis/chestnut-grove/harvest-that-delayed-work`, { waitUntil: 'networkidle' });
+
+  const scandolaArticleOpen = await dialog.evaluate(() => {
+    const main = document.querySelector('[data-layout="article"] > main')?.getBoundingClientRect();
+    const toc = document.querySelector('[data-slot="toc"]')?.getBoundingClientRect();
+    const toggle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
+
+    if (main === undefined || toc === undefined || toggle === undefined) return undefined;
+
+    return {
+      tocOnRight: toc.left >= main.right - 1 && Math.abs(toc.right - window.innerWidth) <= 2,
+      toggleOnInnerEdge: Math.abs(toggle.right - toc.left) <= 2,
+      mainWidth: Math.round(main.width),
+      noSideScroll: document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  });
+
+  await dialog.locator('[data-slot="toc-toggle"]').click();
+  await dialog.waitForFunction(
+    () => document.querySelector('[data-slot="toc"]')?.getAttribute('data-open') === 'false',
+  );
+  await dialog.waitForTimeout(300);
+
+  const scandolaArticleClosed = await dialog.evaluate(() => {
+    const main = document.querySelector('[data-layout="article"] > main')?.getBoundingClientRect();
+    const toggle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
+
+    if (main === undefined || toggle === undefined) return undefined;
+
+    return {
+      mainWidth: Math.round(main.width),
+      toggleAtRightEdge: Math.abs(toggle.right - window.innerWidth) <= 2,
+      noSideScroll: document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  });
+
+  check(
+    scandolaArticleOpen !== undefined &&
+      scandolaArticleClosed !== undefined &&
+      scandolaArticleOpen.tocOnRight &&
+      scandolaArticleOpen.toggleOnInnerEdge &&
+      scandolaArticleOpen.noSideScroll &&
+      scandolaArticleClosed.mainWidth > scandolaArticleOpen.mainWidth + 100 &&
+      scandolaArticleClosed.toggleAtRightEdge &&
+      scandolaArticleClosed.noSideScroll,
+    `article on scandola: right-docked table of contents or collapse check failed (${JSON.stringify({ scandolaArticleOpen, scandolaArticleClosed })})`,
+  );
+  // In Scandola's 3-column search gallery, all four arrow keys navigate between preview cards.
+  await dialog.getByRole('button', { name: 'Rechercher' }).click();
+  const scandolaInput = dialog.getByRole('combobox', { name: 'Termes de recherche' });
+
+  await scandolaInput.waitFor();
+  await scandolaInput.fill('figatellu');
+  await dialog.locator('[data-slot="search-box-result"]').first().waitFor();
+  await dialog.waitForTimeout(200);
+
+  const activeIndex = (): Promise<number> =>
+    dialog.evaluate(() =>
+      [...document.querySelectorAll('[data-slot="search-box-result"]')].findIndex(
+        (item) => item.getAttribute('aria-selected') === 'true',
+      ),
+    );
+
+  const step0 = await activeIndex();
+
+  await dialog.keyboard.press('ArrowRight');
+  const stepRight = await activeIndex();
+
+  await dialog.keyboard.press('ArrowDown');
+  const stepDown = await activeIndex();
+
+  await dialog.keyboard.press('ArrowUp');
+  const stepUp = await activeIndex();
+
+  await dialog.keyboard.press('ArrowLeft');
+  const stepLeft = await activeIndex();
+
+  check(
+    step0 === 0 && stepRight === 1 && stepDown === 4 && stepUp === 1 && stepLeft === 0,
+    `scandola search gallery: 4-way arrow navigation failed (${JSON.stringify({ step0, stepRight, stepDown, stepUp, stepLeft })})`,
+  );
+  await dialog.close();
+});
+
+// Whole pages pass axe (WCAG 2.1 A and AA, and its best practices), as a reader meets them: every kind of page in
+// the default theme, and an article and the documentation's callouts in every site theme, light and dark. Each
+// component passes on its own; this catches what breaks once they are put together (landmarks, headings, a theme's
+// real contrast).
+scenario('Accessibility', 'Full pages pass axe', async (browser) => {
+  const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+  const article = '/blog/academy/linting/rule-written-then-checked';
+
+  type Look = readonly ['maquis' | 'scandola', 'maquis' | 'calanque' | 'scandola'];
+
+  const audits: readonly (readonly [string, Look, 'light' | 'dark'])[] = [
+    ...[
+      '/',
+      '/blog',
+      LISTING,
+      article,
+      '/docs',
+      '/docs/content',
+      '/archive',
+      '/en/archive',
+      AUTHOR_LISTING,
+      '/series/type-discipline',
+      '/no-such-page',
+    ].map((url) => [url, ['maquis', 'maquis'], 'light'] as const),
+    // Every layout with every palette, light and dark: any combination a visitor can pick.
+    ...(['maquis', 'scandola'] as const).flatMap((layout) =>
+      (['maquis', 'calanque', 'scandola'] as const).flatMap((palette) =>
+        (['light', 'dark'] as const).flatMap((scheme) => [
+          [article, [layout, palette], scheme] as const,
+          ['/docs/content', [layout, palette], scheme] as const,
+        ]),
+      ),
+    ),
+  ];
+
+  for (const [url, look, scheme] of audits) {
+    const site = look.join(' + ');
+
     // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
-    const code = await browser.newPage({
+    const page = await browser.newPage({
       viewport: { width: 1280, height: 900 },
+      colorScheme: scheme,
       reducedMotion: 'reduce',
       bypassCSP: true,
     });
 
-    await code.goto(`${base}/docs/installation`, { waitUntil: 'load' });
-    await code.addScriptTag({ path: createRequire(import.meta.url).resolve('axe-core/axe.min.js') });
+    await page.addInitScript(([layout, palette]) => {
+      localStorage.setItem('figatellultimate-site-theme', layout);
+      localStorage.setItem('figatellultimate-site-palette', palette);
+    }, look);
+    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+    // Wait for the page and its deferred controls before axe checks keyboard access to scrollable code blocks.
+    await page.locator('main').first().waitFor();
+    await page.waitForFunction(() => document.title !== '' && document.documentElement.lang !== '');
+    await page.addScriptTag({ path: axePath });
 
-    await code.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const { passed, violations } = await page.evaluate(async () => {
+      const results = await window.axe.run(document, {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
+      });
 
-    for (const site of ['maquis', 'calanque', 'scandola'] as const) {
-      if (site !== 'maquis') await pick(code, site);
+      return {
+        passed: results.passes.length,
+        violations: results.violations.map(
+          (rule) =>
+            `${rule.id} (${rule.nodes
+              .map((node) => node.target.join(' '))
+              .slice(0, 2)
+              .join(' | ')})`,
+        ),
+      };
+    });
 
-      for (const theme of ['light', 'dark'] as const) {
-        const { checked, failing, unmeasured } = await code.evaluate(async (colorTheme) => {
-          // The look picked above: only the brightness set here.
-          document.documentElement.dataset['theme'] = colorTheme;
+    check(passed > 0, `${url}, ${site} ${scheme}: axe checked nothing`);
+    check(violations.length === 0, `${url}, ${site} ${scheme}: ${violations.join('; ')}`);
+    await page.close();
+  }
+});
 
-          const results = await window.axe.run(
-            { include: [['[data-slot="code-block-pre"]']] },
-            { runOnly: ['color-contrast'] },
-          );
+// The code readable in every site theme, light and dark: axe's color contrast (WCAG AA) on every token of the code
+// blocks. A highlighter's palette drawn for white once fell below it on a theme's tinted surface.
+scenario('Accessibility', 'Code contrast across themes', async (browser) => {
+  // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
+  const code = await browser.newPage({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: 'reduce',
+    bypassCSP: true,
+  });
 
-          return {
-            checked: results.passes.reduce((count, rule) => count + rule.nodes.length, 0),
-            failing: results.violations.flatMap((rule) =>
-              rule.nodes.map((node) => `${node.html.slice(0, 60)} (${node.any[0]?.message ?? ''})`),
-            ),
-            // Why axe could not measure a token, by its message key (`bgGradient`: a gradient seen through it).
-            unmeasured: [
-              ...new Set(
-                results.incomplete.flatMap((rule) =>
-                  rule.nodes.map((node) => {
-                    const data: unknown = node.any[0]?.data;
+  await code.goto(`${base}/docs/installation`, { waitUntil: 'load' });
+  await code.addScriptTag({ path: createRequire(import.meta.url).resolve('axe-core/axe.min.js') });
 
-                    return typeof data === 'object' && data !== null && 'messageKey' in data
-                      ? String(data.messageKey)
-                      : 'unknown';
-                  }),
-                ),
-              ),
-            ],
-          };
-        }, theme);
+  await code.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
-        // Scandola's dark code blocks are blurred glass over the page's gradient, its cursor glow showing through: a
-        // background axe cannot measure, kept for its look. Their contrast goes unchecked there; anything else axe
-        // cannot measure, or a token below AA, still fails.
-        const glass = site === 'scandola' && theme === 'dark';
+  for (const site of ['maquis', 'calanque', 'scandola'] as const) {
+    if (site !== 'maquis') await pick(code, site);
 
-        if (glass)
-          check(
-            unmeasured.every((reason) => reason === 'bgGradient' || reason === 'shortTextContent'),
-            `/docs/installation, scandola dark: code unmeasured for another reason than its glass: ${unmeasured.join(', ')}`,
-          );
-        else check(checked > 0, `/docs/installation: no code token checked for contrast (${site}, ${theme})`);
+    for (const theme of ['light', 'dark'] as const) {
+      const { checked, failing, unmeasured } = await code.evaluate(async (colorTheme) => {
+        // The look picked above: only the brightness set here.
+        document.documentElement.dataset['theme'] = colorTheme;
 
-        check(
-          failing.length === 0,
-          `/docs/installation, ${site} ${theme}: code below AA contrast: ${failing.join('; ')}`,
+        const results = await window.axe.run(
+          { include: [['[data-slot="code-block-pre"]']] },
+          { runOnly: ['color-contrast'] },
         );
-      }
-    }
 
-    await code.close();
+        return {
+          checked: results.passes.reduce((count, rule) => count + rule.nodes.length, 0),
+          failing: results.violations.flatMap((rule) =>
+            rule.nodes.map((node) => `${node.html.slice(0, 60)} (${node.any[0]?.message ?? ''})`),
+          ),
+          // Why axe could not measure a token, by its message key (`bgGradient`: a gradient seen through it).
+          unmeasured: [
+            ...new Set(
+              results.incomplete.flatMap((rule) =>
+                rule.nodes.map((node) => {
+                  const data: unknown = node.any[0]?.data;
+
+                  return typeof data === 'object' && data !== null && 'messageKey' in data
+                    ? String(data.messageKey)
+                    : 'unknown';
+                }),
+              ),
+            ),
+          ],
+        };
+      }, theme);
+
+      // Scandola's dark code blocks are blurred glass over the page's gradient, its cursor glow showing through: a
+      // background axe cannot measure, kept for its look. Their contrast goes unchecked there; anything else axe
+      // cannot measure, or a token below AA, still fails.
+      const glass = site === 'scandola' && theme === 'dark';
+
+      if (glass)
+        check(
+          unmeasured.every((reason) => reason === 'bgGradient' || reason === 'shortTextContent'),
+          `/docs/installation, scandola dark: code unmeasured for another reason than its glass: ${unmeasured.join(', ')}`,
+        );
+      else check(checked > 0, `/docs/installation: no code token checked for contrast (${site}, ${theme})`);
+
+      check(
+        failing.length === 0,
+        `/docs/installation, ${site} ${theme}: code below AA contrast: ${failing.join('; ')}`,
+      );
+    }
   }
 
-  // The footer revealed from under the page on a desktop only: on a phone, it scrolls in as any content.
-  suite.group('Footer', 'Desktop Reveal and responsive controls');
+  await code.close();
+});
 
+// The footer revealed from under the page on a desktop only: on a phone, it scrolls in as any content.
+scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => {
   for (const [device, options, revealed] of [
     ['a desktop', { viewport: { width: 1280, height: 900 } }, true],
     ['a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, false],
@@ -4010,554 +3913,551 @@ try {
     );
     await phone.close();
   }
+});
 
-  // The documentation's section list (`/docs`): four cards prerendered on arrival; on a phone, pagination controls
-  // stay hidden and scrolling to the bottom fetches each static JSON batch until every card is rendered and the
-  // spinner sentinel disappears; on a desktop, the observer stays off (four cards remain on arrival) and pagination
-  // controls switch pages via `?page=N`.
-  suite.group('Listings', 'Documentation batches and pagination');
-  {
-    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+// The documentation's section list (`/docs`): four cards prerendered on arrival; on a phone, pagination controls
+// stay hidden and scrolling to the bottom fetches each static JSON batch until every card is rendered and the
+// spinner sentinel disappears; on a desktop, the observer stays off (four cards remain on arrival) and pagination
+// controls switch pages via `?page=N`.
+scenario('Listings', 'Documentation batches and pagination', async (browser) => {
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-    await phone.goto(`${base}/docs`, { waitUntil: 'networkidle' });
-    const countCards = () => phone.locator('[data-slot="folder-list"] [data-slot="entry-card"]').count();
-    const initial = await countCards();
+  await phone.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+  const countCards = () => phone.locator('[data-slot="folder-list"] [data-slot="entry-card"]').count();
+  const initial = await countCards();
 
-    check(initial === 4, `/docs on a phone: expected 4 prerendered cards on arrival, got ${String(initial)}`);
-    check(
-      !(await phone.locator('[data-slot="section-list"] [data-slot="pagination"]').isVisible()),
-      '/docs on a phone: desktop pagination should be hidden',
+  check(initial === 4, `/docs on a phone: expected 4 prerendered cards on arrival, got ${String(initial)}`);
+  check(
+    !(await phone.locator('[data-slot="section-list"] [data-slot="pagination"]').isVisible()),
+    '/docs on a phone: desktop pagination should be hidden',
+  );
+
+  let shown = initial;
+
+  while ((await phone.locator('[data-slot="section-list-status"]').count()) > 0) {
+    const before = shown;
+
+    await phone.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await phone.waitForFunction(
+      (previous) => document.querySelectorAll('[data-slot="folder-list"] [data-slot="entry-card"]').length > previous,
+      before,
     );
+    shown = await countCards();
+  }
 
-    let shown = initial;
+  check(shown > 4, `/docs on a phone: expected more than 4 cards after scrolling, got ${String(shown)}`);
+
+  // The blog's root (`/blog`) and category pages (`/blog/maquis`), without filters or sorting, share the same
+  // mobile scroll-loading behavior: initial page 1 prerendered without pagination controls, remaining pages revealed
+  // incrementally on scroll.
+  for (const [url, selector, maxInitial, expectedTotal] of [
+    // Every subfolder's own card or section, as the build lists them: never a count written by hand.
+    [
+      '/blog',
+      '[data-slot="folder-list"] [data-slot="entry-card"]',
+      4,
+      findBlogFolderByUrl('/blog')?.subfolders.length ?? 0,
+    ],
+    ['/blog/maquis', '[data-slot="folder-section"]', 4, findBlogFolderByUrl('/blog/maquis')?.subfolders.length ?? 0],
+  ] as const) {
+    await phone.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+    const startCount = await phone.locator(selector).count();
+
+    check(
+      startCount > 0 && startCount <= maxInitial && startCount < expectedTotal,
+      `${url} on a phone: expected fewer than ${String(expectedTotal)} items before scrolling (at most ${String(maxInitial)}), got ${String(startCount)}`,
+    );
+    check(
+      (await phone.locator('main [data-slot="page-select-trigger"], main [data-slot="pagination"]').count()) === 0,
+      `${url} on a phone: pagination controls should be unmounted in scroll mode`,
+    );
+    let current = startCount;
 
     while ((await phone.locator('[data-slot="section-list-status"]').count()) > 0) {
-      const before = shown;
+      const before = current;
 
       await phone.evaluate(() => {
         window.scrollTo(0, document.documentElement.scrollHeight);
       });
-      await phone.waitForFunction(
-        (previous) => document.querySelectorAll('[data-slot="folder-list"] [data-slot="entry-card"]').length > previous,
+      await phone.waitForFunction(([sel, prev]) => document.querySelectorAll(sel).length > prev, [
+        selector,
         before,
-      );
-      shown = await countCards();
+      ] as const);
+      current = await phone.locator(selector).count();
     }
 
-    check(shown > 4, `/docs on a phone: expected more than 4 cards after scrolling, got ${String(shown)}`);
-
-    // The blog's root (`/blog`) and category pages (`/blog/maquis`), without filters or sorting, share the same
-    // mobile scroll-loading behavior: initial page 1 prerendered without pagination controls, remaining pages revealed
-    // incrementally on scroll.
-    for (const [url, selector, maxInitial, expectedTotal] of [
-      // Every subfolder's own card or section, as the build lists them: never a count written by hand.
-      [
-        '/blog',
-        '[data-slot="folder-list"] [data-slot="entry-card"]',
-        4,
-        findBlogFolderByUrl('/blog')?.subfolders.length ?? 0,
-      ],
-      ['/blog/maquis', '[data-slot="folder-section"]', 4, findBlogFolderByUrl('/blog/maquis')?.subfolders.length ?? 0],
-    ] as const) {
-      await phone.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-      const startCount = await phone.locator(selector).count();
-
-      check(
-        startCount > 0 && startCount <= maxInitial && startCount < expectedTotal,
-        `${url} on a phone: expected fewer than ${String(expectedTotal)} items before scrolling (at most ${String(maxInitial)}), got ${String(startCount)}`,
-      );
-      check(
-        (await phone.locator('main [data-slot="page-select-trigger"], main [data-slot="pagination"]').count()) === 0,
-        `${url} on a phone: pagination controls should be unmounted in scroll mode`,
-      );
-      let current = startCount;
-
-      while ((await phone.locator('[data-slot="section-list-status"]').count()) > 0) {
-        const before = current;
-
-        await phone.evaluate(() => {
-          window.scrollTo(0, document.documentElement.scrollHeight);
-        });
-        await phone.waitForFunction(([sel, prev]) => document.querySelectorAll(sel).length > prev, [
-          selector,
-          before,
-        ] as const);
-        current = await phone.locator(selector).count();
-      }
-
-      check(
-        current === expectedTotal,
-        `${url} on a phone: expected ${String(expectedTotal)} items after scrolling, got ${String(current)}`,
-      );
-    }
-
-    await phone.close();
-
-    const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-
-    const titles = (): Promise<string[]> =>
-      desktop.evaluate(() =>
-        [...document.querySelectorAll('[data-slot="folder-list"] [data-slot="entry-card-title"]')].map(
-          (title) => title.textContent,
-        ),
-      );
-
-    for (const route of ['/blog', '/docs']) {
-      await desktop.goto(`${base}${route}`, { waitUntil: 'networkidle' });
-      await desktop.evaluate(() => {
-        document.documentElement.dataset['siteTheme'] = 'scandola';
-        const main = document.querySelector('main');
-
-        if (!(main instanceof HTMLElement)) throw new Error('Missing main');
-
-        main.tabIndex = -1;
-        main.focus();
-      });
-      await desktop.keyboard.press('Tab');
-      check(
-        await desktop.locator('main [data-slot="page-select-trigger"]').evaluate((select) => select.matches(':focus')),
-        `${route}: the compact page select should receive Tab before the cards in the full layout`,
-      );
-    }
-
-    await desktop.goto(`${base}/docs`, { waitUntil: 'networkidle' });
-    const page1 = await titles();
-
-    check(page1.length === 4, `/docs on a desktop: expected 4 cards on page 1, got ${String(page1.length)}`);
     check(
-      (await desktop.locator('[data-slot="section-list-status"]').count()) === 0,
-      '/docs on a desktop: scroll-loading sentinel should not be mounted',
+      current === expectedTotal,
+      `${url} on a phone: expected ${String(expectedTotal)} items after scrolling, got ${String(current)}`,
     );
-    check(
-      (await desktop.locator('[data-slot="section-list"] [data-slot="page-select-trigger"]').isVisible()) &&
-        (await desktop.locator('[data-slot="section-list"] [data-slot="pagination"]').isVisible()),
-      '/docs on a desktop: pagination controls should be visible',
-    );
-
-    const sameLine = await desktop.evaluate(() => {
-      const heading = document.querySelector('[data-slot="mdx-h1"]')?.getBoundingClientRect();
-
-      const select = document
-        .querySelector('[data-slot="section-list"] [data-slot="page-select-trigger"]')
-        ?.getBoundingClientRect();
-
-      return (
-        heading !== undefined &&
-        select !== undefined &&
-        Math.abs(heading.top + heading.height / 2 - (select.top + select.height / 2)) < 2
-      );
-    });
-
-    check(sameLine, '/docs on a desktop: page select should sit on the same line as the heading');
-    await desktop.locator('[data-slot="section-list"] [data-slot="pagination-next"]').click();
-    await desktop.waitForURL('**/docs/page/2');
-    await desktop
-      .waitForFunction(
-        (first) =>
-          document.querySelector('[data-slot="folder-list"] [data-slot="entry-card-title"]')?.textContent !== first,
-        page1[0] ?? '',
-      )
-      .catch(() => undefined);
-    const page2 = await titles();
-
-    check(
-      page2.length > 0 && JSON.stringify(page2) !== JSON.stringify(page1),
-      `/docs on a desktop: page 2 did not replace page 1 cards (${JSON.stringify(page2)})`,
-    );
-    await desktop.goBack();
-    await desktop.waitForURL((next) => next.pathname === '/docs' && !next.searchParams.has('page'));
-    await desktop.waitForTimeout(300);
-    check(
-      JSON.stringify(await titles()) === JSON.stringify(page1),
-      '/docs on a desktop: Back did not restore page 1 cards',
-    );
-    // Direct visit to prerendered `/docs/page/2` renders page 2 cards and navigates back to `/docs` via Previous.
-    await desktop.goto(`${base}/docs/page/2`, { waitUntil: 'networkidle' });
-    check(
-      JSON.stringify(await titles()) === JSON.stringify(page2),
-      '/docs/page/2 on a desktop: direct visit did not prerender page 2 cards',
-    );
-    // Every hub/listing page aligns its top `<h1>` at the same vertical position (`margin-block-start: 0`),
-    // including category pages (`/blog/academy`) and prerendered section pages (`/docs/page/2`).
-    const headingTops: Record<string, number> = {};
-
-    for (const url of ['/blog', '/blog/academy', '/blog/academy/linting', '/docs', '/docs/page/2']) {
-      await desktop.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-      headingTops[url] = await desktop.evaluate(() =>
-        Math.round(document.querySelector('main h1')?.getBoundingClientRect().top ?? -1),
-      );
-    }
-
-    const expectedTop = headingTops['/blog'] ?? -1;
-
-    check(
-      expectedTop > 0 && Object.values(headingTops).every((top) => Math.abs(top - expectedTop) <= 1),
-      `hub/listing pages do not align their top <h1> at the same height (${JSON.stringify(headingTops)})`,
-    );
-    // A tall table of contents on a long article stops its scrolling panel above the revealed footer so its last links
-    // and scrollbar are never covered by the footer on a desktop.
-    await desktop.goto(`${base}/blog/maquis/kitchen/serving-myrtle-liqueur-in-production`, {
-      waitUntil: 'networkidle',
-    });
-    await desktop.evaluate(() => {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-      window.dispatchEvent(new Event('scroll'));
-    });
-    await desktop.waitForTimeout(300);
-
-    const tocAboveFooter = await desktop.evaluate(() => {
-      const panel = document.querySelector<HTMLElement>('[data-slot="toc-panel"]');
-      const reveal = document.querySelector<HTMLElement>('[data-slot="reveal"]');
-      const links = [...document.querySelectorAll<HTMLElement>('[data-slot="toc-link"]')];
-      const last = links.at(-1);
-
-      if (panel === null || reveal === null || last === undefined) return { ok: false, reason: 'missing elements' };
-
-      panel.scrollTop = panel.scrollHeight;
-      const panelRect = panel.getBoundingClientRect();
-      const revealRect = reveal.getBoundingClientRect();
-      const lastRect = last.getBoundingClientRect();
-      const hit = document.elementFromPoint(lastRect.left + 8, lastRect.top + lastRect.height / 2);
-
-      return {
-        ok: panelRect.bottom <= revealRect.top + 1 && lastRect.bottom <= revealRect.top + 1 && hit === last,
-        panelBottom: Math.round(panelRect.bottom),
-        revealTop: Math.round(revealRect.top),
-        lastBottom: Math.round(lastRect.bottom),
-        hitSlot: hit?.closest('[data-slot]')?.getAttribute('data-slot') ?? hit?.tagName ?? null,
-      };
-    });
-
-    check(
-      tocAboveFooter.ok,
-      `/blog/maquis/kitchen/serving-myrtle-liqueur-in-production: footer overlaps table of contents (${JSON.stringify(tocAboveFooter)})`,
-    );
-    await desktop.goto(`${base}/docs/page/2`, { waitUntil: 'networkidle' });
-    await desktop.locator('[data-slot="section-list"] [data-slot="pagination-previous"]').click();
-    await desktop.waitForURL((next) => next.pathname === '/docs');
-    await desktop
-      .waitForFunction(
-        (first) =>
-          document.querySelector('[data-slot="folder-list"] [data-slot="entry-card-title"]')?.textContent === first,
-        page1[0] ?? '',
-      )
-      .catch(() => undefined);
-    check(
-      JSON.stringify(await titles()) === JSON.stringify(page1),
-      '/docs/page/2 on a desktop: Previous did not load page 1 cards from batch 0',
-    );
-    await desktop.close();
   }
 
-  // The blog's archive: scroll-loaded in batches on a phone (merging consecutive batches of the same year without
-  // duplicating headings) and paginated on a desktop.
-  suite.group('Listings', 'Archive batches, years and pagination');
-  {
-    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await phone.close();
 
-    await phone.goto(`${base}/archive`, { waitUntil: 'networkidle' });
-    const initialCount = await phone.locator('[data-slot="archive-post"]').count();
+  const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-    check(initialCount === 50, `/archive on a phone: expected 50 initial posts, got ${String(initialCount)}`);
-    check(
-      (await phone.locator('[data-slot="section-list"] [data-slot="pagination"]:visible').count()) === 0 &&
-        (await phone.locator('[data-slot="archive-toggle"]:visible').count()) === 0,
-      '/archive on a phone: desktop pagination or show-all toggle is visible',
-    );
-    await phone.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await phone.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length >= 100);
-
-    const afterScroll = await phone.evaluate(() => {
-      const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
-
-      return {
-        count: document.querySelectorAll('[data-slot="archive-post"]').length,
-        headings,
-        uniqueHeadings: new Set(headings).size,
-      };
-    });
-
-    check(
-      afterScroll.count >= 100 && afterScroll.uniqueHeadings === afterScroll.headings.length,
-      `/archive on a phone: scroll batch failed or duplicated a year heading (${JSON.stringify(afterScroll)})`,
-    );
-    // Mobile recovery after a failed scroll batch: abort the next batch once, verify the retry alert appears,
-    // click retry and confirm the next batch appends without duplicating year headings.
-    let failOnce = true;
-
-    await phone.route('**/archive-batches/**', async (route) => {
-      if (failOnce) {
-        failOnce = false;
-        await route.abort();
-
-        return;
-      }
-
-      await route.continue();
-    });
-    const beforeFailureCount = afterScroll.count;
-
-    await phone.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await phone.locator('[data-slot="section-list-failure"]').waitFor({ state: 'visible' });
-    await phone.locator('[data-slot="section-list-retry"]').click();
-    await phone.waitForFunction(
-      (previous) => document.querySelectorAll('[data-slot="archive-post"]').length >= previous + 50,
-      beforeFailureCount,
-    );
-    await phone.unroute('**/archive-batches/**');
-
-    const afterRetry = await phone.evaluate(() => {
-      const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
-
-      return {
-        count: document.querySelectorAll('[data-slot="archive-post"]').length,
-        headings,
-        uniqueHeadings: new Set(headings).size,
-        failureVisible: document.querySelectorAll('[data-slot="section-list-failure"]').length,
-      };
-    });
-
-    check(
-      afterRetry.count >= beforeFailureCount + 50 &&
-        afterRetry.uniqueHeadings === afterRetry.headings.length &&
-        afterRetry.failureVisible === 0,
-      `/archive on a phone: retry after batch failure did not recover (${JSON.stringify(afterRetry)})`,
-    );
-    const deepLink = phone.locator('[data-slot="archive-link"]').nth(beforeFailureCount + 49);
-    const articleUrl = await deepLink.getAttribute('href');
-
-    if (articleUrl === null) throw new Error('/archive on a phone: archive link has no destination');
-
-    await deepLink.scrollIntoViewIfNeeded();
-    check(
-      await phone.evaluate(() => window.scrollY > window.innerHeight),
-      '/archive on a phone: link is too near the top',
-    );
-    const destination = new URL(articleUrl, base).href;
-    const archiveDocument = await phone.evaluate(() => performance.timeOrigin);
-
-    await deepLink.tap();
-    await phone.waitForURL(destination, { waitUntil: 'networkidle' });
-    await phone.locator('[data-layout="article"] main').waitFor();
-    const articleScroll = await phone.evaluate(() => window.scrollY);
-
-    check(
-      (await phone.evaluate(() => performance.timeOrigin)) === archiveDocument,
-      '/archive on a phone: opening the article reloaded the document',
-    );
-    check(articleScroll === 0, `/archive on a phone: the article opened at scrollY=${String(articleScroll)}`);
-    await phone.close();
-
-    const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-
-    await desktop.goto(`${base}/archive`, { waitUntil: 'networkidle' });
-
-    const firstPageLinks = await desktop
-      .locator('[data-slot="archive-link"]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
-
-    check(
-      firstPageLinks.length === 50,
-      `/archive on a desktop: expected 50 posts on page 1, got ${String(firstPageLinks.length)}`,
-    );
-    // Toggle "Tout afficher" loads every post across all batches with unique year headings and hides pagination;
-    // clicking again ("Paginer") returns to the paginated view.
-    const toggle = desktop.locator('[data-slot="archive-toggle"]');
-
-    check((await toggle.getAttribute('aria-pressed')) === 'false', '/archive on a desktop: toggle initially pressed');
-    await toggle.click();
-    await desktop.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length > 100);
-
-    const allView = await desktop.evaluate(() => {
-      const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
-
-      return {
-        count: document.querySelectorAll('[data-slot="archive-post"]').length,
-        headings,
-        uniqueHeadings: new Set(headings).size,
-        paginationVisible: document.querySelectorAll('[data-slot="section-list"] [data-slot="pagination"]').length,
-        pressed: document.querySelector('[data-slot="archive-toggle"]')?.getAttribute('aria-pressed'),
-      };
-    });
-
-    check(
-      allView.count > 500 &&
-        allView.uniqueHeadings === allView.headings.length &&
-        allView.paginationVisible === 0 &&
-        allView.pressed === 'true',
-      `/archive on a desktop: show-all toggle failed (${JSON.stringify(allView)})`,
-    );
-    await toggle.click();
-    await desktop.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length === 50);
-    check(
-      (await toggle.getAttribute('aria-pressed')) === 'false' &&
-        (await desktop.locator('[data-slot="section-list"] [data-slot="pagination"]').count()) === 1,
-      '/archive on a desktop: toggling back to paginated mode failed',
+  const titles = (): Promise<string[]> =>
+    desktop.evaluate(() =>
+      [...document.querySelectorAll('[data-slot="folder-list"] [data-slot="entry-card-title"]')].map(
+        (title) => title.textContent,
+      ),
     );
 
-    // The archive's layout: the pagination at least 24px below the last entry, entries at least 16px apart, and Next
-    // keeping its button under the mouse, the viewport left where it was.
-    const archiveSpacing = await desktop.evaluate(() => {
-      const posts = [...document.querySelectorAll('[data-slot="archive-post"]')];
-      const lastPost = posts.at(-1);
-      const nav = document.querySelector('[data-slot="section-list"] [data-slot="pagination"]');
-      const list = document.querySelector('[data-slot="archive-posts"]');
-
-      return {
-        paginationGap:
-          lastPost && nav ? Math.round(nav.getBoundingClientRect().top - lastPost.getBoundingClientRect().bottom) : -1,
-        rowGap: list ? Number.parseFloat(getComputedStyle(list).rowGap) : -1,
-      };
-    });
-
-    check(
-      archiveSpacing.paginationGap >= 24 && archiveSpacing.rowGap >= 16,
-      `/archive on a desktop: pagination or entries too tight (${JSON.stringify(archiveSpacing)})`,
-    );
-
+  for (const route of ['/blog', '/docs']) {
+    await desktop.goto(`${base}${route}`, { waitUntil: 'networkidle' });
     await desktop.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - 120);
+      document.documentElement.dataset['siteTheme'] = 'scandola';
+      const main = document.querySelector('main');
+
+      if (!(main instanceof HTMLElement)) throw new Error('Missing main');
+
+      main.tabIndex = -1;
+      main.focus();
     });
-    await desktop.waitForTimeout(200);
-    const beforeArchiveNext = await placeOf(desktop, 'pagination-next');
-
-    await desktop.locator('[data-slot="section-list"] [data-slot="pagination-next"]').click();
-    await desktop.waitForURL((next) => next.pathname === '/archive/page/2');
-    await desktop.waitForFunction(
-      (firstHref) => document.querySelector('[data-slot="archive-link"]')?.getAttribute('href') !== firstHref,
-      firstPageLinks[0] ?? '',
-    );
-    await desktop.waitForTimeout(300);
-    const afterArchiveNext = await placeOf(desktop, 'pagination-next');
-
+    await desktop.keyboard.press('Tab');
     check(
-      Math.abs(afterArchiveNext.top - beforeArchiveNext.top) <= 1,
-      `/archive on a desktop: clicking Next shifted the pagination (${JSON.stringify(beforeArchiveNext)} → ${JSON.stringify(afterArchiveNext)})`,
+      await desktop.locator('main [data-slot="page-select-trigger"]').evaluate((select) => select.matches(':focus')),
+      `${route}: the compact page select should receive Tab before the cards in the full layout`,
     );
-
-    const secondPageLinks = await desktop
-      .locator('[data-slot="archive-link"]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
-
-    check(
-      secondPageLinks.length === 50 && secondPageLinks[0] !== firstPageLinks[0],
-      `/archive on a desktop: page 2 did not replace page 1 posts`,
-    );
-    await desktop.goto(`${base}/archive/page/2`, { waitUntil: 'networkidle' });
-
-    const directPage2Links = await desktop
-      .locator('[data-slot="archive-link"]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
-
-    check(
-      JSON.stringify(directPage2Links) === JSON.stringify(secondPageLinks),
-      '/archive/page/2 on a desktop: direct visit did not prerender page 2 posts',
-    );
-    await desktop.close();
   }
 
-  // Navbar keyboard navigation: on a wide bar, ArrowRight/ArrowLeft traverse every top-level control including extras
-  // (search, locale switcher, appearance picker) and ArrowDown opens a closed section submenu; in the compact
-  // (hamburger) menu, ArrowDown on a closed section trigger moves down without opening its submenu.
-  suite.group('Accessibility', 'Navbar keyboard navigation');
-  {
-    const wide = await open('/');
+  await desktop.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+  const page1 = await titles();
 
-    const activeControl = (): Promise<{ slot: string | null; label: string }> =>
-      wide.evaluate(() => {
-        const active = document.activeElement;
+  check(page1.length === 4, `/docs on a desktop: expected 4 cards on page 1, got ${String(page1.length)}`);
+  check(
+    (await desktop.locator('[data-slot="section-list-status"]').count()) === 0,
+    '/docs on a desktop: scroll-loading sentinel should not be mounted',
+  );
+  check(
+    (await desktop.locator('[data-slot="section-list"] [data-slot="page-select-trigger"]').isVisible()) &&
+      (await desktop.locator('[data-slot="section-list"] [data-slot="pagination"]').isVisible()),
+    '/docs on a desktop: pagination controls should be visible',
+  );
 
-        return {
-          slot: active?.getAttribute('data-slot') ?? null,
-          label: (active?.getAttribute('aria-label') ?? active?.textContent ?? '').trim(),
-        };
-      });
+  const sameLine = await desktop.evaluate(() => {
+    const heading = document.querySelector('[data-slot="mdx-h1"]')?.getBoundingClientRect();
 
-    await wide.locator('[data-slot="navbar-list"] [data-slot="navbar-link"]').first().focus();
-    const visited: { slot: string | null; label: string }[] = [await activeControl()];
+    const select = document
+      .querySelector('[data-slot="section-list"] [data-slot="page-select-trigger"]')
+      ?.getBoundingClientRect();
 
-    for (let step = 0; step < 12; step++) {
-      await wide.keyboard.press('ArrowRight');
-      const next = await activeControl();
-      const prev = visited.at(-1);
+    return (
+      heading !== undefined &&
+      select !== undefined &&
+      Math.abs(heading.top + heading.height / 2 - (select.top + select.height / 2)) < 2
+    );
+  });
 
-      if (next.slot === prev?.slot && next.label === prev.label) break;
+  check(sameLine, '/docs on a desktop: page select should sit on the same line as the heading');
+  await desktop.locator('[data-slot="section-list"] [data-slot="pagination-next"]').click();
+  await desktop.waitForURL('**/docs/page/2');
+  await desktop
+    .waitForFunction(
+      (first) =>
+        document.querySelector('[data-slot="folder-list"] [data-slot="entry-card-title"]')?.textContent !== first,
+      page1[0] ?? '',
+    )
+    .catch(() => undefined);
+  const page2 = await titles();
 
-      visited.push(next);
+  check(
+    page2.length > 0 && JSON.stringify(page2) !== JSON.stringify(page1),
+    `/docs on a desktop: page 2 did not replace page 1 cards (${JSON.stringify(page2)})`,
+  );
+  await desktop.goBack();
+  await desktop.waitForURL((next) => next.pathname === '/docs' && !next.searchParams.has('page'));
+  await desktop.waitForTimeout(300);
+  check(
+    JSON.stringify(await titles()) === JSON.stringify(page1),
+    '/docs on a desktop: Back did not restore page 1 cards',
+  );
+  // Direct visit to prerendered `/docs/page/2` renders page 2 cards and navigates back to `/docs` via Previous.
+  await desktop.goto(`${base}/docs/page/2`, { waitUntil: 'networkidle' });
+  check(
+    JSON.stringify(await titles()) === JSON.stringify(page2),
+    '/docs/page/2 on a desktop: direct visit did not prerender page 2 cards',
+  );
+  // Every hub/listing page aligns its top `<h1>` at the same vertical position (`margin-block-start: 0`),
+  // including category pages (`/blog/academy`) and prerendered section pages (`/docs/page/2`).
+  const headingTops: Record<string, number> = {};
+
+  for (const url of ['/blog', '/blog/academy', '/blog/academy/linting', '/docs', '/docs/page/2']) {
+    await desktop.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+    headingTops[url] = await desktop.evaluate(() =>
+      Math.round(document.querySelector('main h1')?.getBoundingClientRect().top ?? -1),
+    );
+  }
+
+  const expectedTop = headingTops['/blog'] ?? -1;
+
+  check(
+    expectedTop > 0 && Object.values(headingTops).every((top) => Math.abs(top - expectedTop) <= 1),
+    `hub/listing pages do not align their top <h1> at the same height (${JSON.stringify(headingTops)})`,
+  );
+  // A tall table of contents on a long article stops its scrolling panel above the revealed footer so its last links
+  // and scrollbar are never covered by the footer on a desktop.
+  await desktop.goto(`${base}/blog/maquis/kitchen/serving-myrtle-liqueur-in-production`, {
+    waitUntil: 'networkidle',
+  });
+  await desktop.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    window.dispatchEvent(new Event('scroll'));
+  });
+  await desktop.waitForTimeout(300);
+
+  const tocAboveFooter = await desktop.evaluate(() => {
+    const panel = document.querySelector<HTMLElement>('[data-slot="toc-panel"]');
+    const reveal = document.querySelector<HTMLElement>('[data-slot="reveal"]');
+    const links = [...document.querySelectorAll<HTMLElement>('[data-slot="toc-link"]')];
+    const last = links.at(-1);
+
+    if (panel === null || reveal === null || last === undefined) return { ok: false, reason: 'missing elements' };
+
+    panel.scrollTop = panel.scrollHeight;
+    const panelRect = panel.getBoundingClientRect();
+    const revealRect = reveal.getBoundingClientRect();
+    const lastRect = last.getBoundingClientRect();
+    const hit = document.elementFromPoint(lastRect.left + 8, lastRect.top + lastRect.height / 2);
+
+    return {
+      ok: panelRect.bottom <= revealRect.top + 1 && lastRect.bottom <= revealRect.top + 1 && hit === last,
+      panelBottom: Math.round(panelRect.bottom),
+      revealTop: Math.round(revealRect.top),
+      lastBottom: Math.round(lastRect.bottom),
+      hitSlot: hit?.closest('[data-slot]')?.getAttribute('data-slot') ?? hit?.tagName ?? null,
+    };
+  });
+
+  check(
+    tocAboveFooter.ok,
+    `/blog/maquis/kitchen/serving-myrtle-liqueur-in-production: footer overlaps table of contents (${JSON.stringify(tocAboveFooter)})`,
+  );
+  await desktop.goto(`${base}/docs/page/2`, { waitUntil: 'networkidle' });
+  await desktop.locator('[data-slot="section-list"] [data-slot="pagination-previous"]').click();
+  await desktop.waitForURL((next) => next.pathname === '/docs');
+  await desktop
+    .waitForFunction(
+      (first) =>
+        document.querySelector('[data-slot="folder-list"] [data-slot="entry-card-title"]')?.textContent === first,
+      page1[0] ?? '',
+    )
+    .catch(() => undefined);
+  check(
+    JSON.stringify(await titles()) === JSON.stringify(page1),
+    '/docs/page/2 on a desktop: Previous did not load page 1 cards from batch 0',
+  );
+  await desktop.close();
+});
+
+// The blog's archive: scroll-loaded in batches on a phone (merging consecutive batches of the same year without
+// duplicating headings) and paginated on a desktop.
+scenario('Listings', 'Archive batches, years and pagination', async (browser) => {
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  await phone.goto(`${base}/archive`, { waitUntil: 'networkidle' });
+  const initialCount = await phone.locator('[data-slot="archive-post"]').count();
+
+  check(initialCount === 50, `/archive on a phone: expected 50 initial posts, got ${String(initialCount)}`);
+  check(
+    (await phone.locator('[data-slot="section-list"] [data-slot="pagination"]:visible').count()) === 0 &&
+      (await phone.locator('[data-slot="archive-toggle"]:visible').count()) === 0,
+    '/archive on a phone: desktop pagination or show-all toggle is visible',
+  );
+  await phone.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await phone.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length >= 100);
+
+  const afterScroll = await phone.evaluate(() => {
+    const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
+
+    return {
+      count: document.querySelectorAll('[data-slot="archive-post"]').length,
+      headings,
+      uniqueHeadings: new Set(headings).size,
+    };
+  });
+
+  check(
+    afterScroll.count >= 100 && afterScroll.uniqueHeadings === afterScroll.headings.length,
+    `/archive on a phone: scroll batch failed or duplicated a year heading (${JSON.stringify(afterScroll)})`,
+  );
+  // Mobile recovery after a failed scroll batch: abort the next batch once, verify the retry alert appears,
+  // click retry and confirm the next batch appends without duplicating year headings.
+  let failOnce = true;
+
+  await phone.route('**/archive-batches/**', async (route) => {
+    if (failOnce) {
+      failOnce = false;
+      await route.abort();
+
+      return;
     }
 
-    const visitedSlots = visited.map((entry) => entry.slot);
+    await route.continue();
+  });
+  const beforeFailureCount = afterScroll.count;
 
-    check(
-      visitedSlots.includes('navbar-trigger') &&
-        visitedSlots.includes('search-dialog-trigger') &&
-        visitedSlots.includes('locale-switcher') &&
-        visitedSlots.at(-1) === 'appearance-trigger',
-      `wide navbar ArrowRight did not traverse all controls (${JSON.stringify(visited)})`,
-    );
+  await phone.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await phone.locator('[data-slot="section-list-failure"]').waitFor({ state: 'visible' });
+  await phone.locator('[data-slot="section-list-retry"]').click();
+  await phone.waitForFunction(
+    (previous) => document.querySelectorAll('[data-slot="archive-post"]').length >= previous + 50,
+    beforeFailureCount,
+  );
+  await phone.unroute('**/archive-batches/**');
 
-    await wide.keyboard.press('ArrowLeft');
-    const afterLeft = await activeControl();
+  const afterRetry = await phone.evaluate(() => {
+    const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
 
-    check(
-      afterLeft.slot === 'locale-switcher',
-      `wide navbar ArrowLeft did not move back from appearance-trigger (${JSON.stringify(afterLeft)})`,
-    );
+    return {
+      count: document.querySelectorAll('[data-slot="archive-post"]').length,
+      headings,
+      uniqueHeadings: new Set(headings).size,
+      failureVisible: document.querySelectorAll('[data-slot="section-list-failure"]').length,
+    };
+  });
 
-    const blogTrigger = wide.locator('[data-slot="navbar-trigger"]').first();
+  check(
+    afterRetry.count >= beforeFailureCount + 50 &&
+      afterRetry.uniqueHeadings === afterRetry.headings.length &&
+      afterRetry.failureVisible === 0,
+    `/archive on a phone: retry after batch failure did not recover (${JSON.stringify(afterRetry)})`,
+  );
+  const deepLink = phone.locator('[data-slot="archive-link"]').nth(beforeFailureCount + 49);
+  const articleUrl = await deepLink.getAttribute('href');
 
-    await blogTrigger.focus();
-    await wide.keyboard.press('ArrowDown');
-    check(
-      (await blogTrigger.getAttribute('aria-expanded')) === 'true',
-      'wide navbar ArrowDown on closed section trigger did not open submenu',
-    );
-    await wide.close();
+  if (articleUrl === null) throw new Error('/archive on a phone: archive link has no destination');
 
-    const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await deepLink.scrollIntoViewIfNeeded();
+  check(
+    await phone.evaluate(() => window.scrollY > window.innerHeight),
+    '/archive on a phone: link is too near the top',
+  );
+  const destination = new URL(articleUrl, base).href;
+  const archiveDocument = await phone.evaluate(() => performance.timeOrigin);
 
-    await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
-    await compact.locator('[data-slot="navbar-toggle"]').click();
+  await deepLink.tap();
+  await phone.waitForURL(destination, { waitUntil: 'networkidle' });
+  await phone.locator('[data-layout="article"] main').waitFor();
+  const articleScroll = await phone.evaluate(() => window.scrollY);
 
-    for (const slot of ['navbar-toggle', 'search-dialog-trigger', 'locale-switcher', 'appearance-trigger'] as const) {
-      await compact.locator(`[data-slot="${slot}"]`).focus();
-      await compact.keyboard.press('ArrowDown');
+  check(
+    (await phone.evaluate(() => performance.timeOrigin)) === archiveDocument,
+    '/archive on a phone: opening the article reloaded the document',
+  );
+  check(articleScroll === 0, `/archive on a phone: the article opened at scrollY=${String(articleScroll)}`);
+  await phone.close();
 
-      const landed = await compact.evaluate(() => ({
-        slot: document.activeElement?.getAttribute('data-slot') ?? null,
-        href: document.activeElement?.getAttribute('href') ?? null,
-      }));
+  const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-      check(
-        landed.slot === 'navbar-link' && landed.href === '/',
-        `compact navbar ArrowDown from ${slot} did not focus Accueil (${JSON.stringify(landed)})`,
-      );
-      await compact.keyboard.press('ArrowUp');
-      const returned = await compact.evaluate(() => document.activeElement?.getAttribute('data-slot') ?? null);
+  await desktop.goto(`${base}/archive`, { waitUntil: 'networkidle' });
 
-      check(returned === slot, `compact navbar ArrowUp from Accueil did not return to ${slot} (${String(returned)})`);
-    }
+  const firstPageLinks = await desktop
+    .locator('[data-slot="archive-link"]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
 
-    const compactTrigger = compact.locator('[data-slot="navbar-trigger"]').first();
+  check(
+    firstPageLinks.length === 50,
+    `/archive on a desktop: expected 50 posts on page 1, got ${String(firstPageLinks.length)}`,
+  );
+  // Toggle "Tout afficher" loads every post across all batches with unique year headings and hides pagination;
+  // clicking again ("Paginer") returns to the paginated view.
+  const toggle = desktop.locator('[data-slot="archive-toggle"]');
 
-    await compactTrigger.focus();
+  check((await toggle.getAttribute('aria-pressed')) === 'false', '/archive on a desktop: toggle initially pressed');
+  await toggle.click();
+  await desktop.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length > 100);
+
+  const allView = await desktop.evaluate(() => {
+    const headings = [...document.querySelectorAll('[data-slot="archive-year"] h2')].map((h) => h.textContent ?? '');
+
+    return {
+      count: document.querySelectorAll('[data-slot="archive-post"]').length,
+      headings,
+      uniqueHeadings: new Set(headings).size,
+      paginationVisible: document.querySelectorAll('[data-slot="section-list"] [data-slot="pagination"]').length,
+      pressed: document.querySelector('[data-slot="archive-toggle"]')?.getAttribute('aria-pressed'),
+    };
+  });
+
+  check(
+    allView.count > 500 &&
+      allView.uniqueHeadings === allView.headings.length &&
+      allView.paginationVisible === 0 &&
+      allView.pressed === 'true',
+    `/archive on a desktop: show-all toggle failed (${JSON.stringify(allView)})`,
+  );
+  await toggle.click();
+  await desktop.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length === 50);
+  check(
+    (await toggle.getAttribute('aria-pressed')) === 'false' &&
+      (await desktop.locator('[data-slot="section-list"] [data-slot="pagination"]').count()) === 1,
+    '/archive on a desktop: toggling back to paginated mode failed',
+  );
+
+  // The archive's layout: the pagination at least 24px below the last entry, entries at least 16px apart, and Next
+  // keeping its button under the mouse, the viewport left where it was.
+  const archiveSpacing = await desktop.evaluate(() => {
+    const posts = [...document.querySelectorAll('[data-slot="archive-post"]')];
+    const lastPost = posts.at(-1);
+    const nav = document.querySelector('[data-slot="section-list"] [data-slot="pagination"]');
+    const list = document.querySelector('[data-slot="archive-posts"]');
+
+    return {
+      paginationGap:
+        lastPost && nav ? Math.round(nav.getBoundingClientRect().top - lastPost.getBoundingClientRect().bottom) : -1,
+      rowGap: list ? Number.parseFloat(getComputedStyle(list).rowGap) : -1,
+    };
+  });
+
+  check(
+    archiveSpacing.paginationGap >= 24 && archiveSpacing.rowGap >= 16,
+    `/archive on a desktop: pagination or entries too tight (${JSON.stringify(archiveSpacing)})`,
+  );
+
+  await desktop.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - 120);
+  });
+  await desktop.waitForTimeout(200);
+  const beforeArchiveNext = await placeOf(desktop, 'pagination-next');
+
+  await desktop.locator('[data-slot="section-list"] [data-slot="pagination-next"]').click();
+  await desktop.waitForURL((next) => next.pathname === '/archive/page/2');
+  await desktop.waitForFunction(
+    (firstHref) => document.querySelector('[data-slot="archive-link"]')?.getAttribute('href') !== firstHref,
+    firstPageLinks[0] ?? '',
+  );
+  await desktop.waitForTimeout(300);
+  const afterArchiveNext = await placeOf(desktop, 'pagination-next');
+
+  check(
+    Math.abs(afterArchiveNext.top - beforeArchiveNext.top) <= 1,
+    `/archive on a desktop: clicking Next shifted the pagination (${JSON.stringify(beforeArchiveNext)} → ${JSON.stringify(afterArchiveNext)})`,
+  );
+
+  const secondPageLinks = await desktop
+    .locator('[data-slot="archive-link"]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+
+  check(
+    secondPageLinks.length === 50 && secondPageLinks[0] !== firstPageLinks[0],
+    `/archive on a desktop: page 2 did not replace page 1 posts`,
+  );
+  await desktop.goto(`${base}/archive/page/2`, { waitUntil: 'networkidle' });
+
+  const directPage2Links = await desktop
+    .locator('[data-slot="archive-link"]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+
+  check(
+    JSON.stringify(directPage2Links) === JSON.stringify(secondPageLinks),
+    '/archive/page/2 on a desktop: direct visit did not prerender page 2 posts',
+  );
+  await desktop.close();
+});
+
+// Navbar keyboard navigation: on a wide bar, ArrowRight/ArrowLeft traverse every top-level control including extras
+// (search, locale switcher, appearance picker) and ArrowDown opens a closed section submenu; in the compact
+// (hamburger) menu, ArrowDown on a closed section trigger moves down without opening its submenu.
+scenario('Accessibility', 'Navbar keyboard navigation', async (browser, open) => {
+  const wide = await open('/');
+
+  const activeControl = (): Promise<{ slot: string | null; label: string }> =>
+    wide.evaluate(() => {
+      const active = document.activeElement;
+
+      return {
+        slot: active?.getAttribute('data-slot') ?? null,
+        label: (active?.getAttribute('aria-label') ?? active?.textContent ?? '').trim(),
+      };
+    });
+
+  await wide.locator('[data-slot="navbar-list"] [data-slot="navbar-link"]').first().focus();
+  const visited: { slot: string | null; label: string }[] = [await activeControl()];
+
+  for (let step = 0; step < 12; step++) {
+    await wide.keyboard.press('ArrowRight');
+    const next = await activeControl();
+    const prev = visited.at(-1);
+
+    if (next.slot === prev?.slot && next.label === prev.label) break;
+
+    visited.push(next);
+  }
+
+  const visitedSlots = visited.map((entry) => entry.slot);
+
+  check(
+    visitedSlots.includes('navbar-trigger') &&
+      visitedSlots.includes('search-dialog-trigger') &&
+      visitedSlots.includes('locale-switcher') &&
+      visitedSlots.at(-1) === 'appearance-trigger',
+    `wide navbar ArrowRight did not traverse all controls (${JSON.stringify(visited)})`,
+  );
+
+  await wide.keyboard.press('ArrowLeft');
+  const afterLeft = await activeControl();
+
+  check(
+    afterLeft.slot === 'locale-switcher',
+    `wide navbar ArrowLeft did not move back from appearance-trigger (${JSON.stringify(afterLeft)})`,
+  );
+
+  const blogTrigger = wide.locator('[data-slot="navbar-trigger"]').first();
+
+  await blogTrigger.focus();
+  await wide.keyboard.press('ArrowDown');
+  check(
+    (await blogTrigger.getAttribute('aria-expanded')) === 'true',
+    'wide navbar ArrowDown on closed section trigger did not open submenu',
+  );
+  await wide.close();
+
+  const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
+
+  await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await compact.locator('[data-slot="navbar-toggle"]').click();
+
+  for (const slot of ['navbar-toggle', 'search-dialog-trigger', 'locale-switcher', 'appearance-trigger'] as const) {
+    await compact.locator(`[data-slot="${slot}"]`).focus();
     await compact.keyboard.press('ArrowDown');
-    check(
-      (await compactTrigger.getAttribute('aria-expanded')) === 'false',
-      'compact navbar ArrowDown on closed section trigger opened its submenu',
-    );
-    const compactNextHref = await compact.evaluate(() => document.activeElement?.getAttribute('href') ?? null);
+
+    const landed = await compact.evaluate(() => ({
+      slot: document.activeElement?.getAttribute('data-slot') ?? null,
+      href: document.activeElement?.getAttribute('href') ?? null,
+    }));
 
     check(
-      compactNextHref !== null && compactNextHref.includes('github.com'),
-      `compact navbar ArrowDown on closed Blog trigger did not move to menuEnd (${String(compactNextHref)})`,
+      landed.slot === 'navbar-link' && landed.href === '/',
+      `compact navbar ArrowDown from ${slot} did not focus Accueil (${JSON.stringify(landed)})`,
     );
-    await compact.close();
+    await compact.keyboard.press('ArrowUp');
+    const returned = await compact.evaluate(() => document.activeElement?.getAttribute('data-slot') ?? null);
+
+    check(returned === slot, `compact navbar ArrowUp from Accueil did not return to ${slot} (${String(returned)})`);
   }
 
-  // An unknown URL: a real 404, yet a page of the site in its locale, with the navigation and a link home.
-  suite.group('Navigation', 'Localized 404 status and links');
+  const compactTrigger = compact.locator('[data-slot="navbar-trigger"]').first();
 
+  await compactTrigger.focus();
+  await compact.keyboard.press('ArrowDown');
+  check(
+    (await compactTrigger.getAttribute('aria-expanded')) === 'false',
+    'compact navbar ArrowDown on closed section trigger opened its submenu',
+  );
+  const compactNextHref = await compact.evaluate(() => document.activeElement?.getAttribute('href') ?? null);
+
+  check(
+    compactNextHref !== null && compactNextHref.includes('github.com'),
+    `compact navbar ArrowDown on closed Blog trigger did not move to menuEnd (${String(compactNextHref)})`,
+  );
+  await compact.close();
+});
+
+// An unknown URL: a real 404, yet a page of the site in its locale, with the navigation and a link home.
+scenario('Navigation', 'Localized 404 status and links', async (browser) => {
   for (const [url, lang, title, home, link] of [
     ['/nope/never', 'fr', 'Page introuvable · Figatellultimate', '/', 'Retour à l’accueil'],
     ['/en/nope/never', 'en', 'Page not found · Figatellultimate', '/en', 'Back to the home page'],
@@ -4583,13 +4483,51 @@ try {
     );
     await missing.close();
   }
-} catch (error) {
-  check(false, error instanceof Error ? (error.stack ?? error.message) : String(error));
+});
+
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+let server: ReturnType<typeof spawn> | undefined;
+
+try {
+  await run(async () => {
+    const nextCli = createRequire(import.meta.url).resolve('next/dist/bin/next');
+
+    const child = spawn(process.execPath, [nextCli, 'start', '-p', values.port], {
+      cwd: join(import.meta.dirname, '..'),
+      stdio: 'ignore',
+    });
+
+    server = child;
+    await once(child, 'spawn');
+    let ready = false;
+
+    for (let i = 0; i < 60; i++) {
+      if (child.exitCode !== null) throw new Error(`next start exited early with code ${String(child.exitCode)}`);
+
+      const up = await fetch(`${base}/`).then(
+        (response) => response.ok,
+        () => false,
+      );
+
+      if (up) {
+        ready = true;
+        break;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+
+    if (!ready) throw new Error(`next start did not respond on ${base} within 30s`);
+
+    browser = await chromium.launch();
+
+    return browser;
+  });
 } finally {
   try {
     await browser?.close();
   } finally {
-    server.kill();
+    server?.kill();
     suite.finish(process.env['EXAMPLE_BROWSE_REPORT']);
   }
 }

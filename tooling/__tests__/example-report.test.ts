@@ -21,6 +21,7 @@ describe('the Example app report', () => {
         criteria: [
           { area: 'Metadata', criterion: 'Canonical URLs', checks: 654, problems: ['/docs: wrong | canonical\nretry'] },
           { area: 'Metadata', criterion: 'Alternates', checks: 0, problems: [], skipped: 'No localized test content' },
+          { area: 'Metadata', criterion: 'Open Graph', checks: 0, problems: [], blocked: 'Page data unavailable' },
         ],
       },
       artifacts: [{ name: 'Prerendered HTML', files: 240, bytes: 2_048_000, gzip: 512_000 }],
@@ -32,6 +33,8 @@ describe('the Example app report', () => {
     expect(markdown).toContain('| Metadata | Canonical URLs | 654 | Failed |');
     expect(markdown).toContain('| Metadata | Alternates | 0 | Skipped |');
     expect(markdown).toContain('| Alternates | No localized test content |');
+    expect(markdown).toContain('| Metadata | Open Graph | 0 | Blocked |');
+    expect(markdown).toContain('| Open Graph | Page data unavailable |');
     expect(markdown).toContain('| Prerendered HTML | 240 | 2000.0 KiB | 500.0 KiB |');
     expect(markdown).toContain('| /drafts (PARTIAL) |');
     expect(markdown).toContain('| Canonical URLs | /docs: wrong ｜ canonical retry |');

@@ -9,6 +9,7 @@ export interface AcceptanceCriterion {
   readonly checks: number;
   readonly problems: readonly string[];
   readonly skipped?: string | undefined;
+  readonly blocked?: string | undefined;
 }
 
 /** One acceptance script's results, including the criteria reached before an interruption. */
@@ -20,13 +21,21 @@ type Criterion = Omit<AcceptanceCriterion, 'checks' | 'problems'> & { checks: nu
 
 /** The same status labels used by the terminal and the published report. */
 export const acceptanceStatus = (criterion: AcceptanceCriterion): string =>
-  criterion.skipped !== undefined ? 'Skipped' : criterion.problems.length > 0 ? 'Failed' : 'Passed';
+  criterion.blocked !== undefined
+    ? 'Blocked'
+    : criterion.skipped !== undefined
+      ? 'Skipped'
+      : criterion.problems.length > 0
+        ? 'Failed'
+        : 'Passed';
 
 /** The recorder and output used by an acceptance suite. */
 export interface AcceptanceSuite {
   readonly group: (area: string, criterion: string) => void;
   readonly check: (condition: boolean, problem: string) => void;
   readonly skip: (area: string, criterion: string, reason: string) => void;
+  readonly block: (area: string, criterion: string, reason: string) => void;
+  readonly results: () => AcceptanceResults;
   readonly finish: (report: string | undefined) => void;
 }
 
@@ -58,6 +67,12 @@ export function createAcceptanceSuite(): AcceptanceSuite {
 
   let current = select('Setup', 'Suite prerequisites');
 
+  const results = (): AcceptanceResults => ({
+    criteria: [...groups.values()].filter(
+      ({ checks, skipped, blocked }) => checks > 0 || skipped !== undefined || blocked !== undefined,
+    ),
+  });
+
   return {
     group(area, criterion) {
       current = select(area, criterion);
@@ -70,8 +85,12 @@ export function createAcceptanceSuite(): AcceptanceSuite {
     skip(area, criterion, reason) {
       groups.set(JSON.stringify([area, criterion]), { area, criterion, checks: 0, problems: [], skipped: reason });
     },
+    block(area, criterion, reason) {
+      groups.set(JSON.stringify([area, criterion]), { area, criterion, checks: 0, problems: [], blocked: reason });
+    },
+    results,
     finish(report) {
-      const criteria = [...groups.values()].filter(({ checks, skipped }) => checks > 0 || skipped !== undefined);
+      const { criteria } = results();
 
       if (report) {
         mkdirSync(dirname(report), { recursive: true });
@@ -99,8 +118,10 @@ export function createAcceptanceSuite(): AcceptanceSuite {
         process.exitCode = 1;
       }
 
-      for (const { criterion, skipped } of criteria) {
+      for (const { criterion, skipped, blocked } of criteria) {
         if (skipped !== undefined) console.log(`Skipped ${criterion}: ${skipped}`);
+
+        if (blocked !== undefined) console.log(`Blocked ${criterion}: ${blocked}`);
       }
     },
   };

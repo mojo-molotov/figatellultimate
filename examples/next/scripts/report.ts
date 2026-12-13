@@ -72,9 +72,10 @@ function acceptanceTable(title: string, results: AcceptanceResults | undefined, 
   if (results === undefined)
     return [...heading, step?.outcome === 'skipped' ? 'The step was skipped.' : 'Criterion results are unavailable.'];
 
-  const details = results.criteria.flatMap(({ criterion, problems, skipped }) => [
+  const details = results.criteria.flatMap(({ criterion, problems, skipped, blocked }) => [
     ...problems.map((problem) => `| ${cell(criterion)} | ${cell(problem)} |`),
     ...(skipped === undefined ? [] : [`| ${cell(criterion)} | ${cell(skipped)} |`]),
+    ...(blocked === undefined ? [] : [`| ${cell(criterion)} | ${cell(blocked)} |`]),
   ]);
 
   const counts = results.criteria.reduce((total, { checks }) => total + checks, 0);
@@ -91,7 +92,7 @@ function acceptanceTable(title: string, results: AcceptanceResults | undefined, 
     ),
     ...(details.length === 0
       ? []
-      : ['', '### Details', '', '| Criterion | Problem or skip reason |', '| --- | --- |', ...details]),
+      : ['', '### Details', '', '| Criterion | Problem or reason |', '| --- | --- |', ...details]),
   ];
 }
 
