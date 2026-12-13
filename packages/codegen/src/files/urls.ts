@@ -2,9 +2,9 @@
  * `urls/index`: every mounted page, for one catch-all route (`findByUrl`) or a route per base (`routeParamsOf`,
  * `splitRoutes`). `mountedUrls` lists entries, folder pages and term pages, reserved entries left out, each with its
  * route's base (`routeBase`) and whether it is searchable, indexed and exposed to LLMs. `metadataFields` carries each
- * collection's metadata fields. `urlOf` and `segmentsOf` hold the project's URL strategy, written once so that an app
- * never rewrites it, and `pageSegment` is the segment of a further page. An entry is exposed to LLMs (`llms`) when its
- * collection's `llms` takes it, its exclusion field is not set and it is indexed; a folder or term page never is.
+ * collection's metadata fields and indexing default. `urlOf` and `segmentsOf` hold the project's URL strategy so that
+ * an app never rewrites it. `pageSegment` is the segment of a further page. An entry is exposed to LLMs (`llms`) when
+ * its collection's `llms` takes it, its exclusion field is not set and it is indexed; a folder or term page never is.
  */
 import {
   exposedToLlms,
@@ -191,6 +191,7 @@ export function urlsFile(
         property('tags', 'string', true),
         property('robots', 'string', true),
         property('noindex', 'string', true),
+        property('indexed', 'boolean', true),
         property('canonical', 'string', true),
         {
           ...property('order', 'string', true),
@@ -205,13 +206,22 @@ export function urlsFile(
     file.addVariableStatement({
       declarationKind: VariableDeclarationKind.Const,
       isExported: true,
-      docs: ["Each collection's declared metadata fields."],
+      docs: ["Each collection's declared metadata fields and indexing default."],
       declarations: [
         {
           name: 'metadataFields',
           type: 'Readonly<Record<CollectionName, MetadataFields>>',
           initializer: literal(
-            Object.fromEntries(mounted.map(({ name }) => [name, config.collections[name]?.metadata ?? {}])),
+            Object.fromEntries(
+              mounted.map(({ name }) => {
+                const collection = config.collections[name];
+
+                return [
+                  name,
+                  { ...collection?.metadata, ...(collection?.indexed === false ? { indexed: false } : {}) },
+                ];
+              }),
+            ),
           ),
         },
       ],

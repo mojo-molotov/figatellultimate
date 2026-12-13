@@ -105,7 +105,7 @@ declare const URL: { canParse(url: string): boolean };
 /** An http(s) URL as written (`https://…`, no space) and as the platform parses it: `https://a:99999` is none. */
 const isAbsoluteUrl = (value: string): boolean => /^https?:\/\/\S+$/i.test(value) && URL.canParse(value);
 
-type MetadataExpectation = 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number' | 'date';
+type MetadataExpectation = Extract<FileErrorDiagnostic, { code: 'invalid-metadata-field' }>['data']['expected'];
 
 /** What a declared metadata field's value must be, or `undefined` when it is fine (absent values are fine). */
 function metadataProblem(kind: MetadataExpectation, value: unknown): MetadataExpectation | undefined {
@@ -115,6 +115,8 @@ function metadataProblem(kind: MetadataExpectation, value: unknown): MetadataExp
     return Array.isArray(value) && value.every((item) => typeof item === 'string') ? undefined : kind;
 
   if (kind === 'number') return typeof value === 'number' && Number.isFinite(value) ? undefined : kind;
+
+  if (kind === 'boolean') return typeof value === 'boolean' ? undefined : kind;
 
   if (typeof value !== 'string') return kind;
 
@@ -127,9 +129,9 @@ function metadataProblem(kind: MetadataExpectation, value: unknown): MetadataExp
   return undefined;
 }
 
-/** Checks the declared metadata fields of one entry: texts, a list of texts for `tags`, robots and canonical. */
+/** Checks the declared metadata fields of one entry before the build reads them. */
 function checkMetadata(entry: EntryDescriptor, collection: Collection, data: SourceDocument['data']) {
-  const { title, metaTitle, description, image, publishedTime, modifiedTime, tags, robots, canonical, order } =
+  const { title, metaTitle, description, image, publishedTime, modifiedTime, tags, robots, noindex, canonical, order } =
     collection.metadata;
 
   const checks: readonly (readonly [string | undefined, MetadataExpectation])[] = [
@@ -141,6 +143,7 @@ function checkMetadata(entry: EntryDescriptor, collection: Collection, data: Sou
     [modifiedTime, 'date'],
     [tags, 'list of texts'],
     [robots, 'robots directives'],
+    [noindex, 'boolean'],
     [canonical, 'absolute URL'],
     [order, 'number'],
   ];

@@ -5,17 +5,13 @@
  *
  * Invariants, checked by `search-e2e.test.ts`, against real Pagefind:
  *     - Only mounted, searchable entries are indexed, each read from the first built folder holding it.
+ *     - Entry-level robots exclusions apply to Pagefind without inheriting the collection's SEO default.
  *     - A missing page, or one without `data-pagefind-body` content, fails without showing an absolute path.
  */
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
-import {
-  createUrlBuilder,
-  forbidsIndexing,
-  parseContentDate,
-  type FigatellultimateConfig,
-} from '@figatellultimate/core';
+import { createUrlBuilder, entryIndexing, parseContentDate, type FigatellultimateConfig } from '@figatellultimate/core';
 import { indexSite, type IndexedSite, type SearchPage } from '@figatellultimate/pagefind';
 
 import { runOnce, type RunResult } from './run.js';
@@ -59,7 +55,7 @@ export interface SearchResult {
   readonly run: RunResult;
   readonly indexed?: IndexedSite['locales'] | undefined;
   readonly diagnostics: readonly SearchDiagnostic[];
-  /** Pages skipped because their collection is not searchable. */
+  /** Pages skipped because their collection is not searchable or the entry explicitly forbids indexing. */
   readonly skipped: number;
 }
 
@@ -110,7 +106,10 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
     const collection = config.collections[descriptor.collection];
     const fields = collection?.metadata ?? {};
 
-    if (collection?.searchable === false || (fields.robots !== undefined && forbidsIndexing(data[fields.robots]))) {
+    const read = (field: string | undefined): unknown => (field === undefined ? undefined : data[field]);
+    const { entryNoindex } = entryIndexing(read(fields.robots), read(fields.noindex));
+
+    if (collection?.searchable === false || entryNoindex) {
       skipped += 1;
       continue;
     }

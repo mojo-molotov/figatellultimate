@@ -267,6 +267,24 @@ describe('metadataOf: robots and canonical overrides', () => {
       pageMetadataOf({ url: '/blog', locale: 'fr', alternates: { fr: '/blog' }, robots: 'noindex' }, site).robots,
     ).toBe('noindex');
   });
+
+  it.each([
+    [{ robots: 'index, nofollow', noindex: true }, undefined, 'noindex, nofollow'],
+    [{ robots: 'nofollow' }, 'noindex', 'noindex, nofollow'],
+    [{ robots: 'none', noindex: false }, 'noindex', 'none'],
+    [{ robots: 'nofollow', noindex: false }, 'noindex', 'nofollow'],
+  ] as const)('combines indexing with the entry’s other robots directives', (data, defaultRobots, expected) => {
+    const entry = { ...english, data: { ...english.data, ...data } };
+
+    expect(metadataOf(entry, { ...seoFields, noindex: 'noindex' }, site, { robots: defaultRobots }).robots).toBe(
+      expected,
+    );
+  });
+
+  it('reads the indexing default from generated collection fields and from mounted pages', () => {
+    expect(metadataOf(english, { ...seoFields, indexed: false }, site).robots).toBe('noindex');
+    expect(pageMetadataOf({ ...english, indexed: false }, site).robots).toBe('noindex');
+  });
 });
 
 describe('pageMetadataOf', () => {
@@ -333,6 +351,19 @@ describe('sitemapOf', () => {
 });
 
 describe('sitemapOf: lastmod and noindex', () => {
+  it('leaves a noindex translation out of alternates and x-default', () => {
+    const alternates = { fr: '/guide', en: '/en/guide' };
+
+    const urls = [
+      { url: '/guide', locale: 'fr', alternates, indexed: false },
+      { url: '/en/guide', locale: 'en', alternates, indexed: true },
+    ];
+
+    expect(sitemapOf(urls, site)).toEqual([
+      { url: 'https://example.com/en/guide', alternates: { en: 'https://example.com/en/guide' } },
+    ]);
+  });
+
   it('dates the URLs that carry a date, as W3C dates, and leaves out the ones not indexed', () => {
     const urls = [
       { url: '/a', locale: 'fr', alternates: { fr: '/a' }, modified: '2026-11-12', indexed: true },

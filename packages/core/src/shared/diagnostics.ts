@@ -247,7 +247,7 @@ export type InvalidMetadataFieldDiagnostic = DiagnosticOf<
   /** A frontmatter field declared as metadata, and what it must hold. */
   {
     readonly field: string;
-    readonly expected: 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number' | 'date';
+    readonly expected: 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number' | 'date' | 'boolean';
   }
 >;
 /** An explicit related-entry field holding something other than a list of entry keys. */

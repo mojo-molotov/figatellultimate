@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { forbidsIndexing } from '../robots.js';
+import { entryIndexing, forbidsIndexing } from '../robots.js';
 
 describe('forbidsIndexing', () => {
   it('recognizes noindex and none regardless of case or surrounding whitespace', () => {
@@ -15,4 +15,19 @@ describe('forbidsIndexing', () => {
     expect(forbidsIndexing(undefined)).toBe(false);
     expect(forbidsIndexing(42)).toBe(false);
   });
+});
+
+describe('entryIndexing', () => {
+  it.each([
+    [undefined, undefined, 'noindex', false, false, 'noindex'],
+    ['nofollow', undefined, 'noindex', false, false, 'noindex, nofollow'],
+    [undefined, false, 'noindex', true, false, undefined],
+    ['index, nofollow', true, undefined, false, true, 'noindex, nofollow'],
+    ['none', false, 'noindex', false, true, 'none'],
+  ] as const)(
+    'resolves robots %s with noindex %s and default %s',
+    (robots, noindex, fallback, indexed, entryNoindex, effective) => {
+      expect(entryIndexing(robots, noindex, fallback)).toEqual({ robots: effective, indexed, entryNoindex });
+    },
+  );
 });

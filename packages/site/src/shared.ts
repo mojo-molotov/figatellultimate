@@ -1,8 +1,8 @@
 /**
  * What the site's helpers share: absolute URLs on the site's origin, translations as absolute URLs, frontmatter text
- * reading, robots directives and dates. Internal to the package.
+ * reading and dates. Internal to the package.
  */
-import { forbidsIndexing, parseContentDate } from '@figatellultimate/core';
+import { parseContentDate } from '@figatellultimate/core';
 import type { Site, SiteEntry } from './types.js';
 
 /**
@@ -82,8 +82,6 @@ export function absoluteAlternates(entry: SiteEntry, absolute: (path: string) =>
     Object.entries(entry.alternates).flatMap(([locale, url]) => (url === undefined ? [] : [[locale, absolute(url)]])),
   );
 }
-
-export { forbidsIndexing };
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 

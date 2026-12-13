@@ -183,6 +183,7 @@ describe('generated lastmod and noindex', () => {
       const byUrl = (url: string) => generated.mountedUrls.find((candidate) => candidate.url === url);
 
       // Collection-level indexed: false marks entries, folders and term pages non-indexed while keeping local search on.
+      expect(generated.metadataFields['blog']).toMatchObject({ indexed: false, noindex: 'noindex' });
       expect(byUrl('/blog/news/default')).toMatchObject({ indexed: false, searchable: true });
       expect(byUrl('/blog/news')).toMatchObject({ indexed: false });
       expect(byUrl('/blog')).toMatchObject({ indexed: false });

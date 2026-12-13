@@ -1,6 +1,8 @@
 /**
  * The site helpers' types: structural, so that any generated entry, index item or mounted URL fits without a cast.
  */
+import type { MetadataFields as CollectionMetadataFields } from '@figatellultimate/core';
+
 /** The page and site names given to a function that formats a page's title. */
 export interface TitleTemplateContext {
   readonly title: string;
@@ -72,7 +74,10 @@ export interface SiteEntryWithData extends SiteEntry {
   readonly reading?: { readonly words: number; readonly minutes: number } | undefined;
 }
 
-export type { MetadataFields } from '@figatellultimate/core';
+/** Generated frontmatter field names and the collection's search-engine indexing default. */
+export interface MetadataFields extends CollectionMetadataFields {
+  readonly indexed?: boolean | undefined;
+}
 
 /** An author or a term page's person: a name, and the page to find them. */
 export interface Person {

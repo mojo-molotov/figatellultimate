@@ -52,6 +52,7 @@
  *     - A home page is recognized by its URL, `/` or `/<locale>`: a site mounting its home elsewhere gets the
  *       ordinary `title · name`.
  */
+import { entryIndexing } from '@figatellultimate/core';
 import { pageNumberOf } from '@figatellultimate/facets';
 
 import type {
@@ -197,7 +198,7 @@ export function metadataOf(
   extra: {
     readonly authors?: readonly Person[] | undefined;
     readonly authorLabel?: string | undefined;
-    /** Default robots directives when the entry declares neither `robots` nor `noindex: false`. */
+    /** Default robots directives. A boolean `noindex: false` can lift the default indexing exclusion. */
     readonly robots?: string | undefined;
   } = {},
 ): EntryMetadata {
@@ -215,10 +216,8 @@ export function metadataOf(
   const publishedTime = text(read(fields.publishedTime));
   const modifiedTime = text(read(fields.modifiedTime));
   const tags = texts(read(fields.tags));
-  const noindexFlag = read(fields.noindex);
-
-  const robots =
-    text(read(fields.robots)) ?? (noindexFlag === true ? 'noindex' : noindexFlag === false ? undefined : extra.robots);
+  const defaultRobots = extra.robots ?? (entry.indexed === false || fields.indexed === false ? 'noindex' : undefined);
+  const { robots } = entryIndexing(read(fields.robots), read(fields.noindex), defaultRobots);
 
   const alternates = absoluteAlternates(entry, absolute);
   const xDefault = alternates[site.defaultLocale];
@@ -326,7 +325,7 @@ export function pageMetadataOf(page: PageMetadataInput, site: Site): EntryMetada
  *
  * @param urls - Every mounted URL (generated `mountedUrls`): URL, locale, translations, date, indexing.
  * @param site - The site's origin and default locale.
- * @returns Every indexed URL, absolute, sorted, with its translations, `x-default` when the default locale's exists,
+ * @returns Every indexed URL, absolute, sorted, with its indexed translations, including `x-default` when available,
  *   and `lastModified` (a W3C date) when it has a date; URLs whose robots forbid indexing are left out. Frozen.
  *
  * @example
@@ -334,13 +333,17 @@ export function pageMetadataOf(page: PageMetadataInput, site: Site): EntryMetada
  */
 export function sitemapOf(urls: readonly SiteEntry[], site: Site): readonly SitemapEntry[] {
   const absolute = absoluteOn(site);
+  const excluded = new Set(urls.filter(({ indexed }) => indexed === false).map(({ url }) => absolute(url)));
 
   return Object.freeze(
     urls
       .filter((item) => item.indexed !== false)
       .sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))
       .map((item) => {
-        const alternates = absoluteAlternates(item, absolute);
+        const alternates = Object.fromEntries(
+          Object.entries(absoluteAlternates(item, absolute)).filter(([, url]) => !excluded.has(url)),
+        );
+
         const xDefault = alternates[site.defaultLocale];
         const lastModified = item.modified === undefined ? undefined : w3cDate(item.modified);
 

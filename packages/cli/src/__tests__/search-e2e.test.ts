@@ -12,14 +12,16 @@ import { builtFileOf } from '../pipeline/search.js';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
 
-/** Pages in two locales (one reserved), and offers: a collection kept out of the search. */
+/** Pages in two locales with an SEO noindex default, and offers: a collection kept out of the local search. */
 const CONTENT: Readonly<Record<string, string>> = {
   'content/pages/index.mdx': '---\ntitle: Accueil\n---\nAccueil.\n',
   'content/pages/en/index.mdx': '---\ntitle: Home\n---\nHome.\n',
-  'content/pages/docs/guide.mdx': '---\ntitle: Guide\n---\nGuide.\n',
+  'content/pages/docs/guide.mdx': '---\ntitle: Guide\nnoindex: false\n---\nGuide.\n',
   'content/pages/en/docs/guide.mdx': '---\ntitle: Guide\n---\nGuide.\n',
   'content/pages/lp/sign-up.mdx': '---\ntitle: Inscription\n---\nInscription.\n',
   'content/pages/secret.mdx': '---\ntitle: Secret\nrobots: noindex\n---\nSecret.\n',
+  'content/pages/private.mdx': '---\ntitle: Private\nnoindex: true\n---\nPrivate.\n',
+  'content/pages/hidden.mdx': '---\ntitle: Hidden\nrobots: none\nnoindex: false\n---\nHidden.\n',
   'content/offers/spring.mdx': '---\ntitle: Printemps\n---\nPrintemps.\n',
 };
 
@@ -28,7 +30,7 @@ import { defineCollection, defineConfig } from '@content-collections/core';
 import * as v from 'valibot';
 import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
-const schema = v.object({ title: v.string(), robots: v.optional(v.string()), content: v.string() });
+const schema = v.object({ title: v.string(), robots: v.optional(v.string()), noindex: v.optional(v.boolean()), content: v.string() });
 const pages = withFigatellultimate(defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema }));
 const offers = withFigatellultimate(defineCollection({ name: 'offers', directory: 'content/offers', include: '**/*.mdx', schema }));
 export default defineConfig({ content: [pages, offers] });
@@ -48,7 +50,8 @@ export default defineConfig({
       base: '',
       grammar: [locale(), rest('path'), slug()],
       reserved: ['lp/sign-up'],
-      metadata: { robots: 'robots' },
+      indexed: false,
+      metadata: { robots: 'robots', noindex: 'noindex' },
     }),
     offers: defineCollection({ entry: 'offer', base: 'offers', grammar: [locale(), slug()], searchable: false }),
   },
@@ -139,9 +142,9 @@ describe('figatellultimate search, end to end', () => {
 
     expect(output).toContain('en: 2 pages');
     expect(output).toContain('fr: 2 pages');
-    expect(output).toContain('2 not searchable');
+    expect(output).toContain('4 not searchable');
     expect(code).toBe(EXIT.ok);
-    // fr: the home and the guide; the reserved sign-up page, the noindex secret page, the offer and the error page are not indexed.
+    // Both the inherited noindex home and the opted-in guide are searchable. Each entry-level exclusion still wins.
     // One language per bundle: `languages` holds that locale only.
     expect(await entryOf('fr')).toMatchObject({ languages: { fr: { page_count: 2 } } });
     expect(await entryOf('fr')).not.toHaveProperty(['languages', 'en']);

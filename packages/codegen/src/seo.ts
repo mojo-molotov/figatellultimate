@@ -2,10 +2,11 @@
  * Each mounted page's date and indexing. An entry is dated by its modification date, else its publication date, and
  * indexed unless its robots say otherwise. A folder or term page is dated by its newest indexed entry, compared as a
  * moment (`parseContentDate`) and not as text, which would put `2026-01-15 01:00+09:00` after `2026-01-15`. `noindex`
- * pages stay mounted but leave the sitemap, the feeds and the search.
+ * pages stay mounted but leave the sitemap. An explicit frontmatter exclusion also removes the entry from feeds
+ * and local search.
  */
 import {
-  forbidsIndexing,
+  entryIndexing,
   parseContentDate,
   type Entry,
   type FigatellultimateConfig,
@@ -74,9 +75,12 @@ export function pageSeo(
     const fields = collection?.metadata ?? {};
     const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
     const modified = text(read(fields.modifiedTime)) ?? text(read(fields.publishedTime));
-    const noindexFlag = read(fields.noindex);
-    const entryNoindex = forbidsIndexing(read(fields.robots)) || noindexFlag === true;
-    const indexed = entryNoindex ? false : noindexFlag === false ? true : collection?.indexed !== false;
+
+    const { entryNoindex, indexed } = entryIndexing(
+      read(fields.robots),
+      read(fields.noindex),
+      collection?.indexed === false ? 'noindex' : undefined,
+    );
 
     const seo: PageSeo = {
       ...(modified === undefined ? {} : { modified }),

@@ -199,7 +199,7 @@ export {
 export { suggest } from './shared/suggest.js';
 export { parseContentDate } from './shared/dates.js';
 export { PAGEFIND_COLLECTION_FILTER, PAGEFIND_DATE_META, PAGEFIND_SORT_KEYS } from './shared/pagefind.js';
-export { forbidsIndexing } from './shared/robots.js';
+export { entryIndexing, forbidsIndexing, type EntryIndexing } from './shared/robots.js';
 export { compareDiagnostics } from './shared/diagnostics.js';
 export {
   defineTaxonomy,

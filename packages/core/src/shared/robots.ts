@@ -1,10 +1,10 @@
 /**
- * Robots directive helpers shared by core, codegen, site and the search pipeline so every consumer excludes the exact
- * same entries from sitemaps, feeds and search.
+ * Robots directives shared by codegen, metadata, feeds and search. A frontmatter exclusion applies to all of them.
+ * A collection's default governs search engines and leaves feeds and local search to their own configuration.
  *
  * Invariants, checked by `__tests__/robots.test.ts`:
  *     - Recognizes `noindex` and `none` in any case and spacing.
- *     - Ignores unrelated directives and non-string values.
+ *     - An explicit exclusion wins. A false flag lifts only the collection's default.
  */
 
 /**
@@ -26,4 +26,38 @@ export function forbidsIndexing(robots: unknown): boolean {
       return token === 'noindex' || token === 'none';
     })
   );
+}
+
+/** Effective robots directives and the distinction between an entry's own exclusion and an inherited default. */
+export interface EntryIndexing {
+  readonly robots: string | undefined;
+  readonly indexed: boolean;
+  readonly entryNoindex: boolean;
+}
+
+/**
+ * Resolves the indexing policy of one entry while preserving its other robots directives.
+ *
+ * @param robots - The entry's robots directives, if any.
+ * @param noindex - The entry's boolean indexing override, if any.
+ * @param defaultRobots - The default robots directives for the page.
+ * @returns Effective directives and indexing flags. Only an entry's own exclusion affects local search and feeds.
+ * @example
+ * entryIndexing('nofollow', undefined, 'noindex');
+ * // { robots: 'noindex, nofollow', indexed: false, entryNoindex: false }
+ */
+export function entryIndexing(robots: unknown, noindex: unknown, defaultRobots?: string): EntryIndexing {
+  const declared = typeof robots === 'string' && robots !== '' ? robots : undefined;
+  const entryNoindex = noindex === true || forbidsIndexing(declared);
+  const indexed = !(entryNoindex || (noindex !== false && forbidsIndexing(defaultRobots)));
+  const effective = declared ?? (typeof noindex === 'boolean' ? undefined : defaultRobots);
+
+  if (indexed || forbidsIndexing(effective)) return { robots: effective, indexed, entryNoindex };
+
+  const otherDirectives = (effective ?? '')
+    .split(',')
+    .map((directive) => directive.trim())
+    .filter((directive) => directive !== '' && !/^(?:index|all)$/i.test(directive));
+
+  return { robots: ['noindex', ...otherDirectives].join(', '), indexed, entryNoindex };
 }

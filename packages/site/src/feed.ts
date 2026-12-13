@@ -5,7 +5,8 @@
  *     - RSS 2.0, the most widely read format; the description of each entry, not its full content, its French
  *       spacing kept: a feed reader shows it to a reader, as the page's previews (`feed.test.ts`).
  *     - Deterministic: no clock, a stable order; a build always writes the same feed for the same content.
- *     - A `noindex` entry is left out, as from the sitemap and the search.
+ *     - Entries with an explicit frontmatter indexing exclusion are left out, as from local search. A collection
+ *       with a search-engine indexing default can still publish its feed.
  *     - What XML 1.0 forbids (a control character pasted from a PDF) is dropped, never written: one such character
  *       invalidates the whole feed. Rejected: a build diagnostic, the feed being made by the app's route, where this
  *       silent library reports nothing; the character shows nothing in a page either.
@@ -14,7 +15,9 @@
  *     - The order, the limit and `noindex` are kept, the output deterministic.
  *     - The text is escaped, and holds only XML 1.0's characters (a property).
  */
-import { absoluteOn, forbidsIndexing, parseDate, text, texts } from './shared.js';
+import { entryIndexing } from '@figatellultimate/core';
+
+import { absoluteOn, parseDate, text, texts } from './shared.js';
 import type { MetadataFields, Site, SiteEntryWithData } from './types.js';
 
 /** A feed's own description: its title, description, page and locale, and where the feed itself is served. */
@@ -90,7 +93,7 @@ export function selectFeedEntries<T extends SiteEntryWithData>(
   const read = (entry: T, field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
 
   return entries
-    .filter((entry) => !forbidsIndexing(read(entry, fields.robots)) && read(entry, fields.noindex) !== true)
+    .filter((entry) => !entryIndexing(read(entry, fields.robots), read(entry, fields.noindex)).entryNoindex)
     .map((entry) => {
       const value = text(read(entry, fields.publishedTime));
 

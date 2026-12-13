@@ -393,6 +393,7 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
 const METADATA_EXPECTATIONS = {
   text: 'a text',
   'list of texts': 'a list of texts',
+  boolean: 'a boolean, true or false',
   number: 'a number, e.g. 2',
   date: 'a real date, e.g. "2026-11-04" or "2026-11-04 21:00"',
   'robots directives': 'robots directives, e.g. "noindex" or "noindex, nofollow"',
