@@ -23,3 +23,5 @@ playground.*
 .next/
 # Archify's diagrams and code analyses, local to whoever runs it
 .archify/
+# Local pnpm store fallback (sandboxed or containerized runs)
+.pnpm-store/
