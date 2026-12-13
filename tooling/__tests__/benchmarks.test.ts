@@ -8,12 +8,16 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import {
   benchmarkProcess,
+  currentEnvironment,
   loadPreviousBenchmark,
+  mergeBenchmarkReports,
   renderBenchmarkHtml,
   writeBenchmarkArtifacts,
+  type BenchmarkEnvironment,
   type BenchmarkMeasurement,
   type BenchmarkReport,
 } from '../benchmarks.ts';
+import { mergeBenchmarkDirectories } from '../benchmarks/merge.ts';
 import {
   hyperfineArguments,
   readHyperfineResults,
@@ -336,5 +340,166 @@ describe('benchmark reports', () => {
     });
     expect(parsed.peakRssPerRun?.median).toBe(60 * 1024 * 1024);
     expect(readHyperfineTiming(join(project.basePath, 'hyperfine.json'))).toEqual(parsed.timing);
+  });
+
+  it('captures current runner CPU, RAM, and Node metadata', () => {
+    const env: BenchmarkEnvironment = currentEnvironment();
+
+    expect(env.cpuModel.length).toBeGreaterThan(0);
+    expect(env.cpuCores).toBeGreaterThan(0);
+    expect(env.totalMemoryBytes).toBeGreaterThan(0);
+    expect(env.nodeVersion).toBe(process.version);
+    expect(env.platform).toBe(`${process.platform}-${process.arch}`);
+  });
+
+  it('merges shard reports in canonical order and flags CPU drift against a previous run', () => {
+    const runnerRam = 16 * 1024 * 1024 * 1024;
+
+    const pipelineShard: BenchmarkReport = {
+      title: 'Shard pipeline',
+      measurements: [
+        { ...measurement, label: 'typecheck (tsc)', timing: { ...measurement.timing, runs: 5 } },
+        { ...measurement, label: 'figatellultimate build', timing: { ...measurement.timing, runs: 5 } },
+      ],
+      environments: {
+        pipeline: {
+          cpuModel: 'AMD EPYC 7763',
+          cpuCores: 4,
+          totalMemoryBytes: runnerRam,
+          nodeVersion: 'v26.0.0',
+          platform: 'linux-x64',
+        },
+      },
+    };
+
+    const nextShard: BenchmarkReport = {
+      title: 'Shard next',
+      measurements: [{ ...measurement, label: 'next build', timing: { ...measurement.timing, runs: 3 } }],
+      baseline: { ...measurement, label: 'next build (baseline)', timing: { ...measurement.timing, runs: 3 } },
+      environments: {
+        'next-attribution': {
+          cpuModel: 'AMD EPYC 7763',
+          cpuCores: 4,
+          totalMemoryBytes: runnerRam,
+          nodeVersion: 'v26.0.0',
+          platform: 'linux-x64',
+        },
+      },
+    };
+
+    const profilesShard: BenchmarkReport = {
+      title: 'Shard profiles',
+      measurements: [],
+      profiles: [{ label: 'next build', kind: 'cpu', path: 'profiles/next-build/CPU.1.cpuprofile' }],
+      environments: {
+        profiles: {
+          cpuModel: 'AMD EPYC 7763',
+          cpuCores: 4,
+          totalMemoryBytes: runnerRam,
+          nodeVersion: 'v26.0.0',
+          platform: 'linux-x64',
+        },
+      },
+    };
+
+    const previous: BenchmarkReport = {
+      title: 'Previous',
+      measurements: [{ ...measurement, label: 'next build', timing: { ...measurement.timing, medianMs: 1000 } }],
+      environments: {
+        all: { cpuModel: 'Intel Xeon Platinum 8370C', cpuCores: 4, nodeVersion: 'v26.0.0', platform: 'linux-x64' },
+      },
+    };
+
+    const merged = mergeBenchmarkReports([profilesShard, nextShard, pipelineShard], {
+      title: 'Unified benchmark',
+      previous,
+    });
+
+    expect(merged.measurements.map((item) => item.label)).toEqual([
+      'figatellultimate build',
+      'typecheck (tsc)',
+      'next build',
+    ]);
+    expect(merged.baseline?.label).toBe('next build (baseline)');
+    expect(merged.profiles).toHaveLength(1);
+
+    const html = renderBenchmarkHtml(merged);
+
+    expect(html).toContain('Repetitions per step: 3–5');
+    expect(html).toContain('Runner: AMD EPYC 7763 (4 cores, 16.0 GiB RAM, Node v26.0.0, linux-x64)');
+    expect(html).toContain('Runner CPU changed since previous run (Intel Xeon Platinum 8370C → AMD EPYC 7763)');
+    expect(html).toContain('Attribution to figatellultimate');
+  });
+
+  it('merges shard directories, copies profiles and speedscope, and writes unified artifacts', async () => {
+    const base = join(project.basePath, 'merge-e2e');
+    const shardPipeline = join(base, 'shard-pipeline');
+    const shardNext = join(base, 'shard-next');
+    const shardProfiles = join(base, 'shard-profiles');
+    const mergedOut = join(base, 'merged');
+
+    mkdirSync(shardPipeline, { recursive: true });
+    mkdirSync(shardNext, { recursive: true });
+    mkdirSync(join(shardProfiles, 'profiles', 'next-build'), { recursive: true });
+    mkdirSync(join(shardProfiles, 'speedscope'), { recursive: true });
+
+    writeFileSync(
+      join(shardPipeline, 'benchmark.json'),
+      JSON.stringify({
+        title: 'Pipeline',
+        measurements: [{ ...measurement, label: 'figatellultimate build' }],
+        environments: {
+          pipeline: { cpuModel: 'AMD EPYC 7763', cpuCores: 4, nodeVersion: 'v26.0.0', platform: 'linux-x64' },
+        },
+      }),
+    );
+    writeFileSync(
+      join(shardNext, 'benchmark.json'),
+      JSON.stringify({
+        title: 'Next',
+        measurements: [{ ...measurement, label: 'next build' }],
+        baseline: { ...measurement, label: 'next build (baseline)' },
+        environments: {
+          'next-attribution': {
+            cpuModel: 'AMD EPYC 7763',
+            cpuCores: 4,
+            nodeVersion: 'v26.0.0',
+            platform: 'linux-x64',
+          },
+        },
+      }),
+    );
+    writeFileSync(
+      join(shardProfiles, 'benchmark.json'),
+      JSON.stringify({
+        title: 'Profiles',
+        measurements: [],
+        profiles: [{ label: 'next build', kind: 'cpu', path: 'profiles/next-build/CPU.1.cpuprofile' }],
+        environments: {
+          profiles: { cpuModel: 'AMD EPYC 7763', cpuCores: 4, nodeVersion: 'v26.0.0', platform: 'linux-x64' },
+        },
+      }),
+    );
+    writeFileSync(join(shardProfiles, 'profiles', 'next-build', 'CPU.1.cpuprofile'), '{"nodes":[]}');
+    writeFileSync(join(shardProfiles, 'speedscope', 'index.html'), '<html>speedscope-stub</html>');
+
+    const result = mergeBenchmarkDirectories({
+      directories: [shardProfiles, shardNext, shardPipeline],
+      out: mergedOut,
+      title: 'Merged 2500 posts',
+    });
+
+    expect(result.report.measurements.map((item) => item.label)).toEqual(['figatellultimate build', 'next build']);
+    expect(await project.contents('merge-e2e/merged/profiles/next-build/CPU.1.cpuprofile')).toBe('{"nodes":[]}');
+    expect(await project.contents('merge-e2e/merged/speedscope/index.html')).toBe('<html>speedscope-stub</html>');
+    expect(JSON.parse(await project.contents('merge-e2e/merged/benchmark-results.json'))).toEqual({
+      passed: 3,
+      failed: 0,
+      skipped: 0,
+    });
+    expect(await project.contents('merge-e2e/merged/benchmark-report.md')).toContain('Attribution to figatellultimate');
+    expect(() =>
+      mergeBenchmarkDirectories({ directories: [join(base, 'missing')], out: mergedOut, title: 'Fail' }),
+    ).toThrow(/Missing or unreadable benchmark shard/);
   });
 });

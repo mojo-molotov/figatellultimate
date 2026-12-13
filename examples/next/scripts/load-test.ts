@@ -23,16 +23,24 @@ import { chromium, type Page } from 'playwright';
 
 import {
   benchmarkProcess,
+  currentEnvironment,
   loadPreviousBenchmark,
   writeBenchmarkArtifacts,
   type BenchmarkMeasurement,
 } from '../../../tooling/benchmarks.ts';
+
+type Suite = 'all' | 'pipeline' | 'next-attribution' | 'profiles';
+
+function isSuite(value: string): value is Suite {
+  return value === 'all' || value === 'pipeline' || value === 'next-attribution' || value === 'profiles';
+}
 
 const { values } = parseArgs({
   options: {
     posts: { type: 'string', default: '500' },
     port: { type: 'string', default: '3199' },
     runs: { type: 'string', default: '1' },
+    suite: { type: 'string', default: 'all' },
     profile: { type: 'boolean', default: false },
     baseline: { type: 'boolean', default: false },
     warm: { type: 'boolean', default: false },
@@ -40,6 +48,11 @@ const { values } = parseArgs({
     'skip-navigation': { type: 'boolean', default: false },
   },
 });
+
+if (!isSuite(values.suite))
+  throw new TypeError(`--suite must be one of all, pipeline, next-attribution, profiles (got "${values.suite}")`);
+
+const suite: Suite = values.suite;
 
 const posts = Number(values.posts);
 const port = Number(values.port);
@@ -214,47 +227,61 @@ async function run(
   console.log(`✓ ${label}: ${timings[label].toFixed(1)} s`);
 }
 
-await run('figatellultimate build', bin('figatellultimate'), ['build'], {
-  prepare: cleanCommand('.figatellultimate', '.content-collections'),
-});
+if (suite === 'all' || suite === 'pipeline') {
+  await run('figatellultimate build', bin('figatellultimate'), ['build'], {
+    prepare: cleanCommand('.figatellultimate', '.content-collections'),
+  });
 
-if (values.warm) {
-  await run('figatellultimate build (warm, no-op)', bin('figatellultimate'), ['build'], { warmup: 1 });
+  if (values.warm) {
+    await run('figatellultimate build (warm, no-op)', bin('figatellultimate'), ['build'], { warmup: 1 });
 
-  const samplePostRelative = join('content', 'blog', SUBCATEGORIES[0] ?? '', 'load-00000.mdx');
-  const samplePostAbsolute = join(target, samplePostRelative);
+    const samplePostRelative = join('content', 'blog', SUBCATEGORIES[0] ?? '', 'load-00000.mdx');
+    const samplePostAbsolute = join(target, samplePostRelative);
 
-  if (posts > 0 && existsSync(samplePostAbsolute)) {
-    const originalPost = readFileSync(samplePostAbsolute, 'utf8');
+    if (posts > 0 && existsSync(samplePostAbsolute)) {
+      const originalPost = readFileSync(samplePostAbsolute, 'utf8');
 
-    try {
-      await run('figatellultimate build (warm, 1-file edit)', bin('figatellultimate'), ['build'], {
-        prepare: touchOneFileCommand(samplePostRelative),
-        warmup: 1,
-      });
-    } finally {
-      writeFileSync(samplePostAbsolute, originalPost);
+      try {
+        await run('figatellultimate build (warm, 1-file edit)', bin('figatellultimate'), ['build'], {
+          prepare: touchOneFileCommand(samplePostRelative),
+          warmup: 1,
+        });
+      } finally {
+        writeFileSync(samplePostAbsolute, originalPost);
+      }
     }
   }
+
+  // Next generates the route types (`PageProps`, `LayoutProps`) the app's typecheck reads.
+  await run('next typegen', bin('next'), ['typegen'], { prepare: cleanCommand('.next/types') });
+  await run('typecheck (tsc)', bin('tsc'), ['--noEmit'], { prepare: cleanCommand('tsconfig.tsbuildinfo') });
+
+  if (values.warm) await run('typecheck (tsc, incremental)', bin('tsc'), ['--noEmit'], { warmup: 1 });
 }
 
-// Next generates the route types (`PageProps`, `LayoutProps`) the app's typecheck reads.
-await run('next typegen', bin('next'), ['typegen'], { prepare: cleanCommand('.next/types') });
-await run('typecheck (tsc)', bin('tsc'), ['--noEmit'], { prepare: cleanCommand('tsconfig.tsbuildinfo') });
+if (suite === 'next-attribution') {
+  // Build `.figatellultimate/` once (untimed) so `next build` and its baseline run on the same prebuilt content.
+  await benchmarkProcess('prepare: figatellultimate build', bin('figatellultimate'), ['build'], {
+    cwd: target,
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+    shell: process.platform === 'win32',
+    timing: 'direct',
+  });
+}
 
-if (values.warm) await run('typecheck (tsc, incremental)', bin('tsc'), ['--noEmit'], { warmup: 1 });
-
-await run('next build', bin('next'), ['build'], { prepare: cleanCommand('.next') });
-await run(
-  'figatellultimate search',
-  bin('figatellultimate'),
-  ['search', '--site', '.next/server/app', '--out', 'public/pagefind', '--locale-folders'],
-  { prepare: cleanCommand('public/pagefind') },
-);
+if (suite === 'all' || suite === 'next-attribution') {
+  await run('next build', bin('next'), ['build'], { prepare: cleanCommand('.next') });
+  await run(
+    'figatellultimate search',
+    bin('figatellultimate'),
+    ['search', '--site', '.next/server/app', '--out', 'public/pagefind', '--locale-folders'],
+    { prepare: cleanCommand('public/pagefind') },
+  );
+}
 
 let baseline: BenchmarkMeasurement | undefined;
 
-if (values.baseline) {
+if ((suite === 'all' && values.baseline) || suite === 'next-attribution') {
   baseline = await benchmarkProcess('next build (baseline)', bin('next'), ['build'], {
     cwd: target,
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', FIGATELLULTIMATE_SKIP_NEXT_PLUGIN: '1' },
@@ -268,7 +295,7 @@ if (values.baseline) {
 
 const profiles: BenchmarkMeasurement['profiles'][number][] = [];
 
-if (values.profile) {
+if ((suite === 'all' && values.profile) || suite === 'profiles') {
   for (const [label, command, args, cleanPaths] of [
     ['figatellultimate build', bin('figatellultimate'), ['build'], ['.figatellultimate', '.content-collections']],
     ['next build', bin('next'), ['build'], ['.next']],
@@ -296,8 +323,11 @@ writeBenchmarkArtifacts(target, {
   measurements,
   baseline,
   profiles,
+  environments: { [suite]: currentEnvironment() },
   previous,
 });
+
+if (suite !== 'all') process.exit(0);
 
 // --- Static sizes ------------------------------------------------------------------------------------------------
 const sizeOf = (path: string): number => {

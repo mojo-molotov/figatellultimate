@@ -1,7 +1,8 @@
 name: Benchmarks
 
 # Real process benchmarks: hyperfine 2 cold & warm timings, cgroup/PSS memory, trend vs previous run, and V8 CPU/heap
-# profiles for the example's build steps. On demand only, never scheduled or on pull requests.
+# profiles for the example's build steps. Sharded across 3 parallel runners (`pipeline`, `next-attribution`,
+# `profiles`) so Next build and its baseline still share the exact same VM for valid attribution. On demand only.
 on:
   workflow_dispatch:
     inputs:
@@ -9,15 +10,32 @@ on:
         description: Generated posts per locale
         type: number
         default: 2500
+      pipeline_runs:
+        description: Hyperfine repetitions for the figatellultimate pipeline shard
+        type: number
+        default: 5
+      next_runs:
+        description: Hyperfine repetitions for the Next.js attribution shard
+        type: number
+        default: 5
 
 permissions:
   contents: read
 
 jobs:
   measure:
-    name: Measure time and memory
+    name: ${{ matrix.label }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: pipeline
+            label: Build & typecheck pipeline
+          - suite: next-attribution
+            label: Next.js build & attribution
+          - suite: profiles
+            label: V8 CPU & heap profiles
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,60 +68,74 @@ jobs:
               echo "BENCHMARK_CGROUP_ROOT=$CGROUP_DIR" >> "$GITHUB_ENV"
             fi
           fi
-      - name: Fetch previous benchmark for trend comparison
-        run: |
-          set -euo pipefail
-          if git fetch --depth=1 origin allure-reports-benchmarks 2>/dev/null; then
-            git show origin/allure-reports-benchmarks:benchmarks/files/benchmark.json \
-              > "$RUNNER_TEMP/previous-benchmark.json" 2>/dev/null || rm -f "$RUNNER_TEMP/previous-benchmark.json"
-          fi
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Build the workspace packages
         run: pnpm build
-      - name: Generate posts and measure process steps
+      - name: Generate posts and measure shard
         env:
+          SUITE: ${{ matrix.suite }}
           POSTS: ${{ inputs.posts || '2500' }}
+          PIPELINE_RUNS: ${{ inputs.pipeline_runs || '5' }}
+          NEXT_RUNS: ${{ inputs.next_runs || '5' }}
         run: |
           set -euo pipefail
-          case "$POSTS" in
-            '' | *[!0-9]*)
-              echo "::error::posts must be a positive integer: $POSTS"
+          for pair in "posts:$POSTS" "pipeline_runs:$PIPELINE_RUNS" "next_runs:$NEXT_RUNS"; do
+            name="${pair%%:*}"
+            value="${pair#*:}"
+            case "$value" in
+              '' | *[!0-9]*)
+                echo "::error::${name} must be a positive integer: ${value}"
+                exit 1
+                ;;
+            esac
+            if [ "$value" -lt 1 ]; then
+              echo "::error::${name} must be at least 1: ${value}"
+              exit 1
+            fi
+          done
+          case "$SUITE" in
+            pipeline)
+              args=(--posts "$POSTS" --runs "$PIPELINE_RUNS" --suite pipeline --warm --skip-navigation)
+              ;;
+            next-attribution)
+              args=(--posts "$POSTS" --runs "$NEXT_RUNS" --suite next-attribution --skip-navigation)
+              ;;
+            profiles)
+              args=(--posts "$POSTS" --runs 1 --suite profiles --skip-navigation)
+              ;;
+            *)
+              echo "::error::Unknown suite: $SUITE"
               exit 1
               ;;
           esac
-          extra=()
-          if [ -f "$RUNNER_TEMP/previous-benchmark.json" ]; then
-            extra=(--previous "$RUNNER_TEMP/previous-benchmark.json")
-          fi
-          pnpm --filter figatellultimate-example-next example:load \
-            --posts "$POSTS" --runs 5 --warm --profile --baseline --skip-navigation "${extra[@]}"
-      - name: Add the report to the job summary
+          pnpm --filter figatellultimate-example-next example:load "${args[@]}"
+      - name: Add the shard report to the job summary
         if: always()
         run: |
           for report in .tmp/load-*/benchmark-report.md; do
             if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
           done
-      - name: Gather benchmark artifacts
+      - name: Gather shard artifacts
         if: always()
         run: |
-          mkdir -p benchmark-report
-          for report in .tmp/load-*/benchmark-report.md .tmp/load-*/benchmark-report.html .tmp/load-*/benchmark.json .tmp/load-*/benchmark-results.json; do
-            if [ -f "$report" ]; then cp "$report" benchmark-report/; fi
+          mkdir -p benchmark-shard
+          for file in .tmp/load-*/benchmark.json; do
+            if [ -f "$file" ]; then cp "$file" benchmark-shard/; fi
           done
           for assets in .tmp/load-*/profiles .tmp/load-*/speedscope; do
-            if [ -d "$assets" ]; then cp -R "$assets" benchmark-report/; fi
+            if [ -d "$assets" ]; then cp -R "$assets" benchmark-shard/; fi
           done
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: benchmark-report
-          path: benchmark-report/**
+          name: benchmark-shard-${{ matrix.suite }}
+          path: benchmark-shard/**
 
   report:
-    name: Publish gauges and V8 flame graphs
+    name: Merge & publish benchmark report
     needs: measure
-    if: always() && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
+    if: always()
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,15 +151,62 @@ jobs:
           node-version: 26
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: benchmark-report
-          path: benchmark-report
+          pattern: benchmark-shard-*
+          path: benchmark-shards
+          merge-multiple: false
         continue-on-error: true
-      - if: hashFiles('benchmark-report/benchmark-report.md') != ''
+      - name: Fetch previous benchmark for trend comparison
+        run: |
+          set -euo pipefail
+          if git fetch --depth=1 origin allure-reports-benchmarks 2>/dev/null; then
+            git show origin/allure-reports-benchmarks:benchmarks/files/benchmark.json \
+              > "$RUNNER_TEMP/previous-benchmark.json" 2>/dev/null || rm -f "$RUNNER_TEMP/previous-benchmark.json"
+          fi
+      - name: Merge benchmark shards
+        env:
+          POSTS: ${{ inputs.posts || '2500' }}
+        run: |
+          set -euo pipefail
+          case "$POSTS" in
+            '' | *[!0-9]*)
+              echo "::error::posts must be a positive integer: $POSTS"
+              exit 1
+              ;;
+          esac
+          shards=()
+          for json in benchmark-shards/benchmark-shard-*/benchmark.json; do
+            if [ -f "$json" ]; then shards+=("$(dirname "$json")"); fi
+          done
+          if [ "${#shards[@]}" -eq 0 ]; then
+            echo "::warning::No benchmark shard produced a benchmark.json"
+            exit 0
+          fi
+          extra=()
+          if [ -f "$RUNNER_TEMP/previous-benchmark.json" ]; then
+            extra=(--previous "$RUNNER_TEMP/previous-benchmark.json")
+          fi
+          node tooling/benchmarks/merge.ts \
+            --out benchmark-report \
+            --title "Benchmark: ${POSTS} generated posts per locale" \
+            "${extra[@]}" \
+            "${shards[@]}"
+      - name: Add the merged report to the job summary
+        if: always()
+        run: |
+          if [ -f benchmark-report/benchmark-report.md ]; then
+            cat benchmark-report/benchmark-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: always() && hashFiles('benchmark-report/benchmark-report.md') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-report
+          path: benchmark-report/**
+      - if: github.ref == 'refs/heads/main' && github.repository_visibility != 'private' && hashFiles('benchmark-report/benchmark-report.md') != ''
         uses: ./.github/actions/reports-publish
         with:
           family: benchmarks
           title: Benchmarks
-          frequency: weekly
+          frequency: manual
           markdown: benchmark-report/benchmark-report.md
           counts: benchmark-report/benchmark-results.json
           extra-dir: benchmark-report

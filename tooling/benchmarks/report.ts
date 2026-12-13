@@ -1,18 +1,53 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism, cpus, totalmem } from 'node:os';
 import { join } from 'node:path';
 
 import type { BenchmarkMeasurement } from '../benchmarks.ts';
-import { copySpeedscope } from './profiles.ts';
+import { copySpeedscope, type BenchmarkProfile } from './profiles.ts';
+
+export interface BenchmarkEnvironment {
+  readonly cpuModel: string;
+  readonly cpuCores: number;
+  readonly totalMemoryBytes?: number | undefined;
+  readonly nodeVersion: string;
+  readonly platform: string;
+}
 
 export interface BenchmarkReport {
   readonly title: string;
   readonly measurements: readonly BenchmarkMeasurement[];
   readonly baseline?: BenchmarkMeasurement | undefined;
   readonly profiles?: readonly BenchmarkMeasurement['profiles'][number][] | undefined;
+  readonly environments?: Readonly<Record<string, BenchmarkEnvironment>> | undefined;
   readonly previous?: BenchmarkReport | undefined;
 }
 
+const CANONICAL_STEP_ORDER: readonly string[] = [
+  'figatellultimate build',
+  'figatellultimate build (warm, no-op)',
+  'figatellultimate build (warm, 1-file edit)',
+  'next typegen',
+  'typecheck (tsc)',
+  'typecheck (tsc, incremental)',
+  'next build',
+  'figatellultimate search',
+];
+
+/** Captures host CPU, RAM, and runtime metadata so trends can flag hardware differences across runners. */
+export function currentEnvironment(): BenchmarkEnvironment {
+  const model = cpus()[0]?.model.trim();
+
+  return {
+    cpuModel: model !== undefined && model.length > 0 ? model : 'unknown',
+    cpuCores: availableParallelism(),
+    totalMemoryBytes: totalmem(),
+    nodeVersion: process.version,
+    platform: `${process.platform}-${process.arch}`,
+  };
+}
+
 const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
 const REGRESSION_PCT = 10;
 const REGRESSION_MIN_MS = 100;
 
@@ -59,16 +94,16 @@ function profilesOf(report: BenchmarkReport): BenchmarkMeasurement['profiles'] {
 function attribution(report: BenchmarkReport):
   | {
       readonly next: BenchmarkMeasurement;
-      readonly standalone: BenchmarkMeasurement;
+      readonly standalone?: BenchmarkMeasurement | undefined;
       readonly baseline: BenchmarkMeasurement;
     }
   | undefined {
   const next = report.measurements.find((measurement) => measurement.label === 'next build');
   const standalone = report.measurements.find((measurement) => measurement.label === 'figatellultimate build');
 
-  return next === undefined || standalone === undefined || report.baseline === undefined
+  return next === undefined || report.baseline === undefined
     ? undefined
-    : { next, standalone, baseline: report.baseline };
+    : { next, ...(standalone === undefined ? {} : { standalone }), baseline: report.baseline };
 }
 
 const signedSeconds = (milliseconds: number): string =>
@@ -178,7 +213,45 @@ function isBenchmarkMeasurement(value: unknown): value is BenchmarkMeasurement {
   return typeof medianMs === 'number' && Number.isFinite(medianMs);
 }
 
-/** Loads a prior `benchmark.json` for trend comparison; returns `undefined` if missing or unreadable. */
+function isBenchmarkProfile(value: unknown): value is BenchmarkProfile {
+  if (typeof value !== 'object' || value === null) return false;
+
+  const label: unknown = Reflect.get(value, 'label');
+  const kind: unknown = Reflect.get(value, 'kind');
+  const path: unknown = Reflect.get(value, 'path');
+
+  return typeof label === 'string' && (kind === 'cpu' || kind === 'heap') && typeof path === 'string';
+}
+
+function isBenchmarkEnvironment(value: unknown): value is BenchmarkEnvironment {
+  if (typeof value !== 'object' || value === null) return false;
+
+  const cpuModel: unknown = Reflect.get(value, 'cpuModel');
+  const cpuCores: unknown = Reflect.get(value, 'cpuCores');
+  const totalMemoryBytes: unknown = Reflect.get(value, 'totalMemoryBytes');
+  const nodeVersion: unknown = Reflect.get(value, 'nodeVersion');
+  const platform: unknown = Reflect.get(value, 'platform');
+
+  return (
+    typeof cpuModel === 'string' &&
+    typeof cpuCores === 'number' &&
+    (totalMemoryBytes === undefined || typeof totalMemoryBytes === 'number') &&
+    typeof nodeVersion === 'string' &&
+    typeof platform === 'string'
+  );
+}
+
+function readEnvironments(value: unknown): Readonly<Record<string, BenchmarkEnvironment>> | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+
+  const entries = Object.entries(value).filter((pair): pair is [string, BenchmarkEnvironment] =>
+    isBenchmarkEnvironment(pair[1]),
+  );
+
+  return entries.length === 0 ? undefined : Object.fromEntries(entries);
+}
+
+/** Loads a prior or shard `benchmark.json`; returns `undefined` if missing or unreadable. */
 export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined {
   if (!existsSync(path)) return undefined;
 
@@ -190,26 +263,127 @@ export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined
     const title: unknown = Reflect.get(parsed, 'title');
     const rawMeasurements: unknown = Reflect.get(parsed, 'measurements');
     const rawBaseline: unknown = Reflect.get(parsed, 'baseline');
+    const rawProfiles: unknown = Reflect.get(parsed, 'profiles');
+    const rawEnvironments: unknown = Reflect.get(parsed, 'environments');
 
     if (typeof title !== 'string' || !Array.isArray(rawMeasurements)) return undefined;
 
     const measurements = rawMeasurements.filter(isBenchmarkMeasurement);
+    const profiles = Array.isArray(rawProfiles) ? rawProfiles.filter(isBenchmarkProfile) : undefined;
+    const environments = readEnvironments(rawEnvironments);
 
     return {
       title,
       measurements,
       ...(isBenchmarkMeasurement(rawBaseline) ? { baseline: rawBaseline } : {}),
+      ...(profiles !== undefined && profiles.length > 0 ? { profiles } : {}),
+      ...(environments === undefined ? {} : { environments }),
     };
   } catch {
     return undefined;
   }
 }
 
+function stepRank(label: string): number {
+  const index = CANONICAL_STEP_ORDER.indexOf(label);
+
+  return index === -1 ? CANONICAL_STEP_ORDER.length : index;
+}
+
+/** Merges multiple shard reports into one unified report in canonical step order. */
+export function mergeBenchmarkReports(
+  parts: readonly BenchmarkReport[],
+  options: { readonly title: string; readonly previous?: BenchmarkReport | undefined },
+): BenchmarkReport {
+  const indexed = parts.flatMap((part) => part.measurements).map((measurement, order) => ({ measurement, order }));
+
+  indexed.sort(
+    (left, right) => stepRank(left.measurement.label) - stepRank(right.measurement.label) || left.order - right.order,
+  );
+
+  const measurements = indexed.map((entry) => entry.measurement);
+  let baseline: BenchmarkMeasurement | undefined;
+  const profiles: BenchmarkProfile[] = [];
+  const environments: Record<string, BenchmarkEnvironment> = {};
+
+  for (const part of parts) {
+    if (part.baseline !== undefined) baseline = part.baseline;
+
+    profiles.push(...profilesOf(part));
+
+    if (part.environments !== undefined) Object.assign(environments, part.environments);
+  }
+
+  return {
+    title: options.title,
+    measurements,
+    ...(baseline === undefined ? {} : { baseline }),
+    ...(profiles.length === 0 ? {} : { profiles }),
+    ...(Object.keys(environments).length === 0 ? {} : { environments }),
+    ...(options.previous === undefined ? {} : { previous: options.previous }),
+  };
+}
+
+function runsSummary(report: BenchmarkReport): string {
+  const counts = report.measurements.map((measurement) => measurement.timing.runs);
+
+  if (counts.length === 0) return '0';
+
+  const min = Math.min(...counts);
+  const max = Math.max(...counts);
+
+  return min === max ? String(min) : `${String(min)}–${String(max)}`;
+}
+
+const formatRam = (bytes: number | undefined): string =>
+  bytes === undefined ? '' : `, ${(bytes / GIB).toFixed(1)} GiB RAM`;
+
+function formatEnvironments(
+  environments: Readonly<Record<string, BenchmarkEnvironment>> | undefined,
+): string | undefined {
+  if (environments === undefined) return undefined;
+
+  const entries = Object.entries(environments);
+
+  if (entries.length === 0) return undefined;
+
+  const uniqueSpecs = new Set(
+    entries.map(
+      ([, env]) =>
+        `${env.cpuModel} (${String(env.cpuCores)} cores${formatRam(env.totalMemoryBytes)}, Node ${env.nodeVersion}, ${env.platform})`,
+    ),
+  );
+
+  if (uniqueSpecs.size === 1) return [...uniqueSpecs][0];
+
+  return entries
+    .map(
+      ([shard, env]) => `${shard}: ${env.cpuModel} (${String(env.cpuCores)} cores${formatRam(env.totalMemoryBytes)})`,
+    )
+    .join('; ');
+}
+
+function cpuDriftNote(report: BenchmarkReport): string | undefined {
+  const current = report.environments;
+  const previous = report.previous?.environments;
+
+  if (current === undefined || previous === undefined) return undefined;
+
+  const currentCpus = [...new Set(Object.values(current).map((env) => env.cpuModel))].sort();
+  const previousCpus = [...new Set(Object.values(previous).map((env) => env.cpuModel))].sort();
+
+  if (currentCpus.join(' | ') === previousCpus.join(' | ')) return undefined;
+
+  return `Runner CPU changed since previous run (${previousCpus.join(', ')} → ${currentCpus.join(', ')}); timing deltas may partly reflect hardware differences.`;
+}
+
 function renderBenchmarkMarkdown(report: BenchmarkReport): string {
-  const runs = Math.max(0, ...report.measurements.map((measurement) => measurement.timing.runs));
+  const runs = runsSummary(report);
   const profiles = profilesOf(report);
   const comparison = attribution(report);
   const trends = trendRows(report);
+  const environmentLine = formatEnvironments(report.environments);
+  const driftNote = cpuDriftNote(report);
 
   const attributionLines =
     comparison === undefined
@@ -222,7 +396,11 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
           '',
           `- Next build wrapper difference (median): ${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)} (with ${seconds(comparison.next.timing.medianMs)}, baseline ${seconds(comparison.baseline.timing.medianMs)}).`,
           `- Next build wrapper difference (mean): ${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)} (with ${seconds(comparison.next.durationMs)}, baseline ${seconds(comparison.baseline.durationMs)}).`,
-          `- Standalone cold build plus wrapper difference (median): ${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}.`,
+          ...(comparison.standalone === undefined
+            ? []
+            : [
+                `- Standalone cold build plus wrapper difference (median): ${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}.`,
+              ]),
           `- Next build peak memory difference: ${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)}.`,
         ];
 
@@ -233,6 +411,7 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
           '',
           '## Trend vs previous run',
           '',
+          ...(driftNote === undefined ? [] : [`> ${driftNote}`, '']),
           '| Step | Previous median | Current median | Δ median | Δ peak memory | Status |',
           '| --- | ---: | ---: | ---: | ---: | --- |',
           ...trends.map(
@@ -245,7 +424,8 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
     `# ${report.title}`,
     '',
     `- Sequential mean duration: ${seconds(totalDuration(report))}`,
-    `- Repetitions per step: ${String(runs)}`,
+    `- Repetitions per step: ${runs}`,
+    ...(environmentLine === undefined ? [] : [`- Runner: ${environmentLine}`]),
     `- CPU profiles: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)}; heap allocation profiles: ${String(profiles.filter((profile) => profile.kind === 'heap').length)}`,
     '- [Gauges and interactive flame graphs](files/benchmark-report.html)',
     '- [Raw measurements](files/benchmark.json)',
@@ -288,19 +468,21 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   const duration = totalDuration(report);
   const longest = Math.max(1, ...report.measurements.map((measurement) => measurement.durationMs));
   const memoryMaximum = Math.max(1, ...report.measurements.map((measurement) => preferredMemory(measurement).bytes));
-  const runs = Math.max(0, ...report.measurements.map((measurement) => measurement.timing.runs));
+  const runs = runsSummary(report);
   const comparison = attribution(report);
   const trends = trendRows(report);
+  const environmentLine = formatEnvironments(report.environments);
+  const driftNote = cpuDriftNote(report);
 
   const comparisonHtml =
     comparison === undefined
       ? ''
-      : `<h2>Attribution to figatellultimate</h2><p class="method">Both builds start from a clean <code>.next/</code> per run over the same prebuilt <code>.figatellultimate/</code>.</p><table><thead><tr><th>Measurement</th><th>With figatellultimate</th><th>Baseline</th><th>Difference</th></tr></thead><tbody><tr><td>Next build median duration</td><td>${seconds(comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td>${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</td></tr><tr><td>Next build mean duration</td><td>${seconds(comparison.next.durationMs)}</td><td>${seconds(comparison.baseline.durationMs)}</td><td>${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)}</td></tr><tr><td>Next build peak memory</td><td>${mib(preferredMemory(comparison.next).bytes)}</td><td>${mib(preferredMemory(comparison.baseline).bytes)}</td><td>${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)}</td></tr><tr><td>Standalone build plus wrapper duration (median)</td><td>${seconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td>${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</td></tr></tbody></table>`;
+      : `<h2>Attribution to figatellultimate</h2><p class="method">Both builds start from a clean <code>.next/</code> per run over the same prebuilt <code>.figatellultimate/</code>.</p><table><thead><tr><th>Measurement</th><th>With figatellultimate</th><th>Baseline</th><th>Difference</th></tr></thead><tbody><tr><td>Next build median duration</td><td>${seconds(comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td>${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</td></tr><tr><td>Next build mean duration</td><td>${seconds(comparison.next.durationMs)}</td><td>${seconds(comparison.baseline.durationMs)}</td><td>${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)}</td></tr><tr><td>Next build peak memory</td><td>${mib(preferredMemory(comparison.next).bytes)}</td><td>${mib(preferredMemory(comparison.baseline).bytes)}</td><td>${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)}</td></tr>${comparison.standalone === undefined ? '' : `<tr><td>Standalone build plus wrapper duration (median)</td><td>${seconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td>${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</td></tr>`}</tbody></table>`;
 
   const trendHtml =
     trends.length === 0
       ? ''
-      : `<h2>Trend vs previous run</h2><table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
+      : `<h2>Trend vs previous run</h2>${driftNote === undefined ? '' : `<p class="method">${escape(driftNote)}</p>`}<table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
           .map(
             (row) =>
               `<tr><td>${escape(row.label)}</td><td>${seconds(row.previousMedianMs)}</td><td>${seconds(row.currentMedianMs)}</td><td>${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)})</td><td>${signedMib(row.deltaMemoryBytes)}</td><td>${escape(trendBadge(row.status))}</td></tr>`,
@@ -338,7 +520,7 @@ th:not(:first-child), td:not(:first-child) { text-align: right; }
 </head>
 <body>
 <h1>${escape(report.title)}</h1>
-<p>Sequential mean duration: ${seconds(duration)}. Repetitions per step: ${String(runs)}. Timing collection: hyperfine 2.</p>
+<p>Sequential mean duration: ${seconds(duration)}. Repetitions per step: ${runs}. Timing collection: hyperfine 2.${environmentLine === undefined ? '' : ` Runner: ${escape(environmentLine)}.`}</p>
 ${gauges.join('\n')}
 ${comparisonHtml}
 ${trendHtml}
@@ -379,6 +561,7 @@ export function writeBenchmarkArtifacts(
     measurements: report.measurements,
     ...(report.baseline === undefined ? {} : { baseline: report.baseline }),
     ...(report.profiles === undefined ? {} : { profiles: report.profiles }),
+    ...(report.environments === undefined ? {} : { environments: report.environments }),
   };
 
   writeFileSync(markdown, renderBenchmarkMarkdown(report), 'utf8');
@@ -388,7 +571,9 @@ export function writeBenchmarkArtifacts(
   const totalSteps = report.measurements.length + (report.baseline === undefined ? 0 : 1);
 
   writeFileSync(results, JSON.stringify({ passed: totalSteps, failed: 0, skipped: 0 }), 'utf8');
-  copySpeedscope(join(directory, 'speedscope'));
+  const speedscope = join(directory, 'speedscope');
+
+  if (!existsSync(speedscope)) copySpeedscope(speedscope);
 
   return { markdown, html, json, results };
 }

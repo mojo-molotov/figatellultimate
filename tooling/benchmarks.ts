@@ -13,8 +13,14 @@ import {
 import { createMemorySampler, type MemorySource, type MemoryValues } from './benchmarks/memory.ts';
 import { collectProfiles, profileEnvironment, waitForProfiles, type BenchmarkProfile } from './benchmarks/profiles.ts';
 
-export { loadPreviousBenchmark, renderBenchmarkHtml, writeBenchmarkArtifacts } from './benchmarks/report.ts';
-export type { BenchmarkReport } from './benchmarks/report.ts';
+export {
+  currentEnvironment,
+  loadPreviousBenchmark,
+  mergeBenchmarkReports,
+  renderBenchmarkHtml,
+  writeBenchmarkArtifacts,
+} from './benchmarks/report.ts';
+export type { BenchmarkEnvironment, BenchmarkReport } from './benchmarks/report.ts';
 
 interface MemorySample extends MemoryValues {
   readonly atMs: number;
