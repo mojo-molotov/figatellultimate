@@ -1,6 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { compileWithHeadings, compileWithMdxMetadata, type CacheFn } from '../mdx.js';
+import { rehypeCallouts } from '../callouts.js';
+import { rehypeCodeGroups } from '../code-groups.js';
+import { rehypeExternalLinks } from '../external-links.js';
+import { rehypeFigures } from '../figures.js';
+import { rehypeHeadings } from '../headings.js';
+import { rehypeLlmExclude } from '../llm-exclude.js';
+import {
+  compileWithHeadings,
+  compileWithMdxMetadata,
+  createMdxTransform,
+  type CacheFn,
+  type MdxPlugin,
+} from '../mdx.js';
 
 const DOCUMENT = { content: '# Bonjour', _meta: { path: 'bonjour' } };
 
@@ -145,5 +157,102 @@ describe('compileWithMdxMetadata', () => {
     });
 
     expect(result).not.toHaveProperty('mdxComponents');
+  });
+});
+
+describe('createMdxTransform', () => {
+  it('places built-in passes before headings, extra plugins after headings, and component collection last', async () => {
+    const { cache } = memoryCache();
+    const remarkGfm: MdxPlugin = () => undefined;
+    const beforePlugin: MdxPlugin = () => undefined;
+    const afterPlugin: MdxPlugin = () => undefined;
+    const seen: { remark: MdxPlugin[]; rehype: MdxPlugin[] } = { remark: [], rehype: [] };
+
+    const transform = createMdxTransform({
+      compile: (_ctx, _doc, opts) => {
+        seen.remark = opts.remarkPlugins;
+        seen.rehype = opts.rehypePlugins;
+
+        return Promise.resolve('compiled');
+      },
+      origin: 'https://example.com',
+      codeGroups: { pkg: { tabs: ['npm', 'pnpm'], remembered: true } },
+      remarkPlugins: [remarkGfm],
+      rehypePluginsBefore: [beforePlugin],
+      rehypePlugins: [afterPlugin],
+    });
+
+    const result = await transform({ ...DOCUMENT, title: 'Bonjour' }, { cache });
+
+    expect(result).toEqual({
+      ...DOCUMENT,
+      title: 'Bonjour',
+      mdx: 'compiled',
+      headings: [],
+    });
+    expect(seen.remark).toEqual([remarkGfm]);
+    expect(seen.rehype).toHaveLength(9);
+    expect(seen.rehype[0]).toEqual([
+      rehypeCodeGroups,
+      { groups: { pkg: { tabs: ['npm', 'pnpm'], remembered: true } } },
+    ]);
+    expect(seen.rehype[1]).toBe(rehypeCallouts);
+    expect(seen.rehype[2]).toBe(rehypeFigures);
+    expect(seen.rehype[3]).toBe(rehypeLlmExclude);
+    expect(seen.rehype[4]).toEqual([rehypeExternalLinks, { origin: 'https://example.com' }]);
+    expect(seen.rehype[5]).toBe(beforePlugin);
+    expect(Array.isArray(seen.rehype[6]) && seen.rehype[6][0]).toBe(rehypeHeadings);
+    expect(seen.rehype[7]).toBe(afterPlugin);
+    // Component collector is always placed last.
+    expect(Array.isArray(seen.rehype[8]) && typeof seen.rehype[8][0]).toBe('function');
+  });
+
+  it('lets each built-in pass be disabled and merges origin into externalLinks options', async () => {
+    const { cache } = memoryCache();
+    let captured: MdxPlugin[] = [];
+
+    const transform = createMdxTransform({
+      compile: (_ctx, _doc, opts) => {
+        captured = opts.rehypePlugins;
+
+        return Promise.resolve('compiled');
+      },
+      origin: 'https://example.com',
+      codeGroups: false,
+      callouts: false,
+      figures: false,
+      llmExclude: false,
+      externalLinks: { target: '_blank' },
+    });
+
+    await transform(DOCUMENT, { cache });
+
+    expect(captured).toHaveLength(3);
+    expect(captured[0]).toEqual([rehypeExternalLinks, { target: '_blank', origin: 'https://example.com' }]);
+    expect(Array.isArray(captured[1]) && captured[1][0]).toBe(rehypeHeadings);
+  });
+
+  it('omits externalLinks when disabled and caches repeated calls per document', async () => {
+    const { cache } = memoryCache();
+    let calls = 0;
+
+    const transform = createMdxTransform({
+      compile: (_ctx, _doc, opts) => {
+        calls += 1;
+        expect(
+          opts.rehypePlugins.some(
+            (p) => p === rehypeExternalLinks || (Array.isArray(p) && p[0] === rehypeExternalLinks),
+          ),
+        ).toBe(false);
+
+        return Promise.resolve('compiled');
+      },
+      externalLinks: false,
+    });
+
+    await transform(DOCUMENT, { cache });
+    await transform(DOCUMENT, { cache });
+
+    expect(calls).toBe(1);
   });
 });

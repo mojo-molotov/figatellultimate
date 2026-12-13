@@ -1,23 +1,15 @@
 /** The delegated content tool's configuration: schemas, MDX compilation and headings per collection. */
-import { defineCollection, defineConfig, type Meta } from '@content-collections/core';
-import rehypeShiki from '@shikijs/rehype';
+import { defineCollection, defineConfig } from '@content-collections/core';
 import { compileMDX } from '@content-collections/mdx';
-import remarkGfm from 'remark-gfm';
-import {
-  compileWithMdxMetadata,
-  rehypeCallouts,
-  rehypeCodeGroups,
-  rehypeExternalLinks,
-  rehypeFigures,
-  rehypeLlmExclude,
-  withFigatellultimate,
-} from '@figatellultimate/content-collections/config';
+import { createMdxTransform, withFigatellultimate } from '@figatellultimate/content-collections/config';
 import { rehypeImageSizes } from '@figatellultimate/content-collections/images';
+import rehypeShiki from '@shikijs/rehype';
 import { resolve } from 'node:path';
+import remarkGfm from 'remark-gfm';
+import * as v from 'valibot';
 
 import config from './figatellultimate.config.ts';
 import { SITE_ORIGIN } from './site-origin.ts';
-import * as v from 'valibot';
 
 // MDX is compiled by the delegated tool: figatellultimate hands the compiled code over as `data.mdx`.
 const common = {
@@ -39,46 +31,21 @@ const common = {
 };
 
 // Compile the code, table of contents and component names in one pass and cache them together.
-const transform = async <D extends { content: string; _meta: Meta }>(
-  document: D,
-  context: Parameters<typeof compileMDX>[0],
-) => ({
-  ...document,
-  ...(await compileWithMdxMetadata(
-    context,
-    document,
-    (cache, headings, components) =>
-      compileMDX(cache, document, {
-        remarkPlugins: [remarkGfm],
-        rehypePlugins: [
-          // Consecutive blocks of one configured group (```sh pnpm, ```tsx one-route…): one block in tabs. Labels are
-          // translated from the generated `codeGroups` messages when the page renders.
-          [rehypeCodeGroups, { groups: config.mdx?.codeGroups }],
-          // GitHub's callouts (`> [!NOTE]`, folded with `-` or `+`), shown by the design system's `Callout`.
-          rehypeCallouts,
-          // An image alone in its paragraph, with a title: a figure, its title its caption.
-          rehypeFigures,
-          // `<llm-exclude>`: its content shown in the page, the tag gone; left out of the page's Markdown for LLMs.
-          rehypeLlmExclude,
-          // External links default to `rel="nofollow"`, leaving links to this site's own origin untouched.
-          [rehypeExternalLinks, { origin: SITE_ORIGIN }],
-          headings,
-          // Each local image's width and height, from its file in `public/`: `next/image` reserves its room. The
-          // build runs from the example's folder (`figatellultimate build`), as Next serves `public/` from it;
-          // `resolve('public')` (not `import.meta.dirname`) is required because `@content-collections/core` bundles
-          // this config into `.content-collections/cache/`.
-          [rehypeImageSizes, { publicDirectory: resolve('public') }],
-          // Code highlighted at build time, both themes as CSS variables picked by the stylesheet. GitHub's high-contrast
-          // palettes: the plain ones are drawn for white, and fall below AA on a theme's tinted surface (`browse.ts`).
-          [
-            rehypeShiki,
-            { themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }, defaultColor: false },
-          ],
-          components,
-        ],
-      }),
-    config.mdx?.evaluation,
-  )),
+// `resolve('public')` (not `import.meta.dirname`) is required because `@content-collections/core` bundles this config
+// into `.content-collections/cache/`. GitHub's high-contrast Shiki palettes stay above AA on tinted theme surfaces.
+const transform = createMdxTransform({
+  compile: compileMDX,
+  origin: SITE_ORIGIN,
+  codeGroups: config.mdx?.codeGroups,
+  evaluation: config.mdx?.evaluation,
+  remarkPlugins: [remarkGfm],
+  rehypePlugins: [
+    [rehypeImageSizes, { publicDirectory: resolve('public') }],
+    [
+      rehypeShiki,
+      { themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }, defaultColor: false },
+    ],
+  ],
 });
 
 const pages = withFigatellultimate(

@@ -12,10 +12,18 @@
  * Invariants, checked by `mdx.test.ts`:
  *     - The code and its headings in one pass.
  *     - A cached document keeps its headings, never compiled again, the compiler's own cache passed through.
+ *     - `createMdxTransform` places figatellultimate's structural plugins before headings, user plugins after headings,
+ *       and the component collector last.
  */
 import { DEFAULT_MDX_EVALUATION, type MdxEvaluation } from '@figatellultimate/core';
+import type { Pluggable } from 'unified';
 
+import { rehypeCallouts } from './callouts.js';
+import { rehypeCodeGroups, type CodeGroup } from './code-groups.js';
+import { rehypeExternalLinks, type ExternalLinksOptions } from './external-links.js';
+import { rehypeFigures } from './figures.js';
 import { rehypeHeadings } from './headings.js';
+import { rehypeLlmExclude } from './llm-exclude.js';
 import { mdxText, mdxValueSource, readMdxValue, UNKNOWN } from './mdx-literals.js';
 
 /** Content Collections' cache, as a transform's context carries it (`context.cache`). */
@@ -186,4 +194,130 @@ export async function compileWithMdxMetadata<R>(
   );
 
   return { mdx: mdx.code, headings, ...(mdx.mdxComponents === undefined ? {} : { mdxComponents: mdx.mdxComponents }) };
+}
+
+/** A remark or rehype plugin entry passed to the MDX compiler (plain plugin or `[plugin, options]` tuple). */
+export type MdxPlugin = Pluggable;
+
+/** The compiler passed to `createMdxTransform` (e.g. `compileMDX` from `@content-collections/mdx`). */
+export type MdxCompiler<DocBase extends { readonly content: string; readonly _meta: unknown }, R> = (
+  context: { readonly cache: CacheFn },
+  document: DocBase,
+  options: { remarkPlugins: MdxPlugin[]; rehypePlugins: MdxPlugin[] },
+) => Promise<R>;
+
+/** Options for `createMdxTransform`: the MDX compiler, figatellultimate's built-in passes, and extra plugins. */
+export interface MdxTransformOptions<DocBase extends { readonly content: string; readonly _meta: unknown }, R> {
+  /** The MDX compiler (e.g. `compileMDX` from `@content-collections/mdx`). */
+  readonly compile: MdxCompiler<DocBase, R>;
+  /** The site's own origin (e.g. `SITE_ORIGIN`), passed to `rehypeExternalLinks` so same-origin links stay untouched. */
+  readonly origin?: string | undefined;
+  /** Code groups from `figatellultimate.config.ts` (`config.mdx?.codeGroups`), or `false` to disable `rehypeCodeGroups`. */
+  readonly codeGroups?: Readonly<Record<string, CodeGroup>> | false | undefined;
+  /** Execution limits for MDX expressions (`config.mdx?.evaluation`). */
+  readonly evaluation?: MdxEvaluation | undefined;
+  /** Enable `rehypeCallouts` (default `true`). */
+  readonly callouts?: boolean | undefined;
+  /** Enable `rehypeFigures` (default `true`). */
+  readonly figures?: boolean | undefined;
+  /** Enable `rehypeLlmExclude` (default `true`). */
+  readonly llmExclude?: boolean | undefined;
+  /** Options for `rehypeExternalLinks`, or `false` to disable it (default: enabled with `origin`). */
+  readonly externalLinks?: ExternalLinksOptions | false | undefined;
+  /** Remark plugins passed to the compiler (e.g. `[remarkGfm]`). */
+  readonly remarkPlugins?: readonly MdxPlugin[] | undefined;
+  /**
+   * Extra rehype plugins placed after `rehypeHeadings` and before the component collector — the right spot for
+   * `rehypeImageSizes` and syntax highlighters (`rehypeShiki`).
+   */
+  readonly rehypePlugins?: readonly MdxPlugin[] | undefined;
+  /** Extra rehype plugins placed before `rehypeHeadings` (after figatellultimate's built-in structural passes). */
+  readonly rehypePluginsBefore?: readonly MdxPlugin[] | undefined;
+}
+
+/** A Content Collections `transform` function returned by `createMdxTransform`. */
+export type MdxTransform<DocBase extends { readonly content: string; readonly _meta: unknown }, R> = <
+  D extends DocBase,
+>(
+  document: D,
+  context: { readonly cache: CacheFn },
+) => Promise<D & { readonly mdx: R; readonly headings: MdxHeading[]; readonly mdxComponents?: string[] }>;
+
+function buildBeforePlugins(options: {
+  readonly origin?: string | undefined;
+  readonly codeGroups?: Readonly<Record<string, CodeGroup>> | false | undefined;
+  readonly callouts?: boolean | undefined;
+  readonly figures?: boolean | undefined;
+  readonly llmExclude?: boolean | undefined;
+  readonly externalLinks?: ExternalLinksOptions | false | undefined;
+  readonly rehypePluginsBefore?: readonly MdxPlugin[] | undefined;
+}): MdxPlugin[] {
+  const plugins: MdxPlugin[] = [];
+
+  if (options.codeGroups !== false) {
+    plugins.push(
+      options.codeGroups === undefined ? rehypeCodeGroups : [rehypeCodeGroups, { groups: options.codeGroups }],
+    );
+  }
+
+  if (options.callouts !== false) plugins.push(rehypeCallouts);
+
+  if (options.figures !== false) plugins.push(rehypeFigures);
+
+  if (options.llmExclude !== false) plugins.push(rehypeLlmExclude);
+
+  if (options.externalLinks !== false) {
+    const linkOptions: ExternalLinksOptions | undefined =
+      options.externalLinks !== undefined
+        ? options.origin !== undefined && options.externalLinks.origin === undefined
+          ? { ...options.externalLinks, origin: options.origin }
+          : options.externalLinks
+        : options.origin !== undefined
+          ? { origin: options.origin }
+          : undefined;
+
+    plugins.push(linkOptions === undefined ? rehypeExternalLinks : [rehypeExternalLinks, linkOptions]);
+  }
+
+  if (options.rehypePluginsBefore !== undefined) plugins.push(...options.rehypePluginsBefore);
+
+  return plugins;
+}
+
+/**
+ * Builds a Content Collections `transform` wired with figatellultimate's MDX pipeline in the right plugin order:
+ * code groups, callouts, figures, LLM exclusions, external links, headings, user rehype plugins (image sizes, syntax
+ * highlighting), and the static component collector — all cached together via `compileWithMdxMetadata`.
+ *
+ * @param options - The MDX compiler (`compileMDX`), optional site origin, code groups, evaluation limits, and plugins.
+ * @returns A `transform` function ready for `defineCollection({ ..., transform })`.
+ *
+ * @example
+ * const transform = createMdxTransform({
+ *   compile: compileMDX,
+ *   origin: SITE_ORIGIN,
+ *   remarkPlugins: [remarkGfm],
+ *   rehypePlugins: [[rehypeImageSizes, { publicDirectory: resolve('public') }]],
+ * });
+ */
+export function createMdxTransform<DocBase extends { readonly content: string; readonly _meta: unknown }, R>(
+  options: MdxTransformOptions<DocBase, R>,
+): MdxTransform<DocBase, R> {
+  const before = buildBeforePlugins(options);
+  const remarkPlugins = options.remarkPlugins === undefined ? [] : [...options.remarkPlugins];
+  const after = options.rehypePlugins === undefined ? [] : [...options.rehypePlugins];
+
+  return async <D extends DocBase>(document: D, context: { readonly cache: CacheFn }) => ({
+    ...document,
+    ...(await compileWithMdxMetadata(
+      context,
+      document,
+      (cache, headings, components) =>
+        options.compile(cache, document, {
+          remarkPlugins: [...remarkPlugins],
+          rehypePlugins: [...before, headings, ...after, components],
+        }),
+      options.evaluation,
+    )),
+  });
 }

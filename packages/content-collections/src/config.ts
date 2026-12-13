@@ -194,8 +194,13 @@ export { rehypeLlmExclude, type LlmExcludeNode } from './llm-exclude.js';
 export {
   compileWithHeadings,
   compileWithMdxMetadata,
+  createMdxTransform,
   type CacheFn,
   type HeadingsPlugin,
+  type MdxCompiler,
   type MdxComponentsPlugin,
   type MdxHeading,
+  type MdxPlugin,
+  type MdxTransform,
+  type MdxTransformOptions,
 } from './mdx.js';

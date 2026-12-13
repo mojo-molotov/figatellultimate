@@ -156,6 +156,7 @@ const metadata = {
   image: 'featuredPictureUrl',
   modifiedTime: 'updated',
   robots: 'robots',
+  noindex: 'noindex',
   canonical: 'canonical',
 } as const;
 
@@ -280,12 +281,19 @@ declare module 'next-intl' {
 `;
 
 const NEXT_CONFIG = `import { withFigatellultimateNext } from '@figatellultimate/cli/next';
-import { withPrecompiledMessages } from '@figatellultimate/next16/config';
+import {
+  createSecurityHeaders,
+  FIGATELLULTIMATE_IMAGES,
+  withPrecompiledMessages,
+} from '@figatellultimate/next16/config';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+const SECURITY_HEADERS = createSecurityHeaders();
+
 const nextConfig: NextConfig = {
-  images: { formats: ['image/avif', 'image/webp'] },
+  headers: () => Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]),
+  images: FIGATELLULTIMATE_IMAGES,
 };
 
 // next dev also runs figatellultimate's watch, which rebuilds the generated code on every content change, and next
@@ -376,17 +384,9 @@ export const APPEARANCE = {
 
 const CONTENT_COLLECTIONS = `import { resolve } from 'node:path';
 
-import { defineCollection, defineConfig, type Meta } from '@content-collections/core';
+import { defineCollection, defineConfig } from '@content-collections/core';
 import { compileMDX } from '@content-collections/mdx';
-import {
-  compileWithHeadings,
-  rehypeCallouts,
-  rehypeCodeGroups,
-  rehypeExternalLinks,
-  rehypeFigures,
-  rehypeLlmExclude,
-  withFigatellultimate,
-} from '@figatellultimate/content-collections/config';
+import { createMdxTransform, withFigatellultimate } from '@figatellultimate/content-collections/config';
 import { rehypeImageSizes } from '@figatellultimate/content-collections/images';
 import remarkGfm from 'remark-gfm';
 import * as v from 'valibot';
@@ -402,6 +402,7 @@ const common = {
   updated: v.optional(v.string()),
   metaTitle: v.optional(v.string()),
   robots: v.optional(v.string()),
+  noindex: v.optional(v.boolean()),
   canonical: v.optional(v.string()),
   order: v.optional(v.number()),
   llmExclude: v.optional(v.boolean(), false),
@@ -409,25 +410,11 @@ const common = {
 };
 
 // MDX compiled with its headings (for the table of contents) and figatellultimate's plugins.
-const transform = async <D extends { content: string; _meta: Meta }>(
-  document: D,
-  context: Parameters<typeof compileMDX>[0],
-) => ({
-  ...document,
-  ...(await compileWithHeadings(context, document, (cache, headings) =>
-    compileMDX(cache, document, {
-      remarkPlugins: [remarkGfm],
-      rehypePlugins: [
-        rehypeCodeGroups,
-        rehypeCallouts,
-        rehypeFigures,
-        rehypeLlmExclude,
-        [rehypeExternalLinks, { origin: SITE_ORIGIN }],
-        headings,
-        [rehypeImageSizes, { publicDirectory: resolve('public') }],
-      ],
-    }),
-  )),
+const transform = createMdxTransform({
+  compile: compileMDX,
+  origin: SITE_ORIGIN,
+  remarkPlugins: [remarkGfm],
+  rehypePlugins: [[rehypeImageSizes, { publicDirectory: resolve('public') }]],
 });
 
 export default defineConfig({ content: [] });

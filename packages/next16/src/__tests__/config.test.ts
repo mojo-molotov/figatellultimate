@@ -3,7 +3,7 @@ import { resolve as absolute } from 'node:path';
 import type { NextConfig } from 'next';
 import { describe, expect, it } from 'vitest';
 
-import { withPrecompiledMessages } from '../config.js';
+import { createSecurityHeaders, FIGATELLULTIMATE_IMAGES, withPrecompiledMessages } from '../config.js';
 
 // Absolute on every system (a drive letter on Windows): the alias is the same everywhere.
 const cwd = absolute('/app');
@@ -60,5 +60,87 @@ describe('withPrecompiledMessages', () => {
     expect(() => withPrecompiledMessages(empty, { cwd, resolve: () => resolve('nothing') })).toThrow(
       /next-intl cannot be resolved from .*app .*Install next-intl in the app\./,
     );
+  });
+});
+
+describe('createSecurityHeaders', () => {
+  it('emits production security headers with Pagefind wasm-unsafe-eval and without unsafe-eval', () => {
+    const headers = createSecurityHeaders({ development: false });
+    const byKey = new Map(headers.map(({ key, value }) => [key, value]));
+
+    expect(byKey.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(byKey.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
+    expect(byKey.get('X-Frame-Options')).toBe('DENY');
+    expect(byKey.get('Permissions-Policy')).toBe('camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    expect(byKey.get('Strict-Transport-Security')).toBe('max-age=63072000; includeSubDomains');
+    expect(byKey.get('Content-Security-Policy')).toBe(
+      [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "object-src 'none'",
+        "form-action 'self'",
+      ].join('; '),
+    );
+  });
+
+  it("adds 'unsafe-eval' to script-src only in development and merges custom CSP extensions", () => {
+    const headers = createSecurityHeaders({
+      development: true,
+      csp: {
+        scriptSrc: ['https://va.vercel-scripts.com'],
+        connectSrc: ['https://vitals.vercel-insights.com'],
+        frameSrc: ['https://www.youtube-nocookie.com'],
+      },
+    });
+
+    const csp = headers.find(({ key }) => key === 'Content-Security-Policy')?.value ?? '';
+
+    expect(csp).toContain(
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://va.vercel-scripts.com",
+    );
+    expect(csp).toContain("connect-src 'self' https://vitals.vercel-insights.com");
+    expect(csp).toContain('frame-src https://www.youtube-nocookie.com');
+  });
+
+  it('supports omitting optional headers and is assignable to NextConfig headers()', () => {
+    const headers = createSecurityHeaders({
+      development: false,
+      csp: false,
+      permissionsPolicy: false,
+      strictTransportSecurity: false,
+      referrerPolicy: 'no-referrer',
+    });
+
+    expect(headers).toEqual([
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'no-referrer' },
+      { key: 'X-Frame-Options', value: 'DENY' },
+    ]);
+
+    const config: NextConfig = {
+      headers: () => Promise.resolve([{ source: '/:path*', headers }]),
+    };
+
+    expect(config.headers).toBeTypeOf('function');
+  });
+});
+
+describe('FIGATELLULTIMATE_IMAGES', () => {
+  it('keeps imageSizes and deviceSizes disjoint and assigns directly to NextConfig.images', () => {
+    const overlap = FIGATELLULTIMATE_IMAGES.imageSizes.filter((size) =>
+      FIGATELLULTIMATE_IMAGES.deviceSizes.includes(size),
+    );
+
+    const config: NextConfig = { images: FIGATELLULTIMATE_IMAGES };
+
+    expect(overlap).toEqual([]);
+    expect(FIGATELLULTIMATE_IMAGES.formats).toEqual(['image/avif', 'image/webp']);
+    expect(config.images).toBe(FIGATELLULTIMATE_IMAGES);
   });
 });
