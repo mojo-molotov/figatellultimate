@@ -31,6 +31,25 @@ describe('PostMeta', () => {
 });
 
 describe('RelatedPosts and PostFooter', () => {
+  it('omits empty publication dates throughout the post and its related links', () => {
+    const { container } = render(
+      <>
+        <PostMeta date="" locale="en" reading="4 min read" />
+        <PostFooter
+          date=""
+          locale="en"
+          related={[{ url: '/blog/b', title: 'Beta', date: '', reading: '3 min read' }]}
+          labels={{ tags: 'Tags', authors: 'Authors', related: 'Related posts' }}
+        />
+      </>,
+    );
+
+    expect(container.querySelectorAll('time')).toHaveLength(0);
+    expect(screen.getByText('4 min read')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Beta' })).toBeTruthy();
+    expect(screen.getByText('3 min read')).toBeTruthy();
+  });
+
   it('renders nothing for empty related items and routes links through LinkProvider', () => {
     const { container, rerender } = render(<RelatedPosts items={[]} locale="en" title="Related" />);
 

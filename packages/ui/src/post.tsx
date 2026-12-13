@@ -35,11 +35,15 @@ export interface PostMetaProps {
  * <PostMeta date={post.data.date} locale={post.locale} reading="4 min read" />
  */
 export function PostMeta({ date, locale, updated, updatedLabel, reading }: PostMetaProps): ReactNode {
+  const published = formatDate(date, locale);
+
   return (
     <p data-slot="post-meta" data-pagefind-ignore="all">
-      <time data-slot="post-meta-date" dateTime={date}>
-        {formatDate(date, locale)}
-      </time>
+      {published === undefined ? null : (
+        <time data-slot="post-meta-date" dateTime={date}>
+          {published}
+        </time>
+      )}
       {updated === undefined || updated === date || updatedLabel === undefined ? null : (
         <time data-slot="post-meta-updated" dateTime={updated}>
           {updatedLabel}
@@ -84,19 +88,23 @@ export function RelatedPosts({ items, locale, title }: RelatedPostsProps): React
     <section data-slot="related-posts">
       <h2 data-slot="related-posts-title">{title}</h2>
       <ul data-slot="related-list">
-        {items.map((item) => (
-          <li key={item.url} data-slot="related-item">
-            <span>
-              <Link data-slot="related-link" href={item.url}>
-                {item.title}
-              </Link>
-            </span>
-            <span data-slot="related-meta">
-              <time dateTime={item.date}>{formatDate(item.date, locale)}</time>
-              {item.reading === undefined ? null : <span>{item.reading}</span>}
-            </span>
-          </li>
-        ))}
+        {items.map((item) => {
+          const published = formatDate(item.date, locale);
+
+          return (
+            <li key={item.url} data-slot="related-item">
+              <span>
+                <Link data-slot="related-link" href={item.url}>
+                  {item.title}
+                </Link>
+              </span>
+              <span data-slot="related-meta">
+                {published === undefined ? null : <time dateTime={item.date}>{published}</time>}
+                {item.reading === undefined ? null : <span>{item.reading}</span>}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -158,6 +166,8 @@ export function PostFooter({
   share,
   labels,
 }: PostFooterProps): ReactNode {
+  const published = formatDate(date, locale);
+
   return (
     <footer data-slot="post-footer">
       {tags.length === 0 ? null : (
@@ -179,9 +189,11 @@ export function PostFooter({
             ))}
           </ul>
         )}
-        <time data-slot="entry-card-date" dateTime={date}>
-          {formatDate(date, locale)}
-        </time>
+        {published === undefined ? null : (
+          <time data-slot="entry-card-date" dateTime={date}>
+            {published}
+          </time>
+        )}
       </div>
       {related.length > 0 && labels.related !== undefined ? (
         <RelatedPosts items={related} locale={locale} title={labels.related} />
