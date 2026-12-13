@@ -363,6 +363,25 @@ describe('facets reset', () => {
     expect(focused()).toBe(screen.getByRole('combobox', { name: '«trier»' }));
   });
 
+  it('hands focus to the next control when reset is the first control', async () => {
+    const { user } = renderListing('?tags=bot', (binding) => (
+      <>
+        <FacetsReset binding={binding} labels={RESET} />
+        <div>
+          <button type="button" disabled>
+            «indisponible»
+          </button>
+          <SortSelect binding={binding} labels={SORT} />
+        </div>
+      </>
+    ));
+
+    screen.getByRole('button', { name: RESET.reset }).focus();
+    await user.keyboard('{Enter}');
+    expect(reset()).toBeNull();
+    expect(focused() === screen.getByRole('combobox', { name: '«trier»' })).toBe(true);
+  });
+
   it('keyboard: Enter and Space reset', async () => {
     for (const key of ['{Enter}', ' ']) {
       const { user, binding } = renderListing('?tags=bot', withReset);
