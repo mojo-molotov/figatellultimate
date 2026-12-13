@@ -12,6 +12,8 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 
 **A layout mock right in happy-dom, wrong in a browser.** `expected 'maquis' to be 'calanque'` in Chromium and Firefox, green in happy-dom. The test mocked `getBoundingClientRect` on one element only; happy-dom lays nothing out, so every other element had an empty box, while a browser gave another element a real box under the press. Mock the boxes of every element the code walks, or measure the real one in both. Browser-only failures show up in the weekly Browsers run, not in CI.
 
+**The appearance dialog shifts the absolute scroll offset when the scrollbar returns.** On `/docs/tailwind`, closing the dialog after a layout change can add 7 px to both `scrollY` and the scrollable height. The reader stays the same distance from the end. Measure that distance after the appearance transition finishes and again after the dialog returns focus and the browser lays out the page.
+
 ## Workflow
 
 **`ECONNREFUSED http://localhost:4873/pnpm/-/pnpm-….tgz` in pnpm's setup.** `npm_config_registry` pointed at the local registry for the whole job, so `pnpm/action-setup` fetched pnpm from a registry not yet started. Set a registry variable on the steps that use it, after the step that starts it.

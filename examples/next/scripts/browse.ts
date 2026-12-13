@@ -2140,6 +2140,14 @@ try {
     ] as const) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
+      const position = (): Promise<{ y: number; fromEnd: number }> =>
+        page.evaluate(() => {
+          const { scrollHeight, clientHeight } = document.documentElement;
+          const y = Math.round(window.scrollY);
+
+          return { y, fromEnd: scrollHeight - clientHeight - y };
+        });
+
       await page.goto(`${base}/docs/tailwind`, { waitUntil: 'networkidle' });
       await page.evaluate(() => {
         window.scrollTo(0, document.documentElement.scrollHeight);
@@ -2164,21 +2172,35 @@ try {
         await page.waitForTimeout(100);
       }
 
-      // Where the change left the page (a layout of another height moves the end a little), then once closed.
-      const open = await page.evaluate(() => Math.round(window.scrollY));
+      await page.getByRole('dialog').getByRole('button', { name: option, exact: true, pressed: true }).waitFor();
+      await page.waitForFunction(
+        () =>
+          !document.documentElement.hasAttribute('data-theme-switch') &&
+          !document.documentElement.hasAttribute('data-site-theme-switch') &&
+          !document.documentElement.hasAttribute('data-site-palette-switch'),
+      );
+      const open = await position();
 
       await page.keyboard.press('Escape');
       await page.getByRole('dialog').waitFor({ state: 'detached' });
-      // Detached removes the portal; Radix's scroll-lock cleanup may land on the next frame on a busy runner.
-      await page.waitForFunction((expected) => Math.round(window.scrollY) === expected, open);
-      const after = await page.evaluate(() => Math.round(window.scrollY));
+      await page.locator('header [data-slot="appearance-trigger"]:focus').waitFor({ state: 'attached' });
+      // Let the browser lay out the document again after the scrollbar returns.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          }),
+      );
+      const after = await position();
 
       if (tops.some((top) => !(top >= 0 && top < 900)))
         lost.push(`${change}: the table of contents at ${tops.join(',')}`);
 
-      // Never taken back up to the header's button: still at the page's end, where closing found it.
-      if (after !== open || open < bottom / 2)
-        lost.push(`${change}: closing the dialog scrolled from ${String(open)} to ${String(after)}`);
+      // Restoring the scrollbar can change the document height while the reader stays in place near the footer.
+      if (after.fromEnd !== open.fromEnd || open.y < bottom / 2)
+        lost.push(
+          `${change}: closing the dialog moved from ${String(open.fromEnd)}px to ${String(after.fromEnd)}px from the end (${String(open.y)}px to ${String(after.y)}px from the top)`,
+        );
 
       await page.close();
     }
