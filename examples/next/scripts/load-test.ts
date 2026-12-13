@@ -3,7 +3,7 @@
 // of the copy, then timed (figatellultimate build, typecheck, next build, search index) and measured (JavaScript,
 // HTML, generated code, navigation in Chromium, a burst of clicks on next with the server a cold CDN away, with and
 // without the listings' batches). Plain Node, as `verify.ts`.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -20,6 +20,8 @@ import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
 import { chromium, type Page } from 'playwright';
+
+import { benchmarkProcess, writeBenchmarkArtifacts, type BenchmarkMeasurement } from '../../../tooling/benchmarks.ts';
 
 const { values } = parseArgs({
   options: { posts: { type: 'string', default: '500' }, port: { type: 'string', default: '3199' } },
@@ -148,32 +150,26 @@ if (posts > 0) {
 // --- Timed steps -------------------------------------------------------------------------------------------------
 const bin = (name: string): string => join(target, 'node_modules/.bin', name);
 const timings: Record<string, number> = {};
+const measurements: BenchmarkMeasurement[] = [];
 
-function run(label: string, command: string, args: readonly string[]): void {
-  const start = performance.now();
-
-  const result = spawnSync(command, args, {
+async function run(label: string, command: string, args: readonly string[]): Promise<void> {
+  const measurement = await benchmarkProcess(label, command, args, {
     cwd: target,
-    encoding: 'utf8',
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
     shell: process.platform === 'win32',
   });
 
-  timings[label] = (performance.now() - start) / 1000;
-
-  if (result.status !== 0) {
-    console.error(result.stdout.slice(-4000), result.stderr.slice(-4000));
-    throw new Error(`${label} failed`);
-  }
+  measurements.push(measurement);
+  timings[label] = measurement.durationMs / 1000;
 
   console.log(`✓ ${label}: ${timings[label].toFixed(1)} s`);
 }
-run('figatellultimate build', bin('figatellultimate'), ['build']);
+await run('figatellultimate build', bin('figatellultimate'), ['build']);
 // Next generates the route types (`PageProps`, `LayoutProps`) the app's typecheck reads.
-run('next typegen', bin('next'), ['typegen']);
-run('typecheck (tsc)', bin('tsc'), ['--noEmit']);
-run('next build', bin('next'), ['build']);
-run('figatellultimate search', bin('figatellultimate'), [
+await run('next typegen', bin('next'), ['typegen']);
+await run('typecheck (tsc)', bin('tsc'), ['--noEmit']);
+await run('next build', bin('next'), ['build']);
+await run('figatellultimate search', bin('figatellultimate'), [
   'search',
   '--site',
   '.next/server/app',
@@ -181,6 +177,11 @@ run('figatellultimate search', bin('figatellultimate'), [
   'public/pagefind',
   '--locale-folders',
 ]);
+
+writeBenchmarkArtifacts(target, {
+  title: `Benchmark: ${String(posts)} generated posts per locale`,
+  measurements,
+});
 
 // --- Static sizes ------------------------------------------------------------------------------------------------
 const sizeOf = (path: string): number => {

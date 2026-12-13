@@ -1,0 +1,99 @@
+name: Benchmarks
+
+# Real process benchmarks: wall time, peak RSS and a static flame graph for the example's build steps. Weekly and on
+# demand, never on each pull request. The load-test budgets and reports remain separate.
+on:
+  schedule:
+    - cron: '30 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      posts:
+        description: Generated posts per locale
+        type: number
+        default: 2500
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Measure time and memory
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      options: --ipc=host --user 1001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build the workspace packages
+        run: pnpm build
+      - name: Generate posts and measure process steps
+        env:
+          POSTS: ${{ inputs.posts || '2500' }}
+        run: |
+          case "$POSTS" in
+            '' | *[!0-9]*)
+              echo "::error::posts must be a positive integer: $POSTS"
+              exit 1
+              ;;
+          esac
+          pnpm --filter figatellultimate-example-next example:load --posts "$POSTS"
+      - name: Add the report to the job summary
+        if: always()
+        run: |
+          for report in .tmp/load-*/benchmark-report.md; do
+            if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - name: Gather benchmark artifacts
+        if: always()
+        run: |
+          mkdir -p benchmark-report
+          for report in .tmp/load-*/benchmark-report.md .tmp/load-*/benchmark-report.html .tmp/load-*/benchmark.json .tmp/load-*/results.json; do
+            if [ -f "$report" ]; then cp "$report" benchmark-report/; fi
+          done
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-report
+          path: benchmark-report/**
+
+  report:
+    name: Publish gauges and flame graph
+    needs: measure
+    if: always() && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: allure-reports-benchmarks
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: benchmark-report
+          path: benchmark-report
+        continue-on-error: true
+      - if: hashFiles('benchmark-report/benchmark-report.md') != ''
+        uses: ./.github/actions/reports-publish
+        with:
+          family: benchmarks
+          title: Benchmarks
+          frequency: weekly
+          markdown: benchmark-report/benchmark-report.md
+          counts: benchmark-report/results.json
+          extra-dir: benchmark-report
+          extra-name: files
