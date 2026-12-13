@@ -113,7 +113,7 @@ export function CorsicamonAsks({
         {children}
         <span
           aria-hidden="true"
-          className={`${TAIL} top-1/2 -start-[7px] -mt-1.5 border-b border-l rtl:border-t rtl:border-r rtl:border-b-0 rtl:border-l-0`}
+          className={`${TAIL} top-1/2 inset-s-[-7px] -mt-1.5 border-b border-l rtl:border-t rtl:border-r rtl:border-b-0 rtl:border-l-0`}
         />
       </Element>
     </Element>
@@ -139,7 +139,7 @@ export function Corsicamon({ who, size, mood, children, caption }: CorsicamonPro
     return (
       <figure
         data-corsicamon="big"
-        className="relative z-[1] mx-auto my-8 flex w-fit max-w-full flex-col items-center gap-4"
+        className="relative z-1 mx-auto my-8 flex w-fit max-w-full flex-col items-center gap-4"
       >
         {children === undefined ? null : (
           <div
@@ -147,7 +147,7 @@ export function Corsicamon({ who, size, mood, children, caption }: CorsicamonPro
             className="relative max-w-md rounded-fig border border-border bg-surface px-4 py-2 text-center text-fg shadow-fig [&_p]:m-0"
           >
             {children}
-            <span aria-hidden="true" className={`${TAIL} -bottom-[7px] left-1/2 -ml-1.5 border-r border-b`} />
+            <span aria-hidden="true" className={`${TAIL} bottom-[-7px] left-1/2 -ml-1.5 border-r border-b`} />
           </div>
         )}
         <Gelatine className="relative block h-56 w-fit max-w-full sm:h-72">

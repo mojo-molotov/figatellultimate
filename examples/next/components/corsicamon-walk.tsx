@@ -166,7 +166,7 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
       aria-hidden="true"
       data-slot="corsicamon-walk"
       data-who={walk.who}
-      className="pointer-events-none absolute left-0 z-39 w-full overflow-hidden [container-type:inline-size]"
+      className="pointer-events-none absolute left-0 z-39 w-full overflow-hidden @container"
       style={{ top: walk.top }}
     >
       <div ref={walker} className="relative" style={{ width, translate: '-100vw 0' }}>
