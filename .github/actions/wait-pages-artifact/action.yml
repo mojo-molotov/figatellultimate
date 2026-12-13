@@ -1,0 +1,12 @@
+name: Wait for Pages artifact visibility
+description: Wait for the uploaded Pages artifact to appear in the Actions artifact service
+inputs:
+  artifact-id:
+    description: ID returned by the Pages artifact upload
+    required: true
+  client-manifest:
+    description: Absolute path to the artifact client's installed package manifest
+    required: true
+runs:
+  using: node24
+  main: index.mjs
