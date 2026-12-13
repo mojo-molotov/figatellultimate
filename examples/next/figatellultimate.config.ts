@@ -65,6 +65,12 @@ export default defineConfig({
   },
   taxonomies: { ...blog.taxonomies },
   navigation: [{ collection: 'pages', depth: 1, menus: false, exclude: ['archive'] }, ...blog.navigation],
+  search: {
+    filters: {
+      docs: { collection: 'pages', include: ['docs', 'docs/*'] },
+      blog: { collection: 'blog' },
+    },
+  },
   messages: { directory: 'messages', schema: 'schema.ts', runtime: 'use-intl' },
   mdx: {
     runtime: 'next',

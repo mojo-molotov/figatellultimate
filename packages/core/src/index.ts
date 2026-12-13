@@ -48,10 +48,13 @@ export {
 export {
   defineConfig,
   parseConfig,
+  searchScopesOf,
   GENERATED_HEADER,
   InvalidConfigError,
   type FigatellultimateConfig,
   type NavigationItem,
+  type SearchConfigOptions,
+  type SearchFilterRule,
   type MessagesOptions,
   type MdxOptions,
   type MdxClientComponent,
@@ -201,7 +204,12 @@ export {
 } from './shared/result.js';
 export { suggest } from './shared/suggest.js';
 export { parseContentDate } from './shared/dates.js';
-export { PAGEFIND_COLLECTION_FILTER, PAGEFIND_DATE_META, PAGEFIND_SORT_KEYS } from './shared/pagefind.js';
+export {
+  PAGEFIND_COLLECTION_FILTER,
+  PAGEFIND_DATE_META,
+  PAGEFIND_SCOPE_FILTER,
+  PAGEFIND_SORT_KEYS,
+} from './shared/pagefind.js';
 export { entryIndexing, forbidsIndexing, type EntryIndexing } from './shared/robots.js';
 export { compareDiagnostics } from './shared/diagnostics.js';
 export {

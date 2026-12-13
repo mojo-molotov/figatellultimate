@@ -52,19 +52,26 @@ export function useSearch<C extends string>(
   const latest = useRef(0);
   const loadingMore = useRef(false);
   const trimmed = term.trim();
-  // A stable identity for the list: a new but equal array does not search again (state adjusted while rendering).
+  // A stable identity for each filter list: a new but equal array does not search again (state adjusted while rendering).
   const requested = options.collections ?? [];
   const [list, setList] = useState(requested);
   const collections = requested.join('\u0000');
 
   if (list.join('\u0000') !== collections) setList(requested);
 
-  const sort = options.sort ?? 'relevance';
-  const key = `${trimmed}\u0001${collections}\u0001${sort}`;
+  const requestedScopes = options.scopes ?? [];
+  const [scopeList, setScopeList] = useState(requestedScopes);
+  const scopes = requestedScopes.join('\u0000');
 
-  // The term, collections and sort of the previous query: when only the sort or filter changed, search at once.
+  if (scopeList.join('\u0000') !== scopes) setScopeList(requestedScopes);
+
+  const sort = options.sort ?? 'relevance';
+  const key = `${trimmed}\u0001${collections}\u0001${scopes}\u0001${sort}`;
+
+  // The term, filters and sort of the previous query: when only the sort or filter changed, search at once.
   const previous = useRef<
-    { readonly trimmed: string; readonly collections: string; readonly sort: string } | undefined
+    | { readonly trimmed: string; readonly collections: string; readonly scopes: string; readonly sort: string }
+    | undefined
   >(undefined);
 
   useEffect(() => {
@@ -75,9 +82,11 @@ export function useSearch<C extends string>(
     const prev = previous.current;
 
     const immediate =
-      prev !== undefined && prev.trimmed === trimmed && (prev.collections !== collections || prev.sort !== sort);
+      prev !== undefined &&
+      prev.trimmed === trimmed &&
+      (prev.collections !== collections || prev.scopes !== scopes || prev.sort !== sort);
 
-    previous.current = { trimmed, collections, sort };
+    previous.current = { trimmed, collections, scopes, sort };
 
     if (trimmed === '') {
       if (prev !== undefined && prev.trimmed !== '') void search.query('', { immediate: true }).catch(() => undefined);
@@ -85,8 +94,13 @@ export function useSearch<C extends string>(
       return undefined;
     }
 
-    void search.preload(trimmed, { collections: list }).catch(() => undefined);
-    void search.query(trimmed, { collections: list, sort, ...(immediate ? { immediate } : {}) }).then(
+    const filterOptions = {
+      collections: list,
+      ...(scopeList.length === 0 ? {} : { scopes: scopeList }),
+    };
+
+    void search.preload(trimmed, filterOptions).catch(() => undefined);
+    void search.query(trimmed, { ...filterOptions, sort, ...(immediate ? { immediate } : {}) }).then(
       (page) => {
         if (active && page !== null && current === latest.current) setAnswer({ search, key, page });
       },
@@ -96,7 +110,7 @@ export function useSearch<C extends string>(
     return () => {
       active = false;
     };
-  }, [search, trimmed, list, collections, sort, key]);
+  }, [search, trimmed, list, collections, scopeList, scopes, sort, key]);
 
   // Derived, never stored: idle without a term, searching until the current query is answered.
   const answered = answer !== undefined && answer.search === search && answer.key === key;

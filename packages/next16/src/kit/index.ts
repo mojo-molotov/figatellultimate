@@ -12,6 +12,7 @@ export {
   type NextSiteFoundEntry,
   type NextSiteKit,
   type NextSiteLookupResult,
+  type NextSiteSearchFilter,
   type SiteLocaleMeta,
   type SiteStaticLabelKey,
   type SiteTranslator,

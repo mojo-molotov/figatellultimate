@@ -19,7 +19,7 @@
  * Invariants, checked by `config.test.ts`:
  *     - Every invalid configuration throws `InvalidConfigError` with what to fix.
  */
-import type { Collection } from './declarations/collection.js';
+import { matchesReservation, type Collection } from './declarations/collection.js';
 import { codeGroupMarkerConflict, type MdxCodeGroup } from './declarations/code-groups.js';
 import { DEFAULT_MDX_EVALUATION } from './declarations/mdx-evaluation.js';
 import type { Locales } from './declarations/locales.js';
@@ -54,6 +54,8 @@ export interface FigatellultimateConfig {
   readonly publicDirectory?: string;
   /** The generated navigation: which collections, in which order, how deep. */
   readonly navigation?: readonly NavigationItem[];
+  /** Optional local-search indexing configuration (e.g. named search filter scopes). */
+  readonly search?: SearchConfigOptions;
   /**
    * The extensions of a content file (`['.mdx', '.md']`); any other file is ignored. A `.md` file is still compiled as
    * MDX by the content tool. Default: `['.mdx']`.
@@ -64,6 +66,57 @@ export interface FigatellultimateConfig {
    * `true`, a route per base (`routesOf`), each page then checked to be served by its own (`route-shadowed`).
    */
   readonly splitRoutes: boolean;
+}
+
+/** One declared local-search filter scope: a collection, optionally narrowed by key patterns. */
+export interface SearchFilterRule {
+  /** Declared, mounted and searchable collection name. */
+  readonly collection: string;
+  /** Entry keys or key prefixes (`'docs/*'`, descendants only) included in this scope; omit for the whole collection. */
+  readonly include?: readonly string[];
+  /** Entry keys or key prefixes (`'archive'`, `'legal/*'`) excluded from this scope. */
+  readonly exclude?: readonly string[];
+}
+
+/** Local-search indexing options declared in `figatellultimate.config.ts`. */
+export interface SearchConfigOptions {
+  /**
+   * Named search filter scopes indexed as Pagefind `scope` filters, e.g.
+   * `{ docs: { collection: 'pages', include: ['docs', 'docs/*'] }, blog: { collection: 'blog' } }`.
+   */
+  readonly filters?: Readonly<Record<string, SearchFilterRule>>;
+}
+
+/**
+ * Returns the declared search filter scopes matching an entry, in declaration order.
+ *
+ * @param filters - The `search.filters` map from `figatellultimate.config.ts`, if any.
+ * @param entry - The entry's collection name and locale-independent key.
+ * @returns Matching scope names, empty when no filter is declared or none matches.
+ *
+ * @example
+ * searchScopesOf({ docs: { collection: 'pages', include: ['docs', 'docs/*'] } }, { collection: 'pages', key: 'docs/search' });
+ * // ['docs']
+ */
+export function searchScopesOf(
+  filters: Readonly<Record<string, SearchFilterRule>> | undefined,
+  entry: { readonly collection: string; readonly key: string },
+): readonly string[] {
+  if (filters === undefined) return [];
+
+  const matched: string[] = [];
+
+  for (const [name, rule] of Object.entries(filters)) {
+    if (rule.collection !== entry.collection) continue;
+
+    if (rule.include !== undefined && !rule.include.some((pattern) => matchesReservation(entry.key, pattern))) continue;
+
+    if (rule.exclude?.some((pattern) => matchesReservation(entry.key, pattern)) === true) continue;
+
+    matched.push(name);
+  }
+
+  return matched;
 }
 
 /** One collection of the navigation. */
@@ -260,6 +313,7 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
     messages,
     mdx,
     navigation,
+    search,
     extensions,
     splitRoutes,
   } = config;
@@ -423,7 +477,53 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
 
   if (navigation !== undefined) validateNavigation(navigation, collections, messages !== undefined);
 
+  if (search !== undefined) validateSearch(search, collections);
+
   if (mdx !== undefined) validateMdx(mdx, collections);
+}
+
+const KEY_PATTERN = /^[^/*][^*]*?(?:\/\*)?$/;
+
+function validateSearch(search: unknown, collections: Readonly<Record<string, unknown>>): void {
+  if (!isRecord(search)) fail('`search` must be an object');
+
+  const { filters } = search;
+
+  if (filters === undefined) return;
+
+  if (!isRecord(filters)) fail('`search.filters` must map filter names to { collection, include?, exclude? }');
+
+  for (const [name, rule] of Object.entries(filters)) {
+    if (!CODE_GROUP_NAME.test(name)) fail(`search.filters: "${name}" must use lowercase letters, digits and dashes`);
+
+    if (!isRecord(rule)) fail(`search.filters.${name} must be an object { collection, include?, exclude? }`);
+
+    const { collection: key, include, exclude } = rule;
+    const collection = typeof key === 'string' ? collections[key] : undefined;
+
+    if (typeof key !== 'string' || !isRecord(collection) || !Array.isArray(collection['grammar']))
+      fail(`search.filters.${name}: unknown collection "${String(key)}"`);
+
+    if (collection['mounted'] === false)
+      fail(`search.filters.${name}: collection "${key}" is unmounted and cannot be filtered in search`);
+
+    if (collection['searchable'] === false)
+      fail(`search.filters.${name}: collection "${key}" has searchable: false and cannot be filtered in search`);
+
+    if (
+      include !== undefined &&
+      (!Array.isArray(include) ||
+        include.length === 0 ||
+        !include.every((pattern) => typeof pattern === 'string' && KEY_PATTERN.test(pattern)))
+    )
+      fail(`search.filters.${name}: include must list non-empty entry keys or prefixes (e.g. ['docs', 'docs/*'])`);
+
+    if (
+      exclude !== undefined &&
+      (!Array.isArray(exclude) || !exclude.every((pattern) => typeof pattern === 'string' && KEY_PATTERN.test(pattern)))
+    )
+      fail(`search.filters.${name}: exclude must list entry keys or prefixes (e.g. ['archive', 'legal/*'])`);
+  }
 }
 
 function validateFolderTitles(collections: Readonly<Record<string, unknown>>): void {
@@ -631,6 +731,28 @@ export function parseConfig(value: unknown): FigatellultimateConfig {
               }),
             ),
           ),
+        }),
+    ...(config.search === undefined
+      ? {}
+      : {
+          search: Object.freeze({
+            ...(config.search.filters === undefined
+              ? {}
+              : {
+                  filters: Object.freeze(
+                    Object.fromEntries(
+                      Object.entries(config.search.filters).map(([name, rule]) => [
+                        name,
+                        Object.freeze({
+                          ...rule,
+                          ...(rule.include === undefined ? {} : { include: Object.freeze([...rule.include]) }),
+                          ...(rule.exclude === undefined ? {} : { exclude: Object.freeze([...rule.exclude]) }),
+                        }),
+                      ]),
+                    ),
+                  ),
+                }),
+          }),
         }),
   });
 }

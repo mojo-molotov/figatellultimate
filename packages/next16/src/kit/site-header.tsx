@@ -2,6 +2,7 @@
  * Server-rendered site header combining `<NextHeaderBar>`, the first-paint search-shortcut and navbar measurement
  * scripts, and the static `<Breadcrumb>`.
  */
+import type { SearchBoxFilter } from '@figatellultimate/search/react';
 import { searchShortcutScript } from '@figatellultimate/search/scripts';
 import {
   breadcrumbOf,
@@ -61,6 +62,8 @@ export interface NextSiteHeaderProps<
   readonly searchBatch?: number | undefined;
   /** Show featured cover thumbnails in search results on wide Scandola viewports (defaults to `true`). */
   readonly scandolaSearchCovers?: boolean | undefined;
+  /** Optional multi-select filter toolbar inside the search dialog (collections or declared scopes). */
+  readonly searchFilter?: SearchBoxFilter<string> | undefined;
 }
 
 /**
@@ -111,6 +114,7 @@ export function NextSiteHeader<
   menuEnd,
   searchBatch,
   scandolaSearchCovers,
+  searchFilter,
 }: NextSiteHeaderProps<K, KTooShort, KFound>): ReactNode {
   return (
     <header>
@@ -130,6 +134,7 @@ export function NextSiteHeader<
         menuEnd={menuEnd}
         searchBatch={searchBatch}
         scandolaSearchCovers={scandolaSearchCovers}
+        searchFilter={searchFilter}
       />
       <script dangerouslySetInnerHTML={{ __html: searchShortcutScript }} />
       <script dangerouslySetInnerHTML={{ __html: navbarScript }} />

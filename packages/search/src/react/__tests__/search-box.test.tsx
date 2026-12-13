@@ -930,6 +930,63 @@ describe('SearchBox', () => {
     expect(document.querySelector('[data-slot="search-box-collections"]')).toBeNull();
   });
 
+  it('supports multi-select scope filter toggles (single scope, multiple combined, and none)', async () => {
+    const queries: unknown[] = [];
+
+    const scopedPagefind = {
+      search: (_term: string, options?: { readonly filters?: unknown }) => {
+        queries.push(options?.filters);
+
+        return Promise.resolve({ results: [] });
+      },
+    };
+
+    const search = createSearch<Collection>({
+      collections: ['pages', 'blog'],
+      locale: 'fr',
+      debounce: 0,
+      load: () => Promise.resolve(scopedPagefind),
+    });
+
+    const user = userEvent.setup();
+
+    render(
+      <SearchBox
+        search={search}
+        labels={LABELS}
+        filter={{
+          label: 'Filtrer par section',
+          scopes: [
+            { value: 'docs', label: 'Documentation' },
+            { value: 'blog', label: 'Blog' },
+          ],
+        }}
+      />,
+    );
+
+    await user.type(screen.getByRole('combobox'), 'guide');
+    await waitFor(() => {
+      expect(queries.length).toBeGreaterThan(0);
+      expect(queries.at(-1)).toBeUndefined();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Documentation' }));
+    await waitFor(() => {
+      expect(queries.at(-1)).toEqual({ scope: { any: ['docs'] } });
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Blog' }));
+    await waitFor(() => {
+      expect(queries.at(-1)).toEqual({ scope: { any: ['docs', 'blog'] } });
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Documentation' }));
+    await user.click(screen.getByRole('button', { name: 'Blog' }));
+    await waitFor(() => {
+      expect(queries.at(-1)).toBeUndefined();
+    });
+  });
+
   it('navigates and opens in a new tab with the matching section anchor while keeping the page URL for current', async () => {
     const anchored = {
       search: () =>

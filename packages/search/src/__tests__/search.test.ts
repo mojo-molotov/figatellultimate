@@ -467,6 +467,30 @@ describe('createSearch', () => {
     expect(bundle.preloaded).toEqual(['rel']);
   });
 
+  it('forwards multi-select scope filters to Pagefind as scope.any', async () => {
+    const seen: unknown[] = [];
+
+    const module = {
+      search: (_term: string, options?: { readonly filters?: unknown }) => {
+        seen.push(options?.filters);
+
+        return Promise.resolve({ results: [] });
+      },
+    };
+
+    const search = createSearch({
+      collections: COLLECTIONS,
+      locale: 'fr',
+      debounce: 0,
+      load: () => Promise.resolve(module),
+    });
+
+    await search.query('docs');
+    await search.query('docs', { scopes: ['docs'] });
+    await search.query('docs', { scopes: ['docs', 'blog'] });
+    expect(seen).toEqual([undefined, { scope: { any: ['docs'] } }, { scope: { any: ['docs', 'blog'] } }]);
+  });
+
   it('rejects invalid options at construction (invalid config)', () => {
     expect(() => createSearch({ collections: COLLECTIONS, locale: '' })).toThrow(TypeError);
     expect(() => createSearch({ collections: COLLECTIONS, locale: 'fr', batch: 0 })).toThrow(TypeError);

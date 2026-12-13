@@ -32,7 +32,12 @@
  *     - `result.date` is the indexed date, only when it is text.
  *     - `result.anchor` is the best matching heading's id from Pagefind's `sub_results`, when present.
  */
-import { PAGEFIND_COLLECTION_FILTER, PAGEFIND_DATE_META, PAGEFIND_SORT_KEYS } from '@figatellultimate/core';
+import {
+  PAGEFIND_COLLECTION_FILTER,
+  PAGEFIND_DATE_META,
+  PAGEFIND_SCOPE_FILTER,
+  PAGEFIND_SORT_KEYS,
+} from '@figatellultimate/core';
 
 import { isSafeRelativeUrl } from './safe-url.js';
 
@@ -98,6 +103,8 @@ const PAGEFIND_SORTS = {
 export interface QueryOptions<C extends string> {
   /** Only these collections; none or an empty list: every collection. */
   readonly collections?: readonly C[] | undefined;
+  /** Only these declared search scopes (`config.search.filters`); none or an empty list: every scope. */
+  readonly scopes?: readonly string[] | undefined;
   /** The results' order, applied to all of them by Pagefind before any is loaded; default `'relevance'`. */
   readonly sort?: SearchSort | undefined;
   /** Search at once, without the quiet time meant for typing: e.g. a new sort, the term unchanged. */
@@ -487,8 +494,14 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
 
   const filtersOf = (query?: QueryOptions<C>): { filters?: unknown } => {
     const collections = query?.collections ?? [];
+    const scopes = query?.scopes ?? [];
+    const filters: Record<string, unknown> = {};
 
-    return collections.length === 0 ? {} : { filters: { [PAGEFIND_COLLECTION_FILTER]: { any: [...collections] } } };
+    if (collections.length > 0) filters[PAGEFIND_COLLECTION_FILTER] = { any: [...collections] };
+
+    if (scopes.length > 0) filters[PAGEFIND_SCOPE_FILTER] = { any: [...scopes] };
+
+    return Object.keys(filters).length === 0 ? {} : { filters };
   };
 
   const searchOptionsOf = (query?: QueryOptions<C>): { filters?: unknown; sort?: unknown } => {

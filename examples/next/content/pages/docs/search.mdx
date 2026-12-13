@@ -52,7 +52,7 @@ Avec une route par base, répétez `--site` pour chaque route à indexer.
   Est-ce que je peux garder certaines pages hors des résultats de recherche&nbsp;?
 </Corsicamon>
 
-Oui. Une collection marquée `searchable: false` reste hors de l’index, comme les landing pages de ce site.
+Oui. Une collection marquée `searchable: false` reste hors de l’index, comme les landing pages de ce site. Une entrée marquée `noindex: true` ou `robots: 'noindex'` dans son frontmatter est aussi exclue de la recherche locale, tandis qu’une collection déclarée `indexed: false` reste cherchable localement tant que `searchable` n’est pas à `false`.
 
 Dans vos pages, `SearchableContent`, de `@figatellultimate/search/react`, délimite le texte à indexer.  
 Il y joint aussi le fil d’Ariane et l’image de la page.
@@ -134,6 +134,45 @@ const { dialog, box, sort } = formatSearchLabels(labels, {
   onNavigate={(url) => router.push(url)}
 />;
 ```
+
+## Filtres par collection ou section
+
+Par défaut, la fenêtre de recherche interroge tout l’index sans afficher de boutons de filtre.  
+Pour laisser le lecteur restreindre ses résultats (par exemple uniquement la documentation, uniquement le blog, ou les deux à la fois), deux options s’offrent à vous&nbsp;:
+
+1. **Filtrer par collections**&nbsp;: passez `filter={{ label: 'Filtrer par section', collections: ['pages', 'blog'] }}` à `SearchDialog` (ou dans `createNextSite`, sous `search.filter`).
+2. **Filtrer par sections nommées (`search.filters`)**&nbsp;: si une partie du site vit dans un sous-dossier d’une collection (comme `docs` dans `pages`), déclarez vos filtres dans `figatellultimate.config.ts`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+export default defineConfig({
+  /* … */
+  search: {
+    filters: {
+      docs: { collection: 'pages', include: ['docs', 'docs/*'] },
+      blog: { collection: 'blog' },
+    },
+  },
+});
+```
+
+`figatellultimate search` indexe chaque filtre déclaré côté Pagefind. Il ne reste plus qu’à choisir quels boutons afficher dans `createNextSite` (ou sur `SearchDialog`)&nbsp;:
+
+```ts
+// lib/site.tsx
+search: {
+  collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),
+  filter: {
+    label: (t) => t('ui.search.filter'),
+    scopes: (t) => [
+      { value: 'docs', label: t('ui.llms.docs') },
+      { value: 'blog', label: t('ui.collections.blog') },
+    ],
+  },
+},
+```
+
+Si aucun filtre n’est coché, la recherche porte sur l’ensemble du site. Si plusieurs filtres sont cochés, les résultats réunissent toutes les sections sélectionnées. Omettez simplement `filter` si vous ne souhaitez pas proposer cette barre dans votre modale.
 
 <Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra vous félicite&nbsp;!">
   Vos lecteurs cherchent maintenant dans tout le site, dans leur langue, depuis leur navigateur.

@@ -19,7 +19,13 @@ import { translatedCodeGroupLabel, type CodeGroupMessageKey } from '@figatellult
 import { toNextMetadata } from '../index.js';
 import { SiteBackdrop } from '../images.js';
 import { contentPage, ownPage, type AppPageRoute, type OwnPage } from '../pages.js';
-import { searchLabelsFrom, type SearchCompiledLoader, type SearchStaticLabelKey } from '@figatellultimate/search/react';
+import {
+  searchLabelsFrom,
+  type SearchBoxFilter,
+  type SearchBoxFilterOption,
+  type SearchCompiledLoader,
+  type SearchStaticLabelKey,
+} from '@figatellultimate/search/react';
 import {
   formatTitle,
   localeLinksOf,
@@ -108,6 +114,21 @@ export interface SiteTranslator<K extends string = string> extends SiteCoreTrans
   has?(key: string): boolean;
 }
 
+/** Optional multi-select filter toolbar for the search dialog: raw collections or declared `search.filters` scopes. */
+export type NextSiteSearchFilter<T> =
+  | {
+      /** Accessible name of the filter toolbar (e.g. `(t) => t('ui.search.filter')`). */
+      readonly label: (t: T) => string;
+      /** Searchable collection names shown as toggle buttons, in display order. */
+      readonly collections: readonly string[];
+    }
+  | {
+      /** Accessible name of the filter toolbar (e.g. `(t) => t('ui.search.filter')`). */
+      readonly label: (t: T) => string;
+      /** Declared `search.filters` scopes shown as toggle buttons, with their localized labels. */
+      readonly scopes: (t: T) => readonly SearchBoxFilterOption[];
+    };
+
 /** UI options of `createNextSite`. */
 export interface CreateNextSiteOptions<L extends string, T> {
   /** Theme layouts, palettes and stylesheet base path. */
@@ -133,6 +154,8 @@ export interface CreateNextSiteOptions<L extends string, T> {
   readonly search: {
     /** Localized collection names shown on search results (e.g. `(t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') })`). */
     readonly collections: (t: T) => Readonly<Partial<Record<string, string>>>;
+    /** Optional filter toggles inside the search dialog (omitted by default). */
+    readonly filter?: NextSiteSearchFilter<T> | undefined;
   };
   readonly header?: {
     /** Trailing element inside the navbar menu (e.g. a GitHub link). */
@@ -345,6 +368,16 @@ export function createNextSite<
   }: BoundSiteHeaderProps<L>): Promise<ReactNode> {
     const [t, compile] = await Promise.all([i18n.getTranslations(locale), i18n.compileFor(locale)]);
 
+    const searchFilter: SearchBoxFilter<string> | undefined =
+      search.filter === undefined
+        ? undefined
+        : 'scopes' in search.filter
+          ? { label: search.filter.label(t), scopes: search.filter.scopes(t) }
+          : {
+              label: search.filter.label(t),
+              collections: search.filter.collections.filter((name) => searchable.includes(name)),
+            };
+
     return (
       <NextSiteHeader
         locale={locale}
@@ -373,6 +406,7 @@ export function createNextSite<
         breadcrumbLabel={t('ui.breadcrumb.nav')}
         appearance={appearance}
         searchable={searchable}
+        searchFilter={searchFilter}
         segment={urls.pageSegment}
         title={title}
         crumbs={crumbs}

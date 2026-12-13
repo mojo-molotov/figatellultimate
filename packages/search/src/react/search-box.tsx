@@ -203,11 +203,24 @@ function use(part: string): SearchBoxContext {
   return value;
 }
 
-/** An optional filter by collection: the toggles offered, and the group's accessible name. */
-export interface SearchBoxFilter<C extends string> {
-  readonly collections: readonly C[];
+/** One toggle option in a scope-based search filter toolbar. */
+export interface SearchBoxFilterOption {
+  /** Declared scope name indexed by Pagefind (`config.search.filters`). */
+  readonly value: string;
+  /** Visible toggle label. */
   readonly label: string;
 }
+
+/** An optional filter toolbar: either by collection names or by declared search scopes, plus the group's accessible name. */
+export type SearchBoxFilter<C extends string> =
+  | {
+      readonly collections: readonly C[];
+      readonly label: string;
+    }
+  | {
+      readonly scopes: readonly SearchBoxFilterOption[];
+      readonly label: string;
+    };
 
 /** The sorts offered in the field, the first one by default, and their texts. */
 export interface SearchBoxSort {
@@ -327,9 +340,16 @@ export function SearchBox<C extends string>({
 }: SearchBoxProps<C>): ReactNode {
   const [own, setOwn] = useState('');
   const term = controlled ?? own;
-  const [only, setOnly] = useState<readonly C[]>([]);
+  const [onlyCollections, setOnlyCollections] = useState<readonly C[]>([]);
+  const [onlyScopes, setOnlyScopes] = useState<readonly string[]>([]);
+  const isScopeFilter = filter !== undefined && 'scopes' in filter;
   const [sort, setSortState] = useState<SearchSort>(sortBy?.sorts[0] ?? 'relevance');
-  const binding = useSearch(search, term, { collections: only, sort });
+
+  const binding = useSearch(search, term, {
+    ...(isScopeFilter ? { scopes: onlyScopes } : { collections: onlyCollections }),
+    sort,
+  });
+
   const field = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const more = useRef<HTMLButtonElement>(null);
@@ -566,11 +586,13 @@ export function SearchBox<C extends string>({
   const { collection, ...rest } = labels;
   const byUrl = useMemo(() => new Map(binding.results.map((result) => [result.url, result])), [binding.results]);
 
+  const filterCollections = filter !== undefined && 'collections' in filter ? filter.collections : undefined;
+
   const collectionLabels = useMemo(() => {
-    const names = [...(filter?.collections ?? []), ...binding.results.map((result) => result.collection)];
+    const names = [...(filterCollections ?? []), ...binding.results.map((result) => result.collection)];
 
     return new Map<string, string>(names.map((name) => [name, collection(name)]));
-  }, [binding.results, collection, filter?.collections]);
+  }, [binding.results, collection, filterCollections]);
 
   const context: SearchBoxContext = {
     binding,
@@ -601,10 +623,14 @@ export function SearchBox<C extends string>({
       setActive({ kind: 'index', index: 0 });
       setHovered('');
     },
-    only,
-    // The toggles' values are read back from the filter's own collections.
+    only: isScopeFilter ? onlyScopes : onlyCollections,
+    // The toggles' values are read back from the filter's own options.
     setOnly: (next) => {
-      setOnly((filter?.collections ?? []).filter((name) => next.includes(name)));
+      if (filter === undefined) return;
+
+      if ('scopes' in filter) setOnlyScopes(filter.scopes.map((o) => o.value).filter((name) => next.includes(name)));
+      else setOnlyCollections(filter.collections.filter((name) => next.includes(name)));
+
       setActive({ kind: 'index', index: 0 });
       setHovered('');
     },
@@ -933,6 +959,13 @@ export function SearchBoxCollections({
 
   if (filter === undefined) return null;
 
+  const items: readonly SearchBoxFilterOption[] =
+    'scopes' in filter
+      ? filter.scopes
+      : filter.collections.map((name) => ({ value: name, label: collectionLabel(name) }));
+
+  if (items.length === 0) return null;
+
   return (
     <ToggleGroup.Root
       type="multiple"
@@ -956,9 +989,9 @@ export function SearchBoxCollections({
       {...(dir === undefined ? {} : { dir })}
       {...props}
     >
-      {filter.collections.map((name) => (
-        <ToggleGroup.Item key={name} value={name} data-slot="search-box-collection">
-          {collectionLabel(name)}
+      {items.map((item) => (
+        <ToggleGroup.Item key={item.value} value={item.value} data-slot="search-box-collection">
+          {item.label}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>

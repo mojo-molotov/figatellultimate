@@ -33,6 +33,13 @@ export const siteKit = createNextSite(siteCore, {
   },
   search: {
     collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),
+    filter: {
+      label: (t) => t('ui.search.filter'),
+      scopes: (t) => [
+        { value: 'docs', label: t('ui.llms.docs') },
+        { value: 'blog', label: t('ui.collections.blog') },
+      ],
+    },
   },
   header: {
     end: (

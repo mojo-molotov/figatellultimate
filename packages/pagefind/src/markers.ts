@@ -5,13 +5,20 @@
  * Invariant (`markers.test.ts`): every value as written, escaped, whatever it holds (`$&`, `$$`: a replacement
  * string would read them as patterns).
  */
-import { PAGEFIND_COLLECTION_FILTER, PAGEFIND_DATE_META, PAGEFIND_SORT_KEYS } from '@figatellultimate/core';
+import {
+  PAGEFIND_COLLECTION_FILTER,
+  PAGEFIND_DATE_META,
+  PAGEFIND_SCOPE_FILTER,
+  PAGEFIND_SORT_KEYS,
+} from '@figatellultimate/core';
 
 /** A built page to index: its URL, locale and collection come from figatellultimate (one rule). */
 export interface SearchPage {
   readonly url: string;
   readonly locale: string;
   readonly collection: string;
+  /** Optional declared search filter scopes matching this page (`data-pagefind-filter="scope:<name>"`). */
+  readonly scopes?: readonly string[] | undefined;
   /** The full built HTML, `<html>` included. */
   readonly html: string;
   /** What the search sorts it by: its title, its displayed publication date, and optionally a normalized sort key for that date. */
@@ -62,6 +69,10 @@ export function withMarkers(page: SearchPage): string {
 
   const marker = [
     `<span hidden data-pagefind-ignore data-pagefind-filter="${PAGEFIND_COLLECTION_FILTER}:${attribute(page.collection)}"></span>`,
+    ...(page.scopes ?? []).map(
+      (scope) =>
+        `<span hidden data-pagefind-ignore data-pagefind-filter="${PAGEFIND_SCOPE_FILTER}:${attribute(scope)}"></span>`,
+    ),
     // Its date, shown by the search's results.
     ...(date === undefined
       ? []

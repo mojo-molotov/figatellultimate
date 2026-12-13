@@ -8,7 +8,12 @@
 import { sitePaletteTransition, siteThemeTransition } from '@figatellultimate/visual-effects';
 import { usePagedLocaleLinks } from '../facets.js';
 import { createSearch } from '@figatellultimate/search';
-import { formatSearchLabels, SearchDialog, type SerializedSearchLabels } from '@figatellultimate/search/react';
+import {
+  formatSearchLabels,
+  SearchDialog,
+  type SearchBoxFilter,
+  type SerializedSearchLabels,
+} from '@figatellultimate/search/react';
 import { parseTrail, type ListingLocales, type LocaleLink } from '@figatellultimate/site';
 import {
   LAYOUT_PREVIEW_SPECS,
@@ -87,6 +92,8 @@ export interface NextHeaderBarProps<
   readonly searchBatch?: number | undefined;
   /** Show featured cover thumbnails in search results on wide Scandola viewports (defaults to `true`). */
   readonly scandolaSearchCovers?: boolean | undefined;
+  /** Optional multi-select filter toolbar inside the search dialog (collections or declared scopes). */
+  readonly searchFilter?: SearchBoxFilter<string> | undefined;
 }
 
 /**
@@ -128,6 +135,7 @@ export function NextHeaderBar<
   menuEnd,
   searchBatch = 6,
   scandolaSearchCovers = true,
+  searchFilter,
 }: NextHeaderBarProps<KTooShort, KFound>): ReactNode {
   const links = usePagedLocaleLinks(serverLinks, { locale, listing, segment });
   const router = useRouter();
@@ -162,6 +170,7 @@ export function NextHeaderBar<
     >
       <SearchDialog
         search={search}
+        {...(searchFilter === undefined ? {} : { filter: searchFilter })}
         {...(dir === undefined ? {} : { dir })}
         trail={(result) => parseTrail(result.meta['breadcrumb'])}
         media={

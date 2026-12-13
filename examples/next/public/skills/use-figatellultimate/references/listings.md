@@ -5,7 +5,7 @@
 - After the framework's build, `figatellultimate search --site .next/server/app --out public/pagefind --locale-folders` indexes every searchable page, one Pagefind bundle per language. It reads the element marked `data-pagefind-body`, which `SearchableContent` of `@figatellultimate/search/react` emits on the server with `trail` and `cover` metadata. With a route per base, `--site` is repeated, one folder each, found by `prerenderedSites`.
 - `formatTrail` and `parseTrail` of `@figatellultimate/site` format and split breadcrumb trails for the search's metadata.
 - `createSearch({ locale, collections })` of `@figatellultimate/search` queries the index.
-- `SearchDialog`, `searchLabelsFrom` and `formatSearchLabels` of `@figatellultimate/search/react` wire the accessible box (⌘K / Ctrl+K) and its `ui.search.*` labels; `searchShortcutScript` of `@figatellultimate/search/scripts`, right after the trigger, shows the reader's keys before the first paint.
+- `SearchDialog`, `searchLabelsFrom` and `formatSearchLabels` of `@figatellultimate/search/react` wire the accessible box (⌘K / Ctrl+K) and its `ui.search.*` labels; `searchShortcutScript` of `@figatellultimate/search/scripts`, right after the trigger, shows the reader's keys before the first paint. Pass `filter` (`{ label, collections }` or `{ label, scopes }` matching `search.filters` in `figatellultimate.config.ts`) — or `search.filter` in `createNextSite` — to show opt-in multi-select filter toggles in the modal.
 - With a deployment adapter, `prerenderedSites` and `copyIntoOutput` of `@figatellultimate/next16/build` find the pages and copy the index.
 
 ## Faceted listings

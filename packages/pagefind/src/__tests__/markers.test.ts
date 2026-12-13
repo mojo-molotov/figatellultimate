@@ -36,4 +36,18 @@ describe('withMarkers', () => {
     expect(html.match(/<\/body>/g)).toHaveLength(1);
     expect(html.endsWith('</span></body></html>')).toBe(true);
   });
+
+  it('emits data-pagefind-filter="scope:<name>" markers for each declared search scope', () => {
+    const html = withMarkers({
+      url: '/docs/search',
+      locale: 'fr',
+      collection: 'pages',
+      scopes: ['docs', 'guides'],
+      html: '<html><body><main data-pagefind-body>Recherche</main></body></html>',
+    });
+
+    expect(html).toContain('data-pagefind-filter="collection:pages"');
+    expect(html).toContain('data-pagefind-filter="scope:docs"');
+    expect(html).toContain('data-pagefind-filter="scope:guides"');
+  });
 });

@@ -50,7 +50,7 @@ With one route per base, repeat `--site` for each route to index.
   Can I keep some pages out of the search results?
 </Corsicamon>
 
-Yes. A collection marked `searchable: false` stays out of the index, as this site’s landing pages do.
+Yes. A collection marked `searchable: false` stays out of the index, as this site’s landing pages do. An entry with `noindex: true` or `robots: 'noindex'` in its frontmatter is also excluded from local search, while a collection set to `indexed: false` stays locally searchable unless `searchable: false` is also set.
 
 In your pages, `SearchableContent`, from `@figatellultimate/search/react`, marks out the text to index.  
 It also attaches the page’s breadcrumb and image to it.
@@ -132,6 +132,45 @@ const { dialog, box, sort } = formatSearchLabels(labels, {
   onNavigate={(url) => router.push(url)}
 />;
 ```
+
+## Collection and section filters
+
+By default, the search dialog queries the whole index with no filter bar.  
+To let readers narrow results (for instance documentation only, blog only, or both together), you have two options:
+
+1. **Filter by collections**: pass `filter={{ label: 'Filter by section', collections: ['pages', 'blog'] }}` to `SearchDialog` (or under `search.filter` in `createNextSite`).
+2. **Filter by named scopes (`search.filters`)**: when a section lives under a folder inside a collection (such as `docs` inside `pages`), declare your scopes in `figatellultimate.config.ts`:
+
+```ts
+// figatellultimate.config.ts
+export default defineConfig({
+  /* … */
+  search: {
+    filters: {
+      docs: { collection: 'pages', include: ['docs', 'docs/*'] },
+      blog: { collection: 'blog' },
+    },
+  },
+});
+```
+
+`figatellultimate search` indexes each declared scope as a Pagefind filter. Then pick which toggles to show in `createNextSite` (or on `SearchDialog`):
+
+```ts
+// lib/site.tsx
+search: {
+  collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),
+  filter: {
+    label: (t) => t('ui.search.filter'),
+    scopes: (t) => [
+      { value: 'docs', label: t('ui.llms.docs') },
+      { value: 'blog', label: t('ui.collections.blog') },
+    ],
+  },
+},
+```
+
+With no toggle active, search spans the entire site; with multiple toggles active, results include every selected scope. Simply omit `filter` if you prefer not to show the filter bar in your dialog.
 
 <Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra congratulates you!">
   Your readers can now search the whole site, in their own language, right in their browser.

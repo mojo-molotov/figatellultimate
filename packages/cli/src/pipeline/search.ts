@@ -11,7 +11,13 @@
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
-import { createUrlBuilder, entryIndexing, parseContentDate, type FigatellultimateConfig } from '@figatellultimate/core';
+import {
+  createUrlBuilder,
+  entryIndexing,
+  parseContentDate,
+  searchScopesOf,
+  type FigatellultimateConfig,
+} from '@figatellultimate/core';
 import { indexSite, type IndexedSite, type SearchPage } from '@figatellultimate/pagefind';
 
 import { runOnce, type RunResult } from './run.js';
@@ -159,10 +165,13 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
     const date = text(fields.publishedTime);
     const dateOrder = date === undefined ? undefined : (parseContentDate(date)?.toISOString() ?? date);
 
+    const scopes = searchScopesOf(config.search?.filters, descriptor);
+
     pages.push({
       url,
       locale: descriptor.locale,
       collection: descriptor.collection,
+      ...(scopes.length === 0 ? {} : { scopes }),
       html,
       sort: {
         ...(title === undefined ? {} : { title }),

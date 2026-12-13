@@ -295,6 +295,7 @@ const ui = {
     searching: 'Recherche…',
     unavailable: 'La recherche est indisponible (lancez figatellultimate search après le build).',
     found: '{count, plural, =0 {Aucun résultat} one {# résultat} many {# de résultats} other {# résultats}}',
+    filter: 'Filtrer par section',
     sort: { trigger: 'Trier les résultats', relevance: 'Pertinence' },
   },
   facets: {

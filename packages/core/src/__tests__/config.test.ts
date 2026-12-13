@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineConfig, InvalidConfigError, parseConfig, type FigatellultimateConfig } from '../config.js';
+import {
+  defineConfig,
+  InvalidConfigError,
+  parseConfig,
+  searchScopesOf,
+  type FigatellultimateConfig,
+} from '../config.js';
 import type { ContentSource } from '../content/ports.js';
 import { defineCollection } from '../declarations/collection.js';
 import { locale, segment, slug } from '../declarations/grammar.js';
@@ -399,5 +405,57 @@ describe("defineConfig: a taxonomy's content", () => {
 
   it('rejects reserved collection name "site" that collides with generated site/index', () => {
     expect(() => parseConfig({ ...valid, collections: { site: pages } })).toThrow(/reserved/i);
+  });
+});
+
+describe('defineConfig: search.filters', () => {
+  it('validates, freezes and matches search filter scopes by collection and key patterns', () => {
+    const config = defineConfig({
+      ...valid,
+      search: {
+        filters: {
+          docs: { collection: 'pages', include: ['docs', 'docs/*'], exclude: ['docs/internal/*'] },
+          blog: { collection: 'blog' },
+        },
+      },
+    });
+
+    expect(Object.isFrozen(config.search)).toBe(true);
+    expect(Object.isFrozen(config.search?.filters)).toBe(true);
+    expect(searchScopesOf(config.search?.filters, { collection: 'pages', key: 'docs' })).toEqual(['docs']);
+    expect(searchScopesOf(config.search?.filters, { collection: 'pages', key: 'docs/search' })).toEqual(['docs']);
+    expect(searchScopesOf(config.search?.filters, { collection: 'pages', key: 'docs/internal/draft' })).toEqual([]);
+    expect(searchScopesOf(config.search?.filters, { collection: 'pages', key: 'about' })).toEqual([]);
+    expect(searchScopesOf(config.search?.filters, { collection: 'blog', key: 'news/launch' })).toEqual(['blog']);
+    expect(searchScopesOf(undefined, { collection: 'blog', key: 'news/launch' })).toEqual([]);
+  });
+
+  it('rejects invalid filter names, unknown/unmounted/non-searchable collections and bad patterns', () => {
+    const hidden = defineCollection({ ...pages, entry: 'landing', base: 'lp', searchable: false });
+    const unmounted = defineCollection({ entry: 'bio', base: '', grammar: [locale(), slug()], mounted: false });
+
+    expect(() => parseConfig({ ...valid, search: { filters: { BadName: { collection: 'blog' } } } })).toThrow(
+      InvalidConfigError,
+    );
+    expect(() => parseConfig({ ...valid, search: { filters: { docs: { collection: 'ghost' } } } })).toThrow(
+      /unknown collection "ghost"/,
+    );
+    expect(() =>
+      parseConfig({
+        ...valid,
+        collections: { ...valid.collections, hidden },
+        search: { filters: { lp: { collection: 'hidden' } } },
+      }),
+    ).toThrow(/searchable: false/);
+    expect(() =>
+      parseConfig({
+        ...valid,
+        collections: { ...valid.collections, unmounted },
+        search: { filters: { bios: { collection: 'unmounted' } } },
+      }),
+    ).toThrow(/unmounted/);
+    expect(() =>
+      parseConfig({ ...valid, search: { filters: { docs: { collection: 'pages', include: [] } } } }),
+    ).toThrow(/include must list non-empty/);
   });
 });

@@ -131,6 +131,19 @@ $ figatellultimate build
 Pour garder une page hors de la production, ajoutez `draft: true` à son frontmatter.  
 Elle reste visible en développement.
 
+Pour publier une page tout en demandant aux moteurs de recherche de ne pas l’indexer, ajoutez `noindex: true` (ou des directives explicites comme `robots: 'noindex, nofollow'`) dans son frontmatter&nbsp;:
+
+```mdx
+---
+# content/pages/archive.mdx
+title: 'Archives'
+noindex: true
+---
+```
+
+Une page marquée ainsi reste accessible à son URL, reçoit `<meta name="robots" content="noindex">`, et sort automatiquement du sitemap XML, de `llms.txt`, des flux RSS et de la recherche locale.  
+Dans une collection configurée avec `indexed: false`, écrire `noindex: false` sur une entrée précise permet au contraire de la réintégrer à l’indexation.
+
 ## Diagnostics
 
 Le build termine par un bilan de ce qu’il a trouvé, fichier par fichier&nbsp;:

@@ -20,6 +20,7 @@ export const schema = {
     ...sectionsUiMessageSchema,
     backToTop: _,
     footer: { ...siteUiMessageSchema.footer, backToTop: _ },
+    search: { ...siteUiMessageSchema.search, filter: _ },
     collections: { pages: _, blog: _ },
   },
 } as const satisfies MessageSchema;

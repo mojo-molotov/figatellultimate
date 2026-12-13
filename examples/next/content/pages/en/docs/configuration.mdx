@@ -304,23 +304,24 @@ grammar: [locale(), locale(), slug()]; // two locale() parts
 
 ## Collection options
 
-| Option                                        | Effect                                                                                                                      |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `route`                                       | How the URL is built from the grammar.                                                                                      |
-| `reserved`                                    | Keys of entries served by a dedicated page only, taken out of the sitemap, the listings and search.                         |
-| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                                                                        |
-| `draft`                                       | Boolean field marking drafts, left out of production.                                                                       |
-| `testOnly`                                    | Keys of test entries, left out of production.                                                                               |
-| `shared`                                      | Fields translations take from the default language.                                                                         |
-| `strict`                                      | Whether every entry must exist in every language (`true`) or not (`false`). Without it, the collection follows the locales. |
-| `references`                                  | Fields pointing to a taxonomy.                                                                                              |
-| `related`                                     | Automatic, manual or overridden related entries.                                                                            |
-| `metadata`                                    | Fields for the title, description, image, dates, robots, canonical URL and order.                                           |
-| `llms`                                        | Pages published for LLMs.                                                                                                   |
-| `searchable`                                  | Whether the search feature indexes the collection (`true` by default).                                                      |
-| `folderPages`                                 | Folders with a page of their own.                                                                                           |
-| `mounted`                                     | `false`: no page, content read through the generated functions only.                                                        |
-| `messages`                                    | Fields each folder must have in the messages.                                                                               |
+| Option                                        | Effect                                                                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `route`                                       | How the URL is built from the grammar.                                                                                           |
+| `reserved`                                    | Keys of entries served by a dedicated page only, taken out of the sitemap, the listings and search.                              |
+| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                                                                             |
+| `draft`                                       | Boolean field marking drafts, left out of production.                                                                            |
+| `testOnly`                                    | Keys of test entries, left out of production.                                                                                    |
+| `shared`                                      | Fields translations take from the default language.                                                                              |
+| `strict`                                      | Whether every entry must exist in every language (`true`) or not (`false`). Without it, the collection follows the locales.      |
+| `references`                                  | Fields pointing to a taxonomy.                                                                                                   |
+| `related`                                     | Automatic, manual or overridden related entries.                                                                                 |
+| `metadata`                                    | Fields for the title, description, image, dates, robots, boolean `noindex`, canonical URL and order.                             |
+| `indexed`                                     | `false`: marks the collection (and its folder pages) `noindex` and omits it from the sitemap and `llms.txt` (`true` by default). |
+| `llms`                                        | Pages published for LLMs.                                                                                                        |
+| `searchable`                                  | Whether the search feature indexes the collection (`true` by default).                                                           |
+| `folderPages`                                 | Folders with a page of their own.                                                                                                |
+| `mounted`                                     | `false`: no page, content read through the generated functions only.                                                             |
+| `messages`                                    | Fields each folder must have in the messages.                                                                                    |
 
 <Corsicamon who="coppa" size="mini" mood="shy">
   Can I write a post ahead of time without it appearing on the site?
@@ -411,6 +412,47 @@ updated: 2026-03-02
 
 > [!WARNING]
 > The values in `metadata` must exactly match the frontmatter field names. Here, `metadata.image` reads the `cover` field.
+
+### Indexing (`noindex`)
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  How do I keep Google from indexing a demo blog or an archive page while leaving them live on the site?
+</Corsicamon>
+
+Set `indexed: false` on a collection, a `blogPreset` or a taxonomy’s `pages`, or mark an individual entry in its frontmatter through `metadata.noindex` or `metadata.robots`.
+
+```ts
+// figatellultimate.config.ts
+const metadata = {
+  title: 'title',
+  robots: 'robots', // free directives, e.g. 'noindex, nofollow'
+  noindex: 'noindex', // per-entry boolean (`true` excludes, `false` opts back in)
+} as const;
+
+const blog = blogPreset({
+  /* … */
+  metadata,
+  // Posts, folder pages, authors and series marked `noindex` and omitted from the sitemap
+  indexed: false,
+});
+
+pages: defineCollection({
+  /* … */
+  metadata,
+});
+```
+
+The two exclusion levels differ as follows:
+
+| Scope                                            | `robots` meta | Sitemap & `llms.txt` | Local search & RSS feeds |
+| ------------------------------------------------ | ------------- | -------------------- | ------------------------ |
+| Collection / taxonomy (`indexed: false`)         | `noindex`     | Excluded             | Kept (`searchable`)      |
+| Entry (`noindex: true` or `robots: 'noindex'`)   | `noindex`     | Excluded             | Excluded                 |
+| Entry (`noindex: false` inside `indexed: false`) | None          | Opted back in        | Kept                     |
+
+An explicit `robots` directive (such as `robots: 'none'`) always takes precedence over `noindex: false`.
+
+During builds, `figatellultimate build` prints `info` reminders (`collection-noindex`, `taxonomy-noindex`, `entry-noindex`) listing everything excluded from search-engine indexing. Generated entries also expose an `indexed` boolean directly on their typed getters (`getBlogPost`, `getPage`, etc.): always route them through `own()` or `metadataOf()` when rendering from a typed getter so `<meta name="robots" content="noindex">` stays emitted.
 
 ### Tab title
 
