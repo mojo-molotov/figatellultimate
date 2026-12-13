@@ -4,6 +4,11 @@ import { createElement, isValidElement, StrictMode, type ComponentProps } from '
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const at = { pathname: '/', search: '' };
+let commitOnTraversal: (() => void) | undefined;
+
+window.addEventListener('popstate', () => {
+  commitOnTraversal?.();
+});
 
 vi.mock('next/navigation.js', () => ({
   usePathname: () => at.pathname,
@@ -42,6 +47,7 @@ function renderScroll() {
 }
 
 afterEach(() => {
+  commitOnTraversal = undefined;
   cleanup();
   at.pathname = '/';
   at.search = '';
@@ -51,6 +57,31 @@ afterEach(() => {
 });
 
 describe('NextLink navigation scroll', () => {
+  it('reads the history entry before an already subscribed router commits the returning list', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
+
+    window.history.replaceState(null, '', '/archive');
+    coordinateBatchScroll('archive batches', true).save({ loaded: 2, scrollY: 1234 });
+    const saved: unknown = window.history.state;
+
+    manager.commit('/article');
+    window.history.replaceState(saved, '', '/archive');
+    const visits: ReturnType<typeof coordinateBatchScroll>[] = [];
+
+    commitOnTraversal = () => {
+      visits.push(coordinateBatchScroll('archive batches', true));
+      manager.commit('/archive');
+    };
+    window.dispatchEvent(new PopStateEvent('popstate', { state: saved }));
+
+    expect(visits[0]?.previous).toEqual({ loaded: 2, scrollY: 1234 });
+    expect(scroll).not.toHaveBeenCalled();
+    visits[0]?.ready();
+    await Promise.resolve();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: 1234, behavior: 'instant' });
+  });
+
   it('scrolls a forward navigation only after its destination commits', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const manager = renderScroll();

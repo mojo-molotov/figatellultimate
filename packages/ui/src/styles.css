@@ -17,13 +17,14 @@
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
 
 @import './styles/tokens.css' layer(fig.ui);
-@import './styles/accordion.css' layer(fig.ui);
 @import './styles/appearance.css' layer(fig.ui);
 @import './styles/cards.css' layer(fig.ui);
 @import './styles/navbar.css' layer(fig.ui);
 @import './styles/back-to-top.css' layer(fig.ui);
 @import './styles/facets.css' layer(fig.ui);
 @import './styles/search.css' layer(fig.ui);
+/* The accordion's fold and chevron transitions override the default slot transitions. */
+@import './styles/accordion.css' layer(fig.ui);
 @import './styles/toc.css' layer(fig.ui);
 @import './styles/content.css' layer(fig.ui);
 

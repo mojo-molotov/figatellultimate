@@ -12,7 +12,8 @@
  *       Hash links and `scroll={false}` keep Next's behavior; cancelled navigations change nothing.
  *     - On Back, scroll-loaded lists restore their batches before this module moves the page. Their snapshots belong
  *       to the browser history entry, since two visits to the same URL can have different batches.
- *     - Event listeners are installed lazily on first runtime use so this module remains side-effect free on import.
+ *     - The browser's history listener is registered when the kit loads, before Next's app router installs
+ *       its listener. Next can commit the returning list synchronously during its event handler.
  *
  * Invariants, checked by `next-interop.test.tsx`:
  *     - Only an uncancelled forward navigation without a scroll opt-out scrolls to the top after the destination
@@ -60,7 +61,6 @@ const normalizePathname = (pathname: string): string => (pathname.length > 1 ? p
 const normalizedSearch = (params: URLSearchParams): string => (params.size === 0 ? '' : `?${params.toString()}`);
 
 let pendingScroll: PendingScroll | undefined;
-let popstateAttached = false;
 const batchEntries = new Map<string, BatchHistoryEntry>();
 
 function stateValue(state: unknown, key: string): unknown {
@@ -107,11 +107,8 @@ function applyScroll(pending: PendingScroll): void {
   if (pending.hadWaiting || pending.entry === undefined) pendingScroll = undefined;
 }
 
-function ensurePopstateListener(): void {
-  if (popstateAttached || typeof window === 'undefined') return;
-
-  popstateAttached = true;
-  window.addEventListener('popstate', (event) => {
+if (typeof window !== 'undefined') {
+  const traversed = (event: PopStateEvent): void => {
     const storedTop = stateValue(event.state, '__figScroll');
     const id = batchEntryOf(event.state);
     const entry = id === undefined ? undefined : batchEntries.get(id);
@@ -131,7 +128,9 @@ function ensurePopstateListener(): void {
             restoredKeys: new Set(),
           }
         : undefined;
-  });
+  };
+
+  window.addEventListener('popstate', traversed, { capture: true });
 }
 
 /**
@@ -142,7 +141,6 @@ function ensurePopstateListener(): void {
  * @returns The entry's snapshot, and callbacks to save the next snapshot and release a waiting history scroll.
  */
 export function coordinateBatchScroll(key: string, canRestore: boolean): BatchScrollVisit {
-  ensurePopstateListener();
   const state: unknown = window.history.state;
   const entry = batchEntryOf(state);
   const id = entry ?? window.crypto.getRandomValues(new Uint32Array(4)).join('-');
@@ -204,7 +202,6 @@ export function NextNavigationScroll(): ReactNode {
   const search = normalizedSearch(params);
 
   useLayoutEffect(() => {
-    ensurePopstateListener();
     const pending = pendingScroll;
 
     if (pending === undefined || pending.pathname !== pathname || pending.search !== search) return;
@@ -259,7 +256,6 @@ export function NextLink({ href, onNavigate, scroll, ...props }: LinkProps): Rea
     href,
     ...(scroll === undefined ? {} : { scroll }),
     onNavigate: (event: NavigateEvent) => {
-      ensurePopstateListener();
       const navigation = { prevented: false };
 
       onNavigate?.({

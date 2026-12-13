@@ -120,18 +120,18 @@ const LOOKS = {
 const pick = async (page: Page, look: keyof typeof LOOKS): Promise<void> => {
   const { layout, palette } = LOOKS[look];
 
-  const settled = (): Promise<unknown> =>
-    page.waitForFunction(
-      () =>
-        !document.documentElement.hasAttribute('data-site-theme-switch') &&
-        !document.documentElement.hasAttribute('data-site-palette-switch'),
-    );
-
   await page.locator('header [data-slot="appearance-trigger"]').click();
   await page
     .locator(`[data-slot="appearance-group"][data-group="layout"] [data-slot="appearance-option"][value="${layout}"]`)
     .click();
-  await settled();
+  // A lazy layout can still be loading its stylesheet before its transition marker appears.
+  await page.waitForFunction(
+    (theme) =>
+      (document.documentElement.dataset['siteTheme'] ?? 'maquis') === theme &&
+      !document.documentElement.hasAttribute('data-site-theme-switch') &&
+      !document.documentElement.hasAttribute('data-site-palette-switch'),
+    layout,
+  );
   await page
     .locator(`[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="${palette}"]`)
     .click();
@@ -2283,23 +2283,40 @@ scenario('Navigation', 'Back restores mobile batches and scroll', async (browser
     ['/docs', '[data-slot="folder-list"] > li', '[data-slot="folder-list"] [data-slot="entry-card-link"]'],
     ['/blog/maquis', '[data-slot="folder-section"]', '[data-slot="folder-section"] h2 a'],
   ] as const) {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+    const prerendered = await browser.newPage({ ...phone, javaScriptEnabled: false });
+
+    await prerendered.goto(`${base}${url}`, { waitUntil: 'load' });
+    const first = await prerendered.locator(item).filter({ visible: true }).count();
+
+    await prerendered.close();
+
+    if (first === 0) throw new Error(`${url}: no prerendered items before loading mobile batches`);
+
+    const page = await browser.newPage(phone);
     const count = (): Promise<number> => page.evaluate((selector) => document.querySelectorAll(selector).length, item);
 
     await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-    const first = await count();
 
-    for (let batch = 0; batch < 2; batch += 1) {
-      const before = await count();
+    await page
+      .waitForFunction(
+        ([selector, minimum]) => {
+          if (document.querySelectorAll(selector).length >= minimum) return true;
 
-      await page.evaluate(() => {
-        window.scrollTo(0, document.documentElement.scrollHeight);
+          // Scrolling to the document's end can overshoot the sentinel, which sits above the footer.
+          document
+            .querySelector('[data-slot="section-list-status"]')
+            ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+
+          return false;
+        },
+        [item, first * 3] as const,
+      )
+      .catch(async (cause: unknown) => {
+        throw new Error(`${url}: loaded ${String(await count())} mobile items, expected ${String(first * 3)}`, {
+          cause,
+        });
       });
-      await page.waitForFunction(([selector, previous]) => document.querySelectorAll(selector).length > previous, [
-        item,
-        before,
-      ] as const);
-    }
 
     // The next batch can append links between scrolling and tapping, so capture a single destination.
     const href = await page.locator(link).last().getAttribute('href');
@@ -2320,10 +2337,16 @@ scenario('Navigation', 'Back restores mobile batches and scroll', async (browser
 
     await recordScroll(page);
     await page.goBack();
-    await page.waitForFunction(([selector, expected]) => document.querySelectorAll(selector).length >= expected, [
-      item,
-      left.count,
-    ] as const);
+    await page
+      .waitForFunction(([selector, expected]) => document.querySelectorAll(selector).length >= expected, [
+        item,
+        left.count,
+      ] as const)
+      .catch(async (cause: unknown) => {
+        throw new Error(`${url}: Back restored ${String(await count())} mobile items, expected ${String(left.count)}`, {
+          cause,
+        });
+      });
     await page
       .waitForFunction((y) => Math.abs(window.scrollY - y) <= 2, left.y)
       .catch(async (error: unknown) => {

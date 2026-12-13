@@ -862,13 +862,21 @@ check(images >= 4, `image zoom: only ${String(images)} content images found`);
 
 // Code blocks: every prerendered block is highlighted by Shiki with both themes' variables
 // and wrapped with its copy button; precondition: the posts hold some (a vacuous pass is impossible).
+// `LazyCodeBlock` streams a static `<Suspense>` fallback without the button first and its resolved `<CodeBlock>`
+// (with `data-slot="code-block-copy"`) in the matching `<div hidden id="S:…">` chunk; strip the fallback shell so
+// every resolved block is verified without crossing element boundaries.
 suite.group('MDX', 'Code highlighting and copy controls');
 let blocks = 0;
 
 for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
   const html = htmlOf(item.url) ?? '';
 
-  for (const block of html.matchAll(/<div data-slot="code-block">(.*?)<\/pre>(.*?)<\/span><\/div>/gs)) {
+  const resolved = html.replaceAll(
+    /<!--\$\?--><template id="B:[0-9a-f]+"><\/template><div data-slot="code-block"><pre[\s\S]*?<\/pre><\/div><!--\/\$-->/g,
+    '',
+  );
+
+  for (const block of resolved.matchAll(/<div data-slot="code-block">(<pre\b.*?<\/pre>)(.*?)<\/div>/gs)) {
     blocks += 1;
     const [, pre = '', rest = ''] = block;
 
