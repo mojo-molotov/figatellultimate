@@ -101,6 +101,8 @@ export type SiteStaticLabelKey =
 export interface SiteTranslator<K extends string = string> extends SiteCoreTranslator<K> {
   (key: SiteStaticLabelKey | `codeGroups.${string}`): string;
   (key: 'ui.image.open', values: { readonly alt: string }): string;
+  /** Checks whether an optional code-group label exists before formatting it. */
+  has?(key: string): boolean;
 }
 
 /** UI options of `createNextSite`. */
@@ -276,7 +278,11 @@ export function createNextSite<
             tab === undefined ? `codeGroups.${group}.label` : `codeGroups.${group}.tabs.${tab}`;
 
           try {
-            return t(key);
+            if (t.has?.(key) === false) return undefined;
+
+            const label = t(key);
+
+            return label === key ? undefined : label;
           } catch {
             return undefined;
           }

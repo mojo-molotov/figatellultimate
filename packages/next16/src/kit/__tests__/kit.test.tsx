@@ -42,6 +42,15 @@ import {
 import { createNextSections, NextArchivePages } from '../sections.js';
 import { loadSectionBatch } from '../section-batch-loader.js';
 
+async function renderCodeGroup(element: ReactNode): Promise<ReactNode> {
+  const isServerComponent = (type: unknown): type is (props: CodeGroupProps) => Promise<ReactNode> =>
+    typeof type === 'function';
+
+  return isValidElement<CodeGroupProps>(element) && isServerComponent(element.type)
+    ? await element.type(element.props)
+    : element;
+}
+
 describe('@figatellultimate/next16/kit', () => {
   afterEach(() => {
     cleanup();
@@ -145,17 +154,8 @@ describe('@figatellultimate/next16/kit', () => {
       </div>
     );
 
-    const isServerComponent = (type: unknown): type is (props: CodeGroupProps) => Promise<ReactNode> =>
-      typeof type === 'function';
-
-    /** A code group as the server renders it: its async component awaited. */
-    const group = async (props: Parameters<typeof components.div>[0]): Promise<ReactNode> => {
-      const element = components.div(props);
-
-      return isValidElement<CodeGroupProps>(element) && isServerComponent(element.type)
-        ? await element.type(element.props)
-        : element;
-    };
+    const group = (props: Parameters<typeof components.div>[0]): Promise<ReactNode> =>
+      renderCodeGroup(components.div(props));
 
     const remembered = await group({
       'data-code-group': 'package-manager',
@@ -351,7 +351,14 @@ describe('@figatellultimate/next16/kit', () => {
   });
 
   it('creates bound site and section kits via createNextSite and createNextSections', async () => {
-    const translator = (key: string): string => key;
+    let codeGroup: ReactNode;
+
+    const translator = Object.assign(
+      vi.fn((key: string): string => key),
+      {
+        has: (key: string): boolean => !key.startsWith('codeGroups.'),
+      },
+    );
 
     const compiler = <K extends string>(key: K): { readonly key: K; readonly message: string } => ({
       key,
@@ -420,11 +427,27 @@ describe('@figatellultimate/next16/kit', () => {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: {
         lazyComponents: { Questions: () => null, Demo: () => null },
-        render: (code, components) => (
-          <p>
-            {code}: {['Questions', 'Demo'].filter((name) => Object.hasOwn(components, name)).join(', ') || 'none'}
-          </p>
-        ),
+        render: (code, components) => {
+          if (code === 'Code tabs') {
+            codeGroup = components.div({
+              'data-code-group': 'package-manager',
+              'data-code-group-label': 'Package manager',
+              children: ['npm', 'pnpm'].map((tab) => (
+                <div key={tab} data-label={tab}>
+                  <pre>{tab}</pre>
+                </div>
+              )),
+            });
+
+            return null;
+          }
+
+          return (
+            <p>
+              {code}: {['Questions', 'Demo'].filter((name) => Object.hasOwn(components, name)).join(', ') || 'none'}
+            </p>
+          );
+        },
       },
       search: {
         collections: () => ({ pages: 'Pages' }),
@@ -521,11 +544,16 @@ describe('@figatellultimate/next16/kit', () => {
         <siteKit.Body code="Static" componentNames={[]} />
         <siteKit.Body code="Selective" componentNames={['Questions']} />
         <siteKit.Body code="Legacy" />
+        <siteKit.Body code="Code tabs" />
       </>,
     );
     expect(screen.getByText('Static: none')).toBeTruthy();
     expect(screen.getByText('Selective: Questions')).toBeTruthy();
     expect(screen.getByText('Legacy: Questions, Demo')).toBeTruthy();
+    render(<Suspense fallback={null}>{await renderCodeGroup(codeGroup)}</Suspense>);
+    expect((await screen.findByRole('tablist')).getAttribute('aria-label')).toBe('Package manager');
+    expect(screen.getByRole('tab', { name: 'npm' })).toBeTruthy();
+    expect(translator).not.toHaveBeenCalledWith('codeGroups.package-manager.label');
   });
 
   describe('heading links', () => {

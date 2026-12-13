@@ -78,11 +78,7 @@ function messages(locale: 'fr' | 'en', categories: Readonly<Record<string, reado
         : '{count, plural, one {# post} other {# posts}}',
   };
 
-  const codeGroups = {
-    'package-manager': { label: 'Package manager', tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' } },
-  };
-
-  return `import type { ${type} } from '#figatellultimate/messages';\n\nexport default ${JSON.stringify({ codeGroups, content: { blog }, home })} as const satisfies ${type};\n`;
+  return `import type { ${type} } from '#figatellultimate/messages';\n\nexport default ${JSON.stringify({ content: { blog }, home })} as const satisfies ${type};\n`;
 }
 
 const project = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
@@ -166,7 +162,7 @@ beforeAll(async () => {
 afterAll(() => project.cleanup());
 
 describe('content-derived messages, end to end', () => {
-  it('builds complete messages, and the app and every locale typecheck', async () => {
+  it('builds complete messages without any code-group translations, and every locale typechecks', async () => {
     const { code, output } = await run('build');
 
     expect(output).not.toContain('missing-message');

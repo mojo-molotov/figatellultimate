@@ -19,6 +19,7 @@ import {
   contentMessageTree,
   compareDiagnostics,
   createUrlBuilder,
+  DEFAULT_CODE_GROUPS,
   loadContent,
   type Assembly,
   type Environment,
@@ -108,17 +109,24 @@ async function analyzeMessagesOf(
 ): Promise<{ model: MessagesModel; diagnostics: readonly MessageDiagnostic[] } | undefined> {
   if (config.messages === undefined) return undefined;
 
-  const tree = contentMessageTree({
-    collections: config.collections,
-    taxonomies: config.taxonomies ?? {},
-    entries: assembly.structure,
-    ...(config.mdx?.codeGroups === undefined ? {} : { codeGroups: config.mdx.codeGroups }),
-  });
-
   const loaded = await loadMessageModules(
     join(directory, ...config.messages.directory.split('/')),
     config.messages.schema,
   );
+
+  // Built-in code tabs use their own labels until the project supplies translations.
+  const translatesCodeGroups = config.locales.list.some((locale) => {
+    const messages = loaded.modules[`${locale}.ts`];
+
+    return typeof messages === 'object' && messages !== null && Object.hasOwn(messages, 'codeGroups');
+  });
+
+  const tree = contentMessageTree({
+    collections: config.collections,
+    taxonomies: config.taxonomies ?? {},
+    entries: assembly.structure,
+    codeGroups: config.mdx?.codeGroups ?? (translatesCodeGroups ? DEFAULT_CODE_GROUPS : {}),
+  });
 
   const analysis = analyzeMessages({ locales: config.locales, tree, modules: loaded.modules });
   // An unreadable module (or the whole folder) is reported by the loader; the analysis then sees it as missing: keep
