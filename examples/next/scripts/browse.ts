@@ -98,10 +98,11 @@ const stopScroll = (page: Page): Promise<{ path: string; y: number }[]> =>
     return window.__scrollFrames ?? [];
   });
 
-const server = spawn(join(import.meta.dirname, '..', 'node_modules/.bin/next'), ['start', '-p', values.port], {
+const nextCli = createRequire(import.meta.url).resolve('next/dist/bin/next');
+
+const server = spawn(process.execPath, [nextCli, 'start', '-p', values.port], {
   cwd: join(import.meta.dirname, '..'),
   stdio: 'ignore',
-  shell: process.platform === 'win32',
 });
 
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
