@@ -91,6 +91,11 @@
       "types": "./dist/kit/header.d.ts",
       "default": "./dist/kit/header.js"
     },
+    "./kit/messages": {
+      "@figatellultimate/source": "./src/kit/messages.ts",
+      "types": "./dist/kit/messages.d.ts",
+      "default": "./dist/kit/messages.js"
+    },
     "./kit/sections": {
       "@figatellultimate/source": "./src/kit/sections.ts",
       "types": "./dist/kit/sections.d.ts",
@@ -157,6 +162,10 @@
       "./kit/header": {
         "types": "./dist/kit/header.d.ts",
         "default": "./dist/kit/header.js"
+      },
+      "./kit/messages": {
+        "types": "./dist/kit/messages.d.ts",
+        "default": "./dist/kit/messages.js"
       },
       "./kit/sections": {
         "types": "./dist/kit/sections.d.ts",

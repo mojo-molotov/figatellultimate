@@ -118,6 +118,7 @@ The entry stays mounted everywhere: sitemap, listings, language switcher, search
 - **The header**: `NextSiteHeader` and `NextHeaderBar` of `@figatellultimate/next16/kit/header`.
 - **MDX**: `createNextMdxComponents` of `@figatellultimate/next16/kit/mdx` gives the MDX components, code groups, links and images included, and passes `headingLinks` on to `createMdxComponents`.
 - **Heading links**: `createNextSite(siteCore, { mdx: { render, headingLinks } })` makes section headings links to themselves when rendering, `h2` to `h4` by default (`[2, 3]` for other levels, `false` for none); no rehype plugin is needed. A language's home page gets none, as it gets no table of contents: its headings are its parts. `siteKit.EntryPage` and `siteKit.Body` take `headingLinks: true | false` to force the choice on one page.
+- **Message schemas**: `siteUiMessageSchema`, `blogUiMessageSchema` and `sectionsUiMessageSchema` of `@figatellultimate/next16/kit/messages` provide composable `ui` schema fragments for `messages/schema.ts` with zero React or Next.js runtime imports.
 - **Building blocks**: `NextSiteShell`, `NextSiteFooter`, `NextEntryPage`, `NextPostCard`, `NextSectionPages`, `NextArchivePages`, `NextArchiveList`, `NextBlogPosts`, `NextBlogFolderSections`, `NextBlogFolderPage`, `NextAuthorPage`, `NextSeriesPage`, `NextPostMeta`, `NextPostFooter`, `NextPostSeries`, `NextPostSeriesPager`.
 
 ## Images and themes

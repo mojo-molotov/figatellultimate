@@ -64,6 +64,7 @@ reads `data.mdxComponents` to select the shortcodes for each page. When calling 
 | `@figatellultimate/next16/kit/sections` | Paginated sections and archives (`createNextSections`) |
 | `@figatellultimate/next16/kit/routes` | Route handlers without React: sitemap, robots, feeds, batches |
 | `@figatellultimate/next16/kit/mdx` | The MDX components |
+| `@figatellultimate/next16/kit/messages` | Composable `ui` message schema fragments (`siteUiMessageSchema`, `blogUiMessageSchema`, `sectionsUiMessageSchema`) |
 | `@figatellultimate/next16/kit/header` | The header bars |
 | `@figatellultimate/next16` | Metadata, sitemap, robots and redirects, one by one |
 | `@figatellultimate/next16/pages` | Page factories (`contentPage`, `sectionPage`) |

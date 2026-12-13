@@ -15,6 +15,7 @@ const config: UserConfig = defineConfig({
     'src/kit/blog.ts',
     'src/kit/mdx.ts',
     'src/kit/header.ts',
+    'src/kit/messages.ts',
     'src/kit/sections.ts',
     'src/kit/routes.ts',
   ],
