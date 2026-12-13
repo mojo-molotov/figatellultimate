@@ -200,13 +200,95 @@ describe('assemble', () => {
     });
 
     expect(result.entries.map((e) => e.descriptor.slug)).toEqual(['ok']);
-    expect(result.diagnostics.map((d) => [d.sourcePath, d.data])).toEqual([
-      ['cat/sub/bad.mdx', { field: 'canonical', expected: 'absolute URL' }],
-      ['cat/sub/bad.mdx', { field: 'hidden', expected: 'boolean' }],
-      ['cat/sub/bad.mdx', { field: 'robots', expected: 'robots directives' }],
-      ['cat/sub/bad.mdx', { field: 'updated', expected: 'date' }],
-      ['cat/sub/rolled.mdx', { field: 'canonical', expected: 'absolute URL' }],
-      ['cat/sub/rolled.mdx', { field: 'updated', expected: 'date' }],
+    expect(result.diagnostics.map((d) => [d.sourcePath, d.severity, d.data])).toEqual([
+      ['cat/sub/bad.mdx', 'error', { field: 'canonical', expected: 'absolute URL' }],
+      ['cat/sub/bad.mdx', 'error', { field: 'hidden', expected: 'boolean' }],
+      ['cat/sub/bad.mdx', 'error', { field: 'robots', expected: 'robots directives' }],
+      ['cat/sub/bad.mdx', 'error', { field: 'updated', expected: 'date' }],
+      ['cat/sub/ok.mdx', 'info', { directives: 'noindex, max-image-preview:large, max-snippet:-1' }],
+      ['cat/sub/rolled.mdx', 'error', { field: 'canonical', expected: 'absolute URL' }],
+      ['cat/sub/rolled.mdx', 'error', { field: 'updated', expected: 'date' }],
+    ]);
+  });
+
+  it('reports info diagnostics for noindex collections, taxonomy pages and individual entries', () => {
+    const blog = defineCollection({
+      ...blogWithContent,
+      references: {},
+      testOnly: [],
+      indexed: false,
+      metadata: { robots: 'robots', noindex: 'noindex' },
+    });
+
+    const pages = defineCollection({
+      entry: 'page',
+      base: '',
+      grammar: [locale(), slug()],
+      metadata: { robots: 'robots', noindex: 'noindex' },
+    });
+
+    const authors = defineTaxonomy(['gustave'], { pages: { base: 'authors', indexed: false } });
+    const collections = { blog, pages };
+    const taxonomies = { authors };
+
+    const sources = [
+      { collection: 'blog', sourcePath: 'cat/sub/default.mdx' },
+      { collection: 'blog', sourcePath: 'cat/sub/opted-in.mdx' },
+      { collection: 'pages', sourcePath: 'public.mdx' },
+      { collection: 'pages', sourcePath: 'archive.mdx' },
+      { collection: 'pages', sourcePath: 'secret.mdx' },
+    ];
+
+    const documents = [
+      { collection: 'blog', sourcePath: 'cat/sub/default.mdx', data: { title: 'Default' }, body: '' },
+      { collection: 'blog', sourcePath: 'cat/sub/opted-in.mdx', data: { title: 'Opted in', noindex: false }, body: '' },
+      { collection: 'pages', sourcePath: 'public.mdx', data: { title: 'Public' }, body: '' },
+      { collection: 'pages', sourcePath: 'archive.mdx', data: { title: 'Archive', noindex: true }, body: '' },
+      { collection: 'pages', sourcePath: 'secret.mdx', data: { title: 'Secret', robots: 'none' }, body: '' },
+    ];
+
+    const assembly = assemble({
+      analysis: analyze({ locales, collections, sources }),
+      documents,
+      sourceDiagnostics: [],
+      collections,
+      taxonomies,
+      environment: production,
+    });
+
+    expect(assembly.diagnostics).toEqual([
+      {
+        code: 'taxonomy-noindex',
+        severity: 'info',
+        collection: 'authors',
+        sourcePath: null,
+        data: { base: 'authors' },
+        suggestions: [],
+      },
+      {
+        code: 'collection-noindex',
+        severity: 'info',
+        collection: 'blog',
+        sourcePath: null,
+        data: { entries: 1, optedIn: 1 },
+        suggestions: [],
+      },
+      {
+        code: 'entry-noindex',
+        severity: 'info',
+        collection: 'pages',
+        sourcePath: 'archive.mdx',
+        data: { directives: 'noindex' },
+        suggestions: [],
+      },
+      {
+        code: 'entry-noindex',
+        severity: 'info',
+        collection: 'pages',
+        sourcePath: 'secret.mdx',
+        data: { directives: 'none' },
+        suggestions: [],
+      },
     ]);
   });
 

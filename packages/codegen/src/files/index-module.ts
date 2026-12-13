@@ -2,7 +2,14 @@
  * `<collection>/index`: the light index, the getters (`getX`, `findX`, `findXByUrl`, `listX`, `isXQuery`), the
  * facet indexes keyed by entry URL, and the folder pages.
  */
-import { readingOf, relatedOf, type Entry, type Taxonomy, type UrlBuilder } from '@figatellultimate/core';
+import {
+  entryIndexing,
+  readingOf,
+  relatedOf,
+  type Entry,
+  type Taxonomy,
+  type UrlBuilder,
+} from '@figatellultimate/core';
 import { VariableDeclarationKind, Writers, type CodeBlockWriter, type Project } from 'ts-morph';
 
 import { entryModule, literal, parameterValues, pascal, type CollectionModel } from '../model.js';
@@ -21,6 +28,14 @@ function indexItem(
   related: readonly Entry[],
 ): (writer: CodeBlockWriter) => void {
   const { descriptor } = entry;
+  const fields = model.collection.metadata;
+  const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
+
+  const { indexed } = entryIndexing(
+    read(fields.robots),
+    read(fields.noindex),
+    model.collection.indexed ? undefined : 'noindex',
+  );
 
   return Writers.object({
     key: literal(descriptor.key),
@@ -35,6 +50,7 @@ function indexItem(
     related: literal(related.map((other) => urls.url(other.descriptor))),
     draft: literal(entry.draft),
     reserved: literal(descriptor.reserved),
+    indexed: literal(indexed),
     query: literal(parameterValues(model.collection, entry)),
     load: `() => import(${literal(`./${entryModule(entry)}.js`)})`,
   });

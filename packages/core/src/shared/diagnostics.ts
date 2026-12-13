@@ -143,6 +143,17 @@ export type FolderImageFallbackDiagnostic = DiagnosticOf<
   { readonly path: string; readonly fallback: 'newest-entry' | 'none' },
   null
 >;
+/** A mounted collection declared `indexed: false`: reminds the build how many entries stay `noindex` (and opted in). */
+export type CollectionNoindexDiagnostic = DiagnosticOf<
+  'collection-noindex',
+  'info',
+  { readonly entries: number; readonly optedIn: number },
+  null
+>;
+/** A taxonomy whose term pages are declared `indexed: false`: reminds the build they stay `noindex`. */
+export type TaxonomyNoindexDiagnostic = DiagnosticOf<'taxonomy-noindex', 'info', { readonly base: string }, null>;
+/** An entry in an indexed collection marked `noindex` / `none` in frontmatter: excluded from sitemap, llms, feeds and search. */
+export type EntryNoindexDiagnostic = DiagnosticOf<'entry-noindex', 'info', { readonly directives: string }>;
 /** A `reserved` pattern matching no entry: a typo, or a route that no longer needs it. */
 export type UnusedReservationDiagnostic = DiagnosticOf<
   'unused-reservation',
@@ -382,7 +393,8 @@ export type WarningDiagnostic =
   UglyIndexDiagnostic | UnusedReservationDiagnostic | UnusedTestOnlyDiagnostic | UnusedFolderImageDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */
-export type InfoDiagnostic = FolderImageFallbackDiagnostic;
+export type InfoDiagnostic =
+  FolderImageFallbackDiagnostic | CollectionNoindexDiagnostic | TaxonomyNoindexDiagnostic | EntryNoindexDiagnostic;
 
 /** Every diagnostic, discriminated by `code`. Severities are fixed per code. */
 export type Diagnostic = ErrorDiagnostic | WarningDiagnostic | InfoDiagnostic;

@@ -210,6 +210,47 @@ describe('report: messages', () => {
     expect(countDiagnostics(diagnostics)).toEqual({ errors: 0, warnings: 0, infos: 2, files: 1 });
   });
 
+  it('reports noindex info reminders for collections, taxonomies and entries', () => {
+    const diagnostics: Diagnostic[] = [
+      {
+        code: 'taxonomy-noindex',
+        severity: 'info',
+        collection: 'authors',
+        sourcePath: null,
+        data: { base: 'authors' },
+        suggestions: [],
+      },
+      {
+        code: 'collection-noindex',
+        severity: 'info',
+        collection: 'blog',
+        sourcePath: null,
+        data: { entries: 4, optedIn: 1 },
+        suggestions: [],
+      },
+      {
+        code: 'entry-noindex',
+        severity: 'info',
+        collection: 'pages',
+        sourcePath: 'archive.mdx',
+        data: { directives: 'noindex' },
+        suggestions: [],
+      },
+    ];
+
+    expect(reportLines(diagnostics, { blog: 'content/blog', pages: 'content/pages' })).toEqual([
+      'authors (taxonomy)',
+      '  ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]',
+      'blog (collection)',
+      '  ℹ collection has indexed: false — 4 entries marked noindex and omitted from sitemap and llms.txt (1 opted back in with noindex: false)  [collection-noindex]',
+      '    → use own() or metadataOf() when rendering entries fetched via typed getters so the robots meta tag stays applied',
+      'content/pages/archive.mdx',
+      '  ℹ marked "noindex" — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]',
+      '    → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted',
+    ]);
+    expect(countDiagnostics(diagnostics)).toEqual({ errors: 0, warnings: 0, infos: 3, files: 3 });
+  });
+
   it('explains message diagnostics, with content-specific advice', () => {
     expect(explainMessage(missing('en.ts'))).toEqual({
       message: '"content.blog.patch-notes.dashboard" is missing (a group of messages)',

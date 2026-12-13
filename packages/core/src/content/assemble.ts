@@ -16,6 +16,7 @@
  *     - A structural error still reported with an invalid frontmatter.
  */
 import { parseContentDate } from '../shared/dates.js';
+import { entryIndexing, type EntryIndexing } from '../shared/robots.js';
 import type { Analysis, SourceInput } from '../paths/analyze.js';
 import { matchesReservation, type Collection } from '../declarations/collection.js';
 import {
@@ -272,6 +273,8 @@ export interface OrderedEntry {
   readonly descriptor: EntryDescriptor;
   readonly terms: Readonly<Record<string, readonly string[]>>;
   readonly orders: Readonly<Record<string, number>>;
+  /** Resolved SEO indexing for the entry (collection default + frontmatter robots/noindex). */
+  readonly indexing: EntryIndexing;
   /** The explicit related field when the collection reads one, kept apart from the full frontmatter. */
   readonly related?: { readonly field: string; readonly value: unknown } | undefined;
 }
@@ -670,13 +673,87 @@ export function orderedEntryOf(
 ): OrderedEntry {
   const collection = collections[entry.descriptor.collection];
   const explicit = explicitRelatedOf(collection, entry.data);
+  const fields = collection?.metadata;
+  const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
+
+  const indexing = entryIndexing(
+    read(fields?.robots),
+    read(fields?.noindex),
+    collection?.indexed === false ? 'noindex' : undefined,
+  );
 
   return {
     descriptor: entry.descriptor,
     terms: entry.terms,
     orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, entry.data),
+    indexing,
     ...(explicit === undefined ? {} : { related: explicit }),
   };
+}
+
+/**
+ * Info diagnostics reminding the build which collections, taxonomy pages and entries are marked `noindex`.
+ */
+function indexingDiagnostics(
+  collections: Readonly<Record<string, Collection>>,
+  taxonomies: Readonly<Record<string, Taxonomy>>,
+  entries: readonly OrderedEntry[],
+): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+
+  for (const [name, collection] of Object.entries(collections)) {
+    if (!collection.mounted) continue;
+
+    const ofCollection = entries.filter((entry) => entry.descriptor.collection === name);
+
+    if (!collection.indexed) {
+      const optedIn = ofCollection.filter((entry) => entry.indexing.indexed).length;
+
+      diagnostics.push(
+        diagnostic({
+          code: 'collection-noindex',
+          severity: 'info',
+          collection: name,
+          sourcePath: null,
+          data: { entries: ofCollection.length - optedIn, optedIn },
+          suggestions: [],
+        }),
+      );
+      continue;
+    }
+
+    for (const entry of ofCollection) {
+      if (entry.indexing.indexed) continue;
+
+      diagnostics.push(
+        diagnostic({
+          code: 'entry-noindex',
+          severity: 'info',
+          collection: name,
+          sourcePath: entry.descriptor.sourcePath,
+          data: { directives: entry.indexing.robots ?? 'noindex' },
+          suggestions: [],
+        }),
+      );
+    }
+  }
+
+  for (const [name, taxonomy] of Object.entries(taxonomies)) {
+    if (taxonomy.pages === null || taxonomy.pages.indexed !== false) continue;
+
+    diagnostics.push(
+      diagnostic({
+        code: 'taxonomy-noindex',
+        severity: 'info',
+        collection: name,
+        sourcePath: null,
+        data: { base: taxonomy.pages.base },
+        suggestions: [],
+      }),
+    );
+  }
+
+  return diagnostics;
 }
 
 /**
@@ -686,7 +763,7 @@ export function orderedEntryOf(
  * @param taxonomies - Declared taxonomies.
  * @param entries - Kept entries in their lightweight projection.
  * @param structure - Every structurally valid entry.
- * @returns Unused test-content, duplicate-order and related-reference diagnostics.
+ * @returns Unused test-content, duplicate-order, related-reference and noindex info diagnostics.
  */
 export function contentReferenceDiagnostics(
   collections: Readonly<Record<string, Collection>>,
@@ -698,6 +775,7 @@ export function contentReferenceDiagnostics(
     ...unusedTestOnly(collections, structure),
     ...duplicateTaxonomyOrders(collections, taxonomies, entries),
     ...relatedReferenceDiagnostics(collections, entries),
+    ...indexingDiagnostics(collections, taxonomies, entries),
   ];
 }
 

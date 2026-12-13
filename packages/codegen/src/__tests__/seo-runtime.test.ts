@@ -182,6 +182,15 @@ describe('generated lastmod and noindex', () => {
       const generated = v.parse(UrlsModule, await import(pathToFileURL(join(dir.basePath, 'urls', 'index.js')).href));
       const byUrl = (url: string) => generated.mountedUrls.find((candidate) => candidate.url === url);
 
+      const BlogModule = v.looseObject({
+        blogIndex: v.array(v.looseObject({ url: v.string(), indexed: v.boolean() })),
+        getBlogPost: v.custom<
+          (query: { locale: string; category: string; slug: string }) => Promise<{ indexed: boolean }>
+        >((fn) => typeof fn === 'function'),
+      });
+
+      const blogModule = v.parse(BlogModule, await import(pathToFileURL(join(dir.basePath, 'blog', 'index.js')).href));
+
       // Collection-level indexed: false marks entries, folders and term pages non-indexed while keeping local search on.
       expect(generated.metadataFields['blog']).toMatchObject({ indexed: false, noindex: 'noindex' });
       expect(byUrl('/blog/news/default')).toMatchObject({ indexed: false, searchable: true });
@@ -191,6 +200,15 @@ describe('generated lastmod and noindex', () => {
       // Per-page frontmatter `noindex: false` opts back in; `noindex: true` also removes from local search.
       expect(byUrl('/blog/news/opted-in')).toMatchObject({ indexed: true, searchable: true });
       expect(byUrl('/blog/news/explicit-off')).toMatchObject({ indexed: false, searchable: false });
+
+      // Both the light index and the typed getter expose `indexed` directly on every entry.
+      expect(blogModule.blogIndex.map((entry) => [entry.url, entry.indexed])).toEqual([
+        ['/blog/news/default', false],
+        ['/blog/news/explicit-off', false],
+        ['/blog/news/opted-in', true],
+      ]);
+      expect((await blogModule.getBlogPost({ locale: 'fr', category: 'news', slug: 'default' })).indexed).toBe(false);
+      expect((await blogModule.getBlogPost({ locale: 'fr', category: 'news', slug: 'opted-in' })).indexed).toBe(true);
     } finally {
       await dir.cleanup();
     }

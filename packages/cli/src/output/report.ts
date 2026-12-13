@@ -301,6 +301,24 @@ export function explain(diagnostic: Diagnostic): Explanation {
           didYouMean(d.suggestions) ??
           `add the file to ${quote(d.data.publicDirectory)}, or fix the path (from the site's root, e.g. /covers/news.jpeg)`,
       };
+    case 'collection-noindex': {
+      const noun = d.data.entries === 1 ? 'entry' : 'entries';
+      const optIn = d.data.optedIn > 0 ? ` (${String(d.data.optedIn)} opted back in with noindex: false)` : '';
+
+      return {
+        message: `collection has indexed: false — ${String(d.data.entries)} ${noun} marked noindex and omitted from sitemap and llms.txt${optIn}`,
+        hint: 'use own() or metadataOf() when rendering entries fetched via typed getters so the robots meta tag stays applied',
+      };
+    }
+    case 'taxonomy-noindex':
+      return {
+        message: `taxonomy pages under /${d.data.base} have indexed: false — marked noindex and omitted from sitemap`,
+      };
+    case 'entry-noindex':
+      return {
+        message: `marked ${quote(d.data.directives)} — omitted from sitemap, llms.txt, feeds and local search`,
+        hint: 'use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted',
+      };
   }
 }
 
@@ -403,7 +421,7 @@ const METADATA_EXPECTATIONS = {
 function locationOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string {
   const directory = directories[d.collection];
 
-  if (d.sourcePath === null) return `${d.collection} (collection)`;
+  if (d.sourcePath === null) return `${d.collection} (${d.code === 'taxonomy-noindex' ? 'taxonomy' : 'collection'})`;
 
   return directory === undefined ? `${d.collection}/${d.sourcePath}` : `${directory}/${d.sourcePath}`;
 }
