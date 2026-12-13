@@ -112,6 +112,7 @@
 [data-slot='locale-switcher-icon']::after,
 [data-slot='page-select-icon']::after,
 [data-slot='sort-select-icon']::after,
+[data-slot='search-box-filter-icon']::after,
 [data-slot='search-box-sort-icon']::after {
   content: '';
   display: inline-block;
@@ -127,6 +128,7 @@
 [data-slot='locale-switcher'][data-state='open'] [data-slot='locale-switcher-icon']::after,
 [data-slot='page-select-trigger'][data-state='open'] [data-slot='page-select-icon']::after,
 [data-slot='sort-select-trigger'][data-state='open'] [data-slot='sort-select-icon']::after,
+[data-slot='search-box-filter'][data-state='open'] [data-slot='search-box-filter-icon']::after,
 [data-slot='search-box-sort'][data-state='open'] [data-slot='search-box-sort-icon']::after {
   transform: translateY(25%) rotate(-135deg);
 }
@@ -136,6 +138,7 @@
   [data-slot='locale-switcher-icon']::after,
   [data-slot='page-select-icon']::after,
   [data-slot='sort-select-icon']::after,
+  [data-slot='search-box-filter-icon']::after,
   [data-slot='search-box-sort-icon']::after {
     transition: transform 160ms ease;
   }

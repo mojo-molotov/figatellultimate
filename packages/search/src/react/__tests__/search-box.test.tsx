@@ -132,8 +132,20 @@ async function violations(): Promise<string[]> {
   return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`);
 }
 
+function mockMobileViewport(): void {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: !query.includes('min-width: 40rem'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })),
+  );
+}
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   sorts.length = 0;
 });
 
@@ -285,8 +297,14 @@ describe('SearchBox', () => {
     const { user, field } = renderBox({ sort: true });
     const select = screen.getByRole('combobox', { name: '«trier»' });
 
-    // In the field, next to the input.
+    // In the field, next to the input (filter dropdown sits directly to the left of sort on desktop).
+    const filterButton = screen.getByRole('button', { name: '«collections»' });
+
+    expect(filterButton.closest('[data-slot="search-box-field"]')).toBe(
+      field().closest('[data-slot="search-box-field"]'),
+    );
     expect(select.closest('[data-slot="search-box-field"]')).toBe(field().closest('[data-slot="search-box-field"]'));
+    expect(filterButton.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(select.textContent).toBe('«tri relevance»');
     await user.type(field(), 'chevaux');
     await waitFor(() => {
@@ -305,6 +323,8 @@ describe('SearchBox', () => {
     expect(sorts.at(-1)).toEqual({ title: 'desc' });
     expect(select.textContent).toBe('«tri title-desc»');
     await user.tab({ shift: true });
+    expect(document.activeElement).toBe(filterButton);
+    await user.tab({ shift: true });
     expect(document.activeElement).toBe(field());
     expect(active()).toBe('/doc/6');
     expect(await violations()).toEqual([]);
@@ -312,6 +332,7 @@ describe('SearchBox', () => {
 
   it('clears the active result when tabbing from the field to the sort select, chooses a sort with Enter, and restores selection on Shift+Tab', async () => {
     const { user, field, opened } = renderBox({ sort: true });
+    const filterButton = screen.getByRole('button', { name: '«collections»' });
     const select = screen.getByRole('combobox', { name: '«trier»' });
 
     await user.type(field(), 'chevaux');
@@ -321,7 +342,10 @@ describe('SearchBox', () => {
     // Precondition: a result is active while focus is in the field.
     expect(active()).toBe('/doc/0');
     expect(field().hasAttribute('aria-activedescendant')).toBe(true);
-    // Tab to the sort select: only the select looks focused, no result appears active behind it.
+    // Tab to the filter trigger, then the sort select: no result appears active behind either control.
+    await user.tab();
+    expect(document.activeElement).toBe(filterButton);
+    expect(active()).toBeNull();
     await user.tab();
     expect(document.activeElement).toBe(select);
     expect(active()).toBeNull();
@@ -338,6 +362,7 @@ describe('SearchBox', () => {
     expect(active()).toBeNull();
     // Shift+Tab back into the field restores the active highlight on the first result of the new order.
     await user.tab({ shift: true });
+    await user.tab({ shift: true });
     expect(document.activeElement).toBe(field());
     expect(active()).toBe('/doc/6');
     expect(field().getAttribute('aria-activedescendant')).toBe(options()[0]?.id);
@@ -351,6 +376,7 @@ describe('SearchBox', () => {
     await waitFor(() => {
       expect(options()).toHaveLength(5);
     });
+    await user.tab();
     await user.tab();
     expect(document.activeElement).toBe(select);
     expect(active()).toBeNull();
@@ -532,7 +558,8 @@ describe('SearchBox', () => {
     });
   });
 
-  it('keyboard: the collections are one Tab stop, ← → move between them, Space toggles', async () => {
+  it('keyboard: on mobile, the collections are one Tab stop, ← → move between them, Space toggles', async () => {
+    mockMobileViewport();
     const { user, field } = renderBox();
 
     await user.type(field(), 'chevaux');
@@ -553,7 +580,8 @@ describe('SearchBox', () => {
     expect(group.contains(document.activeElement)).toBe(false);
   });
 
-  it('keyboard: in a right-to-left locale, ← moves forward in the collections', async () => {
+  it('keyboard: in a right-to-left locale on mobile, ← moves forward in the collections', async () => {
+    mockMobileViewport();
     const { user, field } = renderBox({ dir: 'rtl' });
 
     await user.type(field(), 'chevaux');
@@ -810,7 +838,7 @@ describe('SearchBox', () => {
     for (const slot of [
       'search-box',
       'search-box-input',
-      'search-box-collections',
+      'search-box-filter',
       'search-box-status',
       'search-box-results',
       'search-box-result',
@@ -935,6 +963,73 @@ describe('SearchBox', () => {
 
     const scopedPagefind = {
       search: (_term: string, options?: { readonly filters?: unknown }) => {
+        queries.push(options?.filters);
+
+        return Promise.resolve({ results: [] });
+      },
+    };
+
+    const search = createSearch<Collection>({
+      collections: ['pages', 'blog'],
+      locale: 'fr',
+      debounce: 0,
+      load: () => Promise.resolve(scopedPagefind),
+    });
+
+    const user = userEvent.setup();
+
+    render(
+      <SearchBox
+        search={search}
+        labels={LABELS}
+        filter={{
+          label: 'Filtrer par section',
+          scopes: [
+            { value: 'docs', label: 'Documentation' },
+            { value: 'blog', label: 'Blog' },
+          ],
+        }}
+      />,
+    );
+
+    await user.type(screen.getByRole('combobox'), 'guide');
+    await waitFor(() => {
+      expect(queries.length).toBeGreaterThan(0);
+      expect(queries.at(-1)).toBeUndefined();
+    });
+
+    // On desktop, the filter opens a multi-select checkbox menu that stays open while toggling options.
+    const trigger = screen.getByRole('button', { name: 'Filtrer par section' });
+
+    await user.click(trigger);
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Documentation' }));
+    await waitFor(() => {
+      expect(queries.at(-1)).toEqual({ scope: { any: ['docs'] } });
+    });
+    expect(trigger.hasAttribute('data-active')).toBe(true);
+    expect(trigger.querySelector('[data-slot="search-box-filter-value"]')?.textContent).toBe('Documentation');
+
+    // Menu stays open so a second scope can be combined without reopening.
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Blog' }));
+    await waitFor(() => {
+      expect(queries.at(-1)).toEqual({ scope: { any: ['docs', 'blog'] } });
+    });
+    expect(trigger.querySelector('[data-slot="search-box-filter-count"]')?.textContent).toBe('2');
+
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Documentation' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Blog' }));
+    await waitFor(() => {
+      expect(queries.at(-1)).toBeUndefined();
+    });
+    expect(trigger.hasAttribute('data-active')).toBe(false);
+  });
+
+  it('supports multi-select scope filter toggles on mobile', async () => {
+    mockMobileViewport();
+    const queries: unknown[] = [];
+
+    const scopedPagefind = {
+      search: (_term: string, options?: { filters?: unknown }) => {
         queries.push(options?.filters);
 
         return Promise.resolve({ results: [] });
@@ -1203,6 +1298,8 @@ describe('SearchBox', () => {
   });
 
   it('keeps 4-way grid arrows working after Tab/Shift+Tab selection and isolates collection toolbar arrows from cmdk', async () => {
+    mockMobileViewport();
+
     const entries = Array.from({ length: 6 }, (_, index) => ({
       url: `/blog/post-${String(index)}`,
       title: `Post ${String(index)}`,
@@ -1415,8 +1512,9 @@ describe('SearchBox', () => {
       expect(status()).toBe('«12 trouvés»');
     });
 
-    // Toggling "Blog" starts a new query immediately: the counter must keep showing 12 (never flash «recherche»).
-    await user.click(screen.getByRole('button', { name: '«Blog»' }));
+    // Opening the desktop filter menu and toggling "Blog" starts a new query immediately: keep showing 12 (no flash).
+    await user.click(screen.getByRole('button', { name: '«sections»' }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: '«Blog»' }));
     expect(status()).toBe('«12 trouvés»');
     expect(screen.getByRole('status').getAttribute('data-status')).toBe('done');
 
@@ -1433,7 +1531,7 @@ describe('SearchBox', () => {
     });
 
     // A slow toggle past 150 ms does reveal «recherche», then settles to the new count.
-    await user.click(screen.getByRole('button', { name: '«Docs»' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: '«Docs»' }));
     expect(status()).toBe('«4 trouvés»');
 
     await waitFor(() => {

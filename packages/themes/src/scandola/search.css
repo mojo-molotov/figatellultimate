@@ -95,7 +95,7 @@
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   [data-slot='search-dialog-content']
-  [data-slot='search-box-sort'] {
+  :is([data-slot='search-box-filter'], [data-slot='search-box-sort']) {
   border-radius: calc(var(--fig-radius) * 0.45);
   border-color: var(--fig-control-border, var(--fig-border));
   background: var(--fig-surface);
@@ -104,49 +104,92 @@
   font-weight: 500;
 }
 
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  [data-slot='search-dialog-content']
+  [data-slot='search-box-filter'][data-active] {
+  border-color: var(--fig-accent);
+  background: color-mix(in srgb, var(--fig-accent) 11%, var(--fig-surface));
+  color: var(--fig-fg);
+  font-weight: 600;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
     [data-slot='search-dialog-content']
-    [data-slot='search-box-sort'] {
+    :is([data-slot='search-box-filter'], [data-slot='search-box-sort']) {
     background: var(--fig-bg);
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='search-dialog-content']
+    [data-slot='search-box-filter'][data-active] {
+    background: color-mix(in srgb, var(--fig-accent) 16%, var(--fig-bg));
   }
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
   [data-slot='search-dialog-content']
-  [data-slot='search-box-sort'] {
+  :is([data-slot='search-box-filter'], [data-slot='search-box-sort']) {
   background: var(--fig-bg);
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+  [data-slot='search-dialog-content']
+  [data-slot='search-box-filter'][data-active] {
+  background: color-mix(in srgb, var(--fig-accent) 16%, var(--fig-bg));
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-box-collections'] {
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-box-collection'] {
-  min-height: 2rem;
-  padding: 0.2rem 0.85rem;
-  border-color: var(--fig-control-border, var(--fig-border));
-  border-radius: 999px;
-  background: var(--fig-surface);
-  color: var(--fig-fg);
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  min-height: 1.85rem;
+  padding: 0.2rem 0.72rem;
+  border-color: var(--fig-border);
+  border-radius: calc(var(--fig-radius) * 0.5);
+  background: var(--scandola-card-bg);
+  color: var(--fig-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   [data-slot='search-box-collection'][data-state='on'] {
   border-color: var(--fig-accent);
-  background: var(--fig-accent);
-  color: var(--fig-accent-fg);
+  background: color-mix(in srgb, var(--fig-accent) 11%, var(--fig-bg));
+  color: var(--fig-fg);
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
+    [data-slot='search-box-collection'][data-state='on'] {
+    background: color-mix(in srgb, var(--fig-accent) 16%, var(--fig-bg));
+  }
+}
+
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark']
+  [data-slot='search-box-collection'][data-state='on'] {
+  background: color-mix(in srgb, var(--fig-accent) 16%, var(--fig-bg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='search-box-collection'] {
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-slot='search-box-collection']:not([data-state='on']):hover {
-    border-color: var(--fig-accent);
-    color: var(--fig-accent);
+    border-color: var(--fig-control-border, var(--fig-border));
+    background: var(--fig-surface);
+    color: var(--fig-fg);
   }
 }
 

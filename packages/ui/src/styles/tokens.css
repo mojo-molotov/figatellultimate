@@ -72,6 +72,7 @@
 [data-slot='facet-options-content'],
 [data-slot='page-select-content'],
 [data-slot='sort-select-content'],
+[data-slot='search-box-filter-content'],
 [data-slot='search-box-sort-content'],
 [data-slot='pagination'],
 [data-slot='pagination-ellipsis-content'],
@@ -90,6 +91,7 @@
   [data-slot='page-select-fallback'],
   [data-slot='archive-toggle'],
   [data-slot='sort-select-trigger'],
+  [data-slot='search-box-filter'],
   [data-slot='search-box-sort'],
   [data-slot='facets-reset'],
   [data-slot='listing-options-trigger'],
@@ -168,6 +170,7 @@
   [data-slot='facet-options-content'],
   [data-slot='page-select-content'],
   [data-slot='sort-select-content'],
+  [data-slot='search-box-filter-content'],
   [data-slot='search-box-sort-content'],
   [data-slot='pagination-ellipsis-content']
 ) {
@@ -188,6 +191,7 @@
   [data-slot='facet-options-clear'],
   [data-slot='page-select-item'],
   [data-slot='sort-select-item'],
+  [data-slot='search-box-filter-item'],
   [data-slot='search-box-sort-item'],
   [data-slot='pagination-ellipsis-item'],
   [data-slot='search-box-result']
@@ -209,6 +213,7 @@
   [data-slot='facet-options-clear'],
   [data-slot='page-select-item'],
   [data-slot='sort-select-item'],
+  [data-slot='search-box-filter-item'],
   [data-slot='search-box-sort-item'],
   [data-slot='pagination-ellipsis-item'],
   [data-slot='search-box-result']

@@ -303,7 +303,7 @@ const ui = {
     searching: 'Searching…',
     unavailable: 'Search is unavailable (run figatellultimate search after the build).',
     found: '{count, plural, =0 {No result} one {# result} other {# results}}',
-    filter: 'Filter by section',
+    filter: 'Filter',
     sort: { trigger: 'Sort results', relevance: 'Relevance' },
   },
   facets: {

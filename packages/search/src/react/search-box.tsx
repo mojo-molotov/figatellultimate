@@ -33,7 +33,7 @@ import { parseContentDate } from '@figatellultimate/core';
 import type { Search, SearchResult, SearchSort } from '../index.js';
 import { isSafeRelativeUrl } from '../safe-url.js';
 import { Command } from 'cmdk';
-import { Direction, Select, ToggleGroup, VisuallyHidden } from 'radix-ui';
+import { Direction, DropdownMenu, Select, ToggleGroup, VisuallyHidden } from 'radix-ui';
 import {
   createContext,
   Fragment,
@@ -100,6 +100,7 @@ interface SearchBoxContext {
   /** Optional decorative media (e.g. a cover image) rendered inside a result, by URL; `undefined` renders none. */
   readonly mediaOf: (url: string) => ReactNode;
   readonly filter: SearchBoxFilter<string> | undefined;
+  readonly desktopFilter: boolean;
   readonly sortBy: SearchBoxSort | undefined;
   /** A result's date for the box's locale, `undefined` without a locale or a valid date. */
   readonly dateOf: (date: string) => string | undefined;
@@ -344,6 +345,7 @@ export function SearchBox<C extends string>({
   const [onlyCollections, setOnlyCollections] = useState<readonly C[]>([]);
   const [onlyScopes, setOnlyScopes] = useState<readonly string[]>([]);
   const isScopeFilter = filter !== undefined && 'scopes' in filter;
+  const desktopFilter = useSyncExternalStore(subscribeDesktopFilter, readDesktopFilter, () => false);
   const [sort, setSortState] = useState<SearchSort>(sortBy?.sorts[0] ?? 'relevance');
 
   const binding = useSearch(search, term, {
@@ -616,6 +618,7 @@ export function SearchBox<C extends string>({
     // The filter's toggles and the results' collections are labeled here, where names are still typed `C`.
     collectionLabel: (name) => collectionLabels.get(name) ?? name,
     filter,
+    desktopFilter,
     sortBy,
     dateOf: (date) => (locale === undefined ? undefined : formatDate(date, locale)),
     sort,
@@ -708,7 +711,7 @@ export function SearchBox<C extends string>({
         {children ?? (
           <>
             <SearchBoxField />
-            <SearchBoxCollections />
+            {desktopFilter ? null : <SearchBoxCollections />}
             <SearchBoxStatus />
             <SearchBoxResults />
             <SearchBoxMore />
@@ -758,7 +761,7 @@ const hasModifier = (event: {
  * @returns The row, styled as one field.
  */
 export function SearchBoxField({ children, ...props }: ComponentProps<'div'>): ReactNode {
-  const { field } = use('SearchBoxField');
+  const { field, desktopFilter } = use('SearchBoxField');
 
   return (
     <div ref={field} data-slot="search-box-field" {...props}>
@@ -766,6 +769,7 @@ export function SearchBoxField({ children, ...props }: ComponentProps<'div'>): R
         <>
           <SearchBoxInput />
           <SearchBoxSpinner />
+          {desktopFilter ? <SearchBoxFilter /> : null}
           <SearchBoxSort />
         </>
       )}
@@ -802,6 +806,111 @@ function SortText({
       <span aria-hidden>{shown}</span>
       <VisuallyHidden.Root>{spoken}</VisuallyHidden.Root>
     </>
+  );
+}
+
+/** Desktop screens: render the filter as a compact multi-select dropdown inside the field next to sort. */
+const DESKTOP_FILTER_MEDIA = '(min-width: 40rem)';
+
+const subscribeDesktopFilter = (onChange: () => void): (() => void) => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => undefined;
+
+  const media = window.matchMedia(DESKTOP_FILTER_MEDIA);
+
+  if (typeof media.addEventListener !== 'function') return () => undefined;
+
+  media.addEventListener('change', onChange);
+
+  return () => {
+    media.removeEventListener('change', onChange);
+  };
+};
+
+const readDesktopFilter = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(DESKTOP_FILTER_MEDIA).matches;
+
+/**
+ * Compact multi-select filter dropdown rendered inside the field (to the left of the sort select) on desktop.
+ *
+ * @param props - The Radix DropdownMenu trigger's props.
+ * @returns A dropdown button holding checkbox items for each declared collection or scope; nothing without a filter.
+ *   Checking or unchecking an item keeps the menu open so several filters can be combined in one pass.
+ */
+export function SearchBoxFilter(props: ComponentProps<typeof DropdownMenu.Trigger>): ReactNode {
+  const { filter, collectionLabel, only, setOnly, dir } = use('SearchBoxFilter');
+  const { trigger, closesOnTrigger, swallowsReopen } = useTapToClose();
+
+  if (filter === undefined) return null;
+
+  const items: readonly SearchBoxFilterOption[] =
+    'scopes' in filter
+      ? filter.scopes
+      : filter.collections.map((name) => ({ value: name, label: collectionLabel(name) }));
+
+  if (items.length === 0) return null;
+
+  const selected = items.filter((item) => only.includes(item.value));
+  const single = selected.length === 1 ? selected[0] : undefined;
+
+  return (
+    <DropdownMenu.Root modal={false} {...(dir === undefined ? {} : { dir })}>
+      <DropdownMenu.Trigger
+        ref={trigger}
+        onClick={swallowsReopen}
+        data-slot="search-box-filter"
+        data-active={selected.length > 0 ? '' : undefined}
+        // Keep arrows and Enter local so the menu trigger never moves or activates a search result behind it.
+        onKeyDown={(event) => {
+          event.stopPropagation();
+        }}
+        {...props}
+      >
+        {single === undefined ? null : <VisuallyHidden.Root>{filter.label} </VisuallyHidden.Root>}
+        <span data-slot="search-box-filter-value">{single === undefined ? filter.label : single.label}</span>
+        {selected.length > 1 ? <span data-slot="search-box-filter-count">{selected.length}</span> : null}
+        <span data-slot="search-box-filter-icon" aria-hidden />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          data-slot="search-box-filter-content"
+          align="end"
+          sideOffset={6}
+          onPointerDownOutside={closesOnTrigger}
+          // Keep keys inside the portaled menu: React still bubbles portal events to cmdk's root.
+          onKeyDown={(event) => {
+            event.stopPropagation();
+          }}
+        >
+          {items.map((item) => {
+            const checked = only.includes(item.value);
+
+            return (
+              <DropdownMenu.CheckboxItem
+                key={item.value}
+                checked={checked}
+                onCheckedChange={(nextChecked) => {
+                  const next = nextChecked ? [...only, item.value] : only.filter((value) => value !== item.value);
+
+                  setOnly(next);
+                }}
+                onSelect={(event) => {
+                  // Keep the menu open so multiple sections can be checked or unchecked together.
+                  event.preventDefault();
+                }}
+                data-slot="search-box-filter-item"
+              >
+                <span data-slot="search-box-filter-check" aria-hidden>
+                  <DropdownMenu.ItemIndicator data-slot="search-box-filter-indicator" />
+                </span>
+                <span>{item.label}</span>
+              </DropdownMenu.CheckboxItem>
+            );
+          })}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 

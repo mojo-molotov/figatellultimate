@@ -60,12 +60,78 @@
   pointer-events: none;
 }
 
+[data-slot='search-box-filter'],
 [data-slot='search-box-sort'] {
   flex: none;
   min-height: 1.75rem;
   padding-inline: var(--fig-space);
   color: var(--fig-muted);
   font-size: 0.875em;
+}
+
+[data-slot='search-box-filter'][data-active] {
+  border-color: var(--fig-accent);
+  color: var(--fig-fg);
+}
+
+[data-slot='search-box-filter-value'] {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-slot='search-box-filter-count'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  background: var(--fig-accent);
+  color: var(--fig-accent-fg);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+[data-slot='search-box-filter-check'] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1.5px solid var(--fig-control-border, var(--fig-border));
+  border-radius: 0.25rem;
+  background: transparent;
+}
+
+[data-slot='search-box-filter-item'][data-state='checked'] [data-slot='search-box-filter-check'] {
+  border-color: var(--fig-accent);
+  background: var(--fig-accent);
+  color: var(--fig-accent-fg);
+}
+
+[data-slot='search-box-filter-item'][data-highlighted] [data-slot='search-box-filter-check'] {
+  border-color: currentColor;
+}
+
+[data-slot='search-box-filter-item'][data-highlighted][data-state='checked'] [data-slot='search-box-filter-check'] {
+  border-color: var(--fig-accent-fg);
+  background: var(--fig-accent-fg);
+  color: var(--fig-accent);
+}
+
+[data-slot='search-box-filter-indicator'] {
+  display: block;
+  width: 0.35rem;
+  height: 0.55rem;
+  margin-top: -0.08rem;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: rotate(45deg);
 }
 
 [data-slot='search-box-sort-item'] {
@@ -156,6 +222,7 @@
 }
 
 /* Above the search dialog that holds it (z-index 60 and 61). */
+[data-slot='search-box-filter-content'],
 [data-slot='search-box-sort-content'] {
   z-index: 70;
 }
@@ -163,17 +230,37 @@
 [data-slot='search-box-collections'] {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--fig-space) / 2);
+  align-items: center;
+  gap: 0.4rem;
 }
 
 [data-slot='search-box-collection'] {
+  min-height: 1.85rem;
+  padding: 0.2rem 0.7rem;
   border-color: var(--fig-border);
+  border-radius: calc(var(--fig-radius) * 0.65);
+  color: var(--fig-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
 }
 
 [data-slot='search-box-collection'][data-state='on'] {
-  background: var(--fig-accent);
+  background: color-mix(in srgb, var(--fig-accent) 12%, var(--fig-bg));
   border-color: var(--fig-accent);
-  color: var(--fig-accent-fg);
+  color: var(--fig-fg);
+  font-weight: 600;
+}
+
+[data-slot='search-box-collection'][data-state='on']::before {
+  content: '';
+  display: inline-block;
+  width: 0.34rem;
+  height: 0.56rem;
+  margin-top: -0.1rem;
+  margin-inline-end: 0.1rem;
+  border-right: 1.75px solid var(--fig-accent);
+  border-bottom: 1.75px solid var(--fig-accent);
+  transform: rotate(45deg);
 }
 
 [data-slot='search-box-status'],

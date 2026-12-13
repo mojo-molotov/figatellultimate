@@ -784,6 +784,7 @@ summary[data-slot='callout-title']::after {
     [data-slot='facet-options-clear'],
     [data-slot='page-select-item'],
     [data-slot='sort-select-item'],
+    [data-slot='search-box-filter-item'],
     [data-slot='search-box-sort-item'],
     [data-slot='pagination-ellipsis-item'],
     [data-slot='search-box-result']
