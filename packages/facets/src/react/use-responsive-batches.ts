@@ -32,6 +32,7 @@
  *
  * Invariants, checked by `use-responsive-batches.test.tsx`:
  *     - The scroll observer is off on a desktop; a phone appends batches until none remain.
+ *     - A late response can fill a batch only for the list instance that requested it.
  *     - A failed batch stays `'error'` until `retry` loads it.
  *     - Back to a phone's list, its batches and its place are restored; a link opens the next page at its top.
  */
@@ -153,14 +154,14 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     statusRef.current = status;
   }, [status]);
 
-  // Reset cached batches when the list identity changes on a reused component instance.
   const urlsKey = `${String(initialPage)}\u0000${firstBatchUrl ?? ''}\u0000${batchUrls.join('\u0000')}`;
-  const prevUrlsKey = useRef(urlsKey);
+  // A new identity also invalidates requests from the first visit if the component returns to the same URLs.
+  const activeList = useRef({ key: urlsKey });
 
   useEffect(() => {
-    if (prevUrlsKey.current === urlsKey) return;
+    if (activeList.current.key === urlsKey) return;
 
-    prevUrlsKey.current = urlsKey;
+    activeList.current = { key: urlsKey };
     requestId.current += 1;
     setBatches({});
     setPage(initialPage);
@@ -186,8 +187,9 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const fetchPage = useCallback(
     (targetPage: number): void => {
       const url = urlForPage(targetPage);
+      const list = activeList.current;
 
-      if (url === undefined) return;
+      if (url === undefined || list.key !== urlsKey) return;
 
       const id = ++requestId.current;
 
@@ -195,7 +197,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
       setFailed(undefined);
       load(url).then(
         (items) => {
-          if (!mountedRef.current) return;
+          if (!mountedRef.current || activeList.current !== list) return;
 
           setBatches((previous) => (previous[targetPage] === items ? previous : { ...previous, [targetPage]: items }));
 
@@ -212,7 +214,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
         },
       );
     },
-    [urlForPage, load],
+    [urlForPage, load, urlsKey],
   );
 
   useEffect(() => {

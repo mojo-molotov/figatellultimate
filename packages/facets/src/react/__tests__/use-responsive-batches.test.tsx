@@ -97,6 +97,40 @@ describe('useResponsiveBatches', () => {
     expect(screen.getByTestId('page').textContent).toBe('2');
   });
 
+  it('keeps the active list’s batch when a request from another list resolves last', async () => {
+    stubMatchMedia(false);
+    let resolveOldBatch: ((items: readonly string[]) => void) | undefined;
+
+    const load = vi.fn((url: string) => {
+      if (url === '/second/2') return Promise.resolve(['second list']);
+
+      return new Promise<readonly string[]>((resolve) => {
+        resolveOldBatch = resolve;
+      });
+    });
+
+    const { rerender } = render(<Harness batchUrls={['/first/2']} load={load} />);
+
+    act(() => {
+      screen.getByRole('button', { name: 'page2' }).click();
+    });
+    expect(load).toHaveBeenCalledWith('/first/2');
+
+    rerender(<Harness batchUrls={['/second/2']} load={load} />);
+    act(() => {
+      screen.getByRole('button', { name: 'page2' }).click();
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('desktop-items').textContent).toBe('second list');
+    });
+
+    await act(async () => {
+      resolveOldBatch?.(['first list']);
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('desktop-items').textContent).toBe('second list');
+  });
+
   it('appends batches sequentially on a phone viewport as the sentinel intersects', async () => {
     stubMatchMedia(true);
     let callback: IntersectionObserverCallback | undefined;
