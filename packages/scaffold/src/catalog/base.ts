@@ -45,6 +45,7 @@ export const base: Feature<'base'> = defineFeature({
   dependencies: [
     '@content-collections/core',
     '@content-collections/mdx',
+    '@figatellultimate/cli',
     '@figatellultimate/content-collections',
     '@figatellultimate/core',
     '@figatellultimate/next16',
@@ -62,7 +63,7 @@ export const base: Feature<'base'> = defineFeature({
     'remark-gfm',
     'valibot',
   ],
-  devDependencies: ['@figatellultimate/cli', '@types/node', '@types/react', '@types/react-dom', 'typescript'],
+  devDependencies: ['@types/node', '@types/react', '@types/react-dom', 'typescript'],
   files: ({ selection, has }) => [
     packageJson(selection),
     { path: '.gitignore', content: GITIGNORE },

@@ -317,6 +317,30 @@ describe('defineConfig: navigation', () => {
   });
 });
 
+describe('defineConfig: folder page labels', () => {
+  it('requires a title message at every folder level when messages are enabled', () => {
+    const untitled = defineCollection({
+      ...blog,
+      messages: { category: ['title'] },
+      folderPages: { levels: ['category', 'subcategory'] },
+    });
+
+    expect(() =>
+      parseConfig({ ...valid, collections: { blog: untitled }, messages: { directory: 'messages' } }),
+    ).toThrow(/folderPages level "subcategory" needs a "title" message/);
+
+    const titled = defineCollection({
+      ...blog,
+      messages: { category: ['title'], subcategory: ['title'] },
+      folderPages: { levels: ['category', 'subcategory'] },
+    });
+
+    expect(() =>
+      parseConfig({ ...valid, collections: { blog: titled }, messages: { directory: 'messages' } }),
+    ).not.toThrow();
+  });
+});
+
 describe("defineConfig: a taxonomy's content", () => {
   const authors = defineTaxonomy(['gustave'], { pages: { base: 'authors' }, content: 'authorBios' });
 
@@ -358,6 +382,19 @@ describe("defineConfig: a taxonomy's content", () => {
     ],
   ])('throws InvalidConfigError on %s, with what to do', (_, collections, problem) => {
     expect(() => parseConfig({ ...valid, collections, taxonomies: { authors } })).toThrow(problem);
+  });
+
+  it('rejects entry types that collide with generated folder and term page types', () => {
+    expect(() =>
+      parseConfig({ ...valid, collections: { blog: defineCollection({ ...blog, entry: 'blogFolder' }) } }),
+    ).toThrow(/collides with generated type "BlogFolder"/);
+    expect(() =>
+      parseConfig({
+        ...valid,
+        collections: { blog: defineCollection({ ...blog, entry: 'authorsTermPage' }) },
+        taxonomies: { authors: defineTaxonomy(['ada'], { pages: { base: 'authors' } }) },
+      }),
+    ).toThrow(/collides with generated type "AuthorsTermPage"/);
   });
 
   it('rejects reserved collection name "site" that collides with generated site/index', () => {

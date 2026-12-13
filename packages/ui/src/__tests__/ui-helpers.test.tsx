@@ -138,6 +138,21 @@ describe('CalloutAside, createMdxComponents, StructuredDataScript and Archive', 
     expect(screen.getByTestId('group').getAttribute('aria-label')).toBe('routes Routes false');
   });
 
+  it('does not wrap a heading’s existing link in another link', () => {
+    const mdx = createMdxComponents({ headingLinks: [2] });
+    const Heading = mdx.h2;
+    const ContentLink = mdx.a;
+
+    const { container } = render(
+      <Heading id="guide">
+        Voir <ContentLink href="/guide">le guide</ContentLink>
+      </Heading>,
+    );
+
+    expect(container.querySelectorAll('a')).toHaveLength(1);
+    expect(container.querySelector('h2 > a')?.getAttribute('href')).toBe('/guide');
+  });
+
   it.each([
     ['no level listed', undefined, { id: 'setup' }, null],
     ['its level listed', [2, 3] as const, { id: 'setup' }, '#setup'],

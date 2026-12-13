@@ -34,6 +34,7 @@ jobs:
       - name: Run Lighthouse against production
         shell: bash
         run: |
+          set -o pipefail
           mkdir -p "$REPORT_DIR"
           chrome=$(pnpm --filter figatellultimate-example-next exec node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath());')
           node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --origin "https://figatellultimate.vercel.app" --chrome "$chrome" \

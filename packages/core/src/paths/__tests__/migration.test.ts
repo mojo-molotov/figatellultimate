@@ -250,6 +250,30 @@ describe('planMigration: the notation', () => {
 
     expect(sorted(applied(migrated, back))).toEqual(sorted(CONTENT));
   });
+  it('refuses a target path that reparses as another locale and key', () => {
+    const explicit = defineLocales({ list: ['fr', 'en'], default: 'fr', notation: 'explicit' });
+    const result = plan(src('pages', 'fr/en/guide.mdx'), { kind: 'notation', notation: 'implicit' }, explicit);
+
+    expect(result.ok).toBe(false);
+
+    if (!result.ok) {
+      const [failure] = result.errors;
+
+      expect(failure.code).toBe('migration-conflict');
+
+      if (failure.code === 'migration-conflict') {
+        const identity = failure.data.diagnostics.find((diagnostic) => diagnostic.code === 'migration-identity');
+
+        expect(identity?.code).toBe('migration-identity');
+
+        if (identity?.code === 'migration-identity') {
+          expect(identity.sourcePath).toBe('en/guide.mdx');
+          expect(identity.data.expected).toMatchObject({ locale: 'fr', key: 'en/guide' });
+          expect(identity.data.found).toMatchObject({ locale: 'en', key: 'guide' });
+        }
+      }
+    }
+  });
 });
 
 describe('planMigration: redirect tables compose across migrations', () => {

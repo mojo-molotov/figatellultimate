@@ -185,6 +185,29 @@ export function interfaceTexts(locale: string): Texts {
 }
 
 /**
+ * Combines text catalogs recursively, so a feature's group adds to the base's group instead of replacing it.
+ *
+ * @param sources - The catalogs, from the most general to the most specific.
+ * @returns A catalog containing every nested key, with later leaves winning.
+ *
+ * @example
+ * mergeTexts(interfaceTexts('en'), blogTexts('en'));
+ */
+export function mergeTexts(...sources: readonly Texts[]): Texts {
+  const merged: Record<string, Printable> = {};
+
+  for (const source of sources) {
+    for (const [key, value] of Object.entries(source)) {
+      const previous = merged[key];
+
+      merged[key] = previous !== undefined && isTexts(previous) && isTexts(value) ? mergeTexts(previous, value) : value;
+    }
+  }
+
+  return merged;
+}
+
+/**
  * Labels required by the built-in package-manager code group.
  *
  * @param locale - A locale code.

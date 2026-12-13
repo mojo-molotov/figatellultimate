@@ -54,6 +54,23 @@ describe('report', () => {
     );
   });
 
+  it('explains a migration target that changes the entry’s identity', () => {
+    expect(
+      explain({
+        ...base,
+        code: 'migration-identity',
+        sourcePath: 'en/guide.mdx',
+        data: {
+          expected: { locale: 'fr', key: 'en/guide', route: '/en/guide', segments: { path: 'en' } },
+          found: { locale: 'en', key: 'guide', route: '/guide', segments: { path: '' } },
+        },
+      }),
+    ).toEqual({
+      message: 'the migrated file reparses as "en/guide" instead of "fr/en/guide"',
+      hint: 'rename the file or adjust the locale notation so migration preserves its identity',
+    });
+  });
+
   it('explains a missing translation: the locale missing, the file to write, and how to opt out', () => {
     expect(
       explain({

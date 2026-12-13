@@ -254,6 +254,15 @@ describe('styles.css', () => {
     );
   });
 
+  it('keeps selected appearance controls and palette previews visible in forced colors', () => {
+    expect(SOURCE_NO_COMMENTS).toMatch(
+      /@media \(forced-colors: active\)[\s\S]*\[data-group='brightness'\] \[data-slot='appearance-option'\]\[aria-pressed='true'\][\s\S]*background: Highlight;/,
+    );
+    expect(SOURCE_NO_COMMENTS).toMatch(
+      /\[data-slot='appearance-swatch'\],\s*\[data-slot='appearance-swatch'\]::before,\s*\[data-slot='appearance-swatch'\]::after \{\s*forced-color-adjust: none;/,
+    );
+  });
+
   it("frames the appearance's dialog as the search dialog: one rule for both, every part of the frame", () => {
     for (const [search, appearance] of [
       ['search-dialog-overlay', 'appearance-overlay'],

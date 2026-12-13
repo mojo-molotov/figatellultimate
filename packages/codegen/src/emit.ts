@@ -100,7 +100,7 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
     );
 
     // Yielded one by one: the writer takes each file as it comes, and the output is never held whole.
-    for (const entry of model.entries) yield* entryFile(project, model, entry);
+    for (const entry of model.entries) yield* entryFile(model, entry);
   }
 
   const terms = termPagesOf({
@@ -120,7 +120,7 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
   );
   files.push(...navigationFile(project, config, assembly.entries, folders, messageKeys));
   files.push(...taxonomiesFile(project, config));
-  files.push(...siteFile(project, config, models, folders));
+  files.push(...siteFile(project, config, models));
 
   if (config.mdx !== undefined) files.push(...mdxFiles(project, config.mdx, config.output ?? '.figatellultimate'));
 

@@ -432,6 +432,24 @@ describe('AppearancePicker', () => {
     expect([root.dataset['theme'], root.dataset['themeSwitch']]).toEqual(['dark', undefined]);
   });
 
+  it('applies the brightness and releases the page when starting a view transition throws', async () => {
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: () => {
+        throw new Error('unsupported');
+      },
+    });
+    root.dataset['theme'] = 'light';
+    const { user, trigger } = renderPicker();
+
+    await user.click(trigger);
+    await user.click(option(LABELS.brightness, LABELS.dark));
+
+    expect(root.dataset['theme']).toBe('dark');
+    expect(root.dataset['themeSwitch']).toBeUndefined();
+    expect(document.querySelector('[data-slot="theme-horizon"]')).toBeNull();
+  });
+
   it('with reduced motion: no sunset, the brightness changed at once', async () => {
     const matchMedia = window.matchMedia.bind(window);
 

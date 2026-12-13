@@ -118,6 +118,21 @@ describe('the catalog', () => {
     expect(manifest).toMatchObject({ scripts: { build, ...(search === undefined ? {} : { search }) } });
   });
 
+  it('wires the Markdown exclusion flag declared by the base schema', async () => {
+    const plan = resolve(catalog, { name: 'site', features: ['pages', 'llms'], locales: ['en'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    expect(files.contents.get('content-collections.ts')).toContain('llmExclude:');
+    expect(files.contents.get('figatellultimate.config.ts')).toContain(
+      "llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' }",
+    );
+  });
+
   it('indexes the pages of every route, the same script with or without the blog', async () => {
     const scripts = await Promise.all(
       [['pages'], ['blog']].map(async (features) => {

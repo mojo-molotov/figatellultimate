@@ -38,6 +38,7 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
@@ -60,8 +61,8 @@
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {
-    "cmdk": "1.1.1",
-    "radix-ui": "1.8.2"
+    "cmdk": "^1.1.1",
+    "radix-ui": "^1.8.2"
   },
   "figatellultimate": {
     "role": "runtime"

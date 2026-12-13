@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, render } from '@testing-library/react';
-import { createElement, isValidElement, type ComponentProps } from 'react';
+import { cleanup, render, screen } from '@testing-library/react';
+import { createElement, isValidElement, StrictMode, type ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const at = { pathname: '/', search: '' };
@@ -148,7 +148,7 @@ describe('NextLink navigation scroll', () => {
     expect(scroll).toHaveBeenCalledWith({ top: 200, behavior: 'instant' });
   });
 
-  it('waits for the batches of the exact history entry before restoring its scroll once', () => {
+  it('waits for the batches of the exact history entry before restoring its scroll once', async () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const manager = renderScroll();
 
@@ -168,8 +168,85 @@ describe('NextLink navigation scroll', () => {
     expect(scroll).not.toHaveBeenCalled();
 
     visit.ready();
+    await Promise.resolve();
     visit.ready();
+    await Promise.resolve();
     expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: 1234, behavior: 'instant' });
+  });
+
+  it('restores batches through a StrictMode remount', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const { useResponsiveBatches } = await import('@figatellultimate/facets/react');
+    const { NextUiProvider } = await import('../ui-provider.js');
+
+    function RestoredList() {
+      const { loadedScrollBatches } = useResponsiveBatches({
+        batchUrls: ['/batches/1', '/batches/2'],
+        load: (url) => Promise.resolve([url]),
+      });
+
+      return <span>{loadedScrollBatches.flat().join(',')}</span>;
+    }
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    window.history.replaceState({ __figScroll: 1234 }, '', '/archive');
+    coordinateBatchScroll('1\u0000\u0000/batches/1\u0000/batches/2', true).save({ loaded: 2, scrollY: 1234 });
+    const historyState: unknown = window.history.state;
+
+    window.dispatchEvent(new PopStateEvent('popstate', { state: historyState }));
+    at.pathname = '/archive';
+
+    const strict = render(
+      <StrictMode>
+        <NextUiProvider>
+          <RestoredList />
+        </NextUiProvider>
+      </StrictMode>,
+    );
+
+    expect(await screen.findByText('/batches/1,/batches/2')).toBeTruthy();
+    expect(scroll).toHaveBeenCalledWith({ top: 1234, behavior: 'instant' });
+    strict.unmount();
+  });
+
+  it('restores a batch registered after the navigation scroll committed', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const { useResponsiveBatches } = await import('@figatellultimate/facets/react');
+    const { NextUiProvider } = await import('../ui-provider.js');
+
+    function RestoredList() {
+      const { loadedScrollBatches } = useResponsiveBatches({
+        batchUrls: ['/batches/1', '/batches/2'],
+        load: (url) => Promise.resolve([url]),
+      });
+
+      return <span>{loadedScrollBatches.flat().join(',')}</span>;
+    }
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    window.history.replaceState({ __figScroll: 1234 }, '', '/archive');
+    coordinateBatchScroll('1\u0000\u0000/batches/1\u0000/batches/2', true).save({ loaded: 2, scrollY: 1234 });
+    const historyState: unknown = window.history.state;
+
+    window.dispatchEvent(new PopStateEvent('popstate', { state: historyState }));
+    at.pathname = '/archive';
+
+    const late = render(<NextUiProvider>{null}</NextUiProvider>);
+
+    late.rerender(
+      <NextUiProvider>
+        <RestoredList />
+      </NextUiProvider>,
+    );
+
+    expect(await screen.findByText('/batches/1,/batches/2')).toBeTruthy();
+    expect(scroll).toHaveBeenCalledWith({ top: 1234, behavior: 'instant' });
   });
 
   it('cancels a pending forward scroll when the history traverses instead', () => {

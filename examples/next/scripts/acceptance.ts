@@ -17,7 +17,12 @@ export interface AcceptanceResults {
   readonly criteria: readonly AcceptanceCriterion[];
 }
 
-type Criterion = Omit<AcceptanceCriterion, 'checks' | 'problems'> & { checks: number; problems: string[] };
+type Criterion = Omit<AcceptanceCriterion, 'checks' | 'problems' | 'skipped' | 'blocked'> & {
+  checks: number;
+  problems: string[];
+  skipped?: string | undefined;
+  blocked?: string | undefined;
+};
 
 /** The same status labels used by the terminal and the published report. */
 export const acceptanceStatus = (criterion: AcceptanceCriterion): string =>
@@ -83,10 +88,10 @@ export function createAcceptanceSuite(): AcceptanceSuite {
       if (!condition) current.problems.push(problem);
     },
     skip(area, criterion, reason) {
-      groups.set(JSON.stringify([area, criterion]), { area, criterion, checks: 0, problems: [], skipped: reason });
+      select(area, criterion).skipped = reason;
     },
     block(area, criterion, reason) {
-      groups.set(JSON.stringify([area, criterion]), { area, criterion, checks: 0, problems: [], blocked: reason });
+      select(area, criterion).blocked = reason;
     },
     results,
     finish(report) {

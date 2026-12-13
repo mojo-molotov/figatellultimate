@@ -193,6 +193,7 @@ function drawRays(instance: Instance, seconds: number): void {
   element.style.opacity = String(rays.baseOpacity * rays.opacity);
 
   if (phase === 'fading' && rays.opacity === 0) {
+    element.style.removeProperty('opacity');
     element.removeAttribute('data-active');
     instance.rays = undefined;
   }
@@ -219,12 +220,18 @@ function activateRays(instance: Instance): void {
 function clearRays(instance: Instance): void {
   if (instance.rays === undefined) return;
 
-  instance.rays.element.style.opacity = '0';
+  instance.rays.element.style.removeProperty('opacity');
   instance.rays.element.removeAttribute('data-active');
   instance.rays = undefined;
 }
 
 function draw(instance: Instance, time: number): void {
+  if (instance.particles.length === 0 && instance.rays === undefined) {
+    instance.last = time;
+
+    return;
+  }
+
   const seconds = instance.last === 0 ? 0 : Math.min(0.05, (time - instance.last) / 1000);
 
   instance.last = time;

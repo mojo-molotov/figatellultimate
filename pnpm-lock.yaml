@@ -178,6 +178,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: 21.3.0
         version: 21.3.0
+      '@commitlint/types':
+        specifier: ^21.3.0
+        version: 21.3.0
       '@eslint-react/eslint-plugin':
         specifier: 5.30.8
         version: 5.30.8(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
@@ -235,6 +238,9 @@ importers:
       lightningcss:
         specifier: 1.33.0
         version: 1.33.0
+      lint-staged:
+        specifier: ^17.7.0
+        version: 17.7.0
       playwright:
         specifier: 1.64.1
         version: 1.64.1
@@ -375,7 +381,7 @@ importers:
   packages/cli:
     dependencies:
       '@clack/prompts':
-        specifier: 1.9.0
+        specifier: ^1.9.0
         version: 1.9.0
       '@figatellultimate/codegen':
         specifier: workspace:*
@@ -389,9 +395,6 @@ importers:
       '@figatellultimate/messages':
         specifier: workspace:*
         version: link:../messages
-      '@figatellultimate/next16':
-        specifier: workspace:*
-        version: link:../next16
       '@figatellultimate/pagefind':
         specifier: workspace:*
         version: link:../pagefind
@@ -399,10 +402,10 @@ importers:
         specifier: workspace:*
         version: link:../scaffold
       import-meta-resolve:
-        specifier: 4.2.0
+        specifier: ^4.2.0
         version: 4.2.0
       ts-morph:
-        specifier: 28.0.0
+        specifier: ^28.0.0
         version: 28.0.0
     devDependencies:
       '@content-collections/core':
@@ -433,7 +436,7 @@ importers:
         specifier: workspace:*
         version: link:../messages
       ts-morph:
-        specifier: 28.0.0
+        specifier: ^28.0.0
         version: 28.0.0
     devDependencies:
       valibot:
@@ -449,28 +452,28 @@ importers:
         specifier: workspace:*
         version: link:../toc
       github-slugger:
-        specifier: 2.0.0
+        specifier: ^2.0.0
         version: 2.0.0
       image-size:
-        specifier: 2.3.0
+        specifier: ^2.3.0
         version: 2.3.0
       isolated-vm:
         specifier: ^7.0.2
         version: 7.0.2
       remark-gfm:
-        specifier: 4.0.1
+        specifier: ^4.0.1
         version: 4.0.1(supports-color@10.2.2)
       remark-mdx:
-        specifier: 3.1.1
+        specifier: ^3.1.1
         version: 3.1.1(supports-color@10.2.2)
       remark-parse:
-        specifier: 11.0.0
+        specifier: ^11.0.0
         version: 11.0.0(supports-color@10.2.2)
       remark-stringify:
-        specifier: 11.0.0
+        specifier: ^11.0.0
         version: 11.0.0
       unified:
-        specifier: 11.0.5
+        specifier: ^11.0.5
         version: 11.0.5
     devDependencies:
       '@content-collections/core':
@@ -491,7 +494,7 @@ importers:
   packages/create-figatellultimate:
     dependencies:
       '@clack/prompts':
-        specifier: 1.9.0
+        specifier: ^1.9.0
         version: 1.9.0
       '@figatellultimate/core':
         specifier: workspace:*
@@ -516,10 +519,10 @@ importers:
   packages/facets:
     dependencies:
       cmdk:
-        specifier: 1.1.1
+        specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       radix-ui:
-        specifier: 1.8.2
+        specifier: ^1.8.2
         version: 1.8.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@figatellultimate/dismiss':
@@ -565,7 +568,7 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@formatjs/icu-messageformat-parser':
-        specifier: 3.5.22
+        specifier: ^3.5.22
         version: 3.5.22
 
   packages/next16:
@@ -576,6 +579,9 @@ importers:
       '@figatellultimate/facets':
         specifier: workspace:*
         version: link:../facets
+      '@figatellultimate/fs-node':
+        specifier: workspace:*
+        version: link:../fs-node
       '@figatellultimate/search':
         specifier: workspace:*
         version: link:../search
@@ -598,7 +604,7 @@ importers:
         specifier: workspace:*
         version: link:../visual-effects
       '@heroicons/react':
-        specifier: 2.2.0
+        specifier: ^2.2.0
         version: 2.2.0(react@19.3.1)
     devDependencies:
       '@japa/file-system':
@@ -641,7 +647,7 @@ importers:
         specifier: workspace:*
         version: link:../core
       pagefind:
-        specifier: 1.6.0
+        specifier: ^1.6.0
         version: 1.6.0
     devDependencies:
       '@figatellultimate/search':
@@ -657,7 +663,7 @@ importers:
         specifier: workspace:*
         version: link:../themes
       ts-morph:
-        specifier: 28.0.0
+        specifier: ^28.0.0
         version: 28.0.0
 
   packages/search:
@@ -666,10 +672,10 @@ importers:
         specifier: workspace:*
         version: link:../core
       cmdk:
-        specifier: 1.1.1
+        specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       radix-ui:
-        specifier: 1.8.2
+        specifier: ^1.8.2
         version: 1.8.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@figatellultimate/dismiss':
@@ -732,10 +738,10 @@ importers:
         specifier: workspace:*
         version: link:../toc
       '@heroicons/react':
-        specifier: 2.2.0
+        specifier: ^2.2.0
         version: 2.2.0(react@19.3.1)
       radix-ui:
-        specifier: 1.8.2
+        specifier: ^1.8.2
         version: 1.8.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@testing-library/dom':
@@ -5447,6 +5453,11 @@ packages:
   linkify-it@6.1.0:
     resolution: {integrity: sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==}
 
+  lint-staged@17.7.0:
+    resolution: {integrity: sha512-Sd6NxkMgy7tSRicpCTSUWxnE6gIdAdaZvHGqo/AVlhkosx5YbN+TGAY5Vz8qMn/4KKTceXRQidrkYd6paMybRw==}
+    engines: {node: '>=22.22.1'}
+    hasBin: true
+
   locate-path@6.0.0:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
     engines: {node: '>=10'}
@@ -6326,6 +6337,10 @@ packages:
   streamx@2.28.1:
     resolution: {integrity: sha512-zEzXb0s5Cds7tqMH6rhZ05lcJydCWiQPEwiNngVqzsxCc962vLY4Uw+mW7od8kDH258k2Uz/JrOkdIAAhSh9VA==}
 
+  string-argv@0.4.0:
+    resolution: {integrity: sha512-UOtaksJ3SK3KLHba2i9I27fvuZNfBlImDP5wKsCOxCDMRDNxlipCe8rmnUAaDpqlQ93upnA0SzF2pjWhttozSA==}
+    engines: {node: '>=16.20.0'}
+
   string-ts@2.4.0:
     resolution: {integrity: sha512-JOrTlmqL2wGvXZI+4RLzSAAqvhQL3rXOmSCLoacd9MC5hIj20xoa7CfYBEApBDncf+hhvbGi6atCy7LyweWRKQ==}
 
@@ -6445,6 +6460,10 @@ packages:
 
   tinyexec@1.3.1:
     resolution: {integrity: sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==}
+    engines: {node: '>=18'}
+
+  tinyexec@1.5.1:
+    resolution: {integrity: sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==}
     engines: {node: '>=18'}
 
   tinyglobby@0.2.17:
@@ -11567,6 +11586,14 @@ snapshots:
     dependencies:
       uc.micro: 3.0.0
 
+  lint-staged@17.7.0:
+    dependencies:
+      picomatch: 4.0.7
+      string-argv: 0.4.0
+      tinyexec: 1.5.1
+    optionalDependencies:
+      yaml: 2.9.1
+
   locate-path@6.0.0:
     dependencies:
       p-locate: 5.0.0
@@ -13056,6 +13083,8 @@ snapshots:
       - bare-abort-controller
       - react-native-b4a
 
+  string-argv@0.4.0: {}
+
   string-ts@2.4.0: {}
 
   string-width@4.2.3:
@@ -13170,6 +13199,8 @@ snapshots:
   tinybench@6.2.3: {}
 
   tinyexec@1.3.1: {}
+
+  tinyexec@1.5.1: {}
 
   tinyglobby@0.2.17:
     dependencies:

@@ -54,11 +54,23 @@ export function routesOf(
   const bases = new Map<string, { collections: string[]; taxonomies: string[] }>();
   const at = (base: string) => bases.get(base) ?? bases.set(base, { collections: [], taxonomies: [] }).get(base);
 
-  for (const [name, collection] of Object.entries(collections))
-    if (collection.mounted) at(collection.base)?.collections.push(name);
+  for (const [name, collection] of Object.entries(collections)) {
+    if (!collection.mounted) continue;
 
-  for (const [name, taxonomy] of Object.entries(taxonomies))
-    if (taxonomy.pages !== null) at(taxonomy.pages.base)?.taxonomies.push(name);
+    at(collection.base)?.collections.push(name);
+    const index = collection.folderPages?.index;
+
+    if (index !== undefined && index !== collection.base) at(index)?.collections.push(name);
+  }
+
+  for (const [name, taxonomy] of Object.entries(taxonomies)) {
+    if (taxonomy.pages === null) continue;
+
+    at(taxonomy.pages.base)?.taxonomies.push(name);
+    const index = taxonomy.pages.index;
+
+    if (index !== undefined && index !== taxonomy.pages.base) at(index)?.taxonomies.push(name);
+  }
 
   return Object.freeze(
     [...bases.entries()]
@@ -143,12 +155,29 @@ export function routeShadowings(input: RouteShadowingsInput): RouteShadowedDiagn
     ...input.folders.flatMap((folder) => {
       const collection = collections[folder.collection];
 
-      return collection === undefined ? [] : check(collection.base, folder.route, folder.url, folder.collection, null);
+      if (collection === undefined) return [];
+
+      const checks = check(collection.base, folder.route, folder.url, folder.collection, null);
+      const index = collection.folderPages?.index;
+
+      if (index === undefined || folder.index === undefined) return checks;
+
+      const route = `/${[index, ...Object.values(folder.segments)].join('/')}`;
+
+      return [...checks, ...check(index, route, folder.index, folder.collection, null)];
     }),
     ...input.terms.flatMap((page) => {
       const pages = taxonomies[page.taxonomy]?.pages;
 
-      return pages === undefined || pages === null ? [] : check(pages.base, page.route, page.url, page.taxonomy, null);
+      if (pages === undefined || pages === null) return [];
+
+      const checks = check(pages.base, page.route, page.url, page.taxonomy, null);
+
+      if (pages.index === undefined || page.index === undefined) return checks;
+
+      const route = `/${[pages.index, page.term].join('/')}`;
+
+      return [...checks, ...check(pages.index, route, page.index, page.taxonomy, null)];
     }),
   ];
 }

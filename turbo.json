@@ -22,6 +22,16 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "@figatellultimate/scaffold#build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tooling/scaffold-versions.ts",
+        "$TURBO_ROOT$/packages/*/package.json",
+        "$TURBO_ROOT$/examples/next/package.json"
+      ],
+      "outputs": ["dist/**"]
+    },
     "typecheck": {
       "dependsOn": ["transit"]
     },
@@ -44,16 +54,23 @@
     "//#test:tooling": {
       "inputs": [
         ".github/**",
+        ".changeset/config.json",
         "allurerc.mjs",
+        "knip.config.ts",
         "package.json",
+        "pnpm-workspace.yaml",
         "vitest.browser.config.ts",
         "vitest.lab.config.ts",
         "examples/next/public/skills/**",
+        "examples/next/corsicamojis/**",
+        "examples/next/app/globals.css",
+        "examples/next/package.json",
         "tooling/**",
         "packages/*/package.json",
         "packages/*/tsconfig.json",
         "packages/*/*.{ts,tsx,mjs}",
         "packages/*/src/**",
+        "packages/*/README.md",
         "examples/next/tsconfig.json",
         "examples/next/figatellultimate.config.ts",
         "examples/next/**/*.{ts,tsx,mjs}",

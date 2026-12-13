@@ -125,7 +125,7 @@ describe('Confetti', () => {
 
   it('fades the sunburst out after the CTA becomes inactive', () => {
     const { rerender } = render(<Confetti active />);
-    const rays = document.querySelector('[data-slot="sunburst"]');
+    const rays = document.querySelector<HTMLElement>('[data-slot="sunburst"]');
 
     expect(rays?.hasAttribute('data-active')).toBe(true);
     rerender(<Confetti active={false} />);
@@ -141,6 +141,7 @@ describe('Confetti', () => {
     });
 
     expect(rays?.hasAttribute('data-active')).toBe(false);
+    expect(rays?.style.opacity).toBe('');
   });
 
   it('prerenders without reading the document during render', () => {

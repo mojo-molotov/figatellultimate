@@ -77,6 +77,13 @@ const EXCLUDE = 'llm-exclude';
 const LEFT_OUT = new Set(['mdxjsEsm']);
 const isJsx = (node: MdNode): boolean => node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement';
 
+function isComment(node: MdNode): boolean {
+  const estree: unknown = node.data?.estree;
+  const body: unknown = typeof estree === 'object' && estree !== null ? Reflect.get(estree, 'body') : undefined;
+
+  return Array.isArray(body) && body.length === 0;
+}
+
 /** A component's props: a string, `true` for a name alone, an isolated expression's computed value. */
 function propsOf(node: MdNode, evaluation?: MdxEvaluation): LlmsProps {
   const props: Record<string, unknown> = {};
@@ -171,6 +178,8 @@ function forLlms(
       if (LEFT_OUT.has(node.type) || (isJsx(node) && node.name === EXCLUDE)) return [];
 
       if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression') {
+        if (isComment(node)) return [];
+
         const text = mdxText(node.value, evaluation);
 
         return text === UNKNOWN || text === null || text === undefined || typeof text === 'boolean'

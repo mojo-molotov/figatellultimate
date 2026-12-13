@@ -186,7 +186,7 @@ function namespacesOf(literals: readonly string[], keys: ReadonlySet<string>, by
 }
 
 function templatePatternOf(node: ts.TemplateExpression): string {
-  return `${node.head.text}.*${node.templateSpans.map((span) => span.literal.text).join('.*')}`;
+  return `${node.head.text}*${node.templateSpans.map((span) => span.literal.text).join('*')}`;
 }
 
 function matchesPattern(key: string, pattern: string): boolean {
@@ -285,10 +285,13 @@ export function scanKeyUsage(input: {
 
       if (accepted !== undefined && named !== undefined) use(accepted, named);
 
-      if (ts.isTemplateExpression(node)) {
+      if (ts.isTemplateExpression(node) && accepted !== undefined) {
         const pattern = templatePatternOf(node);
+        const namespaces = namespacesOf(accepted, keys, bySuffix);
 
-        for (const key of keys) if (matchesPattern(key, pattern)) used.add(key);
+        for (const key of keys) {
+          if (namespaces.length > 0 && matchesPattern(key, pattern)) used.add(key);
+        }
       }
     }
 

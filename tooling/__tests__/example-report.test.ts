@@ -39,7 +39,7 @@ describe('the Example app report', () => {
     expect(markdown).toContain('| /drafts (PARTIAL) |');
     expect(markdown).toContain('| Canonical URLs | /docs: wrong ｜ canonical retry |');
     expect(markdown).toContain('## Browser acceptance\n\nThe step was skipped.');
-    expect(markdown).toContain('<details><summary>Build the app</summary><pre>\n> build\n✓ built\n</pre></details>');
+    expect(markdown).toContain('<details><summary>Build the app</summary><pre>\n&gt; build\n✓ built\n</pre></details>');
     expect(markdown).toContain('No console output — step did not run.');
   });
 });

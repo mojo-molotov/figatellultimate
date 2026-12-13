@@ -26,7 +26,7 @@
 import { err, isLocaleCode, ok, type Result } from '@figatellultimate/core';
 
 import { localeFolder, localeLabel } from '../catalog/locales.js';
-import { blogTexts, interfaceTexts, isFrench } from '../catalog/texts.js';
+import { blogTexts, codeGroupTexts, interfaceTexts, isFrench, mergeTexts } from '../catalog/texts.js';
 import type { ScaffoldDiagnostic } from '../plan/diagnostics.js';
 
 import { applyPlan, type ApplyReport } from './apply.js';
@@ -65,7 +65,13 @@ export async function readLocales(files: FilePort): Promise<Result<ProjectLocale
   const list = readObject(source, root, [...LOCALES, 'list']);
   const defaultLocale = locales?.get('default');
 
-  if (list === undefined || defaultLocale === undefined || !list.has(defaultLocale)) {
+  if (
+    list === undefined ||
+    defaultLocale === undefined ||
+    !isLocaleCode(defaultLocale) ||
+    !list.has(defaultLocale) ||
+    [...list.keys()].some((locale) => !isLocaleCode(locale))
+  ) {
     return err({ code: 'unreadable-locales', data: { file: CONFIG }, fragment: '' });
   }
 
@@ -85,7 +91,8 @@ function translated(messages: string | undefined, from: string, to: string): str
 
   const source = createSourceProject().createSourceFile('messages.ts', messages);
 
-  rewriteStrings(source, { kind: 'const', name: 'ui' }, { ...interfaceTexts(to), ...blogTexts(to) });
+  rewriteStrings(source, { kind: 'const', name: 'ui' }, mergeTexts(interfaceTexts(to), blogTexts(to)));
+  rewriteStrings(source, { kind: 'const', name: 'codeGroups' }, codeGroupTexts(to));
 
   return source.getFullText();
 }

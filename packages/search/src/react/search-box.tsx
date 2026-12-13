@@ -41,6 +41,7 @@ import {
   useEffectEvent,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -563,6 +564,13 @@ export function SearchBox<C extends string>({
   };
 
   const { collection, ...rest } = labels;
+  const byUrl = useMemo(() => new Map(binding.results.map((result) => [result.url, result])), [binding.results]);
+
+  const collectionLabels = useMemo(() => {
+    const names = [...(filter?.collections ?? []), ...binding.results.map((result) => result.collection)];
+
+    return new Map<string, string>(names.map((name) => [name, collection(name)]));
+  }, [binding.results, collection, filter?.collections]);
 
   const context: SearchBoxContext = {
     binding,
@@ -570,25 +578,19 @@ export function SearchBox<C extends string>({
     current,
     // Computed here, where results are still typed `SearchResult<C>`, because the parts only receive strings.
     trailOf: (url) => {
-      const result = binding.results.find((candidate) => candidate.url === url);
+      const result = byUrl.get(url);
 
       return result === undefined ? undefined : trail?.(result);
     },
     mediaOf: (url) => {
       if (media === undefined) return undefined;
 
-      const result = binding.results.find((candidate) => candidate.url === url);
+      const result = byUrl.get(url);
 
       return result === undefined ? undefined : media(result);
     },
     // The filter's toggles and the results' collections are labeled here, where names are still typed `C`.
-    collectionLabel: (name) => {
-      const known = [...(filter?.collections ?? []), ...binding.results.map((result) => result.collection)].find(
-        (candidate) => candidate === name,
-      );
-
-      return known === undefined ? name : collection(known);
-    },
+    collectionLabel: (name) => collectionLabels.get(name) ?? name,
     filter,
     sortBy,
     dateOf: (date) => (locale === undefined ? undefined : formatDate(date, locale)),

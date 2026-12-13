@@ -95,11 +95,22 @@ export function switchTo(theme: Theme, apply: () => void): Promise<void> {
   horizon.setAttribute('aria-hidden', 'true');
   activeHorizon = horizon;
 
-  const transition = document.startViewTransition(async () => {
+  let transition: ViewTransition;
+
+  try {
+    transition = document.startViewTransition(async () => {
+      apply();
+      document.body.append(horizon);
+      await applied(theme);
+    });
+  } catch {
+    horizon.remove();
+    activeHorizon = undefined;
+    delete root.dataset['themeSwitch'];
     apply();
-    document.body.append(horizon);
-    await applied(theme);
-  });
+
+    return Promise.resolve();
+  }
 
   latest = transition;
 

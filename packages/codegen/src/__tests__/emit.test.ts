@@ -149,20 +149,78 @@ describe('emit', () => {
     expect(file(generated, 'mdx/index.d.ts')).toContain('typeof import("../../../components/chart")["default"]');
   });
 
+  it('quotes taxonomy reference fields that are not JavaScript identifiers', () => {
+    const configured = defineConfig({
+      ...config,
+      collections: {
+        ...config.collections,
+        blog: defineCollection({
+          entry: 'blogPost',
+          base: 'blog',
+          grammar: [segment('category'), segment('subcategory'), locale(), slug()],
+          references: { 'post-tags': 'tags' },
+        }),
+      },
+    });
+
+    const generated = [...emit({ config: configured, assembly: assembly(), outputDirectory: OUTPUT })];
+
+    expect(file(generated, 'site/index.js')).toContain('"post-tags":');
+  });
+
+  it('keeps folder helpers in the manifest when a configured collection has no published entries', () => {
+    const configured = defineConfig({
+      ...config,
+      collections: {
+        ...config.collections,
+        blog: defineCollection({
+          entry: 'blogPost',
+          base: 'blog',
+          grammar: [segment('category'), segment('subcategory'), locale(), slug()],
+          references: { tags: 'tags' },
+          folderPages: {
+            root: true,
+            levels: ['category', 'subcategory'],
+            perPage: { subcategory: 5 },
+            index: 'listing',
+          },
+        }),
+      },
+    });
+
+    const populated = assembly();
+
+    const generated = [
+      ...emit({
+        config: configured,
+        assembly: {
+          ...populated,
+          entries: populated.entries.filter((entry) => entry.descriptor.collection !== 'blog'),
+        },
+        outputDirectory: OUTPUT,
+      }),
+    ];
+
+    expect(file(generated, 'site/index.js')).toContain('findFolderByUrl: findBlogFolderByUrl');
+    expect(file(generated, 'site/index.js')).toContain('folderBatches: blogFolderBatches');
+    expect(file(generated, 'site/index.d.ts')).toContain('findFolderByUrl: typeof findBlogFolderByUrl;');
+  });
+
   it('emits the configured MDX evaluation limits in the site manifest', () => {
     const configured = defineConfig({
       ...config,
       mdx: {
         runtime: 'next',
         clientComponents: {},
-        evaluation: { timeoutMs: 200, memoryLimitMb: 64 },
+        evaluation: { timeoutMs: 200 },
       },
     });
 
     const generated = [...emit({ config: configured, assembly: assembly(), outputDirectory: OUTPUT })];
 
-    expect(file(generated, 'site/index.js')).toContain('evaluation: { "timeoutMs": 200, "memoryLimitMb": 64 }');
+    expect(file(generated, 'site/index.js')).toContain('evaluation: { "timeoutMs": 200, "memoryLimitMb": 32 }');
     expect(file(generated, 'site/index.d.ts')).toContain('evaluation: {');
+    expect(file(generated, 'site/index.d.ts')).toContain('memoryLimitMb: number;');
   });
 
   it('emits locales, then per collection an index (.js + .d.ts), types (.d.ts) and one data module per entry (.js)', () => {

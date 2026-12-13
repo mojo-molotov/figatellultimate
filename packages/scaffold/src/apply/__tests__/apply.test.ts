@@ -5,6 +5,7 @@ import type { SourceEdit } from '../../features/edits.js';
 import { resolve, type Plan } from '../../plan/resolve.js';
 import { applyPlan } from '../apply.js';
 import { readInstalled } from '../installed.js';
+import { applyEdit, createSourceProject } from '../source.js';
 
 import { memoryFiles } from './memory-files.js';
 
@@ -469,6 +470,39 @@ export default { nav } as const;
     expect(result.ok ? result.value.created : []).toContain(CONFIG);
     expect(result.ok ? result.value.written : true).toBe(false);
     expect(files.contents.size).toBe(0);
+  });
+});
+
+describe('source edits', () => {
+  it('keeps a default import when adding named imports', () => {
+    const source = createSourceProject().createSourceFile(
+      'config.ts',
+      "import core, { defineConfig } from '@figatellultimate/core';\n",
+    );
+
+    applyEdit(
+      source,
+      { kind: 'import', file: 'config.ts', from: '@figatellultimate/core', names: ['defineLocales'] },
+      'pages',
+    );
+
+    expect(source.getFullText()).toBe("import core, { defineConfig, defineLocales } from '@figatellultimate/core';\n");
+  });
+
+  it('adds a value import beside a type-only import of the same name', () => {
+    const source = createSourceProject().createSourceFile(
+      'config.ts',
+      "import type { pagesCollection } from '@figatellultimate/site';\n",
+    );
+
+    applyEdit(
+      source,
+      { kind: 'import', file: 'config.ts', from: '@figatellultimate/site', names: ['pagesCollection'] },
+      'pages',
+    );
+
+    expect(source.getFullText()).toContain("import { pagesCollection } from '@figatellultimate/site';");
+    expect(source.getFullText()).toContain("import type { pagesCollection } from '@figatellultimate/site';");
   });
 });
 

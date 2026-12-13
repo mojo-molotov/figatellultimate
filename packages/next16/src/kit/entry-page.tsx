@@ -217,7 +217,7 @@ export function NextEntryPage<K extends string = string>({
         {body}
       </SearchableContent>
       {section}
-      {useArticle ? footer : null}
+      {footer}
     </NextSiteShell>
   );
 }

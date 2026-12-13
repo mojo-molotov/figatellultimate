@@ -228,10 +228,12 @@ describe('@figatellultimate/next16/kit', () => {
         llmsExposed
         llmsTxtUrl="/en/llms.txt"
         body={<p>CLI body</p>}
+        footer={<span>Own footer</span>}
       />,
     );
 
     expect(entryContainer.querySelector('[data-pagefind-body]')?.textContent).toBe('CLI body');
+    expect(entryContainer.textContent).toContain('Own footer');
     expect(document.head.querySelector('link[type="text/markdown"]')?.getAttribute('href')).toBe('/docs/cli.md');
     expect(document.head.querySelector('link[rel="describedby"]')?.getAttribute('href')).toBe('/en/llms.txt');
   });

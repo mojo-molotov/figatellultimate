@@ -159,35 +159,39 @@ describe('the listings’ indexes', () => {
 });
 
 describe('listing-index-collision', () => {
-  it('a listing whose index is a folder’s batch is an error on its entries, naming both', () => {
-    const indexed = defineCollection({
-      ...blog,
-      folderPages: {
-        root: true,
-        levels: ['category', 'subcategory'],
-        perPage: { root: 1, subcategory: 1 },
-        index: 'listing',
-      },
-    });
+  it.each([false, true])(
+    'a listing whose index is a folder’s batch is an error on its entries (trailingSlash: %s)',
+    (trailingSlash) => {
+      const indexed = defineCollection({
+        ...blog,
+        folderPages: {
+          root: true,
+          levels: ['category', 'subcategory'],
+          perPage: { root: 1, subcategory: 1 },
+          index: 'listing',
+        },
+      });
 
-    // Three categories, one a page: the root's batches are /listing/pages/1 to /3. `pages/2` lists its entries at
-    // /listing/pages/2; `pages/9` lies past them.
-    const analysis = analyze({
-      locales,
-      collections: { pages, blog: indexed },
-      sources: [...SOURCES, ...src('blog', 'pages/2/post-05.mdx', 'pages/9/post-06.mdx')],
-    });
+      // Three categories, one a page: the root's batches are /listing/pages/1 to /3. `pages/2` lists its entries at
+      // /listing/pages/2; `pages/9` lies past them.
+      const analysis = analyze({
+        locales,
+        collections: { pages, blog: indexed },
+        sources: [...SOURCES, ...src('blog', 'pages/2/post-05.mdx', 'pages/9/post-06.mdx')],
+        urls: createUrlBuilder(locales, { trailingSlash }),
+      });
 
-    expect(analysis.diagnostics.filter((d) => d.code === 'listing-index-collision')).toEqual([
-      expect.objectContaining({
-        collection: 'blog',
-        sourcePath: 'pages/2/post-05.mdx',
-        data: { url: '/listing/pages/2', folder: '/blog' },
-      }),
-    ]);
-    expect(analysis.entries.some((e) => e.sourcePath === 'pages/2/post-05.mdx')).toBe(false);
-    expect(analysis.entries.some((e) => e.sourcePath === 'pages/9/post-06.mdx')).toBe(true);
-  });
+      expect(analysis.diagnostics.filter((d) => d.code === 'listing-index-collision')).toEqual([
+        expect.objectContaining({
+          collection: 'blog',
+          sourcePath: 'pages/2/post-05.mdx',
+          data: { url: `/listing/pages/2${trailingSlash ? '/' : ''}`, folder: `/blog${trailingSlash ? '/' : ''}` },
+        }),
+      ]);
+      expect(analysis.entries.some((e) => e.sourcePath === 'pages/2/post-05.mdx')).toBe(false);
+      expect(analysis.entries.some((e) => e.sourcePath === 'pages/9/post-06.mdx')).toBe(true);
+    },
+  );
 });
 
 describe('folder-image-fallback', () => {

@@ -26,5 +26,5 @@ git checkout -q --orphan "$branch"
 git config user.name "github-actions[bot]"
 git config user.email "github-actions[bot]@users.noreply.github.com"
 git add -A
-git commit -q -m "chore: reports, $FAMILY (run #$RUN_NUMBER)"
+git -c commit.gpgsign=false commit -q -m "chore: reports, $FAMILY (run #$RUN_NUMBER)"
 git push -q --force-with-lease="$branch:$base" "$remote" "$branch"

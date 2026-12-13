@@ -341,15 +341,35 @@ function anchorOf(data: Readonly<Record<string, unknown>>): string | undefined {
   return anchor['id'];
 }
 
-/** Same-origin relative path: rejects `javascript:`, `data:`, external origins and protocol-relative `//` URLs. */
-const SAFE_RELATIVE_URL = /^\/(?!\/)/;
+/** Same-origin relative path: rejects backslashes, external origins and protocol-relative URLs. */
+const SAFE_RELATIVE_URL = /^\/(?![/\\])[^\\]*$/;
+const URL_ORIGIN = 'https://figatellultimate.invalid';
+
+function isSafeRelativeUrl(value: string): boolean {
+  if (
+    !SAFE_RELATIVE_URL.test(value) ||
+    Array.from(value).some((character) => {
+      const code = character.codePointAt(0) ?? 0;
+
+      return code <= 31 || code === 127;
+    })
+  ) {
+    return false;
+  }
+
+  try {
+    return new URL(value, URL_ORIGIN).origin === URL_ORIGIN;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * A result from its fragment, `undefined` when the fragment is malformed. The collection is the `collection` filter
  * `figatellultimate search` put on every page, from the same build as the app's collection names.
  */
 function resultOf<C extends string>(data: unknown, collections: readonly C[]): SearchResult<C> | undefined {
-  if (!isObject(data) || typeof data['url'] !== 'string' || !SAFE_RELATIVE_URL.test(data['url'])) return undefined;
+  if (!isObject(data) || typeof data['url'] !== 'string' || !isSafeRelativeUrl(data['url'])) return undefined;
 
   const meta = data['meta'];
   const filters = data['filters'];

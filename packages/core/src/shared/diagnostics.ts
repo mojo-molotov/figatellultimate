@@ -103,6 +103,25 @@ export type RouteShadowedDiagnostic = DiagnosticOf<
   { readonly url: string; readonly route: string; readonly shadowedBy: string },
   string | null
 >;
+/** A migration target whose reparsed identity differs from the entry it came from. */
+export type MigrationIdentityDiagnostic = DiagnosticOf<
+  'migration-identity',
+  'error',
+  {
+    readonly expected: {
+      readonly locale: string;
+      readonly key: string;
+      readonly route: string;
+      readonly segments: Readonly<Record<string, string>>;
+    };
+    readonly found: {
+      readonly locale: string;
+      readonly key: string;
+      readonly route: string;
+      readonly segments: Readonly<Record<string, string>>;
+    };
+  }
+>;
 /** Two files differing only by case: one file on case-insensitive file systems. */
 export type CaseCollisionDiagnostic = DiagnosticOf<'case-collision', 'error', { readonly others: readonly string[] }>;
 /** A file next to a folder of the same name: `a.mdx` beside `a/`, better moved to `a/index.mdx`. */
@@ -327,6 +346,7 @@ export type ErrorDiagnostic =
   | ListingIndexCollisionDiagnostic
   | TermPageCollisionDiagnostic
   | RouteShadowedDiagnostic
+  | MigrationIdentityDiagnostic
   | CaseCollisionDiagnostic
   | MissingFrontmatterFieldDiagnostic
   | InvalidFrontmatterFieldDiagnostic

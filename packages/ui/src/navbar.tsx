@@ -232,12 +232,17 @@ function use(part: string): NavbarContext {
  * Whether a node is, or holds, the current URL (`data-active` on its section): its own URL, a child's, or a page under
  * a section's URL that the navigation does not list (a blog post under its listing).
  */
-const holds = (node: NavigationNode, current: string | undefined): boolean =>
-  current !== undefined &&
-  (node.url === current ||
-    (node.kind === 'section' &&
-      ((node.url !== undefined && current.startsWith(`${node.url}/`)) ||
-        node.children.some((child) => holds(child, current)))));
+const holds = (node: NavigationNode, current: string | undefined): boolean => {
+  const prefix = node.url?.endsWith('/') === true ? node.url : `${node.url ?? ''}/`;
+
+  return (
+    current !== undefined &&
+    (node.url === current ||
+      (node.kind === 'section' &&
+        ((node.url !== undefined && current.startsWith(prefix)) ||
+          node.children.some((child) => holds(child, current)))))
+  );
+};
 
 /** The navbar's props: the navigation, the current URL, the translator, the labels, the menus' depth, extras. */
 export interface NavbarProps<K extends string = string> extends Omit<

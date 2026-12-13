@@ -76,7 +76,8 @@ jobs:
           pattern: allure-results-platforms-*
           path: allure-results
           merge-multiple: true
-      - uses: ./.github/actions/reports-publish
+      - if: hashFiles('allure-results/**') != ''
+        uses: ./.github/actions/reports-publish
         with:
           family: platforms
           title: Every platform, macOS included (weekly)

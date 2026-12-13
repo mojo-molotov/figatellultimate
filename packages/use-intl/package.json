@@ -49,6 +49,7 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
@@ -88,6 +89,9 @@
     "icu-minify": "^4.14.9"
   },
   "peerDependenciesMeta": {
+    "use-intl": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },

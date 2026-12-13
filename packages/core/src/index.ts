@@ -95,6 +95,7 @@ export type {
   MissingLocaleDiagnostic,
   MissingMdxComponentDiagnostic,
   MissingTranslationDiagnostic,
+  MigrationIdentityDiagnostic,
   NameTooLongDiagnostic,
   OrphanTaxonomyOrderDiagnostic,
   TermPageCollisionDiagnostic,

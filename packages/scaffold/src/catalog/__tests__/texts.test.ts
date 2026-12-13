@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import type { Printable } from '../code.js';
-import { blogTexts, interfaceTexts } from '../texts.js';
+import { blogTexts, interfaceTexts, mergeTexts } from '../texts.js';
 
 const EXAMPLE = join(import.meta.dirname, '..', '..', '..', '..', '..', 'examples', 'next', 'messages');
 
@@ -29,7 +29,7 @@ describe('the interface texts', () => {
   it.each(['fr', 'en'])('are the example’s where both have a text (%s)', async (locale) => {
     const module: unknown = await import(pathToFileURL(join(EXAMPLE, `${locale}.ts`)).href);
     const example = new Map(leaves(module, '').map(([path, text]) => [path.replace(/^\.default\./, ''), text]));
-    const ours: Record<string, Printable> = { ...interfaceTexts(locale), ...blogTexts(locale) };
+    const ours: Record<string, Printable> = mergeTexts(interfaceTexts(locale), blogTexts(locale));
     const shared = leaves(ours, 'ui').filter(([path]) => example.has(path) && !OWN_WORDING.has(path));
 
     expect(shared.length).toBeGreaterThan(100);

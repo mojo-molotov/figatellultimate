@@ -132,6 +132,20 @@ describe('defineCollection', () => {
     ).toThrow(message);
   });
 
+  it.each(['metadataFields', 'collectionName', 'routeBase', 'termTaxonomyName', 'messageKey'])(
+    'reserves the generated identifier %s',
+    (entry) => {
+      expect(() => defineCollection({ ...valid, entry })).toThrow(`entry name "${entry}" is reserved`);
+    },
+  );
+
+  it('rejects a fixed path segment beside rest, while keeping the conventional rest path', () => {
+    expect(() => defineCollection({ ...valid, grammar: [rest('path'), segment('path'), slug()] })).toThrow(
+      /cannot be named "path" beside rest/,
+    );
+    expect(() => defineCollection({ ...valid, grammar: [rest('path'), segment('section'), slug()] })).not.toThrow();
+  });
+
   it('keeps references, the draft field and test-only patterns', () => {
     expect(blogWithContent.references).toEqual({ tags: 'tags', authors: 'authors' });
     expect(blogWithContent.draft).toBe('draft');

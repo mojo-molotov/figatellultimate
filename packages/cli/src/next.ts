@@ -27,7 +27,7 @@
  */
 import { join, relative } from 'node:path';
 
-import { copyIntoOutput, prerenderedSites } from '@figatellultimate/next16/build';
+import { copyIntoOutput, prerenderedSites } from '@figatellultimate/fs-node/next-build';
 
 import { main } from './main.js';
 

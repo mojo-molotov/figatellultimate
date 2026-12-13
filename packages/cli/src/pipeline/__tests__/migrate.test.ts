@@ -8,7 +8,11 @@ const ROOT = '/project';
 const posixOf = (path: string): string => path.replaceAll('\\', '/');
 
 /** A file system in memory: files by POSIX path under ROOT; `failOn` makes one rename throw. */
-function memoryFs(files: Readonly<Record<string, string>>, failOn?: (from: string, to: string) => boolean) {
+function memoryFs(
+  files: Readonly<Record<string, string>>,
+  failOn?: (from: string, to: string) => boolean,
+  failRmdir = false,
+) {
   const tree = new Map(Object.entries(files).map(([path, text]) => [`${ROOT}/${path}`, text]));
   const folders = new Set<string>();
 
@@ -46,6 +50,8 @@ function memoryFs(files: Readonly<Record<string, string>>, failOn?: (from: strin
       return Promise.resolve();
     },
     rmdir: (path) => {
+      if (failRmdir) return Promise.reject(new Error(`EBUSY: cannot remove ${posixOf(path)}`));
+
       folders.delete(posixOf(path));
 
       return Promise.resolve();
@@ -163,6 +169,18 @@ describe('applyMoves: all or nothing', () => {
     const result = await applyMoves(ROOT, MOVES, fs);
 
     expect(result).toEqual({ ok: true, removed: ['content/pages/docs'] });
+    expect(snapshot()).toEqual({
+      'content/pages/about.mdx': 'en about',
+      'content/pages/en/image.png': 'png',
+      'content/pages/fr/about.mdx': 'fr about',
+      'content/pages/fr/docs/index.mdx': 'docs',
+    });
+  });
+
+  it('keeps completed moves successful when an emptied folder cannot be removed', async () => {
+    const { fs, snapshot } = memoryFs(FILES, undefined, true);
+
+    expect(await applyMoves(ROOT, MOVES, fs)).toEqual({ ok: true, removed: [] });
     expect(snapshot()).toEqual({
       'content/pages/about.mdx': 'en about',
       'content/pages/en/image.png': 'png',

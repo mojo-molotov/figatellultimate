@@ -19,13 +19,13 @@
  *     - The content's keys are never reported.
  *     - Used, kept and navigation keys are left out, a kept group with its messages.
  */
-import type { NavigationItem } from '@figatellultimate/core';
+import { CODE_GROUP_MESSAGES, type NavigationItem } from '@figatellultimate/core';
 
 import type { UnusedMessageDiagnostic } from './diagnostics.js';
 import type { MessagesModel, ShapeNode } from './model.js';
 
 /** The top-level groups the skeleton fills from the content: never the app's to remove. */
-const CONTENT_GROUPS: readonly string[] = ['content', 'taxonomies', 'codeGroups'];
+const CONTENT_GROUPS: readonly string[] = ['content', 'taxonomies', CODE_GROUP_MESSAGES.root];
 
 function keysOf(node: ShapeNode, path: readonly string[]): string[] {
   if (node.kind === 'message') return [path.join('.')];

@@ -118,6 +118,54 @@ describe('sectionPage', () => {
     );
   });
 
+  it('strips a non-empty route base from paged params and restores it to resolve them', async () => {
+    const docsEntry = {
+      kind: 'entry' as const,
+      collection: 'pages' as const,
+      entry: {
+        url: '/docs',
+        locale: 'fr' as const,
+        alternates: { fr: '/docs' },
+        data: { title: 'Docs' },
+      },
+    };
+
+    const section = (url: string) => ({
+      kind: 'section' as const,
+      label: url,
+      url,
+      children: Array.from({ length: 6 }, (_, index) => ({
+        kind: 'entry' as const,
+        key: `${url}/${String(index)}`,
+        title: `P${String(index)}`,
+        url: `${url}/${String(index)}`,
+      })),
+    });
+
+    const route = sectionPage({
+      base: 'docs',
+      locales: ['fr'] as const,
+      routeParamsOf: () => [{ locale: 'fr', url: [] }],
+      pageAt: async (params): Promise<typeof docsEntry | undefined> =>
+        (await params).url?.join('/') === 'docs' ? docsEntry : undefined,
+      matchEntry: (found) => found,
+      navigationOf: () => [section('/docs'), section('/other')],
+      segmentsOf: (url) => url.split('/').filter(Boolean),
+      metadataFields: { pages: { title: 'title' } },
+      pageSegment: 'page',
+      batchSize: 4,
+      site,
+      entryMetadata: () => ({ title: 'Docs' }),
+      render: ({ sectionPage: page, pageUrl }) => `${String(page)}:${pageUrl}`,
+    });
+
+    expect(route.generateStaticParams()).toEqual([
+      { locale: 'fr', url: [] },
+      { locale: 'fr', url: ['page', '2'] },
+    ]);
+    expect(await route.Page({ params: Promise.resolve({ locale: 'fr', url: ['page', '2'] }) })).toBe('2:/docs/page/2');
+  });
+
   it('supports extraPaged entries outside navigation (e.g. a paginated /archive page)', async () => {
     const archiveEntry = {
       kind: 'entry' as const,

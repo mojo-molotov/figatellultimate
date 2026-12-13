@@ -239,10 +239,15 @@ export async function applyMoves(
 
   for (const start of folders) {
     for (let folder = start; folder !== '.' && folder !== ''; folder = posix.dirname(folder)) {
-      if (!(await fs.exists(abs(folder))) || (await fs.readdir(abs(folder))).length > 0) break;
+      try {
+        if (!(await fs.exists(abs(folder))) || (await fs.readdir(abs(folder))).length > 0) break;
 
-      await fs.rmdir(abs(folder));
-      removed.push(folder);
+        await fs.rmdir(abs(folder));
+        removed.push(folder);
+      } catch {
+        // Cleanup is optional: a busy or non-empty folder never turns completed moves into a failed migration.
+        break;
+      }
     }
   }
 

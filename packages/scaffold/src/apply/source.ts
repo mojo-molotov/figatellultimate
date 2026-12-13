@@ -253,7 +253,7 @@ function importNames(
   const missing: string[] = [];
 
   for (const name of names) {
-    const found = importedFrom(source, name);
+    const found = importedFrom(source, name, typeOnly);
 
     if (found !== undefined && found !== from) {
       return { code: 'import-clash', data: { feature, file, name, from: found }, fragment };
@@ -282,30 +282,39 @@ function importNames(
     });
 
   const all = [...declaration.getNamedImports().map((specifier) => specifier.getText()), ...missing];
-  const inline = `import ${typeOnly ? 'type ' : ''}{ ${all.join(', ')} } from '${from}';`;
+  const defaultImport = declaration.getDefaultImport()?.getText();
+  const namespaced = `${defaultImport === undefined ? '' : `${defaultImport}, `}{ ${all.join(', ')} }`;
+  const inline = `import ${typeOnly ? 'type ' : ''}${namespaced} from '${from}';`;
 
   // A name per line past the width, as the project's formatter writes it.
   declaration.replaceWithText(
     inline.length <= WIDTH
       ? inline
-      : `import ${typeOnly ? 'type ' : ''}{\n${all.map((name) => `  ${name},`).join('\n')}\n} from '${from}';`,
+      : `import ${typeOnly ? 'type ' : ''}${defaultImport === undefined ? '' : `${defaultImport}, `}{\n${all.map((name) => `  ${name},`).join('\n')}\n} from '${from}';`,
   );
 
   return undefined;
 }
 
-/** The module a local name is imported from, if it is imported. */
-function importedFrom(source: SourceFile, name: string): string | undefined {
+/** The module a local name is imported from, if an import compatible with its use provides it. */
+function importedFrom(source: SourceFile, name: string, typeOnly?: boolean): string | undefined {
   return source
     .getImportDeclarations()
-    .find(
-      (declaration) =>
-        declaration.getDefaultImport()?.getText() === name ||
-        declaration.getNamespaceImport()?.getText() === name ||
-        declaration
-          .getNamedImports()
-          .some((specifier) => (specifier.getAliasNode() ?? specifier.getNameNode()).getText() === name),
-    )
+    .find((declaration) => {
+      const runtimeCompatible = typeOnly === true || !declaration.isTypeOnly();
+      const defaultImport = declaration.getDefaultImport()?.getText() === name;
+      const namespaceImport = declaration.getNamespaceImport()?.getText() === name;
+
+      const namedImport = declaration
+        .getNamedImports()
+        .some(
+          (specifier) =>
+            (typeOnly === true || !specifier.isTypeOnly()) &&
+            (specifier.getAliasNode() ?? specifier.getNameNode()).getText() === name,
+        );
+
+      return runtimeCompatible && (defaultImport || namespaceImport || namedImport);
+    })
     ?.getModuleSpecifierValue();
 }
 

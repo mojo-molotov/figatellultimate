@@ -244,7 +244,7 @@ describe('facet options', () => {
     await user.keyboard('{ArrowDown}');
     const first = screen.getAllByRole('option')[0];
 
-    expect(first?.getAttribute('aria-selected')).toBe('true');
+    expect(first?.getAttribute('data-selected')).toBe('true');
     expect(field.getAttribute('aria-activedescendant')).toBe(first?.id);
     await user.keyboard('{ArrowDown}{Enter}');
     expect(history.at(-1)).toBe('?tags=release');
@@ -253,7 +253,8 @@ describe('facet options', () => {
     expect(focused()?.getAttribute('aria-label')).toBe('«filtrer»');
     const option = screen.getByRole('option', { name: '«terme release» 10' });
 
-    expect(option.getAttribute('aria-checked')).toBe('true');
+    expect(option.getAttribute('aria-selected')).toBe('true');
+    expect(option.getAttribute('aria-checked')).toBeNull();
     expect(option.getAttribute('data-state')).toBe('checked');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -269,12 +270,12 @@ describe('facet options', () => {
 
     expect(options.map((o) => o.getAttribute('data-value'))).toEqual(['release']);
     // Typing makes the first match active.
-    expect(options[0]?.getAttribute('aria-selected')).toBe('true');
+    expect(options[0]?.getAttribute('data-selected')).toBe('true');
     await user.clear(screen.getByRole('combobox', { name: '«filtrer»' }));
     await user.keyboard('{End}');
-    expect(screen.getAllByRole('option').at(-1)?.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getAllByRole('option').at(-1)?.getAttribute('data-selected')).toBe('true');
     await user.keyboard('{Home}');
-    expect(screen.getAllByRole('option')[0]?.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getAllByRole('option')[0]?.getAttribute('data-selected')).toBe('true');
   });
 
   it('shows the empty label when nothing matches, and "clear" only while something is selected', async () => {
@@ -298,7 +299,7 @@ describe('facet options', () => {
 
     expect(screen.getByRole('listbox').contains(clear)).toBe(true);
     await user.keyboard('{End}');
-    expect(clear.getAttribute('aria-selected')).toBe('true');
+    expect(clear.getAttribute('data-selected')).toBe('true');
     await user.keyboard('{Enter}');
     expect(history.at(-1)).toBe('?page=2');
     expect(screen.queryByRole('option', { name: '«effacer»' })).toBeNull();

@@ -201,7 +201,7 @@ describe('unused messages, end to end', () => {
 
     expect(usage?.used.has('codeGroups.build.label')).toBe(true);
     expect(usage?.used.has('codeGroups.build.tabs.single-build')).toBe(true);
-    expect(usage?.used.has('codeGroups.build.tabs.with-prebuild')).toBe(false);
+    expect(usage?.used.has('codeGroups.build.tabs.with-prebuild')).toBe(true);
   });
 
   it.each(['build', 'check'] as const)('%s --no-unused skips the scan, silently', async (command) => {

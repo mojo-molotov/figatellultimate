@@ -6,9 +6,9 @@
  *
  * Invariant (`content-tree.test.ts`): two values never share a key.
  */
+import { DEFAULT_CODE_GROUPS, type MdxCodeGroup } from '../declarations/code-groups.js';
 import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
-import { DEFAULT_CODE_GROUPS, type MdxCodeGroup } from '../declarations/code-groups.js';
 import type { EntryDescriptor } from '../paths/descriptor.js';
 import { compareText } from '../shared/diagnostics.js';
 

@@ -23,6 +23,13 @@ const paths = await createNodePathLister(projectRoot).list('content/blog');
 const written = await createNodeFileWriter(join(projectRoot, '.figatellultimate')).commit(files);
 ```
 
+## Entries
+
+| Entry | Purpose |
+| --- | --- |
+| `@figatellultimate/fs-node` | List content files and write generated output atomically. |
+| `@figatellultimate/fs-node/next-build` | Locate prerendered Next.js pages and copy assets into deployment output. |
+
 ## License
 
 MIT

@@ -39,7 +39,7 @@ function publish(root: string, remote: string, family: string, run: string): Pro
   return new Promise((resolve, reject) => {
     const child = spawn('bash', [PUBLISH, `file://${remote}`], {
       cwd,
-      env: { ...process.env, FAMILY: family, RUN_NUMBER: run },
+      env: { ...process.env, FAMILY: family, RUN_NUMBER: run, GIT_CONFIG_GLOBAL: '/dev/null' },
       stdio: 'pipe',
     });
 

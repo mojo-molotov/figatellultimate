@@ -7,6 +7,7 @@ import { analyze, type SourceInput } from '../../paths/analyze.js';
 import { folderPagesOf } from '../../paths/folders.js';
 import { createUrlBuilder } from '../../paths/url.js';
 import type { Collection } from '../../declarations/collection.js';
+import type { Taxonomy } from '../../declarations/taxonomy.js';
 import { routeShadowings, routesOf } from '../routes.js';
 import { termPagesOf } from '../term-pages.js';
 
@@ -20,10 +21,13 @@ const src = (collection: string, ...paths: string[]): SourceInput[] =>
   paths.map((sourcePath) => ({ collection, sourcePath }));
 
 /** The shadowings of a content: its entries analyzed, its folder and term pages mounted as the build mounts them. */
-function shadowings(collections: Readonly<Record<string, Collection>>, sources: readonly SourceInput[]) {
+function shadowings(
+  collections: Readonly<Record<string, Collection>>,
+  sources: readonly SourceInput[],
+  taxonomies: Readonly<Record<string, Taxonomy>> = { authors, tags },
+) {
   const urls = createUrlBuilder(locales);
   const analysis = analyze({ locales, collections, sources });
-  const taxonomies = { authors, tags };
 
   // Precondition: the content is valid, every entry mounted; only the routes may clash.
   expect(analysis.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
@@ -102,5 +106,41 @@ describe('routeShadowings', () => {
         d.data,
       ]),
     ).toEqual([['authors', null, { url: '/authors/gustave', route: 'authors', shadowedBy: 'authors/gustave' }]]);
+  });
+
+  it('reports folder and term indexes shadowed by a more specific route', () => {
+    const indexedBlog = defineCollection({
+      ...posts,
+      folderPages: {
+        root: true,
+        levels: ['category', 'subcategory'],
+        perPage: { subcategory: 1 },
+        index: 'listing',
+      },
+    });
+
+    const folderShadow = defineCollection({ ...landingPages, entry: 'listingPage', base: 'listing/news' });
+
+    const found = shadowings({ blog: indexedBlog, folderShadow }, src('blog', 'news/bot/post.mdx'), {
+      authors: defineTaxonomy(['gustave'], { pages: { base: 'authors', perPage: 1, index: 'author-listing' } }),
+    });
+
+    expect(found.map((diagnostic) => diagnostic.data)).toContainEqual({
+      url: '/listing/news/bot',
+      route: 'listing',
+      shadowedBy: 'listing/news',
+    });
+
+    const termShadow = defineCollection({ ...landingPages, entry: 'authorListing', base: 'author-listing/gustave' });
+
+    const terms = shadowings({ blog: posts, termShadow }, src('blog', 'news/bot/post.mdx'), {
+      authors: defineTaxonomy(['gustave'], { pages: { base: 'authors', perPage: 1, index: 'author-listing' } }),
+    });
+
+    expect(terms.map((diagnostic) => diagnostic.data)).toContainEqual({
+      url: '/author-listing/gustave',
+      route: 'author-listing',
+      shadowedBy: 'author-listing/gustave',
+    });
   });
 });

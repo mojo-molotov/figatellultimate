@@ -209,9 +209,12 @@ function mergeManifest(
 
   if (added.length > 0) merged['scripts'] = { ...scripts, ...Object.fromEntries(added) };
 
-  const features = [...new Set([...(tracedFeatures(manifest) ?? installed), ...plan.features])];
+  const traced = tracedFeatures(manifest);
+  const features = [...new Set([...(traced ?? installed), ...plan.features])];
 
-  merged[TRACE_KEY] = { ...recordOf(manifest[TRACE_KEY]), features };
+  if (traced !== undefined || features.length > 0) {
+    merged[TRACE_KEY] = { ...recordOf(manifest[TRACE_KEY]), features };
+  }
 
   const [first, ...more] = conflicts;
 

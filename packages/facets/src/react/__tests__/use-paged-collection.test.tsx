@@ -314,13 +314,15 @@ describe('usePagedCollection: batches', () => {
       },
     };
 
+    const load = (): Promise<{ readonly items: readonly Post[] }> => Promise.resolve({ items: MANY });
+
     const hook = renderHook(
       ({ adapter }: { readonly adapter: UrlAdapter }) =>
         usePagedCollection({
           engine: engineOf,
           items: MANY.slice((page - 1) * 5, page * 5),
           paged: { page, pages: 12, total: 60, perPage: 5 },
-          ...(options.index === false ? {} : { load: () => Promise.resolve({ items: MANY }) }),
+          ...(options.index === false ? {} : { load }),
           url: adapter,
           ...(options.batches === false ? {} : { batches }),
         }),
@@ -429,6 +431,16 @@ describe('usePagedCollection: batches', () => {
     });
     expect(result.current.binding.view.keys).toEqual(keysOf(4, 4));
     expect(navigated).toEqual([]);
+  });
+
+  it('clamps an out-of-range address to the last page instead of requesting a missing route', async () => {
+    const { result, asked, navigated, settle } = batched(2, { search: '?page=999' });
+
+    expect(result.current.binding.state.page).toBe(12);
+    expect(navigated).toEqual([{ search: '?page=12', mode: 'replace', local: false }]);
+    await settle();
+    expect(asked).toEqual([11, 6]);
+    expect(result.current.binding.view.keys).toEqual(keysOf(12, 12));
   });
 
   it('shows every page here once the whole index is at hand, a filter having loaded it', async () => {

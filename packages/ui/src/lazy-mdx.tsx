@@ -2,7 +2,10 @@
 
 /**
  * Client entry points for interactive MDX. Each implementation has its own import so it is loaded only when rendered.
- * The exported functions let React Server Components resolve ordinary client references during hydration.
+ * A failed chunk falls back to the content's static HTML; an enhancement never removes the article.
+ *
+ * Invariants, checked by `lazy-mdx.test.tsx`:
+ *     - Each lazy entry renders its interactive implementation without changing the content.
  */
 import { lazy, type ComponentProps, type ReactNode } from 'react';
 
@@ -10,14 +13,50 @@ import type { CodeBlock as CodeBlockImplementation } from './code-block.js';
 import type { CodeTabs as CodeTabsImplementation } from './code-tabs.js';
 import type { ImageZoom as ImageZoomImplementation } from './image-zoom.js';
 
-const CodeBlock = lazy(() => import('./code-block.js').then((module) => ({ default: module.CodeBlock })));
-const CodeTabs = lazy(() => import('./code-tabs.js').then((module) => ({ default: module.CodeTabs })));
-const ImageZoom = lazy(() => import('./image-zoom.js').then((module) => ({ default: module.ImageZoom })));
+function StaticCodeBlock(props: ComponentProps<typeof CodeBlockImplementation>): ReactNode {
+  const staticProps = { ...props };
+
+  Reflect.deleteProperty(staticProps, 'labels');
+
+  return <pre data-slot="code-block" {...staticProps} />;
+}
+
+function StaticCodeTabs(props: ComponentProps<typeof CodeTabsImplementation>): ReactNode {
+  const staticProps = { ...props };
+
+  Reflect.deleteProperty(staticProps, 'labels');
+  Reflect.deleteProperty(staticProps, 'storageKey');
+
+  return <div data-slot="code-tabs" {...staticProps} />;
+}
+
+function StaticImage(props: ComponentProps<typeof ImageZoomImplementation>) {
+  const staticProps = { ...props };
+
+  Reflect.deleteProperty(staticProps, 'labels');
+  Reflect.deleteProperty(staticProps, 'media');
+
+  return <img {...staticProps} />;
+}
+
+const CodeBlock = lazy(() =>
+  import('./code-block.js')
+    .then((module) => ({ default: module.CodeBlock }))
+    .catch(() => ({ default: StaticCodeBlock })),
+);
+
+const CodeTabs = lazy(() =>
+  import('./code-tabs.js').then((module) => ({ default: module.CodeTabs })).catch(() => ({ default: StaticCodeTabs })),
+);
+
+const ImageZoom = lazy(() =>
+  import('./image-zoom.js').then((module) => ({ default: module.ImageZoom })).catch(() => ({ default: StaticImage })),
+);
 
 /**
  * Loads the interactive code block when rendered.
  * @param props - The code and the copy button labels.
- * @returns The code block.
+ * @returns The code block, with its static block if the chunk fails.
  * @example <LazyCodeBlock labels={{ copy: 'Copy', copied: 'Copied' }}><code>npm install</code></LazyCodeBlock>
  */
 export function LazyCodeBlock(props: ComponentProps<typeof CodeBlockImplementation>): ReactNode {
@@ -27,7 +66,7 @@ export function LazyCodeBlock(props: ComponentProps<typeof CodeBlockImplementati
 /**
  * Loads the code tabs when rendered.
  * @param props - The labelled panels and the accessible name of the tab list.
- * @returns The tabbed panels.
+ * @returns The tabbed panels, with every panel visible if their chunk fails.
  * @example <LazyCodeTabs labels={{ list: 'Package manager' }}><div data-label="npm">npm install</div></LazyCodeTabs>
  */
 export function LazyCodeTabs(props: ComponentProps<typeof CodeTabsImplementation>): ReactNode {
@@ -37,7 +76,7 @@ export function LazyCodeTabs(props: ComponentProps<typeof CodeTabsImplementation
 /**
  * Loads the image zoom when rendered.
  * @param props - The image source, dimensions and dialog labels.
- * @returns The zoomable image.
+ * @returns The zoomable image, or the plain image if the chunk fails.
  * @example
  * <LazyImageZoom src="/map.jpg" alt="Map" width={800} height={600} labels={{ openLabel: 'Open map', close: 'Close' }} />
  */

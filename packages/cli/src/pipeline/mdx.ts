@@ -4,13 +4,20 @@
  */
 import { stat } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 import { resolve as resolveImport } from 'import-meta-resolve';
 
 import type { Diagnostic, FigatellultimateConfig } from '@figatellultimate/core';
 
 const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'] as const;
+
+const TYPESCRIPT_EXTENSIONS: Readonly<Record<string, readonly string[]>> = {
+  '.js': ['.ts', '.tsx'],
+  '.jsx': ['.tsx'],
+  '.mjs': ['.mts'],
+  '.cjs': ['.cts'],
+};
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -23,10 +30,13 @@ async function exists(path: string): Promise<boolean> {
 async function relativeModuleExists(directory: string, from: string): Promise<boolean> {
   const base = resolve(directory, from);
 
-  if (extname(from) !== '') return exists(base);
+  if (await exists(base)) return true;
 
-  for (const extension of EXTENSIONS) {
-    if (await exists(`${base}${extension}`)) return true;
+  const mapped = TYPESCRIPT_EXTENSIONS[extname(from)] ?? [];
+  const stem = mapped.length === 0 ? base : base.slice(0, -extname(from).length);
+
+  for (const extension of [...mapped, ...EXTENSIONS]) {
+    if (await exists(`${stem}${extension}`)) return true;
 
     if (await exists(resolve(base, `index${extension}`))) return true;
   }

@@ -147,6 +147,8 @@ export function usePagedCollection<
   const [batches, setBatches] = useState<ReadonlyMap<number, S>>(() => new Map());
   const asked = useRef(new Set<number>());
   const mountedRef = useRef(true);
+  const generationRef = useRef(0);
+  const sourceRef = useRef({ load, batched });
 
   useEffect(() => {
     mountedRef.current = true;
@@ -161,15 +163,17 @@ export function usePagedCollection<
       if (batched === undefined || paged === undefined || from < 1 || from > paged.pages || asked.current.has(from))
         return;
 
+      const generation = generationRef.current;
+
       asked.current.add(from);
       batched.load(from).then(
         (batch) => {
-          if (!mountedRef.current) return;
+          if (!mountedRef.current || generation !== generationRef.current) return;
 
           setBatches((known) => new Map([...known, [from, batch]]));
         },
         () => {
-          if (!mountedRef.current) return;
+          if (!mountedRef.current || generation !== generationRef.current) return;
 
           // Loaded again on the next approach: a failed batch leaves its pages to the server.
           asked.current.delete(from);
@@ -197,22 +201,37 @@ export function usePagedCollection<
   const pending = useRef<Action | undefined>(undefined);
   const loading = useRef(false);
 
+  useEffect(() => {
+    if (sourceRef.current.load === load && sourceRef.current.batched === batched) return;
+
+    sourceRef.current = { load, batched };
+    generationRef.current += 1;
+    asked.current.clear();
+    setBatches(new Map());
+    setIndex(undefined);
+    setError(undefined);
+    pending.current = undefined;
+    loading.current = false;
+  }, [load, batched]);
+
   const prefetch = useCallback(() => {
     if (paged === undefined || load === undefined || index !== undefined || loading.current) return;
 
     loading.current = true;
+    const generation = generationRef.current;
+
     setError(undefined);
     load()
       .then(
         (loaded) => {
-          if (mountedRef.current) setIndex(loaded);
+          if (mountedRef.current && generation === generationRef.current) setIndex(loaded);
         },
         (reason: unknown) => {
-          if (mountedRef.current) setError(reason);
+          if (mountedRef.current && generation === generationRef.current) setError(reason);
         },
       )
       .finally(() => {
-        loading.current = false;
+        if (generation === generationRef.current) loading.current = false;
       });
   }, [paged, index, load]);
 
@@ -235,7 +254,14 @@ export function usePagedCollection<
   // Without an index, nothing to select: a query it never writes is read as the default view.
   const selecting = load !== undefined && !isDefaultView(url.search, { param: engine.params.page });
   // The page the address shows: a page shown here moves the address, never the server's props.
-  const current = paged === undefined ? 1 : readPage(url.search, engine.params.page);
+  const requested = paged === undefined ? 1 : readPage(url.search, engine.params.page);
+  const current = paged === undefined ? 1 : Math.min(requested, Math.max(1, paged.pages));
+
+  useEffect(() => {
+    if (paged === undefined || requested === current) return;
+
+    url.navigate(engine.write({ facets: {}, sort: engine.sorts[0] ?? '', page: current }), { mode: 'replace' });
+  }, [paged, requested, current, url, engine]);
 
   // The current page's batch on idle, then, as the reader moves, the next or previous one near its edges.
   useEffect(() => {

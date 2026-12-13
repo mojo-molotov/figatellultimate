@@ -20,9 +20,10 @@
  *     - Documents come through `withFigatellultimate`, never by guessing the names of Content Collections' generated
  *       exports: the adapter stays replaceable, the only package importing Content Collections.
  *     - Static MDX only: ESM and expressions that cannot be evaluated in an isolated context are diagnostics recorded
- *       before the transform; comments and evaluated expressions remain. One snapshot per path and build holds
- *       the original for schema validation and the prepared body for compilation and Markdown. Reconciliation may
- *       prepare a path more than once, and only the final version contributes to the build's diagnostics.
+ *       before the transform; comments and evaluated expressions remain. A snapshot per path holds the original for
+ *       schema validation and the prepared body for compilation and Markdown, reused across builds while its source
+ *       and evaluation limits are unchanged. Reconciliation may prepare a path more than once, and only the final
+ *       version contributes to the build's diagnostics.
  *     - The schema's verdict is deferred (`withFigatellultimate`): a translation may leave out what it inherits from
  *       another version, so every parsed file is delivered, flagged, and core validates the completed frontmatter
  *       through `validate`, with the user's own schema (its types stay the schema's). A transform therefore sees a
@@ -133,7 +134,8 @@ function mdxDiagnostic(collection: string, sourcePath: string, problem: StaticMd
 }
 
 function prepareDocuments(session: Session, evaluation: MdxEvaluation | undefined) {
-  const prepared = new Map<string, { original: string; result: ReturnType<typeof prepareStaticMdx> }>();
+  const prepared = session.prepared;
+  const evaluationKey = JSON.stringify(evaluation ?? {});
 
   session.prepareMdx = (collection, document) => {
     if (!isRecord(document)) return { document, valid: true };
@@ -145,9 +147,13 @@ function prepareDocuments(session: Session, evaluation: MdxEvaluation | undefine
 
     const id = bodyId(collection, sourcePath);
     const previous = prepared.get(id);
-    const result = previous?.original === original ? previous.result : prepareStaticMdx(original, evaluation);
 
-    prepared.set(id, { original, result });
+    const result =
+      previous?.original === original && previous.evaluation === evaluationKey
+        ? previous.result
+        : prepareStaticMdx(original, evaluation);
+
+    prepared.set(id, { original, evaluation: evaluationKey, result });
 
     return { document: { ...document, content: result.content }, valid: result.problems.length === 0 };
   };
@@ -170,6 +176,10 @@ function prepareDocuments(session: Session, evaluation: MdxEvaluation | undefine
 
       for (const problem of problems.values()) diagnostics.push(mdxDiagnostic(collection, sourcePath, problem));
     }
+
+    const live = new Set(documents.map(({ collection, sourcePath }) => bodyId(collection, sourcePath)));
+
+    for (const id of prepared.keys()) if (!live.has(id)) prepared.delete(id);
 
     return { documents, originals, diagnostics };
   };
@@ -305,28 +315,38 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
    * are applied from the disk's state, and the listing catches the events a watcher missed. Bulk changes rescan.
    */
   const reconcile = async (session: Session, listed: Readonly<Record<string, readonly string[]>>): Promise<void> => {
-    const located = [...changedPaths].map(locate).filter((file) => file !== undefined);
-    const rootChanged = located.some((file) => file.sourcePath === '');
-    const changed = located.filter((file) => file.sourcePath !== '');
+    const pendingPaths = new Set(changedPaths);
+    const configPending = configChanged;
 
-    changedPaths.clear();
-    const rescan = configChanged || rootChanged;
+    try {
+      const located = [...changedPaths].map(locate).filter((file) => file !== undefined);
+      const rootChanged = located.some((file) => file.sourcePath === '');
+      const changed = located.filter((file) => file.sourcePath !== '');
+      const rescan = configChanged || rootChanged;
 
-    configChanged = false;
+      if (state === undefined || builder === undefined) {
+        changedPaths.clear();
+        configChanged = false;
 
-    if (state === undefined || builder === undefined) return;
+        return;
+      }
 
-    const plan = rescan
-      ? ({ kind: 'rescan' } as const)
-      : planSync({ ...state, listed, changed, threshold: RESCAN_THRESHOLD });
+      const plan = rescan
+        ? ({ kind: 'rescan' } as const)
+        : planSync({ ...state, listed, changed, threshold: RESCAN_THRESHOLD });
 
-    if (plan.kind === 'rescan') {
-      await open(session);
+      if (plan.kind === 'rescan') await open(session);
+      else for (const operation of plan.operations) await builder.sync(operation.modification, absoluteOf(operation));
 
-      return;
+      changedPaths.clear();
+      configChanged = false;
+    } catch (error) {
+      for (const path of pendingPaths) changedPaths.add(path);
+
+      configChanged = configChanged || configPending;
+
+      throw error;
     }
-
-    for (const operation of plan.operations) await builder.sync(operation.modification, absoluteOf(operation));
   };
 
   return {
@@ -349,14 +369,13 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
         documentOptions?.signal?.throwIfAborted();
         const listed = documentOptions?.paths;
-
-        if (listed !== undefined) await reconcile(session, listed);
-
         const collected: { diagnostics: FileErrorDiagnostic[] } = { diagnostics: [] };
 
         collector = collected;
 
         try {
+          if (listed !== undefined) await reconcile(session, listed);
+
           await builder?.build();
         } finally {
           collector = null;

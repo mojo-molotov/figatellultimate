@@ -27,6 +27,8 @@ describe('Example app browser scenarios', () => {
     await run(() =>
       Promise.resolve({
         contexts: () => (closed ? [] : [context]),
+        isConnected: () => true,
+        process: () => null,
         newContext: () => Promise.reject(new Error('unexpected context creation')),
         newPage: () => Promise.reject(new Error('unexpected page creation')),
       }),
@@ -57,5 +59,69 @@ describe('Example app browser scenarios', () => {
       ['First', 'Blocked'],
       ['Second', 'Blocked'],
     ]);
+  });
+
+  it('blocks the remaining scenarios when the browser or Next.js process stops', async () => {
+    const suite = createAcceptanceSuite();
+    const { scenario, run } = createBrowseScenarios(suite, 'http://localhost:3198');
+
+    scenario('Navigation', 'First', () => {
+      suite.check(false, 'ran after the process stopped');
+    });
+    scenario('Navigation', 'Second', () => {
+      suite.check(false, 'ran after the process stopped');
+    });
+
+    await run(() =>
+      Promise.resolve({
+        contexts: () => [],
+        isConnected: () => false,
+        process: () => ({ exitCode: 1 }),
+        newContext: () => Promise.reject(new Error('unexpected context creation')),
+        newPage: () => Promise.reject(new Error('unexpected page creation')),
+      }),
+    );
+
+    expect(suite.results().criteria.map((criterion) => [criterion.criterion, acceptanceStatus(criterion)])).toEqual([
+      ['First', 'Blocked'],
+      ['Second', 'Blocked'],
+    ]);
+  });
+
+  it('rejects duplicate scenario names and reports only the error message', async () => {
+    const suite = createAcceptanceSuite();
+    const { scenario, run } = createBrowseScenarios(suite, 'http://localhost:3198');
+
+    scenario('Navigation', 'Repeated', () => {
+      throw new Error('one line only');
+    });
+
+    expect(() => {
+      scenario('Navigation', 'Repeated', () => undefined);
+    }).toThrow('Duplicate browser scenario');
+
+    await run(() =>
+      Promise.resolve({
+        contexts: () => [],
+        isConnected: () => true,
+        process: () => null,
+        newContext: () => Promise.reject(new Error('unexpected context creation')),
+        newPage: () => Promise.reject(new Error('unexpected page creation')),
+      }),
+    );
+
+    expect(suite.results().criteria[0]?.problems[0]).toBe('one line only');
+  });
+
+  it('preserves earlier failures when a scenario is blocked', () => {
+    const suite = createAcceptanceSuite();
+    const { block } = suite;
+
+    suite.group('Navigation', 'First');
+    suite.check(false, 'a real failure');
+    block('Navigation', 'First', 'blocked afterwards');
+
+    expect(suite.results().criteria[0]?.problems).toEqual(['a real failure']);
+    expect(suite.results().criteria.map(acceptanceStatus)).toEqual(['Blocked']);
   });
 });

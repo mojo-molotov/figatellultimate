@@ -11,8 +11,10 @@ import { copyIntoOutput, prerenderedSites } from '../build.js';
 const ROOT = '/[locale]/[[...url]]';
 const OWN = '/[locale]/blog/news/launch';
 
-const hashed = (route: string): string =>
-  join('server', 'route-cache', 'APP_PAGE', createHash('sha256').update(`${route}/page`).digest('hex'), '$');
+const hashedPage = (page: string): string =>
+  join('server', 'route-cache', 'APP_PAGE', createHash('sha256').update(page).digest('hex'), '$');
+
+const hashed = (route: string): string => hashedPage(route === '/' ? '/page' : `${route}/page`);
 
 const project = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
 const next = (): string => join(project.basePath, '.next');
@@ -58,6 +60,33 @@ describe('prerenderedSites', () => {
     await project.create(join('.next', PLAIN, 'fr.html'), '<html></html>');
 
     expect(prerenderedSites({ next: next() })).toEqual([join(next(), PLAIN)]);
+  });
+
+  it('finds the root, route groups and trailing-slash pages with Next’s app paths', async () => {
+    const grouped = '/(marketing)/[locale]/[[...url]]';
+
+    await project.create(
+      join('.next', 'prerender-manifest.json'),
+      JSON.stringify({
+        routes: {
+          '/': { routeType: 'page', srcRoute: '/' },
+          '/fr/': { routeType: 'page', srcRoute: ROOT },
+          '/fr/docs/': { routeType: 'page', srcRoute: ROOT },
+        },
+      }),
+    );
+    await project.create(
+      join('.next', 'server', 'app-paths-manifest.json'),
+      JSON.stringify({ '/page': '/page', [`${grouped}/page`]: `${grouped}/page` }),
+    );
+    await project.create(join('.next', hashedPage('/page'), 'index.html'), '<html></html>');
+    await project.create(join('.next', hashedPage(`${grouped}/page`), 'fr.html'), '<html></html>');
+    await project.create(join('.next', hashedPage(`${grouped}/page`), 'fr', 'docs.html'), '<html></html>');
+
+    expect(prerenderedSites({ next: next() })).toEqual([
+      join(next(), hashedPage('/page')),
+      join(next(), hashedPage(`${grouped}/page`)),
+    ]);
   });
 
   it('answers the plain folder when none holds the pages, for the search to report them', () => {

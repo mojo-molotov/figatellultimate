@@ -32,7 +32,11 @@ export function localeFolder(selection: Pick<Selection, 'defaultLocale' | 'notat
 export function localeLabel(locale: string): string {
   const name = safeName(locale);
 
-  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  try {
+    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  } catch {
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
 }
 
 function safeName(locale: string): string {

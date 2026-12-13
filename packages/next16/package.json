@@ -104,6 +104,7 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
@@ -180,6 +181,7 @@
   "dependencies": {
     "@figatellultimate/core": "workspace:*",
     "@figatellultimate/facets": "workspace:*",
+    "@figatellultimate/fs-node": "workspace:*",
     "@figatellultimate/search": "workspace:*",
     "@figatellultimate/site": "workspace:*",
     "@figatellultimate/themes": "workspace:*",
@@ -187,7 +189,7 @@
     "@figatellultimate/ui": "workspace:*",
     "@figatellultimate/use-intl": "workspace:*",
     "@figatellultimate/visual-effects": "workspace:*",
-    "@heroicons/react": "2.2.0"
+    "@heroicons/react": "^2.2.0"
   },
   "figatellultimate": {
     "role": "kit"

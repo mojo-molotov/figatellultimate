@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { FileSystem } from '@japa/file-system';
@@ -20,5 +21,30 @@ describe('createNodeFiles', () => {
 
     expect(await files.read('content/pages/index.mdx')).toBe('# Accueil\n');
     expect(await folder.contents('content/pages/index.mdx')).toBe('# Accueil\n');
+  });
+
+  it.each(['../outside.txt', '/absolute.txt', 'content/../../outside.txt', 'content\\outside.txt'])(
+    'refuses the unsafe path %s',
+    async (path) => {
+      const files = createNodeFiles(folder.basePath);
+
+      await expect(files.write(path, 'refused')).rejects.toThrow('outside the project root');
+      await expect(files.read(path)).rejects.toThrow('outside the project root');
+    },
+  );
+
+  it('refuses to follow a symbolic link inside the project', async () => {
+    const root = join(folder.basePath, 'project');
+    const outside = join(folder.basePath, 'outside');
+
+    await mkdir(root, { recursive: true });
+    await mkdir(outside, { recursive: true });
+    await writeFile(join(outside, 'private.txt'), 'keep me', 'utf8');
+    await symlink(outside, join(root, 'linked'), 'dir');
+
+    const files = createNodeFiles(root);
+
+    await expect(files.read('linked/private.txt')).rejects.toThrow('symbolic link');
+    await expect(files.write('linked/escaped.txt', 'refused')).rejects.toThrow('symbolic link');
   });
 });

@@ -179,10 +179,8 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     };
   }, []);
 
-  const urlForPage = useCallback(
-    (targetPage: number): string | undefined => (targetPage === 1 ? firstBatchUrl : batchUrls[targetPage - 2]),
-    [batchUrls, firstBatchUrl],
-  );
+  const pageUrls = useMemo(() => urlsKey.split('\u0000'), [urlsKey]);
+  const urlForPage = useCallback((targetPage: number): string | undefined => pageUrls[targetPage], [pageUrls]);
 
   /** Fetches a page's batch, the status following: `'loading'`, then `'idle'`, or `'error'` when it fails. */
   const fetchPage = useCallback(
@@ -353,7 +351,13 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
     lefts.delete(key);
 
-    if (back) returnedTo = undefined;
+    if (back) {
+      const address = window.location.pathname + window.location.search;
+
+      queueMicrotask(() => {
+        if (returnedTo === address) returnedTo = undefined;
+      });
+    }
 
     if (back && left !== undefined && left.loaded > 0) restoring.current = left;
 
@@ -366,7 +370,13 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     return () => {
       window.removeEventListener('scroll', follow);
 
-      if (holding.current.loaded > 0) lefts.set(key, holding.current);
+      if (holding.current.loaded > 0) {
+        const oldest = lefts.keys().next().value;
+
+        if (lefts.size >= 32 && oldest !== undefined) lefts.delete(oldest);
+
+        lefts.set(key, holding.current);
+      }
     };
   }, [urlsKey, coordinateScroll]);
 
@@ -417,10 +427,11 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
         placing.current = undefined;
         visit.current?.ready();
-        setStatus('idle');
+        setFailed(nextScrollIndex + 2);
+        setStatus('error');
       },
     );
-  }, [mediaResolved, scrollMode, batchUrls, load]);
+  }, [mediaResolved, scrollMode, batchUrls, load, nextScrollIndex]);
 
   // The batches given back, laid out: the reader's place.
   useLayoutEffect(() => {
@@ -454,6 +465,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
         if (
           !entries.some((entry) => entry.isIntersecting) ||
           statusRef.current === 'loading' ||
+          statusRef.current === 'error' ||
           placing.current !== undefined
         )
           return;
@@ -470,7 +482,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     return () => {
       observer.disconnect();
     };
-  }, [hasMoreScroll, nextScrollIndex, fetchPage, rootMargin]);
+  }, [hasMoreScroll, nextScrollIndex, fetchPage, rootMargin, status]);
 
   const loadedScrollBatches = useMemo(() => {
     return batchUrls.slice(0, loadedCount).flatMap((_, index) => {

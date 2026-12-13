@@ -986,3 +986,14 @@ describe('scandola: the floating navbar', () => {
     expect(tokens.length).toBe(3);
   });
 });
+
+describe('forced colors', () => {
+  it('restores system highlight colors above Scandola’s search theme layer', () => {
+    const source = sourceOf('scandola');
+
+    expect(source).toMatch(
+      /@media \(forced-colors: active\)[\s\S]*\[data-slot='search-box-collection'\]\[data-state='on'\][\s\S]*background: Highlight;[\s\S]*color: HighlightText;/,
+    );
+    expect(source).toMatch(/\[data-slot='search-box-result-title'\][\s\S]*color: HighlightText;/);
+  });
+});

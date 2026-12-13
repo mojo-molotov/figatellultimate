@@ -207,6 +207,63 @@ describe('useResponsiveBatches', () => {
       expect(screen.getByTestId('more').textContent).toBe('false');
     });
   });
+
+  it('does not retry a failed batch when an equivalent URL array gets a new identity', async () => {
+    stubMatchMedia(true);
+    let callback: IntersectionObserverCallback | undefined;
+
+    class StubObserver implements IntersectionObserver {
+      readonly root = null;
+      readonly rootMargin = '200px';
+      readonly scrollMargin = '0px';
+      readonly thresholds = [0];
+
+      constructor(cb: IntersectionObserverCallback) {
+        callback = cb;
+      }
+
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+      takeRecords(): IntersectionObserverEntry[] {
+        return [];
+      }
+    }
+
+    vi.stubGlobal('IntersectionObserver', StubObserver);
+    const load = vi.fn(() => Promise.reject(new Error('offline')));
+    const observer = new StubObserver(() => undefined);
+    const view = render(<Harness batchUrls={['/batches/1']} load={load} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mode').textContent).toBe('phone');
+    });
+
+    for (let index = 0; index < 3; index += 1) {
+      act(() => {
+        callback?.(
+          [
+            {
+              isIntersecting: true,
+              intersectionRatio: 1,
+              target: document.createElement('div'),
+              boundingClientRect: new DOMRect(),
+              intersectionRect: new DOMRect(),
+              rootBounds: null,
+              time: 0,
+            },
+          ],
+          observer,
+        );
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      view.rerender(<Harness batchUrls={['/batches/1']} load={load} />);
+    }
+
+    expect(load).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('useResponsiveBatches, back to a scroll-loaded list', () => {

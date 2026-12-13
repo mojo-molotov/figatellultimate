@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '../../catalog/registry.js';
+import { localeLabel } from '../../catalog/locales.js';
 import { resolve } from '../../plan/resolve.js';
 import { applyPlan } from '../apply.js';
+import { readInstalled } from '../installed.js';
 import { addLocale, readLocales } from '../locale.js';
 
 import { memoryFiles } from './memory-files.js';
@@ -26,6 +28,13 @@ async function project(): Promise<ReturnType<typeof memoryFiles>> {
 
   return files;
 }
+
+describe('localeLabel', () => {
+  it('falls back safely when the runtime rejects the locale during capitalization', () => {
+    expect(() => localeLabel('en-1')).not.toThrow();
+    expect(localeLabel('en-1')).toBe('En-1');
+  });
+});
 
 describe('addLocale', () => {
   it('lists the locale, with the default locale’s messages and home page to translate', async () => {
@@ -66,6 +75,36 @@ describe('addLocale', () => {
     expect(written).toContain(skip);
     // The blog's interface texts too.
     expect(written).toContain('See the # posts');
+    expect(written).toContain("pages: 'Pages'");
+    expect(written).toContain("'title-asc': 'A → Z'");
+    expect(written).toContain("label: 'Package manager'");
+  });
+
+  it('keeps feature detection available on a project without a manifest trace', async () => {
+    const files = await project();
+
+    files.contents.set('package.json', '{ "name": "site" }\n');
+    const result = await addLocale(files, 'de');
+
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(files.contents.get('package.json') ?? '')).toEqual({ name: 'site' });
+    expect(await readInstalled(catalog, files)).toMatchObject({ source: 'detection' });
+    expect((await readInstalled(catalog, files)).features).toEqual(expect.arrayContaining(['base', 'pages', 'blog']));
+  });
+
+  it('refuses a default locale that is unsafe to use in a path', async () => {
+    const files = memoryFiles({
+      'figatellultimate.config.ts': `export default defineConfig({
+  locales: defineLocales({ list: { '../../outside': { label: 'Outside' } }, default: '../../outside' }),
+});
+`,
+    });
+
+    expect(await addLocale(files, 'de')).toEqual({
+      ok: false,
+      errors: [{ code: 'unreadable-locales', data: { file: 'figatellultimate.config.ts' }, fragment: '' }],
+      warnings: [],
+    });
   });
 
   it.each([

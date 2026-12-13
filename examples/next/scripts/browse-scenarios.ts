@@ -6,12 +6,15 @@
  *     - A scenario error does not prevent later scenarios from running with clean browser contexts.
  *     - A startup error is reported once and blocks every registered scenario.
  */
+import type { ChildProcess } from 'node:child_process';
+
 import type { Browser, BrowserContext, Page } from 'playwright';
 
 import type { AcceptanceSuite } from './acceptance.ts';
 
-type ScenarioBrowser = Pick<Browser, 'newPage' | 'newContext'> & {
+type ScenarioBrowser = Pick<Browser, 'newPage' | 'newContext' | 'isConnected'> & {
   readonly contexts: () => readonly Pick<BrowserContext, 'close'>[];
+  readonly process?: (() => Pick<ChildProcess, 'exitCode'> | null) | undefined;
 };
 type OpenPage = (url: string) => Promise<Page>;
 type Scenario = (browser: ScenarioBrowser, open: OpenPage) => void | Promise<void>;
@@ -19,8 +22,7 @@ type Scenario = (browser: ScenarioBrowser, open: OpenPage) => void | Promise<voi
 /** Adds a named acceptance scenario in execution order. */
 export type RegisterBrowseScenario = (area: string, criterion: string, run: Scenario) => void;
 
-const describeError = (error: unknown): string =>
-  error instanceof Error ? (error.stack ?? error.message) : String(error);
+const describeError = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
  * Registers the criteria before starting shared resources and runs each criterion within a cleanup scope.
@@ -40,6 +42,9 @@ export function createBrowseScenarios(
 
   return {
     scenario(area, criterion, run) {
+      if (scenarios.some((registered) => registered.area === area && registered.criterion === criterion))
+        throw new Error(`Duplicate browser scenario: ${area} / ${criterion}`);
+
       scenarios.push({ area, criterion, run });
     },
     async run(start) {
@@ -65,6 +70,13 @@ export function createBrowseScenarios(
       };
 
       for (const { area, criterion, run } of scenarios) {
+        if (!browser.isConnected() || (browser.process?.()?.exitCode ?? null) !== null) {
+          for (const pending of scenarios.slice(scenarios.findIndex((scenario) => scenario.criterion === criterion)))
+            suite.block(pending.area, pending.criterion, 'Browser or Next.js process stopped');
+
+          return;
+        }
+
         suite.group(area, criterion);
 
         try {

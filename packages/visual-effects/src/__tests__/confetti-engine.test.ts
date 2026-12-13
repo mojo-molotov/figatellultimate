@@ -214,7 +214,7 @@ describe('Confetti controller', () => {
     expect(Number.parseFloat(rays.style.opacity)).toBeLessThan(0.04);
 
     advance(2000);
-    expect(rays.style.opacity).toBe('0');
+    expect(rays.style.opacity).toBe('');
     expect(rays.hasAttribute('data-active')).toBe(false);
     expect(frames.size).toBe(0);
   });

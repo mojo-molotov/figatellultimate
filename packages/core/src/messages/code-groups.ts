@@ -35,7 +35,9 @@ export function requiredCodeGroupMessages(
 
   return modules.some(
     (messages) =>
-      typeof messages === 'object' && messages !== null && Object.hasOwn(messages, CODE_GROUP_MESSAGES.root),
+      typeof messages === 'object' &&
+      messages !== null &&
+      Reflect.get(messages, CODE_GROUP_MESSAGES.root) !== undefined,
   )
     ? DEFAULT_CODE_GROUPS
     : {};

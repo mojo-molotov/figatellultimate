@@ -176,14 +176,16 @@ export function renderExampleReport(input: ExampleReportInput): string {
 
   for (const step of input.steps) {
     lines.push(
-      `<details><summary>${step.name}</summary><pre>`,
-      step.log || 'No console output — step did not run.',
+      `<details><summary>${html(step.name)}</summary><pre>`,
+      html(step.log || 'No console output — step did not run.'),
       '</pre></details>',
     );
   }
 
   return `${lines.join('\n')}\n`;
 }
+
+const html = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 interface FileMetric {
   readonly files: number;

@@ -5,7 +5,7 @@
  */
 import { posix } from 'node:path';
 
-import type { FigatellultimateConfig } from '@figatellultimate/core';
+import { CODE_GROUP_MESSAGES, type FigatellultimateConfig } from '@figatellultimate/core';
 import type { ArgumentType, MessagesModel, ShapeNode } from '@figatellultimate/messages';
 import {
   ModuleDeclarationKind,
@@ -92,7 +92,9 @@ function argumentType(type: ArgumentType): string | WriterFunction {
 const requiredPart = (reference: Group): Group => ({
   kind: 'group',
   children: Object.fromEntries(
-    Object.entries(reference.children).filter((entry) => ['content', 'taxonomies', 'codeGroups'].includes(entry[0])),
+    Object.entries(reference.children).filter((entry) =>
+      ['content', 'taxonomies', CODE_GROUP_MESSAGES.root].includes(entry[0]),
+    ),
   ),
 });
 

@@ -386,6 +386,10 @@ function validateGrammar<G extends Grammar>(entry: string, grammar: G): readonly
     if (RESERVED_SEGMENT_NAMES.includes(name)) fail(entry, `segment name "${name}" is reserved`);
   }
 
+  if (count('rest') === 1 && grammar.some((part) => part.kind === 'segment' && part.name === 'path')) {
+    fail(entry, 'a fixed segment cannot be named "path" beside rest(): the generated query would duplicate it');
+  }
+
   const duplicates = names.filter((name, index) => names.indexOf(name) !== index);
 
   if (duplicates.length > 0) fail(entry, `duplicate segment names: ${duplicates.join(', ')}`);
@@ -423,7 +427,17 @@ function validateRoute(entry: string, route: readonly RoutePart[], allowed: read
   }
 }
 
-const RESERVED_ENTRY_NAMES = new Set(['locale', 'urlItem', 'urlEntry', 'folderData']);
+const RESERVED_ENTRY_NAMES = new Set([
+  'locale',
+  'urlItem',
+  'urlEntry',
+  'folderData',
+  'metadataFields',
+  'collectionName',
+  'routeBase',
+  'termTaxonomyName',
+  'messageKey',
+]);
 
 type LocalePosition = 'none' | 'first' | 'later';
 

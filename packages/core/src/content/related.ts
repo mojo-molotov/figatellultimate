@@ -175,7 +175,10 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
       if (score > 0 && !sharesOrdered(entry, other)) scored.push({ other, score });
     }
 
-    scored.sort((a, b) => {
+    const compare = (
+      a: { readonly other: Entry; readonly score: number },
+      b: { readonly other: Entry; readonly score: number },
+    ): number => {
       const diff = b.score - a.score;
 
       if (diff !== 0) return diff;
@@ -190,11 +193,25 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
       return (
         compareText(bDate?.raw ?? '', aDate?.raw ?? '') || compareText(a.other.descriptor.key, b.other.descriptor.key)
       );
-    });
+    };
+
+    const best: { readonly other: Entry; readonly score: number }[] = [];
+
+    for (const candidate of scored) {
+      if (related.limit === 0) break;
+
+      if (best.length < related.limit) {
+        best.push(candidate);
+        best.sort(compare);
+      } else if (compare(candidate, best.at(-1) ?? candidate) < 0) {
+        best[best.length - 1] = candidate;
+        best.sort(compare);
+      }
+    }
 
     result.set(
       entry,
-      scored.slice(0, related.limit).map(({ other }) => other),
+      best.map(({ other }) => other),
     );
   }
 

@@ -2,7 +2,7 @@
  * Diagnostic reports: one English template per code, saying where, why and how to fix; a problem repeated in many
  * files is summarized once (`report.test.ts`).
  */
-import type { Diagnostic } from '@figatellultimate/core';
+import { CODE_GROUP_MESSAGES, type Diagnostic } from '@figatellultimate/core';
 import type { MessageDiagnostic } from '@figatellultimate/messages';
 
 /** Text styling: colors in a terminal, identity in plain output. */
@@ -125,6 +125,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
       return {
         message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, under the prefix of the ${quote(d.data.shadowedBy)} route: that route answers it, and does not know it (a 404)`,
         hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\``,
+      };
+    case 'migration-identity':
+      return {
+        message: `the migrated file reparses as ${quote(`${d.data.found.locale}/${d.data.found.key}`)} instead of ${quote(`${d.data.expected.locale}/${d.data.expected.key}`)}`,
+        hint: 'rename the file or adjust the locale notation so migration preserves its identity',
       };
     case 'case-collision':
       return {
@@ -299,7 +304,8 @@ export function explain(diagnostic: Diagnostic): Explanation {
   }
 }
 
-const isContentKey = (key: string): boolean => key.startsWith('content.') || key.startsWith('taxonomies.');
+const isContentKey = (key: string): boolean =>
+  key.startsWith('content.') || key.startsWith('taxonomies.') || key.startsWith(`${CODE_GROUP_MESSAGES.root}.`);
 
 /**
  * Plain-language explanation of every message diagnostic code.

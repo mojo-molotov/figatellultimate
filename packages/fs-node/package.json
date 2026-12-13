@@ -29,6 +29,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./next-build": {
+      "@figatellultimate/source": "./src/next-build.ts",
+      "types": "./dist/next-build.d.ts",
+      "default": "./dist/next-build.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -47,10 +52,15 @@
     "role": "adapter"
   },
   "publishConfig": {
+    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./next-build": {
+        "types": "./dist/next-build.d.ts",
+        "default": "./dist/next-build.js"
       },
       "./package.json": "./package.json"
     }

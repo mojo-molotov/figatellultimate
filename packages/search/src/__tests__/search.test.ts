@@ -224,6 +224,24 @@ describe('createSearch', () => {
                   filters: { collection: ['blog'] },
                 }),
             },
+            {
+              data: () =>
+                Promise.resolve({
+                  url: '/\\evil.example/x',
+                  excerpt: 'x',
+                  meta: {},
+                  filters: { collection: ['blog'] },
+                }),
+            },
+            {
+              data: () =>
+                Promise.resolve({
+                  url: '/safe\u0001evil',
+                  excerpt: 'x',
+                  meta: {},
+                  filters: { collection: ['blog'] },
+                }),
+            },
             { data: () => Promise.resolve({ excerpt: 'no url' }) },
             { data: () => Promise.reject(new Error('fragment')) },
           ],

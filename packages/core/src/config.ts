@@ -21,6 +21,7 @@
  */
 import type { Collection } from './declarations/collection.js';
 import { codeGroupMarkerConflict, type MdxCodeGroup } from './declarations/code-groups.js';
+import { DEFAULT_MDX_EVALUATION } from './declarations/mdx-evaluation.js';
 import type { Locales } from './declarations/locales.js';
 import type { ContentSource, MdxEvaluation } from './content/ports.js';
 
@@ -285,6 +286,7 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
     fail('`collections` must declare at least one collection');
 
   const entries = new Map<string, string>();
+  const typeName = (name: string): string => `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 
   for (const [name, collection] of Object.entries(collections)) {
     if (!IDENTIFIER.test(name)) fail(`collection name "${name}" must be a camelCase identifier`);
@@ -336,6 +338,26 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
 
       if (typeof content === 'string')
         contentProblem(name, content, Object.hasOwn(collections, content) ? collections[content] : undefined);
+    }
+  }
+
+  for (const [name, collection] of Object.entries(collections)) {
+    if (!isRecord(collection)) continue;
+
+    const entry = collection['entry'];
+
+    if (typeof entry !== 'string') continue;
+
+    const generated = typeName(entry);
+
+    const collisions = [
+      `${typeName(name)}Folder`,
+      `${typeName(name)}Subfolder`,
+      ...Object.keys(isRecord(taxonomies) ? taxonomies : {}).map((taxonomy) => `${typeName(taxonomy)}TermPage`),
+    ];
+
+    if (collisions.includes(generated)) {
+      fail(`collection "${name}": entry name "${entry}" collides with generated type "${generated}"`);
     }
   }
 
@@ -394,9 +416,34 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
     }
   }
 
+  if (messages !== undefined) validateFolderTitles(collections);
+
   if (navigation !== undefined) validateNavigation(navigation, collections, messages !== undefined);
 
   if (mdx !== undefined) validateMdx(mdx, collections);
+}
+
+function validateFolderTitles(collections: Readonly<Record<string, unknown>>): void {
+  for (const [name, collection] of Object.entries(collections)) {
+    if (!isRecord(collection)) continue;
+
+    const folderPages = collection['folderPages'];
+    const levels = isRecord(folderPages) && Array.isArray(folderPages['levels']) ? folderPages['levels'] : [];
+    const messages = collection['messages'];
+
+    for (const level of levels) {
+      if (typeof level !== 'string') continue;
+
+      const fields = isRecord(messages) ? messages[level] : undefined;
+
+      if (!Array.isArray(fields) || !fields.includes('title')) {
+        fail(
+          `collection "${name}": folderPages level "${level}" needs a "title" message ` +
+            `(messages: { ${level}: ['title'] })`,
+        );
+      }
+    }
+  }
 }
 
 /**
@@ -518,7 +565,11 @@ export function defineConfig(config: FigatellultimateConfig): FigatellultimateCo
 export function parseConfig(value: unknown): FigatellultimateConfig {
   validate(value);
   const config = value;
-  const evaluation = config.mdx?.evaluation === undefined ? undefined : Object.freeze({ ...config.mdx.evaluation });
+
+  const evaluation =
+    config.mdx?.evaluation === undefined
+      ? undefined
+      : Object.freeze({ ...DEFAULT_MDX_EVALUATION, ...config.mdx.evaluation });
 
   return Object.freeze({
     ...config,

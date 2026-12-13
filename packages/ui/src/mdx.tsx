@@ -6,12 +6,13 @@
  * Key design decision: a heading of a level listed in `headingLinks` links to itself, its text the link's name
  * (`<h2 id><a data-slot="mdx-a" href="#id">`), when it has an id. The links are drawn when rendering, not compiled
  * into the MDX, so that one page can do without them (a site's home) while another keeps them, with no plugin per
- * page; none by default.
+ * page; none by default. A heading already containing an interactive element keeps its content unwrapped, avoiding
+ * nested links and an invalid accessibility tree.
  *
  * Invariants, checked by `ui-helpers.test.tsx`:
- *     - A heading links to itself only at a listed level, and only with an id.
+ *     - A heading links to itself only at a listed level, and only with an id and no interactive descendant.
  */
-import type { ComponentProps, ComponentType, ReactNode } from 'react';
+import { Children, isValidElement, type ComponentProps, type ComponentType, type ReactNode } from 'react';
 
 import { CalloutAside } from './callout.js';
 import { Link } from './link.js';
@@ -73,6 +74,20 @@ export type BaseMdxComponents = {
   readonly aside: (props: ComponentProps<'aside'>) => ReactNode;
 };
 
+const INTERACTIVE = new Set(['a', 'button', 'input', 'select', 'summary', 'textarea']);
+
+function hasInteractiveDescendant(node: ReactNode): boolean {
+  return Children.toArray(node).some((child) => {
+    if (!isValidElement<{ readonly href?: unknown; readonly children?: ReactNode }>(child)) return false;
+
+    if (typeof child.props.href === 'string' || (typeof child.type === 'string' && INTERACTIVE.has(child.type))) {
+      return true;
+    }
+
+    return hasInteractiveDescendant(child.props.children);
+  });
+}
+
 /**
  * Builds the standard `data-slot="mdx-*"` component map for MDX content, merged with app-specific interactive wrappers
  * (`pre`, `img`, `aside`, `codeGroup`, shortcodes).
@@ -96,7 +111,7 @@ export function createMdxComponents<Extra extends Readonly<Record<string, unknow
 
   /** A heading's content: a link to itself at a listed level with an id, its own children otherwise. */
   const titled = (level: MdxHeadingLevel, { id, children }: ComponentProps<'h2'>): ReactNode =>
-    headingLinks.includes(level) && id !== undefined && id !== '' ? (
+    headingLinks.includes(level) && id !== undefined && id !== '' && !hasInteractiveDescendant(children) ? (
       <a data-slot="mdx-a" href={`#${id}`}>
         {children}
       </a>

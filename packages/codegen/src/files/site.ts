@@ -7,7 +7,7 @@
  * `<collection>`): zero circular imports, zero duplicated data, and explicit `typeof` declarations compatible with
  * `--isolatedDeclarations`.
  */
-import type { FigatellultimateConfig, FolderPage } from '@figatellultimate/core';
+import type { FigatellultimateConfig } from '@figatellultimate/core';
 import { VariableDeclarationKind, Writers, type CodeBlockWriter, type Project } from 'ts-morph';
 
 import { compareText, literal, pascal, type CollectionModel } from '../model.js';
@@ -21,17 +21,19 @@ import { property } from './type-builders.js';
  * @param project - The in-memory ts-morph project.
  * @param config - The validated figatellultimate config.
  * @param models - The collections' models.
- * @param folders - The generated folder pages (determines which collections expose folder lookups).
  * @returns The generated file(s), built in memory; nothing is written.
  */
 export function siteFile(
   project: Project,
   config: FigatellultimateConfig,
   models: readonly CollectionModel[],
-  folders: readonly FolderPage[] = [],
 ): GeneratedFile[] {
   const mounted = models.filter(({ name }) => config.collections[name]?.mounted !== false);
-  const withFolders = new Set(folders.map((folder) => folder.collection));
+
+  const withFolders = new Set(
+    mounted.filter(({ collection }) => collection.folderPages !== null).map(({ name }) => name),
+  );
+
   const pagedTaxonomies = new Set(termTaxonomies(config).map(({ name }) => name));
   const referencedTaxonomies = new Set<string>();
 
@@ -169,7 +171,7 @@ export function siteFile(
           ? {}
           : {
               taxonomies: Writers.object(
-                Object.fromEntries(references.map(([field, taxName]) => [field, taxonomyDescriptor(taxName)])),
+                Object.fromEntries(references.map(([field, taxName]) => [literal(field), taxonomyDescriptor(taxName)])),
               ),
             }),
       });

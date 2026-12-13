@@ -380,6 +380,21 @@ describe('Navbar', () => {
     expect(docs?.hasAttribute('data-active')).toBe(false);
   });
 
+  it('marks a section active below its URL with trailing slashes', () => {
+    render(
+      <Navbar
+        items={[{ kind: 'section', label: 'Blog', url: '/blog/', children: [] }]}
+        current="/blog/a-post/"
+        t={translate}
+        labels={LABELS}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: '«Blog»' }).closest('[data-slot="navbar-item"]')?.hasAttribute('data-active'),
+    ).toBe(true);
+  });
+
   it('a section’s content is flat: linked subsections are hoisted, folders without a page add nothing', async () => {
     const user = userEvent.setup();
 

@@ -161,7 +161,7 @@ async function runAndReport(
       write,
       signal,
       // The app's unused messages compile the app: build and check unless `--no-unused`, never each run of watch.
-      unused: command.name !== 'watch' && command.unused !== false,
+      unused: (command.name === 'build' || command.name === 'check') && command.unused !== false,
     });
   } catch (error) {
     if (signal?.aborted === true) phase.cancel();

@@ -41,6 +41,8 @@ function configured(): Parameters<typeof missingMdxComponents>[0] {
       clientComponents: {
         Questions: './components/content/questions',
         Directory: './components/directory',
+        Dotted: './components/chart.client',
+        Typescript: './components/typed.js',
         Missing: './components/missing',
         Package: 'plain-package',
         ImportOnly: 'import-only/entry',
@@ -54,6 +56,8 @@ function configured(): Parameters<typeof missingMdxComponents>[0] {
 beforeAll(async () => {
   await project.create('components/content/questions.tsx', 'export const Questions = () => null;');
   await project.create('components/directory/index.tsx', 'export const Directory = () => null;');
+  await project.create('components/chart.client.tsx', 'export const Dotted = () => null;');
+  await project.create('components/typed.tsx', 'export const Typescript = () => null;');
   await project.create('node_modules/plain-package/index.js', 'export const Component = () => null;');
   await project.create('node_modules/plain-package/package.json', '{"type":"module","main":"./index.js"}');
   await project.create('node_modules/import-only/entry.js', 'export const ImportOnly = () => null;');

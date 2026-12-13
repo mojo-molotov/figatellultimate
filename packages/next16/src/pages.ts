@@ -242,6 +242,11 @@ export function sectionPage<
     render,
   } = options;
 
+  const baseParts = base.split('/').filter(Boolean);
+
+  const withoutBase = (url: readonly string[]): string[] | undefined =>
+    baseParts.every((part, index) => url[index] === part) ? url.slice(baseParts.length) : undefined;
+
   const urlOfPage = (first: string, page: number): string =>
     pagedHref(first, page > 1 ? `?page=${String(page)}` : '', { segment: pageSegment });
 
@@ -259,7 +264,7 @@ export function sectionPage<
     if (matched !== undefined) return { found: matched, sectionPage: 1 };
 
     const { locale, url = [] } = await props.params;
-    const parsed = parsePagedSegments(url, pageSegment);
+    const parsed = parsePagedSegments([...baseParts, ...url], pageSegment);
 
     if (parsed === undefined) return undefined;
 
@@ -274,19 +279,26 @@ export function sectionPage<
   return {
     generateStaticParams: () => [
       ...routeParamsOf(base),
-      ...sectionPageParamsOf({ locales, navigationOf, segmentsOf, batchSize, pageSegment }).map(({ locale, url }) => ({
-        locale,
-        url: [...url],
-      })),
+      ...sectionPageParamsOf({ locales, navigationOf, segmentsOf, batchSize, pageSegment }).flatMap(
+        ({ locale, url }) => {
+          const local = withoutBase(url);
+
+          return local === undefined ? [] : [{ locale, url: local }];
+        },
+      ),
       ...(extraPaged === undefined
         ? []
         : locales.flatMap((locale) =>
-            extraPaged(locale).flatMap(({ url, batches }) =>
-              Array.from({ length: Math.max(0, batches - 1) }, (_, index) => ({
-                locale,
-                url: [...segmentsOf(url, locale), pageSegment, String(index + 2)],
-              })),
-            ),
+            extraPaged(locale).flatMap(({ url, batches }) => {
+              const local = withoutBase(segmentsOf(url, locale));
+
+              return local === undefined
+                ? []
+                : Array.from({ length: Math.max(0, batches - 1) }, (_, index) => ({
+                    locale,
+                    url: [...local, pageSegment, String(index + 2)],
+                  }));
+            }),
           )),
     ],
     generateMetadata: async (props) => {

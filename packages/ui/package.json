@@ -45,6 +45,7 @@
     }
   },
   "publishConfig": {
+    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
@@ -73,8 +74,8 @@
     "@figatellultimate/facets": "workspace:*",
     "@figatellultimate/site": "workspace:*",
     "@figatellultimate/toc": "workspace:*",
-    "@heroicons/react": "2.2.0",
-    "radix-ui": "1.8.2"
+    "@heroicons/react": "^2.2.0",
+    "radix-ui": "^1.8.2"
   },
   "figatellultimate": {
     "role": "adapter"

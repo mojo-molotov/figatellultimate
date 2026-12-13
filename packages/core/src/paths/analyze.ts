@@ -420,7 +420,7 @@ export function analyze(input: AnalyzeInput): Analysis {
       urls,
     ),
     ...folderPageCollisions(parsed, allFolders, urls),
-    ...listingIndexCollisions(parsed, allFolders),
+    ...listingIndexCollisions(parsed, allFolders, urls),
   ];
 
   const failed = new Set(globalErrors.map((d) => idOf({ collection: d.collection, sourcePath: d.sourcePath })));
@@ -461,6 +461,7 @@ export function hasErrors(analysis: Analysis): boolean {
 function listingIndexCollisions(
   entries: readonly EntryDescriptor[],
   allFolders: readonly FolderPage[],
+  urls: UrlBuilder,
 ): ListingIndexCollisionDiagnostic[] {
   const folders = allFolders.filter((folder) => folder.page === 1);
 
@@ -469,7 +470,10 @@ function listingIndexCollisions(
       folder.batches === undefined
         ? []
         : Array.from({ length: folder.pages }, (_, n) => [
-            `${folder.batches ?? ''}/pages/${String(n + 1)}`,
+            urls.url({
+              locale: folder.locale,
+              route: `${folder.batches?.replace(/\/+$/, '') ?? ''}/pages/${String(n + 1)}`,
+            }),
             folder.url,
           ]),
     ),

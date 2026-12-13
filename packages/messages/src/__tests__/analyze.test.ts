@@ -45,13 +45,15 @@ function treeOf(paths: readonly string[]): MessageTree {
     sources: paths.map((sourcePath) => ({ collection: 'blog', sourcePath })),
   });
 
-  return contentMessageTree({
-    collections: { blog },
-    taxonomies: { tags: defineTaxonomy(['bot'], { messages: ['label'] }) },
-    entries,
-  });
+  return {
+    ...contentMessageTree({
+      collections: { blog },
+      taxonomies: { tags: defineTaxonomy(['bot'], { messages: ['label'] }) },
+      entries,
+    }),
+    codeGroups: requiredCodeGroupMessages(undefined, Object.values(VALID)),
+  };
 }
-const TREE = treeOf(['patch-notes/bot/post.mdx']);
 
 /** A complete, valid module for the tree above, plus the app's own keys. */
 const complete = (title: string, posts: string): Record<string, unknown> => ({
@@ -67,6 +69,11 @@ const VALID = {
   'fr.ts': complete('Notes', '{count, plural, one {# billet} many {# billets} other {# billets}}'),
   'en.ts': complete('Patch notes', '{count, plural, one {# post} other {# posts}}'),
   'ar.ts': complete('ملاحظات', '{count, plural, zero {لا} one {#} two {#} few {#} many {#} other {#}}'),
+};
+
+const TREE = {
+  ...treeOf(['patch-notes/bot/post.mdx']),
+  codeGroups: requiredCodeGroupMessages(undefined, Object.values(VALID)),
 };
 
 const codes = (diagnostics: readonly MessageDiagnostic[]): string[] =>
@@ -119,6 +126,9 @@ describe('analyzeMessages', () => {
       }).diagnostics;
 
     expect(analyze(modules)).toEqual([]);
+    expect(codes(analyze({ ...modules, 'fr.ts': { ...modules['fr.ts'], codeGroups: undefined } }))).toEqual([
+      'fr.ts codeGroups invalid-message-module',
+    ]);
     expect(codes(analyze({ ...modules, 'fr.ts': VALID['fr.ts'] }))).toEqual([
       'ar.ts codeGroups missing-message',
       'en.ts codeGroups missing-message',

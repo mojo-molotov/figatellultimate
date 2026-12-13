@@ -72,8 +72,11 @@ export function parameterValues(collection: Collection, entry: Entry): Record<st
     values['slug'] = descriptor.slug;
   } else {
     const restValue = descriptor.segments[restPart.name] ?? '';
+    const restIndex = collection.grammar.indexOf(restPart);
+    const hasSegmentAfterRest = collection.grammar.some((part, index) => index > restIndex && part.kind === 'segment');
+    const slug = descriptor.isIndex && !hasSegmentAfterRest ? '' : descriptor.slug;
 
-    values['path'] = [restValue, descriptor.isIndex ? '' : descriptor.slug].filter((v) => v !== '').join('/');
+    values['path'] = [restValue, slug].filter((v) => v !== '').join('/');
   }
 
   return values;

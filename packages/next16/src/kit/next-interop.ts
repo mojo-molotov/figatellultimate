@@ -41,6 +41,7 @@ interface ScrollAddress {
 interface PendingScroll extends ScrollAddress {
   readonly top: number | undefined;
   committed: boolean;
+  applied: boolean;
   readonly entry?: BatchHistoryEntry | undefined;
   readonly waiting: Set<object>;
 }
@@ -66,9 +67,9 @@ function batchEntryOf(state: unknown): string | undefined {
 }
 
 function applyScroll(pending: PendingScroll): void {
-  if (pendingScroll !== pending || !pending.committed || pending.waiting.size > 0) return;
+  if (pendingScroll !== pending || !pending.committed || pending.applied || pending.waiting.size > 0) return;
 
-  pendingScroll = undefined;
+  pending.applied = true;
 
   if (pending.top !== undefined) window.scrollTo({ top: pending.top, behavior: 'instant' });
 }
@@ -88,6 +89,7 @@ if (typeof window !== 'undefined') {
             top,
             entry,
             committed: false,
+            applied: false,
             waiting: new Set(),
           }
         : undefined;
@@ -121,7 +123,11 @@ export function coordinateBatchScroll(key: string, canRestore: boolean): BatchSc
 
   const wait = {};
 
-  if (previous !== undefined) pending?.waiting.add(wait);
+  if (previous !== undefined) {
+    pending?.waiting.add(wait);
+
+    if (pending !== undefined) pending.applied = false;
+  }
 
   return {
     previous,
@@ -134,7 +140,10 @@ export function coordinateBatchScroll(key: string, canRestore: boolean): BatchSc
       current.scrollY = current.counts.size > 0 ? snapshot.scrollY : undefined;
     },
     ready() {
-      if (pending?.waiting.delete(wait) === true) applyScroll(pending);
+      // A StrictMode remount can re-register synchronously after this cleanup; let it restore the batches first.
+      queueMicrotask(() => {
+        if (pending?.waiting.delete(wait) === true) applyScroll(pending);
+      });
     },
   };
 }
@@ -228,7 +237,7 @@ export function NextLink({ href, onNavigate, scroll, ...props }: LinkProps): Rea
       }
 
       window.history.replaceState({ ...window.history.state, __figScroll: top }, '');
-      pendingScroll = { ...targetOf(href), top: 0, committed: false, waiting: new Set() };
+      pendingScroll = { ...targetOf(href), top: 0, committed: false, applied: false, waiting: new Set() };
     },
   });
 }

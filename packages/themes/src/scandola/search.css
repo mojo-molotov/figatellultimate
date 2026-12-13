@@ -514,3 +514,27 @@
     gap: 1rem;
   }
 }
+
+@media (forced-colors: active) {
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-slot='search-box-collection'][data-state='on'],
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-slot='search-box-result'][data-selected='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-slot='search-box-result'][data-selected='true']
+    :is(
+      [data-slot='search-box-result-title'],
+      [data-slot='search-box-result-collection'],
+      [data-slot='search-box-result-trail'],
+      [data-slot='search-box-result-date']
+    ) {
+    color: HighlightText;
+  }
+}

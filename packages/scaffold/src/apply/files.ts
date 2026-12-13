@@ -6,13 +6,16 @@
  *       line to a folder on disk (`createNodeFiles`), through the same code.
  *     - A missing file reads as `undefined`, a value: applying a plan asks often whether a file is there.
  *     - Writing creates the folders on the way.
+ *     - Disk access stays under the root: relative paths cannot escape it, and symbolic links inside it are not
+ *       followed, so an untrusted project tree cannot redirect a scaffold write elsewhere.
  *
  * Invariants, checked by `files.test.ts`:
  *     - A missing file reads as `undefined`.
  *     - A write creates its folders and reads back.
+ *     - An escaping path or a symbolic link inside the project is rejected on both reads and writes.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, isAbsolute, resolve, sep } from 'node:path';
 
 /** A project's folder, as applying a plan sees it. Paths are relative and POSIX. */
 export interface FilePort {
@@ -31,12 +34,57 @@ export interface FilePort {
  * const result = await applyPlan(plan, createNodeFiles(process.cwd()));
  */
 export function createNodeFiles(root: string): FilePort {
-  const at = (path: string): string => join(root, ...path.split('/'));
+  const base = resolve(root);
+
+  const at = (path: string): string => {
+    const parts = path.split('/');
+
+    if (
+      path.length === 0 ||
+      path.includes('\\') ||
+      path.includes('\0') ||
+      isAbsolute(path) ||
+      parts.some((part) => part === '' || part === '.' || part === '..')
+    ) {
+      throw new Error(`Scaffold path is outside the project root or invalid: ${JSON.stringify(path)}.`);
+    }
+
+    const target = resolve(base, ...parts);
+
+    if (target === base || !target.startsWith(`${base}${sep}`)) {
+      throw new Error(`Scaffold path points outside the project root: ${JSON.stringify(path)}.`);
+    }
+
+    return target;
+  };
+
+  const rejectLinks = async (target: string): Promise<void> => {
+    const parts = target.slice(base.length + 1).split(sep);
+    let current = base;
+
+    for (const part of parts) {
+      current = resolve(current, part);
+
+      try {
+        if ((await lstat(current)).isSymbolicLink()) {
+          throw new Error(`Scaffold path crosses a symbolic link inside the project root: ${current}.`);
+        }
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return;
+
+        throw error;
+      }
+    }
+  };
 
   return {
     read: async (path) => {
+      const target = at(path);
+
+      await rejectLinks(target);
+
       try {
-        return await readFile(at(path), 'utf8');
+        return await readFile(target, 'utf8');
       } catch (error) {
         if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
 
@@ -44,8 +92,12 @@ export function createNodeFiles(root: string): FilePort {
       }
     },
     write: async (path, content) => {
-      await mkdir(dirname(at(path)), { recursive: true });
-      await writeFile(at(path), content, 'utf8');
+      const target = at(path);
+
+      await rejectLinks(target);
+      await mkdir(dirname(target), { recursive: true });
+      await rejectLinks(target);
+      await writeFile(target, content, 'utf8');
     },
   };
 }

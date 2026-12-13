@@ -33,6 +33,7 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
@@ -52,7 +53,7 @@
   },
   "dependencies": {
     "@figatellultimate/core": "workspace:*",
-    "pagefind": "1.6.0"
+    "pagefind": "^1.6.0"
   },
   "figatellultimate": {
     "role": "adapter"

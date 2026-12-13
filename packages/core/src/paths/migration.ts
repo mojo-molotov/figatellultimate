@@ -7,7 +7,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Locales, LocaleNotation } from '../declarations/locales.js';
-import type { Diagnostic } from '../shared/diagnostics.js';
+import { diagnostic, type Diagnostic } from '../shared/diagnostics.js';
 import { err, ok, type Result } from '../shared/result.js';
 import { suggest } from '../shared/suggest.js';
 import { analyze } from './analyze.js';
@@ -181,7 +181,56 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
   // The moved tree read with its own files' extensions (`.md` included, when the project reads them).
   const extensions = [...new Set(sources.map((source) => extensionOfPath(source.sourcePath)))];
   const analysis = analyze({ locales: migrated, collections, sources, urls: newUrls, extensions });
-  const errors = [...pathCollisions, ...analysis.diagnostics.filter((d) => d.severity === 'error')];
+
+  const analyzedByPath = new Map(
+    analysis.entries.map((entry) => [`${entry.collection}\u0000${entry.sourcePath}`, entry]),
+  );
+
+  const identityErrors = entries.flatMap((original, index): Diagnostic[] => {
+    const target = sources[index];
+
+    const analyzed =
+      target === undefined ? undefined : analyzedByPath.get(`${target.collection}\u0000${target.sourcePath}`);
+
+    if (target === undefined || analyzed === undefined) return [];
+
+    const expected = {
+      locale: original.locale,
+      key: original.key,
+      route: original.route,
+      segments: original.segments,
+    };
+
+    const same =
+      analyzed.locale === original.locale &&
+      analyzed.key === original.key &&
+      analyzed.route === original.route &&
+      Object.keys(original.segments).length === Object.keys(analyzed.segments).length &&
+      Object.entries(original.segments).every(([name, value]) => analyzed.segments[name] === value);
+
+    return same
+      ? []
+      : [
+          diagnostic({
+            code: 'migration-identity',
+            severity: 'error',
+            collection: original.collection,
+            sourcePath: target.sourcePath,
+            data: {
+              expected,
+              found: {
+                locale: analyzed.locale,
+                key: analyzed.key,
+                route: analyzed.route,
+                segments: analyzed.segments,
+              },
+            },
+            suggestions: [],
+          }),
+        ];
+  });
+
+  const errors = [...pathCollisions, ...identityErrors, ...analysis.diagnostics.filter((d) => d.severity === 'error')];
 
   if (errors.length > 0 || analysis.entries.length !== entries.length) {
     return err({ code: 'migration-conflict', severity: 'error', data: { diagnostics: errors }, suggestions: [] });
