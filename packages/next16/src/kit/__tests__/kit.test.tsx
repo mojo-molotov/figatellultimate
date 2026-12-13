@@ -204,12 +204,16 @@ describe('@figatellultimate/next16/kit', () => {
         madeLabel="Made with"
         loveLabel="love"
         extraLinks={[{ url: '/archive', label: 'Archive' }]}
+        backToTopLabel="Top"
       />,
     );
 
     expect(
       Array.from(footerContainer.querySelectorAll('[data-slot="site-footer-links"] a'), (link) => link.textContent),
     ).toEqual(['Home', 'Docs', 'Blog', 'About', 'Archive']);
+    expect(
+      footerContainer.querySelector('[data-slot="site-footer-repo"] > [data-slot="back-to-top-inline"]')?.textContent,
+    ).toBe('Top');
 
     const { container: entryContainer } = render(
       <NextEntryPage

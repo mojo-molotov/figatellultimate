@@ -5,9 +5,6 @@
  */
 import { MDXContent } from '@content-collections/mdx/react';
 import { createNextSite } from '@figatellultimate/next16/kit';
-import { BackToTop } from '@figatellultimate/ui';
-import { getTranslations } from 'next-intl/server';
-import type { ReactNode } from 'react';
 
 import { lazyMdxComponents } from '#figatellultimate/mdx';
 import { findPageByUrl } from '#figatellultimate/pages';
@@ -21,16 +18,14 @@ import { GitHubIcon } from '../components/layout/github-icon';
 import { APPEARANCE, REPOSITORY_URL } from '../site';
 import { siteCore } from './routes';
 
-async function FooterBackToTop(): Promise<ReactNode> {
-  const t = await getTranslations('ui.footer');
-
-  return <BackToTop variant="inline" inlineVisibility="reveal" className="footer-back-to-top" label={t('backToTop')} />;
-}
-
 /** Bound React site kit shared by every page and layout route of the example app. */
 export const siteKit = createNextSite(siteCore, {
   appearance: APPEARANCE,
   toc: { maxDepth: 4 },
+  backToTop: {
+    label: (t) => t('ui.backToTop'),
+    footerLabel: (t) => t('ui.footer.backToTop'),
+  },
   mdx: {
     render: (code, components) => <MDXContent code={code} components={components} />,
     components: { CallToAction, Corsicamon, StylingReference, TailwindDemo },
@@ -49,12 +44,9 @@ export const siteKit = createNextSite(siteCore, {
   },
   footer: {
     end: (
-      <>
-        <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-          <GitHubIcon size={20} />
-        </a>
-        <FooterBackToTop />
-      </>
+      <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+        <GitHubIcon size={20} />
+      </a>
     ),
     extraLinks: async (locale) => {
       const archive = await findPageByUrl(urlOf(locale, ['archive']));

@@ -33,6 +33,7 @@ import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
 import type { TocOptions } from '@figatellultimate/toc';
 import {
   appearanceLabelsFrom,
+  BackToTop,
   calloutLabelsFrom,
   type AppearanceLabelKey,
   type BaseMdxComponents,
@@ -57,7 +58,7 @@ import type {
   SiteCoreTranslator,
   SiteLocaleMeta,
 } from './routes.js';
-import { NextSiteFooter, type NextSiteFooterLink } from './site-footer.js';
+import { NextSiteFooter, SITE_FOOTER_ID, type NextSiteFooterLink } from './site-footer.js';
 import type { RequiredMessages } from './required-messages.js';
 import { NextSiteHeader } from './site-header.js';
 import { NextSiteShell } from './site-shell.js';
@@ -149,6 +150,16 @@ export interface CreateNextSiteOptions<L extends string, T> {
     readonly ardUrl?: string | undefined;
     /** RSS feed segment announced in `<head>` (defaults to `'feed.xml'`; pass `false` to omit the feed link). */
     readonly feedSegment?: string | false | undefined;
+  };
+  /**
+   * Optional back-to-top buttons: mounts the floating button coordinated with the revealed footer and the inline
+   * reveal button inside the footer without referencing internal footer IDs or theme classes.
+   */
+  readonly backToTop?: {
+    /** Accessible label for the floating back-to-top button (e.g. `(t) => t('ui.backToTop')`). */
+    readonly label: (t: T) => string;
+    /** Visible label for the inline footer button (defaults to `label(t)`). */
+    readonly footerLabel?: ((t: T) => string) | undefined;
   };
 }
 
@@ -260,7 +271,7 @@ export function createNextSite<
   options: CreateNextSiteOptions<L, T> & RequiredMessages<T, SiteStaticLabelKey | 'ui.image.open'>,
 ): NextSiteKit<L, Base, C, K, Found, T, Compiler> {
   const { site, locales, urls, navigationOf, i18n, llms, hasAgents, isEntry } = core;
-  const { appearance, mdx, toc, search, header, footer, head } = options;
+  const { appearance, mdx, toc, search, header, footer, head, backToTop } = options;
   const searchable = searchableCollectionsOf(urls.mounted);
   const indexedByUrl = new Map(urls.mounted.map((item) => [item.url, item.indexed !== false]));
 
@@ -388,6 +399,7 @@ export function createNextSite<
         loveLabel={t('ui.footer.love')}
         extraLinks={extraLinks}
         end={footer?.end}
+        backToTopLabel={backToTop === undefined ? undefined : (backToTop.footerLabel ?? backToTop.label)(t)}
       />
     );
   }
@@ -422,7 +434,16 @@ export function createNextSite<
         footer={<SiteFooter locale={locale} />}
         effects={effects}
         preloadBatchPagination={preloadBatchPagination}
-        bodyEnd={bodyEnd}
+        bodyEnd={
+          backToTop === undefined ? (
+            bodyEnd
+          ) : (
+            <>
+              <BackToTop label={backToTop.label(t)} footerId={SITE_FOOTER_ID} />
+              {bodyEnd}
+            </>
+          )
+        }
         error={{
           homeUrl: urls.urlOf(locale, []),
           labels: {
