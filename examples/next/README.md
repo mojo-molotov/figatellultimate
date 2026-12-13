@@ -18,6 +18,8 @@ pnpm --filter figatellultimate-example-next example:registry   # rewrite the lar
 
 The `Example app` workflow builds and verifies it weekly, on Linux and Windows.
 
+The load test requires [hyperfine](https://github.com/sharkdp/hyperfine) 2 on `PATH` (for example `brew install hyperfine` on macOS). Add `--runs 3` for repeated timings, `--baseline` to compare Next without the figatellultimate wrapper, `--profile` for V8 CPU and heap profiles in Speedscope, and `--skip-navigation` to skip the Chromium budgets.
+
 ## Map
 
 | Path | Holds |

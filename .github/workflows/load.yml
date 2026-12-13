@@ -34,6 +34,17 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
+      - name: Install hyperfine
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/hyperfine.tar.gz"
+          directory="$RUNNER_TEMP/hyperfine"
+          mkdir -p "$directory"
+          curl --fail --location --retry 3 --output "$archive" \
+            "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-unknown-linux-musl.tar.gz"
+          echo "38e59087bd65520930a13cf513d8a493b7043741e8ad62349a8a9929eb61bc5c  $archive" | sha256sum --check
+          tar -xzf "$archive" --strip-components=1 -C "$directory"
+          echo "$directory" >> "$GITHUB_PATH"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       # The example consumes the packages as a user would: built.

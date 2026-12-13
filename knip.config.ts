@@ -2,6 +2,8 @@ import type { KnipConfig } from 'knip';
 
 const config: KnipConfig = {
   ignore: ['tooling/boundaries/__tests__/fixtures/**'],
+  // System binaries invoked by the benchmark harness (macOS physical footprint and hyperfine 2).
+  ignoreBinaries: ['footprint', 'hyperfine'],
   // The example app is checked by its own `next build` and verification, in a scheduled workflow.
   ignoreWorkspaces: ['examples/*'],
   workspaces: {

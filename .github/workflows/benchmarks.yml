@@ -1,7 +1,7 @@
 name: Benchmarks
 
-# Real process benchmarks: wall time, peak RSS and a static flame graph for the example's build steps. Weekly and on
-# demand, never on each pull request. The load-test budgets and reports remain separate.
+# Real process benchmarks: hyperfine timings, cgroup/PSS memory and V8 CPU/heap profiles for the example's build steps.
+# Weekly and on demand, never on each pull request. The load-test budgets and reports remain separate.
 on:
   schedule:
     - cron: '30 6 * * 1'
@@ -19,9 +19,7 @@ jobs:
   measure:
     name: Measure time and memory
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
-      options: --ipc=host --user 1001
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,6 +29,17 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
+      - name: Install hyperfine
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/hyperfine.tar.gz"
+          directory="$RUNNER_TEMP/hyperfine"
+          mkdir -p "$directory"
+          curl --fail --location --retry 3 --output "$archive" \
+            "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-unknown-linux-musl.tar.gz"
+          echo "38e59087bd65520930a13cf513d8a493b7043741e8ad62349a8a9929eb61bc5c  $archive" | sha256sum --check
+          tar -xzf "$archive" --strip-components=1 -C "$directory"
+          echo "$directory" >> "$GITHUB_PATH"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Build the workspace packages
@@ -38,6 +47,7 @@ jobs:
       - name: Generate posts and measure process steps
         env:
           POSTS: ${{ inputs.posts || '2500' }}
+          BENCHMARK_CGROUP: '1'
         run: |
           case "$POSTS" in
             '' | *[!0-9]*)
@@ -45,7 +55,7 @@ jobs:
               exit 1
               ;;
           esac
-          pnpm --filter figatellultimate-example-next example:load --posts "$POSTS"
+          pnpm --filter figatellultimate-example-next example:load --posts "$POSTS" --runs 3 --profile --baseline --skip-navigation
       - name: Add the report to the job summary
         if: always()
         run: |
@@ -59,6 +69,9 @@ jobs:
           for report in .tmp/load-*/benchmark-report.md .tmp/load-*/benchmark-report.html .tmp/load-*/benchmark.json .tmp/load-*/results.json; do
             if [ -f "$report" ]; then cp "$report" benchmark-report/; fi
           done
+          for assets in .tmp/load-*/profiles .tmp/load-*/speedscope; do
+            if [ -d "$assets" ]; then cp -R "$assets" benchmark-report/; fi
+          done
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -66,7 +79,7 @@ jobs:
           path: benchmark-report/**
 
   report:
-    name: Publish gauges and flame graph
+    name: Publish gauges and V8 flame graphs
     needs: measure
     if: always() && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
     runs-on: ubuntu-latest

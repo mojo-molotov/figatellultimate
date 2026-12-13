@@ -24,13 +24,23 @@ import { chromium, type Page } from 'playwright';
 import { benchmarkProcess, writeBenchmarkArtifacts, type BenchmarkMeasurement } from '../../../tooling/benchmarks.ts';
 
 const { values } = parseArgs({
-  options: { posts: { type: 'string', default: '500' }, port: { type: 'string', default: '3199' } },
+  options: {
+    posts: { type: 'string', default: '500' },
+    port: { type: 'string', default: '3199' },
+    runs: { type: 'string', default: '1' },
+    profile: { type: 'boolean', default: false },
+    baseline: { type: 'boolean', default: false },
+    'skip-navigation': { type: 'boolean', default: false },
+  },
 });
 
 const posts = Number(values.posts);
 const port = Number(values.port);
+const runs = Number(values.runs);
 
 if (!Number.isInteger(posts) || posts < 0) throw new TypeError('--posts must be a whole number');
+
+if (!Number.isInteger(runs) || runs < 1) throw new TypeError('--runs must be a positive integer');
 
 const example = join(import.meta.dirname, '..');
 const target = join(example, '..', '..', '.tmp', `load-${String(posts)}`);
@@ -152,11 +162,23 @@ const bin = (name: string): string => join(target, 'node_modules/.bin', name);
 const timings: Record<string, number> = {};
 const measurements: BenchmarkMeasurement[] = [];
 
-async function run(label: string, command: string, args: readonly string[]): Promise<void> {
+/** Cross-platform `--prepare` command for hyperfine so every repetition starts from a clean, cold state. */
+function cleanCommand(...paths: readonly string[]): string {
+  const script = `const fs=require('node:fs');for(const p of ${JSON.stringify(paths)})fs.rmSync(p,{recursive:true,force:true});`;
+
+  const quoteArg = (value: string): string =>
+    process.platform === 'win32' ? `"${value.replaceAll('"', '\\"')}"` : `'${value.replaceAll("'", `'"'"'`)}'`;
+
+  return `${quoteArg(process.execPath)} -e ${quoteArg(script)}`;
+}
+
+async function run(label: string, command: string, args: readonly string[], prepare?: string): Promise<void> {
   const measurement = await benchmarkProcess(label, command, args, {
     cwd: target,
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
     shell: process.platform === 'win32',
+    runs,
+    prepare,
   });
 
   measurements.push(measurement);
@@ -164,23 +186,81 @@ async function run(label: string, command: string, args: readonly string[]): Pro
 
   console.log(`✓ ${label}: ${timings[label].toFixed(1)} s`);
 }
-await run('figatellultimate build', bin('figatellultimate'), ['build']);
+
+await run(
+  'figatellultimate build',
+  bin('figatellultimate'),
+  ['build'],
+  cleanCommand('.figatellultimate', '.content-collections'),
+);
 // Next generates the route types (`PageProps`, `LayoutProps`) the app's typecheck reads.
-await run('next typegen', bin('next'), ['typegen']);
-await run('typecheck (tsc)', bin('tsc'), ['--noEmit']);
-await run('next build', bin('next'), ['build']);
-await run('figatellultimate search', bin('figatellultimate'), [
-  'search',
-  '--site',
-  '.next/server/app',
-  '--out',
-  'public/pagefind',
-  '--locale-folders',
-]);
+await run('next typegen', bin('next'), ['typegen'], cleanCommand('.next/types'));
+await run('typecheck (tsc)', bin('tsc'), ['--noEmit'], cleanCommand('tsconfig.tsbuildinfo'));
+await run('next build', bin('next'), ['build'], cleanCommand('.next'));
+await run(
+  'figatellultimate search',
+  bin('figatellultimate'),
+  ['search', '--site', '.next/server/app', '--out', 'public/pagefind', '--locale-folders'],
+  cleanCommand('public/pagefind'),
+);
+
+let baseline: BenchmarkMeasurement | undefined;
+
+if (values.baseline) {
+  const config = join(target, 'next.config.ts');
+  const original = readFileSync(config, 'utf8');
+
+  const withoutPlugin = original
+    .replace("import { withFigatellultimateNext } from '@figatellultimate/cli/next';\n", '')
+    .replace('export default withFigatellultimateNext(', 'export default (');
+
+  if (withoutPlugin === original)
+    throw new Error('Could not create the Next baseline without withFigatellultimateNext');
+
+  try {
+    writeFileSync(config, withoutPlugin);
+    baseline = await benchmarkProcess('next build (baseline)', bin('next'), ['build'], {
+      cwd: target,
+      env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+      shell: process.platform === 'win32',
+      runs,
+      prepare: cleanCommand('.next'),
+    });
+    timings[baseline.label] = baseline.durationMs / 1000;
+    console.log(`✓ ${baseline.label}: ${(baseline.durationMs / 1000).toFixed(1)} s`);
+  } finally {
+    writeFileSync(config, original);
+  }
+}
+
+const profiles: BenchmarkMeasurement['profiles'][number][] = [];
+
+if (values.profile) {
+  for (const [label, command, args, cleanPaths] of [
+    ['figatellultimate build', bin('figatellultimate'), ['build'], ['.figatellultimate', '.content-collections']],
+    ['next build', bin('next'), ['build'], ['.next']],
+  ] as const) {
+    for (const path of cleanPaths) rmSync(join(target, path), { recursive: true, force: true });
+
+    const directory = join(target, 'profiles', label.replaceAll(' ', '-'));
+
+    const measurement = await benchmarkProcess(`profile: ${label}`, command, args, {
+      cwd: target,
+      env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+      shell: process.platform === 'win32',
+      profileDirectory: directory,
+    });
+
+    profiles.push(...measurement.profiles.map((profile) => ({ ...profile, label })));
+    console.log(`✓ V8 CPU and heap profiles: ${label} (${String(measurement.profiles.length)} files)`);
+  }
+}
 
 writeBenchmarkArtifacts(target, {
   title: `Benchmark: ${String(posts)} generated posts per locale`,
   measurements,
+  baseline,
+  profiles,
 });
 
 // --- Static sizes ------------------------------------------------------------------------------------------------
@@ -252,198 +332,204 @@ const stepTotals = new Map<string, number>();
 // Each listing's pagination with its batches, the server far away: the median and worst click (ms).
 const paging = new Map<string, { readonly median: number; readonly worst: number }>();
 
-const server = spawn(bin('next'), ['start', '-p', String(port)], {
-  cwd: target,
-  stdio: 'ignore',
-  shell: process.platform === 'win32',
-});
-
-let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
-
-try {
-  let ready = false;
-
-  for (let i = 0; i < 60; i++) {
-    if (server.exitCode !== null) throw new Error(`next start exited early with code ${String(server.exitCode)}`);
-
-    const up = await fetch(`http://localhost:${String(port)}/`).then(
-      (r) => r.ok,
-      () => false,
-    );
-
-    if (up) {
-      ready = true;
-      break;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-
-  if (!ready) throw new Error(`next start did not respond on port ${String(port)} within 30s`);
-
-  browser = await chromium.launch();
-  const launched = browser;
-  const page: Page = await (await launched.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-  const transfers: { kind: string; bytes: number }[] = [];
-
-  page.on('requestfinished', async (request) => {
-    const sizes = await request.sizes().catch(() => undefined);
-    const url = request.url();
-
-    const kind =
-      url.includes('_rsc=') || request.headers()['rsc'] === '1'
-        ? 'RSC'
-        : /\.(jpe?g|png|svg|webp)/.test(url)
-          ? 'image'
-          : url.endsWith('.js')
-            ? 'JS'
-            : request.resourceType() === 'document'
-              ? 'HTML'
-              : 'other';
-
-    transfers.push({ kind, bytes: (sizes?.responseBodySize ?? 0) + (sizes?.responseHeadersSize ?? 0) });
+if (!values['skip-navigation']) {
+  const server = spawn(bin('next'), ['start', '-p', String(port)], {
+    cwd: target,
+    stdio: 'ignore',
+    shell: process.platform === 'win32',
   });
-  const base = `http://localhost:${String(port)}`;
 
-  const steps: [string, () => Promise<unknown>][] = [
-    ['open the home page', () => page.goto(`${base}/`, { waitUntil: 'networkidle' })],
-    [
-      'go to the blog',
-      async () => {
-        await page.click('[data-slot="navbar-trigger"]:has-text("Blog")');
-        await page.click('a[href="/blog"] >> nth=0');
-      },
-    ],
-    // A category and a subcategory with generated posts, wherever their pages list them: through the navbar, then
-    // on the category's first page.
-    [
-      'go to a category',
-      async () => {
-        await page.click('[data-slot="navbar-trigger"]:has-text("Blog")');
-        await page.click('[data-slot="navbar-content"] a[href="/blog/maquis"]');
-      },
-    ],
-    ['go to a subcategory', () => page.click('a[href="/blog/maquis/corsicamon"] >> nth=0')],
-    ['page 2', () => page.click('[data-slot="pagination-next"]')],
-    [
-      'sort oldest first',
-      async () => {
-        await page.click('[data-slot="sort-select-trigger"]');
-        await page.click('[data-slot="sort-select-item"] >> nth=1');
-      },
-    ],
-    ['open a post', () => page.click('[data-slot="entry-card-link"] >> nth=0')],
-    ['back to the list', () => page.goBack()],
-    ['an author page', () => page.click('a[data-slot="entry-card-author"] >> nth=0')],
-    [
-      'search "migrations"',
-      async () => {
-        await page.keyboard.press('Control+k');
-        await page.keyboard.type('migrations');
-      },
-    ],
-  ];
+  let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 
-  report.push(
-    '',
-    '## Navigation in Chromium (bytes on the wire, per step, prefetches included)',
-    '',
-    '| Step | HTML | RSC | JS | images | other | total |',
-    '|---|---|---|---|---|---|---|',
-  );
+  try {
+    let ready = false;
 
-  for (const [label, action] of steps) {
-    transfers.length = 0;
-    await action();
-    await page.waitForLoadState('networkidle').catch(() => undefined);
-    await page.waitForTimeout(1500);
-    const by = (kind: string): number => transfers.filter((t) => t.kind === kind).reduce((sum, t) => sum + t.bytes, 0);
-    const total = transfers.reduce((sum, t) => sum + t.bytes, 0);
+    for (let i = 0; i < 60; i++) {
+      if (server.exitCode !== null) throw new Error(`next start exited early with code ${String(server.exitCode)}`);
 
-    stepTotals.set(label, total);
-    report.push(
-      `| ${label} | ${kb(by('HTML'))} | ${kb(by('RSC'))} (${String(transfers.filter((t) => t.kind === 'RSC').length)}) | ${kb(by('JS'))} | ${kb(by('image'))} | ${kb(by('other'))} | **${kb(total)}** |`,
-    );
-  }
-
-  // --- Pagination, the server far away: a burst of clicks on next, a cold CDN's delay on every page and index ------
-  // Each click's time until the first card changes, with the listing's batches (its pages shown in the browser) and
-  // without them (refused: each page through the router, loaded ahead three on each side), on the same build.
-  const COLD = 300;
-  const CLICKS = 12;
-
-  const burst = async (url: string, batches: boolean): Promise<number[]> => {
-    const context = await launched.newContext({ viewport: { width: 1440, height: 900 } });
-
-    await context.route('**/*', async (route) => {
-      const request = route.request();
-      const path = new URL(request.url()).pathname;
-
-      if (!batches && path.includes('/pages/')) return route.abort();
-
-      if (request.headers()['rsc'] !== undefined || path.includes('listing/'))
-        await new Promise((resolve) => setTimeout(resolve, COLD));
-
-      return route.continue();
-    });
-    const tab = await context.newPage();
-
-    const first = (): Promise<string> =>
-      tab.evaluate(
-        () => document.querySelector('[data-slot="listing-cards"] [data-key]')?.getAttribute('data-key') ?? '',
+      const up = await fetch(`http://localhost:${String(port)}/`).then(
+        (r) => r.ok,
+        () => false,
       );
 
-    const times: number[] = [];
+      if (up) {
+        ready = true;
+        break;
+      }
 
-    await tab.goto(`http://localhost:${String(port)}${url}`, { waitUntil: 'networkidle' });
-    // The reader looks at the page a moment: idle, the batch (or the pages loaded ahead) on its way.
-    await tab.waitForTimeout(1500);
-
-    for (let click = 0; click < CLICKS; click++) {
-      const before = await first();
-      const start = performance.now();
-
-      await tab.locator('[data-slot="pagination-next"]').first().click();
-      await tab.waitForFunction(
-        (shown) => document.querySelector('[data-slot="listing-cards"] [data-key]')?.getAttribute('data-key') !== shown,
-        before,
-        { timeout: 30_000 },
-      );
-      times.push(performance.now() - start);
-      // The next click soon after: a reader going through the list.
-      await tab.waitForTimeout(150);
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
 
-    await context.close();
+    if (!ready) throw new Error(`next start did not respond on port ${String(port)} within 30s`);
 
-    return times;
-  };
+    browser = await chromium.launch();
+    const launched = browser;
+    const page: Page = await (await launched.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    const transfers: { kind: string; bytes: number }[] = [];
 
-  const median = (values: readonly number[]): number =>
-    [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Infinity;
+    page.on('requestfinished', async (request) => {
+      const sizes = await request.sizes().catch(() => undefined);
+      const url = request.url();
 
-  const worst = (values: readonly number[]): number => Math.max(...values);
+      const kind =
+        url.includes('_rsc=') || request.headers()['rsc'] === '1'
+          ? 'RSC'
+          : /\.(jpe?g|png|svg|webp)/.test(url)
+            ? 'image'
+            : url.endsWith('.js')
+              ? 'JS'
+              : request.resourceType() === 'document'
+                ? 'HTML'
+                : 'other';
 
-  report.push(
-    '',
-    `## Pagination, the server ${String(COLD)} ms away (${String(CLICKS)} clicks on next, 150 ms apart)`,
-    '',
-    '| Listing | Without batches: median | worst | With batches: median | worst |',
-    '|---|---|---|---|---|',
-  );
+      transfers.push({ kind, bytes: (sizes?.responseBodySize ?? 0) + (sizes?.responseHeadersSize ?? 0) });
+    });
+    const base = `http://localhost:${String(port)}`;
 
-  for (const url of [`/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor']) {
-    const without = await burst(url, false);
-    const batched = await burst(url, true);
+    const steps: [string, () => Promise<unknown>][] = [
+      ['open the home page', () => page.goto(`${base}/`, { waitUntil: 'networkidle' })],
+      [
+        'go to the blog',
+        async () => {
+          await page.click('[data-slot="navbar-trigger"]:has-text("Blog")');
+          await page.click('a[href="/blog"] >> nth=0');
+        },
+      ],
+      // A category and a subcategory with generated posts, wherever their pages list them: through the navbar, then
+      // on the category's first page.
+      [
+        'go to a category',
+        async () => {
+          await page.click('[data-slot="navbar-trigger"]:has-text("Blog")');
+          await page.click('[data-slot="navbar-content"] a[href="/blog/maquis"]');
+        },
+      ],
+      ['go to a subcategory', () => page.click('a[href="/blog/maquis/corsicamon"] >> nth=0')],
+      ['page 2', () => page.click('[data-slot="pagination-next"]')],
+      [
+        'sort oldest first',
+        async () => {
+          await page.click('[data-slot="sort-select-trigger"]');
+          await page.click('[data-slot="sort-select-item"] >> nth=1');
+        },
+      ],
+      ['open a post', () => page.click('[data-slot="entry-card-link"] >> nth=0')],
+      ['back to the list', () => page.goBack()],
+      ['an author page', () => page.click('a[data-slot="entry-card-author"] >> nth=0')],
+      [
+        'search "migrations"',
+        async () => {
+          await page.keyboard.press('Control+k');
+          await page.keyboard.type('migrations');
+        },
+      ],
+    ];
 
-    paging.set(url, { median: median(batched), worst: worst(batched) });
     report.push(
-      `| \`${url}\` | ${median(without).toFixed(0)} ms | ${worst(without).toFixed(0)} ms | **${median(batched).toFixed(0)} ms** | **${worst(batched).toFixed(0)} ms** |`,
+      '',
+      '## Navigation in Chromium (bytes on the wire, per step, prefetches included)',
+      '',
+      '| Step | HTML | RSC | JS | images | other | total |',
+      '|---|---|---|---|---|---|---|',
     );
+
+    for (const [label, action] of steps) {
+      transfers.length = 0;
+      await action();
+      await page.waitForLoadState('networkidle').catch(() => undefined);
+      await page.waitForTimeout(1500);
+
+      const by = (kind: string): number =>
+        transfers.filter((t) => t.kind === kind).reduce((sum, t) => sum + t.bytes, 0);
+
+      const total = transfers.reduce((sum, t) => sum + t.bytes, 0);
+
+      stepTotals.set(label, total);
+      report.push(
+        `| ${label} | ${kb(by('HTML'))} | ${kb(by('RSC'))} (${String(transfers.filter((t) => t.kind === 'RSC').length)}) | ${kb(by('JS'))} | ${kb(by('image'))} | ${kb(by('other'))} | **${kb(total)}** |`,
+      );
+    }
+
+    // --- Pagination, the server far away: a burst of clicks on next, a cold CDN's delay on every page and index ------
+    // Each click's time until the first card changes, with the listing's batches (its pages shown in the browser) and
+    // without them (refused: each page through the router, loaded ahead three on each side), on the same build.
+    const COLD = 300;
+    const CLICKS = 12;
+
+    const burst = async (url: string, batches: boolean): Promise<number[]> => {
+      const context = await launched.newContext({ viewport: { width: 1440, height: 900 } });
+
+      await context.route('**/*', async (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+
+        if (!batches && path.includes('/pages/')) return route.abort();
+
+        if (request.headers()['rsc'] !== undefined || path.includes('listing/'))
+          await new Promise((resolve) => setTimeout(resolve, COLD));
+
+        return route.continue();
+      });
+      const tab = await context.newPage();
+
+      const first = (): Promise<string> =>
+        tab.evaluate(
+          () => document.querySelector('[data-slot="listing-cards"] [data-key]')?.getAttribute('data-key') ?? '',
+        );
+
+      const times: number[] = [];
+
+      await tab.goto(`http://localhost:${String(port)}${url}`, { waitUntil: 'networkidle' });
+      // The reader looks at the page a moment: idle, the batch (or the pages loaded ahead) on its way.
+      await tab.waitForTimeout(1500);
+
+      for (let click = 0; click < CLICKS; click++) {
+        const before = await first();
+        const start = performance.now();
+
+        await tab.locator('[data-slot="pagination-next"]').first().click();
+        await tab.waitForFunction(
+          (shown) =>
+            document.querySelector('[data-slot="listing-cards"] [data-key]')?.getAttribute('data-key') !== shown,
+          before,
+          { timeout: 30_000 },
+        );
+        times.push(performance.now() - start);
+        // The next click soon after: a reader going through the list.
+        await tab.waitForTimeout(150);
+      }
+
+      await context.close();
+
+      return times;
+    };
+
+    const median = (values: readonly number[]): number =>
+      [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Infinity;
+
+    const worst = (values: readonly number[]): number => Math.max(...values);
+
+    report.push(
+      '',
+      `## Pagination, the server ${String(COLD)} ms away (${String(CLICKS)} clicks on next, 150 ms apart)`,
+      '',
+      '| Listing | Without batches: median | worst | With batches: median | worst |',
+      '|---|---|---|---|---|',
+    );
+
+    for (const url of [`/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor']) {
+      const without = await burst(url, false);
+      const batched = await burst(url, true);
+
+      paging.set(url, { median: median(batched), worst: worst(batched) });
+      report.push(
+        `| \`${url}\` | ${median(without).toFixed(0)} ms | ${worst(without).toFixed(0)} ms | **${median(batched).toFixed(0)} ms** | **${worst(batched).toFixed(0)} ms** |`,
+      );
+    }
+  } finally {
+    await browser?.close();
+    server.kill();
   }
-} finally {
-  await browser?.close();
-  server.kill();
 }
 
 // --- Budgets: what must not grow with the content, and how fast listings may -------------------------------
@@ -523,7 +609,15 @@ const budgets: [string, number, number][] = [
         ],
       ] satisfies [string, number, number][])),
   // The post's page, its images and its own JavaScript: the cover alone weighs most of it.
-  ['opening a post (kB on the wire)', (stepTotals.get('open a post') ?? Infinity) / KB, 175],
+  ...(values['skip-navigation']
+    ? []
+    : [
+        ['opening a post (kB on the wire)', (stepTotals.get('open a post') ?? Infinity) / KB, 175] as [
+          string,
+          number,
+          number,
+        ],
+      ]),
   // Next, clicked in a burst, the server far away: a page its batch holds shows at once, whatever the list's length.
   ...[...paging].flatMap(([url, { median: middle, worst: slowest }]): [string, number, number][] => [
     [`next on ${url}, the median click (ms)`, middle, 100],
