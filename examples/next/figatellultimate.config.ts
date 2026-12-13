@@ -21,6 +21,7 @@ const metadata = {
   image: 'featuredPictureUrl',
   modifiedTime: 'updated',
   robots: 'robots',
+  noindex: 'noindex',
   canonical: 'canonical',
 } as const;
 
@@ -44,6 +45,8 @@ const blog = blogPreset({
   },
   series: { terms: ['type-discipline', 'vigil-tales'], orderField: 'seriesOrder' },
   navLabel: 'nav.blog',
+  // Demo blog content is fictional filler: keep it searchable locally while telling search engines not to index it.
+  indexed: false,
 });
 
 export default defineConfig({

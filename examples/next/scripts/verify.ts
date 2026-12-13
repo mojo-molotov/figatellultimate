@@ -1169,19 +1169,41 @@ for (const url of ['/', '/en/docs/cli']) {
   check(html.includes('/themes/'), `${url}: siteAppearanceScript missing the lazy stylesheets' prefix`);
 }
 
-const noindex = mountedUrls.filter((item) => !item.indexed).map((item) => item.url);
+const noindex = mountedUrls.filter((item) => !item.indexed);
+const noindexUrls = noindex.map((item) => item.url);
 
-check(noindex.join() === '/en/lp/launch-v1,/lp/launch-v1', `noindex: [${noindex.join(', ')}]`);
+// Demo blog (posts, folders, authors, series), archive and launch-v1 are noindex; documentation and home stay indexed.
+check(noindexUrls.includes('/lp/launch-v1') && noindexUrls.includes('/en/lp/launch-v1'), 'noindex: missing launch-v1');
+check(noindexUrls.includes('/archive') && noindexUrls.includes('/en/archive'), 'noindex: missing archive');
+check(
+  mountedUrls.filter((item) => ['blog', 'authors', 'series'].includes(item.collection)).every((item) => !item.indexed),
+  'noindex: every blog, author and series URL must be noindex',
+);
 
-for (const url of noindex) {
+const docsAndHome = mountedUrls.filter((item) => item.collection === 'pages' && item.key !== 'archive');
+
+check(
+  docsAndHome.length > 0 && docsAndHome.every((item) => item.indexed),
+  'indexed: every doc and home page must stay indexed',
+);
+
+for (const item of docsAndHome) {
+  check(
+    !htmlOf(item.url)?.includes('<meta name="robots" content="noindex"'),
+    `${item.url}: documentation/home must never emit noindex`,
+  );
+  check(sitemap.includes(`<loc>${absolute(item.url)}</loc>`), `sitemap: missing indexed page ${item.url}`);
+}
+
+for (const url of noindexUrls) {
   check(htmlOf(url)?.includes('<meta name="robots" content="noindex"/>') === true, `${url}: no robots meta`);
   check(!sitemap.includes(`<loc>${absolute(url)}</loc>`), `sitemap: lists ${url}, which is noindex`);
 }
 
 check(
-  sitemap.includes(`<loc>${absolute('/blog/empire/decrees/imperial-decree-on-banning-of-cors-errors')}</loc>`) &&
-    /imperial-decree-on-banning-of-cors-errors<\/loc>[^]*?<lastmod>2024-01-28<\/lastmod>/.test(sitemap),
-  'sitemap: the updated post is not dated by its modification',
+  mountedUrls.find((item) => item.url === '/blog/empire/decrees/imperial-decree-on-banning-of-cors-errors')
+    ?.modified === '2024-01-28',
+  'seo: the updated post keeps its modification date',
 );
 
 for (const locale of locales) {

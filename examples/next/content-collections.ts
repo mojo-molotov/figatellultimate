@@ -29,6 +29,7 @@ const common = {
   updated: v.optional(v.string()),
   metaTitle: v.optional(v.string()),
   robots: v.optional(v.string()),
+  noindex: v.optional(v.boolean()),
   canonical: v.optional(v.string()),
   // A page's place among its siblings (the documentation's reading order).
   order: v.optional(v.number()),

@@ -197,6 +197,8 @@ export function metadataOf(
   extra: {
     readonly authors?: readonly Person[] | undefined;
     readonly authorLabel?: string | undefined;
+    /** Default robots directives when the entry declares neither `robots` nor `noindex: false`. */
+    readonly robots?: string | undefined;
   } = {},
 ): EntryMetadata {
   const absolute = absoluteOn(site);
@@ -213,7 +215,11 @@ export function metadataOf(
   const publishedTime = text(read(fields.publishedTime));
   const modifiedTime = text(read(fields.modifiedTime));
   const tags = texts(read(fields.tags));
-  const robots = text(read(fields.robots));
+  const noindexFlag = read(fields.noindex);
+
+  const robots =
+    text(read(fields.robots)) ?? (noindexFlag === true ? 'noindex' : noindexFlag === false ? undefined : extra.robots);
+
   const alternates = absoluteAlternates(entry, absolute);
   const xDefault = alternates[site.defaultLocale];
   // A declared canonical replaces the computed one. Translations and x-default still come from the build.
@@ -288,12 +294,13 @@ export interface PageMetadataInput extends SiteEntry {
   readonly title?: string | undefined;
   readonly description?: string | undefined;
   readonly image?: string | undefined;
+  readonly robots?: string | undefined;
 }
 
 /**
  * `metadataOf` for a page without frontmatter: a folder page (its translated title, its image) or a term page.
  *
- * @param page - The page's URL, locale and translations, and its title, description and image when it has them.
+ * @param page - The page's URL, locale and translations, and its title, description, image and robots when it has them.
  * @param site - The site's origin, name and default locale.
  * @returns The same metadata as `metadataOf` would give an entry with those fields; missing ones are left out.
  *
@@ -301,13 +308,17 @@ export interface PageMetadataInput extends SiteEntry {
  * pageMetadataOf({ ...found.folder, title: 'Release notes', image: found.folder.image }, site);
  */
 export function pageMetadataOf(page: PageMetadataInput, site: Site): EntryMetadata {
-  const { title, description, image, ...entry } = page;
+  const { title, description, image, robots, ...entry } = page;
 
   const data = Object.fromEntries(
-    Object.entries({ title, description, image }).filter(([, value]) => value !== undefined),
+    Object.entries({ title, description, image, robots }).filter(([, value]) => value !== undefined),
   );
 
-  return metadataOf({ ...entry, data }, { title: 'title', description: 'description', image: 'image' }, site);
+  return metadataOf(
+    { ...entry, data },
+    { title: 'title', description: 'description', image: 'image', robots: 'robots' },
+    site,
+  );
 }
 
 /**

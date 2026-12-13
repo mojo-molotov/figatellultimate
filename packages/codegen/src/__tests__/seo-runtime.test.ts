@@ -128,4 +128,70 @@ describe('generated lastmod and noindex', () => {
       schema: 'BlogPosting',
     });
   });
+
+  it('supports collection-level and taxonomy-level indexed: false plus per-page noindex frontmatter overrides', async () => {
+    const noindexConfig = defineConfig({
+      locales: defineLocales({ list: ['fr'], default: 'fr' }),
+      collections: {
+        blog: defineCollection({
+          entry: 'blogPost',
+          base: 'blog',
+          grammar: [segment('category'), locale(), slug()],
+          metadata: { title: 'title', publishedTime: 'date', robots: 'robots', noindex: 'noindex' },
+          references: { authors: 'authors' },
+          folderPages: { root: true, levels: ['category'] },
+          indexed: false,
+        }),
+      },
+      taxonomies: { authors: defineTaxonomy(['gustave'], { pages: { base: 'authors', indexed: false } }) },
+      source,
+      splitRoutes: false,
+    });
+
+    const docs = [
+      { sourcePath: 'news/default.mdx', data: { title: 'Default', date: '2026-01-01', authors: ['gustave'] } },
+      {
+        sourcePath: 'news/opted-in.mdx',
+        data: { title: 'Opted in', date: '2026-01-02', authors: ['gustave'], noindex: false },
+      },
+      {
+        sourcePath: 'news/explicit-off.mdx',
+        data: { title: 'Explicit off', date: '2026-01-03', authors: ['gustave'], noindex: true },
+      },
+    ];
+
+    const assembly = assemble({
+      analysis: analyze({
+        locales: noindexConfig.locales,
+        collections: noindexConfig.collections,
+        sources: docs.map(({ sourcePath }) => ({ collection: 'blog', sourcePath })),
+      }),
+      documents: docs.map((doc) => ({ collection: 'blog', ...doc, body: '' })),
+      sourceDiagnostics: [],
+      collections: noindexConfig.collections,
+      taxonomies: noindexConfig.taxonomies ?? {},
+      environment: { drafts: 'include', testContent: 'include' },
+    });
+
+    const dir = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+
+    try {
+      for (const file of emit({ config: noindexConfig, assembly, outputDirectory: dir.basePath }))
+        await dir.create(file.path, file.contents);
+
+      const generated = v.parse(UrlsModule, await import(pathToFileURL(join(dir.basePath, 'urls', 'index.js')).href));
+      const byUrl = (url: string) => generated.mountedUrls.find((candidate) => candidate.url === url);
+
+      // Collection-level indexed: false marks entries, folders and term pages non-indexed while keeping local search on.
+      expect(byUrl('/blog/news/default')).toMatchObject({ indexed: false, searchable: true });
+      expect(byUrl('/blog/news')).toMatchObject({ indexed: false });
+      expect(byUrl('/blog')).toMatchObject({ indexed: false });
+      expect(byUrl('/authors/gustave')).toMatchObject({ indexed: false });
+      // Per-page frontmatter `noindex: false` opts back in; `noindex: true` also removes from local search.
+      expect(byUrl('/blog/news/opted-in')).toMatchObject({ indexed: true, searchable: true });
+      expect(byUrl('/blog/news/explicit-off')).toMatchObject({ indexed: false, searchable: false });
+    } finally {
+      await dir.cleanup();
+    }
+  });
 });

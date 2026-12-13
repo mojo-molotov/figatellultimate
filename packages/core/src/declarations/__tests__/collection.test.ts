@@ -280,7 +280,7 @@ describe('defineCollection: metadata fields', () => {
     [
       'an unknown key',
       { subtitle: 'subtitle' },
-      'unknown metadata key "subtitle" (expected title, metaTitle, description, image, publishedTime, modifiedTime, tags, robots, canonical, order, type, schema)',
+      'unknown metadata key "subtitle" (expected title, metaTitle, description, image, publishedTime, modifiedTime, tags, robots, noindex, canonical, order, type, schema)',
     ],
     ['an unknown Open Graph type', { type: 'video' }, 'metadata.type must be "website" or "article"'],
     [
@@ -503,6 +503,12 @@ describe('defineCollection: mounted', () => {
         folderPages: { levels: ['category'] },
         mounted: false,
       }),
+    ).toThrow('an unmounted collection has no pages');
+    expect(() => defineCollection({ entry: 'authorBio', base: '', grammar, mounted: false, indexed: false })).toThrow(
+      'an unmounted collection has no pages to index',
+    );
+    expect(() =>
+      defineCollection({ entry: 'authorBio', base: '', grammar, mounted: false, metadata: { noindex: 'noindex' } }),
     ).toThrow('an unmounted collection has no pages');
   });
 });

@@ -98,6 +98,8 @@ export interface NextPageMetadataOptions<D extends string = string> {
   readonly translate?: ((key: D) => string) | undefined;
   /** Explicit Open Graph image; overrides `page.image`. */
   readonly image?: string | undefined;
+  /** Optional robots directives for the page (e.g. `'noindex'`). */
+  readonly robots?: string | undefined;
 }
 
 /**
@@ -134,6 +136,7 @@ export function toNextPageMetadata<D extends string = string>(
         ...(options.title === undefined ? {} : { title: options.title }),
         ...(description === undefined ? {} : { description }),
         ...(image === undefined ? {} : { image }),
+        ...(options.robots === undefined ? {} : { robots: options.robots }),
       },
       site,
     ),

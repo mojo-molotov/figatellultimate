@@ -191,6 +191,9 @@ export function createNextBlog<
     return listingLocalesOf(findFolderByUrl(folder.first) ?? folder, findFolderByUrl);
   }
 
+  const indexedByUrl = new Map(urls.mounted.map((item) => [item.url, item.indexed !== false]));
+  const robotsOf = (url: string): string | undefined => (indexedByUrl.get(url) === false ? 'noindex' : undefined);
+
   /** A post's metadata, its authors named. */
   async function postMetadataOf(found: NextSiteFoundEntry<L, C>, post: Post): Promise<Metadata> {
     const [t, postAuthors] = await Promise.all([
@@ -328,7 +331,11 @@ export function createNextBlog<
 
       const [t, title] = await Promise.all([i18n.getTranslations(matched.folder.locale), folderTitle(matched.folder)]);
 
-      return toNextPageMetadata(matched.folder, { title, translate: (key) => t(key) }, site);
+      return toNextPageMetadata(
+        matched.folder,
+        { title, translate: (key) => t(key), robots: robotsOf(matched.folder.url) },
+        site,
+      );
     },
     render: async (matched) => {
       if (matched.kind === 'folder') {
@@ -427,6 +434,7 @@ export function createNextBlog<
           title: t(`taxonomies.authors.${page.term}.name`),
           image: taxonomies.authors.data[page.term].avatar,
           translate: (key) => t(key),
+          robots: robotsOf(page.url),
         },
         site,
       );
@@ -490,6 +498,7 @@ export function createNextBlog<
               {
                 title: t(`taxonomies.series.${page.term}.title`),
                 description: t(`taxonomies.series.${page.term}.description`),
+                robots: robotsOf(page.url),
               },
               site,
             );

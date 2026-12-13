@@ -66,6 +66,11 @@ export interface MetadataFields {
   readonly tags?: string;
   /** Robots directives, e.g. `'noindex'`: a `noindex` entry leaves the sitemap, the feeds and the search. */
   readonly robots?: string;
+  /**
+   * Boolean frontmatter field marking an entry as `noindex`: `true` forbids indexing (like `robots: 'noindex'`),
+   * `false` opts an entry back in when its collection defaults to `indexed: false`.
+   */
+  readonly noindex?: string;
   /** An absolute URL replacing the computed canonical. */
   readonly canonical?: string;
   /**
@@ -86,6 +91,7 @@ const METADATA_FIELDS: readonly string[] = [
   'modifiedTime',
   'tags',
   'robots',
+  'noindex',
   'canonical',
   'order',
 ];
@@ -127,6 +133,11 @@ export interface CollectionInput<E extends string, G extends Grammar> {
   readonly metadata?: MetadataFields;
   /** Whether the local search indexes this collection. Default: `true`. */
   readonly searchable?: boolean;
+  /**
+   * Whether search engines may index this collection (sitemap, robots, LLMs). `false` marks entries and folder pages
+   * as `noindex` and omits them from the sitemap while keeping local search governed by `searchable`. Default: `true`.
+   */
+  readonly indexed?: boolean;
   /**
    * Whether each of its entries must exist in every locale (`missing-translation` otherwise). Default: the locales'
    * `strict`.
@@ -260,6 +271,8 @@ export interface Collection<E extends string = string, G extends Grammar = Gramm
   readonly messages: CollectionMessages<SegmentNames<G>>;
   readonly metadata: MetadataFields;
   readonly searchable: boolean;
+  /** `false` when search engines are told not to index this collection (`noindex`, omitted from sitemaps and LLMs). */
+  readonly indexed: boolean;
   /** `null` to follow the locales' `strict`. */
   readonly strict: boolean | null;
   /** What it exposes to LLMs; `null` for nothing. */
@@ -587,6 +600,10 @@ export function defineCollection<const E extends string, const G extends Grammar
 
   if (typeof searchable !== 'boolean') fail(entry, 'searchable must be a boolean');
 
+  const indexed: unknown = input.indexed ?? true;
+
+  if (typeof indexed !== 'boolean') fail(entry, 'indexed must be a boolean');
+
   const strict: unknown = input.strict ?? null;
 
   if (strict !== null && typeof strict !== 'boolean') fail(entry, 'strict must be a boolean');
@@ -601,6 +618,11 @@ export function defineCollection<const E extends string, const G extends Grammar
   if (typeof mounted !== 'boolean') fail(entry, 'mounted must be a boolean');
 
   if (!mounted && folderPages !== null) fail(entry, 'an unmounted collection has no pages: remove folderPages');
+
+  if (!mounted && !indexed) fail(entry, 'an unmounted collection has no pages to index: remove indexed');
+
+  if (!mounted && (metadata['robots'] !== undefined || metadata['noindex'] !== undefined))
+    fail(entry, 'an unmounted collection has no pages: remove metadata.robots and metadata.noindex');
 
   const llms = validateLlms(entry, input.llms);
 
@@ -626,6 +648,7 @@ export function defineCollection<const E extends string, const G extends Grammar
     shared: Object.freeze([...shared]),
     metadata: Object.freeze({ ...(input.metadata ?? {}) }),
     searchable,
+    indexed,
     strict,
     llms,
     mounted,

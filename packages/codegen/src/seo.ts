@@ -18,8 +18,10 @@ import type { TermData } from './files/terms.js';
 export interface PageSeo {
   /** Its modification date, else its publication date; a folder or term page's newest indexed entry's. */
   readonly modified?: string;
-  /** `false` for an entry whose robots directives forbid indexing: still mounted, never listed for crawlers. */
+  /** `false` when the collection, taxonomy or entry robots forbid indexing: still mounted, never listed in sitemaps. */
   readonly indexed: boolean;
+  /** `true` when the entry's own frontmatter robots forbid indexing (also excluded from local search). */
+  readonly entryNoindex?: boolean;
 }
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
@@ -72,7 +74,15 @@ export function pageSeo(
     const fields = collection?.metadata ?? {};
     const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
     const modified = text(read(fields.modifiedTime)) ?? text(read(fields.publishedTime));
-    const seo = { ...(modified === undefined ? {} : { modified }), indexed: !forbidsIndexing(read(fields.robots)) };
+    const noindexFlag = read(fields.noindex);
+    const entryNoindex = forbidsIndexing(read(fields.robots)) || noindexFlag === true;
+    const indexed = entryNoindex ? false : noindexFlag === false ? true : collection?.indexed !== false;
+
+    const seo: PageSeo = {
+      ...(modified === undefined ? {} : { modified }),
+      indexed,
+      ...(entryNoindex ? { entryNoindex: true } : {}),
+    };
 
     byUrl.set(url(entry), seo);
 
@@ -109,8 +119,10 @@ export function pageSeo(
     if (values.length !== Object.keys(folder.segments).length) continue;
 
     const modified = folderModified.get(folderKey(folder.collection, folder.locale, values));
+    const indexed = collection?.indexed !== false;
 
-    if (modified !== undefined) pages.set(folder.url, { modified, indexed: true });
+    if (modified !== undefined || !indexed)
+      pages.set(folder.url, { ...(modified === undefined ? {} : { modified }), indexed });
   }
 
   for (const term of terms) {
@@ -118,11 +130,13 @@ export function pageSeo(
       term.entries.map((entry) => byUrl.get(entry.url)).flatMap((seo) => (seo?.indexed === true ? [seo.modified] : [])),
     );
 
-    if (modified === undefined) continue;
+    const indexed = config.taxonomies?.[term.taxonomy]?.pages?.indexed !== false;
 
-    // Its further pages list the same entries: the same date.
+    if (modified === undefined && indexed) continue;
+
+    // Its further pages list the same entries: the same date and indexing.
     for (const page of [term.url, ...term.slices.map((slice) => slice.url)])
-      pages.set(page, { modified, indexed: true });
+      pages.set(page, { ...(modified === undefined ? {} : { modified }), indexed });
   }
 
   return pages;

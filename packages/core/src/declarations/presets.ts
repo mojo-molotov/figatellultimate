@@ -58,6 +58,8 @@ export interface PagesCollectionOptions {
   readonly llms?: Collection['llms'] | undefined;
   /** Whether local search indexes this collection; default `true`. */
   readonly searchable?: boolean | undefined;
+  /** Whether search engines may index this collection (`false` sets `noindex` and omits from sitemaps); default `true`. */
+  readonly indexed?: boolean | undefined;
   /** Whether each entry must exist in every locale; default: the locales' `strict`. */
   readonly strict?: boolean | undefined;
 }
@@ -84,6 +86,7 @@ export function pagesCollection(options: PagesCollectionOptions = {}): Collectio
     ...(options.testOnly === undefined ? {} : { testOnly: options.testOnly }),
     ...(options.llms === undefined ? {} : { llms: options.llms }),
     ...(options.searchable === undefined ? {} : { searchable: options.searchable }),
+    ...(options.indexed === undefined ? {} : { indexed: options.indexed }),
     ...(options.strict === undefined ? {} : { strict: options.strict }),
   });
 }
@@ -105,6 +108,8 @@ export interface LandingPagesCollectionOptions {
   readonly shared?: readonly string[] | undefined;
   /** Whether local search indexes landing pages; default `false`. */
   readonly searchable?: boolean | undefined;
+  /** Whether search engines may index landing pages (`false` sets `noindex` and omits from sitemaps); default `true`. */
+  readonly indexed?: boolean | undefined;
   /** Whether each entry must exist in every locale; default: the locales' `strict`. */
   readonly strict?: boolean | undefined;
   /** Keys or prefixes excluded from automatic mounting. */
@@ -134,6 +139,7 @@ export function landingPagesCollection(options: LandingPagesCollectionOptions = 
     route: [join(separator, category, 'slug')],
     indexForbiddenAtRoot: true,
     searchable: options.searchable ?? false,
+    ...(options.indexed === undefined ? {} : { indexed: options.indexed }),
     draft: options.draft === undefined ? 'draft' : options.draft,
     ...(options.metadata === undefined ? {} : { metadata: options.metadata }),
     ...(options.shared === undefined ? {} : { shared: options.shared }),
@@ -226,6 +232,11 @@ export interface BlogPresetOptions {
   readonly navLabel?: string | undefined;
   /** Set `false` to disable generated folder pages. */
   readonly folderPages?: false | undefined;
+  /**
+   * Whether search engines may index the blog, its folder pages, author pages and series pages (`false` sets `noindex`
+   * and omits them from sitemaps while leaving local search enabled); default `true`.
+   */
+  readonly indexed?: boolean | undefined;
 }
 
 /** Bundle returned by `blogPreset`: spread directly into `defineConfig`'s `collections`, `taxonomies` and `navigation`. */
@@ -308,6 +319,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
       metadata,
       ...(options.shared === undefined ? {} : { shared: options.shared }),
       ...(options.strict === undefined ? {} : { strict: options.strict }),
+      ...(options.indexed === undefined ? {} : { indexed: options.indexed }),
       ...(related === undefined ? {} : { related }),
       ...(folders === undefined ? {} : { folderPages: folders.pages }),
     }),
@@ -320,7 +332,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
   }
 
   if (options.authors !== undefined) {
-    const authors = authorsOf(options.authors);
+    const authors = authorsOf(options.authors, options.indexed);
 
     if (authors.bios !== undefined) collections[authors.bios.name] = authors.bios.collection;
 
@@ -335,6 +347,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
       pages: {
         base: options.series.base ?? 'series',
         ...(seriesMessages.includes('description') ? { metadata: { description: 'description' } } : {}),
+        ...(options.indexed === false ? { indexed: false } : {}),
       },
       ordered: options.series.orderField ?? 'seriesOrder',
     });
@@ -397,7 +410,10 @@ function folderPagesOf(
  * The authors' taxonomy, and the unmounted collection of their long bios when asked: `true` names it `authorBios`, its
  * entry named in the singular when the name ends with an `s`, with an `Entry` suffix otherwise.
  */
-function authorsOf(authors: BlogAuthorsOptions): {
+function authorsOf(
+  authors: BlogAuthorsOptions,
+  indexed?: boolean,
+): {
   readonly taxonomy: Taxonomy;
   readonly bios?: { readonly name: string; readonly collection: Collection } | undefined;
 } {
@@ -411,6 +427,7 @@ function authorsOf(authors: BlogAuthorsOptions): {
       perPage: authors.perPage ?? 12,
       index: authors.index ?? 'author-listing',
       ...(messages.includes('bio') ? { metadata: { description: 'bio' } } : {}),
+      ...(indexed === false ? { indexed: false } : {}),
     },
     ...(bios === undefined ? {} : { content: bios }),
   };

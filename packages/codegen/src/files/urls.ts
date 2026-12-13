@@ -190,6 +190,7 @@ export function urlsFile(
         property('modifiedTime', 'string', true),
         property('tags', 'string', true),
         property('robots', 'string', true),
+        property('noindex', 'string', true),
         property('canonical', 'string', true),
         {
           ...property('order', 'string', true),
@@ -225,7 +226,7 @@ export function urlsFile(
       declarations: [
         {
           name: 'entrySeo',
-          type: 'ReadonlyMap<string, { readonly modified?: string; readonly indexed: boolean }>',
+          type: 'ReadonlyMap<string, { readonly modified?: string; readonly indexed: boolean; readonly entryNoindex?: boolean }>',
           initializer: `new Map(${literal(entrySeo)})`,
         },
       ],
@@ -281,7 +282,7 @@ export function urlsFile(
           initializer: `[${mounted
             .map(
               ({ name }) =>
-                `...${name}Index.filter((item) => !item.reserved).map((item): UrlItem => { const seo = entrySeo.get(item.url) ?? { indexed: true }; return { kind: 'entry', collection: ${literal(name)}, url: item.url, locale: item.locale, alternates: item.alternates, searchable: ${String(config.collections[name]?.searchable ?? true)} && seo.indexed, llms: llms.get(${literal(name)})?.get(item.locale)?.has(item.key) === true && seo.indexed, key: item.key, routeBase: ${literal(baseOf(name))}, ...seo, ...(homes.get(${literal(name)})?.get(item.locale)?.has(item.key) === true ? { home: true as const } : {}) }; })`,
+                `...${name}Index.filter((item) => !item.reserved).map((item): UrlItem => { const seo = entrySeo.get(item.url) ?? { indexed: true }; return { kind: 'entry', collection: ${literal(name)}, url: item.url, locale: item.locale, alternates: item.alternates, searchable: ${String(config.collections[name]?.searchable ?? true)} && seo.entryNoindex !== true, llms: llms.get(${literal(name)})?.get(item.locale)?.has(item.key) === true && seo.indexed, key: item.key, routeBase: ${literal(baseOf(name))}, ...(seo.modified === undefined ? {} : { modified: seo.modified }), indexed: seo.indexed, ...(homes.get(${literal(name)})?.get(item.locale)?.has(item.key) === true ? { home: true as const } : {}) }; })`,
             )
             .concat(
               folders.length === 0

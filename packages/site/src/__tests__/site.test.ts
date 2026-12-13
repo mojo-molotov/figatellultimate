@@ -251,6 +251,22 @@ describe('metadataOf: robots and canonical overrides', () => {
     expect(result.robots).toBeUndefined();
     expect(result.openGraph.modifiedTime).toBeUndefined();
   });
+
+  it('supports boolean noindex frontmatter and extra default robots', () => {
+    const withNoindex: MetadataFields = { ...seoFields, noindex: 'noindex' };
+
+    expect(metadataOf({ ...english, data: { ...english.data, noindex: true } }, withNoindex, site).robots).toBe(
+      'noindex',
+    );
+    expect(metadataOf(english, withNoindex, site, { robots: 'noindex' }).robots).toBe('noindex');
+    expect(
+      metadataOf({ ...english, data: { ...english.data, noindex: false } }, withNoindex, site, { robots: 'noindex' })
+        .robots,
+    ).toBeUndefined();
+    expect(
+      pageMetadataOf({ url: '/blog', locale: 'fr', alternates: { fr: '/blog' }, robots: 'noindex' }, site).robots,
+    ).toBe('noindex');
+  });
 });
 
 describe('pageMetadataOf', () => {

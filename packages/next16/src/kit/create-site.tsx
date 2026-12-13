@@ -262,6 +262,7 @@ export function createNextSite<
   const { site, locales, urls, navigationOf, i18n, llms, hasAgents, isEntry } = core;
   const { appearance, mdx, toc, search, header, footer, head } = options;
   const searchable = searchableCollectionsOf(urls.mounted);
+  const indexedByUrl = new Map(urls.mounted.map((item) => [item.url, item.indexed !== false]));
 
   const localeNames: Readonly<Record<string, string>> = Object.fromEntries(
     locales.list.map((code) => [code, locales.info[code].label]),
@@ -466,7 +467,9 @@ export function createNextSite<
     found: NextSiteFoundEntry<L, C>,
     extra?: { readonly authors?: readonly Person[] | undefined; readonly authorLabel?: string | undefined },
   ): Metadata {
-    return toNextMetadata(metadataOf(found.entry, urls.metadataFields[found.collection], site, extra));
+    const robots = indexedByUrl.get(found.entry.url) === false ? 'noindex' : undefined;
+
+    return toNextMetadata(metadataOf(found.entry, urls.metadataFields[found.collection], site, { ...extra, robots }));
   }
 
   async function EntryPage({

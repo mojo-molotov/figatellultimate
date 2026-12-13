@@ -90,7 +90,7 @@ export function selectFeedEntries<T extends SiteEntryWithData>(
   const read = (entry: T, field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
 
   return entries
-    .filter((entry) => !forbidsIndexing(read(entry, fields.robots)))
+    .filter((entry) => !forbidsIndexing(read(entry, fields.robots)) && read(entry, fields.noindex) !== true)
     .map((entry) => {
       const value = text(read(entry, fields.publishedTime));
 

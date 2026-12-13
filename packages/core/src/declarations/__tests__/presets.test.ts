@@ -162,4 +162,18 @@ describe('presets', () => {
     expect(blog.collections['blog']?.folderPages?.index).toBeUndefined();
     expect(blog.taxonomies['authors']?.pages).toMatchObject({ perPage: 12, index: 'author-listing' });
   });
+
+  it('propagates indexed: false to blog, authors and series pages while keeping authorBios unmounted without SEO fields', () => {
+    const blog = blogPreset({
+      indexed: false,
+      authors: { terms: ['igor'], bios: true },
+      series: { terms: ['vigils'] },
+    });
+
+    expect(blog.collections['blog']?.indexed).toBe(false);
+    expect(blog.taxonomies['authors']?.pages?.indexed).toBe(false);
+    expect(blog.taxonomies['series']?.pages?.indexed).toBe(false);
+    expect(blog.collections['authorBios']?.mounted).toBe(false);
+    expect(blog.collections['authorBios']?.metadata).toEqual({});
+  });
 });

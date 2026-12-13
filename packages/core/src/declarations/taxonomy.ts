@@ -57,6 +57,11 @@ export interface TermPages {
    * `/<index>/<term>` in each locale, every entry a filter or a sort needs. Its route is the app's. Needs `perPage`.
    */
   readonly index?: string;
+  /**
+   * Whether search engines may index this taxonomy's term pages (sitemap, robots). `false` marks them `noindex` and
+   * omits them from the sitemap. Default: `true`.
+   */
+  readonly indexed?: boolean;
 }
 
 function validate(terms: readonly string[]): void {
@@ -143,11 +148,18 @@ function validatePages(pages: unknown, terms: readonly string[], messages: reado
     );
   }
 
+  const indexed: unknown = typeof pages === 'object' && pages !== null ? Reflect.get(pages, 'indexed') : undefined;
+
+  if (indexed !== undefined && typeof indexed !== 'boolean') {
+    throw new InvalidTaxonomyError('Taxonomy pages: `indexed` must be a boolean.');
+  }
+
   return Object.freeze({
     base,
     ...(typeof perPage === 'number' ? { perPage } : {}),
     ...(typeof index === 'string' ? { index } : {}),
     ...(metadata === undefined ? {} : { metadata }),
+    ...(indexed === false ? { indexed: false } : {}),
   });
 }
 
