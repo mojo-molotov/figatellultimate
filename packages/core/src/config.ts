@@ -341,6 +341,15 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
     }
   }
 
+  const generatedCollisions = [
+    ...Object.keys(collections).flatMap((colName) => [`${typeName(colName)}Folder`, `${typeName(colName)}Subfolder`]),
+    ...Object.entries(isRecord(taxonomies) ? taxonomies : {}).flatMap(([taxonomy, decl]) =>
+      isRecord(decl) && decl['pages'] !== null && decl['pages'] !== undefined
+        ? [`${typeName(taxonomy)}TermPage`, `${typeName(taxonomy)}Term`]
+        : [`${typeName(taxonomy)}TermPage`],
+    ),
+  ];
+
   for (const [name, collection] of Object.entries(collections)) {
     if (!isRecord(collection)) continue;
 
@@ -350,13 +359,7 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
 
     const generated = typeName(entry);
 
-    const collisions = [
-      `${typeName(name)}Folder`,
-      `${typeName(name)}Subfolder`,
-      ...Object.keys(isRecord(taxonomies) ? taxonomies : {}).map((taxonomy) => `${typeName(taxonomy)}TermPage`),
-    ];
-
-    if (collisions.includes(generated)) {
+    if (generatedCollisions.includes(generated)) {
       fail(`collection "${name}": entry name "${entry}" collides with generated type "${generated}"`);
     }
   }
@@ -428,12 +431,33 @@ function validateFolderTitles(collections: Readonly<Record<string, unknown>>): v
     if (!isRecord(collection)) continue;
 
     const folderPages = collection['folderPages'];
-    const levels = isRecord(folderPages) && Array.isArray(folderPages['levels']) ? folderPages['levels'] : [];
-    const messages = collection['messages'];
+
+    if (!isRecord(folderPages)) continue;
+
+    const levels = Array.isArray(folderPages['levels'])
+      ? folderPages['levels'].filter((level): level is string => typeof level === 'string')
+      : [];
+
+    const grammar = Array.isArray(collection['grammar']) ? collection['grammar'] : [];
+
+    const namedSegments = grammar.flatMap((part) =>
+      isRecord(part) && part['kind'] === 'segment' && typeof part['name'] === 'string' ? [part['name']] : [],
+    );
+
+    // Every folder level plus the immediate child segment shown in its `subfolders[].label` needs a `title` message.
+    const required = new Set<string>(levels);
+
+    if (folderPages['root'] === true && namedSegments[0] !== undefined) required.add(namedSegments[0]);
 
     for (const level of levels) {
-      if (typeof level !== 'string') continue;
+      const next = namedSegments[namedSegments.indexOf(level) + 1];
 
+      if (next !== undefined) required.add(next);
+    }
+
+    const messages = collection['messages'];
+
+    for (const level of required) {
       const fields = isRecord(messages) ? messages[level] : undefined;
 
       if (!Array.isArray(fields) || !fields.includes('title')) {
@@ -569,7 +593,10 @@ export function parseConfig(value: unknown): FigatellultimateConfig {
   const evaluation =
     config.mdx?.evaluation === undefined
       ? undefined
-      : Object.freeze({ ...DEFAULT_MDX_EVALUATION, ...config.mdx.evaluation });
+      : Object.freeze({
+          timeoutMs: config.mdx.evaluation.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs,
+          memoryLimitMb: config.mdx.evaluation.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb,
+        });
 
   return Object.freeze({
     ...config,

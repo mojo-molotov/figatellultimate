@@ -6,8 +6,9 @@
  *
  * Invariants, checked by `lazy-mdx.test.tsx`:
  *     - Each lazy entry renders its interactive implementation without changing the content.
+ *     - A failed chunk degrades to the static markup with matching slots rather than throwing.
  */
-import { lazy, type ComponentProps, type ReactNode } from 'react';
+import { Suspense, lazy, type ComponentProps, type ReactNode } from 'react';
 
 import type { CodeBlock as CodeBlockImplementation } from './code-block.js';
 import type { CodeTabs as CodeTabsImplementation } from './code-tabs.js';
@@ -18,7 +19,11 @@ function StaticCodeBlock(props: ComponentProps<typeof CodeBlockImplementation>):
 
   Reflect.deleteProperty(staticProps, 'labels');
 
-  return <pre data-slot="code-block" {...staticProps} />;
+  return (
+    <div data-slot="code-block">
+      <pre data-slot="code-block-pre" {...staticProps} />
+    </div>
+  );
 }
 
 function StaticCodeTabs(props: ComponentProps<typeof CodeTabsImplementation>): ReactNode {
@@ -30,13 +35,13 @@ function StaticCodeTabs(props: ComponentProps<typeof CodeTabsImplementation>): R
   return <div data-slot="code-tabs" {...staticProps} />;
 }
 
-function StaticImage(props: ComponentProps<typeof ImageZoomImplementation>) {
+function StaticImage(props: ComponentProps<typeof ImageZoomImplementation>): ReactNode {
   const staticProps = { ...props };
 
   Reflect.deleteProperty(staticProps, 'labels');
   Reflect.deleteProperty(staticProps, 'media');
 
-  return <img {...staticProps} />;
+  return <img data-slot="image-zoom-image" {...staticProps} />;
 }
 
 const CodeBlock = lazy(() =>
@@ -60,7 +65,11 @@ const ImageZoom = lazy(() =>
  * @example <LazyCodeBlock labels={{ copy: 'Copy', copied: 'Copied' }}><code>npm install</code></LazyCodeBlock>
  */
 export function LazyCodeBlock(props: ComponentProps<typeof CodeBlockImplementation>): ReactNode {
-  return <CodeBlock {...props} />;
+  return (
+    <Suspense fallback={<StaticCodeBlock {...props} />}>
+      <CodeBlock {...props} />
+    </Suspense>
+  );
 }
 
 /**
@@ -70,7 +79,11 @@ export function LazyCodeBlock(props: ComponentProps<typeof CodeBlockImplementati
  * @example <LazyCodeTabs labels={{ list: 'Package manager' }}><div data-label="npm">npm install</div></LazyCodeTabs>
  */
 export function LazyCodeTabs(props: ComponentProps<typeof CodeTabsImplementation>): ReactNode {
-  return <CodeTabs {...props} />;
+  return (
+    <Suspense fallback={<StaticCodeTabs {...props} />}>
+      <CodeTabs {...props} />
+    </Suspense>
+  );
 }
 
 /**
@@ -81,5 +94,9 @@ export function LazyCodeTabs(props: ComponentProps<typeof CodeTabsImplementation
  * <LazyImageZoom src="/map.jpg" alt="Map" width={800} height={600} labels={{ openLabel: 'Open map', close: 'Close' }} />
  */
 export function LazyImageZoom(props: ComponentProps<typeof ImageZoomImplementation>): ReactNode {
-  return <ImageZoom {...props} />;
+  return (
+    <Suspense fallback={<StaticImage {...props} />}>
+      <ImageZoom {...props} />
+    </Suspense>
+  );
 }

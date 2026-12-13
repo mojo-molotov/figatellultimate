@@ -75,16 +75,20 @@ describe('prerenderedSites', () => {
         },
       }),
     );
+    // Real Next 16 app-paths-manifest.json format: route key -> app/.../page.js bundle path.
     await project.create(
       join('.next', 'server', 'app-paths-manifest.json'),
-      JSON.stringify({ '/page': '/page', [`${grouped}/page`]: `${grouped}/page` }),
+      JSON.stringify({
+        '/(root)/page': 'app/(root)/page.js',
+        [`${grouped}/page`]: `app${grouped}/page.js`,
+      }),
     );
-    await project.create(join('.next', hashedPage('/page'), 'index.html'), '<html></html>');
+    await project.create(join('.next', hashedPage('/(root)/page'), 'index.html'), '<html></html>');
     await project.create(join('.next', hashedPage(`${grouped}/page`), 'fr.html'), '<html></html>');
     await project.create(join('.next', hashedPage(`${grouped}/page`), 'fr', 'docs.html'), '<html></html>');
 
     expect(prerenderedSites({ next: next() })).toEqual([
-      join(next(), hashedPage('/page')),
+      join(next(), hashedPage('/(root)/page')),
       join(next(), hashedPage(`${grouped}/page`)),
     ]);
   });

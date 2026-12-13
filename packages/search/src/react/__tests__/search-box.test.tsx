@@ -1238,7 +1238,7 @@ describe('SearchBox', () => {
       query: () =>
         Promise.resolve({
           status: 'done',
-          total: 2,
+          total: 4,
           results: [
             {
               url: '/docs/safe',
@@ -1254,6 +1254,20 @@ describe('SearchBox', () => {
               collection: 'pages',
               meta: {},
             },
+            {
+              url: '/\\evil.com',
+              title: 'Backslash',
+              excerpt: 'blocked',
+              collection: 'pages',
+              meta: {},
+            },
+            {
+              url: '/\t/evil.com',
+              title: 'ControlChar',
+              excerpt: 'blocked',
+              collection: 'pages',
+              meta: {},
+            },
           ],
           more: undefined,
         }),
@@ -1264,7 +1278,7 @@ describe('SearchBox', () => {
 
     await user.type(screen.getByRole('combobox'), 'xss');
     await waitFor(() => {
-      expect(options()).toHaveLength(2);
+      expect(options()).toHaveLength(4);
     });
 
     const excerpt = container.querySelector('[data-slot="search-box-result-excerpt"]');
@@ -1273,12 +1287,16 @@ describe('SearchBox', () => {
     expect(excerpt?.querySelector('img')).toBeNull();
     expect(excerpt?.textContent).toBe('Q&A alert <tag> <img src="x" onerror="boom()">');
 
-    const [safeOption, unsafeOption] = options();
+    const [safeOption, unsafeOption, backslashOption, controlOption] = options();
 
     expect(safeOption).toBeDefined();
     expect(unsafeOption).toBeDefined();
+    expect(backslashOption).toBeDefined();
+    expect(controlOption).toBeDefined();
 
-    if (unsafeOption !== undefined) await user.click(unsafeOption);
+    for (const bad of [unsafeOption, backslashOption, controlOption]) {
+      if (bad !== undefined) await user.click(bad);
+    }
 
     expect(navigate).not.toHaveBeenCalled();
 

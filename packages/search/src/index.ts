@@ -34,6 +34,8 @@
  */
 import { PAGEFIND_COLLECTION_FILTER, PAGEFIND_DATE_META, PAGEFIND_SORT_KEYS } from '@figatellultimate/core';
 
+import { isSafeRelativeUrl } from './safe-url.js';
+
 /**
  * One search result, read from its Pagefind fragment.
  *
@@ -339,29 +341,6 @@ function anchorOf(data: Readonly<Record<string, unknown>>): string | undefined {
   if (typeof anchor['element'] === 'string' && anchor['element'].toLowerCase() === 'h1') return undefined;
 
   return anchor['id'];
-}
-
-/** Same-origin relative path: rejects backslashes, external origins and protocol-relative URLs. */
-const SAFE_RELATIVE_URL = /^\/(?![/\\])[^\\]*$/;
-const URL_ORIGIN = 'https://figatellultimate.invalid';
-
-function isSafeRelativeUrl(value: string): boolean {
-  if (
-    !SAFE_RELATIVE_URL.test(value) ||
-    Array.from(value).some((character) => {
-      const code = character.codePointAt(0) ?? 0;
-
-      return code <= 31 || code === 127;
-    })
-  ) {
-    return false;
-  }
-
-  try {
-    return new URL(value, URL_ORIGIN).origin === URL_ORIGIN;
-  } catch {
-    return false;
-  }
 }
 
 /**

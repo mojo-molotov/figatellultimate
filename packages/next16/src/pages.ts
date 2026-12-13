@@ -268,7 +268,11 @@ export function sectionPage<
 
     if (parsed === undefined) return undefined;
 
-    const baseFound = await pageAt(Promise.resolve({ locale, url: parsed.base }), base);
+    const localBase = withoutBase(parsed.base);
+
+    if (localBase === undefined) return undefined;
+
+    const baseFound = await pageAt(Promise.resolve({ locale, url: localBase }), base);
     const entry = baseFound === undefined ? undefined : matchEntry(baseFound);
 
     if (entry === undefined || parsed.page > pagesOf(entry.entry.locale, entry.entry.url)) return undefined;

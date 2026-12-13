@@ -14,7 +14,7 @@
  */
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /**
  * The folders where `next build` wrote the prerendered pages, one per route under an adapter.
@@ -59,17 +59,23 @@ export function prerenderedSites(options: { readonly next: string }): string[] {
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
+function readJson(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+
 /** Next's full page paths, including route groups, which its adapter hashes. */
 function applicationPaths(path: string): readonly string[] {
   if (!existsSync(path)) return [];
 
-  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  const manifest = readJson(path);
 
   if (!isRecord(manifest)) return [];
 
-  return Object.values(manifest).filter(
-    (value): value is string => typeof value === 'string' && value.endsWith('/page'),
-  );
+  return Object.keys(manifest).filter((key) => key.endsWith('/page'));
 }
 
 const routeOfPage = (page: string): string => {
@@ -78,7 +84,11 @@ const routeOfPage = (page: string): string => {
   return route === '' ? '/' : route;
 };
 
-const withoutRouteGroups = (route: string): string => route.replaceAll(/\/\([^/]+\)/g, '');
+const withoutRouteGroups = (route: string): string => {
+  const stripped = route.replaceAll(/\/\([^/]+\)/g, '');
+
+  return stripped === '' ? '/' : stripped;
+};
 
 function pageForRoute(route: string, appPaths: readonly string[]): string {
   const found = appPaths.find((page) => {
@@ -94,7 +104,7 @@ function pageForRoute(route: string, appPaths: readonly string[]): string {
 function manifestRoutes(path: string): (readonly [url: string, route: string])[] {
   if (!existsSync(path)) return [];
 
-  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  const manifest = readJson(path);
   const routes = isRecord(manifest) ? manifest['routes'] : undefined;
 
   if (!isRecord(routes)) return [];
@@ -125,7 +135,15 @@ export function copyIntoOutput(options: {
 
   if (!existsSync(output)) return false;
 
-  cpSync(options.from, join(output, 'static', options.to), { recursive: true });
+  const staticRoot = resolve(output, 'static');
+  const destination = resolve(staticRoot, options.to);
+  const rel = relative(staticRoot, destination);
+
+  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    throw new RangeError(`copyIntoOutput: destination "${options.to}" escapes "${staticRoot}".`);
+  }
+
+  cpSync(options.from, destination, { recursive: true });
 
   return true;
 }

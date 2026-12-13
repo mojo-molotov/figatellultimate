@@ -39,6 +39,7 @@ const COMMANDS: readonly string[] = [
 
 /** A package's entries (`.`, `./scripts`…) and every name its sources export. */
 interface PackageApi {
+  readonly private: boolean;
   readonly entries: readonly string[];
   readonly exported: ReadonlySet<string>;
 }
@@ -47,6 +48,7 @@ interface PackageApi {
 function packageOf(folder: string): [string, PackageApi] {
   const manifest: unknown = JSON.parse(readFileSync(join(PACKAGES, folder, 'package.json'), 'utf8'));
   const name: unknown = typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'name') : undefined;
+  const isPrivate = typeof manifest === 'object' && manifest !== null && Reflect.get(manifest, 'private') === true;
 
   const exports: unknown =
     typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'exports') : undefined;
@@ -76,7 +78,11 @@ function packageOf(folder: string): [string, PackageApi] {
 
   return [
     typeof name === 'string' ? name : folder,
-    { entries: typeof exports === 'object' && exports !== null ? Object.keys(exports) : [], exported },
+    {
+      private: isPrivate,
+      entries: typeof exports === 'object' && exports !== null ? Object.keys(exports) : [],
+      exported,
+    },
   ];
 }
 
@@ -175,7 +181,7 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
   return [
     ...COMMANDS.filter((command) => !commands.has(command)).map((command) => `command: ${command}`),
     ...[...packages]
-      .filter(([name]) => !internal.includes(name))
+      .filter(([name, api]) => !api.private && !internal.includes(name))
       .flatMap(([name, api]) =>
         api.entries
           .filter((entry) => entry !== './package.json' && !entry.endsWith('.css'))

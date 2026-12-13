@@ -12,11 +12,12 @@
  *       Hash links and `scroll={false}` keep Next's behavior; cancelled navigations change nothing.
  *     - On Back, scroll-loaded lists restore their batches before this module moves the page. Their snapshots belong
  *       to the browser history entry, since two visits to the same URL can have different batches.
+ *     - Event listeners are installed lazily on first runtime use so this module remains side-effect free on import.
  *
  * Invariants, checked by `next-interop.test.tsx`:
  *     - Only an uncancelled forward navigation without a scroll opt-out scrolls to the top after the destination
  *       renders.
- *     - History scroll waits for a returning list's batches and is applied once.
+ *     - History scroll waits for a returning list's batches, applies once, and never teleports later remounts.
  */
 import type { BatchScrollSnapshot, BatchScrollVisit } from '@figatellultimate/facets/react';
 import { usePathname, useSearchParams } from 'next/navigation.js';
@@ -42,8 +43,10 @@ interface PendingScroll extends ScrollAddress {
   readonly top: number | undefined;
   committed: boolean;
   applied: boolean;
+  hadWaiting: boolean;
   readonly entry?: BatchHistoryEntry | undefined;
   readonly waiting: Set<object>;
+  readonly restoredKeys: Set<string>;
 }
 
 interface BatchHistoryEntry {
@@ -51,9 +54,13 @@ interface BatchHistoryEntry {
   readonly counts: Map<string, number>;
 }
 
+const MAX_BATCH_ENTRIES = 50;
+
+const normalizePathname = (pathname: string): string => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
 const normalizedSearch = (params: URLSearchParams): string => (params.size === 0 ? '' : `?${params.toString()}`);
 
 let pendingScroll: PendingScroll | undefined;
+let popstateAttached = false;
 const batchEntries = new Map<string, BatchHistoryEntry>();
 
 function stateValue(state: unknown, key: string): unknown {
@@ -66,15 +73,44 @@ function batchEntryOf(state: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+function isPlainRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function mergeHistoryState(patch: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const state: unknown = window.history.state;
+
+  return isPlainRecord(state) ? { ...state, ...patch } : { ...patch };
+}
+
+function rememberBatchEntry(id: string, entry: BatchHistoryEntry): void {
+  if (batchEntries.has(id)) {
+    batchEntries.delete(id);
+  } else if (batchEntries.size >= MAX_BATCH_ENTRIES) {
+    const oldest = batchEntries.keys().next().value;
+
+    if (oldest !== undefined) batchEntries.delete(oldest);
+  }
+
+  batchEntries.set(id, entry);
+}
+
 function applyScroll(pending: PendingScroll): void {
   if (pendingScroll !== pending || !pending.committed || pending.applied || pending.waiting.size > 0) return;
 
   pending.applied = true;
 
   if (pending.top !== undefined) window.scrollTo({ top: pending.top, behavior: 'instant' });
+
+  // Once a waiting returning list has finished restoring (or when there is no batch entry to wait for), clear the
+  // pending scroll so later remounts of components on this page can never teleport the reader back.
+  if (pending.hadWaiting || pending.entry === undefined) pendingScroll = undefined;
 }
 
-if (typeof window !== 'undefined') {
+function ensurePopstateListener(): void {
+  if (popstateAttached || typeof window === 'undefined') return;
+
+  popstateAttached = true;
   window.addEventListener('popstate', (event) => {
     const storedTop = stateValue(event.state, '__figScroll');
     const id = batchEntryOf(event.state);
@@ -84,13 +120,15 @@ if (typeof window !== 'undefined') {
     pendingScroll =
       top !== undefined
         ? {
-            pathname: window.location.pathname,
+            pathname: normalizePathname(window.location.pathname),
             search: normalizedSearch(new URLSearchParams(window.location.search)),
             top,
             entry,
             committed: false,
             applied: false,
+            hadWaiting: false,
             waiting: new Set(),
+            restoredKeys: new Set(),
           }
         : undefined;
   });
@@ -104,29 +142,32 @@ if (typeof window !== 'undefined') {
  * @returns The entry's snapshot, and callbacks to save the next snapshot and release a waiting history scroll.
  */
 export function coordinateBatchScroll(key: string, canRestore: boolean): BatchScrollVisit {
+  ensurePopstateListener();
   const state: unknown = window.history.state;
   const entry = batchEntryOf(state);
   const id = entry ?? window.crypto.getRandomValues(new Uint32Array(4)).join('-');
   const current = batchEntries.get(id) ?? { counts: new Map<string, number>(), scrollY: undefined };
 
-  batchEntries.set(id, current);
+  rememberBatchEntry(id, current);
 
   if (entry === undefined) {
-    window.history.replaceState({ ...window.history.state, __figBatchEntry: id }, '');
+    window.history.replaceState(mergeHistoryState({ __figBatchEntry: id }), '');
   }
 
   const pending = pendingScroll;
-  const loaded = canRestore && pending?.entry === current ? current.counts.get(key) : undefined;
+
+  const loaded =
+    canRestore && pending?.entry === current && !pending.restoredKeys.has(key) ? current.counts.get(key) : undefined;
 
   const previous: BatchScrollSnapshot | undefined =
     loaded === undefined || pending?.top === undefined ? undefined : { loaded, scrollY: pending.top };
 
   const wait = {};
 
-  if (previous !== undefined) {
-    pending?.waiting.add(wait);
-
-    if (pending !== undefined) pending.applied = false;
+  if (previous !== undefined && pending !== undefined) {
+    pending.waiting.add(wait);
+    pending.hadWaiting = true;
+    pending.applied = false;
   }
 
   return {
@@ -142,7 +183,11 @@ export function coordinateBatchScroll(key: string, canRestore: boolean): BatchSc
     ready() {
       // A StrictMode remount can re-register synchronously after this cleanup; let it restore the batches first.
       queueMicrotask(() => {
-        if (pending?.waiting.delete(wait) === true) applyScroll(pending);
+        if (pending?.waiting.delete(wait) === true) {
+          if (pending.waiting.size === 0) pending.restoredKeys.add(key);
+
+          applyScroll(pending);
+        }
       });
     },
   };
@@ -154,11 +199,12 @@ export function coordinateBatchScroll(key: string, canRestore: boolean): BatchSc
  * @returns Nothing rendered.
  */
 export function NextNavigationScroll(): ReactNode {
-  const pathname = usePathname();
+  const pathname = normalizePathname(usePathname());
   const params = useSearchParams();
   const search = normalizedSearch(params);
 
   useLayoutEffect(() => {
+    ensurePopstateListener();
     const pending = pendingScroll;
 
     if (pending === undefined || pending.pathname !== pathname || pending.search !== search) return;
@@ -189,7 +235,7 @@ function targetOf(href: LinkProps['href']): ScrollAddress {
     }
   }
 
-  return { pathname: target.pathname, search: normalizedSearch(target.searchParams) };
+  return { pathname: normalizePathname(target.pathname), search: normalizedSearch(target.searchParams) };
 }
 
 function hasFragment(href: LinkProps['href']): boolean {
@@ -213,6 +259,7 @@ export function NextLink({ href, onNavigate, scroll, ...props }: LinkProps): Rea
     href,
     ...(scroll === undefined ? {} : { scroll }),
     onNavigate: (event: NavigateEvent) => {
+      ensurePopstateListener();
       const navigation = { prevented: false };
 
       onNavigate?.({
@@ -236,8 +283,16 @@ export function NextLink({ href, onNavigate, scroll, ...props }: LinkProps): Rea
         return;
       }
 
-      window.history.replaceState({ ...window.history.state, __figScroll: top }, '');
-      pendingScroll = { ...targetOf(href), top: 0, committed: false, applied: false, waiting: new Set() };
+      window.history.replaceState(mergeHistoryState({ __figScroll: top }), '');
+      pendingScroll = {
+        ...targetOf(href),
+        top: 0,
+        committed: false,
+        applied: false,
+        hadWaiting: false,
+        waiting: new Set(),
+        restoredKeys: new Set(),
+      };
     },
   });
 }

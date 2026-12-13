@@ -148,7 +148,9 @@ export function usePagedCollection<
   const asked = useRef(new Set<number>());
   const mountedRef = useRef(true);
   const generationRef = useRef(0);
-  const sourceRef = useRef({ load, batched });
+  const batchLoad = batched?.load;
+  const batchSize = batched?.size;
+  const sourceRef = useRef({ load, batchLoad, batchSize });
 
   useEffect(() => {
     mountedRef.current = true;
@@ -202,9 +204,14 @@ export function usePagedCollection<
   const loading = useRef(false);
 
   useEffect(() => {
-    if (sourceRef.current.load === load && sourceRef.current.batched === batched) return;
+    if (
+      sourceRef.current.load === load &&
+      sourceRef.current.batchLoad === batchLoad &&
+      sourceRef.current.batchSize === batchSize
+    )
+      return;
 
-    sourceRef.current = { load, batched };
+    sourceRef.current = { load, batchLoad, batchSize };
     generationRef.current += 1;
     asked.current.clear();
     setBatches(new Map());
@@ -212,7 +219,7 @@ export function usePagedCollection<
     setError(undefined);
     pending.current = undefined;
     loading.current = false;
-  }, [load, batched]);
+  }, [load, batchLoad, batchSize]);
 
   const prefetch = useCallback(() => {
     if (paged === undefined || load === undefined || index !== undefined || loading.current) return;
@@ -258,10 +265,10 @@ export function usePagedCollection<
   const current = paged === undefined ? 1 : Math.min(requested, Math.max(1, paged.pages));
 
   useEffect(() => {
-    if (paged === undefined || requested === current) return;
+    if (paged === undefined || selecting || index !== undefined || requested === current) return;
 
     url.navigate(engine.write({ facets: {}, sort: engine.sorts[0] ?? '', page: current }), { mode: 'replace' });
-  }, [paged, requested, current, url, engine]);
+  }, [paged, selecting, index, requested, current, url, engine]);
 
   // The current page's batch on idle, then, as the reader moves, the next or previous one near its edges.
   useEffect(() => {

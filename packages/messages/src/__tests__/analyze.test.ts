@@ -71,10 +71,7 @@ const VALID = {
   'ar.ts': complete('ملاحظات', '{count, plural, zero {لا} one {#} two {#} few {#} many {#} other {#}}'),
 };
 
-const TREE = {
-  ...treeOf(['patch-notes/bot/post.mdx']),
-  codeGroups: requiredCodeGroupMessages(undefined, Object.values(VALID)),
-};
+const TREE = treeOf(['patch-notes/bot/post.mdx']);
 
 const codes = (diagnostics: readonly MessageDiagnostic[]): string[] =>
   diagnostics.map((d) => `${d.file} ${d.key ?? '-'} ${d.code}`);

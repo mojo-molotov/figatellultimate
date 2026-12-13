@@ -441,4 +441,34 @@ export async function app(): Promise<void> {
 
     expect(diagnostics).toEqual([]);
   });
+
+  it('keeps folder helpers in urls and site when a folderPages collection has zero published entries', () => {
+    const blogWithFolders = defineCollection({
+      ...blogCollection,
+      folderPages: { root: true, levels: ['category'] },
+    });
+
+    const emptyConfig = defineConfig({ ...config, collections: { blog: blogWithFolders } });
+
+    const emptyAssembly = assemble({
+      analysis: analyze({ locales: emptyConfig.locales, collections: emptyConfig.collections, sources: [] }),
+      documents: [],
+      sourceDiagnostics: [],
+      collections: emptyConfig.collections,
+      taxonomies: emptyConfig.taxonomies ?? {},
+      environment: { drafts: 'exclude', testContent: 'exclude' },
+    });
+
+    const files = new Map(
+      [...emit({ config: emptyConfig, assembly: emptyAssembly, outputDirectory: OUTPUT })].map((f) => [
+        f.path,
+        f.contents,
+      ]),
+    );
+
+    expect(files.get('urls/index.d.ts')).toContain('BlogFolder');
+    expect(files.get('urls/index.d.ts')).toContain("kind: 'folder'");
+    expect(files.get('urls/index.js')).toContain('findBlogFolderByUrl');
+    expect(files.get('blog/index.d.ts')).toContain('export declare function findBlogFolderByUrl');
+  });
 });

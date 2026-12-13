@@ -253,13 +253,37 @@ function importNames(
   const missing: string[] = [];
 
   for (const name of names) {
-    const found = importedFrom(source, name, typeOnly);
+    const binding = bindingOf(source, name);
 
-    if (found !== undefined && found !== from) {
-      return { code: 'import-clash', data: { feature, file, name, from: found }, fragment };
+    if (binding !== undefined && binding.from !== from) {
+      return { code: 'import-clash', data: { feature, file, name, from: binding.from }, fragment };
     }
 
-    if (found === undefined) missing.push(name);
+    if (binding === undefined) {
+      missing.push(name);
+      continue;
+    }
+
+    if (typeOnly || !binding.typeOnly) continue;
+
+    // A runtime import is requested while the same module already imports `name` as type-only: promote it in place
+    // so TypeScript never sees a duplicate identifier (TS2300).
+    if (binding.specifier === undefined) {
+      return { code: 'import-clash', data: { feature, file, name, from: binding.from }, fragment };
+    }
+
+    if (binding.declaration.isTypeOnly()) {
+      const remaining = binding.declaration.getNamedImports().filter((specifier) => specifier !== binding.specifier);
+
+      if (remaining.length === 0 && binding.declaration.getDefaultImport() === undefined) {
+        binding.declaration.setIsTypeOnly(false);
+      } else {
+        binding.specifier.remove();
+        missing.push(name);
+      }
+    } else {
+      binding.specifier.setIsTypeOnly(false);
+    }
   }
 
   if (missing.length === 0) return undefined;
@@ -270,18 +294,23 @@ function importNames(
       (declaration) =>
         declaration.getModuleSpecifierValue() === from &&
         declaration.isTypeOnly() === typeOnly &&
-        declaration.getNamespaceImport() === undefined,
+        declaration.getNamespaceImport() === undefined &&
+        (!typeOnly || declaration.getDefaultImport() === undefined),
     );
 
   const declaration =
     target ??
     source.insertImportDeclaration(afterImports(source), {
       moduleSpecifier: from,
-      namedImports: [],
+      namedImports: missing,
       isTypeOnly: typeOnly,
     });
 
-  const all = [...declaration.getNamedImports().map((specifier) => specifier.getText()), ...missing];
+  const all =
+    target === undefined
+      ? [...missing]
+      : [...declaration.getNamedImports().map((specifier) => specifier.getText()), ...missing];
+
   const defaultImport = declaration.getDefaultImport()?.getText();
   const namespaced = `${defaultImport === undefined ? '' : `${defaultImport}, `}{ ${all.join(', ')} }`;
   const inline = `import ${typeOnly ? 'type ' : ''}${namespaced} from '${from}';`;
@@ -296,26 +325,40 @@ function importNames(
   return undefined;
 }
 
+interface ImportBinding {
+  readonly from: string;
+  readonly typeOnly: boolean;
+  readonly declaration: ReturnType<SourceFile['getImportDeclarations']>[number];
+  readonly specifier?: ReturnType<ReturnType<SourceFile['getImportDeclarations']>[number]['getNamedImports']>[number];
+}
+
+function bindingOf(source: SourceFile, name: string): ImportBinding | undefined {
+  for (const declaration of source.getImportDeclarations()) {
+    const from = declaration.getModuleSpecifierValue();
+
+    if (declaration.getDefaultImport()?.getText() === name || declaration.getNamespaceImport()?.getText() === name) {
+      return { from, typeOnly: declaration.isTypeOnly(), declaration };
+    }
+
+    const specifier = declaration
+      .getNamedImports()
+      .find((entry) => (entry.getAliasNode() ?? entry.getNameNode()).getText() === name);
+
+    if (specifier !== undefined) {
+      return { from, typeOnly: declaration.isTypeOnly() || specifier.isTypeOnly(), declaration, specifier };
+    }
+  }
+
+  return undefined;
+}
+
 /** The module a local name is imported from, if an import compatible with its use provides it. */
 function importedFrom(source: SourceFile, name: string, typeOnly?: boolean): string | undefined {
-  return source
-    .getImportDeclarations()
-    .find((declaration) => {
-      const runtimeCompatible = typeOnly === true || !declaration.isTypeOnly();
-      const defaultImport = declaration.getDefaultImport()?.getText() === name;
-      const namespaceImport = declaration.getNamespaceImport()?.getText() === name;
+  const binding = bindingOf(source, name);
 
-      const namedImport = declaration
-        .getNamedImports()
-        .some(
-          (specifier) =>
-            (typeOnly === true || !specifier.isTypeOnly()) &&
-            (specifier.getAliasNode() ?? specifier.getNameNode()).getText() === name,
-        );
+  if (binding === undefined) return undefined;
 
-      return runtimeCompatible && (defaultImport || namespaceImport || namedImport);
-    })
-    ?.getModuleSpecifierValue();
+  return typeOnly === true || !binding.typeOnly ? binding.from : undefined;
 }
 
 /** The object or array at the end of a path, created when missing, or the conflict met on the way. */

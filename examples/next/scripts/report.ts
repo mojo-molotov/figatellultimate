@@ -233,7 +233,7 @@ const records = (value: unknown): readonly Readonly<Record<string, unknown>>[] =
     : [];
 
 function isCriterion(value: unknown): value is AcceptanceCriterion {
-  const { area, criterion, checks, problems, skipped } = object(value);
+  const { area, criterion, checks, problems, skipped, blocked } = object(value);
 
   return (
     typeof area === 'string' &&
@@ -243,7 +243,8 @@ function isCriterion(value: unknown): value is AcceptanceCriterion {
     checks >= 0 &&
     Array.isArray(problems) &&
     problems.every((problem: unknown) => typeof problem === 'string') &&
-    (skipped === undefined || typeof skipped === 'string')
+    (skipped === undefined || typeof skipped === 'string') &&
+    (blocked === undefined || typeof blocked === 'string')
   );
 }
 

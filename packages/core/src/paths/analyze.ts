@@ -420,7 +420,7 @@ export function analyze(input: AnalyzeInput): Analysis {
       urls,
     ),
     ...folderPageCollisions(parsed, allFolders, urls),
-    ...listingIndexCollisions(parsed, allFolders, urls),
+    ...listingIndexCollisions(parsed, allFolders, input.collections, urls),
   ];
 
   const failed = new Set(globalErrors.map((d) => idOf({ collection: d.collection, sourcePath: d.sourcePath })));
@@ -461,22 +461,25 @@ export function hasErrors(analysis: Analysis): boolean {
 function listingIndexCollisions(
   entries: readonly EntryDescriptor[],
   allFolders: readonly FolderPage[],
+  collections: Readonly<Record<string, Collection>>,
   urls: UrlBuilder,
 ): ListingIndexCollisionDiagnostic[] {
   const folders = allFolders.filter((folder) => folder.page === 1);
 
   const batches = new Map(
-    folders.flatMap((folder) =>
-      folder.batches === undefined
-        ? []
-        : Array.from({ length: folder.pages }, (_, n) => [
-            urls.url({
-              locale: folder.locale,
-              route: `${folder.batches?.replace(/\/+$/, '') ?? ''}/pages/${String(n + 1)}`,
-            }),
-            folder.url,
-          ]),
-    ),
+    folders.flatMap((folder) => {
+      const prefix = collections[folder.collection]?.folderPages?.index;
+
+      if (folder.batches === undefined || prefix === undefined) return [];
+
+      return Array.from({ length: folder.pages }, (_, n) => [
+        urls.url({
+          locale: folder.locale,
+          route: `/${[prefix, ...Object.values(folder.segments), 'pages', String(n + 1)].join('/')}`,
+        }),
+        folder.url,
+      ]);
+    }),
   );
 
   return folders.flatMap((listing) => {

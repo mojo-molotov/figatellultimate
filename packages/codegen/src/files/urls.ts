@@ -47,7 +47,11 @@ export function urlsFile(
 ): GeneratedFile[] {
   // An unmounted collection's entries have no URL: never found by URL, never mounted.
   const mounted = models.filter(({ name }) => config.collections[name]?.mounted !== false);
-  const withFolders = new Set(folders.map((folder) => folder.collection));
+
+  const withFolders = new Set(
+    mounted.filter(({ collection }) => collection.folderPages !== null).map(({ name }) => name),
+  );
+
   // Taxonomies with pages: their name stands for `collection` in a term page's mounted URL.
   const taxonomies = termTaxonomies(config).map(({ name }) => name);
   // The bases a split app routes by: each page's own, the root one `''`.

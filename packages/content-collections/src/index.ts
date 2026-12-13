@@ -52,6 +52,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { createBuilder } from '@content-collections/core';
 import {
+  DEFAULT_MDX_EVALUATION,
   err,
   InvalidContentSourceError,
   ok,
@@ -133,9 +134,19 @@ function mdxDiagnostic(collection: string, sourcePath: string, problem: StaticMd
   }
 }
 
-function prepareDocuments(session: Session, evaluation: MdxEvaluation | undefined) {
-  const prepared = session.prepared;
-  const evaluationKey = JSON.stringify(evaluation ?? {});
+/** A prepared MDX snapshot cached per source instance, invalidated by source text or evaluation limits. */
+interface PreparedSnapshot {
+  readonly original: string;
+  readonly evaluation: string;
+  readonly result: ReturnType<typeof prepareStaticMdx>;
+}
+
+function prepareDocuments(
+  session: Session,
+  prepared: Map<string, PreparedSnapshot>,
+  evaluation: MdxEvaluation | undefined,
+) {
+  const evaluationKey = `${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}:${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
 
   session.prepareMdx = (collection, document) => {
     if (!isRecord(document)) return { document, valid: true };
@@ -218,6 +229,8 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   /** Each collection's own schema, and the body of each document of the last build: what `validate` needs. */
   let schemas = new Map<string, unknown>();
   let originalBodies = new Map<string, string>();
+  /** Prepared MDX snapshots scoped to this source instance so concurrent/test sources never clobber each other. */
+  const preparedCache = new Map<string, PreparedSnapshot>();
   /** What Content Collections holds after the last build; `undefined` until a build ran with listed paths. */
   let state: SyncState | undefined;
   /** Absolute paths the watcher reported since the last run, and whether the Content Collections config changed. */
@@ -318,18 +331,17 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     const pendingPaths = new Set(changedPaths);
     const configPending = configChanged;
 
+    // Drain before awaiting so watcher events arriving during open/sync are kept for the next run.
+    changedPaths.clear();
+    configChanged = false;
+
     try {
-      const located = [...changedPaths].map(locate).filter((file) => file !== undefined);
+      const located = [...pendingPaths].map(locate).filter((file) => file !== undefined);
       const rootChanged = located.some((file) => file.sourcePath === '');
       const changed = located.filter((file) => file.sourcePath !== '');
-      const rescan = configChanged || rootChanged;
+      const rescan = configPending || rootChanged;
 
-      if (state === undefined || builder === undefined) {
-        changedPaths.clear();
-        configChanged = false;
-
-        return;
-      }
+      if (state === undefined || builder === undefined) return;
 
       const plan = rescan
         ? ({ kind: 'rescan' } as const)
@@ -337,13 +349,10 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
       if (plan.kind === 'rescan') await open(session);
       else for (const operation of plan.operations) await builder.sync(operation.modification, absoluteOf(operation));
-
-      changedPaths.clear();
-      configChanged = false;
     } catch (error) {
       for (const path of pendingPaths) changedPaths.add(path);
 
-      configChanged = configChanged || configPending;
+      if (configPending) configChanged = true;
 
       throw error;
     }
@@ -365,7 +374,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       // Content Collections 0.15 hands every document of a collection at once (`onSuccess`): this adapter streams
       // what it receives; the memory gain is on figatellultimate's side.
       const { documents, diagnostics } = await exclusive(async (session) => {
-        const complete = prepareDocuments(session, documentOptions?.evaluation ?? options.evaluation);
+        const complete = prepareDocuments(session, preparedCache, documentOptions?.evaluation ?? options.evaluation);
 
         documentOptions?.signal?.throwIfAborted();
         const listed = documentOptions?.paths;

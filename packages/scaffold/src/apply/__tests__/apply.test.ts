@@ -489,20 +489,83 @@ describe('source edits', () => {
     expect(source.getFullText()).toBe("import core, { defineConfig, defineLocales } from '@figatellultimate/core';\n");
   });
 
-  it('adds a value import beside a type-only import of the same name', () => {
-    const source = createSourceProject().createSourceFile(
-      'config.ts',
+  it('promotes a type-only import from the same module without creating a duplicate identifier', () => {
+    const single = createSourceProject().createSourceFile(
+      'single.ts',
       "import type { pagesCollection } from '@figatellultimate/site';\n",
     );
 
-    applyEdit(
-      source,
-      { kind: 'import', file: 'config.ts', from: '@figatellultimate/site', names: ['pagesCollection'] },
-      'pages',
+    expect(
+      applyEdit(
+        single,
+        { kind: 'import', file: 'single.ts', from: '@figatellultimate/site', names: ['pagesCollection'] },
+        'pages',
+      ),
+    ).toBeUndefined();
+    expect(single.getFullText()).toBe("import { pagesCollection } from '@figatellultimate/site';\n");
+
+    const multi = createSourceProject().createSourceFile(
+      'multi.ts',
+      "import type { pagesCollection, BlogPost } from '@figatellultimate/site';\n",
     );
 
-    expect(source.getFullText()).toContain("import { pagesCollection } from '@figatellultimate/site';");
-    expect(source.getFullText()).toContain("import type { pagesCollection } from '@figatellultimate/site';");
+    expect(
+      applyEdit(
+        multi,
+        { kind: 'import', file: 'multi.ts', from: '@figatellultimate/site', names: ['pagesCollection'] },
+        'pages',
+      ),
+    ).toBeUndefined();
+    expect(multi.getFullText()).toBe(
+      "import type { BlogPost } from '@figatellultimate/site';\nimport { pagesCollection } from '@figatellultimate/site';\n",
+    );
+
+    const inlineType = createSourceProject().createSourceFile(
+      'inline.ts',
+      "import { type pagesCollection, blogPreset } from '@figatellultimate/site';\n",
+    );
+
+    expect(
+      applyEdit(
+        inlineType,
+        { kind: 'import', file: 'inline.ts', from: '@figatellultimate/site', names: ['pagesCollection'] },
+        'pages',
+      ),
+    ).toBeUndefined();
+    expect(inlineType.getFullText()).toBe("import { pagesCollection, blogPreset } from '@figatellultimate/site';\n");
+  });
+
+  it('reports an import clash when the same identifier is type-imported from another module', () => {
+    const source = createSourceProject().createSourceFile(
+      'config.ts',
+      "import type { pagesCollection } from 'other-module';\n",
+    );
+
+    expect(
+      applyEdit(
+        source,
+        { kind: 'import', file: 'config.ts', from: '@figatellultimate/site', names: ['pagesCollection'] },
+        'pages',
+      ),
+    ).toMatchObject({ code: 'import-clash', data: { name: 'pagesCollection', from: 'other-module' } });
+  });
+
+  it('does not merge named type imports onto a default type-only import (TS1363)', () => {
+    const source = createSourceProject().createSourceFile(
+      'config.ts',
+      "import type Site from '@figatellultimate/site';\n",
+    );
+
+    expect(
+      applyEdit(
+        source,
+        { kind: 'import', file: 'config.ts', from: '@figatellultimate/site', names: ['BlogPost'], typeOnly: true },
+        'pages',
+      ),
+    ).toBeUndefined();
+    expect(source.getFullText()).toBe(
+      "import type Site from '@figatellultimate/site';\nimport type { BlogPost } from '@figatellultimate/site';\n",
+    );
   });
 });
 

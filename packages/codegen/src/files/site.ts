@@ -7,7 +7,7 @@
  * `<collection>`): zero circular imports, zero duplicated data, and explicit `typeof` declarations compatible with
  * `--isolatedDeclarations`.
  */
-import type { FigatellultimateConfig } from '@figatellultimate/core';
+import { DEFAULT_MDX_EVALUATION, type FigatellultimateConfig } from '@figatellultimate/core';
 import { VariableDeclarationKind, Writers, type CodeBlockWriter, type Project } from 'ts-morph';
 
 import { compareText, literal, pascal, type CollectionModel } from '../model.js';
@@ -283,7 +283,14 @@ export function siteFile(
               pageSegment: 'pageSegment',
             }),
             ...(config.navigation === undefined ? {} : { navigationOf: 'navigationOf' }),
-            ...(config.mdx?.evaluation === undefined ? {} : { evaluation: literal(config.mdx.evaluation) }),
+            ...(config.mdx?.evaluation === undefined
+              ? {}
+              : {
+                  evaluation: literal({
+                    timeoutMs: config.mdx.evaluation.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs,
+                    memoryLimitMb: config.mdx.evaluation.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb,
+                  }),
+                }),
             collections: Writers.object(
               Object.fromEntries(mounted.map((model) => [model.name, collectionDescriptor(model)])),
             ),

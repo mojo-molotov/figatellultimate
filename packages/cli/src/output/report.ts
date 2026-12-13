@@ -304,8 +304,9 @@ export function explain(diagnostic: Diagnostic): Explanation {
   }
 }
 
-const isContentKey = (key: string): boolean =>
-  key.startsWith('content.') || key.startsWith('taxonomies.') || key.startsWith(`${CODE_GROUP_MESSAGES.root}.`);
+const CONTENT_ROOTS = ['content', 'taxonomies', CODE_GROUP_MESSAGES.root] as const;
+
+const isContentKey = (key: string): boolean => CONTENT_ROOTS.some((root) => key === root || key.startsWith(`${root}.`));
 
 /**
  * Plain-language explanation of every message diagnostic code.

@@ -146,8 +146,13 @@ describe('sectionPage', () => {
       base: 'docs',
       locales: ['fr'] as const,
       routeParamsOf: () => [{ locale: 'fr', url: [] }],
-      pageAt: async (params): Promise<typeof docsEntry | undefined> =>
-        (await params).url?.join('/') === 'docs' ? docsEntry : undefined,
+      // Matches generated `pageAt`: prepends `routeBase` to the route-local `url` segments.
+      pageAt: async (params, routeBase): Promise<typeof docsEntry | undefined> => {
+        const { url = [] } = await params;
+        const full = [...routeBase.split('/').filter(Boolean), ...url].join('/');
+
+        return full === 'docs' ? docsEntry : undefined;
+      },
       matchEntry: (found) => found,
       navigationOf: () => [section('/docs'), section('/other')],
       segmentsOf: (url) => url.split('/').filter(Boolean),
@@ -163,6 +168,7 @@ describe('sectionPage', () => {
       { locale: 'fr', url: [] },
       { locale: 'fr', url: ['page', '2'] },
     ]);
+    expect(await route.Page({ params: Promise.resolve({ locale: 'fr', url: [] }) })).toBe('1:/docs');
     expect(await route.Page({ params: Promise.resolve({ locale: 'fr', url: ['page', '2'] }) })).toBe('2:/docs/page/2');
   });
 

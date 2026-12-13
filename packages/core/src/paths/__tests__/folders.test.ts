@@ -345,4 +345,28 @@ describe('unused-folder-image', () => {
       'news/page/2.mdx',
     ]);
   });
+
+  it('detects listing-index-collision in non-default locales and with trailingSlash enabled', () => {
+    const paged = defineCollection({
+      ...blog,
+      folderPages: {
+        root: true,
+        levels: ['category', 'subcategory'],
+        perPage: { root: 1, subcategory: 1 },
+        index: 'listing',
+      },
+    });
+
+    const analysis = analyze({
+      locales,
+      collections: { pages, blog: paged },
+      urls: createUrlBuilder(locales, { trailingSlash: true }),
+      sources: [...SOURCES, { collection: 'blog', sourcePath: 'pages/2/en/clash.mdx' }],
+    });
+
+    expect(analysis.diagnostics.map((d) => [d.code, d.sourcePath])).toContainEqual([
+      'listing-index-collision',
+      'pages/2/en/clash.mdx',
+    ]);
+  });
 });

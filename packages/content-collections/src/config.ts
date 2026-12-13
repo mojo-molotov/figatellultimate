@@ -8,27 +8,11 @@
  * The session prepares MDX before the user's transform. The compiler and Markdown conversion read the same content.
  */
 
-import type { prepareStaticMdx } from './static-mdx.js';
-
-/** A prepared body kept across builds, invalidated by its source text or evaluation limits. */
-interface Prepared {
-  readonly original: string;
-  readonly evaluation: string;
-  readonly result: ReturnType<typeof prepareStaticMdx>;
-}
-
-/**
- * State shared between the adapter and the user's Content Collections config. The config is bundled and imported
- * by Content Collections as a separate module instance, so `withFigatellultimate` and the adapter only meet on
- * `globalThis`.
- */
 export interface Session {
   readonly directories: Map<string, string>;
   readonly documents: Map<string, readonly unknown[]>;
   /** Each collection's own schema, as the user wrote it: the adapter validates completed frontmatter with it. */
   readonly schemas: Map<string, unknown>;
-  /** Prepared bodies shared by consecutive builds; each source path is pruned when it disappears. */
-  readonly prepared: Map<string, Prepared>;
   prepareMdx: (<D>(collection: string, document: D) => { document: D; valid: boolean }) | null;
 }
 
@@ -88,7 +72,6 @@ function deferring(schema: StandardSchema): StandardSchema {
 }
 interface Channel {
   session: Session | null;
-  readonly prepared: Session['prepared'];
   /** Builds are serialized: a session belongs to one build at a time. */
   queue: Promise<unknown>;
 }
@@ -101,8 +84,6 @@ const isChannel = (value: unknown): value is Channel =>
   value !== null &&
   'session' in value &&
   'queue' in value &&
-  'prepared' in value &&
-  value.prepared instanceof Map &&
   value.queue instanceof Promise;
 
 function channel(): Channel {
@@ -110,7 +91,7 @@ function channel(): Channel {
 
   if (isChannel(existing)) return existing;
 
-  const created: Channel = { session: null, queue: Promise.resolve(), prepared: new Map() };
+  const created: Channel = { session: null, queue: Promise.resolve() };
 
   Reflect.set(globalThis, CHANNEL, created);
 
@@ -134,7 +115,6 @@ export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T>
       directories: new Map(),
       documents: new Map(),
       schemas: new Map(),
-      prepared: shared.prepared,
       prepareMdx: null,
     };
 

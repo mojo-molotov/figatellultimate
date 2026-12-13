@@ -31,6 +31,7 @@
 import { parseContentDate } from '@figatellultimate/core';
 
 import type { Search, SearchResult, SearchSort } from '../index.js';
+import { isSafeRelativeUrl } from '../safe-url.js';
 import { Command } from 'cmdk';
 import { Direction, Select, ToggleGroup, VisuallyHidden } from 'radix-ui';
 import {
@@ -130,14 +131,13 @@ interface SearchBoxContext {
   readonly dir: 'ltr' | 'rtl' | undefined;
 }
 
-/** Same-origin relative path: rejects `javascript:`, `data:`, external origins and protocol-relative `//` URLs. */
-const SAFE_RELATIVE_URL = /^\/(?!\/)/;
-
 /** A result's navigation URL: with its best matching section's anchor when Pagefind found one, or `undefined` if unsafe. */
 const safeHrefOf = (result: SearchResult<string>): string | undefined => {
-  if (!SAFE_RELATIVE_URL.test(result.url)) return undefined;
+  if (!isSafeRelativeUrl(result.url)) return undefined;
 
-  return result.anchor === undefined ? result.url : `${result.url}#${result.anchor}`;
+  const href = result.anchor === undefined ? result.url : `${result.url}#${result.anchor}`;
+
+  return isSafeRelativeUrl(href) ? href : undefined;
 };
 
 const NAMED_HTML_ENTITIES: Readonly<Record<string, string>> = {

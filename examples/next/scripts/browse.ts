@@ -4489,40 +4489,43 @@ let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 let server: ReturnType<typeof spawn> | undefined;
 
 try {
-  await run(async () => {
-    const nextCli = createRequire(import.meta.url).resolve('next/dist/bin/next');
+  await run(
+    async () => {
+      const nextCli = createRequire(import.meta.url).resolve('next/dist/bin/next');
 
-    const child = spawn(process.execPath, [nextCli, 'start', '-p', values.port], {
-      cwd: join(import.meta.dirname, '..'),
-      stdio: 'ignore',
-    });
+      const child = spawn(process.execPath, [nextCli, 'start', '-p', values.port], {
+        cwd: join(import.meta.dirname, '..'),
+        stdio: 'ignore',
+      });
 
-    server = child;
-    await once(child, 'spawn');
-    let ready = false;
+      server = child;
+      await once(child, 'spawn');
+      let ready = false;
 
-    for (let i = 0; i < 60; i++) {
-      if (child.exitCode !== null) throw new Error(`next start exited early with code ${String(child.exitCode)}`);
+      for (let i = 0; i < 60; i++) {
+        if (child.exitCode !== null) throw new Error(`next start exited early with code ${String(child.exitCode)}`);
 
-      const up = await fetch(`${base}/`).then(
-        (response) => response.ok,
-        () => false,
-      );
+        const up = await fetch(`${base}/`).then(
+          (response) => response.ok,
+          () => false,
+        );
 
-      if (up) {
-        ready = true;
-        break;
+        if (up) {
+          ready = true;
+          break;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
+      if (!ready) throw new Error(`next start did not respond on ${base} within 30s`);
 
-    if (!ready) throw new Error(`next start did not respond on ${base} within 30s`);
+      browser = await chromium.launch();
 
-    browser = await chromium.launch();
-
-    return browser;
-  });
+      return browser;
+    },
+    { isAlive: () => server?.exitCode === null },
+  );
 } finally {
   try {
     await browser?.close();

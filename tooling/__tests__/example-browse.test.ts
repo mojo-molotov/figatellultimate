@@ -28,7 +28,6 @@ describe('Example app browser scenarios', () => {
       Promise.resolve({
         contexts: () => (closed ? [] : [context]),
         isConnected: () => true,
-        process: () => null,
         newContext: () => Promise.reject(new Error('unexpected context creation')),
         newPage: () => Promise.reject(new Error('unexpected page creation')),
       }),
@@ -61,30 +60,40 @@ describe('Example app browser scenarios', () => {
     ]);
   });
 
-  it('blocks the remaining scenarios when the browser or Next.js process stops', async () => {
+  it('fails Setup and blocks remaining scenarios when the browser or Next.js process stops', async () => {
     const suite = createAcceptanceSuite();
     const { scenario, run } = createBrowseScenarios(suite, 'http://localhost:3198');
+    let alive = true;
 
-    scenario('Navigation', 'First', () => {
+    scenario('Navigation', 'Shared title', () => {
+      suite.check(true, 'first ran');
+      alive = false;
+    });
+    scenario('Accessibility', 'Shared title', () => {
       suite.check(false, 'ran after the process stopped');
     });
-    scenario('Navigation', 'Second', () => {
+    scenario('Search', 'Third', () => {
       suite.check(false, 'ran after the process stopped');
     });
 
-    await run(() =>
-      Promise.resolve({
-        contexts: () => [],
-        isConnected: () => false,
-        process: () => ({ exitCode: 1 }),
-        newContext: () => Promise.reject(new Error('unexpected context creation')),
-        newPage: () => Promise.reject(new Error('unexpected page creation')),
-      }),
+    await run(
+      () =>
+        Promise.resolve({
+          contexts: () => [],
+          isConnected: () => true,
+          newContext: () => Promise.reject(new Error('unexpected context creation')),
+          newPage: () => Promise.reject(new Error('unexpected page creation')),
+        }),
+      { isAlive: () => alive },
     );
 
-    expect(suite.results().criteria.map((criterion) => [criterion.criterion, acceptanceStatus(criterion)])).toEqual([
-      ['First', 'Blocked'],
-      ['Second', 'Blocked'],
+    expect(
+      suite.results().criteria.map((criterion) => [criterion.area, criterion.criterion, acceptanceStatus(criterion)]),
+    ).toEqual([
+      ['Navigation', 'Shared title', 'Passed'],
+      ['Setup', 'Browser or Next.js process', 'Failed'],
+      ['Accessibility', 'Shared title', 'Blocked'],
+      ['Search', 'Third', 'Blocked'],
     ]);
   });
 
@@ -104,7 +113,6 @@ describe('Example app browser scenarios', () => {
       Promise.resolve({
         contexts: () => [],
         isConnected: () => true,
-        process: () => null,
         newContext: () => Promise.reject(new Error('unexpected context creation')),
         newPage: () => Promise.reject(new Error('unexpected page creation')),
       }),

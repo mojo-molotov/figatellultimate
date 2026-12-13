@@ -118,8 +118,15 @@ export function createAcceptanceSuite(): AcceptanceSuite {
         problems.map((problem) => `  - ${criterion}: ${problem}`),
       );
 
+      const blocked = criteria.filter((criterion) => criterion.blocked !== undefined);
+
       if (failures.length > 0) {
         console.error(`✖ ${String(failures.length)} problem(s):\n${failures.join('\n')}`);
+        process.exitCode = 1;
+      }
+
+      if (blocked.length > 0) {
+        console.error(`✖ ${String(blocked.length)} blocked criterion(s).`);
         process.exitCode = 1;
       }
 

@@ -201,7 +201,25 @@ describe('unused messages, end to end', () => {
 
     expect(usage?.used.has('codeGroups.build.label')).toBe(true);
     expect(usage?.used.has('codeGroups.build.tabs.single-build')).toBe(true);
-    expect(usage?.used.has('codeGroups.build.tabs.with-prebuild')).toBe(true);
+    expect(usage?.used.has('codeGroups.build.tabs.with-prebuild')).toBe(false);
+  });
+
+  it('matches dynamic template expressions within their accepted namespace only', async () => {
+    const dynamicApp = APP.replace(
+      "    ...SORTS.map((sort) => t(`ui.sort.${sort}`)),\n    search('trigger'),\n    search('found'),",
+      '    t(`ui.sort.${String(Date.now())}`),\n    search(`${String(Date.now())}`),',
+    );
+
+    await project.create('app.ts', dynamicApp);
+
+    try {
+      const { code, output } = await run('check');
+
+      expect(code).toBe(EXIT.ok);
+      expect(unusedIn(output)).toEqual(['ui.dead']);
+    } finally {
+      await project.create('app.ts', APP);
+    }
   });
 
   it.each(['build', 'check'] as const)('%s --no-unused skips the scan, silently', async (command) => {

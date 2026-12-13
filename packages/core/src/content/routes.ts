@@ -58,18 +58,12 @@ export function routesOf(
     if (!collection.mounted) continue;
 
     at(collection.base)?.collections.push(name);
-    const index = collection.folderPages?.index;
-
-    if (index !== undefined && index !== collection.base) at(index)?.collections.push(name);
   }
 
   for (const [name, taxonomy] of Object.entries(taxonomies)) {
     if (taxonomy.pages === null) continue;
 
     at(taxonomy.pages.base)?.taxonomies.push(name);
-    const index = taxonomy.pages.index;
-
-    if (index !== undefined && index !== taxonomy.pages.base) at(index)?.taxonomies.push(name);
   }
 
   return Object.freeze(
@@ -110,10 +104,19 @@ export interface RouteShadowingsInput {
 export function routeShadowings(input: RouteShadowingsInput): RouteShadowedDiagnostic[] {
   const { collections, taxonomies } = input;
 
+  const indexBases = [
+    ...Object.values(collections).flatMap((collection) =>
+      collection.mounted && collection.folderPages?.index !== undefined ? [collection.folderPages.index] : [],
+    ),
+    ...Object.values(taxonomies).flatMap((taxonomy) =>
+      taxonomy.pages?.index !== undefined ? [taxonomy.pages.index] : [],
+    ),
+  ];
+
   // Longest first: the first base a route starts with is the one serving it.
-  const bases = routesOf(collections, taxonomies)
-    .map((route) => route.base)
-    .sort((a, b) => segmentsOf(b).length - segmentsOf(a).length);
+  const bases = [...new Set([...routesOf(collections, taxonomies).map((route) => route.base), ...indexBases])].sort(
+    (a, b) => segmentsOf(b).length - segmentsOf(a).length,
+  );
 
   const servingOf = (route: string): string | undefined => {
     const path = segmentsOf(route);
@@ -159,12 +162,13 @@ export function routeShadowings(input: RouteShadowingsInput): RouteShadowedDiagn
 
       const checks = check(collection.base, folder.route, folder.url, folder.collection, null);
       const index = collection.folderPages?.index;
+      const dataUrl = folder.index ?? folder.batches;
 
-      if (index === undefined || folder.index === undefined) return checks;
+      if (folder.page !== 1 || index === undefined || dataUrl === undefined) return checks;
 
       const route = `/${[index, ...Object.values(folder.segments)].join('/')}`;
 
-      return [...checks, ...check(index, route, folder.index, folder.collection, null)];
+      return [...checks, ...check(index, route, dataUrl, folder.collection, null)];
     }),
     ...input.terms.flatMap((page) => {
       const pages = taxonomies[page.taxonomy]?.pages;
@@ -173,7 +177,7 @@ export function routeShadowings(input: RouteShadowingsInput): RouteShadowedDiagn
 
       const checks = check(pages.base, page.route, page.url, page.taxonomy, null);
 
-      if (pages.index === undefined || page.index === undefined) return checks;
+      if (page.page !== 1 || pages.index === undefined || page.index === undefined) return checks;
 
       const route = `/${[pages.index, page.term].join('/')}`;
 

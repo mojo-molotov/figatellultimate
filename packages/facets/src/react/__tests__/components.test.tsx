@@ -8,8 +8,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   FacetOptions,
+  FacetOptionsClear,
   FacetOptionsContent,
   FacetOptionsInput,
+  FacetOptionsItem,
   FacetOptionsList,
   FacetOptionsTrigger,
   FacetsReset,
@@ -317,6 +319,48 @@ describe('facet options', () => {
     );
 
     expect(counts).toEqual({ bot: '5', release: '10', guide: '10' });
+  });
+
+  it('skips disabled options on keyboard navigation, wraps ArrowUp to the last option, and never leaves a dangling aria-activedescendant', async () => {
+    const { user } = renderListing('?tags=bot', (binding) => (
+      <FacetOptions binding={binding} facet="tags" labels={FACET} locale="fr">
+        <FacetOptionsTrigger />
+        <FacetOptionsContent>
+          <FacetOptionsInput />
+          <FacetOptionsList>
+            <FacetOptionsItem term="bot" count={5} />
+            <FacetOptionsItem term="release" count={10} disabled />
+            <FacetOptionsItem term="guide" count={10} />
+            <FacetOptionsClear />
+          </FacetOptionsList>
+        </FacetOptionsContent>
+      </FacetOptions>
+    ));
+
+    await user.click(screen.getByRole('button', { name: '«déclencheur 1»' }));
+    const field = screen.getByRole('combobox', { name: '«filtrer»' });
+    const listbox = screen.getByRole('listbox');
+
+    // aria-activedescendant lives ONLY on the focused combobox, never duplicated on the listbox.
+    expect(listbox.hasAttribute('aria-activedescendant')).toBe(false);
+
+    // ArrowUp from none active highlights the last option ("clear").
+    await user.keyboard('{ArrowUp}');
+    const clear = screen.getByRole('option', { name: '«effacer»' });
+
+    expect(field.getAttribute('aria-activedescendant')).toBe(clear.id);
+    expect(listbox.hasAttribute('aria-activedescendant')).toBe(false);
+
+    // ArrowUp from clear reaches guide, then skips disabled release to reach bot.
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    const bot = screen.getByRole('option', { name: '«terme bot» 5' });
+
+    expect(field.getAttribute('aria-activedescendant')).toBe(bot.id);
+
+    // Clicking clear unmounts the clear option: active must reset so aria-activedescendant never dangles.
+    await user.keyboard('{End}{Enter}');
+    expect(screen.queryByRole('option', { name: '«effacer»' })).toBeNull();
+    expect(field.hasAttribute('aria-activedescendant')).toBe(false);
   });
 });
 

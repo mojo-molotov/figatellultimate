@@ -24,6 +24,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -35,21 +36,25 @@ import { selectedOf, useFacetOptions as use } from './facet-options-context.js';
 
 /** No term's value (term keys never start with a control character): no term active. */
 const NONE = '\u0000none';
+/** Sentinel set when the user types a non-empty filter: resolves during render to the first enabled match. */
+const FIRST_MATCH = '\u0000first';
 
 interface ItemRecord {
+  readonly id: string;
   readonly value: string;
-  readonly name: string;
+  readonly searchText: string;
   readonly node: HTMLElement;
   readonly forceMount: boolean;
+  readonly disabled: boolean;
 }
 
 interface Navigation {
   readonly active: string;
   readonly query: string;
   readonly listId: string;
-  readonly matches: (name: string, value: string) => boolean;
+  readonly matches: (searchText: string) => boolean;
   readonly register: (item: ItemRecord) => () => void;
-  readonly setActive: (value: string) => void;
+  readonly setActive: (id: string) => void;
   readonly setQuery: (query: string) => void;
   readonly onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 }
@@ -62,6 +67,12 @@ function useNavigation(): Navigation {
   if (value === null) throw new Error('Facet options must be rendered inside <FacetOptionsContent>.');
 
   return value;
+}
+
+function compareNodes(a: ItemRecord, b: ItemRecord): number {
+  if (a.node === b.node) return 0;
+
+  return (a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 ? -1 : 1;
 }
 
 /**
@@ -86,66 +97,92 @@ export function FacetOptionsContent({ children, ...props }: ComponentProps<typeo
   const context = use('FacetOptionsContent');
   const listId = useId();
   const [query, setQueryState] = useState('');
-  const [active, setActive] = useState(NONE);
-  const items = useRef(new Map<string, ItemRecord>());
-  const [, registered] = useState(0);
+  const [activeState, setActive] = useState(NONE);
+  const [items, setItems] = useState<readonly ItemRecord[]>([]);
 
   const register = useCallback((item: ItemRecord): (() => void) => {
-    items.current.set(item.node.id, item);
-    registered((version) => version + 1);
+    setItems((current) => [...current.filter((existing) => existing.id !== item.id), item]);
 
     return () => {
-      if (items.current.get(item.node.id)?.node === item.node) items.current.delete(item.node.id);
-
-      registered((version) => version + 1);
+      setItems((current) => current.filter((existing) => !(existing.id === item.id && existing.node === item.node)));
     };
   }, []);
 
   const matches = useCallback(
-    (name: string, value: string): boolean => {
+    (searchText: string): boolean => {
       const needle = query.trim().toLocaleLowerCase();
 
-      return needle === '' || `${name} ${value}`.toLocaleLowerCase().includes(needle);
+      return needle === '' || searchText.toLocaleLowerCase().includes(needle);
     },
     [query],
   );
 
-  const visible = (): ItemRecord[] =>
-    [...items.current.values()]
-      .filter((item) => item.forceMount || matches(item.name, item.value))
-      .sort((a, b) => ((a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING) === 0 ? 1 : -1));
+  const visibleEnabled = useMemo(
+    () => items.filter((item) => !item.disabled && (item.forceMount || matches(item.searchText))).sort(compareNodes),
+    [items, matches],
+  );
 
-  const setQuery = (next: string): void => {
+  // Derived active id: resolves typing to the first enabled match and drops unmounted/disabled ids without an effect.
+  const active = useMemo(() => {
+    if (activeState === NONE) return NONE;
+
+    if (activeState === FIRST_MATCH) return visibleEnabled.find((item) => !item.forceMount)?.id ?? NONE;
+
+    return visibleEnabled.some((item) => item.id === activeState) ? activeState : NONE;
+  }, [activeState, visibleEnabled]);
+
+  const setQuery = useCallback((next: string): void => {
     setQueryState(next);
-    const needle = next.trim().toLocaleLowerCase();
+    setActive(next.trim() === '' ? NONE : FIRST_MATCH);
+  }, []);
 
-    const first = [...items.current.values()].find(
-      (item) => !item.forceMount && `${item.name} ${item.value}`.toLocaleLowerCase().includes(needle),
-    );
+  const activate = useCallback((item: ItemRecord): void => {
+    setActive(item.id);
 
-    setActive(first?.node.id ?? NONE);
-  };
+    if (typeof item.node.scrollIntoView === 'function') item.node.scrollIntoView({ block: 'nearest' });
+  }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const options = visible();
-    const index = options.findIndex((item) => item.node.id === active);
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+
+    const index = visibleEnabled.findIndex((item) => item.id === active);
 
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const step = event.key === 'ArrowDown' ? 1 : -1;
 
-      const next =
-        options[Math.min(options.length - 1, Math.max(0, (index === -1 ? (step === 1 ? -1 : 0) : index) + step))];
+      if (visibleEnabled.length === 0) return;
 
-      if (next !== undefined) setActive(next.node.id);
+      const nextIndex =
+        index === -1
+          ? event.key === 'ArrowDown'
+            ? 0
+            : visibleEnabled.length - 1
+          : Math.min(visibleEnabled.length - 1, Math.max(0, index + (event.key === 'ArrowDown' ? 1 : -1)));
+
+      const next = visibleEnabled[nextIndex];
+
+      if (next !== undefined) activate(next);
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      const next = event.key === 'Home' ? options[0] : options.at(-1);
+      const next = event.key === 'Home' ? visibleEnabled[0] : visibleEnabled.at(-1);
 
-      if (next !== undefined) setActive(next.node.id);
+      if (next !== undefined) activate(next);
     } else if (event.key === 'Enter' && active !== NONE) {
-      event.preventDefault();
-      items.current.get(active)?.node.click();
+      const target = visibleEnabled.find((item) => item.id === active);
+
+      if (target !== undefined) {
+        event.preventDefault();
+        target.node.click();
+      }
     }
   };
 
@@ -198,6 +235,11 @@ export interface FacetOptionsInputProps extends Omit<ComponentProps<typeof Comma
 export function FacetOptionsInput({ value, onValueChange, onChange, ...props }: FacetOptionsInputProps): ReactNode {
   const { labels } = use('FacetOptionsInput');
   const nav = useNavigation();
+  const { query, setQuery } = nav;
+
+  useEffect(() => {
+    if (value !== undefined && value !== query) setQuery(value);
+  }, [value, query, setQuery]);
 
   return (
     <input
@@ -238,7 +280,7 @@ export function FacetOptionsList({ children, label, ...props }: FacetOptionsList
   const context = use('FacetOptionsList');
   const nav = useNavigation();
   const counts = context.binding.view.counts[context.facet] ?? {};
-  const empty = Object.entries(counts).every(([term]) => !nav.matches(context.labels.term(term), term));
+  const empty = Object.entries(counts).every(([term]) => !nav.matches(`${context.labels.term(term)} ${term}`));
 
   return (
     <div
@@ -246,7 +288,6 @@ export function FacetOptionsList({ children, label, ...props }: FacetOptionsList
       id={nav.listId}
       tabIndex={-1}
       aria-multiselectable="true"
-      aria-activedescendant={nav.active === NONE ? undefined : nav.active}
       data-slot="facet-options-list"
       aria-label={label ?? context.labels.list}
       {...props}
@@ -255,7 +296,7 @@ export function FacetOptionsList({ children, label, ...props }: FacetOptionsList
       {children ?? (
         <>
           {Object.entries(counts).flatMap(([term, count]) =>
-            nav.matches(context.labels.term(term), term)
+            nav.matches(`${context.labels.term(term)} ${term}`)
               ? [<FacetOptionsItem key={term} term={term} count={count} />]
               : [],
           )}
@@ -283,6 +324,9 @@ export function FacetOptionsItem({
   count,
   children,
   disabled,
+  forceMount,
+  keywords,
+  id,
   onClick,
   onPointerMove,
   ...props
@@ -293,47 +337,53 @@ export function FacetOptionsItem({
   const selected = selectedOf(context).includes(term);
   const name = context.labels.term(term);
   const state = selected ? 'checked' : 'unchecked';
-  const id = useId();
+  const generatedId = useId();
+  const itemId = id ?? generatedId;
 
   const register = nav.register;
-  const itemName = `${name} ${term}`;
-  const visible = nav.matches(itemName, term);
+  const searchText = keywords === undefined ? `${name} ${term}` : `${name} ${term} ${keywords.join(' ')}`;
+  const isForceMounted = forceMount === true;
+  const isDisabled = disabled === true;
+  const visible = isForceMounted || nav.matches(searchText);
 
   useEffect(() => {
     const element = node.current;
 
-    if (element === null) return undefined;
+    if (!visible || element === null) return undefined;
 
-    return register({ value: term, name: itemName, node: element, forceMount: false });
-  }, [itemName, register, term, visible]);
+    return register({
+      id: itemId,
+      value: term,
+      searchText,
+      node: element,
+      forceMount: isForceMounted,
+      disabled: isDisabled,
+    });
+  }, [itemId, isDisabled, isForceMounted, register, searchText, term, visible]);
 
   if (!visible) return null;
-
-  const itemProps = { ...props };
-
-  Reflect.deleteProperty(itemProps, 'forceMount');
-  Reflect.deleteProperty(itemProps, 'keywords');
 
   return (
     <div
       ref={node}
-      id={id}
+      id={itemId}
       role="option"
       aria-selected={selected}
-      aria-disabled={disabled === true ? true : undefined}
+      aria-disabled={isDisabled ? true : undefined}
       data-slot="facet-options-item"
       data-state={state}
-      data-selected={nav.active === id ? true : undefined}
+      data-disabled={isDisabled ? true : undefined}
+      data-selected={nav.active === itemId ? true : undefined}
       data-count={count}
       data-value={term}
-      {...itemProps}
+      {...props}
       onClick={(event) => {
-        if (disabled !== true) context.binding.dispatch({ type: 'toggle', facet: context.facet, value: term });
+        if (!isDisabled) context.binding.dispatch({ type: 'toggle', facet: context.facet, value: term });
 
         onClick?.(event);
       }}
       onPointerMove={(event) => {
-        if (disabled !== true) nav.setActive(id);
+        if (!isDisabled) nav.setActive(itemId);
 
         onPointerMove?.(event);
       }}
@@ -373,6 +423,7 @@ export function FacetOptionsIndicator(props: ComponentProps<'span'>): ReactNode 
 export function FacetOptionsClear({
   children,
   disabled,
+  id,
   onClick,
   onPointerMove,
   ...props
@@ -381,18 +432,27 @@ export function FacetOptionsClear({
   const nav = useNavigation();
   const node = useRef<HTMLDivElement>(null);
   const value = '\u0000clear';
-  const id = useId();
+  const generatedId = useId();
+  const itemId = id ?? generatedId;
   const selectedCount = selectedOf(context).length;
+  const isDisabled = disabled === true;
 
   const register = nav.register;
 
   useEffect(() => {
     const element = node.current;
 
-    if (element === null) return undefined;
+    if (selectedCount === 0 || element === null) return undefined;
 
-    return register({ value, name: context.labels.clear, node: element, forceMount: true });
-  }, [context.labels.clear, register, selectedCount]);
+    return register({
+      id: itemId,
+      value,
+      searchText: context.labels.clear,
+      node: element,
+      forceMount: true,
+      disabled: isDisabled,
+    });
+  }, [context.labels.clear, isDisabled, itemId, register, selectedCount]);
 
   if (selectedCount === 0) return null;
 
@@ -404,21 +464,22 @@ export function FacetOptionsClear({
   return (
     <div
       ref={node}
-      id={id}
+      id={itemId}
       role="option"
       aria-selected={false}
-      aria-disabled={disabled === true ? true : undefined}
+      aria-disabled={isDisabled ? true : undefined}
       data-slot="facet-options-clear"
-      data-selected={nav.active === id ? true : undefined}
+      data-disabled={isDisabled ? true : undefined}
+      data-selected={nav.active === itemId ? true : undefined}
       data-value={value}
       {...itemProps}
       onClick={(event) => {
-        if (disabled !== true) context.binding.dispatch({ type: 'clear', facet: context.facet });
+        if (!isDisabled) context.binding.dispatch({ type: 'clear', facet: context.facet });
 
         onClick?.(event);
       }}
       onPointerMove={(event) => {
-        if (disabled !== true) nav.setActive(id);
+        if (!isDisabled) nav.setActive(itemId);
 
         onPointerMove?.(event);
       }}

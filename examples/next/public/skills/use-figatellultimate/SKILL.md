@@ -73,7 +73,7 @@ Requirements: Node 24 or later (the config is TypeScript, loaded through Node's 
 | `@figatellultimate/facets`, `@figatellultimate/facets/react`                         | Faceted collections, and their React components.                               |
 | `@figatellultimate/search`, `@figatellultimate/search/react`                         | Local search over Pagefind, and its React components.                          |
 | `@figatellultimate/ui`, `@figatellultimate/visual-effects`, `@figatellultimate/themes` | A minimal design system, decorative effects, themes.                           |
-| `@figatellultimate/toc`, `@figatellultimate/dismiss`, `@figatellultimate/dismiss/react` | Models under the components: a table of contents, a select closed by a tap.    |
+| `@figatellultimate/toc`                                                              | Headless table-of-contents model under the reading components.                 |
 
 The generated code is wired once in `package.json`: `"imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" }`.
 

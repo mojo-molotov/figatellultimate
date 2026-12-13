@@ -390,4 +390,46 @@ describe('useResponsiveBatches, back to a scroll-loaded list', () => {
     expect(screen.getByTestId('items').textContent).toBe('');
     expect(scrollTo).not.toHaveBeenCalledWith(0, 987);
   });
+
+  it('ignores out-of-range page 0 and missing firstBatchUrl instead of fetching bogus URLs', () => {
+    stubMatchMedia(false);
+    const load = vi.fn(() => Promise.resolve(['x']));
+
+    function EdgeHarness() {
+      const { selectPage, prefetchPage } = useResponsiveBatches({
+        batchUrls: ['/batches/2'],
+        initialPage: 2,
+        load,
+      });
+
+      return (
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              selectPage(0);
+            }}
+          >
+            page0
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              prefetchPage(1);
+            }}
+          >
+            prefetch1
+          </button>
+        </div>
+      );
+    }
+
+    render(<EdgeHarness />);
+    act(() => {
+      screen.getByRole('button', { name: 'page0' }).click();
+      screen.getByRole('button', { name: 'prefetch1' }).click();
+    });
+
+    expect(load).not.toHaveBeenCalled();
+  });
 });

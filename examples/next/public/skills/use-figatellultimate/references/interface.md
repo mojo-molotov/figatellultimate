@@ -12,8 +12,6 @@
 - **Content**: `Callout`, `CodeBlock`, `CodeTabs` (it remembers the reader's tab under `storageKey`, or keeps it for the page alone with `storageKey={null}`), `ImageZoom` (zooms from `media`; takes `open` or the RSC-safe `openLabel`).
 - **Labels**: `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom` build the conventional `ui.*` labels.
 
-Selects that open below their trigger close on a tap of that trigger through `@figatellultimate/dismiss` and `@figatellultimate/dismiss/react`.
-
 ## Inline scripts
 
 `@figatellultimate/ui/scripts` gives the scripts a page puts in its `<head>`, run before the first paint so that a remembered choice does not flash on load: `themeScript` (the brightness), `siteAppearanceScript` (the layout and the palette), `tocScript` (a closed table of contents), `navbarScript` (a compact navbar from the start).

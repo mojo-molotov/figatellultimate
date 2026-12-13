@@ -185,15 +185,14 @@ function namespacesOf(literals: readonly string[], keys: ReadonlySet<string>, by
   return literals.every((literal) => keys.has(literal)) ? ['', ...scoped] : scoped;
 }
 
-function templatePatternOf(node: ts.TemplateExpression): string {
-  return `${node.head.text}*${node.templateSpans.map((span) => span.literal.text).join('*')}`;
-}
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function matchesPattern(key: string, pattern: string): boolean {
-  const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const expression = new RegExp(`^${escaped.replaceAll('\\*', '.*')}$`);
+function templateRegExpOf(node: ts.TemplateExpression, prefix: string): RegExp {
+  const parts = [escapeRegExp(prefix) + escapeRegExp(node.head.text)];
 
-  return expression.test(key);
+  for (const span of node.templateSpans) parts.push(escapeRegExp(span.literal.text));
+
+  return new RegExp(`^${parts.join('.*')}$`);
 }
 
 /** The dot path of an object property: the names of the properties around it, outermost first. */
@@ -285,12 +284,18 @@ export function scanKeyUsage(input: {
 
       if (accepted !== undefined && named !== undefined) use(accepted, named);
 
-      if (ts.isTemplateExpression(node) && accepted !== undefined) {
-        const pattern = templatePatternOf(node);
+      if (ts.isTemplateExpression(node) && accepted !== undefined && named === undefined) {
         const namespaces = namespacesOf(accepted, keys, bySuffix);
 
-        for (const key of keys) {
-          if (namespaces.length > 0 && matchesPattern(key, pattern)) used.add(key);
+        for (const namespace of namespaces) {
+          const prefix = namespace === '' ? '' : `${namespace}.`;
+          const expression = templateRegExpOf(node, prefix);
+
+          for (const candidate of accepted) {
+            const full = `${prefix}${candidate}`;
+
+            if (keys.has(full) && expression.test(full)) used.add(full);
+          }
         }
       }
     }

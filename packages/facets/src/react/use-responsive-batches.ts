@@ -180,7 +180,17 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   }, []);
 
   const pageUrls = useMemo(() => urlsKey.split('\u0000'), [urlsKey]);
-  const urlForPage = useCallback((targetPage: number): string | undefined => pageUrls[targetPage], [pageUrls]);
+
+  const urlForPage = useCallback(
+    (targetPage: number): string | undefined => {
+      if (targetPage < 1) return undefined;
+
+      const url = pageUrls[targetPage];
+
+      return url === undefined || url === '' ? undefined : url;
+    },
+    [pageUrls],
+  );
 
   /** Fetches a page's batch, the status following: `'loading'`, then `'idle'`, or `'error'` when it fails. */
   const fetchPage = useCallback(
@@ -445,7 +455,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
       if (scrollMode) window.scrollTo(0, left.scrollY);
     } else {
       visit.current.ready();
-      visit.current.save({ loaded: scrollMode ? loadedCount : 0, scrollY: window.scrollY });
+      visit.current.save({ loaded: scrollMode ? loadedCount : 0, scrollY: left.scrollY });
     }
   }, [loadedCount, scrollMode]);
 
@@ -454,7 +464,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   }, [hasMoreScroll, status, nextScrollIndex, fetchPage]);
 
   useEffect(() => {
-    if (!hasMoreScroll) return;
+    if (!hasMoreScroll || status !== 'idle') return;
 
     const target = sentinelRef.current;
 

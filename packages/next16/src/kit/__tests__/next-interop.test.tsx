@@ -249,6 +249,62 @@ describe('NextLink navigation scroll', () => {
     expect(scroll).toHaveBeenCalledWith({ top: 1234, behavior: 'instant' });
   });
 
+  it('does not teleport the reader when a list remounts later after restoration completed, and preserves scrollY', async () => {
+    let position = 0;
+
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation((options: number | ScrollToOptions) => {
+      if (typeof options === 'object' && typeof options.top === 'number') position = options.top;
+    });
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => position });
+
+    const { useResponsiveBatches } = await import('@figatellultimate/facets/react');
+    const { NextUiProvider } = await import('../ui-provider.js');
+
+    function RestoredList() {
+      const { loadedScrollBatches } = useResponsiveBatches({
+        batchUrls: ['/batches/1', '/batches/2'],
+        load: (url) => Promise.resolve([url]),
+      });
+
+      return <span>{loadedScrollBatches.flat().join(',')}</span>;
+    }
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    window.history.replaceState({ __figScroll: 1234 }, '', '/archive');
+    coordinateBatchScroll('1\u0000\u0000/batches/1\u0000/batches/2', true).save({ loaded: 2, scrollY: 1234 });
+    const historyState: unknown = window.history.state;
+
+    window.dispatchEvent(new PopStateEvent('popstate', { state: historyState }));
+    at.pathname = '/archive';
+
+    const view = render(
+      <NextUiProvider>
+        <RestoredList />
+      </NextUiProvider>,
+    );
+
+    expect(await screen.findByText('/batches/1,/batches/2')).toBeTruthy();
+    await Promise.resolve();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: 1234, behavior: 'instant' });
+    expect(position).toBe(1234);
+
+    // User scrolls elsewhere, unmounts and remounts the list (e.g. tab switch): must NOT teleport back to 1234.
+    position = 2500;
+    scroll.mockClear();
+    view.rerender(<NextUiProvider>{null}</NextUiProvider>);
+    view.rerender(
+      <NextUiProvider>
+        <RestoredList />
+      </NextUiProvider>,
+    );
+    await Promise.resolve();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it('cancels a pending forward scroll when the history traverses instead', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const manager = renderScroll();

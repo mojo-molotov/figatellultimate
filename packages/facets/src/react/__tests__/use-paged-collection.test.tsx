@@ -469,4 +469,57 @@ describe('usePagedCollection: batches', () => {
     rerender({ adapter: moved });
     expect(navigated).toEqual([{ search: '?page=4', mode: 'replace', local: false }]);
   });
+
+  it('does not strip active filters when an out-of-range page arrives before the index loads', async () => {
+    const { result, navigated, load, arrive } = setup('?tags=harp&page=999', { paged: PAGED });
+
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(navigated).toEqual([]);
+    await arrive();
+    expect(navigated).toEqual([]);
+    expect(result.current.binding.state.facets['tags']).toEqual(['harp']);
+    expect(result.current.binding.view.keys).toEqual(['/p/10', '/p/11']);
+  });
+
+  it('resets cached index and batches when the loader changes, without resetting on a new batches wrapper identity', async () => {
+    const batchLoad = vi.fn(() => Promise.resolve({ keys: ['/p/00'] }));
+    const firstLoad = vi.fn(() => Promise.resolve(INDEX));
+    const secondLoad = vi.fn(() => Promise.resolve({ items: SLICE, cards: {} }));
+    const url: UrlAdapter = { search: '', navigate: () => undefined };
+
+    const { result, rerender } = renderHook(
+      ({
+        load,
+        batches,
+      }: {
+        readonly load: () => Promise<Index>;
+        readonly batches: { readonly load: typeof batchLoad; readonly size: number };
+      }) =>
+        usePagedCollection({
+          engine: engineOf,
+          items: SLICE,
+          paged: { ...PAGED, perPage: 5 },
+          load,
+          batches,
+          url,
+        }),
+      { initialProps: { load: firstLoad, batches: { load: batchLoad, size: 5 } } },
+    );
+
+    act(() => {
+      result.current.prefetch();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.index).toBe(INDEX);
+
+    // Same functions in a fresh wrapper object: must NOT drop the loaded index.
+    rerender({ load: firstLoad, batches: { load: batchLoad, size: 5 } });
+    expect(result.current.index).toBe(INDEX);
+
+    // Different loader: resets the cached index.
+    rerender({ load: secondLoad, batches: { load: batchLoad, size: 5 } });
+    expect(result.current.index).toBeUndefined();
+  });
 });
