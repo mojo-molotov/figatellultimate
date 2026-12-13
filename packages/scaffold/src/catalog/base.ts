@@ -194,32 +194,30 @@ export default messages;
 function globalError(locale: string): string {
   const french = locale === 'fr' || locale.startsWith('fr-');
 
-  const [title, text, retry, home] = french
-    ? ['Une erreur est survenue', 'Impossible d’afficher le site pour le moment.', 'Réessayer', 'Retour à l’accueil']
-    : ['Something went wrong', 'The site cannot be shown right now.', 'Try again', 'Back to the home page'];
+  const labels = french
+    ? {
+        title: 'Une erreur est survenue',
+        text: 'Impossible d’afficher le site pour le moment.',
+        retry: 'Réessayer',
+        home: 'Retour à l’accueil',
+      }
+    : {
+        title: 'Something went wrong',
+        text: 'The site cannot be shown right now.',
+        retry: 'Try again',
+        home: 'Back to the home page',
+      };
 
   return `'use client';
 
+import { NextGlobalError } from '@figatellultimate/next16/kit';
 import type { ReactNode } from 'react';
+
+const LABELS = ${printValue(labels)} as const;
 
 // Shown when the root layout itself fails: no message, no theme, plain HTML.
 export default function GlobalError({ reset }: { readonly reset: () => void }): ReactNode {
-  return (
-    <html lang="${locale}">
-      <body>
-        <main id="content" data-page="error">
-          <h1>${title}</h1>
-          <p>${text}</p>
-          <p>
-            <button type="button" onClick={reset}>
-              ${retry}
-            </button>{' '}
-            <a href="/">${home}</a>
-          </p>
-        </main>
-      </body>
-    </html>
-  );
+  return <NextGlobalError lang=${printValue(locale)} reset={reset} labels={LABELS} />;
 }
 `;
 }
@@ -433,9 +431,7 @@ import { getRequestConfig } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import * as rootParams from 'next/root-params';
 
-import type { Messages } from '#figatellultimate/messages';
-
-import { precompiledMessages } from './labels';
+import { requestMessages } from './labels';
 import { routing } from './routing';
 
 export default getRequestConfig(async ({ locale: explicit }) => {
@@ -443,9 +439,7 @@ export default getRequestConfig(async ({ locale: explicit }) => {
 
   if (!hasLocale(routing.locales, requested)) notFound();
 
-  const messages = await precompiledMessages(requested);
-
-  return { locale: requested, messages: messages as unknown as Messages };
+  return { locale: requested, messages: await requestMessages(requested) };
 });
 `;
 
@@ -454,7 +448,7 @@ const LABELS = `import { createPrecompiled } from '@figatellultimate/use-intl/pr
 import { loadMessages } from '#figatellultimate/messages';
 
 // Each locale's messages compiled once, on the server.
-export const { precompiledMessages, compiledFor } = createPrecompiled(loadMessages);
+export const { precompiledMessages, requestMessages, compiledFor } = createPrecompiled(loadMessages);
 `;
 
 const ROUTES = `import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';

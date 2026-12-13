@@ -21,6 +21,7 @@
  *       importing a framework; plain `<img>` without one.
  */
 
+export * from './accordion.js';
 export * from './appearance-hooks.js';
 export * from './appearance-picker.js';
 export * from './archive.js';
@@ -52,3 +53,4 @@ export * from './share-button.js';
 export * from './skip-link.js';
 export * from './structured-data-script.js';
 export * from './table-of-contents.js';
+export * from './use-reduced-motion.js';

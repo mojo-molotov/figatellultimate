@@ -101,12 +101,18 @@ describe('precompiledLoader', () => {
     expect(precompiledFor(tree)('home.posts')).toEqual(precompiled(tree, 'home.posts'));
   });
 
-  it('returns cached precompiledMessages and compiledFor sharing one loader via createPrecompiled', async () => {
+  it('returns cached precompiledMessages, requestMessages and compiledFor sharing one loader via createPrecompiled', async () => {
     const load = vi.fn(() => Promise.resolve(FR));
-    const { precompiledMessages, compiledFor } = createPrecompiled(load);
-    const [loaded, compile] = await Promise.all([precompiledMessages('fr'), compiledFor('fr')]);
+    const { precompiledMessages, requestMessages, compiledFor } = createPrecompiled(load);
+
+    const [loaded, req, compile] = await Promise.all([
+      precompiledMessages('fr'),
+      requestMessages('fr'),
+      compiledFor('fr'),
+    ]);
 
     expect(loaded).toEqual(tree);
+    expect(req).toBe(loaded);
     expect(compile('home.posts')).toEqual(precompiled(tree, 'home.posts'));
     expect(load).toHaveBeenCalledTimes(1);
   });

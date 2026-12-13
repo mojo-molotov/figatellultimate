@@ -1940,11 +1940,11 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
 
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     await facesLoaded(page);
-    const question = page.locator('[data-slot="question-trigger"]').first();
-    const answer = page.locator('[data-slot="question-answer"]').first();
+    const question = page.locator('[data-slot="accordion-trigger"]').first();
+    const answer = page.locator('[data-slot="accordion-content"]').first();
 
     const before = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-slot="question-answer"]')].map((element) => ({
+      [...document.querySelectorAll('[data-slot="accordion-content"]')].map((element) => ({
         hidden: element.getBoundingClientRect().height === 0,
         words: (element.textContent ?? '').trim().length > 0,
       })),
@@ -1962,11 +1962,11 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
     };
 
     const looks = await page.evaluate(() => {
-      const content = document.querySelector('[data-slot="question-fold"]');
-      const trigger = document.querySelector('[data-slot="question-trigger"]');
+      const content = document.querySelector('[data-slot="accordion-fold"]');
+      const trigger = document.querySelector('[data-slot="accordion-trigger"]');
       const face = trigger?.querySelector('[data-slot="corsicamon-face"]');
 
-      const bubbles = [...document.querySelectorAll('[data-slot="question-trigger"] [data-slot="corsicamon-bubble"]')];
+      const bubbles = [...document.querySelectorAll('[data-slot="accordion-trigger"] [data-slot="corsicamon-bubble"]')];
 
       const widths = new Set(bubbles.map((bubble) => Math.round(bubble.getBoundingClientRect().width)));
 
@@ -1998,8 +1998,8 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
       misplaced.push(`/ ${device}: pressing a question does not open its answer`);
 
     const edges = await page.evaluate(() => {
-      const trigger = document.querySelector('[data-slot="question-trigger"]')?.getBoundingClientRect();
-      const opened = document.querySelector('[data-slot="question-answer"] p')?.getBoundingClientRect();
+      const trigger = document.querySelector('[data-slot="accordion-trigger"]')?.getBoundingClientRect();
+      const opened = document.querySelector('[data-slot="accordion-content"] p')?.getBoundingClientRect();
 
       return Math.abs((trigger?.left ?? Infinity) - (opened?.left ?? -Infinity));
     });
@@ -2015,7 +2015,7 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
     const folded = await answer.evaluate(
       (element) =>
         element.getBoundingClientRect().height === 0 &&
-        getComputedStyle(element.querySelector('[data-slot="question-fold"]') ?? element).visibility === 'hidden',
+        getComputedStyle(element.querySelector('[data-slot="accordion-fold"]') ?? element).visibility === 'hidden',
     );
 
     if (!folding || !folded) misplaced.push(`/ ${device}: a closed answer does not fold back, then hide`);

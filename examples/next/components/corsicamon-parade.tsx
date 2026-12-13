@@ -24,7 +24,7 @@ import { createPortal } from 'react-dom';
 import { CorsicamonWalk, walkerHeight, type Walk } from './corsicamon-walk';
 import { PARADE, drawIn, nextWalker, paradeGroupSize, walkerTop } from './strollers';
 
-import { useReducedMotion } from './use-reduced-motion';
+import { useReducedMotion } from '@figatellultimate/ui';
 
 /** A walker on screen, keyed by the order it started in. */
 interface Walking extends Walk {

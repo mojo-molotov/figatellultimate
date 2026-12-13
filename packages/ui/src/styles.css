@@ -17,6 +17,7 @@
 @layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
 
 @import './styles/tokens.css' layer(fig.ui);
+@import './styles/accordion.css' layer(fig.ui);
 @import './styles/appearance.css' layer(fig.ui);
 @import './styles/cards.css' layer(fig.ui);
 @import './styles/navbar.css' layer(fig.ui);

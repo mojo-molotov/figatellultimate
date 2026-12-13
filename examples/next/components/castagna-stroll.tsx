@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom';
 
 import { CorsicamonWalk, walkerHeight, type Walk } from './corsicamon-walk';
 import { drawIn, walkerTop } from './strollers';
-import { useReducedMotion } from './use-reduced-motion';
+import { useReducedMotion } from '@figatellultimate/ui';
 
 /** Milliseconds of a crossing, from one edge to the other. */
 const CROSSING = 6000;

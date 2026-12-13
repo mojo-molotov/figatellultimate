@@ -63,7 +63,8 @@ A collection gathers documents sharing a path shape. `entry` names its generated
 | `shared`                                      | Fields translations take from the default language when they leave them out.                 |
 | `strict` | `true` requires each entry in every language, `false` does not; left out (or `null`), the locales' `strict`. Also an option of `pagesCollection`, `landingPagesCollection` and `blogPreset`. |
 | `references`                                  | Frontmatter fields referencing a taxonomy.                                                   |
-| `metadata`                                    | The fields holding title, description, image, dates, robots, canonical URL and `order`.      |
+| `metadata`                                    | The fields holding title, description, image, dates, robots, boolean `noindex`, canonical URL and `order`. |
+| `indexed`                                     | `false` marks every page of the collection (or `blogPreset` / taxonomy `pages`) `noindex`, leaving it out of `sitemap.xml` and `llms.txt` while keeping it searchable unless an entry sets `noindex: true` (a single page can override with `noindex: false`). |
 | `llms`                                        | What it exposes to LLMs: `{ include: ['docs', 'docs/*'], exclude: 'llmExclude' }`.           |
 | `searchable`                                  | Whether the local search indexes it (default `true`).                                        |
 | `folderPages`                                 | Folders with a page of their own (`root`, `levels`, `preview`, `perPage`, `index`, `images`). |
@@ -94,7 +95,7 @@ The path of a file is its structure: no frontmatter field says which category or
 - Unless translations are strict, a missing translation is not an error: the page exists in the languages it was written in.
 - A translation writes only what differs: fields listed in `shared` come from the default language's version, and `inherit: <locale>` takes every field it leaves out from another language.
 - The frontmatter is checked by the collection's schema in `content-collections.ts` (valibot, zod, any Standard Schema); add a field there before using it.
-- Callouts are GitHub's (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`, folded with `-` or `+`) through `rehypeCallouts`, shown by `Callout`; an image alone in its paragraph with a title becomes a figure, its title the caption (`rehypeFigures`). Both are plugins of `@figatellultimate/content-collections/config`.
+- Callouts are GitHub's (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`, folded with `-` or `+`) through `rehypeCallouts`, shown by `Callout`; an image alone in its paragraph with a title becomes a figure, its title the caption (`rehypeFigures`). Prefer `createMdxTransform` of `@figatellultimate/content-collections/config` to wire all built-in plugins (`rehypeCodeGroups`, `rehypeCallouts`, `rehypeFigures`, `rehypeLlmExclude`, `rehypeExternalLinks`, headings, extra rehype plugins and component collection) in the right order.
 - `draft: true` (with the collection's `draft` option) keeps a file out of production builds; `figatellultimate watch` runs in development mode and keeps drafts.
 - A file leaves itself out of llms.txt with its collection's exclusion field (`llmExclude: true`); a passage with `<llm-exclude>`, blank lines around its content:
 

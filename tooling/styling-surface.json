@@ -1,5 +1,14 @@
 {
   "slots": {
+    "accordion": ["@figatellultimate/ui"],
+    "accordion-body": ["@figatellultimate/ui"],
+    "accordion-chevron": ["@figatellultimate/ui"],
+    "accordion-content": ["@figatellultimate/ui"],
+    "accordion-fold": ["@figatellultimate/ui"],
+    "accordion-heading": ["@figatellultimate/ui"],
+    "accordion-inner": ["@figatellultimate/ui"],
+    "accordion-item": ["@figatellultimate/ui"],
+    "accordion-trigger": ["@figatellultimate/ui"],
     "appearance-body": ["@figatellultimate/ui"],
     "appearance-close": ["@figatellultimate/ui"],
     "appearance-close-icon": ["@figatellultimate/ui"],

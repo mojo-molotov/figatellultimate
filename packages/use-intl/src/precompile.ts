@@ -138,19 +138,21 @@ export function precompiledLoader<L extends string>(
 }
 
 /**
- * Creates a cached `precompiledMessages` loader and its key-typed `compiledFor(locale)` compiler from a generated
- * `loadMessages` function in one call.
+ * Creates a cached `precompiledMessages` loader, a `requestMessages` loader typed as the source messages `M` for
+ * `next-intl`'s `getRequestConfig`, and a key-typed `compiledFor(locale)` compiler from a generated `loadMessages`
+ * function in one call.
  *
  * @param load - Loads a locale's messages (e.g. `loadMessages` from `#figatellultimate/messages`).
- * @returns `{ precompiledMessages, compiledFor }` sharing one per-locale cache.
+ * @returns `{ precompiledMessages, requestMessages, compiledFor }` sharing one per-locale cache.
  *
  * @example
- * export const { precompiledMessages, compiledFor } = createPrecompiled(loadMessages);
+ * export const { precompiledMessages, requestMessages, compiledFor } = createPrecompiled(loadMessages);
  */
-export function createPrecompiled<L extends string>(
-  load: (locale: L) => Promise<AbstractIntlMessages>,
+export function createPrecompiled<L extends string, M extends AbstractIntlMessages = AbstractIntlMessages>(
+  load: (locale: L) => Promise<M>,
 ): {
   readonly precompiledMessages: (locale: L) => Promise<PrecompiledMessages>;
+  readonly requestMessages: (locale: L) => Promise<M>;
   readonly compiledFor: (
     locale: L,
   ) => Promise<<K extends Extract<keyof RegisteredTable, string>>(key: K) => Precompiled<K>>;
@@ -159,6 +161,12 @@ export function createPrecompiled<L extends string>(
 
   return {
     precompiledMessages,
+    requestMessages: async (locale) => {
+      const compiled = await precompiledMessages(locale);
+
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- next-intl's format-only runtime reads the precompiled tree while its TypeScript contract types the source messages.
+      return compiled as unknown as M;
+    },
     compiledFor: async (locale) => precompiledFor(await precompiledMessages(locale)),
   };
 }

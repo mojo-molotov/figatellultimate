@@ -23,6 +23,7 @@ export {
   type NextErrorLabels,
   type NextErrorPageProps,
 } from './error-page.js';
+export { NextGlobalError, type NextGlobalErrorLabels, type NextGlobalErrorProps } from './global-error.js';
 export { NextLocaleDocument, type NextLocaleDocumentProps } from './locale-document.js';
 export { NextPostCard, type NextPostCardProps } from './post-card.js';
 export { NextSectionList, type NextSectionListProps } from './section-list.js';

@@ -3,4 +3,4 @@ import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
 
 import { loadMessages } from '#figatellultimate/messages';
 
-export const { precompiledMessages, compiledFor } = createPrecompiled(loadMessages);
+export const { precompiledMessages, requestMessages, compiledFor } = createPrecompiled(loadMessages);
