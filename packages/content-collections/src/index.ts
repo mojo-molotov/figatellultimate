@@ -352,7 +352,8 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     } catch (error) {
       for (const path of pendingPaths) changedPaths.add(path);
 
-      if (configPending) configChanged = true;
+      // A failed mid-way sync may have partially mutated `builder`; force a clean rescan next run.
+      configChanged = true;
 
       throw error;
     }
@@ -390,12 +391,14 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
           collector = null;
         }
 
-        documentOptions?.signal?.throwIfAborted();
         const { documents, originals, diagnostics } = complete();
 
+        // Record what Content Collections now holds before honoring abort: `reconcile` and `builder.build()`
+        // already mutated the builder in memory, so leaving `state` stale would replay a delete on the next run.
         if (listed !== undefined) state = stateAfterBuild(state, listed, documents);
 
         originalBodies = originals;
+        documentOptions?.signal?.throwIfAborted();
 
         return {
           documents,

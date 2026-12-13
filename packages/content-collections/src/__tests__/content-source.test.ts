@@ -368,6 +368,53 @@ describe('createContentCollectionsSource: watch', () => {
       await project.remove('content/blog/cat/sub/new.mdx');
     }
   });
+
+  it('keeps builder sync state aligned when a reconcile+build run is aborted mid-flight', async () => {
+    const source = createContentCollectionsSource({
+      configPath: join(FIXTURES, 'valibot.content-collections.ts'),
+      projectRoot: FIXTURES,
+    });
+
+    const lister = createNodePathLister(FIXTURES);
+
+    const listBlog = async (): Promise<Readonly<Record<string, readonly string[]>>> => {
+      const listed = await lister.list('content/blog', ['.mdx']);
+
+      return { blog: listed.ok ? listed.value : [] };
+    };
+
+    const oldPath = 'content/blog/cat/sub/abort-old.mdx';
+    const newPath = 'content/blog/cat/sub/abort-new.mdx';
+
+    await project.create(oldPath, '---\ntitle: Old\n---\nOld.\n');
+
+    try {
+      const initial = await load(source, { paths: await listBlog() });
+
+      expect(initial.documents.some((doc) => doc.sourcePath === 'cat/sub/abort-old.mdx')).toBe(true);
+
+      await project.remove(oldPath);
+      await project.create(newPath, '---\ntitle: New\n---\nNew.\n');
+
+      const afterRename = await listBlog();
+      const controller = new AbortController();
+
+      // Abort while `reconcile` + `builder.build()` is in flight: the builder mutates in memory before aborting,
+      // and the next run must still deliver `abort-new.mdx` instead of replaying a stale delete that corrupts it.
+      const aborted = load(source, { paths: afterRename, signal: controller.signal });
+
+      controller.abort(new Error('superseded'));
+      await expect(aborted).rejects.toThrow('superseded');
+
+      const recovered = await load(source, { paths: afterRename });
+
+      expect(recovered.documents.some((doc) => doc.sourcePath === 'cat/sub/abort-new.mdx')).toBe(true);
+      expect(recovered.documents.some((doc) => doc.sourcePath === 'cat/sub/abort-old.mdx')).toBe(false);
+    } finally {
+      await project.remove(oldPath);
+      await project.remove(newPath);
+    }
+  });
 });
 
 describe('withFigatellultimate', () => {
