@@ -7,6 +7,7 @@ import { FileSystem } from '@japa/file-system';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { EXIT, main } from '../main.js';
+import { indexNextSearch } from '../next.js';
 import { builtFileOf } from '../pipeline/search.js';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
@@ -122,6 +123,17 @@ describe('builtFileOf', () => {
 });
 
 describe('figatellultimate search, end to end', () => {
+  it('indexes the Next application from outside its project directory', async () => {
+    for (const [url, html] of Object.entries(BUILT)) {
+      const localized = url.startsWith('/en') ? url : '/fr' + (url === '/' ? '' : url);
+
+      await project.create(`.next/server/app/${builtFileOf(localized)}`, html);
+    }
+
+    await expect(indexNextSearch({ cwd: project.basePath })).resolves.toBe(EXIT.ok);
+    expect(await entryOf('fr')).toMatchObject({ languages: { fr: { page_count: 2 } } });
+  });
+
   it('indexes the mounted, searchable entries: one bundle per locale, with its language', async () => {
     const { code, output } = await run('search', '--site', 'site');
 

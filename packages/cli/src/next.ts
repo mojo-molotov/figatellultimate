@@ -79,19 +79,21 @@ export interface NextSearchOptions {
  * process.exitCode = await indexNextSearch({ cwd: import.meta.dirname, argv: argv.slice(2) });
  */
 export async function indexNextSearch(options: NextSearchOptions): Promise<number> {
-  const { cwd, argv = [], run = main, copy = copyIntoOutput, log = console.log } = options;
+  const { cwd, argv = [], run, copy = copyIntoOutput, log = console.log } = options;
   const next = join(cwd, '.next');
   const out = join(cwd, 'public', 'pagefind');
   const shown = (path: string): string => relative(cwd, path);
 
-  const code = await run([
+  const args = [
     'search',
     ...prerenderedSites({ next }).flatMap((site) => ['--site', shown(site)]),
     '--out',
     shown(out),
     '--locale-folders',
     ...argv,
-  ]);
+  ];
+
+  const code = await (run === undefined ? main(args, { stdout: process.stdout, cwd }) : run(args));
 
   if (code === 0 && copy({ next, from: out, to: 'pagefind' }))
     log('Copied the search index into the adapter’s output (.next/output/static/pagefind)');
