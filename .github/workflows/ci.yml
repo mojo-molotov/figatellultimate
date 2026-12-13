@@ -36,6 +36,9 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check formatting
         run: pnpm format:check
+      # Build packages first so CSS exports (`@figatellultimate/themes/tailwind.css`) exist for Tailwind ESLint rules.
+      - name: Build every package
+        run: pnpm build
       # ESLint's cache (`pnpm lint --cache`, by content): a pull request lints only the files changed since main's last
       # run. A cached file is not linted again when only the types it imports changed, so main lints everything and
       # saves the cache for the next pull requests. The heap typed linting needs is set by the script.
@@ -58,8 +61,6 @@ jobs:
         run: pnpm knip
       - name: Typecheck every package
         run: pnpm typecheck
-      - name: Build every package
-        run: pnpm build
       # The example app's types on each pull request, against the packages just built and its generated code: its full
       # `next build` stays weekly (example.yml).
       - name: Typecheck the example app

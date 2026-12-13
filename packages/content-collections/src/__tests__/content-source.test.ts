@@ -378,7 +378,7 @@ describe('createContentCollectionsSource: watch', () => {
     const lister = createNodePathLister(FIXTURES);
 
     const listBlog = async (): Promise<Readonly<Record<string, readonly string[]>>> => {
-      const listed = await lister.list('content/blog', ['.mdx']);
+      const listed = await lister.list('content/blog');
 
       return { blog: listed.ok ? listed.value : [] };
     };
