@@ -178,6 +178,7 @@
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {
+    "@figatellultimate/core": "workspace:*",
     "@figatellultimate/facets": "workspace:*",
     "@figatellultimate/search": "workspace:*",
     "@figatellultimate/site": "workspace:*",

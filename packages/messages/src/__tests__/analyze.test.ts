@@ -5,6 +5,7 @@ import {
   defineLocales,
   defineTaxonomy,
   locale,
+  requiredCodeGroupMessages,
   segment,
   slug,
   type MessageTree,
@@ -99,6 +100,28 @@ describe('analyzeMessages', () => {
       'en.ts codeGroups.package-manager unknown-message',
       'fr.ts codeGroups.routes missing-message',
       'fr.ts codeGroups.package-manager unknown-message',
+    ]);
+  });
+
+  it('allows the built-in defaults until the first locale supplies code group translations', () => {
+    const modules = Object.fromEntries(
+      Object.entries(VALID).map(([file, messages]) => [
+        file,
+        Object.fromEntries(Object.entries(messages).filter(([key]) => key !== 'codeGroups')),
+      ]),
+    );
+
+    const analyze = (localized: Readonly<Record<string, unknown>>) =>
+      analyzeMessages({
+        locales,
+        tree: { ...TREE, codeGroups: requiredCodeGroupMessages(undefined, Object.values(localized)) },
+        modules: localized,
+      }).diagnostics;
+
+    expect(analyze(modules)).toEqual([]);
+    expect(codes(analyze({ ...modules, 'fr.ts': VALID['fr.ts'] }))).toEqual([
+      'ar.ts codeGroups missing-message',
+      'en.ts codeGroups missing-message',
     ]);
   });
 

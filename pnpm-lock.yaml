@@ -570,6 +570,9 @@ importers:
 
   packages/next16:
     dependencies:
+      '@figatellultimate/core':
+        specifier: workspace:*
+        version: link:../core
       '@figatellultimate/facets':
         specifier: workspace:*
         version: link:../facets

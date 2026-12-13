@@ -31,7 +31,7 @@
  *     - Rich-text tags (`<b>…</b>`) are rejected.
  *     - A select's options are not compared across locales.
  */
-import { suggest, type Locales, type MessageNode, type MessageTree } from '@figatellultimate/core';
+import { CODE_GROUP_MESSAGES, suggest, type Locales, type MessageNode, type MessageTree } from '@figatellultimate/core';
 
 import type { MessageDiagnostic } from './diagnostics.js';
 import { analyzeIcu, signature } from './icu.js';
@@ -41,7 +41,7 @@ type Group = Extract<ShapeNode, { kind: 'group' }>;
 type Raw = string | { readonly [key: string]: Raw };
 
 /** Namespaces derived from the content: checked against the required tree, not against the reference. */
-const CONTENT_ROOTS: readonly string[] = ['content', 'taxonomies', 'codeGroups'];
+const CONTENT_ROOTS: readonly string[] = ['content', 'taxonomies', CODE_GROUP_MESSAGES.root];
 const EMPTY_ARGS: Readonly<Record<string, ArgumentType>> = Object.freeze({});
 
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -95,8 +95,10 @@ function requiredShape(tree: MessageTree): Group {
     Object.entries(tree.codeGroups ?? {}).map(([name, declaration]) => [
       name,
       group({
-        label: message(EMPTY_ARGS),
-        tabs: group(Object.fromEntries(declaration.tabs.map((tab) => [tab, message(EMPTY_ARGS)]))),
+        [CODE_GROUP_MESSAGES.label]: message(EMPTY_ARGS),
+        [CODE_GROUP_MESSAGES.tabs]: group(
+          Object.fromEntries(declaration.tabs.map((tab) => [tab, message(EMPTY_ARGS)])),
+        ),
       }),
     ]),
   );
@@ -107,7 +109,7 @@ function requiredShape(tree: MessageTree): Group {
 
   if (Object.keys(taxonomies).length > 0) root['taxonomies'] = group(taxonomies);
 
-  if (Object.keys(codeGroups).length > 0) root['codeGroups'] = group(codeGroups);
+  if (Object.keys(codeGroups).length > 0) root[CODE_GROUP_MESSAGES.root] = group(codeGroups);
 
   return group(root);
 }

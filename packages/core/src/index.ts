@@ -58,6 +58,12 @@ export {
   type MdxEvaluation,
 } from './config.js';
 export { codeGroupMarkerConflict, DEFAULT_CODE_GROUPS, type MdxCodeGroup } from './declarations/code-groups.js';
+export {
+  CODE_GROUP_MESSAGES,
+  requiredCodeGroupMessages,
+  translatedCodeGroupLabel,
+  type CodeGroupMessageKey,
+} from './messages/code-groups.js';
 export type {
   CannotListDirectoryDiagnostic,
   MissingImageDiagnostic,

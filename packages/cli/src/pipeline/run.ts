@@ -19,8 +19,8 @@ import {
   contentMessageTree,
   compareDiagnostics,
   createUrlBuilder,
-  DEFAULT_CODE_GROUPS,
   loadContent,
+  requiredCodeGroupMessages,
   type Assembly,
   type Environment,
   type FigatellultimateConfig,
@@ -114,18 +114,14 @@ async function analyzeMessagesOf(
     config.messages.schema,
   );
 
-  // Built-in code tabs use their own labels until the project supplies translations.
-  const translatesCodeGroups = config.locales.list.some((locale) => {
-    const messages = loaded.modules[`${locale}.ts`];
-
-    return typeof messages === 'object' && messages !== null && Object.hasOwn(messages, 'codeGroups');
-  });
-
   const tree = contentMessageTree({
     collections: config.collections,
     taxonomies: config.taxonomies ?? {},
     entries: assembly.structure,
-    codeGroups: config.mdx?.codeGroups ?? (translatesCodeGroups ? DEFAULT_CODE_GROUPS : {}),
+    codeGroups: requiredCodeGroupMessages(
+      config.mdx?.codeGroups,
+      config.locales.list.map((locale) => loaded.modules[`${locale}.ts`]),
+    ),
   });
 
   const analysis = analyzeMessages({ locales: config.locales, tree, modules: loaded.modules });
