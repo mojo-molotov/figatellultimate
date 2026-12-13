@@ -1,10 +1,8 @@
 name: Benchmarks
 
 # Real process benchmarks: hyperfine 2 cold & warm timings, cgroup/PSS memory, trend vs previous run, and V8 CPU/heap
-# profiles for the example's build steps. Weekly and on demand, never on each pull request.
+# profiles for the example's build steps. On demand only, never scheduled or on pull requests.
 on:
-  schedule:
-    - cron: '30 6 * * 1'
   workflow_dispatch:
     inputs:
       posts:
