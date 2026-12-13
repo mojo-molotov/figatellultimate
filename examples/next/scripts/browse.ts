@@ -2358,14 +2358,19 @@ try {
       ] as const);
     }
 
-    const last = page.locator(link).last();
+    // The next batch can append links between scrolling and tapping, so capture a single destination.
+    const href = await page.locator(link).last().getAttribute('href');
 
-    await last.scrollIntoViewIfNeeded();
+    if (href === null) throw new Error(`${url}: the last link has no destination`);
+
+    const target = page.locator(`${link}[href=${JSON.stringify(href)}]`);
+
+    await target.scrollIntoViewIfNeeded();
     const left = { count: await count(), y: await page.evaluate(() => Math.round(window.scrollY)) };
 
     await recordScroll(page);
-    await last.tap();
-    await page.waitForURL((address) => address.pathname !== url);
+    await target.tap();
+    await page.waitForURL(new URL(href, base).href);
     await page.waitForLoadState('networkidle');
     const forward = await stopScroll(page);
     const opened = await page.evaluate(() => Math.round(window.scrollY));
@@ -2376,7 +2381,15 @@ try {
       item,
       left.count,
     ] as const);
-    await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 2, left.y);
+    await page
+      .waitForFunction((y) => Math.abs(window.scrollY - y) <= 2, left.y)
+      .catch(async (error: unknown) => {
+        const restored = await page.evaluate(() => Math.round(window.scrollY));
+
+        throw new Error(`${url}: Back scrollY was ${String(restored)}px, expected ${String(left.y)}px (±2px)`, {
+          cause: error,
+        });
+      });
     const back = await stopScroll(page);
 
     check(
