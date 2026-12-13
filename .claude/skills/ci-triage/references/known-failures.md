@@ -12,7 +12,7 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 
 **A layout mock right in happy-dom, wrong in a browser.** `expected 'maquis' to be 'calanque'` in Chromium and Firefox, green in happy-dom. The test mocked `getBoundingClientRect` on one element only; happy-dom lays nothing out, so every other element had an empty box, while a browser gave another element a real box under the press. Mock the boxes of every element the code walks, or measure the real one in both. Browser-only failures show up in the weekly Browsers run, not in CI.
 
-**The appearance dialog shifts the absolute scroll offset when the scrollbar returns.** On `/docs/tailwind`, closing the dialog after a layout change can add 7 px to both `scrollY` and the scrollable height. The reader stays the same distance from the end. Measure that distance after the appearance transition finishes and again after the dialog returns focus and the browser lays out the page.
+**The appearance dialog can expose a stale navbar height.** On `/docs/tailwind`, switching to the full layout can make the navbar 7 px taller at the same width. When the scrollbar returns, the header catches up and the browser adjusts `scrollY` by the same amount. Observe the navbar's own height so the header follows the layout change. Test the distance from the page end after the transition and again after focus returns and the browser lays out the page.
 
 ## Workflow
 

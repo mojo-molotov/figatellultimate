@@ -18,9 +18,8 @@
  *     - Arrows follow the bar's direction: ←/→ along a wide bar, its list and its extras alike; ↑/↓ only down the
  *       compact menu's list, never along a wide bar (Radix's list moves on them too, and is stopped), ↓ aside on a
  *       trigger, which opens its menu.
- *     - Its height published on the page (`--fig-navbar-height`, by the script, then at each measurement): a compact
- *       bar's extras wrap under its toggle where they do not fit beside it, the bar then taller, so that what sits
- *       under it (a table of contents' handle) reads where it ends rather than guessing.
+ *     - Its height is published on the page (`--fig-navbar-height`) before hydration and whenever it changes. A
+ *       layout can make the navbar taller at the same width, and the header's reserved space follows its height.
  *     - A bar whose content would not fit its detached look (a theme's narrower `data-scrolled` bar) is marked
  *       `data-cramped`, and the theme leaves it in the page: detaching is a look, never at the cost of its links. Its
  *       detached look is tried at each measurement, on detaching, and once a transition of the bar ends.
@@ -57,7 +56,10 @@ export const NAVBAR_HEIGHT_PROPERTY = '--fig-navbar-height';
 
 /** Publishes the bar's height on the page (`--fig-navbar-height`), as `navbarScript` does before hydration. */
 function publishHeight(element: HTMLElement): void {
-  document.documentElement.style.setProperty(NAVBAR_HEIGHT_PROPERTY, `${String(element.offsetHeight)}px`);
+  const { style } = document.documentElement;
+  const height = `${String(element.offsetHeight)}px`;
+
+  if (style.getPropertyValue(NAVBAR_HEIGHT_PROPERTY) !== height) style.setProperty(NAVBAR_HEIGHT_PROPERTY, height);
 }
 
 /**
@@ -316,11 +318,14 @@ export function Navbar<K extends string>({
     const measure = (force = false): void => {
       if (!active) return;
 
-      // Only re-measure when the bar's available room changes (or on font load): opening or closing the compact menu
-      // changes its height only, and floating/detaching the bar narrows the bar itself without changing its container.
+      // Recheck the links when their available width changes. A height-only change still updates the header's space.
       const width = container.clientWidth;
 
-      if (!force && width === lastWidth) return;
+      if (!force && width === lastWidth) {
+        publishHeight(element);
+
+        return;
+      }
 
       lastWidth = width;
       // Settling for the whole measurement: a theme's transitions are off (`[data-settling]`), so that the look it
@@ -361,6 +366,7 @@ export function Navbar<K extends string>({
           });
 
     observer?.observe(container);
+    observer?.observe(element, { box: 'border-box' });
     element.addEventListener('transitionend', settled);
 
     // Where the document knows its fonts (not every test environment does): measured again once they load.

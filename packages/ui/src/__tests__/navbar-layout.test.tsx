@@ -152,6 +152,35 @@ describe('Navbar layout with styles.css', () => {
   );
 
   it.skipIf(!inBrowser)(
+    'publishes the new height of a fixed navbar when its available width stays the same',
+    async () => {
+      const navbar = bar(pages(3), 1000);
+      const room = navbar.parentElement;
+
+      if (room === null) throw new Error('no room');
+
+      navbar.style.position = 'fixed';
+      navbar.style.width = '1000px';
+      navbar.style.boxSizing = 'border-box';
+      await document.fonts.ready;
+
+      const { clientWidth } = room;
+      const height = navbar.offsetHeight;
+      const published = (): string => document.documentElement.style.getPropertyValue('--fig-navbar-height');
+
+      await waitFor(() => {
+        expect(published()).toBe(`${String(height)}px`);
+      });
+      navbar.style.minHeight = `${String(height + 7)}px`;
+      expect(navbar.offsetHeight).toBe(height + 7);
+      expect(room.clientWidth).toBe(clientWidth);
+      await waitFor(() => {
+        expect(published()).toBe(`${String(navbar.offsetHeight)}px`);
+      });
+    },
+  );
+
+  it.skipIf(!inBrowser)(
     "a section shown as a link (`menu: false`) is highlighted on its pages' descendants too",
     () => {
       const docs: NavigationNode = {
