@@ -114,7 +114,7 @@ describe('useSearch', () => {
     const view = mount(search, '   ');
 
     cleanups.push(view.unmount);
-    expect(view.binding()).toEqual({ status: 'idle', results: [], total: 0, more: undefined });
+    expect(view.binding()).toEqual({ status: 'idle', stale: false, results: [], total: 0, more: undefined });
     expect(pending).toEqual([]);
   });
 
@@ -221,9 +221,12 @@ describe('useSearch', () => {
     if (first === undefined) throw new Error('no query');
 
     await settle(first, pages(3, 5));
+    expect(view.binding().stale).toBe(false);
     view.type('release notes');
     expect(view.binding().status).toBe('searching');
+    expect(view.binding().stale).toBe(true);
     expect(view.binding().results).toHaveLength(3);
+    expect(view.binding().total).toBe(3);
   });
 
   it.each(['too-short', 'unavailable'] as const)('reports %s from the client, with no results', async (status) => {
@@ -236,7 +239,7 @@ describe('useSearch', () => {
     if (first === undefined) throw new Error('no query');
 
     await settle(first, { status, total: 0, results: [], more: undefined });
-    expect(view.binding()).toEqual({ status, results: [], total: 0, more: undefined });
+    expect(view.binding()).toEqual({ status, stale: false, results: [], total: 0, more: undefined });
   });
 
   it('clearing the term goes back to idle, and a late answer is ignored', async () => {
@@ -291,6 +294,7 @@ describe('useSearch', () => {
       switchSearch(secondLocale.search);
     });
     expect(currentBinding?.status).toBe('searching');
+    expect(currentBinding?.stale).toBe(false);
     expect(currentBinding?.results).toEqual([]);
   });
 });

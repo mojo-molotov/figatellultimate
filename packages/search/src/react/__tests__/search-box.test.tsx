@@ -1459,7 +1459,7 @@ describe('SearchBox', () => {
     expect(navigate).toHaveBeenCalledWith('/docs/safe');
   });
 
-  it('holds the settled result count across fast filter toggles and shows searching only after 150 ms', async () => {
+  it('shows searching on an initial query, then keeps the settled count steady across filter toggles', async () => {
     const pending: ((page: {
       readonly status: 'done';
       readonly total: number;
@@ -1498,8 +1498,11 @@ describe('SearchBox', () => {
       />,
     );
 
+    // Initial search (no settled results yet): status announces searching.
     await user.type(screen.getByRole('combobox'), 'corse');
     expect(pending.length).toBeGreaterThan(0);
+    expect(status()).toBe('«recherche»');
+    expect(screen.getByRole('status').getAttribute('data-status')).toBe('searching');
 
     pending.at(-1)?.({
       status: 'done',
@@ -1512,32 +1515,29 @@ describe('SearchBox', () => {
       expect(status()).toBe('«12 trouvés»');
     });
 
-    // Opening the desktop filter menu and toggling "Blog" starts a new query immediately: keep showing 12 (no flash).
+    // Toggling "Blog" refreshes an already-settled search: the counter keeps showing 12 (never flashes «recherche»),
+    // while the root carries data-status="searching" for the spinner.
     await user.click(screen.getByRole('button', { name: '«sections»' }));
     await user.click(await screen.findByRole('menuitemcheckbox', { name: '«Blog»' }));
     expect(status()).toBe('«12 trouvés»');
     expect(screen.getByRole('status').getAttribute('data-status')).toBe('done');
+    expect(document.querySelector('[data-slot="search-box"]')?.getAttribute('data-status')).toBe('searching');
 
-    // A fast answer transitions directly from 12 to 4 without ever showing «recherche».
+    // Settling to 0 results transitions directly from 12 to 0.
     pending.at(-1)?.({
       status: 'done',
-      total: 4,
-      results: [{ url: '/blog/a', title: 'A', excerpt: 'a', collection: 'blog', meta: {} }],
+      total: 0,
+      results: [],
       more: undefined,
     });
 
     await waitFor(() => {
-      expect(status()).toBe('«4 trouvés»');
+      expect(status()).toBe('«0 trouvés»');
     });
 
-    // A slow toggle past 150 ms does reveal «recherche», then settles to the new count.
+    // Even from 0 results, toggling another filter keeps showing 0 rather than flashing «recherche».
     await user.click(screen.getByRole('menuitemcheckbox', { name: '«Docs»' }));
-    expect(status()).toBe('«4 trouvés»');
-
-    await waitFor(() => {
-      expect(status()).toBe('«recherche»');
-      expect(screen.getByRole('status').getAttribute('data-status')).toBe('searching');
-    });
+    expect(status()).toBe('«0 trouvés»');
 
     pending.at(-1)?.({
       status: 'done',

@@ -16,6 +16,8 @@ export type SearchBindingStatus = 'idle' | 'too-short' | 'searching' | 'done' | 
 /** What the hook gives a search UI. */
 export interface SearchBinding<C extends string> {
   readonly status: SearchBindingStatus;
+  /** True while a newer query runs over an already-settled `'done'` page (so UI counters need not flash "searching"). */
+  readonly stale: boolean;
   /** The results loaded so far; kept while a newer query searches, so the list does not flicker. */
   readonly results: readonly SearchResult<C>[];
   readonly total: number;
@@ -116,6 +118,7 @@ export function useSearch<C extends string>(
   const answered = answer !== undefined && answer.search === search && answer.key === key;
   const status: SearchBindingStatus = trimmed === '' ? 'idle' : answered ? answer.page.status : 'searching';
   const page = trimmed === '' || answer?.search !== search ? undefined : answer.page;
+  const stale = status === 'searching' && page?.status === 'done';
 
   const loadMore = answered ? answer.page.more : undefined;
 
@@ -139,6 +142,7 @@ export function useSearch<C extends string>(
 
   return {
     status,
+    stale,
     results: page?.results ?? [],
     total: page?.total ?? 0,
     more: status === 'done' && loadMore !== undefined ? more : undefined,
