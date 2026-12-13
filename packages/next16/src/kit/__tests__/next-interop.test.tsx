@@ -10,7 +10,7 @@ vi.mock('next/navigation.js', () => ({
   useSearchParams: () => new URLSearchParams(at.search),
 }));
 
-const { NextLink, NextNavigationScroll } = await import('../next-interop.js');
+const { coordinateBatchScroll, NextLink, NextNavigationScroll } = await import('../next-interop.js');
 
 interface NavigateEvent {
   readonly preventDefault: ReturnType<typeof vi.fn>;
@@ -146,6 +146,30 @@ describe('NextLink navigation scroll', () => {
 
     expect(scroll).toHaveBeenCalledOnce();
     expect(scroll).toHaveBeenCalledWith({ top: 200, behavior: 'instant' });
+  });
+
+  it('waits for the batches of the exact history entry before restoring its scroll once', () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
+
+    window.history.replaceState({ __figScroll: 325 }, '', '/archive');
+    coordinateBatchScroll('archive batches', true).save({ loaded: 3, scrollY: 1234 });
+    const older: unknown = window.history.state;
+
+    window.history.pushState(null, '', '/archive');
+    coordinateBatchScroll('archive batches', true).save({ loaded: 1, scrollY: 234 });
+    manager.commit('/article');
+    window.history.replaceState(older, '', '/archive');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: older }));
+    const visit = coordinateBatchScroll('archive batches', true);
+
+    manager.commit('/archive');
+    expect(visit.previous).toEqual({ loaded: 3, scrollY: 1234 });
+    expect(scroll).not.toHaveBeenCalled();
+
+    visit.ready();
+    visit.ready();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: 1234, behavior: 'instant' });
   });
 
   it('cancels a pending forward scroll when the history traverses instead', () => {

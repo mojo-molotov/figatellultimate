@@ -10,11 +10,15 @@
  *       the old scroll when the destination's top is visible. Back restores the previous page's scroll at the same
  *       point. A newer history traversal replaces the pending one, never racing a timer against another navigation.
  *       Hash links and `scroll={false}` keep Next's behavior; cancelled navigations change nothing.
+ *     - On Back, scroll-loaded lists restore their batches before this module moves the page. Their snapshots belong
+ *       to the browser history entry, since two visits to the same URL can have different batches.
  *
  * Invariants, checked by `next-interop.test.tsx`:
  *     - Only an uncancelled forward navigation without a scroll opt-out scrolls to the top after the destination
  *       renders.
+ *     - History scroll waits for a returning list's batches and is applied once.
  */
+import type { BatchScrollSnapshot, BatchScrollVisit } from '@figatellultimate/facets/react';
 import { usePathname, useSearchParams } from 'next/navigation.js';
 import { createElement, useLayoutEffect, type ComponentProps, type ReactNode } from 'react';
 import NextImageModule from 'next/image.js';
@@ -29,30 +33,110 @@ const Link: typeof NextLinkModule.default = unwrap<typeof NextLinkModule.default
 type LinkProps = ComponentProps<typeof Link>;
 type NavigateEvent = Parameters<NonNullable<LinkProps['onNavigate']>>[0];
 
-interface PendingScroll {
+interface ScrollAddress {
   readonly pathname: string;
   readonly search: string;
-  readonly top: number;
+}
+
+interface PendingScroll extends ScrollAddress {
+  readonly top: number | undefined;
+  committed: boolean;
+  readonly entry?: BatchHistoryEntry | undefined;
+  readonly waiting: Set<object>;
+}
+
+interface BatchHistoryEntry {
+  scrollY: number | undefined;
+  readonly counts: Map<string, number>;
 }
 
 const normalizedSearch = (params: URLSearchParams): string => (params.size === 0 ? '' : `?${params.toString()}`);
 
 let pendingScroll: PendingScroll | undefined;
+const batchEntries = new Map<string, BatchHistoryEntry>();
+
+function stateValue(state: unknown, key: string): unknown {
+  return typeof state === 'object' && state !== null ? Reflect.get(state, key) : undefined;
+}
+
+function batchEntryOf(state: unknown): string | undefined {
+  const value = stateValue(state, '__figBatchEntry');
+
+  return typeof value === 'string' ? value : undefined;
+}
+
+function applyScroll(pending: PendingScroll): void {
+  if (pendingScroll !== pending || !pending.committed || pending.waiting.size > 0) return;
+
+  pendingScroll = undefined;
+
+  if (pending.top !== undefined) window.scrollTo({ top: pending.top, behavior: 'instant' });
+}
 
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', (event) => {
-    const state: unknown = event.state;
-    const top: unknown = state !== null && typeof state === 'object' ? Reflect.get(state, '__figScroll') : undefined;
+    const storedTop = stateValue(event.state, '__figScroll');
+    const id = batchEntryOf(event.state);
+    const entry = id === undefined ? undefined : batchEntries.get(id);
+    const top = entry?.scrollY ?? (typeof storedTop === 'number' ? storedTop : undefined);
 
     pendingScroll =
-      typeof top === 'number'
+      top !== undefined
         ? {
             pathname: window.location.pathname,
             search: normalizedSearch(new URLSearchParams(window.location.search)),
             top,
+            entry,
+            committed: false,
+            waiting: new Set(),
           }
         : undefined;
   });
+}
+
+/**
+ * Registers a list in the current history entry. A returning list may defer its entry's scroll until it is ready.
+ *
+ * @param key - The identity of the list and its batch URLs.
+ * @param canRestore - Whether the list starts in scroll-loading mode.
+ * @returns The entry's snapshot, and callbacks to save the next snapshot and release a waiting history scroll.
+ */
+export function coordinateBatchScroll(key: string, canRestore: boolean): BatchScrollVisit {
+  const state: unknown = window.history.state;
+  const entry = batchEntryOf(state);
+  const id = entry ?? window.crypto.getRandomValues(new Uint32Array(4)).join('-');
+  const current = batchEntries.get(id) ?? { counts: new Map<string, number>(), scrollY: undefined };
+
+  batchEntries.set(id, current);
+
+  if (entry === undefined) {
+    window.history.replaceState({ ...window.history.state, __figBatchEntry: id }, '');
+  }
+
+  const pending = pendingScroll;
+  const loaded = canRestore && pending?.entry === current ? current.counts.get(key) : undefined;
+
+  const previous: BatchScrollSnapshot | undefined =
+    loaded === undefined || pending?.top === undefined ? undefined : { loaded, scrollY: pending.top };
+
+  const wait = {};
+
+  if (previous !== undefined) pending?.waiting.add(wait);
+
+  return {
+    previous,
+    save(snapshot) {
+      if (batchEntryOf(window.history.state) !== id) return;
+
+      if (snapshot.loaded > 0) current.counts.set(key, snapshot.loaded);
+      else current.counts.delete(key);
+
+      current.scrollY = current.counts.size > 0 ? snapshot.scrollY : undefined;
+    },
+    ready() {
+      if (pending?.waiting.delete(wait) === true) applyScroll(pending);
+    },
+  };
 }
 
 /**
@@ -70,14 +154,14 @@ export function NextNavigationScroll(): ReactNode {
 
     if (pending === undefined || pending.pathname !== pathname || pending.search !== search) return;
 
-    pendingScroll = undefined;
-    window.scrollTo({ top: pending.top, behavior: 'instant' });
+    pending.committed = true;
+    applyScroll(pending);
   }, [pathname, search]);
 
   return null;
 }
 
-function targetOf(href: LinkProps['href']): Pick<PendingScroll, 'pathname' | 'search'> {
+function targetOf(href: LinkProps['href']): ScrollAddress {
   const target = new URL(
     typeof href === 'string' ? href : (href.pathname ?? window.location.pathname),
     window.location.href,
@@ -131,14 +215,20 @@ export function NextLink({ href, onNavigate, scroll, ...props }: LinkProps): Rea
 
       if (navigation.prevented) return;
 
+      const top = window.scrollY;
+      const id = batchEntryOf(window.history.state);
+      const entry = id === undefined ? undefined : batchEntries.get(id);
+
+      if (entry !== undefined && entry.counts.size > 0) entry.scrollY = top;
+
       if (scroll === false || hasFragment(href)) {
         pendingScroll = undefined;
 
         return;
       }
 
-      window.history.replaceState({ ...window.history.state, __figScroll: window.scrollY }, '');
-      pendingScroll = { ...targetOf(href), top: 0 };
+      window.history.replaceState({ ...window.history.state, __figScroll: top }, '');
+      pendingScroll = { ...targetOf(href), top: 0, committed: false, waiting: new Set() };
     },
   });
 }

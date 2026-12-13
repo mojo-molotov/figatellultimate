@@ -4,11 +4,12 @@
  * Next.js 16 provider wiring `next/link` and `next/image` into `@figatellultimate/ui`'s `UiProvider` in a single
  * client boundary.
  */
+import { BatchScrollContext } from '@figatellultimate/facets/react';
 import { UiProvider, type ImageProps, type LinkProps } from '@figatellultimate/ui';
 import { Suspense, type ReactNode } from 'react';
 
 import { NextErrorProvider, type NextErrorContextValue } from './error-page.js';
-import { NextImage, NextLink, NextNavigationScroll } from './next-interop.js';
+import { coordinateBatchScroll, NextImage, NextLink, NextNavigationScroll } from './next-interop.js';
 
 function NextLinkAdapter({ onClick, onMouseEnter, onTouchStart, ...rest }: LinkProps): ReactNode {
   return (
@@ -53,10 +54,12 @@ export interface NextUiProviderProps {
 export function NextUiProvider({ error, children }: NextUiProviderProps): ReactNode {
   return (
     <UiProvider link={NextLinkAdapter} image={NextImageAdapter}>
-      <Suspense fallback={null}>
-        <NextNavigationScroll />
-      </Suspense>
-      {error === undefined ? children : <NextErrorProvider value={error}>{children}</NextErrorProvider>}
+      <BatchScrollContext value={coordinateBatchScroll}>
+        {error === undefined ? children : <NextErrorProvider value={error}>{children}</NextErrorProvider>}
+        <Suspense fallback={null}>
+          <NextNavigationScroll />
+        </Suspense>
+      </BatchScrollContext>
     </UiProvider>
   );
 }
