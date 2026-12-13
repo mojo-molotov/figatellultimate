@@ -415,48 +415,6 @@ updated: 2026-03-02
 > [!WARNING]
 > Les valeurs de `metadata` doivent correspondre exactement aux noms des champs du frontmatter. Ici, `metadata.image` lit le champ `cover`.
 
-### Indexation (`noindex`)
-
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Comment empêcher Google d’indexer un blog de démonstration ou une page d’archive, tout en les gardant accessibles sur
-  le site&nbsp;?
-</Corsicamon>
-
-Déclarez `indexed: false` sur une collection, un `blogPreset` ou les pages d’une taxonomie, ou marquez une entrée précise dans son frontmatter via `metadata.noindex` ou `metadata.robots`.
-
-```ts
-// figatellultimate.config.ts
-const metadata = {
-  title: 'title',
-  robots: 'robots', // directives libres, p. ex. 'noindex, nofollow'
-  noindex: 'noindex', // booléen par entrée (`true` exclut, `false` réintègre)
-} as const;
-
-const blog = blogPreset({
-  /* … */
-  metadata,
-  // Articles, pages de dossiers, auteurs et séries marqués `noindex` et retirés du sitemap
-  indexed: false,
-});
-
-pages: defineCollection({
-  /* … */
-  metadata,
-});
-```
-
-Les deux niveaux d’exclusion se distinguent ainsi&nbsp;:
-
-| Portée                                          | Balise `robots` | Sitemap & `llms.txt` | Recherche locale & flux RSS |
-| ----------------------------------------------- | --------------- | -------------------- | --------------------------- |
-| Collection / taxonomie (`indexed: false`)       | `noindex`       | Exclue               | Conservée (`searchable`)    |
-| Entrée (`noindex: true` ou `robots: 'noindex'`) | `noindex`       | Exclue               | Exclue                      |
-| Entrée (`noindex: false` dans `indexed: false`) | Aucune          | Réintégrée           | Conservée                   |
-
-Une directive explicite dans `robots` (comme `robots: 'none'`) reste toujours prioritaire sur `noindex: false`.
-
-Lors du build, `figatellultimate build` affiche des rappels `info` (`collection-noindex`, `taxonomy-noindex`, `entry-noindex`) pour signaler tout ce qui sort de l’indexation. Les entrées générées exposent également un booléen `indexed` directement sur leurs getters typés (`getBlogPost`, `getPage`, etc.)&nbsp;: passez toujours par `own()` ou `metadataOf()` lorsque vous rendez une entrée via son getter afin que la balise `<meta name="robots" content="noindex">` reste bien émise.
-
 ### Titre d’onglet
 
 <Corsicamon who="coppa" size="mini" mood="shy">
@@ -515,6 +473,48 @@ export const site: Site = {
 ```
 
 Avec le modèle texte `'{title} | {name}'`, l’onglet affiche `Installation | Mon site`. Remplacez `%s` par `{title}` dans un ancien modèle.
+
+## Indexation (`noindex`)
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Est-ce que je peux empêcher Google d’indexer un blog de démonstration ou une page d’archive tout en les gardant en
+  ligne&nbsp;?
+</Corsicamon>
+
+Oui. Déclarez `indexed: false` sur une collection, un `blogPreset` ou les pages d’une taxonomie, ou marquez une entrée précise dans son frontmatter via `metadata.noindex` ou `metadata.robots`.
+
+```ts
+// figatellultimate.config.ts
+const metadata = {
+  title: 'title',
+  robots: 'robots', // directives libres, p. ex. 'noindex, nofollow'
+  noindex: 'noindex', // booléen par entrée (`true` exclut, `false` réintègre)
+} as const;
+
+const blog = blogPreset({
+  /* … */
+  metadata,
+  // Articles, pages de dossiers, auteurs et séries marqués `noindex` et retirés du sitemap
+  indexed: false,
+});
+
+pages: defineCollection({
+  /* … */
+  metadata,
+});
+```
+
+Les deux niveaux d’exclusion se distinguent ainsi&nbsp;:
+
+| Portée                                          | Balise `robots` | Sitemap & `llms.txt` | Recherche locale & flux RSS |
+| ----------------------------------------------- | --------------- | -------------------- | --------------------------- |
+| Collection / taxonomie (`indexed: false`)       | `noindex`       | Exclue               | Conservée (`searchable`)    |
+| Entrée (`noindex: true` ou `robots: 'noindex'`) | `noindex`       | Exclue               | Exclue                      |
+| Entrée (`noindex: false` dans `indexed: false`) | Aucune          | Réintégrée           | Conservée                   |
+
+Une directive explicite dans `robots` (comme `robots: 'none'`) reste toujours prioritaire sur `noindex: false`.
+
+Lors du build, `figatellultimate build` affiche des rappels `info` (`collection-noindex`, `taxonomy-noindex`, `entry-noindex`) pour signaler tout ce qui sort de l’indexation. Les entrées générées exposent également un booléen `indexed` directement sur leurs getters typés (`getBlogPost`, `getPage`, etc.)&nbsp;: passez toujours par `own()` ou `metadataOf()` lorsque vous rendez une entrée via son getter afin que la balise `<meta name="robots" content="noindex">` reste bien émise.
 
 ## Ordre des pages
 
