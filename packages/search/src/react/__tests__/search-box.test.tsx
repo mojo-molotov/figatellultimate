@@ -1361,4 +1361,96 @@ describe('SearchBox', () => {
 
     expect(navigate).toHaveBeenCalledWith('/docs/safe');
   });
+
+  it('holds the settled result count across fast filter toggles and shows searching only after 150 ms', async () => {
+    const pending: ((page: {
+      readonly status: 'done';
+      readonly total: number;
+      readonly results: readonly {
+        readonly url: string;
+        readonly title: string;
+        readonly excerpt: string;
+        readonly collection: Collection;
+        readonly meta: Readonly<Record<string, string>>;
+      }[];
+      readonly more: undefined;
+    }) => void)[] = [];
+
+    const controlled: Search<Collection> = {
+      minLength: 1,
+      preload: () => Promise.resolve(),
+      query: () =>
+        new Promise((resolve) => {
+          pending.push(resolve);
+        }),
+    };
+
+    const user = userEvent.setup();
+
+    render(
+      <SearchBox
+        search={controlled}
+        labels={LABELS}
+        filter={{
+          label: '«sections»',
+          scopes: [
+            { value: 'docs', label: '«Docs»' },
+            { value: 'blog', label: '«Blog»' },
+          ],
+        }}
+      />,
+    );
+
+    await user.type(screen.getByRole('combobox'), 'corse');
+    expect(pending.length).toBeGreaterThan(0);
+
+    pending.at(-1)?.({
+      status: 'done',
+      total: 12,
+      results: [{ url: '/blog/a', title: 'A', excerpt: 'a', collection: 'blog', meta: {} }],
+      more: undefined,
+    });
+
+    await waitFor(() => {
+      expect(status()).toBe('«12 trouvés»');
+    });
+
+    // Toggling "Blog" starts a new query immediately: the counter must keep showing 12 (never flash «recherche»).
+    await user.click(screen.getByRole('button', { name: '«Blog»' }));
+    expect(status()).toBe('«12 trouvés»');
+    expect(screen.getByRole('status').getAttribute('data-status')).toBe('done');
+
+    // A fast answer transitions directly from 12 to 4 without ever showing «recherche».
+    pending.at(-1)?.({
+      status: 'done',
+      total: 4,
+      results: [{ url: '/blog/a', title: 'A', excerpt: 'a', collection: 'blog', meta: {} }],
+      more: undefined,
+    });
+
+    await waitFor(() => {
+      expect(status()).toBe('«4 trouvés»');
+    });
+
+    // A slow toggle past 150 ms does reveal «recherche», then settles to the new count.
+    await user.click(screen.getByRole('button', { name: '«Docs»' }));
+    expect(status()).toBe('«4 trouvés»');
+
+    await waitFor(() => {
+      expect(status()).toBe('«recherche»');
+      expect(screen.getByRole('status').getAttribute('data-status')).toBe('searching');
+    });
+
+    pending.at(-1)?.({
+      status: 'done',
+      total: 9,
+      results: [{ url: '/docs/b', title: 'B', excerpt: 'b', collection: 'pages', meta: {} }],
+      more: undefined,
+    });
+
+    await waitFor(() => {
+      expect(status()).toBe('«9 trouvés»');
+      expect(screen.getByRole('status').getAttribute('data-status')).toBe('done');
+    });
+  });
 });

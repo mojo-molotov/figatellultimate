@@ -54,7 +54,7 @@ import {
 } from 'react';
 
 import { useTapToClose } from '@figatellultimate/dismiss/react';
-import { useSearch, type SearchBinding } from './use-search.js';
+import { useSearch, type SearchBinding, type SearchBindingStatus } from './use-search.js';
 
 /** Every text of the search box, visible or for assistive technologies: no default, no English. */
 export interface SearchBoxLabels<C extends string> {
@@ -89,6 +89,7 @@ export interface SearchBoxLabels<C extends string> {
 }
 
 interface SearchBoxContext {
+  readonly search: unknown;
   readonly binding: SearchBinding<string>;
   readonly labels: Omit<SearchBoxLabels<string>, 'collection'>;
   readonly collectionLabel: (collection: string) => string;
@@ -595,6 +596,7 @@ export function SearchBox<C extends string>({
   }, [binding.results, collection, filterCollections]);
 
   const context: SearchBoxContext = {
+    search,
     binding,
     labels: rest,
     current,
@@ -999,24 +1001,71 @@ export function SearchBoxCollections({
 }
 
 /**
+ * Grace window before the status line replaces a settled count with `searching` — matches the 150 ms CSS delay on the
+ * spinner and result dimming (`@figatellultimate/ui`), so toggling a filter or sort never flashes "Searching…" on a
+ * fast local Pagefind answer.
+ */
+const SEARCHING_STATUS_DELAY_MS = 150;
+
+/**
  * A polite live region: what the search is doing, how many results it found.
  *
  * @param props - A div's props.
- * @returns The status line; nothing announced while idle.
+ * @returns The status line; nothing announced while idle. Keeps the previous settled status for 150 ms while a new
+ *   query runs so fast filter or sort updates never flash the searching text.
  */
 export function SearchBoxStatus(props: ComponentProps<'div'>): ReactNode {
-  const { binding, labels, minLength } = use('SearchBoxStatus');
+  const { search, binding, labels, minLength } = use('SearchBoxStatus');
+
+  const [settled, setSettled] = useState<{
+    readonly search: unknown;
+    readonly status: Exclude<SearchBindingStatus, 'searching'>;
+    readonly total: number;
+  }>(() => ({
+    search,
+    status: binding.status === 'searching' ? 'idle' : binding.status,
+    total: binding.total,
+  }));
+
+  const [showSearching, setShowSearching] = useState(false);
+
+  if (binding.status !== 'searching') {
+    if (settled.search !== search || settled.status !== binding.status || settled.total !== binding.total) {
+      setSettled({ search, status: binding.status, total: binding.total });
+    }
+
+    if (showSearching) setShowSearching(false);
+  } else if (settled.search !== search) {
+    setSettled({ search, status: 'idle', total: 0 });
+  }
+
+  useEffect(() => {
+    if (binding.status !== 'searching') return undefined;
+
+    const timer = globalThis.setTimeout(() => {
+      setShowSearching(true);
+    }, SEARCHING_STATUS_DELAY_MS);
+
+    return () => {
+      globalThis.clearTimeout(timer);
+    };
+  }, [binding.status, search]);
+
+  const displayedStatus: SearchBindingStatus =
+    binding.status === 'searching' ? (showSearching ? 'searching' : settled.status) : binding.status;
+
+  const displayedTotal = binding.status === 'searching' ? settled.total : binding.total;
 
   const text = {
     idle: '',
     'too-short': labels.status.tooShort(minLength),
     searching: labels.status.searching,
     unavailable: labels.status.unavailable,
-    done: labels.status.found(binding.total),
-  }[binding.status];
+    done: labels.status.found(displayedTotal),
+  }[displayedStatus];
 
   return (
-    <div role="status" data-slot="search-box-status" data-status={binding.status} {...props}>
+    <div role="status" data-slot="search-box-status" data-status={displayedStatus} {...props}>
       {text}
     </div>
   );
