@@ -18,13 +18,17 @@ import { FileSystem } from '@japa/file-system';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createContentCollectionsSource, withFigatellultimate } from '../index.js';
+import { llmsMarkdownOf } from '../llms.js';
 
 /** Collects a source's stream into documents and diagnostics. */
-async function load(source: ContentSource): Promise<{ documents: SourceDocument[]; diagnostics: Diagnostic[] }> {
+async function load(
+  source: ContentSource,
+  options?: Parameters<ContentSource['documents']>[0],
+): Promise<{ documents: SourceDocument[]; diagnostics: Diagnostic[] }> {
   const documents: SourceDocument[] = [];
   const diagnostics: Diagnostic[] = [];
 
-  for await (const event of source.documents()) {
+  for await (const event of source.documents(options)) {
     if (event.kind === 'document') documents.push(event.document);
     else diagnostics.push(event.diagnostic);
   }
@@ -172,6 +176,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
         expect(diagnostics).toEqual([]);
         expect(document?.body).toContain('From the isolate: {"undefined"}.');
         expect(document?.data['transformedBody']).toBe(document?.body);
+        expect(llmsMarkdownOf(document?.body ?? '')).toBe('From the isolate: undefined.\n');
       }
     } finally {
       await project.remove(path);
@@ -292,6 +297,48 @@ describe('loadContent with Content Collections and the Node lister', () => {
 });
 
 describe('createContentCollectionsSource: watch', () => {
+  it('replaces the prepared body and diagnostics when a watched MDX document is corrected', async () => {
+    const sourcePath = 'cat/sub/materialized-mdx.mdx';
+    const path = `content/blog/${sourcePath}`;
+
+    const options = {
+      paths: { blog: [...Object.keys(CONTENT).map((file) => file.slice('content/blog/'.length)), sourcePath] },
+    };
+
+    const source = createContentCollectionsSource({
+      configPath: join(FIXTURES, 'valibot.content-collections.ts'),
+      projectRoot: FIXTURES,
+    });
+
+    await project.create(path, '---\ntitle: Materialized\n---\n# {unavailable}\n');
+    let notify = (): void => undefined;
+
+    const changed = new Promise<void>((resolve) => {
+      notify = resolve;
+    });
+
+    const watcher = await source.watch?.(() => {
+      notify();
+    });
+
+    try {
+      expect((await load(source, options)).diagnostics.map(({ code }) => code)).toContain('unsupported-mdx-expression');
+
+      await project.create(path, '---\ntitle: Materialized\n---\n# Result {1 + 2}\n');
+      await changed;
+
+      const { documents, diagnostics } = await load(source, options);
+      const document = documents.find((item) => item.sourcePath === sourcePath);
+
+      expect(diagnostics).toEqual([]);
+      expect(document?.data['transformedBody']).toBe(document?.body);
+      expect(llmsMarkdownOf(document?.body ?? '')).toBe('# Result 3\n');
+    } finally {
+      await watcher?.stop();
+      await project.remove(path);
+    }
+  });
+
   it('signals content changes through the delegated watcher, until stopped', async () => {
     const source = createContentCollectionsSource({
       configPath: join(FIXTURES, 'valibot.content-collections.ts'),

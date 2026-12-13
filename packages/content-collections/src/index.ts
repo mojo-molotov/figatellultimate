@@ -20,8 +20,9 @@
  *     - Documents come through `withFigatellultimate`, never by guessing the names of Content Collections' generated
  *       exports: the adapter stays replaceable, the only package importing Content Collections.
  *     - Static MDX only: ESM and expressions that cannot be evaluated in an isolated context are diagnostics recorded
- *       before the transform; comments and evaluated expressions remain. Cached documents are checked again and
- *       duplicates removed.
+ *       before the transform; comments and evaluated expressions remain. One snapshot per path and build holds
+ *       the original for schema validation and the prepared body for compilation and Markdown. Reconciliation may
+ *       prepare a path more than once, and only the final version contributes to the build's diagnostics.
  *     - The schema's verdict is deferred (`withFigatellultimate`): a translation may leave out what it inherits from
  *       another version, so every parsed file is delivered, flagged, and core validates the completed frontmatter
  *       through `validate`, with the user's own schema (its types stay the schema's). A transform therefore sees a
@@ -59,9 +60,9 @@ import {
   type SourceDocument,
 } from '@figatellultimate/core';
 
-import { exclusive, WRITTEN, type Session, type SessionMdxIssue } from './config.js';
+import { exclusive, WRITTEN, type Session } from './config.js';
 import { diagnosticsFromIssues, hasStandardSchema } from './schema-issues.js';
-import { prepareStaticMdx } from './static-mdx.js';
+import { prepareStaticMdx, type StaticMdxProblem } from './static-mdx.js';
 import { planSync, stateAfterBuild, type CollectionFile, type SyncState } from './sync-plan.js';
 import { watchFiles } from './watcher.js';
 
@@ -75,6 +76,14 @@ const toPosix = (path: string): string => path.split(sep).join('/');
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
+const bodyId = (collection: string, sourcePath: string): string => `${collection}\0${sourcePath}`;
+
+function documentPath(meta: unknown): string | undefined {
+  const filePath = isRecord(meta) ? meta['filePath'] : undefined;
+
+  return typeof filePath === 'string' ? toPosix(filePath) : undefined;
+}
+
 /**
  * A Content Collections document as a `SourceDocument`: `_meta` and `content` are not frontmatter data. A document
  * without `_meta.filePath` breaks Content Collections' contract: thrown, not reported.
@@ -84,9 +93,9 @@ function toDocument(collection: string, document: unknown): SourceDocument {
     throw new TypeError(`Content Collections delivered a non-object document in "${collection}"`);
 
   const { _meta, content, [WRITTEN]: written, ...data } = document;
-  const filePath = isRecord(_meta) ? _meta['filePath'] : undefined;
+  const sourcePath = documentPath(_meta);
 
-  if (typeof filePath !== 'string')
+  if (sourcePath === undefined)
     throw new TypeError(`Content Collections delivered a document without _meta.filePath in "${collection}"`);
 
   if (!isRecord(written) || !isRecord(written['frontmatter']) || typeof written['valid'] !== 'boolean') {
@@ -98,19 +107,17 @@ function toDocument(collection: string, document: unknown): SourceDocument {
 
   return {
     collection,
-    sourcePath: toPosix(filePath),
+    sourcePath,
     data,
     body: typeof content === 'string' ? content : '',
     written: { frontmatter: written['frontmatter'], valid: written['valid'] },
   };
 }
 
-function mdxDiagnostic(issue: SessionMdxIssue): FileErrorDiagnostic {
-  const { problem } = issue;
-
+function mdxDiagnostic(collection: string, sourcePath: string, problem: StaticMdxProblem): FileErrorDiagnostic {
   const base = {
-    collection: issue.collection,
-    sourcePath: issue.sourcePath,
+    collection,
+    sourcePath,
     severity: 'error',
     suggestions: [],
   } as const;
@@ -123,6 +130,49 @@ function mdxDiagnostic(issue: SessionMdxIssue): FileErrorDiagnostic {
     case 'unsupported-mdx-prop':
       return { ...base, code: problem.code, data: { component: problem.component, property: problem.property } };
   }
+}
+
+function prepareDocuments(session: Session, evaluation: MdxEvaluation | undefined) {
+  const prepared = new Map<string, { original: string; result: ReturnType<typeof prepareStaticMdx> }>();
+
+  session.prepareMdx = (collection, document) => {
+    if (!isRecord(document)) return { document, valid: true };
+
+    const sourcePath = documentPath(document['_meta']);
+    const original = document['content'];
+
+    if (sourcePath === undefined || typeof original !== 'string') return { document, valid: true };
+
+    const id = bodyId(collection, sourcePath);
+    const previous = prepared.get(id);
+    const result = previous?.original === original ? previous.result : prepareStaticMdx(original, evaluation);
+
+    prepared.set(id, { original, result });
+
+    return { document: { ...document, content: result.content }, valid: result.problems.length === 0 };
+  };
+
+  return () => {
+    const documents = [...session.documents].flatMap(([collection, docs]) =>
+      docs.map((doc) => toDocument(collection, doc)),
+    );
+
+    const originals = new Map<string, string>();
+    const diagnostics: FileErrorDiagnostic[] = [];
+
+    for (const { collection, sourcePath, body } of documents) {
+      const id = bodyId(collection, sourcePath);
+      const snapshot = prepared.get(id);
+
+      originals.set(id, snapshot?.original ?? body);
+
+      const problems = new Map(snapshot?.result.problems.map((problem) => [JSON.stringify(problem), problem]));
+
+      for (const problem of problems.values()) diagnostics.push(mdxDiagnostic(collection, sourcePath, problem));
+    }
+
+    return { documents, originals, diagnostics };
+  };
 }
 
 /** Where the user's Content Collections config is, and the project it belongs to. */
@@ -157,8 +207,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   let collector: { diagnostics: FileErrorDiagnostic[] } | null = null;
   /** Each collection's own schema, and the body of each document of the last build: what `validate` needs. */
   let schemas = new Map<string, unknown>();
-  const bodies = new Map<string, string>();
-  const bodyId = (collection: string, sourcePath: string): string => `${collection}\0${sourcePath}`;
+  let originalBodies = new Map<string, string>();
   /** What Content Collections holds after the last build; `undefined` until a build ran with listed paths. */
   let state: SyncState | undefined;
   /** Absolute paths the watcher reported since the last run, and whether the Content Collections config changed. */
@@ -296,32 +345,8 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       // Content Collections 0.15 hands every document of a collection at once (`onSuccess`): this adapter streams
       // what it receives; the memory gain is on figatellultimate's side.
       const { documents, diagnostics } = await exclusive(async (session) => {
-        const evaluation = documentOptions?.evaluation ?? options.evaluation;
+        const complete = prepareDocuments(session, documentOptions?.evaluation ?? options.evaluation);
 
-        const prepared = new Map<string, { original: string; result: ReturnType<typeof prepareStaticMdx> }>();
-
-        session.prepareMdx = (collection, document) => {
-          if (!isRecord(document)) return true;
-
-          const meta = document['_meta'];
-          const filePath = isRecord(meta) ? meta['filePath'] : undefined;
-          const original = document['content'];
-
-          if (typeof filePath !== 'string' || typeof original !== 'string') return true;
-
-          const sourcePath = toPosix(filePath);
-          const id = bodyId(collection, sourcePath);
-          const previous = prepared.get(id);
-          const result = previous?.original === original ? previous.result : prepareStaticMdx(original, evaluation);
-
-          prepared.set(id, { original, result });
-
-          for (const problem of result.problems) session.mdxIssues.push({ collection, sourcePath, problem });
-
-          Object.assign(document, { content: result.content });
-
-          return result.problems.length === 0;
-        };
         documentOptions?.signal?.throwIfAborted();
         const listed = documentOptions?.paths;
 
@@ -337,24 +362,16 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
           collector = null;
         }
 
-        const delivered = [...session.documents];
+        documentOptions?.signal?.throwIfAborted();
+        const { documents, originals, diagnostics } = complete();
 
-        const issues = new Map(session.mdxIssues.map((issue) => [JSON.stringify(issue), issue]));
-        const held = delivered.flatMap(([collection, docs]) => docs.map((doc) => toDocument(collection, doc)));
+        if (listed !== undefined) state = stateAfterBuild(state, listed, documents);
 
-        bodies.clear();
-
-        for (const { collection, sourcePath, body } of held) {
-          const id = bodyId(collection, sourcePath);
-
-          bodies.set(id, prepared.get(id)?.original ?? body);
-        }
-
-        if (listed !== undefined) state = stateAfterBuild(state, listed, held);
+        originalBodies = originals;
 
         return {
-          documents: held,
-          diagnostics: [...collected.diagnostics, ...[...issues.values()].map(mdxDiagnostic)],
+          documents,
+          diagnostics: [...collected.diagnostics, ...diagnostics],
         };
       });
 
@@ -402,7 +419,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       }
 
       // The body is part of what the schema validates (`content`), never of what figatellultimate reads.
-      const raw = { ...frontmatter, content: bodies.get(bodyId(collection, sourcePath)) ?? '' };
+      const raw = { ...frontmatter, content: originalBodies.get(bodyId(collection, sourcePath)) ?? '' };
       const result = await wrapped.schema['~standard'].validate(raw);
 
       if (result.issues === undefined && 'value' in result && isRecord(result.value)) {

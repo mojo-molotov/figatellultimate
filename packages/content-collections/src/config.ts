@@ -7,14 +7,6 @@
  * `withFigatellultimate` and the adapter only meet on `globalThis`, under a registered symbol only this module writes.
  * The session prepares MDX before the user's transform. The compiler and Markdown conversion read the same content.
  */
-import type { StaticMdxProblem } from './static-mdx.js';
-
-/** A static MDX problem found in one collection document, before its conversion to a core diagnostic. */
-export type SessionMdxIssue = {
-  readonly collection: string;
-  readonly sourcePath: string;
-  readonly problem: StaticMdxProblem;
-};
 
 /**
  * State shared between the adapter and the user's Content Collections config. The config is bundled and imported
@@ -26,8 +18,7 @@ export interface Session {
   readonly documents: Map<string, readonly unknown[]>;
   /** Each collection's own schema, as the user wrote it: the adapter validates completed frontmatter with it. */
   readonly schemas: Map<string, unknown>;
-  readonly mdxIssues: SessionMdxIssue[];
-  prepareMdx: ((collection: string, document: unknown) => boolean) | null;
+  prepareMdx: (<D>(collection: string, document: D) => { document: D; valid: boolean }) | null;
 }
 
 /**
@@ -129,7 +120,6 @@ export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T>
       directories: new Map(),
       documents: new Map(),
       schemas: new Map(),
-      mdxIssues: [],
       prepareMdx: null,
     };
 
@@ -181,11 +171,12 @@ export function withFigatellultimate<C extends WrappableCollection>(collection: 
     ...collection,
     ...(isStandardSchema(schema) ? { schema: deferring(schema) } : {}),
     transform: (document: never, context: never) => {
-      const valid = channel().session?.prepareMdx?.(collection.name, document) ?? true;
+      const prepared = channel().session?.prepareMdx?.(collection.name, document);
+      const input = prepared === undefined ? document : prepared.document;
 
-      if (!valid || userTransform === undefined) return document;
+      if (prepared?.valid === false || userTransform === undefined) return input;
 
-      return userTransform(document, context);
+      return userTransform(input, context);
     },
     onSuccess: async (documents: never[]) => {
       channel().session?.documents.set(collection.name, documents);
