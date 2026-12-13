@@ -21,7 +21,12 @@ import { gzipSync } from 'node:zlib';
 
 import { chromium, type Page } from 'playwright';
 
-import { benchmarkProcess, writeBenchmarkArtifacts, type BenchmarkMeasurement } from '../../../tooling/benchmarks.ts';
+import {
+  benchmarkProcess,
+  loadPreviousBenchmark,
+  writeBenchmarkArtifacts,
+  type BenchmarkMeasurement,
+} from '../../../tooling/benchmarks.ts';
 
 const { values } = parseArgs({
   options: {
@@ -30,6 +35,8 @@ const { values } = parseArgs({
     runs: { type: 'string', default: '1' },
     profile: { type: 'boolean', default: false },
     baseline: { type: 'boolean', default: false },
+    warm: { type: 'boolean', default: false },
+    previous: { type: 'string' },
     'skip-navigation': { type: 'boolean', default: false },
   },
 });
@@ -162,23 +169,43 @@ const bin = (name: string): string => join(target, 'node_modules/.bin', name);
 const timings: Record<string, number> = {};
 const measurements: BenchmarkMeasurement[] = [];
 
+function quoteShellArg(value: string): string {
+  return process.platform === 'win32' ? `"${value.replaceAll('"', '\\"')}"` : `'${value.replaceAll("'", `'"'"'`)}'`;
+}
+
 /** Cross-platform `--prepare` command for hyperfine so every repetition starts from a clean, cold state. */
 function cleanCommand(...paths: readonly string[]): string {
   const script = `const fs=require('node:fs');for(const p of ${JSON.stringify(paths)})fs.rmSync(p,{recursive:true,force:true});`;
 
-  const quoteArg = (value: string): string =>
-    process.platform === 'win32' ? `"${value.replaceAll('"', '\\"')}"` : `'${value.replaceAll("'", `'"'"'`)}'`;
-
-  return `${quoteArg(process.execPath)} -e ${quoteArg(script)}`;
+  return `${quoteShellArg(process.execPath)} -e ${quoteShellArg(script)}`;
 }
 
-async function run(label: string, command: string, args: readonly string[], prepare?: string): Promise<void> {
+/** Cross-platform `--prepare` command toggling a marker in one MDX file to benchmark 1-file incremental rebuilds. */
+function touchOneFileCommand(file: string): string {
+  const script = [
+    `const fs=require('node:fs');`,
+    `const f=${JSON.stringify(file)};`,
+    `const s=fs.readFileSync(f,'utf8');`,
+    `const next=s.includes('bench-tick-a')?s.replace('bench-tick-a','bench-tick-b'):s.includes('bench-tick-b')?s.replace('bench-tick-b','bench-tick-a'):s+'\\n{/* bench-tick-a */}\\n';`,
+    `fs.writeFileSync(f,next);`,
+  ].join('');
+
+  return `${quoteShellArg(process.execPath)} -e ${quoteShellArg(script)}`;
+}
+
+async function run(
+  label: string,
+  command: string,
+  args: readonly string[],
+  options: { readonly prepare?: string | undefined; readonly warmup?: number | undefined } = {},
+): Promise<void> {
   const measurement = await benchmarkProcess(label, command, args, {
     cwd: target,
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
     shell: process.platform === 'win32',
     runs,
-    prepare,
+    prepare: options.prepare,
+    warmup: options.warmup,
   });
 
   measurements.push(measurement);
@@ -187,50 +214,56 @@ async function run(label: string, command: string, args: readonly string[], prep
   console.log(`✓ ${label}: ${timings[label].toFixed(1)} s`);
 }
 
-await run(
-  'figatellultimate build',
-  bin('figatellultimate'),
-  ['build'],
-  cleanCommand('.figatellultimate', '.content-collections'),
-);
+await run('figatellultimate build', bin('figatellultimate'), ['build'], {
+  prepare: cleanCommand('.figatellultimate', '.content-collections'),
+});
+
+if (values.warm) {
+  await run('figatellultimate build (warm, no-op)', bin('figatellultimate'), ['build'], { warmup: 1 });
+
+  const samplePostRelative = join('content', 'blog', SUBCATEGORIES[0] ?? '', 'load-00000.mdx');
+  const samplePostAbsolute = join(target, samplePostRelative);
+
+  if (posts > 0 && existsSync(samplePostAbsolute)) {
+    const originalPost = readFileSync(samplePostAbsolute, 'utf8');
+
+    try {
+      await run('figatellultimate build (warm, 1-file edit)', bin('figatellultimate'), ['build'], {
+        prepare: touchOneFileCommand(samplePostRelative),
+        warmup: 1,
+      });
+    } finally {
+      writeFileSync(samplePostAbsolute, originalPost);
+    }
+  }
+}
+
 // Next generates the route types (`PageProps`, `LayoutProps`) the app's typecheck reads.
-await run('next typegen', bin('next'), ['typegen'], cleanCommand('.next/types'));
-await run('typecheck (tsc)', bin('tsc'), ['--noEmit'], cleanCommand('tsconfig.tsbuildinfo'));
-await run('next build', bin('next'), ['build'], cleanCommand('.next'));
+await run('next typegen', bin('next'), ['typegen'], { prepare: cleanCommand('.next/types') });
+await run('typecheck (tsc)', bin('tsc'), ['--noEmit'], { prepare: cleanCommand('tsconfig.tsbuildinfo') });
+
+if (values.warm) await run('typecheck (tsc, incremental)', bin('tsc'), ['--noEmit'], { warmup: 1 });
+
+await run('next build', bin('next'), ['build'], { prepare: cleanCommand('.next') });
 await run(
   'figatellultimate search',
   bin('figatellultimate'),
   ['search', '--site', '.next/server/app', '--out', 'public/pagefind', '--locale-folders'],
-  cleanCommand('public/pagefind'),
+  { prepare: cleanCommand('public/pagefind') },
 );
 
 let baseline: BenchmarkMeasurement | undefined;
 
 if (values.baseline) {
-  const config = join(target, 'next.config.ts');
-  const original = readFileSync(config, 'utf8');
-
-  const withoutPlugin = original
-    .replace("import { withFigatellultimateNext } from '@figatellultimate/cli/next';\n", '')
-    .replace('export default withFigatellultimateNext(', 'export default (');
-
-  if (withoutPlugin === original)
-    throw new Error('Could not create the Next baseline without withFigatellultimateNext');
-
-  try {
-    writeFileSync(config, withoutPlugin);
-    baseline = await benchmarkProcess('next build (baseline)', bin('next'), ['build'], {
-      cwd: target,
-      env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
-      shell: process.platform === 'win32',
-      runs,
-      prepare: cleanCommand('.next'),
-    });
-    timings[baseline.label] = baseline.durationMs / 1000;
-    console.log(`✓ ${baseline.label}: ${(baseline.durationMs / 1000).toFixed(1)} s`);
-  } finally {
-    writeFileSync(config, original);
-  }
+  baseline = await benchmarkProcess('next build (baseline)', bin('next'), ['build'], {
+    cwd: target,
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', FIGATELLULTIMATE_SKIP_NEXT_PLUGIN: '1' },
+    shell: process.platform === 'win32',
+    runs,
+    prepare: cleanCommand('.next'),
+  });
+  timings[baseline.label] = baseline.durationMs / 1000;
+  console.log(`✓ ${baseline.label}: ${(baseline.durationMs / 1000).toFixed(1)} s`);
 }
 
 const profiles: BenchmarkMeasurement['profiles'][number][] = [];
@@ -256,11 +289,14 @@ if (values.profile) {
   }
 }
 
+const previous = values.previous === undefined ? undefined : loadPreviousBenchmark(values.previous);
+
 writeBenchmarkArtifacts(target, {
   title: `Benchmark: ${String(posts)} generated posts per locale`,
   measurements,
   baseline,
   profiles,
+  previous,
 });
 
 // --- Static sizes ------------------------------------------------------------------------------------------------

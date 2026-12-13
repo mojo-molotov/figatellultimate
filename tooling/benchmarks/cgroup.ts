@@ -24,6 +24,16 @@ function enableMemory(base: string): void {
   if (!enabled.split(/\s+/).includes('memory')) writeFileSync(control, '+memory');
 }
 
+function candidateBases(original: string, delegatedRoot?: string): readonly string[] {
+  const candidates = [
+    ...(delegatedRoot === undefined || delegatedRoot === '' ? [] : [delegatedRoot]),
+    dirname(original),
+    original,
+  ];
+
+  return [...new Set(candidates)];
+}
+
 export function attachCgroup(pid: number): CgroupSampler | undefined {
   if (process.platform !== 'linux' || process.env['BENCHMARK_CGROUP'] !== '1') return undefined;
 
@@ -41,8 +51,9 @@ export function attachCgroup(pid: number): CgroupSampler | undefined {
     if (path === undefined) return undefined;
 
     original = join('/sys/fs/cgroup', path);
+    const delegatedRoot = process.env['BENCHMARK_CGROUP_ROOT']?.trim();
 
-    for (const base of [dirname(original), original]) {
+    for (const base of candidateBases(original, delegatedRoot)) {
       try {
         const candidate = join(base, `figatellultimate-benchmark-${String(process.pid)}-${String(pid)}`);
 

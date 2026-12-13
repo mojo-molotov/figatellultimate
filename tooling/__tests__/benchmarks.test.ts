@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { FileSystem } from '@japa/file-system';
@@ -8,13 +8,27 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import {
   benchmarkProcess,
+  loadPreviousBenchmark,
   renderBenchmarkHtml,
   writeBenchmarkArtifacts,
   type BenchmarkMeasurement,
   type BenchmarkReport,
 } from '../benchmarks.ts';
-import { hyperfineArguments, readHyperfineTiming } from '../benchmarks/hyperfine.ts';
-import { parseSmapsRollup, processTree } from '../benchmarks/memory.ts';
+import {
+  hyperfineArguments,
+  readHyperfineResults,
+  readHyperfineTiming,
+  summarizeDistribution,
+} from '../benchmarks/hyperfine.ts';
+import {
+  parseProcChildren,
+  parseProcStatusRss,
+  parseSmapsRollup,
+  parseTasklistRss,
+  processTree,
+  windowsTreeMemoryCommand,
+} from '../benchmarks/memory.ts';
+import { profileEnvironment, waitForProfiles } from '../benchmarks/profiles.ts';
 
 const hasHyperfine2 = (): boolean => {
   const result = spawnSync('hyperfine', ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -32,6 +46,17 @@ const measurement: BenchmarkMeasurement = {
   startRssBytes: 100 * 1024 * 1024,
   endRssBytes: 120 * 1024 * 1024,
   peakRssBytes: 180 * 1024 * 1024,
+  peakRssPerRun: {
+    runs: 3,
+    mean: 170 * 1024 * 1024,
+    stddev: 5 * 1024 * 1024,
+    cvPct: (5 / 170) * 100,
+    median: 170 * 1024 * 1024,
+    iqr: 5 * 1024 * 1024,
+    min: 165 * 1024 * 1024,
+    max: 175 * 1024 * 1024,
+    values: [165 * 1024 * 1024, 170 * 1024 * 1024, 175 * 1024 * 1024],
+  },
   peakPssBytes: 150 * 1024 * 1024,
   peakPrivateBytes: 120 * 1024 * 1024,
   peakFootprintBytes: undefined,
@@ -42,7 +67,9 @@ const measurement: BenchmarkMeasurement = {
     runs: 3,
     meanMs: 1250,
     stddevMs: 50,
+    cvPct: 4,
     medianMs: 1200,
+    iqrMs: 150,
     minMs: 1100,
     maxMs: 1400,
     timesMs: [1100, 1200, 1400],
@@ -53,10 +80,12 @@ const measurement: BenchmarkMeasurement = {
 
 describe('benchmarkProcess', () => {
   it('measures duration and memory of a real process allocation directly', async () => {
+    const holdMs = process.platform === 'win32' ? 800 : 350;
+
     const result = await benchmarkProcess(
       'Allocate',
       process.execPath,
-      ['-e', 'const values = Array(5000000).fill(1); setTimeout(() => console.log(values.length), 350);'],
+      ['-e', `const values = Array(5000000).fill(1); setTimeout(() => console.log(values.length), ${String(holdMs)});`],
       { timing: 'direct' },
     );
 
@@ -66,11 +95,11 @@ describe('benchmarkProcess', () => {
     expect(result.timing.timesMs).toHaveLength(1);
     expect(result.peakRssBytes).toBeGreaterThan(30 * 1024 * 1024);
     expect(result.endRssBytes).toBeGreaterThan(0);
-    expect(result.scope).toBe(process.platform === 'win32' ? 'process' : 'process-tree');
+    expect(result.scope).toBe('process-tree');
     expect(result.samples.length).toBeGreaterThan(1);
   });
 
-  it.skipIf(!hasHyperfine2())('runs multiple repetitions through hyperfine 2 with a prepare hook', async () => {
+  it.skipIf(!hasHyperfine2())('runs multiple repetitions through hyperfine 2 with per-run memory metrics', async () => {
     const result = await benchmarkProcess(
       'Hyperfine allocate',
       process.execPath,
@@ -83,6 +112,8 @@ describe('benchmarkProcess', () => {
     expect(result.timing.runs).toBe(2);
     expect(result.timing.timesMs).toHaveLength(2);
     expect(result.peakRssBytes).toBeGreaterThan(30 * 1024 * 1024);
+    expect(result.peakRssPerRun?.runs).toBe(2);
+    expect(result.peakRssPerRun?.median).toBeGreaterThan(30 * 1024 * 1024);
   });
 
   it('collects V8 CPU and heap profiles in a separate process run', async () => {
@@ -97,6 +128,20 @@ describe('benchmarkProcess', () => {
     expect(result.profiles.every((profile) => !profile.path.startsWith('/'))).toBe(true);
   });
 
+  it('waits for delayed worker profile flushes before collecting profiles', async () => {
+    const directory = join(project.basePath, 'delayed-profiles');
+
+    mkdirSync(directory, { recursive: true });
+    const delayed = join(directory, 'Heap.worker.heapprofile');
+
+    setTimeout(() => {
+      writeFileSync(delayed, '{"head":{}}', 'utf8');
+    }, 60);
+
+    await waitForProfiles(directory, { quietMs: 100, maxWaitMs: 1000 });
+    expect(await project.exists('delayed-profiles/Heap.worker.heapprofile')).toBe(true);
+  });
+
   it('rejects a failing process with its captured output', async () => {
     await expect(
       benchmarkProcess('Fail', process.execPath, ['-e', 'console.error("boom"); process.exit(2)'], {
@@ -105,13 +150,15 @@ describe('benchmarkProcess', () => {
     ).rejects.toThrow(/Fail failed with code 2:[\s\S]*boom/);
   });
 
-  it('builds hyperfine 2 arguments with optional --prepare hook', () => {
+  it('builds hyperfine 2 arguments with optional --prepare and --warmup hooks', () => {
     expect(
-      hyperfineArguments('node', ['build.mjs', '--posts', '10'], 3, '/tmp/out.json', false, 'rm -rf .next'),
+      hyperfineArguments('node', ['build.mjs', '--posts', '10'], 5, '/tmp/out.json', false, 'rm -rf .next', 1),
     ).toEqual([
       '--runs',
-      '3',
-      '--metrics=time_wall_clock',
+      '5',
+      '--warmup',
+      '1',
+      '--metrics=time_wall_clock,memory_peak_resident',
       '--shell=none',
       '--prepare',
       'rm -rf .next',
@@ -128,6 +175,31 @@ describe('platform memory parsers', () => {
     expect(
       parseSmapsRollup(`Rss: 884 kB\nPss: 385 kB\nPrivate_Clean: 120 kB\nPrivate_Dirty: 68 kB\nAnonymous: 68 kB`),
     ).toEqual({ rss: 884 * 1024, pss: 385 * 1024, private: 188 * 1024 });
+  });
+
+  it('parses Linux procfs children and VmRSS without invoking ps', () => {
+    expect(parseProcChildren('102 204 309\n')).toEqual([102, 204, 309]);
+    expect(parseProcChildren('')).toEqual([]);
+    expect(parseProcStatusRss('Name:\tnode\nVmRSS:\t  40960 kB\nThreads:\t7\n')).toBe(40_960 * 1024);
+  });
+
+  it('normalizes Windows backslashes in NODE_OPTIONS profile directories', () => {
+    const dir = join(project.basePath, 'win-profile-env');
+    const env = profileEnvironment({}, `${dir}\\nested`);
+
+    expect(env['NODE_OPTIONS']).toContain('--cpu-prof-interval=5000');
+    expect(env['NODE_OPTIONS']).not.toContain('\\nested');
+    expect(env['NODE_OPTIONS']).toContain('/nested');
+  });
+
+  it('builds a Windows CIM process-tree memory query and parses tasklist CSV RSS', () => {
+    const script = windowsTreeMemoryCommand(4242);
+
+    expect(script).toContain('Get-CimInstance Win32_Process');
+    expect(script).toContain('$queue.Enqueue(4242)');
+    expect(script).toContain('WorkingSetSize');
+    expect(parseTasklistRss('"node.exe","4242","Console","1","52,480 K"\r\n')).toBe(52_480 * 1024);
+    expect(parseTasklistRss('INFO: No tasks are running which match the specified criteria.\r\n')).toBe(0);
   });
 
   it('includes the root and only its descendants in the process tree', () => {
@@ -151,12 +223,14 @@ describe('benchmark reports', () => {
     ],
   };
 
-  it('writes Markdown, accessible HTML, Speedscope and raw JSON, escaping every label', async () => {
+  it('writes Markdown, accessible HTML, Speedscope, raw JSON and decoupled benchmark-results.json', async () => {
     const paths = writeBenchmarkArtifacts(project.basePath, report);
     const html = await project.contents('benchmark-report.html');
     const json: unknown = JSON.parse(await project.contents('benchmark.json'));
+    const counts: unknown = JSON.parse(await project.contents('benchmark-results.json'));
 
     expect(paths.markdown.endsWith('benchmark-report.md')).toBe(true);
+    expect(paths.results.endsWith('benchmark-results.json')).toBe(true);
     expect(html).toContain('Build &lt;script&gt;');
     expect(html).toContain('Compile &lt;img&gt;');
     expect(html).toContain('role="img"');
@@ -164,61 +238,103 @@ describe('benchmark reports', () => {
     expect(html).toContain('speedscope/index.html#profileURL=');
     expect(html).toContain('Open allocation flame graph');
     expect(await project.contents('speedscope/index.html')).toContain('speedscope');
+    expect(counts).toEqual({ passed: 1, failed: 0, skipped: 0 });
     const expected: unknown = JSON.parse(JSON.stringify(report));
 
     expect(json).toEqual(expected);
+    expect(loadPreviousBenchmark(paths.json)?.title).toBe('Build <script>');
+    expect(loadPreviousBenchmark(join(project.basePath, 'missing.json'))).toBeUndefined();
   });
 
-  it('renders timing distributions and memory gauges without injecting markup', () => {
+  it('renders timing distributions (CV, IQR, per-run RSS) and memory gauges without injecting markup', () => {
     const html = renderBenchmarkHtml(report);
 
     expect(html).toContain('width:100%');
-    expect(html).toContain('Mean 1.25 s · median 1.20 s · σ 0.05 s · 150.0 MiB PSS');
+    expect(html).toContain('Mean 1.25 s · median 1.20 s (IQR 0.15 s) · σ 0.05 s (4.0%) · 150.0 MiB PSS');
+    expect(html).toContain('170.0 MiB ± 5.0 MiB');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<img>');
   });
 
-  it('compares the Next build with its controlled baseline', () => {
-    const next = { ...measurement, label: 'next build', durationMs: 2000 };
-    const standalone = { ...measurement, label: 'figatellultimate build', durationMs: 300 };
+  it('compares the Next build with its controlled baseline and renders trends vs a previous run', () => {
+    const next = {
+      ...measurement,
+      label: 'next build',
+      durationMs: 2000,
+      timing: { ...measurement.timing, medianMs: 2000 },
+    };
+
+    const standalone = {
+      ...measurement,
+      label: 'figatellultimate build',
+      durationMs: 300,
+      timing: { ...measurement.timing, medianMs: 300 },
+    };
 
     const baseline = {
       ...measurement,
       label: 'next build (baseline)',
       durationMs: 1200,
+      timing: { ...measurement.timing, medianMs: 1200 },
       peakPssBytes: 100 * 1024 * 1024,
     };
 
-    const html = renderBenchmarkHtml({ title: 'Build', measurements: [next, standalone], baseline });
+    const previous: BenchmarkReport = {
+      title: 'Previous build',
+      measurements: [
+        { ...next, timing: { ...next.timing, medianMs: 1600 } },
+        { ...standalone, timing: { ...standalone.timing, medianMs: 450 } },
+      ],
+    };
+
+    const html = renderBenchmarkHtml({ title: 'Build', measurements: [next, standalone], baseline, previous });
 
     expect(html).toContain('Attribution to figatellultimate');
     expect(html).toContain('+1.10 s');
     expect(html).toContain('+50.0 MiB');
+    expect(html).toContain('Trend vs previous run');
+    expect(html).toContain('⚠ slower');
+    expect(html).toContain('✓ faster');
   });
 
-  it('reads hyperfine wall-clock measurements', () => {
+  it('computes distribution statistics and reads hyperfine wall-clock + memory_peak_resident measurements', () => {
+    expect(summarizeDistribution([10, 20, 30, 40, 50])).toMatchObject({
+      runs: 5,
+      mean: 30,
+      median: 30,
+      iqr: 20,
+      min: 10,
+      max: 50,
+    });
+
     writeFileSync(
       join(project.basePath, 'hyperfine.json'),
       JSON.stringify({
         results: [
           {
-            measurements: [{ time_wall_clock: { value: 0.1 } }, { time_wall_clock: { value: 0.3 } }],
-            summary: {
-              time_wall_clock: { count: 2, mean: 0.2, stddev: 0.1, median: 0.2, min: 0.1, max: 0.3 },
-            },
+            measurements: [
+              { time_wall_clock: { value: 0.1 }, memory_peak_resident: { value: 50 * 1024 * 1024 } },
+              { time_wall_clock: { value: 0.3 }, memory_peak_resident: { value: 70 * 1024 * 1024 } },
+            ],
           },
         ],
       }),
     );
 
-    expect(readHyperfineTiming(join(project.basePath, 'hyperfine.json'))).toEqual({
+    const parsed = readHyperfineResults(join(project.basePath, 'hyperfine.json'));
+
+    expect(parsed.timing).toEqual({
       runs: 2,
       meanMs: 200,
       stddevMs: Math.sqrt(20_000),
+      cvPct: (Math.sqrt(20_000) / 200) * 100,
       medianMs: 200,
+      iqrMs: 100,
       minMs: 100,
       maxMs: 300,
       timesMs: [100, 300],
     });
+    expect(parsed.peakRssPerRun?.median).toBe(60 * 1024 * 1024);
+    expect(readHyperfineTiming(join(project.basePath, 'hyperfine.json'))).toEqual(parsed.timing);
   });
 });

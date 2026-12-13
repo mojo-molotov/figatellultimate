@@ -41,5 +41,9 @@ const nextConfig: NextConfig = {
 
 // Every message is precompiled (`i18n/labels.ts`): next-intl formats them with its `format-only` runtime, and no
 // page ships the ICU parser. `next dev` runs figatellultimate's watch in the same terminal; `next build` builds the
-// content first.
-export default withFigatellultimateNext(createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig)));
+// content first (skippable via `FIGATELLULTIMATE_SKIP_NEXT_PLUGIN=1` for controlled Next-only baseline benchmarks).
+const baseConfig = createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages(nextConfig));
+
+export default process.env['FIGATELLULTIMATE_SKIP_NEXT_PLUGIN'] === '1'
+  ? baseConfig
+  : withFigatellultimateNext(baseConfig);

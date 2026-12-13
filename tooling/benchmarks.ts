@@ -4,11 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { attachCgroup } from './benchmarks/cgroup.ts';
-import { hyperfineArguments, readHyperfineTiming, type BenchmarkTiming } from './benchmarks/hyperfine.ts';
+import {
+  hyperfineArguments,
+  readHyperfineResults,
+  type BenchmarkDistribution,
+  type BenchmarkTiming,
+} from './benchmarks/hyperfine.ts';
 import { createMemorySampler, type MemorySource, type MemoryValues } from './benchmarks/memory.ts';
-import { collectProfiles, profileEnvironment, type BenchmarkProfile } from './benchmarks/profiles.ts';
+import { collectProfiles, profileEnvironment, waitForProfiles, type BenchmarkProfile } from './benchmarks/profiles.ts';
 
-export { renderBenchmarkHtml, writeBenchmarkArtifacts } from './benchmarks/report.ts';
+export { loadPreviousBenchmark, renderBenchmarkHtml, writeBenchmarkArtifacts } from './benchmarks/report.ts';
 export type { BenchmarkReport } from './benchmarks/report.ts';
 
 interface MemorySample extends MemoryValues {
@@ -22,6 +27,7 @@ export interface BenchmarkMeasurement {
   readonly startRssBytes: number;
   readonly endRssBytes: number;
   readonly peakRssBytes: number;
+  readonly peakRssPerRun?: BenchmarkDistribution | undefined;
   readonly peakPssBytes?: number | undefined;
   readonly peakPrivateBytes?: number | undefined;
   readonly peakFootprintBytes?: number | undefined;
@@ -38,6 +44,7 @@ export interface BenchmarkProcessOptions {
   readonly env?: NodeJS.ProcessEnv | undefined;
   readonly shell?: boolean | undefined;
   readonly runs?: number | undefined;
+  readonly warmup?: number | undefined;
   readonly prepare?: string | undefined;
   readonly timing?: 'hyperfine' | 'direct' | undefined;
   readonly profileDirectory?: string | undefined;
@@ -49,7 +56,9 @@ const oneTiming = (durationMs: number): BenchmarkTiming => ({
   runs: 1,
   meanMs: durationMs,
   stddevMs: undefined,
+  cvPct: undefined,
   medianMs: durationMs,
+  iqrMs: 0,
   minMs: durationMs,
   maxMs: durationMs,
   timesMs: [durationMs],
@@ -78,6 +87,9 @@ export async function benchmarkProcess(
 
   if (!Number.isInteger(runs) || runs < 1) throw new TypeError(`${label}: runs must be a positive integer`);
 
+  if (options.warmup !== undefined && (!Number.isInteger(options.warmup) || options.warmup < 0))
+    throw new TypeError(`${label}: warmup must be a non-negative integer`);
+
   if (options.profileDirectory !== undefined && runs !== 1)
     throw new TypeError(`${label}: profiling uses a separate run`);
 
@@ -93,7 +105,15 @@ export async function benchmarkProcess(
 
   const executableArgs =
     useHyperfine && hyperfineOutput !== undefined
-      ? hyperfineArguments(command, args, runs, hyperfineOutput, options.shell ?? false, options.prepare)
+      ? hyperfineArguments(
+          command,
+          args,
+          runs,
+          hyperfineOutput,
+          options.shell ?? false,
+          options.prepare,
+          options.warmup,
+        )
       : [...args];
 
   const baseEnvironment = { ...process.env, ...options.env };
@@ -147,7 +167,7 @@ export async function benchmarkProcess(
   const timer = setInterval(sample, SAMPLE_MS);
 
   try {
-    return await new Promise<BenchmarkMeasurement>((resolve, reject) => {
+    const exit = await new Promise<{ readonly code: number | null }>((resolve, reject) => {
       child.once('error', (error) => {
         if (finished) return;
 
@@ -165,55 +185,53 @@ export async function benchmarkProcess(
 
         finished = true;
         sample();
-
-        if (code !== 0) {
-          reject(new Error(`${label} failed with code ${String(code)}:\n${stdout}${stderr}`));
-
-          return;
-        }
-
-        try {
-          const durationMs = performance.now() - started;
-
-          const timing =
-            useHyperfine && hyperfineOutput !== undefined
-              ? readHyperfineTiming(hyperfineOutput)
-              : oneTiming(durationMs);
-
-          const nonEmpty = samples.filter((entry) => entry.rssBytes > 0);
-          const final = nonEmpty.at(-1) ?? samples[0];
-          const initial = samples[0];
-
-          if (initial === undefined || final === undefined)
-            throw new TypeError(`${label} did not produce a memory sample`);
-
-          const cgroupPeak = cgroup?.peak();
-
-          const profiles = profiling
-            ? collectProfiles(label, options.profileDirectory, options.cwd ?? process.cwd())
-            : [];
-
-          resolve({
-            label,
-            durationMs: timing.meanMs,
-            startRssBytes: initial.rssBytes,
-            endRssBytes: final.rssBytes,
-            peakRssBytes: Math.max(0, ...samples.map((entry) => entry.rssBytes)),
-            peakPssBytes: peak(samples, 'pssBytes'),
-            peakPrivateBytes: peak(samples, 'privateBytes'),
-            peakFootprintBytes: peak(samples, 'footprintBytes'),
-            peakCgroupBytes: cgroupPeak,
-            scope: process.platform === 'win32' ? 'process' : 'process-tree',
-            memorySource: memory.source,
-            timing,
-            samples,
-            profiles,
-          });
-        } catch (error) {
-          reject(error instanceof Error ? error : new Error(String(error)));
-        }
+        resolve({ code });
       });
     });
+
+    if (exit.code !== 0) throw new Error(`${label} failed with code ${String(exit.code)}:\n${stdout}${stderr}`);
+
+    const durationMs = performance.now() - started;
+
+    const hyperfine = useHyperfine && hyperfineOutput !== undefined ? readHyperfineResults(hyperfineOutput) : undefined;
+
+    const timing = hyperfine === undefined ? oneTiming(durationMs) : hyperfine.timing;
+    const peakRssPerRun = hyperfine?.peakRssPerRun;
+
+    const nonEmpty = samples.filter((entry) => entry.rssBytes > 0);
+    const final = nonEmpty.at(-1) ?? samples[0];
+    const initial = samples[0];
+
+    if (initial === undefined || final === undefined) throw new TypeError(`${label} did not produce a memory sample`);
+
+    const cgroupPeak = cgroup?.peak();
+
+    if (options.profileDirectory !== undefined) await waitForProfiles(options.profileDirectory);
+
+    const profiles =
+      options.profileDirectory === undefined
+        ? []
+        : collectProfiles(label, options.profileDirectory, options.cwd ?? process.cwd());
+
+    const sampledPeakRss = Math.max(0, ...samples.map((entry) => entry.rssBytes));
+
+    return {
+      label,
+      durationMs: timing.meanMs,
+      startRssBytes: initial.rssBytes,
+      endRssBytes: final.rssBytes,
+      peakRssBytes: Math.max(sampledPeakRss, peakRssPerRun?.max ?? 0),
+      ...(peakRssPerRun === undefined ? {} : { peakRssPerRun }),
+      peakPssBytes: peak(samples, 'pssBytes'),
+      peakPrivateBytes: peak(samples, 'privateBytes'),
+      peakFootprintBytes: peak(samples, 'footprintBytes'),
+      peakCgroupBytes: cgroupPeak,
+      scope: 'process-tree',
+      memorySource: memory.source,
+      timing,
+      samples,
+      profiles,
+    };
   } finally {
     clearInterval(timer);
     memory.close();

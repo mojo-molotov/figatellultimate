@@ -1,7 +1,7 @@
 name: Benchmarks
 
-# Real process benchmarks: hyperfine timings, cgroup/PSS memory and V8 CPU/heap profiles for the example's build steps.
-# Weekly and on demand, never on each pull request. The load-test budgets and reports remain separate.
+# Real process benchmarks: hyperfine 2 cold & warm timings, cgroup/PSS memory, trend vs previous run, and V8 CPU/heap
+# profiles for the example's build steps. Weekly and on demand, never on each pull request.
 on:
   schedule:
     - cron: '30 6 * * 1'
@@ -40,6 +40,25 @@ jobs:
           echo "38e59087bd65520930a13cf513d8a493b7043741e8ad62349a8a9929eb61bc5c  $archive" | sha256sum --check
           tar -xzf "$archive" --strip-components=1 -C "$directory"
           echo "$directory" >> "$GITHUB_PATH"
+      - name: Prepare delegated cgroup v2
+        run: |
+          set -euo pipefail
+          if [ -f /sys/fs/cgroup/cgroup.controllers ] && grep -qw memory /sys/fs/cgroup/cgroup.controllers; then
+            CGROUP_DIR="/sys/fs/cgroup/figatellultimate-bench"
+            if sudo -n mkdir -p "$CGROUP_DIR" 2>/dev/null; then
+              echo "+memory" | sudo -n tee /sys/fs/cgroup/cgroup.subtree_control >/dev/null 2>&1 || true
+              sudo -n chown -R "$(id -u):$(id -g)" "$CGROUP_DIR"
+              echo "BENCHMARK_CGROUP=1" >> "$GITHUB_ENV"
+              echo "BENCHMARK_CGROUP_ROOT=$CGROUP_DIR" >> "$GITHUB_ENV"
+            fi
+          fi
+      - name: Fetch previous benchmark for trend comparison
+        run: |
+          set -euo pipefail
+          if git fetch --depth=1 origin allure-reports-benchmarks 2>/dev/null; then
+            git show origin/allure-reports-benchmarks:benchmarks/files/benchmark.json \
+              > "$RUNNER_TEMP/previous-benchmark.json" 2>/dev/null || rm -f "$RUNNER_TEMP/previous-benchmark.json"
+          fi
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Build the workspace packages
@@ -47,15 +66,20 @@ jobs:
       - name: Generate posts and measure process steps
         env:
           POSTS: ${{ inputs.posts || '2500' }}
-          BENCHMARK_CGROUP: '1'
         run: |
+          set -euo pipefail
           case "$POSTS" in
             '' | *[!0-9]*)
               echo "::error::posts must be a positive integer: $POSTS"
               exit 1
               ;;
           esac
-          pnpm --filter figatellultimate-example-next example:load --posts "$POSTS" --runs 3 --profile --baseline --skip-navigation
+          extra=()
+          if [ -f "$RUNNER_TEMP/previous-benchmark.json" ]; then
+            extra=(--previous "$RUNNER_TEMP/previous-benchmark.json")
+          fi
+          pnpm --filter figatellultimate-example-next example:load \
+            --posts "$POSTS" --runs 5 --warm --profile --baseline --skip-navigation "${extra[@]}"
       - name: Add the report to the job summary
         if: always()
         run: |
@@ -66,7 +90,7 @@ jobs:
         if: always()
         run: |
           mkdir -p benchmark-report
-          for report in .tmp/load-*/benchmark-report.md .tmp/load-*/benchmark-report.html .tmp/load-*/benchmark.json .tmp/load-*/results.json; do
+          for report in .tmp/load-*/benchmark-report.md .tmp/load-*/benchmark-report.html .tmp/load-*/benchmark.json .tmp/load-*/benchmark-results.json; do
             if [ -f "$report" ]; then cp "$report" benchmark-report/; fi
           done
           for assets in .tmp/load-*/profiles .tmp/load-*/speedscope; do
@@ -107,6 +131,6 @@ jobs:
           title: Benchmarks
           frequency: weekly
           markdown: benchmark-report/benchmark-report.md
-          counts: benchmark-report/results.json
+          counts: benchmark-report/benchmark-results.json
           extra-dir: benchmark-report
           extra-name: files

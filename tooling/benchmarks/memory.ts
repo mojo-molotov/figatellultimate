@@ -1,9 +1,9 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export type MemorySource = 'smaps_rollup' | 'footprint' | 'rss-tree' | 'windows-process';
+export type MemorySource = 'smaps_rollup' | 'footprint' | 'rss-tree' | 'windows-process-tree';
 
 export interface MemoryValues {
   readonly rssBytes: number;
@@ -34,6 +34,21 @@ export function parseSmapsRollup(source: string): {
   };
 }
 
+export function parseProcChildren(source: string): number[] {
+  return source
+    .trim()
+    .split(/\s+/)
+    .filter((token) => token !== '')
+    .map(Number)
+    .filter((pid) => Number.isInteger(pid) && pid > 0);
+}
+
+export function parseProcStatusRss(source: string): number {
+  const match = /^VmRSS:\s+(\d+)\s+kB$/m.exec(source);
+
+  return match === null ? 0 : kib(match[1]);
+}
+
 export function processTree(rootPid: number, source?: string): { readonly pid: number; readonly rssBytes: number }[] {
   const output =
     source ?? execFileSync('ps', ['-eo', 'pid=,ppid=,rss='], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -53,10 +68,10 @@ export function processTree(rootPid: number, source?: string): { readonly pid: n
     )
       continue;
 
-    const process = { pid, rssBytes: rss * 1024 };
+    const proc = { pid, rssBytes: rss * 1024 };
 
-    processes.set(pid, process);
-    children.set(parent, [...(children.get(parent) ?? []), process]);
+    processes.set(pid, proc);
+    children.set(parent, [...(children.get(parent) ?? []), proc]);
   }
 
   const root = processes.get(rootPid);
@@ -80,39 +95,164 @@ export function processTree(rootPid: number, source?: string): { readonly pid: n
   return result;
 }
 
+/** Walks `rootPid` and its descendants directly via Linux procfs (`/proc/<pid>/task/<tid>/children`) without forking `ps`. */
+function procfsTreePids(rootPid: number): number[] | undefined {
+  try {
+    readdirSync(`/proc/${String(rootPid)}/task`);
+  } catch {
+    return undefined;
+  }
+
+  const visited = new Set<number>();
+  const pending = [rootPid];
+
+  while (pending.length > 0) {
+    const pid = pending.pop();
+
+    if (pid === undefined || visited.has(pid)) continue;
+
+    visited.add(pid);
+
+    try {
+      const tasks = readdirSync(`/proc/${String(pid)}/task`);
+
+      for (const tid of tasks) {
+        try {
+          const raw = readFileSync(`/proc/${String(pid)}/task/${tid}/children`, 'utf8');
+
+          for (const childPid of parseProcChildren(raw)) {
+            if (!visited.has(childPid)) pending.push(childPid);
+          }
+        } catch {
+          // A thread may exit between listing tasks and reading its children.
+        }
+      }
+    } catch {
+      // The process may exit during traversal.
+    }
+  }
+
+  return [...visited];
+}
+
 function linuxMemory(rootPid: number): MemoryValues {
-  const tree = processTree(rootPid);
+  const procPids = procfsTreePids(rootPid);
+  const pids = procPids ?? processTree(rootPid).map((entry) => entry.pid);
+  let rssBytes = 0;
   let pssBytes = 0;
   let privateBytes = 0;
   let detailed = false;
 
-  for (const child of tree) {
+  for (const pid of pids) {
     try {
-      const memory = parseSmapsRollup(readFileSync(`/proc/${String(child.pid)}/smaps_rollup`, 'utf8'));
+      const memory = parseSmapsRollup(readFileSync(`/proc/${String(pid)}/smaps_rollup`, 'utf8'));
 
+      rssBytes += memory.rss;
       pssBytes += memory.pss;
       privateBytes += memory.private;
       detailed = true;
     } catch {
-      // A process may exit between ps and procfs; hidepid can also make its detailed maps unavailable.
+      try {
+        rssBytes += parseProcStatusRss(readFileSync(`/proc/${String(pid)}/status`, 'utf8'));
+      } catch {
+        // A process may exit between discovery and procfs read; hidepid can also restrict access.
+      }
     }
   }
 
   return {
-    rssBytes: tree.reduce((sum, child) => sum + child.rssBytes, 0),
+    rssBytes,
     pssBytes: detailed ? pssBytes : undefined,
     privateBytes: detailed ? privateBytes : undefined,
   };
 }
 
-function windowsMemory(pid: number): MemoryValues {
-  const output = execFileSync(
-    'powershell',
-    ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Id ${String(pid)}).WorkingSet64`],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
-  );
+/** PowerShell command summing WorkingSetSize across `rootPid` and all of its descendants via CIM. */
+export function windowsTreeMemoryCommand(rootPid: number): string {
+  return [
+    '$procs = Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,WorkingSetSize;',
+    '$byParent = @{};',
+    'foreach ($p in $procs) { $byParent[[int]$p.ParentProcessId] += @($p) };',
+    `$byId = @{}; foreach ($p in $procs) { $byId[[int]$p.ProcessId] = $p };`,
+    `$queue = New-Object System.Collections.Generic.Queue[int]; $queue.Enqueue(${String(rootPid)});`,
+    '$seen = New-Object System.Collections.Generic.HashSet[int]; [int64]$total = 0;',
+    'while ($queue.Count -gt 0) {',
+    '  $id = $queue.Dequeue(); if (-not $seen.Add($id)) { continue };',
+    '  if ($byId.ContainsKey($id)) { $total += [int64]$byId[$id].WorkingSetSize };',
+    '  foreach ($c in $byParent[$id]) { $queue.Enqueue([int]$c.ProcessId) }',
+    '};',
+    '$total',
+  ].join(' ');
+}
 
-  return { rssBytes: Number(output.trim()) };
+/** Parse WorkingSet bytes from `tasklist /FO CSV /NH /FI "PID eq <pid>"` output across Windows locales. */
+export function parseTasklistRss(source: string): number {
+  const line = source.trim().split(/\r?\n/u)[0] ?? '';
+  const match = /^"[^"]*","[^"]*","[^"]*","[^"]*","([^"]+)"$/u.exec(line);
+
+  if (match === null) return 0;
+
+  const digits = (match[1] ?? '').replaceAll(/\D/gu, '');
+
+  if (digits.length === 0) return 0;
+
+  const kibibytes = Number(digits);
+
+  return Number.isFinite(kibibytes) ? kibibytes * 1024 : 0;
+}
+
+function windowsFastRss(rootPid: number): number {
+  try {
+    const output = execFileSync('tasklist', ['/FO', 'CSV', '/NH', '/FI', `PID eq ${String(rootPid)}`], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+
+    return parseTasklistRss(output);
+  } catch {
+    return 0;
+  }
+}
+
+function createWindowsSampler(rootPid: number): MemorySampler {
+  let lastTreeSample = 0;
+  let lastTreeBytes = 0;
+  let inFlight = false;
+  let closed = false;
+
+  return {
+    source: 'windows-process-tree',
+    sample: () => {
+      // Fast native `tasklist` (~25 ms) guarantees short-lived processes are captured before PowerShell finishes booting.
+      const fastRss = windowsFastRss(rootPid);
+
+      // Run the CIM descendant-tree query asynchronously so PowerShell startup (~600 ms) never stalls sampling.
+      if (!closed && !inFlight && (Date.now() - lastTreeSample >= 500 || lastTreeSample === 0)) {
+        lastTreeSample = Date.now();
+        inFlight = true;
+
+        execFile(
+          'powershell',
+          ['-NoProfile', '-NonInteractive', '-Command', windowsTreeMemoryCommand(rootPid)],
+          { maxBuffer: 1024 * 1024 },
+          (error, stdout) => {
+            inFlight = false;
+
+            if (closed || error !== null) return;
+
+            const value = Number(stdout.trim());
+
+            if (Number.isFinite(value) && value > 0) lastTreeBytes = value;
+          },
+        );
+      }
+
+      return { rssBytes: Math.max(fastRss, lastTreeBytes) };
+    },
+    close: () => {
+      closed = true;
+    },
+  };
 }
 
 export interface MemorySampler {
@@ -122,8 +262,7 @@ export interface MemorySampler {
 }
 
 export function createMemorySampler(rootPid: number): MemorySampler {
-  if (process.platform === 'win32')
-    return { source: 'windows-process', sample: () => windowsMemory(rootPid), close: () => {} };
+  if (process.platform === 'win32') return createWindowsSampler(rootPid);
 
   if (process.platform === 'linux')
     return { source: 'smaps_rollup', sample: () => linuxMemory(rootPid), close: () => {} };
@@ -139,6 +278,12 @@ export function createMemorySampler(rootPid: number): MemorySampler {
   const output = join(temporary, 'footprint.json');
   let lastFootprint = 0;
   let lastFootprintBytes: number | undefined;
+  let inFlight = false;
+  let closed = false;
+
+  const cleanup = (): void => {
+    rmSync(temporary, { recursive: true, force: true });
+  };
 
   return {
     source: 'footprint',
@@ -146,28 +291,46 @@ export function createMemorySampler(rootPid: number): MemorySampler {
       const tree = processTree(rootPid);
       const rssBytes = tree.reduce((sum, child) => sum + child.rssBytes, 0);
 
-      if (Date.now() - lastFootprint >= 1000 || lastFootprint === 0) {
+      // Run `footprint` asynchronously so its 200-500 ms inspection never stalls the Node event loop.
+      if (!closed && !inFlight && tree.length > 0 && (Date.now() - lastFootprint >= 1000 || lastFootprint === 0)) {
         lastFootprint = Date.now();
+        inFlight = true;
 
-        try {
-          execFileSync('footprint', ['--noCategories', '--json', output, ...tree.map((child) => String(child.pid))], {
-            stdio: 'ignore',
-          });
-          const report: unknown = JSON.parse(readFileSync(output, 'utf8'));
+        execFile(
+          'footprint',
+          ['--noCategories', '--json', output, ...tree.map((child) => String(child.pid))],
+          { maxBuffer: 1024 * 1024 },
+          (error) => {
+            inFlight = false;
 
-          const footprint: unknown =
-            typeof report === 'object' && report !== null ? Reflect.get(report, 'total footprint') : undefined;
+            if (closed) {
+              cleanup();
 
-          lastFootprintBytes = typeof footprint === 'number' ? footprint : undefined;
-        } catch {
-          lastFootprintBytes = undefined;
-        }
+              return;
+            }
+
+            if (error !== null) return;
+
+            try {
+              const report: unknown = JSON.parse(readFileSync(output, 'utf8'));
+
+              const footprint: unknown =
+                typeof report === 'object' && report !== null ? Reflect.get(report, 'total footprint') : undefined;
+
+              if (typeof footprint === 'number' && Number.isFinite(footprint)) lastFootprintBytes = footprint;
+            } catch {
+              // Ignore partial/missing JSON if the target process exited mid-inspection.
+            }
+          },
+        );
       }
 
       return { rssBytes, footprintBytes: lastFootprintBytes };
     },
     close: () => {
-      rmSync(temporary, { recursive: true, force: true });
+      closed = true;
+
+      if (!inFlight) cleanup();
     },
   };
 }

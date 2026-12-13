@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,7 +10,10 @@ export interface BenchmarkProfile {
 
 export function profileEnvironment(environment: NodeJS.ProcessEnv, directory: string): NodeJS.ProcessEnv {
   mkdirSync(directory, { recursive: true });
-  const quoted = `"${directory.replaceAll('"', '\\"')}"`;
+  // Node.js parses `NODE_OPTIONS` with POSIX backslash escaping inside double quotes; forward slashes work natively
+  // on Windows and prevent `D:\a\...` from losing its path separators.
+  const normalized = directory.replaceAll('\\', '/');
+  const quoted = `"${normalized.replaceAll('"', '\\"')}"`;
 
   // 5 ms sampling interval (200 Hz): accurate flame graphs for multi-second builds while keeping `.cpuprofile`
   // artifacts well under GitHub's 90 MB publication guard at 2,500+ posts.
@@ -23,6 +26,50 @@ export function profileEnvironment(environment: NodeJS.ProcessEnv, directory: st
   ].join(' ');
 
   return { ...environment, NODE_OPTIONS: [environment['NODE_OPTIONS'], flags].filter(Boolean).join(' ') };
+}
+
+function profileSignature(directory: string): string {
+  if (!existsSync(directory)) return '';
+
+  return readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && (entry.name.endsWith('.cpuprofile') || entry.name.endsWith('.heapprofile')))
+    .map((entry) => {
+      try {
+        return `${entry.name}:${String(statSync(join(directory, entry.name)).size)}`;
+      } catch {
+        return `${entry.name}:0`;
+      }
+    })
+    .sort()
+    .join('|');
+}
+
+/**
+ * Waits briefly for detached or exiting worker processes (such as Next.js build workers) to finish flushing their V8
+ * `.cpuprofile` / `.heapprofile` files to disk before collecting them.
+ */
+export async function waitForProfiles(
+  directory: string,
+  options: { readonly quietMs?: number | undefined; readonly maxWaitMs?: number | undefined } = {},
+): Promise<void> {
+  const quietMs = options.quietMs ?? 250;
+  const maxWaitMs = options.maxWaitMs ?? 1500;
+  const pollMs = 50;
+  const deadline = Date.now() + maxWaitMs;
+  let last = profileSignature(directory);
+  let stableSince = Date.now();
+
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+    const current = profileSignature(directory);
+
+    if (current !== last) {
+      last = current;
+      stableSince = Date.now();
+    } else if (current !== '' && Date.now() - stableSince >= quietMs) {
+      return;
+    }
+  }
 }
 
 export function collectProfiles(label: string, directory: string, base: string): BenchmarkProfile[] {
