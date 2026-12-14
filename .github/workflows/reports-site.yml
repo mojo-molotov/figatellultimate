@@ -13,7 +13,7 @@ permissions:
 
 # Every run assembles the branches' current state, so only the latest waiting deployment is needed.
 concurrency:
-  group: allure-reports-site
+  group: reports-site
   cancel-in-progress: false
 
 jobs:

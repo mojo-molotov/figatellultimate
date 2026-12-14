@@ -45,7 +45,7 @@ Dependabot opens one pull request per update, weekly, for the npm packages (thro
    git fetch --prune
    ```
 
-   Only `dependabot/*` branches are touched. `allure-reports-*` branches hold the test reports and stay.
+   Only `dependabot/*` branches are touched. `allure-reports-*` and `custom-reports-*` branches hold the reports and stay.
 
 7. **Check main**: `git pull`, `pnpm install`, `pnpm check`. When a release follows, its tarballs are built from this state.
 

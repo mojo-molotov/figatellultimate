@@ -27,7 +27,13 @@ function git(cwd: string, args: string[]): string {
   return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 }
 
-function publish(root: string, remote: string, family: string, run: string): Promise<void> {
+function publish(
+  root: string,
+  remote: string,
+  family: string,
+  run: string,
+  branch = `allure-reports-${family}`,
+): Promise<void> {
   const cwd = join(root, `publish-${family}-${run}`);
 
   write(join(cwd, '.publication', family, 'index.html'), `${family} run ${run}`);
@@ -39,7 +45,7 @@ function publish(root: string, remote: string, family: string, run: string): Pro
   return new Promise((resolve, reject) => {
     const child = spawn('bash', [PUBLISH, `file://${remote}`], {
       cwd,
-      env: { ...process.env, FAMILY: family, RUN_NUMBER: run, GIT_CONFIG_GLOBAL: '/dev/null' },
+      env: { ...process.env, BRANCH: branch, FAMILY: family, RUN_NUMBER: run, GIT_CONFIG_GLOBAL: '/dev/null' },
       stdio: 'pipe',
     });
 
@@ -195,16 +201,20 @@ describe('reports publication', () => {
     expect(() => readFileSync(join(family, 'runs', '12', 'index.html'))).toThrow();
   });
 
-  it('publishes simultaneous families independently and assembles only their current branches', async () => {
+  it('publishes simultaneous Allure and custom families independently and assembles their current branches', async () => {
     const root = temporaryDirectory();
     const remote = join(root, 'remote.git');
 
     git(root, ['init', '--bare', '--quiet', remote]);
 
-    await Promise.all([publish(root, remote, 'browsers', '48'), publish(root, remote, 'ci', '525')]);
+    await Promise.all([
+      publish(root, remote, 'browsers', '48'),
+      publish(root, remote, 'ci', '525'),
+      publish(root, remote, 'load', '38', 'custom-reports-load'),
+    ]);
 
-    for (const family of ['browsers', 'ci']) {
-      const vercel = git(root, ['--git-dir', remote, 'show', `allure-reports-${family}:examples/next/vercel.json`]);
+    for (const branch of ['allure-reports-browsers', 'allure-reports-ci', 'custom-reports-load']) {
+      const vercel = git(root, ['--git-dir', remote, 'show', `${branch}:examples/next/vercel.json`]);
 
       expect(JSON.parse(vercel)).toEqual({ git: { deploymentEnabled: false } });
     }
@@ -219,15 +229,17 @@ describe('reports publication', () => {
 
     mkdirSync(join(site, 'tooling'), { recursive: true });
     cpSync(join(ROOT, 'tooling', 'reports-index.ts'), join(site, 'tooling', 'reports-index.ts'));
-    execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load'], {
+    execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load', 'example'], {
       cwd: site,
       encoding: 'utf8',
     });
 
     expect(readFileSync(join(site, '.site', 'browsers', 'index.html'), 'utf8')).toBe('browsers run 49');
     expect(readFileSync(join(site, '.site', 'ci', 'index.html'), 'utf8')).toBe('ci run 525');
+    expect(readFileSync(join(site, '.site', 'load', 'index.html'), 'utf8')).toBe('load run 38');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="browsers/"');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="ci/"');
-    expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).not.toContain('href="load/"');
+    expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="load/"');
+    expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).not.toContain('href="example/"');
   });
 });

@@ -20,13 +20,16 @@ copy_family() {
 }
 
 for family in "$@"; do
-  branch="allure-reports-$family"
-  branch_ref=$(git ls-remote "$remote" "refs/heads/$branch" | cut -f1)
+  for engine in custom allure; do
+    branch="$engine-reports-$family"
+    branch_ref=$(git ls-remote "$remote" "refs/heads/$branch" | cut -f1)
 
-  if [ -n "$branch_ref" ]; then
-    git clone -q --depth=1 --branch "$branch" "$remote" ".reports/$family"
-    copy_family ".reports/$family" "$family"
-  fi
+    if [ -n "$branch_ref" ]; then
+      git clone -q --depth=1 --branch "$branch" "$remote" ".reports/$family"
+      copy_family ".reports/$family" "$family"
+      break
+    fi
+  done
 done
 
 node tooling/reports-index.ts index --site .site

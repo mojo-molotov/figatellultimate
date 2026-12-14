@@ -2,7 +2,7 @@
 set -euo pipefail
 
 remote=$1
-branch="allure-reports-$FAMILY"
+branch="$BRANCH"
 base=$(git ls-remote "$remote" "refs/heads/$branch" | cut -f1)
 
 rm -rf .allure-reports

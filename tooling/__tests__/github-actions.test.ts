@@ -95,15 +95,18 @@ describe('GitHub Actions', () => {
     for (const file of publishers) {
       const source = readFileSync(file, 'utf8');
       const family = /family: ([\w-]+)/.exec(source)?.[1];
+      const engine = /^\s+markdown:/m.test(source) ? 'custom' : 'allure';
 
       expect(family, relative(ROOT, file)).toBeDefined();
       expect(source, relative(ROOT, file)).toMatch(
-        new RegExp(`concurrency:\\n\\s+group: allure-reports-${family ?? ''}\\n\\s+cancel-in-progress: false`),
+        new RegExp(`concurrency:\\n\\s+group: ${engine}-reports-${family ?? ''}\\n\\s+cancel-in-progress: false`),
       );
     }
 
-    expect(action).toContain('BRANCH: allure-reports-${{ inputs.family }}');
-    expect(publish).toContain('branch="allure-reports-$FAMILY"');
+    const branch = "BRANCH: ${{ inputs.markdown == '' && 'allure-reports' || 'custom-reports' }}-${{ inputs.family }}";
+
+    expect(action.split(branch)).toHaveLength(3);
+    expect(publish).toContain('branch="$BRANCH"');
     expect(publish).toContain('git push -q --force-with-lease="$branch:$base" "$remote" "$branch"');
   });
 
@@ -138,7 +141,7 @@ describe('GitHub Actions', () => {
     expect(declared).toEqual(expected);
     expect(site).toContain('mapfile -t families');
     expect(site).toContain('.github/workflows/*.yml | sort -u');
-    expect(site).toMatch(/concurrency:\n {2}group: allure-reports-site\n {2}cancel-in-progress: false/);
+    expect(site).toMatch(/concurrency:\n {2}group: reports-site\n {2}cancel-in-progress: false/);
     expect(site).toContain('bash .github/actions/reports-publish/assemble.sh "$remote" "${families[@]}"');
     expect(site).toContain('actions/upload-pages-artifact@');
     expect(site).toContain('actions/deploy-pages@');
