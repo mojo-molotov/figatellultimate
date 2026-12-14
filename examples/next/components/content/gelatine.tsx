@@ -34,18 +34,19 @@ export interface GelatineProps {
   /** The box's classes: its size and position, as the element it replaces would have them. */
   readonly className: string;
   readonly children: ReactNode;
+  readonly 'data-slot'?: string;
 }
 
 /**
  * A `<span>` that wobbles like jelly on each pointer entry, on a computer.
  *
  * @param props - The box's classes and its content.
- * @returns The box, `data-slot="corsicamon-face"`.
+ * @returns The box, `data-slot="corsicamon-face"` unless another slot is given.
  *
  * @example
  * <Gelatine className="relative block size-[72px]"><Image src="/face.png" alt="" fill /></Gelatine>
  */
-export function Gelatine({ className, children }: GelatineProps): ReactNode {
+export function Gelatine({ className, children, 'data-slot': slot = 'corsicamon-face' }: GelatineProps): ReactNode {
   const box = useRef<HTMLSpanElement>(null);
   const wobble = useRef<Animation | null>(null);
   const frame = useRef(0);
@@ -63,7 +64,7 @@ export function Gelatine({ className, children }: GelatineProps): ReactNode {
   };
 
   return (
-    <span ref={box} data-slot="corsicamon-face" className={className} onPointerEnter={replay}>
+    <span ref={box} data-slot={slot} className={className} onPointerEnter={replay}>
       {children}
     </span>
   );

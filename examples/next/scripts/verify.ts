@@ -1498,15 +1498,15 @@ for (const url of ['/', '/en']) {
     `${url}: a heading links to itself, or the page has no section heading`,
   );
 
-  const logo = body.match(/<img[^>]*data-slot="home-logo"[^>]*>/)?.[0] ?? '';
+  const logo = body.match(/<img[^>]*data-slot="home-logo-image"[^>]*>/)?.[0] ?? '';
   const title = body.indexOf('data-slot="mdx-h1"');
 
   check(
-    body.includes(`<div data-slot="mdx">${logo}`) &&
+    body.includes('<div data-slot="mdx"><span data-slot="home-logo"') &&
       logo.includes('alt="figatellultimate"') &&
       logo.includes('figatellultimate-logo.png') &&
       logo.length > 0 &&
-      title > logo.length,
+      title > body.indexOf(logo),
     `${url}: the home logo is missing, not first, or not followed by its title`,
   );
 }

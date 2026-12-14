@@ -1754,7 +1754,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
     const branding = await home.evaluate(() => {
       const body = document.querySelector('[data-slot="mdx"]');
-      const logo = document.querySelector('[data-slot="home-logo"]');
+      const logo = document.querySelector('[data-slot="home-logo-image"]');
       const title = body?.querySelector('h1');
       const main = document.querySelector('main');
       const logoBox = logo?.getBoundingClientRect();
