@@ -118,7 +118,11 @@ export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T>
     }
   });
 
-  shared.queue = run.catch(() => undefined);
+  // Its end alone: the queue outlives the build, and would keep every document until the next one.
+  shared.queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
 
   return run;
 }
