@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig, type ViteUserConfig } from 'vitest/config';
 
-import { allureReporter } from './tooling/allure.ts';
+import { REPORTERS } from './tooling/allure.ts';
 import { TEST_TIMEOUTS } from './tooling/timeouts.ts';
 
 /**
@@ -15,7 +15,7 @@ const PACKAGES = ['visual-effects', 'facets', 'search', 'ui'];
 const config: ViteUserConfig = defineConfig({
   resolve: { conditions: ['@figatellultimate/source'] },
   test: {
-    reporters: ['default', allureReporter('browsers')],
+    reporters: REPORTERS,
     ...TEST_TIMEOUTS,
     projects: PACKAGES.map((name) => ({
       resolve: { conditions: ['@figatellultimate/source'] },

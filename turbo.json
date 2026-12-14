@@ -6,7 +6,6 @@
     "vitest.config.ts",
     "vitest.cli.config.ts",
     "tooling/allure.ts",
-    "tooling/allure-behaviors.ts",
     "tooling/async-timeout.setup.ts",
     "tooling/console.setup.ts",
     "tooling/css-bundle.ts",

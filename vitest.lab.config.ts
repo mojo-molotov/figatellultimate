@@ -1,6 +1,6 @@
 import { defineConfig, type ViteUserConfig } from 'vitest/config';
 
-import { allureReporter } from './tooling/allure.ts';
+import { REPORTERS } from './tooling/allure.ts';
 import { workspaceSourceAliases } from './tooling/sources.ts';
 import { TEST_TIMEOUTS } from './tooling/timeouts.ts';
 
@@ -9,7 +9,7 @@ const config: ViteUserConfig = defineConfig({
   // Sources through Vite only (`tooling/sources.ts`); Content Collections loads the built adapter.
   resolve: { alias: workspaceSourceAliases(import.meta.dirname) },
   test: {
-    reporters: ['default', allureReporter('lab')],
+    reporters: REPORTERS,
     ...TEST_TIMEOUTS,
     include: ['packages/*/src/**/__tests__/**/*.lab.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/.tmp/**'],

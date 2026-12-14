@@ -15,8 +15,6 @@
  *       .mockImplementation(…)`): its mock replaces the wrapper, and that level's messages, Node's console's too
  *       (happy-dom's, which a test cannot reach), are not counted for that test.
  *     - Set in the scenario and browser configurations, never by a test file.
- *
- * Invariant (`tooling/__tests__/setup.test.ts`): every configuration of components runs this setup.
  */
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 

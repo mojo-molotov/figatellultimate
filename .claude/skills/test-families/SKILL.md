@@ -16,7 +16,7 @@ description: Write figatellultimate's tests in the right family and the right sh
 | of a type: inference, an error a user must get | type test | `__tests__/x.test-d.ts` | `pnpm test` (typecheck mode) |
 | a user meets on the command line: help, usage errors, output, exit code, signals | cli | `__tests__/x.cli.test.ts` | `pnpm test:cli` after `pnpm build`, every push |
 | that depends on real layout, focus, keyboard, pointer | browsers | the component's ordinary test file | `pnpm test:browser`, weekly |
-| that depends on timing under load (the watch under bursts) | lab | `__tests__/x.lab.test.ts` | `pnpm test:lab`, weekly |
+| that depends on timing under load (the watch under bursts, a race only repetition shows) | lab | `__tests__/x.lab.test.ts` | `pnpm test:lab`, weekly |
 | of the example as a site: routes, metadata, navigation | example | `examples/next` scripts | `example:build`, `example:verify`, `example:browse` |
 
 A behavior lives in one family. The CLI's surface is not also tested in process; a component's layout is not mocked in happy-dom and checked again by a browser test of its own: the browser family replays the same file.
@@ -57,7 +57,14 @@ Use a fast-check property where an invariant holds for a whole space: a total pa
 
 ## Severity
 
-Allure sorts the reports by severity, read from the end of a test's title: `@allure.label.severity:critical`. A test without one is `normal` (`tooling/allure.ts`), which is right for most. `blocker` is for what stops every site from building, `critical` for a wrong page, a lost file or a leaked path, `minor` for a detail of presentation. The label comes after the behavior, which must read well without it.
+Allure sorts the reports by severity, read from the end of a test's title: `@allure.label.severity:critical`. Most tests carry none, which reads as an ordinary one. Judge what a user of the site loses when the behavior breaks, never copy the severity of the test above:
+
+- `blocker`: no site builds.
+- `critical`: a wrong or missing page, content published that should not be, a lost or overwritten file, a leaked path, an injection, a page the keyboard cannot use.
+- `minor`: a detail of presentation.
+- `trivial`: the repository's own housekeeping.
+
+The label comes after the behavior, which must read well without it.
 
 ## Fixtures
 
