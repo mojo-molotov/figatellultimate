@@ -312,21 +312,26 @@ describe('renderMarkdownPage', () => {
     expect(html).not.toContain('src="javascript:');
   });
 
-  it('renders collapsible console output with escaped preformatted text', () => {
+  it('trims blank lines around escaped console output in an HTML pre block', () => {
     const html = renderMarkdownPage(
       'Scaffolding',
       [
         '<details><summary>Console output — create</summary><pre>',
-        '> build',
-        '> error <fatal> & retry',
+        '',
+        ' \t',
+        '  > build',
+        '',
+        '    > error <fatal> & retry  ',
+        '\t ',
+        '',
         '</pre></details>',
-      ].join('\n'),
+      ].join('\r\n'),
       '../',
     );
 
-    expect(html).toContain('<details><summary>Console output — create</summary><pre>');
-    expect(html).toContain('&gt; build\n&gt; error &lt;fatal&gt; &amp; retry');
-    expect(html).toContain('</pre></details>');
+    expect(html).toContain(
+      '<details><summary>Console output — create</summary><pre>  &gt; build\n\n    &gt; error &lt;fatal&gt; &amp; retry  </pre></details>',
+    );
   });
 
   it('renders fenced code blocks inside details with single HTML escaping and highlights standalone link lists as action cards', () => {
@@ -341,7 +346,12 @@ describe('renderMarkdownPage', () => {
         '<details><summary>Build the app</summary>',
         '',
         '```text',
-        '> next build && node scripts/search.ts',
+        '\t ',
+        '  > next build && node scripts/search.ts',
+        '',
+        '    Done.  ',
+        '',
+        ' \t',
         '```',
         '',
         '</details>',
@@ -354,7 +364,7 @@ describe('renderMarkdownPage', () => {
       '<a class="report-action report-action-primary" href="files/benchmark-report.html"><span>Overview chart and interactive flame graphs</span>',
     );
     expect(html).toContain('<a class="report-action" href="files/benchmark.json"><span>Raw measurements</span>');
-    expect(html).toContain('<pre>&gt; next build &amp;&amp; node scripts/search.ts</pre>');
+    expect(html).toContain('<pre>  &gt; next build &amp;&amp; node scripts/search.ts\n\n    Done.  </pre>');
     expect(html).not.toContain('&amp;amp;');
   });
 

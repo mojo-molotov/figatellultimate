@@ -38,6 +38,7 @@
  *
  * Invariants, checked by `__tests__/reports-index.test.ts`:
  *     - Every text is escaped.
+ *     - Preformatted report output drops blank lines at its edges and preserves the remaining whitespace.
  *     - A family without metadata is still listed.
  *     - A metadata file is read field by field, older phrasings included.
  */
@@ -693,6 +694,18 @@ ${runs
 </table>
 </div>`;
 
+function preformattedText(lines: readonly string[]): string {
+  const first = lines.findIndex((line) => line.trim() !== '');
+
+  if (first === -1) return '';
+
+  let end = lines.length;
+
+  while (end > first && (lines[end - 1] ?? '').trim() === '') end--;
+
+  return lines.slice(first, end).map(escape).join('\n');
+}
+
 /**
  * A Markdown report as a page of the same look: its headings, lists, tables, code spans and bold, escaped.
  *
@@ -714,7 +727,7 @@ export function renderMarkdownPage(
 ): string {
   const numbered = (text: string): string => (run === undefined ? text : `#${run} ${text}`);
   const html: string[] = [];
-  const lines = markdown.split('\n');
+  const lines = markdown.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
@@ -725,33 +738,19 @@ export function renderMarkdownPage(
     else if (/^`{3,}/.test(line)) {
       const fence = /^(`{3,})/.exec(line)?.[1] ?? '```';
       const end = lines.findIndex((candidate, index) => index > i && candidate.trim() === fence);
+      const content = preformattedText(lines.slice(i + 1, end === -1 ? lines.length : end));
 
-      html.push(
-        `<pre>${lines
-          .slice(i + 1, end === -1 ? lines.length : end)
-          .map(escape)
-          .join('\n')}</pre>`,
-      );
-
+      html.push(`<pre>${content}</pre>`);
       i = end === -1 ? lines.length - 1 : end;
     } else if (line === '<pre>' || (line.startsWith('<details><summary>') && line.endsWith('<pre>'))) {
-      html.push(line);
-
       const end = lines.findIndex(
         (candidate, index) => index > i && (candidate === '</pre>' || candidate === '</pre></details>'),
       );
 
-      html.push(
-        lines
-          .slice(i + 1, end === -1 ? lines.length : end)
-          .map(escape)
-          .join('\n'),
-      );
+      const content = preformattedText(lines.slice(i + 1, end === -1 ? lines.length : end));
 
-      if (end !== -1) {
-        html.push(lines[end] ?? '</pre>');
-        i = end;
-      } else html.push('</pre>');
+      html.push(`${line}${content}${lines[end] ?? '</pre>'}`);
+      i = end === -1 ? lines.length - 1 : end;
     } else if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
     else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
     else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);
