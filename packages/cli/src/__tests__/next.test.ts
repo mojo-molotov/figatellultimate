@@ -90,6 +90,52 @@ describe('withFigatellultimateNext', () => {
   });
 
   it.each([DEV, BUILD])(
+    '%s: an evaluation arriving during the run waits for it, and one after a failure runs again @allure.label.severity:critical',
+    async (phase) => {
+      const ends: ((code: number) => void)[] = [];
+
+      const run = vi.fn<NextPluginRun>(
+        () =>
+          new Promise((resolve) => {
+            ends.push(resolve);
+          }),
+      );
+
+      const env: Record<string, string | undefined> = {};
+      const evaluate = () => withFigatellultimateNext(config, { run, env })(phase);
+      const first = evaluate();
+      const second = evaluate();
+      const outcomes = Promise.allSettled([first, second]);
+
+      expect(await settled(second)).toBe(false);
+
+      ends[0]?.(1);
+
+      expect((await outcomes).map(({ status }) => status)).toEqual(['rejected', 'rejected']);
+      expect(run).toHaveBeenCalledTimes(1);
+
+      const third = evaluate();
+
+      expect(await settled(third)).toBe(false);
+      expect(run).toHaveBeenCalledTimes(2);
+
+      const last = expect(third).rejects.toThrow();
+
+      ends[1]?.(1);
+      await last;
+    },
+  );
+
+  it('returns the config at once in a process started during the run, which inherits its mark', async () => {
+    const cli = fakeCli();
+
+    expect(await withFigatellultimateNext(config, { run: cli.run, env: { FIGATELLULTIMATE_NEXT: BUILD } })(BUILD)).toBe(
+      config,
+    );
+    expect(cli.run).not.toHaveBeenCalled();
+  });
+
+  it.each([DEV, BUILD])(
     '%s: runs once, however many times and processes Next evaluates its config in',
     async (phase) => {
       const cli = fakeCli();
