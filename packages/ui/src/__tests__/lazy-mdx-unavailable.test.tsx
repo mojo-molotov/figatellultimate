@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe('lazy MDX whose chunks fail to load', () => {
-  it('degrades to static markup with matching slots instead of crashing', async () => {
+  it('degrades to static markup with matching slots instead of crashing @allure.label.severity:critical', async () => {
     const { container } = render(
       <>
         <LazyCodeBlock labels={{ copy: 'Copy', copied: 'Copied' }}>

@@ -187,7 +187,7 @@ describe('the French typography check', () => {
     ['« Statique. »', 2],
     ['Un point ; un autre !', 2],
     ["L'histoire d'un loader", 2],
-  ])('reports %j in a string (%i)', (text, count) => {
+  ])('reports %j in a string (%i) @allure.label.severity:trivial', (text, count) => {
     expect(findingsOf(text)).toHaveLength(count);
   });
 
@@ -200,7 +200,7 @@ describe('the French typography check', () => {
     'À 10:30, au ratio 1:2.',
     '```ts\nconst a = b ? c : d;\n```',
     "L’histoire d’un loader, et `l'exemple` en code.",
-  ])('accepts %j in a string', (text) => {
+  ])('accepts %j in a string @allure.label.severity:trivial', (text) => {
     expect(findingsOf(text)).toEqual([]);
   });
 
@@ -210,7 +210,7 @@ describe('the French typography check', () => {
     ['---\ntitle: Titre&nbsp;: sous-titre\n---\n\nTexte.', 1],
     ['---\ntitle: Titre\u00a0: sous-titre\n---\n\nVraiment\u00a0?', 1],
     ['---\nmetaTitle: Titre\u00a0: sous-titre\n---\n\nTexte.', 1],
-  ])('reports %j in an MDX file (%i)', (text, count) => {
+  ])('reports %j in an MDX file (%i) @allure.label.severity:trivial', (text, count) => {
     expect(findingsOfMdx(text)).toHaveLength(count);
   });
 
@@ -218,7 +218,7 @@ describe('the French typography check', () => {
     'Bonjour&nbsp;: le monde, vraiment&nbsp;? «&nbsp;Statique.&nbsp;»',
     '---\ntitle: Titre\u00a0: sous-titre\n---\n\nVraiment&nbsp;?',
     '```ts\nconst a = b ? c : d;\n```',
-  ])('accepts %j in an MDX file', (text) => {
+  ])('accepts %j in an MDX file @allure.label.severity:trivial', (text) => {
     expect(findingsOfMdx(text)).toEqual([]);
   });
 });
@@ -226,26 +226,29 @@ describe('the French typography check', () => {
 describe("the example's French text", () => {
   const files = [...frenchContent(join(EXAMPLE, 'content')), join(EXAMPLE, 'messages', 'fr.ts')];
 
-  it('covers the content and the messages', () => {
+  it('covers the content and the messages @allure.label.severity:trivial', () => {
     expect(files.length).toBeGreaterThan(100);
   });
 
-  it.each(files.map((file) => [relative(ROOT, file), file]))('%s is spaced the French way', (_name, file) => {
-    const findings = file.endsWith('.ts') ? findingsOf(stringsOf(file)) : findingsOfMdx(readFileSync(file, 'utf8'));
+  it.each(files.map((file) => [relative(ROOT, file), file]))(
+    '%s is spaced the French way @allure.label.severity:trivial',
+    (_name, file) => {
+      const findings = file.endsWith('.ts') ? findingsOf(stringsOf(file)) : findingsOfMdx(readFileSync(file, 'utf8'));
 
-    expect(findings).toEqual([]);
-  });
+      expect(findings).toEqual([]);
+    },
+  );
 });
 
 describe("the example's English text", () => {
   const files = [...englishContent(join(EXAMPLE, 'content')), join(EXAMPLE, 'messages', 'en.ts')];
 
-  it('covers the content and the messages', () => {
+  it('covers the content and the messages @allure.label.severity:trivial', () => {
     expect(files.length).toBeGreaterThan(100);
   });
 
   it.each(files.map((file) => [relative(ROOT, file), file]))(
-    '%s writes its apostrophes typographically',
+    '%s writes its apostrophes typographically @allure.label.severity:trivial',
     (_name, file) => {
       const text = file.endsWith('.ts') ? stringsOf(file) : readFileSync(file, 'utf8');
 

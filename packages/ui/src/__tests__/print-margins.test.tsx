@@ -7,7 +7,7 @@ import { PrintMargins } from '../index.js';
 afterEach(cleanup);
 
 describe('PrintMargins', () => {
-  it('writes escaped CSS custom properties for print margin boxes', () => {
+  it('writes escaped CSS custom properties for print margin boxes @allure.label.severity:minor', () => {
     const { container } = render(<PrintMargins title={'Guide "A"\n</style>'} url="https://example.dev/docs/guide" />);
     const style = container.querySelector('style');
 

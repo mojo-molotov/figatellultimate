@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 describe('SkipLink', () => {
-  it('is the first link the keyboard reaches, to the content by its label; axe passes', async () => {
+  it('is the first link the keyboard reaches, to the content by its label; axe passes @allure.label.severity:critical', async () => {
     const user = userEvent.setup();
 
     render(
@@ -30,7 +30,7 @@ describe('SkipLink', () => {
     expect((await axe.run(document.body, { rules: { region: { enabled: false } } })).violations).toEqual([]);
   });
 
-  it('leads to the content id it is given', () => {
+  it('leads to the content id it is given @allure.label.severity:critical', () => {
     render(<SkipLink label="«Aller à l’article»" target="article" />);
 
     expect(screen.getByRole('link', { name: '«Aller à l’article»' }).getAttribute('href')).toBe('#article');

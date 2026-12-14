@@ -58,22 +58,25 @@ describe('Navbar layout with styles.css', () => {
   const toggleShown = (navbar: HTMLElement): boolean =>
     getComputedStyle(navbar.querySelector('[data-slot="navbar-toggle"]') ?? navbar).display !== 'none';
 
-  it.skipIf(!inBrowser)('keeps its links on one line, no toggle, while they fit', () => {
-    const navbar = bar(pages(3), 1000);
+  it.skipIf(!inBrowser)(
+    'keeps its links on one line, no toggle, while they fit @allure.label.severity:critical',
+    () => {
+      const navbar = bar(pages(3), 1000);
 
-    const tops = [...navbar.querySelectorAll('[data-slot="navbar-link"]')].map((link) =>
-      Math.round(link.getBoundingClientRect().top),
-    );
+      const tops = [...navbar.querySelectorAll('[data-slot="navbar-link"]')].map((link) =>
+        Math.round(link.getBoundingClientRect().top),
+      );
 
-    expect(navbar.hasAttribute('data-compact')).toBe(false);
-    expect(toggleShown(navbar)).toBe(false);
-    // Precondition: the links are there, then on one line.
-    expect(tops).toHaveLength(3);
-    expect(new Set(tops).size).toBe(1);
-  });
+      expect(navbar.hasAttribute('data-compact')).toBe(false);
+      expect(toggleShown(navbar)).toBe(false);
+      // Precondition: the links are there, then on one line.
+      expect(tops).toHaveLength(3);
+      expect(new Set(tops).size).toBe(1);
+    },
+  );
 
   it.skipIf(!inBrowser)(
-    'turns compact once its links no longer fit on one line, whatever the screen, never two lines',
+    'turns compact once its links no longer fit on one line, whatever the screen, never two lines @allure.label.severity:critical',
     () => {
       const navbar = bar(pages(14), 1000);
 
@@ -86,37 +89,43 @@ describe('Navbar layout with styles.css', () => {
     },
   );
 
-  it.skipIf(!inBrowser)('measures again as its room changes, compact and back', async () => {
-    const navbar = bar(pages(5), 1200);
-    const room = navbar.parentElement;
+  it.skipIf(!inBrowser)(
+    'measures again as its room changes, compact and back @allure.label.severity:critical',
+    async () => {
+      const navbar = bar(pages(5), 1200);
+      const room = navbar.parentElement;
 
-    if (room === null) throw new Error('no room');
+      if (room === null) throw new Error('no room');
 
-    // Precondition: five pages fit in 1200px.
-    expect(navbar.hasAttribute('data-compact')).toBe(false);
-    room.style.width = '420px';
-    await waitFor(() => {
-      expect(navbar.hasAttribute('data-compact')).toBe(true);
-    });
-    room.style.width = '1200px';
-    await waitFor(() => {
+      // Precondition: five pages fit in 1200px.
       expect(navbar.hasAttribute('data-compact')).toBe(false);
-    });
-  });
-
-  it.skipIf(!inBrowser)('is made compact before hydration by its script, when its links do not fit', () => {
-    const navbar = bar(pages(14), 1000);
-
-    navbar.removeAttribute('data-compact');
-    // The script as the page runs it, after the navbar, before the first paint.
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- the inline script's own text, run as the page would.
-    new Function(navbarScript)();
-    expect(navbar.hasAttribute('data-compact')).toBe(true);
-    expect(navbar.hasAttribute('data-measuring')).toBe(false);
-  });
+      room.style.width = '420px';
+      await waitFor(() => {
+        expect(navbar.hasAttribute('data-compact')).toBe(true);
+      });
+      room.style.width = '1200px';
+      await waitFor(() => {
+        expect(navbar.hasAttribute('data-compact')).toBe(false);
+      });
+    },
+  );
 
   it.skipIf(!inBrowser)(
-    'publishes its height on the page (`--fig-navbar-height`), from its script and as it changes, for what sits under it',
+    'is made compact before hydration by its script, when its links do not fit @allure.label.severity:critical',
+    () => {
+      const navbar = bar(pages(14), 1000);
+
+      navbar.removeAttribute('data-compact');
+      // The script as the page runs it, after the navbar, before the first paint.
+      // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- the inline script's own text, run as the page would.
+      new Function(navbarScript)();
+      expect(navbar.hasAttribute('data-compact')).toBe(true);
+      expect(navbar.hasAttribute('data-measuring')).toBe(false);
+    },
+  );
+
+  it.skipIf(!inBrowser)(
+    'publishes its height on the page (`--fig-navbar-height`), from its script and as it changes, for what sits under it @allure.label.severity:critical',
     async () => {
       // A bar with its extras (a search, a locale): narrow enough, they wrap under its toggle.
       const { container } = render(
@@ -152,7 +161,7 @@ describe('Navbar layout with styles.css', () => {
   );
 
   it.skipIf(!inBrowser)(
-    'publishes the new height of a fixed navbar when its available width stays the same',
+    'publishes the new height of a fixed navbar when its available width stays the same @allure.label.severity:critical',
     async () => {
       const navbar = bar(pages(3), 1000);
       const room = navbar.parentElement;
@@ -181,7 +190,7 @@ describe('Navbar layout with styles.css', () => {
   );
 
   it.skipIf(!inBrowser)(
-    "a section shown as a link (`menu: false`) is highlighted on its pages' descendants too",
+    "a section shown as a link (`menu: false`) is highlighted on its pages' descendants too @allure.label.severity:critical",
     () => {
       const docs: NavigationNode = {
         kind: 'section',
@@ -212,137 +221,151 @@ describe('Navbar layout with styles.css', () => {
     },
   );
 
-  it.skipIf(!inBrowser).each(['docs', 'blog'])('opens the %s section under its own trigger', async (label) => {
-    const user = userEvent.setup();
+  it.skipIf(!inBrowser).each(['docs', 'blog'])(
+    'opens the %s section under its own trigger @allure.label.severity:critical',
+    async (label) => {
+      const user = userEvent.setup();
 
-    render(
-      <div style={{ width: '900px' }}>
-        <Navbar items={ITEMS} t={(key) => key} labels={{ nav: 'Navigation', menu: 'Menu' }} />
-      </div>,
-    );
-    const trigger = screen.getByRole('button', { name: label });
-
-    await user.click(trigger);
-    const content = document.querySelector('[data-slot="navbar-content"]');
-
-    if (content === null) throw new Error('no open content');
-
-    const t = trigger.getBoundingClientRect();
-    const c = content.getBoundingClientRect();
-
-    // Below its trigger, starting where the trigger starts (within a few pixels), not at the navbar's left edge.
-    expect(c.top).toBeGreaterThanOrEqual(t.bottom);
-    expect(Math.abs(c.left - t.left)).toBeLessThan(24);
-    // Precondition: the trigger is far from the navbar's start, so a content stuck there would fail.
-    expect(t.left).toBeGreaterThan(150);
-  });
-
-  it.skipIf(!inBrowser)('aligns entry links, section triggers and the extras on one vertical center', () => {
-    render(
-      // A page's own line height (the example's is 1.5): taller line boxes are where baselines drift apart.
-      <div style={{ width: '1100px', lineHeight: 1.8, fontSize: '18px' }}>
-        <Navbar items={ITEMS} t={(key) => key} labels={{ nav: 'Navigation', menu: 'Menu' }}>
-          <LocaleSwitcher
-            links={[{ locale: 'fr', url: '/', kind: 'entry', current: true }]}
-            names={() => 'Français'}
-            labels={{ language: 'Langue' }}
-          />
-          <AppearancePicker
-            layouts={['maquis']}
-            palettes={['maquis']}
-            ownPalette={{ maquis: 'maquis' }}
-            names={{ layouts: { maquis: 'Maquis' }, palettes: { maquis: 'Maquis' } }}
-            labels={{
-              trigger: 'Apparence',
-              layouts: 'Mise en page',
-              brightness: 'Luminosité',
-              system: 'Système',
-              light: 'Clair',
-              dark: 'Sombre',
-              colors: 'Couleurs',
-              close: 'Fermer',
-            }}
-          />
-        </Navbar>
-      </div>,
-    );
-
-    const boxes = [
-      screen.getByRole('link', { name: 'Accueil' }),
-      screen.getByRole('button', { name: 'docs' }),
-      screen.getByRole('button', { name: /Français/ }),
-      screen.getByRole('button', { name: 'Apparence' }),
-    ].map((element) => element.getBoundingClientRect());
-
-    const [first] = boxes;
-
-    if (first === undefined) throw new Error('no element');
-
-    for (const box of boxes) {
-      // Same height and same vertical center: a link and a button look like one row.
-      expect(Math.abs(box.height - first.height)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(box.top + box.height / 2 - (first.top + first.height / 2))).toBeLessThanOrEqual(0.5);
-    }
-  });
-
-  it.skipIf(!inBrowser)('a stacked entry card’s image spans the card’s whole width, on a phone', async () => {
-    // A phone's screen, then the configuration's own again (`vitest.browser.config.ts`): only the window's width
-    // switches the card to its stacked layout (`max-width: 36rem`).
-    const { page } = await import('vitest/browser');
-
-    await page.viewport(390, 844);
-
-    try {
       render(
-        <EntryCard
-          href="/p"
-          title="Un titre"
-          description="Une description."
-          image="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='630'/%3E"
-          locale="fr"
-          labels={{ tags: 'Tags', authors: 'Auteurs', more: 'Autres tags' }}
-        />,
+        <div style={{ width: '900px' }}>
+          <Navbar items={ITEMS} t={(key) => key} labels={{ nav: 'Navigation', menu: 'Menu' }} />
+        </div>,
       );
-      const media = document.querySelector('[data-slot="entry-card-media"]')?.getBoundingClientRect();
-      const body = document.querySelector('[data-slot="entry-card-body"]')?.getBoundingClientRect();
+      const trigger = screen.getByRole('button', { name: label });
 
-      // Precondition: stacked, the text above the image's width; side by side, the comparison would mean nothing.
-      expect(body?.top).toBeGreaterThan(media?.bottom ?? Infinity);
-      expect(Math.abs((media?.width ?? 0) - (body?.width ?? 0))).toBeLessThan(1);
-    } finally {
-      await page.viewport(1280, 800);
-    }
-  });
+      await user.click(trigger);
+      const content = document.querySelector('[data-slot="navbar-content"]');
 
-  it.skipIf(!inBrowser)('an entry card’s image fills the card’s whole height beside the text', () => {
-    render(
-      <div style={{ width: '760px' }}>
-        <EntryCard
-          href="/p"
-          title="Un titre"
-          description="Une description assez longue pour prendre plusieurs lignes dans la carte, et même davantage, pour que le texte soit plus haut que l’image."
-          image="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='400'/%3E"
-          date="2026-11-12"
-          locale="fr"
-          tags={[{ key: 'a', label: 'A' }]}
-          authors={[{ key: 'g', name: 'Gustave' }]}
-          labels={{ tags: 'Tags', authors: 'Auteurs', more: 'Autres tags' }}
-        />
-      </div>,
-    );
-    const media = document.querySelector('[data-slot="entry-card-media"]');
-    const body = document.querySelector('[data-slot="entry-card-body"]');
-    const image = document.querySelector('[data-slot="entry-card-image"]');
+      if (content === null) throw new Error('no open content');
 
-    if (media === null || body === null || image === null) throw new Error('no card');
+      const t = trigger.getBoundingClientRect();
+      const c = content.getBoundingClientRect();
 
-    expect(Math.abs(media.getBoundingClientRect().height - body.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
-    expect(Math.abs(image.getBoundingClientRect().height - media.getBoundingClientRect().height)).toBeLessThanOrEqual(
-      1,
-    );
-  });
+      // Below its trigger, starting where the trigger starts (within a few pixels), not at the navbar's left edge.
+      expect(c.top).toBeGreaterThanOrEqual(t.bottom);
+      expect(Math.abs(c.left - t.left)).toBeLessThan(24);
+      // Precondition: the trigger is far from the navbar's start, so a content stuck there would fail.
+      expect(t.left).toBeGreaterThan(150);
+    },
+  );
 
-  it.skipIf(!inBrowser)('leaves room between a label and its chevron', async () => {
+  it.skipIf(!inBrowser)(
+    'aligns entry links, section triggers and the extras on one vertical center @allure.label.severity:critical',
+    () => {
+      render(
+        // A page's own line height (the example's is 1.5): taller line boxes are where baselines drift apart.
+        <div style={{ width: '1100px', lineHeight: 1.8, fontSize: '18px' }}>
+          <Navbar items={ITEMS} t={(key) => key} labels={{ nav: 'Navigation', menu: 'Menu' }}>
+            <LocaleSwitcher
+              links={[{ locale: 'fr', url: '/', kind: 'entry', current: true }]}
+              names={() => 'Français'}
+              labels={{ language: 'Langue' }}
+            />
+            <AppearancePicker
+              layouts={['maquis']}
+              palettes={['maquis']}
+              ownPalette={{ maquis: 'maquis' }}
+              names={{ layouts: { maquis: 'Maquis' }, palettes: { maquis: 'Maquis' } }}
+              labels={{
+                trigger: 'Apparence',
+                layouts: 'Mise en page',
+                brightness: 'Luminosité',
+                system: 'Système',
+                light: 'Clair',
+                dark: 'Sombre',
+                colors: 'Couleurs',
+                close: 'Fermer',
+              }}
+            />
+          </Navbar>
+        </div>,
+      );
+
+      const boxes = [
+        screen.getByRole('link', { name: 'Accueil' }),
+        screen.getByRole('button', { name: 'docs' }),
+        screen.getByRole('button', { name: /Français/ }),
+        screen.getByRole('button', { name: 'Apparence' }),
+      ].map((element) => element.getBoundingClientRect());
+
+      const [first] = boxes;
+
+      if (first === undefined) throw new Error('no element');
+
+      for (const box of boxes) {
+        // Same height and same vertical center: a link and a button look like one row.
+        expect(Math.abs(box.height - first.height)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(box.top + box.height / 2 - (first.top + first.height / 2))).toBeLessThanOrEqual(0.5);
+      }
+    },
+  );
+
+  it.skipIf(!inBrowser)(
+    'a stacked entry card’s image spans the card’s whole width, on a phone @allure.label.severity:critical',
+    async () => {
+      // A phone's screen, then the configuration's own again (`vitest.browser.config.ts`): only the window's width
+      // switches the card to its stacked layout (`max-width: 36rem`).
+      const { page } = await import('vitest/browser');
+
+      await page.viewport(390, 844);
+
+      try {
+        render(
+          <EntryCard
+            href="/p"
+            title="Un titre"
+            description="Une description."
+            image="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='630'/%3E"
+            locale="fr"
+            labels={{ tags: 'Tags', authors: 'Auteurs', more: 'Autres tags' }}
+          />,
+        );
+        const media = document.querySelector('[data-slot="entry-card-media"]')?.getBoundingClientRect();
+        const body = document.querySelector('[data-slot="entry-card-body"]')?.getBoundingClientRect();
+
+        // Precondition: stacked, the text above the image's width; side by side, the comparison would mean nothing.
+        expect(body?.top).toBeGreaterThan(media?.bottom ?? Infinity);
+        expect(Math.abs((media?.width ?? 0) - (body?.width ?? 0))).toBeLessThan(1);
+      } finally {
+        await page.viewport(1280, 800);
+      }
+    },
+  );
+
+  it.skipIf(!inBrowser)(
+    'an entry card’s image fills the card’s whole height beside the text @allure.label.severity:critical',
+    () => {
+      render(
+        <div style={{ width: '760px' }}>
+          <EntryCard
+            href="/p"
+            title="Un titre"
+            description="Une description assez longue pour prendre plusieurs lignes dans la carte, et même davantage, pour que le texte soit plus haut que l’image."
+            image="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='400'/%3E"
+            date="2026-11-12"
+            locale="fr"
+            tags={[{ key: 'a', label: 'A' }]}
+            authors={[{ key: 'g', name: 'Gustave' }]}
+            labels={{ tags: 'Tags', authors: 'Auteurs', more: 'Autres tags' }}
+          />
+        </div>,
+      );
+      const media = document.querySelector('[data-slot="entry-card-media"]');
+      const body = document.querySelector('[data-slot="entry-card-body"]');
+      const image = document.querySelector('[data-slot="entry-card-image"]');
+
+      if (media === null || body === null || image === null) throw new Error('no card');
+
+      expect(Math.abs(media.getBoundingClientRect().height - body.getBoundingClientRect().height)).toBeLessThanOrEqual(
+        1,
+      );
+      expect(Math.abs(image.getBoundingClientRect().height - media.getBoundingClientRect().height)).toBeLessThanOrEqual(
+        1,
+      );
+    },
+  );
+
+  it.skipIf(!inBrowser)('leaves room between a label and its chevron @allure.label.severity:critical', async () => {
     const user = userEvent.setup();
 
     render(<Navbar items={ITEMS} t={(key) => key} labels={{ nav: 'Navigation', menu: 'Menu' }} />);
@@ -352,7 +375,7 @@ describe('Navbar layout with styles.css', () => {
     expect(parseFloat(getComputedStyle(trigger, '::after').marginInlineStart)).toBeGreaterThan(3);
   });
 
-  it.skipIf(!inBrowser)('turns a chevron over while its menu is open', async () => {
+  it.skipIf(!inBrowser)('turns a chevron over while its menu is open @allure.label.severity:critical', async () => {
     const user = userEvent.setup();
 
     render(
@@ -396,7 +419,7 @@ describe('Navbar layout with styles.css', () => {
   });
 
   it.skipIf(!inBrowser)(
-    "shows a popup item's focus by its highlight alone, and a navbar menu's link by its outline",
+    "shows a popup item's focus by its highlight alone, and a navbar menu's link by its outline @allure.label.severity:critical",
     async () => {
       const user = userEvent.setup();
 
@@ -450,7 +473,7 @@ describe('Navbar layout with styles.css', () => {
   );
 
   it.skipIf(!inBrowser)(
-    'marks itself cramped where its detached look is too narrow for its links, and only there',
+    'marks itself cramped where its detached look is too narrow for its links, and only there @allure.label.severity:critical',
     async () => {
       // A theme's detached look, narrower than the bar: too narrow for its links, then wide enough.
       const look = document.createElement('style');
@@ -483,7 +506,7 @@ describe('Navbar layout with styles.css', () => {
   );
 
   it.skipIf(!inBrowser)(
-    'keyboard (compact, triggered by layout): ←/→ traverse top bar, ↓ enters open menu, ↑ returns to origin, Enter opens submenu',
+    'keyboard (compact, triggered by layout): ←/→ traverse top bar, ↓ enters open menu, ↑ returns to origin, Enter opens submenu @allure.label.severity:critical',
     async () => {
       const user = userEvent.setup();
 

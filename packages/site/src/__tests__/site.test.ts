@@ -223,7 +223,7 @@ describe('metadataOf: the description, plain', () => {
 describe('metadataOf: robots and canonical overrides', () => {
   const seoFields: MetadataFields = { ...fields, robots: 'robots', canonical: 'canonical', modifiedTime: 'updated' };
 
-  it('passes the robots directives on, and replaces the canonical by the declared one', () => {
+  it('passes the robots directives on, and replaces the canonical by the declared one @allure.label.severity:critical', () => {
     const elsewhere = 'https://other.example.org/the-original';
 
     const entry = {
@@ -245,14 +245,14 @@ describe('metadataOf: robots and canonical overrides', () => {
     expect(result.xDefault).toBe(computed.xDefault);
   });
 
-  it('adds nothing when the entry declares nothing', () => {
+  it('adds nothing when the entry declares nothing @allure.label.severity:critical', () => {
     const result = metadataOf(english, seoFields, site);
 
     expect(result.robots).toBeUndefined();
     expect(result.openGraph.modifiedTime).toBeUndefined();
   });
 
-  it('supports boolean noindex frontmatter and extra default robots', () => {
+  it('supports boolean noindex frontmatter and extra default robots @allure.label.severity:critical', () => {
     const withNoindex: MetadataFields = { ...seoFields, noindex: 'noindex' };
 
     expect(metadataOf({ ...english, data: { ...english.data, noindex: true } }, withNoindex, site).robots).toBe(
@@ -273,15 +273,18 @@ describe('metadataOf: robots and canonical overrides', () => {
     [{ robots: 'nofollow' }, 'noindex', 'noindex, nofollow'],
     [{ robots: 'none', noindex: false }, 'noindex', 'none'],
     [{ robots: 'nofollow', noindex: false }, 'noindex', 'nofollow'],
-  ] as const)('combines indexing with the entry’s other robots directives', (data, defaultRobots, expected) => {
-    const entry = { ...english, data: { ...english.data, ...data } };
+  ] as const)(
+    'combines indexing with the entry’s other robots directives @allure.label.severity:critical',
+    (data, defaultRobots, expected) => {
+      const entry = { ...english, data: { ...english.data, ...data } };
 
-    expect(metadataOf(entry, { ...seoFields, noindex: 'noindex' }, site, { robots: defaultRobots }).robots).toBe(
-      expected,
-    );
-  });
+      expect(metadataOf(entry, { ...seoFields, noindex: 'noindex' }, site, { robots: defaultRobots }).robots).toBe(
+        expected,
+      );
+    },
+  );
 
-  it('reads the indexing default from generated collection fields and from mounted pages', () => {
+  it('reads the indexing default from generated collection fields and from mounted pages @allure.label.severity:critical', () => {
     expect(metadataOf(english, { ...seoFields, indexed: false }, site).robots).toBe('noindex');
     expect(pageMetadataOf({ ...english, indexed: false }, site).robots).toBe('noindex');
   });
@@ -382,7 +385,7 @@ describe('sitemapOf: lastmod and noindex', () => {
 });
 
 describe('catchAllParamsOf', () => {
-  it('gives one params object per URL, as path segments, the root as no segment', () => {
+  it('gives one params object per URL, as path segments, the root as no segment @allure.label.severity:critical', () => {
     const urls = [{ url: '/' }, { url: '/en' }, { url: '/en/docs/setup' }, { url: '/lp/promo-summer' }];
 
     expect(catchAllParamsOf(urls, 'url')).toEqual([
@@ -393,7 +396,7 @@ describe('catchAllParamsOf', () => {
     ]);
   });
 
-  it('never repeats a URL', () => {
+  it('never repeats a URL @allure.label.severity:critical', () => {
     expect(catchAllParamsOf([{ url: '/a' }, { url: '/a' }], 'slug')).toEqual([{ slug: ['a'] }]);
   });
 });

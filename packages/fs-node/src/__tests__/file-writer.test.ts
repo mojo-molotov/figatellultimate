@@ -21,7 +21,7 @@ beforeEach(() => {
 afterEach(() => project.cleanup());
 
 describe('createNodeFileWriter', () => {
-  it('writes a first generation, creating folders', async () => {
+  it('writes a first generation, creating folders @allure.label.severity:critical', async () => {
     const writer = createNodeFileWriter(output);
     const result = await writer.commit([generated('locales/index.ts', 'a'), generated('blog/entries/en/x.ts', 'b')]);
 
@@ -29,7 +29,7 @@ describe('createNodeFileWriter', () => {
     expect(await project.contents('.figatellultimate/blog/entries/en/x.ts')).toBe(`${GENERATED_HEADER}\nb\n`);
   });
 
-  it('does not rewrite unchanged files (their modification time is kept)', async () => {
+  it('does not rewrite unchanged files (their modification time is kept) @allure.label.severity:critical', async () => {
     const writer = createNodeFileWriter(output);
 
     await writer.commit([generated('a.ts', 'same')]);
@@ -42,7 +42,7 @@ describe('createNodeFileWriter', () => {
     expect((await stat(join(output, 'a.ts'))).mtimeMs).toBe(before);
   });
 
-  it('rewrites changed files and removes obsolete generated ones, with their empty folders (no phony file)', async () => {
+  it('rewrites changed files and removes obsolete generated ones, with their empty folders (no phony file) @allure.label.severity:critical', async () => {
     const writer = createNodeFileWriter(output);
 
     await writer.commit([generated('a.ts', '1'), generated('old/entries/x.ts', 'gone')]);
@@ -53,7 +53,7 @@ describe('createNodeFileWriter', () => {
     expect(await project.contents('.figatellultimate/a.ts')).toContain('2');
   });
 
-  it('never removes a file it did not generate', async () => {
+  it('never removes a file it did not generate @allure.label.severity:critical', async () => {
     await project.create('.figatellultimate/mine.ts', 'export const userFile = true;\n');
     const result = await createNodeFileWriter(output).commit([generated('a.ts', 'x')]);
 
@@ -61,7 +61,7 @@ describe('createNodeFileWriter', () => {
     expect(await project.exists('.figatellultimate/mine.ts')).toBe(true);
   });
 
-  it('accepts a stream of files', async () => {
+  it('accepts a stream of files @allure.label.severity:critical', async () => {
     async function* files() {
       await Promise.resolve();
       yield generated('a.ts', 'a');
@@ -72,14 +72,14 @@ describe('createNodeFileWriter', () => {
     expect(result.ok && result.value.written).toBe(2);
   });
 
-  it('leaves no temporary file behind', async () => {
+  it('leaves no temporary file behind @allure.label.severity:critical', async () => {
     await createNodeFileWriter(output).commit([generated('a.ts', 'a')]);
     const entries = await project.readDir('.figatellultimate');
 
     expect(entries.map((e) => e.basename)).not.toContainEqual(expect.stringContaining('.tmp'));
   });
 
-  it('rejects a generated path escaping the output folder (broken caller contract)', async () => {
+  it('rejects a generated path escaping the output folder (broken caller contract) @allure.label.severity:critical', async () => {
     await expect(createNodeFileWriter(output).commit([generated('../escape.ts', 'x')])).rejects.toThrow(TypeError);
   });
 });

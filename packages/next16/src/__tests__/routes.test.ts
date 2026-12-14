@@ -103,7 +103,7 @@ describe('createMarkdownProxy', () => {
 });
 
 describe('createPageResolver', () => {
-  it('validates the locale, prepends base segments, and looks up the built URL', async () => {
+  it('validates the locale, prepends base segments, and looks up the built URL @allure.label.severity:critical', async () => {
     const findByUrl = vi.fn((url: string) => (url === '/blog/post' ? { id: 1 } : undefined));
 
     const pageAt = createPageResolver<'fr' | 'en', { readonly id: number }>({

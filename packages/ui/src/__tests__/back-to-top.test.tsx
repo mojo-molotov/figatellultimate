@@ -12,7 +12,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('keeps the button hidden at the bottom and during elastic overscroll', () => {
+it('keeps the button hidden at the bottom and during elastic overscroll @allure.label.severity:minor', () => {
   const root = document.documentElement;
   const scroller = document.scrollingElement ?? root;
 
@@ -41,7 +41,7 @@ it('keeps the button hidden at the bottom and during elastic overscroll', () => 
   expect(button.disabled).toBe(false);
 });
 
-it('shows the inline button only when the page can scroll at least 320 pixels', () => {
+it('shows the inline button only when the page can scroll at least 320 pixels @allure.label.severity:minor', () => {
   const root = document.documentElement;
   const scroller = document.scrollingElement ?? root;
   const height = vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(600);
@@ -60,7 +60,7 @@ it('shows the inline button only when the page can scroll at least 320 pixels', 
 });
 
 it.skipIf(navigator.userAgent.includes('HappyDOM'))(
-  'updates the inline button in a plain footer as the content grows and shrinks',
+  'updates the inline button in a plain footer as the content grows and shrinks @allure.label.severity:minor',
   async () => {
     const page = (extraHeight: number) => (
       <>
@@ -84,19 +84,22 @@ it.skipIf(navigator.userAgent.includes('HappyDOM'))(
   },
 );
 
-it.skipIf(navigator.userAgent.includes('HappyDOM'))('uses the Reveal marker in the explicit inline mode', () => {
-  const button = <BackToTop label="Back to top" variant="inline" inlineVisibility="reveal" />;
-  const { rerender } = render(button);
+it.skipIf(navigator.userAgent.includes('HappyDOM'))(
+  'uses the Reveal marker in the explicit inline mode @allure.label.severity:minor',
+  () => {
+    const button = <BackToTop label="Back to top" variant="inline" inlineVisibility="reveal" />;
+    const { rerender } = render(button);
 
-  expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
-  rerender(<div data-slot="reveal">{button}</div>);
-  expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
-  rerender(
-    <div data-slot="reveal" data-revealing="">
-      {button}
-    </div>,
-  );
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Back to top' }).disabled).toBe(false);
-  rerender(<div data-slot="reveal">{button}</div>);
-  expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
-});
+    expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+    rerender(<div data-slot="reveal">{button}</div>);
+    expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+    rerender(
+      <div data-slot="reveal" data-revealing="">
+        {button}
+      </div>,
+    );
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Back to top' }).disabled).toBe(false);
+    rerender(<div data-slot="reveal">{button}</div>);
+    expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+  },
+);

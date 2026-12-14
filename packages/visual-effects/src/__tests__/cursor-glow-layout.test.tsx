@@ -14,20 +14,23 @@ afterEach(() => {
 });
 
 describe('CursorGlow, styled', () => {
-  it.skipIf(!inBrowser)('shows with a mouse, behind the content, never catching a click', () => {
-    // Preconditions: a mouse, motion allowed (the glow's other conditions).
-    expect(matchMedia('(hover: hover) and (pointer: fine)').matches).toBe(true);
-    expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(false);
-    render(<CursorGlow data-visible="" />);
-    const glow = document.querySelector('[data-slot="cursor-glow"]');
+  it.skipIf(!inBrowser)(
+    'shows with a mouse, behind the content, never catching a click @allure.label.severity:minor',
+    () => {
+      // Preconditions: a mouse, motion allowed (the glow's other conditions).
+      expect(matchMedia('(hover: hover) and (pointer: fine)').matches).toBe(true);
+      expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(false);
+      render(<CursorGlow data-visible="" />);
+      const glow = document.querySelector('[data-slot="cursor-glow"]');
 
-    if (!(glow instanceof HTMLElement)) throw new Error('no glow');
+      if (!(glow instanceof HTMLElement)) throw new Error('no glow');
 
-    const style = getComputedStyle(glow);
+      const style = getComputedStyle(glow);
 
-    expect(style.display).toBe('block');
-    expect(style.position).toBe('fixed');
-    expect(style.pointerEvents).toBe('none');
-    expect(Number(style.zIndex)).toBeLessThan(0);
-  });
+      expect(style.display).toBe('block');
+      expect(style.position).toBe('fixed');
+      expect(style.pointerEvents).toBe('none');
+      expect(Number(style.zIndex)).toBeLessThan(0);
+    },
+  );
 });

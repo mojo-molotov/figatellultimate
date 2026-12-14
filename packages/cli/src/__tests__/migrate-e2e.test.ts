@@ -110,7 +110,7 @@ beforeAll(async () => {
 afterAll(() => project.cleanup());
 
 describe('figatellultimate migrate, end to end', () => {
-  it('prints the plan and writes nothing without --write', async () => {
+  it('prints the plan and writes nothing without --write @allure.label.severity:blocker', async () => {
     const before = await tree();
     const { code, output } = await run('migrate', 'default-locale', 'en');
 
@@ -124,7 +124,7 @@ describe('figatellultimate migrate, end to end', () => {
     expect(output).not.toContain(project.basePath);
   });
 
-  it('--write moves everything, edits the config, writes redirects.json; back again gives the same tree', async () => {
+  it('--write moves everything, edits the config, writes redirects.json; back again gives the same tree @allure.label.severity:blocker', async () => {
     const original = await tree();
     const there = await run('migrate', 'default-locale', 'en', '--write');
 
@@ -162,7 +162,7 @@ describe('figatellultimate migrate, end to end', () => {
     expect(table).not.toContainEqual(expect.objectContaining({ from: '/about' }));
   });
 
-  it('implicit → explicit → implicit gives the same tree, with no redirect', async () => {
+  it('implicit → explicit → implicit gives the same tree, with no redirect @allure.label.severity:blocker', async () => {
     const original = await tree();
     const there = await run('migrate', 'notation', 'explicit', '--write');
 
@@ -181,7 +181,7 @@ describe('figatellultimate migrate, end to end', () => {
     expect(withoutConfig(restored)).toEqual(withoutConfig(original));
   });
 
-  it('points out the app’s route folders named after a locale, without touching them', async () => {
+  it('points out the app’s route folders named after a locale, without touching them @allure.label.severity:blocker', async () => {
     await project.create('app/en/page.tsx', 'export default function Page() { return null; }\n');
     const { code, output } = await run('migrate', 'default-locale', 'en');
 
@@ -191,7 +191,7 @@ describe('figatellultimate migrate, end to end', () => {
     await project.remove('app');
   });
 
-  it('refuses a redirects.json that is not a list of { from, to }, writing nothing', async () => {
+  it('refuses a redirects.json that is not a list of { from, to }, writing nothing @allure.label.severity:blocker', async () => {
     await project.create('redirects.json', '{"not": "a list"}');
     const before = await tree();
     const { code, output } = await run('migrate', 'default-locale', 'en', '--write');
@@ -202,7 +202,7 @@ describe('figatellultimate migrate, end to end', () => {
     await project.remove('redirects.json');
   });
 
-  it('refuses content with errors, and an undeclared locale, without touching anything', async () => {
+  it('refuses content with errors, and an undeclared locale, without touching anything @allure.label.severity:blocker', async () => {
     const before = await tree();
     const unknown = await run('migrate', 'default-locale', 'em', '--write');
 

@@ -12,7 +12,7 @@ describe('renderProjectTree', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('renders every nested file as a tree, with directories first and caches excluded', () => {
+  it('renders every nested file as a tree, with directories first and caches excluded @allure.label.severity:trivial', () => {
     mkdirSync(join(root, 'app', '[locale]'), { recursive: true });
     mkdirSync(join(root, 'content', 'posts'), { recursive: true });
     mkdirSync(join(root, 'node_modules', 'package'), { recursive: true });

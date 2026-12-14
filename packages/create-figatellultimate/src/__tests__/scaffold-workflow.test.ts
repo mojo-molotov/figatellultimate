@@ -85,13 +85,13 @@ async function built({ create, add }: Combination) {
 describe('the Scaffolding workflow', () => {
   const matrix = combinations(readFileSync(WORKFLOW, 'utf8'));
 
-  it('reads its combinations, each with its answers and what it adds', () => {
+  it('reads its combinations, each with its answers and what it adds @allure.label.severity:blocker', () => {
     // Precondition: the matrix was found, so the coverage below cannot pass on nothing.
     expect(matrix.length).toBeGreaterThan(1);
     expect(matrix.every(({ name, create, add }) => name !== '' && create !== '' && add !== '')).toBe(true);
   });
 
-  it('builds every feature, theme, palette and notation, and a locale without texts of its own', async () => {
+  it('builds every feature, theme, palette and notation, and a locale without texts of its own @allure.label.severity:blocker', async () => {
     const all = await Promise.all(matrix.map(built));
 
     const covered = (pick: (one: Awaited<ReturnType<typeof built>>) => readonly string[]): string[] =>

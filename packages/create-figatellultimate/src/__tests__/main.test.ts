@@ -56,7 +56,7 @@ async function create(
 }
 
 describe('npm create figatellultimate', () => {
-  it('creates the site with the defaults, installs it, and says what next', async () => {
+  it('creates the site with the defaults, installs it, and says what next @allure.label.severity:critical', async () => {
     const { code, output, installs } = await create(['my-site', '--yes'], {
       env: { npm_config_user_agent: 'pnpm/10.0.0 npm/? node/v24.0.0' },
     });
@@ -74,7 +74,7 @@ describe('npm create figatellultimate', () => {
     expect(output).toContain('set yours in site-origin.ts');
   });
 
-  it('leaves the install to the user with --no-install, and the placeholder note out with an origin', async () => {
+  it('leaves the install to the user with --no-install, and the placeholder note out with an origin @allure.label.severity:critical', async () => {
     const { code, output, installs } = await create([
       'site',
       '--yes',
@@ -89,7 +89,7 @@ describe('npm create figatellultimate', () => {
     expect(output).not.toContain('site-origin.ts');
   });
 
-  it('asks in a terminal, and creates what was answered', async () => {
+  it('asks in a terminal, and creates what was answered @allure.label.severity:critical', async () => {
     const prompts = scriptedPrompts(['site', [], 'en', false]);
     const { code } = await create([], { prompts });
 
@@ -108,21 +108,21 @@ describe('npm create figatellultimate', () => {
       'Unknown section "blgo": blog, landing.',
     ],
     ['missing flags outside a terminal', ['site'], EXIT.usage, 'give --sections, --locales, or --yes'],
-  ])('writes nothing for %s', async (_, argv, exit, message) => {
+  ])('writes nothing for %s @allure.label.severity:critical', async (_, argv, exit, message) => {
     const { code, output } = await create(argv);
 
     expect([code, output.includes(message)]).toEqual([exit, true]);
     expect(readdirSync(folder.basePath)).toEqual(['.keep']);
   });
 
-  it('writes nothing when a question is cancelled', async () => {
+  it('writes nothing when a question is cancelled @allure.label.severity:critical', async () => {
     const { code, output } = await create([], { prompts: scriptedPrompts(['site', CANCELLED]) });
 
     expect([code, output.includes('Cancelled: nothing was written.')]).toEqual([EXIT.failed, true]);
     expect(readdirSync(folder.basePath)).toEqual(['.keep']);
   });
 
-  it('says to run the install again when it fails', async () => {
+  it('says to run the install again when it fails @allure.label.severity:critical', async () => {
     const { code, output } = await create(['site', '--yes'], { run: () => Promise.resolve(1) });
 
     expect(code).toBe(EXIT.failed);

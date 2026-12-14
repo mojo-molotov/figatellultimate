@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe('Sparkles', () => {
-  it('is decorative: a canvas hidden from assistive technologies, with no text', () => {
+  it('is decorative: a canvas hidden from assistive technologies, with no text @allure.label.severity:minor', () => {
     const { container } = render(<Sparkles />);
     const canvas = container.querySelector('canvas');
 
@@ -18,7 +18,7 @@ describe('Sparkles', () => {
     expect(canvas?.textContent).toBe('');
   });
 
-  it('mounts and unmounts without a 2D context (happy-dom has none): nothing drawn, nothing left running', () => {
+  it('mounts and unmounts without a 2D context (happy-dom has none): nothing drawn, nothing left running @allure.label.severity:minor', () => {
     const { unmount } = render(<Sparkles />);
 
     expect(() => {
@@ -94,7 +94,7 @@ describe('Sparkles, on resize', () => {
     });
   };
 
-  it('sizes the canvas immediately and redraws synchronously on every resize', () => {
+  it('sizes the canvas immediately and redraws synchronously on every resize @allure.label.severity:minor', () => {
     const { container } = render(<Sparkles />);
     const canvas = container.querySelector('canvas');
 
@@ -108,7 +108,7 @@ describe('Sparkles, on resize', () => {
     expect(drawn.length).toBeGreaterThan(0);
   });
 
-  it('preserves existing particles across resizes instead of regenerating them on every pixel', () => {
+  it('preserves existing particles across resizes instead of regenerating them on every pixel @allure.label.severity:minor', () => {
     const cancel = vi.spyOn(window, 'cancelAnimationFrame');
 
     render(<Sparkles />);
@@ -136,7 +136,7 @@ describe('Sparkles, on resize', () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it('disconnects its ResizeObserver on unmount', () => {
+  it('disconnects its ResizeObserver on unmount @allure.label.severity:minor', () => {
     const { container, unmount } = render(<Sparkles />);
     const canvas = container.querySelector('canvas');
 

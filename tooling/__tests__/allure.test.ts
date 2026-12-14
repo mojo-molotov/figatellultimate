@@ -1,11 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import allurerc, { LAYERS as REPORT_LAYERS } from '../../allurerc.mjs';
 import { labelRun, OS_NAMES, type ModuleShape, type TestShape } from '../allure.ts';
-import { BEHAVIORS, LAYERS, labelsOf, SEVERITY_BY_FILE, type TestPlace } from '../allure-behaviors.ts';
+import { BEHAVIORS, LAYERS, labelsOf, type TestPlace } from '../allure-behaviors.ts';
 import { discoverPackages } from '../boundaries/roles.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -43,11 +43,7 @@ describe('the behaviors table', () => {
 });
 
 describe('labelsOf', () => {
-  it('only specifies severities for files that exist', () => {
-    expect([...SEVERITY_BY_FILE.keys()].filter((file) => !existsSync(join(ROOT, file)))).toEqual([]);
-  });
-
-  it.each<[string, TestPlace, { epic: string; layer: string; severity: string; story: string; tags: string[] }]>([
+  it.each<[string, TestPlace, { epic: string; layer: string; story: string; tags: string[] }]>([
     [
       'a pure package test',
       {
@@ -59,7 +55,6 @@ describe('labelsOf', () => {
       {
         epic: 'Content model',
         layer: 'unit',
-        severity: 'critical',
         story: 'parseEntryPath',
         tags: ['scenarios', 'core'],
       },
@@ -70,7 +65,6 @@ describe('labelsOf', () => {
       {
         epic: 'Design system',
         layer: 'component',
-        severity: 'critical',
         story: 'Navbar',
         tags: ['scenarios', 'adapter'],
       },
@@ -81,7 +75,6 @@ describe('labelsOf', () => {
       {
         epic: 'Faceted collections',
         layer: 'component',
-        severity: 'normal',
         story: 'hook',
         tags: ['scenarios', 'runtime'],
       },
@@ -94,7 +87,7 @@ describe('labelsOf', () => {
         describe: 'indexSite',
         role: 'adapter',
       },
-      { epic: 'Search', layer: 'integration', severity: 'normal', story: 'indexSite', tags: ['scenarios', 'adapter'] },
+      { epic: 'Search', layer: 'integration', story: 'indexSite', tags: ['scenarios', 'adapter'] },
     ],
     [
       'a type test, whatever its package',
@@ -102,7 +95,6 @@ describe('labelsOf', () => {
       {
         epic: 'Content model',
         layer: 'unit',
-        severity: 'normal',
         story: 'collection',
         tags: ['scenarios', 'core', 'types'],
       },
@@ -118,7 +110,6 @@ describe('labelsOf', () => {
       {
         epic: 'Command line',
         layer: 'e2e',
-        severity: 'minor',
         story: 'figatellultimate: help and usage',
         tags: ['cli', 'tooling'],
       },
@@ -126,12 +117,12 @@ describe('labelsOf', () => {
     [
       'the watch lab',
       { family: 'lab', file: 'packages/cli/src/__tests__/watch.lab.test.ts', role: 'tooling' },
-      { epic: 'Command line', layer: 'e2e', severity: 'normal', story: 'watch', tags: ['lab', 'tooling'] },
+      { epic: 'Command line', layer: 'e2e', story: 'watch', tags: ['lab', 'tooling'] },
     ],
     [
       'a component test in a real browser',
       { family: 'browsers', file: 'packages/search/src/react/__tests__/search-box.test.tsx', role: 'runtime' },
-      { epic: 'Search', layer: 'component', severity: 'normal', story: 'search-box', tags: ['browsers', 'runtime'] },
+      { epic: 'Search', layer: 'component', story: 'search-box', tags: ['browsers', 'runtime'] },
     ],
     [
       "the repository's own checks",
@@ -139,7 +130,6 @@ describe('labelsOf', () => {
       {
         epic: 'Repository checks',
         layer: 'checks',
-        severity: 'normal',
         story: 'module headers',
         tags: ['scenarios'],
       },
@@ -150,35 +140,12 @@ describe('labelsOf', () => {
     expect({
       epic: valuesOf(labels, 'epic')[0],
       layer: valuesOf(labels, 'layer')[0],
-      severity: valuesOf(labels, 'severity')[0],
       story: valuesOf(labels, 'story')[0],
       tags: valuesOf(labels, 'tag'),
     }).toEqual(expected);
     expect(valuesOf(labels, 'feature')).toEqual([
       place.file.startsWith('tooling/') ? 'tooling' : `@figatellultimate/${place.file.split('/')[1] ?? ''}`,
     ]);
-  });
-
-  it.each([
-    ['packages/cli/src/__tests__/e2e.test.ts', 'figatellultimate build, end to end', 'blocker'],
-    ['packages/cli/src/__tests__/surface.cli.test.ts', 'figatellultimate: commands', 'critical'],
-    ['packages/cli/src/__tests__/surface.cli.test.ts', undefined, 'normal'],
-    ['packages/site/src/__tests__/site.test.ts', 'catchAllParamsOf', 'critical'],
-    ['packages/site/src/__tests__/site.test.ts', 'metadataOf: the description, plain', 'normal'],
-    ['packages/ui/src/__tests__/skip-link.test.tsx', 'SkipLink', 'critical'],
-    ['packages/ui/src/__tests__/print-margins.test.tsx', 'PrintMargins', 'minor'],
-    ['tooling/__tests__/american-spelling.test.ts', 'American spelling in code', 'trivial'],
-    ['tooling/__tests__/reports-publish.test.ts', 'reports publication', 'normal'],
-  ] as const)('labels %s (%s) as %s', (file, describe, severity) => {
-    expect(valuesOf(labelsOf({ family: 'scenarios', file, describe }), 'severity')).toEqual([severity]);
-  });
-
-  it('gives a component the same severity in both families that run it', () => {
-    const file = 'packages/ui/src/__tests__/skip-link.test.tsx';
-    const scenario = labelsOf({ family: 'scenarios', file });
-    const browser = labelsOf({ family: 'browsers', file });
-
-    expect(valuesOf(browser, 'severity')).toEqual(valuesOf(scenario, 'severity'));
   });
 
   it('refuses a package without a behavior, so that a new one is given its place', () => {

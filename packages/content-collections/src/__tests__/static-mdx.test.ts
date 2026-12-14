@@ -6,21 +6,21 @@ import { prepareStaticMdx } from '../static-mdx.js';
 const problemsOf = (...args: Parameters<typeof prepareStaticMdx>) => prepareStaticMdx(...args).problems;
 
 describe('prepareStaticMdx', () => {
-  it('reports MDX imports and exports', () => {
+  it('reports MDX imports and exports @allure.label.severity:critical', () => {
     expect(problemsOf("import { Note } from './note';\nexport const meta = {};\n\n# Title")).toEqual([
       { code: 'unsupported-mdx-esm', kind: 'import' },
       { code: 'unsupported-mdx-esm', kind: 'export' },
     ]);
   });
 
-  it('reports flow and text expressions while allowing comments', () => {
+  it('reports flow and text expressions while allowing comments @allure.label.severity:critical', () => {
     expect(problemsOf('# Title {props.suffix}\n\n{items.map((item) => item)}\n\n{/* comment */}')).toEqual([
       { code: 'unsupported-mdx-expression', location: 'text' },
       { code: 'unsupported-mdx-expression', location: 'flow' },
     ]);
   });
 
-  it('accepts literal and pure component props and rejects dynamic values and spreads', () => {
+  it('accepts literal and pure component props and rejects dynamic values and spreads @allure.label.severity:critical', () => {
     expect(
       problemsOf(
         "<Chart count={3 + 1} enabled tags={['a', \"b\"].filter(tag => tag === 'a')} meta={{ level: -1 }} title={`Literal`} />\n\n" +
@@ -32,11 +32,11 @@ describe('prepareStaticMdx', () => {
     ]);
   });
 
-  it('accepts pure expressions in flow and text', () => {
+  it('accepts pure expressions in flow and text @allure.label.severity:critical', () => {
     expect(problemsOf('Result: {2 + 2}\n\n{["a", "b"].join(", ")}')).toEqual([]);
   });
 
-  it('applies custom evaluation limits to text and component props', () => {
+  it('applies custom evaluation limits to text and component props @allure.label.severity:critical', () => {
     expect(
       problemsOf('Avant {(() => { while (true) {} })()} après\n\n<Note value={(() => { while (true) {} })()} />', {
         timeoutMs: 1,
@@ -47,7 +47,7 @@ describe('prepareStaticMdx', () => {
     ]);
   });
 
-  it('freezes isolated text and JSX data while preserving the surrounding MDX', () => {
+  it('freezes isolated text and JSX data while preserving the surrounding MDX @allure.label.severity:critical', () => {
     const result = prepareStaticMdx(
       'A value: {typeof setTimeout} and {Math.random()}\n\n<Demo options={ [{ enabled: true }] } label={undefined} />',
     );
@@ -66,13 +66,13 @@ describe('prepareStaticMdx', () => {
     expect(result.content).toContain('label={void 0}');
   });
 
-  it('rejects props that cannot be represented as JSON data', () => {
+  it('rejects props that cannot be represented as JSON data @allure.label.severity:critical', () => {
     expect(problemsOf('<Demo date={new Date()} nested={{ value: undefined }} infinite={Infinity} />')).toEqual(
       ['date', 'nested', 'infinite'].map((property) => ({ code: 'unsupported-mdx-prop', component: 'Demo', property })),
     );
   });
 
-  it('ignores ESM and expressions shown in code blocks and code spans', () => {
+  it('ignores ESM and expressions shown in code blocks and code spans @allure.label.severity:critical', () => {
     expect(
       problemsOf('```mdx\nimport { Note } from "./note";\n{items.map((item) => item)}\n```\n\n`export const x = 1`'),
     ).toEqual([]);

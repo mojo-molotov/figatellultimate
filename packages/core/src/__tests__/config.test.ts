@@ -30,7 +30,7 @@ const valid: FigatellultimateConfig = {
 };
 
 describe('defineConfig', () => {
-  it('returns the config frozen, with the default output folder', () => {
+  it('returns the config frozen, with the default output folder @allure.label.severity:critical', () => {
     const config = defineConfig(valid);
 
     expect(config.output).toBe('.figatellultimate');
@@ -39,7 +39,7 @@ describe('defineConfig', () => {
     expect(Object.isFrozen(config)).toBe(true);
   });
 
-  it('reads `.mdx` files only by default, and the extensions a project adds', () => {
+  it('reads `.mdx` files only by default, and the extensions a project adds @allure.label.severity:critical', () => {
     expect(defineConfig(valid).extensions).toEqual(['.mdx']);
     const config = defineConfig({ ...valid, extensions: ['.mdx', '.md'] });
 
@@ -47,18 +47,18 @@ describe('defineConfig', () => {
     expect(Object.isFrozen(config.extensions)).toBe(true);
   });
 
-  it('keeps the routes the app chose, one or split, as it was written', () => {
+  it('keeps the routes the app chose, one or split, as it was written @allure.label.severity:critical', () => {
     expect(defineConfig({ ...valid, splitRoutes: true }).splitRoutes).toBe(true);
     expect(defineConfig(valid).splitRoutes).toBe(false);
   });
 
-  it('asks for the routes to be chosen, naming both choices, when they are not', () => {
+  it('asks for the routes to be chosen, naming both choices, when they are not @allure.label.severity:critical', () => {
     const unchosen = Object.fromEntries(Object.entries(valid).filter(([key]) => key !== 'splitRoutes'));
 
     expect(() => parseConfig(unchosen)).toThrow(/`splitRoutes`.*one route.*a route per base/);
   });
 
-  it('keeps an explicit output folder and URL options', () => {
+  it('keeps an explicit output folder and URL options @allure.label.severity:critical', () => {
     const config = defineConfig({
       ...valid,
       output: 'generated/figatellultimate',
@@ -97,7 +97,7 @@ describe('defineConfig', () => {
       'a reference without any taxonomy declared',
       { ...valid, taxonomies: undefined, collections: { blog: blogWithContent } },
     ],
-  ])('throws InvalidConfigError on %s', (_, input) => {
+  ])('throws InvalidConfigError on %s @allure.label.severity:critical', (_, input) => {
     // Runtime validation of what the types already reject: configs are loaded from user files.
     expect(() => parseConfig(input)).toThrow(InvalidConfigError);
   });

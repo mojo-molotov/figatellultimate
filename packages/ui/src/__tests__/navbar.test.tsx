@@ -69,7 +69,7 @@ afterEach(() => {
 });
 
 describe('Navbar', () => {
-  it('is a navigation landmark of entry links and section triggers, named by their visible text', () => {
+  it('is a navigation landmark of entry links and section triggers, named by their visible text @allure.label.severity:critical', () => {
     renderNavbar('/about');
     const nav = screen.getByRole('navigation', { name: '«navigation»' });
 
@@ -79,7 +79,7 @@ describe('Navbar', () => {
     expect(within(nav).getByRole('button', { name: '«nav.blog»' })).toBeDefined();
   });
 
-  it('settles around a measurement: its transitions off while it is measured whole, and until its own look is back', async () => {
+  it('settles around a measurement: its transitions off while it is measured whole, and until its own look is back @allure.label.severity:critical', async () => {
     const changes: string[] = [];
 
     const observer = new MutationObserver((records) => {
@@ -108,7 +108,7 @@ describe('Navbar', () => {
     observer.disconnect();
   });
 
-  it('passes axe, closed and with a section open', async () => {
+  it('passes axe, closed and with a section open @allure.label.severity:critical', async () => {
     const { user } = renderNavbar('/docs/setup');
 
     expect(await violations()).toEqual([]);
@@ -117,7 +117,7 @@ describe('Navbar', () => {
     expect(await violations()).toEqual([]);
   });
 
-  it('keyboard: Enter opens a section, Tab enters it, Escape closes it back to its trigger', async () => {
+  it('keyboard: Enter opens a section, Tab enters it, Escape closes it back to its trigger @allure.label.severity:critical', async () => {
     const { user } = renderNavbar();
     const trigger = screen.getByRole('button', { name: '«content.pages.docs.$.title»' });
 
@@ -135,7 +135,7 @@ describe('Navbar', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('keyboard: ↓ opens a closed section into its first link, ↓/↑/Home/End move between links, Escape returns to the trigger', async () => {
+  it('keyboard: ↓ opens a closed section into its first link, ↓/↑/Home/End move between links, Escape returns to the trigger @allure.label.severity:critical', async () => {
     const { user } = renderNavbar();
     const trigger = screen.getByRole('button', { name: '«content.pages.docs.$.title»' });
 
@@ -160,7 +160,7 @@ describe('Navbar', () => {
     expect(focused()?.getAttribute('href')).toBe('/docs');
   });
 
-  it('keyboard: →/←/Home/End move across the whole wide navbar including extras, reversed right to left', async () => {
+  it('keyboard: →/←/Home/End move across the whole wide navbar including extras, reversed right to left @allure.label.severity:critical', async () => {
     const user = userEvent.setup();
 
     render(
@@ -228,7 +228,7 @@ describe('Navbar', () => {
     expect(focused()?.textContent).toBe('«nav.blog»');
   });
 
-  it('keyboard: ↑/↓ never move between the wide navbar’s links, in its list as in its extras', async () => {
+  it('keyboard: ↑/↓ never move between the wide navbar’s links, in its list as in its extras @allure.label.severity:critical', async () => {
     const user = userEvent.setup();
 
     render(
@@ -250,7 +250,7 @@ describe('Navbar', () => {
     }
   });
 
-  it('keyboard: ↓ opens the wide navbar’s locale menu and focuses its first language', async () => {
+  it('keyboard: ↓ opens the wide navbar’s locale menu and focuses its first language @allure.label.severity:critical', async () => {
     const user = userEvent.setup();
 
     render(
@@ -282,7 +282,7 @@ describe('Navbar', () => {
   // Without styles.css, real browsers measure scrollWidth <= clientWidth on a 1280px viewport and strip a forced
   // `data-compact`; real-browser compact keyboard coverage lives in `navbar-layout.test.tsx` with natural layout overflow.
   it.skipIf(inBrowser)(
-    'keyboard (compact): ↓ on a closed section trigger moves down without opening it, while Enter opens it',
+    'keyboard (compact): ↓ on a closed section trigger moves down without opening it, while Enter opens it @allure.label.severity:critical',
     async () => {
       const user = userEvent.setup();
 
@@ -352,7 +352,7 @@ describe('Navbar', () => {
     },
   );
 
-  it('marks the section holding the current page, and nests subsections as groups', async () => {
+  it('marks the section holding the current page, and nests subsections as groups @allure.label.severity:critical', async () => {
     const { user } = renderNavbar('/docs/deep/inner');
 
     const item = screen
@@ -364,7 +364,7 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: '«Au fond»' }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('marks the section holding a page it does not list (a post under its listing)', () => {
+  it('marks the section holding a page it does not list (a post under its listing) @allure.label.severity:critical', () => {
     renderNavbar('/blog/news/a-post');
     const item = screen.getByRole('button', { name: '«nav.blog»' }).closest('[data-slot="navbar-item"]');
 
@@ -380,7 +380,7 @@ describe('Navbar', () => {
     expect(docs?.hasAttribute('data-active')).toBe(false);
   });
 
-  it('marks a section active below its URL with trailing slashes', () => {
+  it('marks a section active below its URL with trailing slashes @allure.label.severity:critical', () => {
     render(
       <Navbar
         items={[{ kind: 'section', label: 'Blog', url: '/blog/', children: [] }]}
@@ -395,7 +395,7 @@ describe('Navbar', () => {
     ).toBe(true);
   });
 
-  it('a section’s content is flat: linked subsections are hoisted, folders without a page add nothing', async () => {
+  it('a section’s content is flat: linked subsections are hoisted, folders without a page add nothing @allure.label.severity:critical', async () => {
     const user = userEvent.setup();
 
     render(
@@ -440,7 +440,7 @@ describe('Navbar', () => {
     expect(content.textContent).not.toContain('«news»');
   });
 
-  it('menuDepth limits how many levels a menu lists: the categories only, at 1', async () => {
+  it('menuDepth limits how many levels a menu lists: the categories only, at 1 @allure.label.severity:critical', async () => {
     const user = userEvent.setup();
 
     render(
@@ -477,7 +477,7 @@ describe('Navbar', () => {
     ).toEqual(['«blog»', '«news»']);
   });
 
-  it('a section with `menu: false` is a link to its page; without a page, it keeps its menu', () => {
+  it('a section with `menu: false` is a link to its page; without a page, it keeps its menu @allure.label.severity:critical', () => {
     const docs = (url?: string): NavigationNode => ({
       kind: 'section',
       label: 'docs',
@@ -498,7 +498,7 @@ describe('Navbar', () => {
     expect(screen.getByRole('button', { name: '«docs»' })).not.toBeNull();
   });
 
-  it('a section opens on a click, never on hover', async () => {
+  it('a section opens on a click, never on hover @allure.label.severity:critical', async () => {
     const { user } = renderNavbar();
     const trigger = screen.getByRole('button', { name: '«nav.blog»' });
 
@@ -515,7 +515,7 @@ describe('Navbar', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('the narrow-screen toggle says whether the list is shown', async () => {
+  it('the narrow-screen toggle says whether the list is shown @allure.label.severity:critical', async () => {
     const { user } = renderNavbar();
     const toggle = screen.getByRole('button', { name: '«menu»' });
 
@@ -526,7 +526,7 @@ describe('Navbar', () => {
     expect(document.querySelector('[data-slot="navbar"]')?.getAttribute('data-state')).toBe('open');
   });
 
-  it('renders no text of its own: every text and aria attribute comes from the content, the labels or the app', async () => {
+  it('renders no text of its own: every text and aria attribute comes from the content, the labels or the app @allure.label.severity:critical', async () => {
     const { user } = renderNavbar('/about');
 
     await user.click(screen.getByRole('button', { name: '«content.pages.docs.$.title»' }));
@@ -552,7 +552,7 @@ describe('Navbar', () => {
     expect(found.filter((text) => !/^«[^«»]*»$/.test(text))).toEqual([]);
   });
 
-  it('marks data-scrolled once the page scrolls past the threshold and clears it back near the top', () => {
+  it('marks data-scrolled once the page scrolls past the threshold and clears it back near the top @allure.label.severity:critical', () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
     renderNavbar();
     const navbar = document.querySelector('[data-slot="navbar"]');

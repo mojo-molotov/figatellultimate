@@ -107,11 +107,11 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
       projectRoot: FIXTURES,
     });
 
-  it('exposes the collection directories, relative to the project root (single declaration)', async () => {
+  it('exposes the collection directories, relative to the project root (single declaration) @allure.label.severity:critical', async () => {
     expect(await source().directories()).toEqual({ blog: 'content/blog' });
   });
 
-  it('delivers every parsed document with its frontmatter as written, flagged when the schema rejects it', async () => {
+  it('delivers every parsed document with its frontmatter as written, flagged when the schema rejects it @allure.label.severity:critical', async () => {
     const { documents, diagnostics } = await load(source());
 
     // Content Collections drops a file with unparsable YAML silently (no event, no document): figatellultimate reports
@@ -133,7 +133,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     expect(ok?.body).toContain('Body of ok.');
   });
 
-  it('rejects ESM and content expressions, including when the document comes from the transform cache', async () => {
+  it('rejects ESM and content expressions, including when the document comes from the transform cache @allure.label.severity:critical', async () => {
     const path = 'content/blog/cat/sub/static-mdx.mdx';
 
     await project.create(
@@ -162,7 +162,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     }
   });
 
-  it('delivers the same materialized expression to transforms and the document body on both builds', async () => {
+  it('delivers the same materialized expression to transforms and the document body on both builds @allure.label.severity:critical', async () => {
     const path = 'content/blog/cat/sub/materialized-mdx.mdx';
 
     await project.create(path, '---\ntitle: Materialized\n---\nFrom the isolate: {typeof setTimeout}.\n');
@@ -183,7 +183,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     }
   });
 
-  it('validates a frontmatter: missing fields established by figatellultimate, others field by field', async () => {
+  it('validates a frontmatter: missing fields established by figatellultimate, others field by field @allure.label.severity:critical', async () => {
     const instance = source();
     const { documents } = await load(instance);
     const rejected = documents.filter((d) => d.written?.valid === false && d.sourcePath !== 'cat/sub/en/lesson.mdx');
@@ -208,7 +208,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     });
   });
 
-  it('completes a translation from its other versions, validated by the user’s schema', async () => {
+  it('completes a translation from its other versions, validated by the user’s schema @allure.label.severity:critical', async () => {
     const assembly = await loadContent({
       locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
       collections: {
@@ -233,7 +233,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     expect(english('cat/sub/ok')).toEqual({ title: 'OK (en)', tags: ['cello'], draft: false });
   });
 
-  it('gives generated types the data type of a collection, at type level only, with a relative import', async () => {
+  it('gives generated types the data type of a collection, at type level only, with a relative import @allure.label.severity:critical', async () => {
     const instance = source();
 
     await instance.directories();
@@ -249,7 +249,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     expect(instance.typeSource?.('unknown', FIXTURES)).toBeUndefined();
   });
 
-  it('never leaks an absolute path, raw or URL-encoded', async () => {
+  it('never leaks an absolute path, raw or URL-encoded @allure.label.severity:critical', async () => {
     const serialized = JSON.stringify(await load(source()));
 
     expect(serialized).not.toContain(FIXTURES);
@@ -258,7 +258,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
 });
 
 describe('loadContent with Content Collections and the Node lister', () => {
-  it('an unknown locale folder is still reported when the frontmatter is invalid', async () => {
+  it('an unknown locale folder is still reported when the frontmatter is invalid @allure.label.severity:critical', async () => {
     const assembly = await loadContent({
       locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
       collections: {
@@ -297,7 +297,7 @@ describe('loadContent with Content Collections and the Node lister', () => {
 });
 
 describe('createContentCollectionsSource: watch', () => {
-  it('replaces the prepared body and diagnostics when a watched MDX document is corrected', async () => {
+  it('replaces the prepared body and diagnostics when a watched MDX document is corrected @allure.label.severity:critical', async () => {
     const sourcePath = 'cat/sub/materialized-mdx.mdx';
     const path = `content/blog/${sourcePath}`;
 
@@ -339,7 +339,7 @@ describe('createContentCollectionsSource: watch', () => {
     }
   });
 
-  it('signals content changes through the delegated watcher, until stopped', async () => {
+  it('signals content changes through the delegated watcher, until stopped @allure.label.severity:critical', async () => {
     const source = createContentCollectionsSource({
       configPath: join(FIXTURES, 'valibot.content-collections.ts'),
       projectRoot: FIXTURES,
@@ -369,7 +369,7 @@ describe('createContentCollectionsSource: watch', () => {
     }
   });
 
-  it('keeps builder sync state aligned when a reconcile+build run is aborted mid-flight', async () => {
+  it('keeps builder sync state aligned when a reconcile+build run is aborted mid-flight @allure.label.severity:critical', async () => {
     const source = createContentCollectionsSource({
       configPath: join(FIXTURES, 'valibot.content-collections.ts'),
       projectRoot: FIXTURES,
@@ -418,7 +418,7 @@ describe('createContentCollectionsSource: watch', () => {
 });
 
 describe('withFigatellultimate', () => {
-  it('keeps the collection as is and chains the user’s own onSuccess', async () => {
+  it('keeps the collection as is and chains the user’s own onSuccess @allure.label.severity:critical', async () => {
     const calls: unknown[] = [];
 
     const collection = {

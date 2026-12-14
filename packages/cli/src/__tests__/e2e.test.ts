@@ -110,7 +110,7 @@ beforeAll(async () => {
 afterAll(() => project.cleanup());
 
 describe('figatellultimate build, end to end', () => {
-  it('builds the generated modules: JavaScript with declarations, entry modules without', async () => {
+  it('builds the generated modules: JavaScript with declarations, entry modules without @allure.label.severity:blocker', async () => {
     expect(await run('build')).toMatchObject({ code: EXIT.ok });
     expect(await project.exists('.figatellultimate/pages/index.d.ts')).toBe(true);
     expect(await project.exists('.figatellultimate/locales/index.js')).toBe(true);
@@ -119,7 +119,7 @@ describe('figatellultimate build, end to end', () => {
     expect(await project.exists('.figatellultimate/pages/entries/en/lp/sign-up.d.ts')).toBe(false);
   });
 
-  it('generates precise getters, typed with the user’s schema', () => {
+  it('generates precise getters, typed with the user’s schema @allure.label.severity:blocker', () => {
     const app = `
 import { getPage, findPage, type Page } from './.figatellultimate/pages/index.js';
 import type { Locale } from './.figatellultimate/locales/index.js';
@@ -142,7 +142,7 @@ export async function rejected(): Promise<void> {
     expect(typecheck(app)).toEqual([]);
   });
 
-  it('an aborted run never writes: a stale generation cannot overwrite a newer one (watch)', async () => {
+  it('an aborted run never writes: a stale generation cannot overwrite a newer one (watch) @allure.label.severity:blocker', async () => {
     await project.create('content/pages/new-page.mdx', '---\ntitle: New\n---\nNew.\n');
 
     try {
@@ -168,7 +168,7 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it('a build removes a header-marked generated file it does not produce', async () => {
+  it('a build removes a header-marked generated file it does not produce @allure.label.severity:blocker', async () => {
     // A module carrying the generated header, at a path the build does not produce (it emits `.js`).
     await project.create(
       '.figatellultimate/pages/index.ts',
@@ -181,7 +181,7 @@ export async function rejected(): Promise<void> {
     expect(await project.exists('.figatellultimate/pages/index.js')).toBe(true);
   });
 
-  it('a missing local image is an error: nothing is written, the closest file is suggested', async () => {
+  it('a missing local image is an error: nothing is written, the closest file is suggested @allure.label.severity:blocker', async () => {
     await project.create('public/maps/world.png', 'png');
     await project.create('content/pages/atlas.mdx', '---\ntitle: Atlas\n---\n![The world](/maps/wrold.png)\n');
 
@@ -206,7 +206,7 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it('never lists a folder out of the public one to suggest an image', async () => {
+  it('never lists a folder out of the public one to suggest an image @allure.label.severity:blocker', async () => {
     await project.create('public/maps/world.png', 'png');
     await project.create('private/keys.png', 'png');
     await project.create('content/pages/atlas.mdx', '---\ntitle: Atlas\n---\n![Keys](/../private/kyes.png)\n');
@@ -225,7 +225,7 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it('finds an image whose name starts with two dots: inside the public folder, not out of it', async () => {
+  it('finds an image whose name starts with two dots: inside the public folder, not out of it @allure.label.severity:blocker', async () => {
     await project.create('public/..dots.png', 'png');
     await project.create('content/pages/atlas.mdx', '---\ntitle: Atlas\n---\n![Dots](/..dots.png)\n');
 
@@ -240,7 +240,7 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it('never writes an absolute path into the generated modules', async () => {
+  it('never writes an absolute path into the generated modules @allure.label.severity:blocker', async () => {
     const generated = await project.readDir('.figatellultimate');
 
     for (const entry of generated.filter((e) => e.dirent.isFile())) {

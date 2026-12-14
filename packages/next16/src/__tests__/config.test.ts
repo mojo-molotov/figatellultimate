@@ -64,7 +64,7 @@ describe('withPrecompiledMessages', () => {
 });
 
 describe('createSecurityHeaders', () => {
-  it('emits production security headers with Pagefind wasm-unsafe-eval and without unsafe-eval', () => {
+  it('emits production security headers with Pagefind wasm-unsafe-eval and without unsafe-eval @allure.label.severity:critical', () => {
     const headers = createSecurityHeaders({ development: false });
     const byKey = new Map(headers.map(({ key, value }) => [key, value]));
 
@@ -89,7 +89,7 @@ describe('createSecurityHeaders', () => {
     );
   });
 
-  it("adds 'unsafe-eval' to script-src only in development and merges custom CSP extensions", () => {
+  it("adds 'unsafe-eval' to script-src only in development and merges custom CSP extensions @allure.label.severity:critical", () => {
     const headers = createSecurityHeaders({
       development: true,
       csp: {
@@ -108,7 +108,7 @@ describe('createSecurityHeaders', () => {
     expect(csp).toContain('frame-src https://www.youtube-nocookie.com');
   });
 
-  it('supports omitting optional headers and is assignable to NextConfig headers()', () => {
+  it('supports omitting optional headers and is assignable to NextConfig headers() @allure.label.severity:critical', () => {
     const headers = createSecurityHeaders({
       development: false,
       csp: false,

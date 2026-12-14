@@ -11,9 +11,9 @@
  *     run end ──> each test: labelsOf(family, file, outermost describe, role) ──> its metadata ──> allure-vitest
  *
  * Key design decisions:
- *     - Labels are deduced once the run ends, on the Node side, then handed to allure-vitest as each test's metadata:
- *       type tests (checked by `tsc`, no setup file runs) and browser tests are labeled like any other, and tests never
- *       call Allure (`allure-behaviors.ts`).
+ *     - The wrapper adds behavior, layer and tags when the run ends, including for browser and type tests.
+ *     - Tests specify severity in their titles with `@allure.label.severity`. Allure's result listener fills in
+ *       `normal` when the test has no severity label.
  *     - allure-vitest's reporter is wrapped, not subclassed: the wrapper adds the labels, then hands the run on.
  *     - In CI, each result carries its runner's `os` and `node`: `allurerc.mjs` turns them into one environment per
  *       OS and Node version of the matrix. Locally, none: the report has one environment.
@@ -133,6 +133,15 @@ export function allureReporter(family: TestFamily): Reporter {
     resultsDir: join(ROOT, 'allure-results'),
     reportMatchers: false,
     globalLabels: runnerLabels(),
+    listeners: [
+      {
+        beforeTestResultWrite(result) {
+          if (!result.labels.some(({ name }) => name === 'severity')) {
+            result.labels.push({ name: 'severity', value: 'normal' });
+          }
+        },
+      },
+    ],
   });
 
   const roles = Object.fromEntries(discoverPackages(ROOT).map((pkg) => [pkg.dir.replace(/^packages\//, ''), pkg.role]));

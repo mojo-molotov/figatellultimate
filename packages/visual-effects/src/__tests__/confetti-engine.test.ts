@@ -81,7 +81,7 @@ describe('Confetti controller', () => {
     }
   };
 
-  it('adds overlapping bursts instead of resetting particles already in flight', () => {
+  it('adds overlapping bursts instead of resetting particles already in flight @allure.label.severity:minor', () => {
     controller.setActive(true);
     advance(16);
     expect(translations).toHaveLength(90);
@@ -92,7 +92,7 @@ describe('Confetti controller', () => {
     expect(translations).toHaveLength(270);
   });
 
-  it('resizes the canvas and keeps in-flight particles centered after a layout change', () => {
+  it('resizes the canvas and keeps in-flight particles centered after a layout change @allure.label.severity:minor', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.25);
 
     controller.setActive(true);
@@ -109,7 +109,7 @@ describe('Confetti controller', () => {
     expect(translations.at(-1)).toBe(250);
   });
 
-  it('fades particles before the canvas clips them', () => {
+  it('fades particles before the canvas clips them @allure.label.severity:minor', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.25);
 
     controller.setActive(true);
@@ -124,7 +124,7 @@ describe('Confetti controller', () => {
     expect(context.globalAlpha).toBe(0);
   });
 
-  it('removes and restores the sunburst without restarting confetti', () => {
+  it('removes and restores the sunburst without restarting confetti @allure.label.severity:minor', () => {
     controller.setActive(true);
     advance(16);
 
@@ -139,7 +139,7 @@ describe('Confetti controller', () => {
     expect(translations).toHaveLength(270);
   });
 
-  it('fades the sunburst back in when reactivated during its fade out', () => {
+  it('fades the sunburst back in when reactivated during its fade out @allure.label.severity:minor', () => {
     controller.setActive(true);
     advance(1500);
 
@@ -156,7 +156,7 @@ describe('Confetti controller', () => {
     expect(Number.parseFloat(rays.style.opacity)).toBe(0.04);
   });
 
-  it('resumes rotation at the same angle after a completed fade and a new hover', () => {
+  it('resumes rotation at the same angle after a completed fade and a new hover @allure.label.severity:minor', () => {
     controller.setActive(true);
     advance(250);
     expect(rays.style.rotate).toBe('3deg');
@@ -174,7 +174,7 @@ describe('Confetti controller', () => {
     expect(Number.parseFloat(rays.style.rotate)).toBeGreaterThanOrEqual(Number.parseFloat(angle));
   });
 
-  it('covers every viewport corner from an off-center CTA', () => {
+  it('covers every viewport corner from an off-center CTA @allure.label.severity:minor', () => {
     vi.stubGlobal('innerWidth', 1000);
     vi.stubGlobal('innerHeight', 800);
     anchorBox = new DOMRect(100, 200, 320, 320);
@@ -197,7 +197,7 @@ describe('Confetti controller', () => {
       expect(Math.hypot(x - center.x, y - center.y)).toBeLessThan(radius);
   });
 
-  it('expands the sunburst to the viewport, then fades it out at full size', () => {
+  it('expands the sunburst to the viewport, then fades it out at full size @allure.label.severity:minor', () => {
     controller.setActive(true);
     advance(1);
     expect(rays.style.scale).toBe('0');
