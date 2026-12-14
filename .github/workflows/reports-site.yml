@@ -11,9 +11,14 @@ permissions:
   id-token: write
   pages: write
 
-# Every run assembles the branches' current state, so only the latest waiting deployment is needed.
+# Every run assembles the branches' current state, so only the latest waiting deployment is needed. A run whose job is
+# skipped (a pull request's, Dependabot's above all) gets a group of its own: GitHub queues a run before it reads its
+# job's `if`, and it would take the place of the deployment of `main` that waits.
 concurrency:
-  group: reports-site
+  group: >-
+    ${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_branch == 'main' &&
+    github.event.workflow_run.event != 'pull_request' && github.repository_visibility != 'private'))
+    && 'reports-site' || format('reports-site-skipped-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:

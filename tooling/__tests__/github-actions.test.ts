@@ -141,7 +141,16 @@ describe('GitHub Actions', () => {
     expect(declared).toEqual(expected);
     expect(site).toContain('mapfile -t families');
     expect(site).toContain('.github/workflows/*.yml | sort -u');
-    expect(site).toMatch(/concurrency:\n {2}group: reports-site\n {2}cancel-in-progress: false/);
+    expect(site).toMatch(/\n {2}cancel-in-progress: false/);
+
+    // A run whose job is skipped never takes the place of the deployment that waits: the same condition on both.
+    const flat = site.replaceAll(/\s+/g, ' ');
+    const deploys = /if: >- \$\{\{ (.+?) \}\}/.exec(flat)?.[1] ?? '';
+
+    expect(deploys).toContain("head_branch == 'main'");
+    expect(flat).toContain(
+      `group: >- \${{ (${deploys}) && 'reports-site' || format('reports-site-skipped-{0}', github.run_id) }}`,
+    );
     expect(site).toContain('bash .github/actions/reports-publish/assemble.sh "$remote" "${families[@]}"');
     expect(site).toContain('actions/upload-pages-artifact@');
     expect(site).toContain('actions/deploy-pages@');
