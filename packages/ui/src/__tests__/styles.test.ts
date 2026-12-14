@@ -395,6 +395,17 @@ describe('styles.css', () => {
     expect(propertiesOf("[data-slot='search-box-field']")['min-width']).toBe('0');
   });
 
+  it('frames the search filter as one tray, its toggles keeping their width when pressed', () => {
+    const tray = propertiesOf("[data-slot='search-box-collections']");
+    const pressed = propertiesOf("[data-slot='search-box-collection'][data-state='on']");
+
+    expect(tray['border']).toBe('1px solid var(--fig-border)');
+    expect(tray['background']).toBe('var(--fig-surface)');
+    expect(propertiesOf("[data-slot='search-box-collection']::before")['opacity']).toBe('0.35');
+    expect(propertiesOf("[data-slot='search-box-collection'][data-state='on']::before")).toEqual({ opacity: '1' });
+    expect(Object.keys(pressed).sort()).toEqual(['background', 'border-color', 'color']);
+  });
+
   it("gives the search field and results the dialog's whole width on a desktop, with a floating close button that stays put while scrolling; keeps the inline close button on a narrow screen", () => {
     expect(
       propertiesOf(":is([data-slot='search-dialog-content'], [data-slot='appearance-dialog'])")['overflow-y'],
