@@ -130,6 +130,7 @@ describe('@figatellultimate/next16/kit', () => {
     });
 
     expect(articleContainer?.querySelector('[data-layout="article"]')).toBeTruthy();
+    expect(articleContainer?.querySelector('[data-with-toc]')).toBeTruthy();
     expect(articleContainer?.querySelector('main#content nav')?.textContent).toBe('Crumbs');
   });
 

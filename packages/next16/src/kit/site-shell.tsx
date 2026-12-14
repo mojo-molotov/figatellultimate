@@ -1,9 +1,15 @@
 /**
  * 100 % SSG site shell combining `<PrintMargins>`, `<StructuredDataScript>`, optional `<head>` elements, optional
  * two-column article layout (`<LazyTableOfContents>` + margin breadcrumbs), and `<main id="content">`.
+ *
+ * Key design decision: the article layout says whether a table of contents is coming (`data-with-toc`), for a
+ * stylesheet to keep its column. React streams it after the article: without it, the text took the whole width, then
+ * gave it back once the table of contents arrived. A chunk that fails to load leaves that column empty.
+ *
+ * Invariant, checked by `kit.test.tsx`: the mark is there only with headings within the depth bounds.
  */
 import { absoluteUrl, type Site, type StructuredData } from '@figatellultimate/site';
-import type { Heading, TocOptions } from '@figatellultimate/toc';
+import { keptHeadings, type Heading, type TocOptions } from '@figatellultimate/toc';
 import {
   LazyTableOfContents,
   PrintMargins,
@@ -87,8 +93,11 @@ export function NextSiteShell({
   );
 
   if (article !== undefined) {
+    // Streamed after the article: the layout says at once that its column is taken.
+    const withToc = keptHeadings(article.headings, article.toc).length > 0;
+
     return (
-      <div data-layout="article">
+      <div data-layout="article" data-with-toc={withToc ? '' : undefined}>
         {chrome}
         {header}
         <LazyTableOfContents

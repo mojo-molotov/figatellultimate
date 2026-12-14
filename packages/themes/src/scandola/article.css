@@ -99,6 +99,8 @@
   }
 }
 
+/* The table of contents is streamed after the article: `data-with-toc`, there from the first paint, keeps its column for
+   it, so that the text takes its width at once and nothing slides when it arrives. */
 @media (min-width: 80rem) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-layout='article'] {
     grid-template-columns: minmax(0, 1fr) var(--scandola-toc-col, 16rem);
@@ -108,6 +110,8 @@
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+    [data-layout='article']:not([data-with-toc]):not(:has(> [data-slot='toc'])),
+  :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-toc='closed']
     [data-layout='article']:not(:has(> [data-slot='toc'])),
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     [data-layout='article']:has(> [data-slot='toc'][data-open='false']),
