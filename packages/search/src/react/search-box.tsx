@@ -32,6 +32,7 @@ import { parseContentDate } from '@figatellultimate/core';
 
 import type { Search, SearchResult, SearchSort } from '../index.js';
 import { isSafeRelativeUrl } from '../safe-url.js';
+import { gridMove } from './grid-navigation.js';
 import { matches, TOUCH_MEDIA, useMedia } from './media.js';
 import { Command } from 'cmdk';
 import { Direction, DropdownMenu, Select, ToggleGroup, VisuallyHidden } from 'radix-ui';
@@ -438,151 +439,99 @@ export function SearchBox<C extends string>({
     return cols;
   };
 
-  // Arrow keys: 1D vertical list (`↓` past the last to "see more", `↑` past the first to the field), and full 4-way
-  // navigation (`←`/`→`/`↑`/`↓`) when the stylesheet arranges results in a multi-column grid.
-  const navigateArrows = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const results = binding.results;
+  const reveal = (index: number): void => {
+    items.current.get(binding.results[index]?.url ?? '')?.scrollIntoView({ block: 'nearest' });
+  };
+
+  /** Back to the field, no result selected: stepping down the results may have scrolled it off the top. */
+  const returnToField = (): void => {
+    if (value !== '') setActive({ kind: 'value', value: '' });
+
+    (field.current ?? input.current)?.scrollIntoView({ block: 'nearest' });
+  };
+
+  /** On "see more", at the list's end: `↑` back to the last result, `↓` stays and moves no result behind it. */
+  const arrowOnMore = (event: KeyboardEvent<HTMLDivElement>): void => {
+    event.preventDefault();
+
+    if (event.key !== 'ArrowUp') return;
+
+    const last = binding.results.length - 1;
+
+    setActive({ kind: 'index', index: last });
+    reveal(last);
+    // Focus returns to the field without scrolling the dialog back to the top (away from the last result).
+    input.current?.focus({ preventScroll: true });
+    collapseCaretToEnd(input.current);
+  };
+
+  /** In a single column, only the list's ends: the moves between its results are cmdk's. */
+  const arrowInList = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const { results } = binding;
+
+    if (event.key === 'ArrowDown' && value === '') {
+      event.preventDefault();
+      setActive({ kind: 'index', index: 0 });
+      reveal(0);
+    } else if (event.key === 'ArrowDown' && more.current !== null && value === results.at(-1)?.url) {
+      event.preventDefault();
+      more.current.focus();
+    } else if (event.key === 'ArrowUp' && (value === results[0]?.url || value === '')) {
+      event.preventDefault();
+      returnToField();
+    }
+  };
+
+  /** In a grid, the four arrows; the horizontal ones only once the caret sits at the end of the query. */
+  const arrowInGrid = (event: KeyboardEvent<HTMLDivElement>, columns: number, element: HTMLInputElement): void => {
     const vertical = event.key === 'ArrowDown' || event.key === 'ArrowUp';
-    const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
 
-    if ((!vertical && !horizontal) || hasModifier(event) || event.altKey || results.length === 0) return;
-
-    if (more.current !== null && event.target === more.current) {
-      if (!vertical) return;
-
-      // At the list's end, ↓ stays on the last item and moves no result behind it.
-      event.preventDefault();
-
-      if (event.key === 'ArrowUp') {
-        const last = results.length - 1;
-
-        setActive({ kind: 'index', index: last });
-        items.current.get(results[last]?.url ?? '')?.scrollIntoView({ block: 'nearest' });
-        // Focus returns to the field without scrolling the dialog back to the top (away from the last result).
-        input.current?.focus({ preventScroll: true });
-        collapseCaretToEnd(input.current);
-      }
-
-      return;
-    }
-
-    if (event.target !== input.current) return;
-
-    const cols = gridColumns();
-
-    if (cols <= 1) {
-      if (!vertical) return;
-
-      if (event.key === 'ArrowDown' && value === '') {
-        event.preventDefault();
-        setActive({ kind: 'index', index: 0 });
-        items.current.get(results[0]?.url ?? '')?.scrollIntoView({ block: 'nearest' });
-
-        return;
-      }
-
-      if (event.key === 'ArrowDown' && more.current !== null && value === results.at(-1)?.url) {
-        event.preventDefault();
-        more.current.focus();
-
-        return;
-      }
-
-      if (event.key === 'ArrowUp' && (value === results[0]?.url || value === '')) {
-        event.preventDefault();
-
-        if (value !== '') setActive({ kind: 'value', value: '' });
-
-        // Stepping down the results may have scrolled the field off the top: bring it back on screen.
-        (field.current ?? input.current).scrollIntoView({ block: 'nearest' });
-      }
-
-      return;
-    }
-
-    const currentIndex = results.findIndex((result) => result.url === value);
-
-    const selectAt = (index: number): void => {
-      setActive({ kind: 'index', index });
-      items.current.get(results[index]?.url ?? '')?.scrollIntoView({ block: 'nearest' });
-      collapseCaretToEnd(input.current);
-    };
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-
-      if (currentIndex === -1) {
-        selectAt(0);
-
-        return;
-      }
-
-      if (currentIndex + cols < results.length) {
-        selectAt(currentIndex + cols);
-
-        return;
-      }
-
-      const currentRow = Math.floor(currentIndex / cols);
-      const lastRow = Math.floor((results.length - 1) / cols);
-
-      if (currentRow < lastRow) {
-        selectAt(results.length - 1);
-
-        return;
-      }
-
-      if (more.current !== null) more.current.focus();
-
-      return;
-    }
-
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-
-      if (currentIndex === -1 || currentIndex < cols) {
-        if (value !== '') setActive({ kind: 'value', value: '' });
-
-        (field.current ?? input.current).scrollIntoView({ block: 'nearest' });
-
-        return;
-      }
-
-      selectAt(currentIndex - cols);
-
-      return;
-    }
-
-    // Horizontal arrows in a multi-column grid: navigate between cards while the caret sits at the end of the query
-    // (or the whole query was auto-selected by Tab-focusing back into the field). Forward from an inactive grid enters
-    // card 0; backward past card 0 releases the grid back to text editing in the field.
-    const element = input.current;
-    const len = element.value.length;
-    const allSelected = len > 0 && element.selectionStart === 0 && element.selectionEnd === len;
-    const caretAtEnd = (element.selectionStart === len && element.selectionEnd === len) || allSelected;
-
-    if (!caretAtEnd) return;
+    if (!vertical && !caretAtEnd(element)) return;
 
     const rtl = dir === 'rtl' || getComputedStyle(element).direction === 'rtl';
-    const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1;
+    const forward = (event.key === 'ArrowRight') !== rtl;
+    const direction = vertical ? (event.key === 'ArrowDown' ? 'down' : 'up') : forward ? 'next' : 'previous';
+    const index = binding.results.findIndex((result) => result.url === value);
+    const move = gridMove(direction, { index, columns, count: binding.results.length });
 
-    if (currentIndex === -1) {
-      if (step === 1) {
-        event.preventDefault();
-        selectAt(0);
-      }
-
-      return;
-    }
-
-    if (step === -1 && currentIndex === 0) {
-      setActive({ kind: 'value', value: '' });
+    if (move === 'text') {
+      // Backward past the first card: the grid releases the arrows to the text.
+      if (index !== -1) setActive({ kind: 'value', value: '' });
 
       return;
     }
 
     event.preventDefault();
-    selectAt(Math.min(results.length - 1, Math.max(0, currentIndex + step)));
+
+    if (move === 'field') returnToField();
+    else if (move === 'more') more.current?.focus();
+    else {
+      setActive({ kind: 'index', index: move });
+      reveal(move);
+      collapseCaretToEnd(element);
+    }
+  };
+
+  // Arrow keys: 1D vertical list (`↓` past the last to "see more", `↑` past the first to the field), and full 4-way
+  // navigation (`←`/`→`/`↑`/`↓`) when the stylesheet arranges results in a multi-column grid.
+  const navigateArrows = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const vertical = event.key === 'ArrowDown' || event.key === 'ArrowUp';
+    const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+
+    if ((!vertical && !horizontal) || hasModifier(event) || event.altKey || binding.results.length === 0) return;
+
+    if (more.current !== null && event.target === more.current) {
+      if (vertical) arrowOnMore(event);
+
+      return;
+    }
+
+    if (input.current === null || event.target !== input.current) return;
+
+    const columns = gridColumns();
+
+    if (columns > 1) arrowInGrid(event, columns, input.current);
+    else if (vertical) arrowInList(event);
   };
 
   const { collection, ...rest } = labels;
@@ -744,6 +693,11 @@ function formatDate(value: string, locale: string): string | undefined {
   const date = parseContentDate(value);
 
   return date === undefined ? undefined : dateFormatterFor(locale).format(date);
+}
+
+/** Whether the caret ends the query, or the whole query is selected (by tabbing back into the field). */
+function caretAtEnd({ value, selectionStart, selectionEnd }: HTMLInputElement): boolean {
+  return selectionEnd === value.length && (selectionStart === value.length || selectionStart === 0);
 }
 
 const hasModifier = (event: {
