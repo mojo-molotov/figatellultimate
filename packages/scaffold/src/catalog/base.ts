@@ -389,6 +389,7 @@ import { rehypeImageSizes } from '@figatellultimate/content-collections/images';
 import remarkGfm from 'remark-gfm';
 import * as v from 'valibot';
 
+import config from './figatellultimate.config.ts';
 import { SITE_ORIGIN } from './site-origin.ts';
 
 // The frontmatter every page has.
@@ -411,6 +412,8 @@ const common = {
 const transform = createMdxTransform({
   compile: compileMDX,
   origin: SITE_ORIGIN,
+  codeGroups: config.mdx?.codeGroups,
+  evaluation: config.mdx?.evaluation,
   remarkPlugins: [remarkGfm],
   rehypePlugins: [[rehypeImageSizes, { publicDirectory: resolve('public') }]],
 });

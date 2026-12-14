@@ -118,6 +118,22 @@ describe('the catalog', () => {
     expect(manifest).toMatchObject({ scripts: { build, ...(search === undefined ? {} : { search }) } });
   });
 
+  it('compiles MDX with the code groups and the evaluation limits its configuration declares', async () => {
+    const plan = resolve(catalog, { name: 'site', features: ['pages'], locales: ['en'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    const content = files.contents.get('content-collections.ts');
+
+    expect(content).toContain("import config from './figatellultimate.config.ts';");
+    expect(content).toMatch(/createMdxTransform\(\{[^]*codeGroups: config\.mdx\?\.codeGroups,/);
+    expect(content).toMatch(/createMdxTransform\(\{[^]*evaluation: config\.mdx\?\.evaluation,/);
+  });
+
   it('wires the Markdown exclusion flag declared by the base schema', async () => {
     const plan = resolve(catalog, { name: 'site', features: ['pages', 'llms'], locales: ['en'] }, VERSIONS);
 
