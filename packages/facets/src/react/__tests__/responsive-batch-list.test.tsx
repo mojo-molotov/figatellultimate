@@ -394,13 +394,17 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     await userEvent.click(more);
     const retry = await screen.findByRole('button', { name: LABELS.retry });
 
-    expect(document.activeElement).toBe(retry);
+    await waitFor(() => {
+      expect(document.activeElement === retry).toBe(true);
+    });
 
     shouldFail = false;
     await userEvent.click(retry);
     const cardLink = await screen.findByRole('link', { name: 'Card 3' });
 
-    expect(document.activeElement).toBe(cardLink);
+    await waitFor(() => {
+      expect(document.activeElement === cardLink).toBe(true);
+    });
   });
 
   it('LazyBatchPagination reserves fallback slots while loading and loads BatchPagination asynchronously', async () => {
