@@ -175,15 +175,31 @@
   }
 }
 
+[data-slot='mdx']:has(> [data-slot='home-logo']) {
+  --home-hero-space: clamp(4rem, 10vw, 8rem);
+}
+
 [data-slot='home-logo'] {
   display: block;
   width: min(36rem, 100%);
   height: auto;
   margin-inline: auto;
+  margin-block-start: var(--home-hero-space);
 }
 
-[data-slot='home-logo'] + h1 {
+[data-slot='home-logo'] + h1,
+[data-slot='home-logo'] + h1 + h2 {
   text-align: center;
+}
+
+[data-slot='home-logo'] + h1 + h2 {
+  margin-block-start: calc(var(--fig-space) * 2);
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+[data-slot='mdx']:has(> [data-slot='home-logo']) > [data-slot='mdx-h2'] + [data-slot='call-to-action'] {
+  margin-block-end: var(--home-hero-space);
 }
 
 @media (min-width: 48rem) {
@@ -197,8 +213,8 @@
   [data-slot='navbar']:not([data-compact]) [data-slot='navbar-link'][data-home]::before {
     content: '';
     display: block;
-    width: calc(64px * 1482 / 1304);
-    height: 64px;
+    width: calc(20px * 1482 / 1304);
+    height: 20px;
     background: url('/figatellultimate-logo-without-text.png') center / contain no-repeat;
   }
 }

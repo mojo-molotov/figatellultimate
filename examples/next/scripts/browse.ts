@@ -1745,7 +1745,7 @@ scenario('Effects', 'Confetti fits both layouts', async (_browser, open) => {
 });
 
 // The home brand leads its body and shares its centered alignment in both layouts. The wide navbar's root link shows
-// the 64px mark without losing its translated name; the compact navbar keeps its original text link.
+// the 20px mark without losing its translated name; the compact navbar keeps its original text link.
 scenario('Content', 'Home branding in both layouts', async (browser, open) => {
   for (const layout of ['maquis', 'scandola'] as const) {
     const home = await open('/');
@@ -1803,7 +1803,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       navbar.href === '/' &&
         navbar.label === 'Accueil' &&
         navbar.text === 'Accueil' &&
-        navbar.height === 64 &&
+        navbar.height === 20 &&
         Math.abs(navbar.ratio - 1482 / 1304) < 0.01 &&
         navbar.image?.includes('/figatellultimate-logo-without-text.png') === true,
       `/: ${layout}: the desktop home logo is wrong (${JSON.stringify(navbar)})`,
