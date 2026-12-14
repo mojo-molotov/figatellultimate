@@ -329,6 +329,35 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('</pre></details>');
   });
 
+  it('renders fenced code blocks inside details with single HTML escaping and highlights standalone link lists as action cards', () => {
+    const html = renderMarkdownPage(
+      'Benchmarks',
+      [
+        '# Benchmarks',
+        '',
+        '- [Overview chart and interactive flame graphs](files/benchmark-report.html)',
+        '- [Raw measurements](files/benchmark.json)',
+        '',
+        '<details><summary>Build the app</summary>',
+        '',
+        '```text',
+        '> next build && node scripts/search.ts',
+        '```',
+        '',
+        '</details>',
+      ].join('\n'),
+      '../',
+    );
+
+    expect(html).toContain('class="report-actions"');
+    expect(html).toContain(
+      '<a class="report-action report-action-primary" href="files/benchmark-report.html"><span>Overview chart and interactive flame graphs</span>',
+    );
+    expect(html).toContain('<a class="report-action" href="files/benchmark.json"><span>Raw measurements</span>');
+    expect(html).toContain('<pre>&gt; next build &amp;&amp; node scripts/search.ts</pre>');
+    expect(html).not.toContain('&amp;amp;');
+  });
+
   it('lists the previous runs below the report, newest first: each linked, dated, with its budgets', () => {
     const html = renderMarkdownPage('Load test', '# Load test', '../', {
       previous: [

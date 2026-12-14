@@ -175,17 +175,23 @@ export function renderExampleReport(input: ExampleReportInput): string {
   lines.push('', '## Console output', '');
 
   for (const step of input.steps) {
-    lines.push(
-      `<details><summary>${html(step.name)}</summary><pre>`,
-      html(step.log || 'No console output — step did not run.'),
-      '</pre></details>',
-    );
+    const content = step.log || 'No console output — step did not run.';
+    const fence = codeFenceFor(content);
+
+    lines.push(`<details><summary>${html(step.name)}</summary>`, '', `${fence}text`, content, fence, '', '</details>');
   }
 
   return `${lines.join('\n')}\n`;
 }
 
 const html = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+function codeFenceFor(content: string): string {
+  const runs = content.match(/`{3,}/g);
+  const longest = runs === null ? 0 : Math.max(...runs.map((run) => run.length));
+
+  return '`'.repeat(Math.max(3, longest + 1));
+}
 
 interface FileMetric {
   readonly files: number;

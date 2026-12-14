@@ -390,6 +390,44 @@ ul {
   background: var(--surface);
 }
 li + li { margin-top: 0.35rem; }
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.75rem;
+}
+.report-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.68rem 1.1rem;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+.report-action:hover, .report-action:focus-visible {
+  border-color: var(--link);
+  background: var(--surface-alt);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+.report-action-primary {
+  border-color: var(--link);
+  background: var(--link);
+  color: #ffffff;
+}
+.report-action-primary:hover, .report-action-primary:focus-visible {
+  border-color: var(--link);
+  background: color-mix(in srgb, var(--link) 88%, #000000);
+  color: #ffffff;
+}
+.report-action-arrow { font-size: 0.95em; opacity: 0.85; }
 .count, .coverage { display: block; }
 .count::before { content: '●'; margin-right: 6px; }
 .coverage::before { content: '◑'; margin-right: 6px; color: var(--muted); }
@@ -682,8 +720,21 @@ export function renderMarkdownPage(
     const line = lines[i] ?? '';
 
     if (line === '<details>' || line === '</details>') html.push(line);
-    else if (line.startsWith('<summary>')) html.push(line);
-    else if (line === '<pre>' || (line.startsWith('<details><summary>') && line.endsWith('<pre>'))) {
+    else if (line.startsWith('<summary>') || (line.startsWith('<details><summary>') && line.endsWith('</summary>')))
+      html.push(line);
+    else if (/^`{3,}/.test(line)) {
+      const fence = /^(`{3,})/.exec(line)?.[1] ?? '```';
+      const end = lines.findIndex((candidate, index) => index > i && candidate.trim() === fence);
+
+      html.push(
+        `<pre>${lines
+          .slice(i + 1, end === -1 ? lines.length : end)
+          .map(escape)
+          .join('\n')}</pre>`,
+      );
+
+      i = end === -1 ? lines.length - 1 : end;
+    } else if (line === '<pre>' || (line.startsWith('<details><summary>') && line.endsWith('<pre>'))) {
       html.push(line);
 
       const end = lines.findIndex(
@@ -713,13 +764,31 @@ export function renderMarkdownPage(
       i--;
       html.push(`<blockquote class="callout">${quote.join('<br>')}</blockquote>`);
     } else if (line.startsWith('- ')) {
-      const items: string[] = [];
+      const rawItems: string[] = [];
 
-      for (; i < lines.length && (lines[i] ?? '').startsWith('- '); i++)
-        items.push(`<li>${inline((lines[i] ?? '').slice(2))}</li>`);
+      for (; i < lines.length && (lines[i] ?? '').startsWith('- '); i++) rawItems.push((lines[i] ?? '').slice(2));
 
       i--;
-      html.push(`<ul>${items.join('')}</ul>`);
+
+      const standaloneLinks = rawItems.map((item) => {
+        const match = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(item.trim());
+        const safe = match === null ? undefined : safeHref(match[2]);
+
+        return match === null || safe === undefined ? undefined : { label: match[1] ?? '', href: safe };
+      });
+
+      if (standaloneLinks.every((item) => item !== undefined)) {
+        html.push(
+          `<div class="report-actions">${standaloneLinks
+            .map(
+              (item, index) =>
+                `<a class="report-action${index === 0 ? ' report-action-primary' : ''}" href="${escape(item.href)}"><span>${escape(item.label)}</span><span class="report-action-arrow" aria-hidden="true">↗</span></a>`,
+            )
+            .join('')}</div>`,
+        );
+      } else {
+        html.push(`<ul>${rawItems.map((item) => `<li>${inline(item)}</li>`).join('')}</ul>`);
+      }
     } else if (line.startsWith('|')) {
       const block: string[] = [];
 

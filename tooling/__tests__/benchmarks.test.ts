@@ -238,7 +238,7 @@ describe('benchmark reports', () => {
     expect(paths.results.endsWith('benchmark-results.json')).toBe(true);
     expect(html).toContain('Build &lt;script&gt;');
     expect(html).toContain('Compile &lt;img&gt;');
-    expect(html).toContain('role="img"');
+    expect(html).toContain('id="overview-chart"');
     expect(html).toContain('CPU flame graphs');
     expect(html).toContain('speedscope/index.html#profileURL=');
     expect(html).toContain('Open allocation flame graph');
@@ -264,25 +264,25 @@ describe('benchmark reports', () => {
     expect(markdown).not.toContain('[Raw measurements]');
   });
 
-  it('renders centered summary cards, collapsible gauge and layered chart sections, checkable rows, and scrollable tables without injecting markup', () => {
+  it('renders centered summary cards, collapsible overview chart with spotlight columns, hidden empty inspector above selection bar, and scrollable tables without injecting markup', () => {
     const html = renderBenchmarkHtml(report);
 
-    expect(html).toContain('width:100%');
     expect(html).toContain('align-items: center;');
     expect(html).toContain('justify-content: center;');
     expect(html).toContain('text-align: center;');
-    expect(html).toContain('<dt>Mean</dt><dd>1.25 s</dd>');
-    expect(html).toContain('<dt>Median</dt><dd>1.20 s <span class="sub">IQR 0.15 s</span></dd>');
-    expect(html).toContain('<dt>Stddev (CV)</dt><dd>0.05 s (4.0%)</dd>');
-    expect(html).toContain('<dt>Peak memory</dt><dd>150.0 MiB <span class="sub">PSS</span></dd>');
-    expect(html).toContain('<details class="section collapsible" open>');
-    expect(html).toContain('<h2>Per-step gauges</h2>');
+    expect(html).not.toContain('<h2>Per-step gauges</h2>');
     expect(html).toContain('<details class="section collapsible chart-section" id="overview-chart" open>');
-    expect(html).toContain('<h2>Combined overview chart</h2>');
+    expect(html).toContain('<h2>Overview chart</h2>');
     expect(html).toContain('data-layer="duration"');
     expect(html).toContain('data-layer="memory"');
     expect(html).toContain('data-layer="rss"');
     expect(html).toContain('id="layered-svg-wrap"');
+    expect(html).toContain('<div class="chart-inspector" id="chart-inspector" hidden></div>');
+    expect(html).not.toContain('Check one or more steps above to inspect or compare their metrics.');
+    expect(html.indexOf('id="layered-svg-wrap"')).toBeLessThan(html.indexOf('id="chart-inspector"'));
+    expect(html.indexOf('id="chart-inspector"')).toBeLessThan(html.indexOf('class="selection-bar"'));
+    expect(html).toContain('svg-spotlight');
+    expect(html).toContain('is-dimmed');
     expect(html).toContain('id="btn-check-all"');
     expect(html).toContain('id="btn-check-none"');
     expect(html).toContain('id="btn-filter-checked"');
@@ -296,7 +296,7 @@ describe('benchmark reports', () => {
     expect(html).not.toContain('<img>');
   });
 
-  it('omits collapsible gauge and overview chart sections from the HTML of a profile-only run', () => {
+  it('omits the overview chart section from the HTML of a profile-only run', () => {
     const html = renderBenchmarkHtml({ ...report, measurements: [] });
 
     expect(html).not.toContain('<h2>Per-step gauges</h2>');
@@ -304,7 +304,7 @@ describe('benchmark reports', () => {
     expect(html).toContain('CPU flame graphs and heap allocations');
   });
 
-  it('compares the Next build with its controlled baseline and renders trends vs a previous run', () => {
+  it('compares the Next build with its controlled baseline and renders emoji trends vs a previous run', () => {
     const next = {
       ...measurement,
       label: 'next build',
@@ -341,8 +341,8 @@ describe('benchmark reports', () => {
     expect(html).toContain('+1.10 s');
     expect(html).toContain('+50.0 MiB');
     expect(html).toContain('Trend vs previous run');
-    expect(html).toContain('⚠ slower');
-    expect(html).toContain('✓ faster');
+    expect(html).toContain('🔴 slower');
+    expect(html).toContain('🟢 faster');
   });
 
   it('computes distribution statistics and reads hyperfine wall-clock + memory_peak_resident measurements', () => {
@@ -469,10 +469,35 @@ describe('benchmark reports', () => {
 
     const html = renderBenchmarkHtml(merged);
 
-    expect(html).toContain('<dt>Repetitions per step</dt><dd>3–5</dd>');
+    expect(html).toContain('<dt>Repetitions per step</dt><dd>3 – 5</dd>');
     expect(html).toContain('<dt>Runner</dt><dd>AMD EPYC 7763 (4 cores, 16.0 GiB RAM, Node v26.0.0, linux-x64)</dd>');
     expect(html).toContain('Runner CPU changed since previous run (Intel Xeon Platinum 8370C → AMD EPYC 7763)');
     expect(html).toContain('Attribution to figatellultimate');
+
+    const mixedRunnersHtml = renderBenchmarkHtml({
+      ...merged,
+      environments: {
+        'next-attribution': {
+          cpuModel: 'INTEL(R) XEON(R) PLATINUM 8573C',
+          cpuCores: 4,
+          totalMemoryBytes: runnerRam,
+          nodeVersion: 'v26.0.0',
+          platform: 'linux-x64',
+        },
+        pipeline: {
+          cpuModel: 'AMD EPYC 7763',
+          cpuCores: 4,
+          totalMemoryBytes: runnerRam,
+          nodeVersion: 'v26.0.0',
+          platform: 'linux-x64',
+        },
+      },
+    });
+
+    expect(mixedRunnersHtml).toContain('class="runner-list"');
+    expect(mixedRunnersHtml).toContain('<strong class="runner-shard">next-attribution:</strong>');
+    expect(mixedRunnersHtml).toContain('<strong class="runner-shard">pipeline:</strong>');
+    expect(mixedRunnersHtml).not.toContain('GiB RAM); pipeline:');
   });
 
   it('merges shard directories, copies profiles and speedscope, and writes unified artifacts', async () => {
@@ -545,6 +570,7 @@ describe('benchmark reports', () => {
 
     expect(markdown).toContain('## Measurements');
     expect(markdown).toContain('| figatellultimate build | 3 | 1.25 s |');
+    expect(markdown).toContain('1.10 s – 1.40 s');
     expect(markdown).toContain('Attribution to figatellultimate');
     expect(markdown).toContain('| Measurement | With figatellultimate | Baseline | Difference |');
     // Identical memory methods across all steps are collapsed into a single note instead of repeating per step.
@@ -606,7 +632,7 @@ describe('benchmark reports', () => {
 
     expect(markdown).toContain('Incomplete benchmark run: missing shards (next-attribution, profiles).');
     expect(markdown).toContain('Trend skipped: workload changed (24 → 2500 generated posts per locale).');
-    expect(markdown).not.toContain('⚠ slower');
+    expect(markdown).not.toContain('🔴 slower');
     expect(markdown).toContain('(files/benchmark-report.html)');
     expect(summary).not.toContain('(files/benchmark-report.html)');
     expect(summary).not.toContain('(files/benchmark.json)');

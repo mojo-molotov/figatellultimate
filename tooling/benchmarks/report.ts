@@ -221,11 +221,11 @@ function trendRows(report: BenchmarkReport): TrendRow[] {
 }
 
 function trendBadge(status: TrendRow['status']): string {
-  if (status === 'regression') return '⚠ slower';
+  if (status === 'regression') return '🔴 slower';
 
-  if (status === 'improvement') return '✓ faster';
+  if (status === 'improvement') return '🟢 faster';
 
-  return '· stable';
+  return '⚪ stable';
 }
 
 function isBenchmarkMeasurement(value: unknown): value is BenchmarkMeasurement {
@@ -418,20 +418,20 @@ function runsSummary(report: BenchmarkReport): string {
   const min = Math.min(...counts);
   const max = Math.max(...counts);
 
-  return min === max ? String(min) : `${String(min)}–${String(max)}`;
+  return min === max ? String(min) : `${String(min)} – ${String(max)}`;
 }
 
 const formatRam = (bytes: number | undefined): string =>
   bytes === undefined ? '' : `, ${(bytes / GIB).toFixed(1)} GiB RAM`;
 
-function formatEnvironments(
+function formatEnvironmentEntries(
   environments: Readonly<Record<string, BenchmarkEnvironment>> | undefined,
-): string | undefined {
-  if (environments === undefined) return undefined;
+): readonly { readonly shard?: string | undefined; readonly spec: string }[] {
+  if (environments === undefined) return [];
 
   const entries = Object.entries(environments);
 
-  if (entries.length === 0) return undefined;
+  if (entries.length === 0) return [];
 
   const uniqueSpecs = new Set(
     entries.map(
@@ -440,13 +440,12 @@ function formatEnvironments(
     ),
   );
 
-  if (uniqueSpecs.size === 1) return [...uniqueSpecs][0];
+  if (uniqueSpecs.size === 1) return [{ spec: [...uniqueSpecs][0] ?? '' }];
 
-  return entries
-    .map(
-      ([shard, env]) => `${shard}: ${env.cpuModel} (${String(env.cpuCores)} cores${formatRam(env.totalMemoryBytes)})`,
-    )
-    .join('; ');
+  return entries.map(([shard, env]) => ({
+    shard,
+    spec: `${env.cpuModel} (${String(env.cpuCores)} cores${formatRam(env.totalMemoryBytes)})`,
+  }));
 }
 
 function environmentDriftNote(report: BenchmarkReport): string | undefined {
@@ -528,9 +527,13 @@ function renderBenchmarkMarkdown(
   const comparison = attribution(report);
   const mismatchNote = workloadMismatchNote(report);
   const trends = trendRows(report);
-  const environmentLine = formatEnvironments(report.environments);
+  const environmentEntries = formatEnvironmentEntries(report.environments);
   const driftNote = environmentDriftNote(report);
   const incompleteNote = missingShardsNote(report);
+
+  const environmentMarkdownLines = environmentEntries.map((entry) =>
+    entry.shard === undefined ? `- **Runner**: ${entry.spec}` : `- **Runner (${entry.shard})**: ${entry.spec}`,
+  );
 
   const attributionLines =
     comparison === undefined
@@ -581,25 +584,26 @@ function renderBenchmarkMarkdown(
           `- **Repetitions per step**: ${runsSummary(report)}`,
         ]
       : []),
-    ...(environmentLine === undefined ? [] : [`- **Runner**: ${environmentLine}`]),
+    ...environmentMarkdownLines,
     `- **V8 profiles**: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)} CPU · ${String(profiles.filter((profile) => profile.kind === 'heap').length)} heap`,
     ...(includeRelativeLinks
       ? [
-          `- [${hasMeasurements ? 'Gauges and interactive flame graphs' : 'Interactive flame graphs'}](files/benchmark-report.html)`,
+          '',
+          `- [${hasMeasurements ? 'Overview chart and interactive flame graphs' : 'Interactive flame graphs'}](files/benchmark-report.html)`,
           `- [${hasMeasurements ? 'Raw measurements' : 'Raw benchmark data'}](files/benchmark.json)`,
         ]
-      : ['- Interactive gauges, flame graphs, and raw JSON are attached as the workflow artifact.']),
+      : ['- Interactive overview chart, flame graphs, and raw JSON are attached as the workflow artifact.']),
     ...(hasMeasurements
       ? [
           '',
           '## Measurements',
           '',
-          '| Step | Runs | Mean | Stddev (CV) | Median | IQR | Min–max | Peak memory | Metric | Per-run RSS |',
+          '| Step | Runs | Mean | Stddev (CV) | Median | IQR | Min – max | Peak memory | Metric | Per-run RSS |',
           '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |',
           ...report.measurements.map((measurement) => {
             const memory = preferredMemory(measurement);
 
-            return `| ${measurement.label} | ${String(measurement.timing.runs)} | ${seconds(measurement.durationMs)} | ${formatStddev(measurement)} | ${seconds(measurement.timing.medianMs)} | ${seconds(measurement.timing.iqrMs)} | ${seconds(measurement.timing.minMs)}–${seconds(measurement.timing.maxMs)} | ${mib(memory.bytes)} | ${memory.label} | ${formatPerRunRss(measurement)} |`;
+            return `| ${measurement.label} | ${String(measurement.timing.runs)} | ${seconds(measurement.durationMs)} | ${formatStddev(measurement)} | ${seconds(measurement.timing.medianMs)} | ${seconds(measurement.timing.iqrMs)} | ${seconds(measurement.timing.minMs)} – ${seconds(measurement.timing.maxMs)} | ${mib(memory.bytes)} | ${memory.label} | ${formatPerRunRss(measurement)} |`;
           }),
           '',
           ...memoryMethodLines(report.measurements),
@@ -643,11 +647,25 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   const comparison = attribution(report);
   const mismatchNote = workloadMismatchNote(report);
   const trends = trendRows(report);
-  const environmentLine = formatEnvironments(report.environments);
+  const environmentEntries = formatEnvironmentEntries(report.environments);
   const driftNote = environmentDriftNote(report);
   const incompleteNote = missingShardsNote(report);
   const uniqueMemoryMethods = [...new Set(report.measurements.map(memoryMethod))];
   const sharedMemoryMethod = uniqueMemoryMethods.length === 1 ? uniqueMemoryMethods[0] : undefined;
+
+  const singleRunner = environmentEntries.length === 1 ? environmentEntries[0] : undefined;
+
+  const runnerSummaryHtml =
+    environmentEntries.length === 0
+      ? ''
+      : singleRunner !== undefined && singleRunner.shard === undefined
+        ? `<div class="summary-item"><dt>Runner</dt><dd>${escape(singleRunner.spec)}</dd></div>`
+        : `<div class="summary-item summary-item-runner"><dt>Runner</dt><dd class="runner-list">${environmentEntries
+            .map(
+              (entry) =>
+                `<span class="runner-line">${entry.shard === undefined ? '' : `<strong class="runner-shard">${escape(entry.shard)}:</strong> `}<span>${escape(entry.spec)}</span></span>`,
+            )
+            .join('')}</dd></div>`;
 
   const comparisonHtml =
     comparison === undefined
@@ -666,41 +684,6 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
             )
             .join('')}</tbody></table></div></section>`;
 
-  const gauges = report.measurements.map((measurement) => {
-    const durationPct = Math.round((measurement.durationMs / longest) * 100);
-    const durationWidth = Math.max(1, durationPct);
-    const memory = preferredMemory(measurement);
-    const memoryPct = Math.round((memory.bytes / memoryMaximum) * 100);
-    const memoryWidth = Math.max(1, memoryPct);
-    const spread = formatStddev(measurement);
-
-    return `<article class="step-card">
-<div class="step-header"><h3>${escape(measurement.label)}</h3><span class="step-runs">${String(measurement.timing.runs)} ${measurement.timing.runs === 1 ? 'run' : 'runs'}</span></div>
-<dl class="step-stats">
-  <div><dt>Mean</dt><dd>${seconds(measurement.durationMs)}</dd></div>
-  <div><dt>Median</dt><dd>${seconds(measurement.timing.medianMs)} <span class="sub">IQR ${seconds(measurement.timing.iqrMs)}</span></dd></div>
-  <div><dt>Stddev (CV)</dt><dd>${spread}</dd></div>
-  <div><dt>Peak memory</dt><dd>${mib(memory.bytes)} <span class="sub">${escape(memory.label)}</span></dd></div>
-</dl>
-<div class="gauge-rows">
-  <div class="gauge-row"><span class="gauge-label"><span class="swatch swatch-duration" aria-hidden="true"></span>Duration</span><div class="gauge" role="img" aria-label="Mean duration: ${seconds(measurement.durationMs)} (${String(durationPct)}% of longest step)"><span style="width:${String(durationWidth)}%"></span></div><span class="gauge-value">${seconds(measurement.durationMs)} <span class="sub">(${String(durationPct)}%)</span></span></div>
-  <div class="gauge-row"><span class="gauge-label"><span class="swatch swatch-memory" aria-hidden="true"></span>Peak memory</span><div class="gauge memory" role="img" aria-label="Peak memory: ${mib(memory.bytes)} ${escape(memory.label)} (${String(memoryPct)}% of highest step)"><span style="width:${String(memoryWidth)}%"></span></div><span class="gauge-value">${mib(memory.bytes)} <span class="sub">(${String(memoryPct)}%)</span></span></div>
-</div>
-${sharedMemoryMethod === undefined ? `<p class="method">${escape(memoryMethod(measurement))}</p>` : ''}
-</article>`;
-  });
-
-  const gaugesSectionHtml =
-    report.measurements.length === 0
-      ? ''
-      : `<details class="section collapsible" open>
-<summary class="section-summary"><h2>Per-step gauges</h2><span class="collapse-chevron" aria-hidden="true"></span></summary>
-<div class="collapsible-body">
-${gauges.join('\n')}
-${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement: ${escape(sharedMemoryMethod)}.</p>`}
-</div>
-</details>`;
-
   const chartPayload = report.measurements.map((measurement, index) => {
     const memory = preferredMemory(measurement);
 
@@ -715,7 +698,7 @@ ${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement:
       medianText: seconds(measurement.timing.medianMs),
       iqrText: seconds(measurement.timing.iqrMs),
       stddevText: formatStddev(measurement),
-      rangeText: `${seconds(measurement.timing.minMs)}–${seconds(measurement.timing.maxMs)}`,
+      rangeText: `${seconds(measurement.timing.minMs)} – ${seconds(measurement.timing.maxMs)}`,
       memoryBytes: memory.bytes,
       memoryLabel: memory.label,
       memoryText: `${mib(memory.bytes)} (${memory.label})`,
@@ -733,9 +716,9 @@ ${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement:
     report.measurements.length === 0
       ? ''
       : `<details class="section collapsible chart-section" id="overview-chart" open>
-<summary class="section-summary"><h2>Combined overview chart</h2><span class="collapse-chevron" aria-hidden="true"></span></summary>
+<summary class="section-summary"><h2>Overview chart</h2><span class="collapse-chevron" aria-hidden="true"></span></summary>
 <div class="collapsible-body">
-<p class="method">Toggle metric layers on or off, sort steps, and check entries below to compare them in the layered chart and details panel.</p>
+<p class="method">Toggle metric layers, sort steps, or click any column or row to spotlight and compare selected steps.</p>
 <div class="chart-controls">
   <div class="control-block">
     <span class="control-title">Layers</span>
@@ -754,7 +737,8 @@ ${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement:
     </div>
   </div>
 </div>
-<div class="layered-svg-wrap" id="layered-svg-wrap" aria-label="Layered metric chart"></div>
+<div class="layered-svg-wrap" id="layered-svg-wrap" aria-label="Overview column chart"></div>
+<div class="chart-inspector" id="chart-inspector" hidden></div>
 <div class="selection-bar">
   <span class="selection-count" id="selection-count"></span>
   <div class="selection-actions">
@@ -764,7 +748,7 @@ ${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement:
   </div>
 </div>
 <div class="chart-stage" id="chart-stage" aria-live="polite"></div>
-<div class="chart-inspector" id="chart-inspector">Check one or more steps above to inspect or compare their metrics.</div>
+${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement: ${escape(sharedMemoryMethod)}.</p>`}
 </div>
 <script type="application/json" id="benchmark-chart-data">${safeJsonForScript(chartPayload)}</script>
 <script type="module">
@@ -781,13 +765,20 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
   const layers = { duration: true, memory: true, rss: false };
   let sortBy = 'order';
   let onlyChecked = false;
-  const slowest = [...data].sort((a, b) => b.durationMs - a.durationMs)[0];
-  const checked = new Set(slowest ? [slowest.index] : []);
+  const checked = new Set();
   const totalDurationMs = data.reduce((sum, item) => sum + item.durationMs, 0);
 
   const fmtSeconds = (ms) => (ms / 1000).toFixed(2) + ' s';
   const fmtMib = (bytes) => (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
-  const shortLabel = (label) => (label.length > 22 ? label.slice(0, 21) + '…' : label);
+  const compactSeconds = (ms) => {
+    const s = ms / 1000;
+    return s >= 100 ? s.toFixed(0) + 's' : s >= 10 ? s.toFixed(1) + 's' : s.toFixed(2) + 's';
+  };
+  const compactMib = (bytes) => {
+    const m = bytes / (1024 * 1024);
+    return m >= 1000 ? (m / 1024).toFixed(1) + 'G' : m.toFixed(0) + 'M';
+  };
+  const shortLabel = (label) => (label.length > 20 ? label.slice(0, 19) + '…' : label);
 
   const sortedItems = () => {
     const items = [...data];
@@ -797,12 +788,61 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
     return items;
   };
 
-  const renderLayeredSvg = (items) => {
+  const toggleItem = (index) => {
+    if (checked.has(index)) checked.delete(index);
+    else checked.add(index);
+    if (checked.size === 0 && onlyChecked) {
+      onlyChecked = false;
+      btnFilterChecked?.setAttribute('aria-pressed', 'false');
+    }
+    render();
+  };
+
+  const scaleFor = (items) => {
+    const base = onlyChecked && items.length > 0 ? items : data;
+    return {
+      rescaled: onlyChecked && items.length > 0 && items.length < data.length,
+      maxDuration: Math.max(1, ...base.map((item) => item.durationMs)),
+      maxMemory: Math.max(1, ...base.map((item) => item.memoryBytes)),
+      maxRss: Math.max(1, ...base.map((item) => item.rssBytes)),
+    };
+  };
+
+  const pctOf = (value, max) => Math.min(100, Math.round((value / max) * 100));
+
+  const renderColumnChart = (items, scales) => {
     svgWrap.innerHTML = '';
     const activeLayers = [
-      layers.duration ? { key: 'duration', pctKey: 'durationPct', color: 'var(--duration)', label: 'Duration' } : null,
-      layers.memory ? { key: 'memory', pctKey: 'memoryPct', color: 'var(--memory)', label: 'Peak memory' } : null,
-      layers.rss ? { key: 'rss', pctKey: 'rssPct', color: 'var(--rss)', label: 'Peak RSS' } : null,
+      layers.duration
+        ? {
+            key: 'duration',
+            color: 'var(--duration)',
+            label: 'Duration',
+            pct: (item) => pctOf(item.durationMs, scales.maxDuration),
+            compact: (item) => compactSeconds(item.durationMs),
+            full: (item) => item.durationText,
+          }
+        : null,
+      layers.memory
+        ? {
+            key: 'memory',
+            color: 'var(--memory)',
+            label: 'Peak memory',
+            pct: (item) => pctOf(item.memoryBytes, scales.maxMemory),
+            compact: (item) => compactMib(item.memoryBytes),
+            full: (item) => item.memoryShort,
+          }
+        : null,
+      layers.rss
+        ? {
+            key: 'rss',
+            color: 'var(--rss)',
+            label: 'Peak RSS',
+            pct: (item) => pctOf(item.rssBytes, scales.maxRss),
+            compact: (item) => compactMib(item.rssBytes),
+            full: (item) => item.rssShort,
+          }
+        : null,
     ].filter(Boolean);
 
     if (items.length === 0) {
@@ -816,25 +856,36 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
     if (activeLayers.length === 0) {
       const msg = document.createElement('p');
       msg.className = 'method';
-      msg.textContent = 'Enable at least one layer above to display the layered chart.';
+      msg.textContent = 'Enable at least one layer above to display the chart.';
       svgWrap.append(msg);
       return;
     }
 
     const ns = 'http://www.w3.org/2000/svg';
     const w = 760;
-    const h = 210;
-    const padL = 42;
-    const padR = 24;
-    const padT = 18;
-    const padB = 46;
+    const h = 236;
+    const padL = 44;
+    const padR = 16;
+    const padT = 26;
+    const padB = 38;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
+    const hasChecked = checked.size > 0;
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-    svg.setAttribute('class', 'layered-svg');
+    svg.setAttribute('class', 'layered-svg' + (hasChecked ? ' has-checked' : ''));
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Layered comparison of ' + activeLayers.map((l) => l.label).join(', '));
+    svg.setAttribute('aria-label', 'Grouped column comparison of ' + activeLayers.map((l) => l.label).join(', '));
+
+    if (scales.rescaled) {
+      const badge = document.createElementNS(ns, 'text');
+      badge.setAttribute('x', String(w - padR));
+      badge.setAttribute('y', '13');
+      badge.setAttribute('text-anchor', 'end');
+      badge.setAttribute('class', 'svg-scale-note');
+      badge.textContent = '100% = max of checked steps';
+      svg.append(badge);
+    }
 
     for (const tick of [0, 25, 50, 75, 100]) {
       const y = padT + plotH - (tick / 100) * plotH;
@@ -843,7 +894,7 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
       line.setAttribute('x2', String(w - padR));
       line.setAttribute('y1', String(y));
       line.setAttribute('y2', String(y));
-      line.setAttribute('class', 'svg-grid');
+      line.setAttribute('class', tick === 0 ? 'svg-axis-base' : 'svg-grid');
       svg.append(line);
       const label = document.createElementNS(ns, 'text');
       label.setAttribute('x', String(padL - 8));
@@ -854,80 +905,104 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
       svg.append(label);
     }
 
-    const xOf = (i) => (items.length === 1 ? padL + plotW / 2 : padL + (i / (items.length - 1)) * plotW);
+    const slotW = plotW / items.length;
+    const slotPad = Math.min(14, Math.max(4, slotW * 0.12));
+    const innerW = Math.max(12, slotW - slotPad * 2);
+    const barGap = activeLayers.length > 1 ? Math.min(6, Math.max(2, innerW * 0.08)) : 0;
+    const barW = Math.min(34, (innerW - barGap * (activeLayers.length - 1)) / activeLayers.length);
+    const clusterW = barW * activeLayers.length + barGap * (activeLayers.length - 1);
 
     for (let i = 0; i < items.length; i += 1) {
-      const x = xOf(i);
-      const isChecked = checked.has(items[i].index);
+      const item = items[i];
+      const isChecked = checked.has(item.index);
+      const slotX = padL + i * slotW;
+      const centerX = slotX + slotW / 2;
+      const startX = centerX - clusterW / 2;
+
+      const group = document.createElementNS(ns, 'g');
+      group.setAttribute(
+        'class',
+        'svg-col' + (isChecked ? ' is-checked' : hasChecked ? ' is-dimmed' : ''),
+      );
+      group.addEventListener('click', () => toggleItem(item.index));
+
+      const hit = document.createElementNS(ns, 'rect');
+      hit.setAttribute('x', String(slotX + 2));
+      hit.setAttribute('y', String(padT - 8));
+      hit.setAttribute('width', String(Math.max(8, slotW - 4)));
+      hit.setAttribute('height', String(plotH + padB + 4));
+      hit.setAttribute('rx', '8');
+      hit.setAttribute('class', isChecked ? 'svg-spotlight' : 'svg-col-hit');
+      group.append(hit);
+
       if (isChecked) {
-        const guide = document.createElementNS(ns, 'line');
-        guide.setAttribute('x1', String(x));
-        guide.setAttribute('x2', String(x));
-        guide.setAttribute('y1', String(padT));
-        guide.setAttribute('y2', String(padT + plotH));
-        guide.setAttribute('class', 'svg-checked-guide');
-        svg.append(guide);
+        const cap = document.createElementNS(ns, 'rect');
+        cap.setAttribute('x', String(slotX + 2));
+        cap.setAttribute('y', String(padT - 8));
+        cap.setAttribute('width', String(Math.max(8, slotW - 4)));
+        cap.setAttribute('height', '3.5');
+        cap.setAttribute('rx', '2');
+        cap.setAttribute('class', 'svg-spotlight-cap');
+        group.append(cap);
       }
-      const xText = document.createElementNS(ns, 'text');
-      xText.setAttribute('x', String(x));
-      xText.setAttribute('y', String(h - 14));
-      xText.setAttribute('text-anchor', i === 0 && items.length > 1 ? 'start' : i === items.length - 1 && items.length > 1 ? 'end' : 'middle');
-      xText.setAttribute('class', 'svg-axis-text svg-x-label' + (isChecked ? ' is-checked' : ''));
-      xText.textContent = items.length <= 4 ? shortLabel(items[i].label) : '#' + (i + 1);
-      xText.addEventListener('click', () => {
-        if (checked.has(items[i].index)) checked.delete(items[i].index);
-        else checked.add(items[i].index);
-        render();
+
+      const showDirectLabels = isChecked && (activeLayers.length === 1 || items.length <= 6 || onlyChecked);
+
+      activeLayers.forEach((layer, layerIndex) => {
+        const pct = layer.pct(item);
+        const barH = Math.max(3, (pct / 100) * plotH);
+        const x = startX + layerIndex * (barW + barGap);
+        const y = padT + plotH - barH;
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', String(x));
+        rect.setAttribute('y', String(y));
+        rect.setAttribute('width', String(barW));
+        rect.setAttribute('height', String(barH));
+        rect.setAttribute('rx', '3.5');
+        rect.setAttribute('fill', layer.color);
+        rect.setAttribute('class', 'svg-bar');
+        group.append(rect);
+
+        if (showDirectLabels) {
+          const valText = document.createElementNS(ns, 'text');
+          valText.setAttribute('x', String(x + barW / 2));
+          valText.setAttribute('y', String(Math.max(padT + 9, y - 5)));
+          valText.setAttribute('text-anchor', 'middle');
+          valText.setAttribute('class', 'svg-bar-val');
+          valText.textContent = layer.compact(item);
+          group.append(valText);
+        }
       });
-      const title = document.createElementNS(ns, 'title');
-      title.textContent = items[i].label;
-      xText.append(title);
-      svg.append(xText);
-    }
 
-    for (const layer of activeLayers) {
-      const pts = items.map((item, i) => [xOf(i), padT + plotH - (item[layer.pctKey] / 100) * plotH]);
-      if (pts.length > 1) {
-        const areaD =
-          'M ' + pts[0][0] + ' ' + (padT + plotH) +
-          ' ' + pts.map(([x, y]) => 'L ' + x + ' ' + y).join(' ') +
-          ' L ' + pts[pts.length - 1][0] + ' ' + (padT + plotH) + ' Z';
-        const area = document.createElementNS(ns, 'path');
-        area.setAttribute('d', areaD);
-        area.setAttribute('fill', layer.color);
-        area.setAttribute('fill-opacity', '0.16');
-        svg.append(area);
+      const labelText = items.length <= 3 ? shortLabel(item.label) : '#' + (i + 1);
+      if (isChecked) {
+        const pillW = Math.min(slotW - 6, Math.max(28, labelText.length * 7 + 12));
+        const pill = document.createElementNS(ns, 'rect');
+        pill.setAttribute('x', String(centerX - pillW / 2));
+        pill.setAttribute('y', String(padT + plotH + 9));
+        pill.setAttribute('width', String(pillW));
+        pill.setAttribute('height', '19');
+        pill.setAttribute('rx', '9.5');
+        pill.setAttribute('class', 'svg-x-pill');
+        group.append(pill);
+      }
 
-        const strokeD = pts.map(([x, y], idx) => (idx === 0 ? 'M ' : 'L ') + x + ' ' + y).join(' ');
-        const stroke = document.createElementNS(ns, 'path');
-        stroke.setAttribute('d', strokeD);
-        stroke.setAttribute('fill', 'none');
-        stroke.setAttribute('stroke', layer.color);
-        stroke.setAttribute('stroke-width', '2.4');
-        stroke.setAttribute('stroke-linejoin', 'round');
-        svg.append(stroke);
-      }
-      for (let i = 0; i < pts.length; i += 1) {
-        const [x, y] = pts[i];
-        const isChecked = checked.has(items[i].index);
-        const dot = document.createElementNS(ns, 'circle');
-        dot.setAttribute('cx', String(x));
-        dot.setAttribute('cy', String(y));
-        dot.setAttribute('r', isChecked ? '5' : '3.5');
-        dot.setAttribute('fill', layer.color);
-        dot.setAttribute('stroke', 'var(--surface)');
-        dot.setAttribute('stroke-width', isChecked ? '2' : '1.2');
-        dot.setAttribute('class', 'svg-dot');
-        dot.addEventListener('click', () => {
-          if (checked.has(items[i].index)) checked.delete(items[i].index);
-          else checked.add(items[i].index);
-          render();
-        });
-        const tip = document.createElementNS(ns, 'title');
-        tip.textContent = items[i].label + ' — ' + layer.label + ': ' + items[i][layer.pctKey] + '%';
-        dot.append(tip);
-        svg.append(dot);
-      }
+      const xText = document.createElementNS(ns, 'text');
+      xText.setAttribute('x', String(centerX));
+      xText.setAttribute('y', String(padT + plotH + 22));
+      xText.setAttribute('text-anchor', 'middle');
+      xText.setAttribute('class', 'svg-axis-text svg-x-label' + (isChecked ? ' is-checked' : ''));
+      xText.textContent = labelText;
+      group.append(xText);
+
+      const tip = document.createElementNS(ns, 'title');
+      tip.textContent =
+        item.label +
+        ' — ' +
+        activeLayers.map((l) => l.label + ': ' + l.full(item) + ' (' + l.pct(item) + '%)').join(' · ');
+      group.append(tip);
+
+      svg.append(group);
     }
 
     svgWrap.append(svg);
@@ -939,12 +1014,11 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
     inspector.innerHTML = '';
 
     if (selected.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'method inspector-empty';
-      empty.textContent = 'Check one or more steps above to inspect or compare their metrics.';
-      inspector.append(empty);
+      inspector.hidden = true;
       return;
     }
+
+    inspector.hidden = false;
 
     if (selected.length === 1) {
       const item = selected[0];
@@ -957,7 +1031,7 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
         ['Mean', item.durationText + ' (' + item.sharePct + '% of total)'],
         ['Median (IQR)', item.medianText + ' (' + item.iqrText + ')'],
         ['Stddev (CV)', item.stddevText],
-        ['Min–Max', item.rangeText],
+        ['Min – Max', item.rangeText],
         ['Peak memory', item.memoryText],
         ['Per-run RSS', item.perRunRssText],
         ['Peak RSS', item.peakRssText],
@@ -1045,14 +1119,17 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
   const render = () => {
     const ordered = sortedItems();
     const visible = onlyChecked ? ordered.filter((item) => checked.has(item.index)) : ordered;
+    const scales = scaleFor(visible);
 
-    renderLayeredSvg(visible);
+    renderColumnChart(visible, scales);
+    renderInspector(ordered);
 
+    stage.classList.toggle('has-checked', checked.size > 0);
     stage.innerHTML = '';
     if (visible.length === 0) {
       const msg = document.createElement('p');
       msg.className = 'method inspector-empty';
-      msg.textContent = 'No checked steps. Uncheck "Checked only" or check steps to display them.';
+      msg.textContent = 'No checked steps. Disable "Checked only" or check steps to display them.';
       stage.append(msg);
     } else {
       visible.forEach((item, visibleIndex) => {
@@ -1066,11 +1143,7 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
         box.type = 'checkbox';
         box.className = 'chart-check';
         box.checked = isChecked;
-        box.addEventListener('change', () => {
-          if (box.checked) checked.add(item.index);
-          else checked.delete(item.index);
-          render();
-        });
+        box.addEventListener('change', () => toggleItem(item.index));
         const num = document.createElement('span');
         num.className = 'chart-step-num';
         num.textContent = '#' + (visibleIndex + 1);
@@ -1081,16 +1154,17 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
 
         const bars = document.createElement('span');
         bars.className = 'chart-bars';
-        if (layers.duration) addBarLine(bars, 'duration', 'Duration', item.durationPct, item.durationText);
-        if (layers.memory) addBarLine(bars, 'memory', 'Peak memory', item.memoryPct, item.memoryShort);
-        if (layers.rss) addBarLine(bars, 'rss', 'Peak RSS', item.rssPct, item.rssShort);
+        if (layers.duration)
+          addBarLine(bars, 'duration', 'Duration', pctOf(item.durationMs, scales.maxDuration), item.durationText);
+        if (layers.memory)
+          addBarLine(bars, 'memory', 'Peak memory', pctOf(item.memoryBytes, scales.maxMemory), item.memoryShort);
+        if (layers.rss)
+          addBarLine(bars, 'rss', 'Peak RSS', pctOf(item.rssBytes, scales.maxRss), item.rssShort);
 
         row.append(head, bars);
         stage.append(row);
       });
     }
-
-    renderInspector(ordered);
   };
 
   for (const button of document.querySelectorAll('[data-layer]')) {
@@ -1189,6 +1263,15 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.runner-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.runner-line { display: block; }
+.runner-shard { font-weight: 700; color: var(--fg); }
 .section { margin-top: 3.5rem; }
 .collapsible > summary {
   list-style: none;
@@ -1221,73 +1304,7 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
 .swatch-duration { background: var(--duration); }
 .swatch-memory { background: var(--memory); }
 .swatch-rss { background: var(--rss); }
-.step-card {
-  margin-top: 1.75rem;
-  padding: 1.35rem 1.5rem;
-  border: 1px solid var(--border-soft);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.step-card:first-child { margin-top: 0.5rem; }
-.step-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin-bottom: 1rem;
-}
-.step-runs {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.78rem;
-  color: var(--muted);
-  padding: 0.15rem 0.55rem;
-  border-radius: 999px;
-  background: var(--surface-alt);
-}
-.step-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0.75rem 1.25rem;
-  margin: 0 0 1.2rem;
-  padding: 0.85rem 1rem;
-  border-radius: 8px;
-  background: var(--surface-alt);
-}
-.step-stats dt {
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  margin-bottom: 0.15rem;
-}
-.step-stats dd {
-  margin: 0;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.92rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.sub { font-weight: 400; font-size: 0.82em; color: var(--muted); }
-.gauge-rows { display: grid; gap: 0.7rem; }
-.gauge-row {
-  display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr) 9.5rem;
-  align-items: center;
-  gap: 0.85rem;
-}
 .gauge-label { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
-.gauge { height: 0.75rem; border-radius: 999px; background: var(--track); overflow: hidden; }
-.gauge span { display: block; height: 100%; border-radius: 999px; background: var(--duration); }
-.gauge.memory span { background: var(--memory); }
-.gauge-value {
-  text-align: right;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.84rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .chart-controls {
   display: flex;
   flex-wrap: wrap;
@@ -1336,7 +1353,7 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
 .ctrl-btn:hover:not([aria-pressed='true']) { background: var(--surface-alt); color: var(--fg); }
 .layer-btn[aria-pressed='false'] .swatch { opacity: 0.35; }
 .layered-svg-wrap {
-  padding: 0.85rem 1rem 0.5rem;
+  padding: 0.85rem 1rem 0.55rem;
   border: 1px solid var(--border-soft);
   border-radius: 12px;
   background: var(--surface);
@@ -1344,10 +1361,20 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
 }
 .layered-svg { display: block; width: 100%; height: auto; }
 .svg-grid { stroke: var(--border-soft); stroke-width: 1; }
-.svg-checked-guide { stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.svg-axis-base { stroke: var(--border); stroke-width: 1.2; }
+.svg-scale-note { fill: var(--duration); font-size: 10.5px; font-weight: 700; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .svg-axis-text { fill: var(--muted); font-size: 11px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
-.svg-axis-text.is-checked { fill: var(--fg); font-weight: 700; }
-.svg-x-label, .svg-dot { cursor: pointer; }
+.svg-axis-text.is-checked { fill: #ffffff; font-weight: 700; }
+.svg-col { cursor: pointer; transition: opacity 150ms ease, filter 150ms ease; }
+.svg-col.is-dimmed { opacity: 0.18; filter: saturate(0.25); }
+.svg-col.is-dimmed:hover { opacity: 0.55; }
+.svg-col-hit { fill: transparent; transition: fill 120ms ease; }
+.svg-col:hover .svg-col-hit { fill: color-mix(in srgb, var(--surface-alt) 65%, transparent); }
+.svg-spotlight { fill: var(--surface-alt); stroke: var(--duration); stroke-width: 1.4; }
+.svg-spotlight-cap { fill: var(--duration); }
+.svg-x-pill { fill: var(--duration); }
+.svg-bar { transition: opacity 150ms ease; }
+.svg-bar-val { fill: var(--fg); font-size: 10px; font-weight: 700; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .selection-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1384,6 +1411,8 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
   border-radius: 12px;
   background: var(--surface);
 }
+.chart-stage.has-checked .chart-row:not(.is-checked) { opacity: 0.55; }
+.chart-stage.has-checked .chart-row:not(.is-checked):hover { opacity: 0.9; }
 .chart-row {
   display: grid;
   grid-template-columns: minmax(170px, 19rem) minmax(0, 1fr);
@@ -1395,10 +1424,12 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
   border-radius: 9px;
   background: transparent;
   cursor: pointer;
+  transition: opacity 150ms ease, border-color 150ms ease, background 150ms ease;
 }
 .chart-row.is-checked {
   background: var(--surface-alt);
-  border-color: var(--border);
+  border-color: var(--duration);
+  box-shadow: inset 3px 0 0 var(--duration);
 }
 .chart-row-head {
   display: inline-flex;
@@ -1449,13 +1480,14 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
   white-space: nowrap;
 }
 .chart-inspector {
-  margin-top: 0.9rem;
+  margin: 0 0 0.95rem;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--border-soft);
+  border: 1.5px solid var(--duration);
   border-radius: 10px;
   background: var(--surface);
   font-size: 0.88rem;
 }
+.chart-inspector[hidden] { display: none; }
 .inspector-empty { margin: 0; }
 .inspector-title { display: block; margin-bottom: 0.7rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.94rem; }
 .inspector-grid {
@@ -1501,9 +1533,6 @@ thead th:first-child, tbody td.col-step, tbody td:first-child { text-align: left
 .action-link:hover { border-color: var(--link); text-decoration: none; }
 .method { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.88rem; }
 @media (max-width: 720px) {
-  .gauge-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.5rem; }
-  .gauge-row .gauge { grid-column: 1 / -1; order: 3; }
-  .gauge-value { text-align: right; }
   .chart-controls { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
   .control-block { width: 100%; }
   .control-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
@@ -1526,9 +1555,8 @@ ${incompleteNote === undefined ? '' : `<p class="callout">${escape(incompleteNot
   <div class="summary-item"><dt>Sequential mean duration</dt><dd>${seconds(duration)}</dd></div>
   <div class="summary-item"><dt>Repetitions per step</dt><dd>${runs}</dd></div>
   <div class="summary-item"><dt>Timing collection</dt><dd>hyperfine 2</dd></div>
-  ${environmentLine === undefined ? '' : `<div class="summary-item"><dt>Runner</dt><dd>${escape(environmentLine)}</dd></div>`}
+  ${runnerSummaryHtml}
 </dl>
-${gaugesSectionHtml}
 ${interactiveChartHtml}
 ${comparisonHtml}
 ${trendHtml}
