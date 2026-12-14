@@ -38,6 +38,7 @@ const source = createContentCollectionsSource({ configPath: 'content-collections
 | `@figatellultimate/content-collections/config` | `withFigatellultimate` and the MDX plugins, for `content-collections.ts` |
 | `@figatellultimate/content-collections/images` | The plugin that measures an entry's local images (it reads files) |
 | `@figatellultimate/content-collections/llms` | Each entry as Markdown, for `llms.txt` |
+| `@figatellultimate/content-collections/shiki` | Code blocks colored by Shiki, and the languages it loads (`shiki` and `@shikijs/rehype` installed) |
 
 ## License
 

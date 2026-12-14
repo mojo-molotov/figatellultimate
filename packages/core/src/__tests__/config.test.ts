@@ -197,6 +197,31 @@ describe('defineConfig: MDX components', () => {
     );
   });
 
+  it.each([
+    [{}, 'auto'],
+    [{ languages: 'auto' }, 'auto'],
+    [{ languages: 'auto-optimized' }, 'auto-optimized'],
+    [{ languages: ['ts', 'sh'] }, ['ts', 'sh']],
+  ] as const)('keeps the languages code blocks are colored in (%j)', (highlight, languages) => {
+    const config = defineConfig({ ...valid, mdx: { runtime: 'next', clientComponents: {}, highlight } });
+
+    expect(config.mdx?.highlight).toEqual({ languages });
+    expect(Object.isFrozen(config.mdx?.highlight?.languages)).toBe(true);
+  });
+
+  it.each([
+    [],
+    { languages: 'optimized' },
+    { languages: [] },
+    { languages: ['ts', ''] },
+    { languages: ['ts', 1] },
+    { languages: ['ts', 'sh', 'ts'] },
+  ])('rejects invalid languages for code blocks (%j)', (highlight) => {
+    expect(() => parseConfig({ ...valid, mdx: { runtime: 'next', clientComponents: {}, highlight } })).toThrow(
+      /`mdx\.highlight/,
+    );
+  });
+
   it('reserves the generated MDX module only when configured', () => {
     const collections = { mdx: pages, blog };
 

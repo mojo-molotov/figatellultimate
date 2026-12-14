@@ -82,6 +82,7 @@ export default defineConfig({
       verdict: { tabs: ['valid', 'invalid'] },
       formats: { tabs: ['mdx-only', 'mdx-and-md', 'md-only'] },
     },
+    highlight: { languages: 'auto-optimized' },
     clientComponents: {
       CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', ssr: false },
       Questions: './components/content/questions',

@@ -3,7 +3,7 @@ import { defineCollection, defineConfig } from '@content-collections/core';
 import { compileMDX } from '@content-collections/mdx';
 import { createMdxTransform, withFigatellultimate } from '@figatellultimate/content-collections/config';
 import { rehypeImageSizes } from '@figatellultimate/content-collections/images';
-import rehypeShiki from '@shikijs/rehype';
+import { rehypeHighlight } from '@figatellultimate/content-collections/shiki';
 import { resolve } from 'node:path';
 import remarkGfm from 'remark-gfm';
 import * as v from 'valibot';
@@ -42,8 +42,12 @@ const transform = createMdxTransform({
   rehypePlugins: [
     [rehypeImageSizes, { publicDirectory: resolve('public') }],
     [
-      rehypeShiki,
-      { themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }, defaultColor: false },
+      rehypeHighlight,
+      {
+        languages: config.mdx?.highlight?.languages,
+        themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
+        defaultColor: false,
+      },
     ],
   ],
 });

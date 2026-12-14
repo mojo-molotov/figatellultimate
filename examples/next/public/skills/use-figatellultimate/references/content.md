@@ -111,6 +111,14 @@ Shown on the page, left out of its Markdown for LLMs.
 
 To change the default language or the notation (implicit or explicit language folders), use `figatellultimate migrate default-locale <locale>` or `figatellultimate migrate notation explicit`: it prints its plan, and with `--write` moves every file, edits the config and writes `redirects.json`, all or nothing. Do not move many files by hand for that.
 
+## Code highlighting
+
+`rehypeHighlight` of `@figatellultimate/content-collections/shiki` colors code blocks with Shiki (install `shiki` and `@shikijs/rehype`); it goes into the `rehypePlugins` of `createMdxTransform`, with Shiki's own options and `languages: config.mdx?.highlight?.languages`. `mdx.highlight.languages` in `figatellultimate.config.ts` chooses the languages loaded, never the colors:
+
+- `'auto'` (the default): every language of Shiki, loaded on each build.
+- `'auto-optimized'`: the ones the compiled pages use, the choice to make unless there is a reason not to.
+- `shikiLanguages('ts', 'sh')`: a fixed list, typed, without duplicates; a block in another language fails the build, the message naming it.
+
 ## Code groups
 
 Consecutive code blocks marked alike become tabs: `rehypeCodeGroups` of `@figatellultimate/content-collections/config` groups them, then `CodeTabs` renders them through the MDX components. Declare each group’s stable English markers in `mdx.codeGroups` in `figatellultimate.config.ts`; `remembered` keeps the reader’s choice across the site. Labels are required `codeGroups` messages in every locale, generated in the skeleton and translated at render time, never in the config.

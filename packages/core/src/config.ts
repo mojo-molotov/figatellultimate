@@ -161,7 +161,21 @@ export interface MdxOptions {
   readonly codeGroups?: Readonly<Record<string, MdxCodeGroup>> | undefined;
   /** Limits of the isolated evaluation. Defaults: 100 ms and 32 MiB per expression. */
   readonly evaluation?: MdxEvaluation | undefined;
+  /** How code blocks are colored, handed to the highlighter in the content tool's configuration. */
+  readonly highlight?: MdxHighlight | undefined;
 }
+
+/** The coloring of code blocks. */
+export interface MdxHighlight {
+  /** Default: `'auto'`. */
+  readonly languages?: MdxHighlightLanguages | undefined;
+}
+
+/**
+ * The languages the highlighter loads: every one it has (`'auto'`), those the compiled pages use (`'auto-optimized'`),
+ * or a fixed list of distinct names.
+ */
+export type MdxHighlightLanguages = 'auto' | 'auto-optimized' | readonly string[];
 
 /** A client component with an explicit export name or rendering mode. */
 export interface MdxClientComponent {
@@ -204,6 +218,22 @@ const isProjectFolder = (value: unknown): value is string =>
 const isFrozenRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   isRecord(value) && Object.isFrozen(value);
 
+function validateHighlight(highlight: unknown): void {
+  if (!isRecord(highlight)) fail('`mdx.highlight` must be an object');
+
+  const { languages } = highlight;
+
+  if (languages === undefined || languages === 'auto' || languages === 'auto-optimized') return;
+
+  if (!Array.isArray(languages) || languages.length === 0)
+    fail('`mdx.highlight.languages` must be "auto", "auto-optimized" or a list of languages');
+
+  if (!languages.every((language) => typeof language === 'string' && language.trim() !== ''))
+    fail('`mdx.highlight.languages` must hold language names only');
+
+  if (new Set(languages).size !== languages.length) fail('`mdx.highlight.languages` contains a duplicate language');
+}
+
 function validateMdx(mdx: unknown, collections: Readonly<Record<string, unknown>>): void {
   if (!isRecord(mdx) || mdx['runtime'] !== 'next') fail('`mdx.runtime` must be "next"');
 
@@ -243,6 +273,8 @@ function validateMdx(mdx: unknown, collections: Readonly<Record<string, unknown>
         fail('`mdx.evaluation.memoryLimitMb` must be at least 8 (the V8 minimum)');
     }
   }
+
+  if (mdx['highlight'] !== undefined) validateHighlight(mdx['highlight']);
 
   const { codeGroups } = mdx;
 
@@ -693,6 +725,9 @@ export function defineConfig(config: FigatellultimateConfig): FigatellultimateCo
   return parseConfig(config);
 }
 
+const frozenHighlight = ({ languages = 'auto' }: MdxHighlight): MdxHighlight =>
+  Object.freeze({ languages: typeof languages === 'string' ? languages : Object.freeze([...languages]) });
+
 function withEvaluation(source: ContentSource, evaluation: MdxEvaluation): ContentSource {
   const wrapped: ContentSource = {
     evaluation,
@@ -754,6 +789,7 @@ export function parseConfig(value: unknown): FigatellultimateConfig {
           mdx: Object.freeze({
             ...config.mdx,
             ...(evaluation === undefined ? {} : { evaluation }),
+            ...(config.mdx.highlight === undefined ? {} : { highlight: frozenHighlight(config.mdx.highlight) }),
             clientComponents: Object.freeze(
               Object.fromEntries(
                 Object.entries(config.mdx.clientComponents).map(([name, component]) => [

@@ -1051,6 +1051,68 @@ pnpm figatellultimate dev
 
 Les libellés sont traduits au rendu, tandis que les identifiants restent les valeurs techniques des onglets&nbsp;: le choix mémorisé est donc conservé d’une langue à l’autre.
 
+### Coloration du code
+
+La coloration des blocs de code est confiée à Shiki, que vous installez dans votre projet&nbsp;:
+
+```sh
+pnpm add -D shiki @shikijs/rehype
+```
+
+```ts
+// content-collections.ts
+import { rehypeHighlight } from '@figatellultimate/content-collections/shiki';
+
+const transform = createMdxTransform({
+  compile: compileMDX,
+  rehypePlugins: [
+    [
+      rehypeHighlight,
+      {
+        languages: config.mdx?.highlight?.languages,
+        themes: { light: 'github-light', dark: 'github-dark' },
+        defaultColor: false,
+      },
+    ],
+  ],
+});
+```
+
+Shiki connaît plus de 300 langages et les charge tous à chaque build, soit quelques secondes d’attente. Choisissez ceux dont votre site a besoin avec `mdx.highlight.languages`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { /* … */ },
+  highlight: { languages: 'auto-optimized' },
+},
+```
+
+| Valeur                       | Langages chargés                                                       |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `'auto'`                     | Tous ceux de Shiki. C’est la valeur par défaut.                        |
+| `'auto-optimized'`           | Ceux que vos pages utilisent, trouvés pendant la compilation.          |
+| `shikiLanguages('ts', 'sh')` | Ceux de la liste. Un bloc écrit dans un autre langage arrête le build. |
+
+Les couleurs sont les mêmes dans les trois cas. Prenez `'auto-optimized'` si vous hésitez&nbsp;: vous n’avez rien à tenir à jour.
+
+Une liste fixe sert à limiter les langages de vos articles. TypeScript vérifie les noms et refuse aussi les doublons&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+import { shikiLanguages } from '@figatellultimate/content-collections/shiki';
+
+highlight: { languages: shikiLanguages('ts', 'tsx', 'sh') },
+```
+
+Quand un bloc utilise un langage absent de la liste, le build nomme la page et le langage&nbsp;:
+
+```text
+content/blog/news/launch.mdx
+  ✖ the content source cannot read this file: a code block is in "css", which `mdx.highlight.languages` does not list: add it to the list  [unreadable-source]
+```
+
 ## Images
 
 <Corsicamon who="coppa" size="mini" mood="scared">

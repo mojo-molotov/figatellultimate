@@ -1041,6 +1041,68 @@ pnpm figatellultimate dev
 
 Labels are translated at render time while identifiers remain the tabs’ technical values: a remembered choice survives a language change.
 
+### Code highlighting
+
+Code blocks are colored by Shiki, which you install in your project:
+
+```sh
+pnpm add -D shiki @shikijs/rehype
+```
+
+```ts
+// content-collections.ts
+import { rehypeHighlight } from '@figatellultimate/content-collections/shiki';
+
+const transform = createMdxTransform({
+  compile: compileMDX,
+  rehypePlugins: [
+    [
+      rehypeHighlight,
+      {
+        languages: config.mdx?.highlight?.languages,
+        themes: { light: 'github-light', dark: 'github-dark' },
+        defaultColor: false,
+      },
+    ],
+  ],
+});
+```
+
+Shiki knows more than 300 languages and loads them all on every build, which takes a few seconds. Choose the ones your site needs with `mdx.highlight.languages`:
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { /* … */ },
+  highlight: { languages: 'auto-optimized' },
+},
+```
+
+| Value                        | Languages loaded                                                   |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `'auto'`                     | All of Shiki’s. This is the default.                               |
+| `'auto-optimized'`           | The ones your pages use, found while they compile.                 |
+| `shikiLanguages('ts', 'sh')` | The ones in the list. A block in another language stops the build. |
+
+The colors are the same in all three cases. Take `'auto-optimized'` if you are unsure: you have nothing to keep up to date.
+
+A fixed list is there to limit the languages of your articles. TypeScript checks your names, and refuses duplicates too:
+
+```ts
+// figatellultimate.config.ts
+import { shikiLanguages } from '@figatellultimate/content-collections/shiki';
+
+highlight: { languages: shikiLanguages('ts', 'tsx', 'sh') },
+```
+
+When a block uses a language missing from the list, the build names the page and the language:
+
+```text
+content/blog/news/launch.mdx
+  ✖ the content source cannot read this file: a code block is in "css", which `mdx.highlight.languages` does not list: add it to the list  [unreadable-source]
+```
+
 ## Images
 
 <Corsicamon who="coppa" size="mini" mood="scared">

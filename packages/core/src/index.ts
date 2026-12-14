@@ -56,6 +56,8 @@ export {
   type SearchConfigOptions,
   type SearchFilterRule,
   type MessagesOptions,
+  type MdxHighlight,
+  type MdxHighlightLanguages,
   type MdxOptions,
   type MdxClientComponent,
   type MdxEvaluation,
