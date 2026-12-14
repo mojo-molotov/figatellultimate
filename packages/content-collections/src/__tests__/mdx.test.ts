@@ -1,10 +1,15 @@
-import { describe, expect, it, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+
+import { FileSystem } from '@japa/file-system';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { rehypeCallouts } from '../callouts.js';
 import { rehypeCodeGroups } from '../code-groups.js';
 import { rehypeExternalLinks } from '../external-links.js';
 import { rehypeFigures } from '../figures.js';
-import { rehypeHeadings } from '../headings.js';
+import { rehypeHeadings, type HastNode } from '../headings.js';
+import { rehypeImageSizes } from '../image-sizes.js';
 import { rehypeLlmExclude } from '../llm-exclude.js';
 import {
   compileWithHeadings,
@@ -73,7 +78,51 @@ describe('compileWithHeadings', () => {
     expect(again.headings).toEqual([{ id: 'bonjour', text: 'Bonjour', depth: 1 }]);
     expect(compiler).toHaveBeenCalledTimes(1);
     // The compiler's own cache passes through: only the document's entry is kept.
-    expect(keys).toEqual(['__figatellultimate_mdx', '__figatellultimate_mdx']);
+    expect(keys).toEqual(['__figatellultimate_mdx_images', '__figatellultimate_mdx_images']);
+  });
+});
+
+describe('the images a cached document measured', () => {
+  const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+
+  afterAll(() => folder.cleanup());
+
+  const svg = (width: number): string =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="10"></svg>`;
+
+  it('compiles the document again once, when an image is added, replaced or removed', async () => {
+    const { cache } = memoryCache();
+
+    const compile = vi.fn(
+      (_cache: unknown, [plugin, options]: Parameters<Parameters<typeof compileWithHeadings>[2]>[1]) => {
+        const image: HastNode = { type: 'element', tagName: 'img', properties: { src: '/map.svg' } };
+        const tree = { type: 'root', children: [image] };
+        const document = {};
+
+        plugin(options)(tree, document);
+        rehypeImageSizes({ publicDirectory: folder.basePath })(tree, document);
+
+        return Promise.resolve(image.properties?.['width'] ?? 'unmeasured');
+      },
+    );
+
+    const widths: unknown[] = [];
+
+    const compileTwice = async (): Promise<void> => {
+      for (let run = 0; run < 2; run++) widths.push((await compileWithHeadings({ cache }, DOCUMENT, compile)).mdx);
+    };
+
+    await compileTwice();
+    await folder.create('map.svg', svg(100));
+    await compileTwice();
+    await folder.create('map.svg', svg(777));
+    await compileTwice();
+    await folder.remove('map.svg');
+    await compileTwice();
+
+    expect(widths).toEqual(['unmeasured', 'unmeasured', 100, 100, 777, 777, 'unmeasured', 'unmeasured']);
+    // The last state is the first one: its entry still holds.
+    expect(compile).toHaveBeenCalledTimes(3);
   });
 });
 

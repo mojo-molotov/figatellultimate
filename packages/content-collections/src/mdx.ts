@@ -9,9 +9,13 @@
  * plugins and lose its headings. Both are cached here, as one value, and the compiler gets a cache that always
  * computes: the plugins run whenever the code is compiled.
  *
+ * The images the document measures are part of what it was compiled from: their fingerprints are cached with it, and
+ * once one differs, the document is compiled under a second entry, whose input holds the current ones.
+ *
  * Invariants, checked by `mdx.test.ts`:
  *     - The code and its headings in one pass.
  *     - A cached document keeps its headings, never compiled again, the compiler's own cache passed through.
+ *     - A changed, added or removed image compiles its document again, once.
  *     - `createMdxTransform` places figatellultimate's structural plugins before headings, user plugins after headings,
  *       and the component collector last.
  */
@@ -23,6 +27,7 @@ import { rehypeCodeGroups, type CodeGroup } from './code-groups.js';
 import { rehypeExternalLinks, type ExternalLinksOptions } from './external-links.js';
 import { rehypeFigures } from './figures.js';
 import { rehypeHeadings } from './headings.js';
+import { fingerprintOf } from './image-files.js';
 import { rehypeLlmExclude } from './llm-exclude.js';
 import { mdxText, mdxValueSource, readMdxValue, UNKNOWN } from './mdx-literals.js';
 
@@ -37,7 +42,10 @@ export type CacheFn = <I, O>(
 export type MdxHeading = { id: string; text: string; depth: number };
 
 /** The headings plugin with its list, ready for `rehypePlugins`. */
-export type HeadingsPlugin = [typeof rehypeHeadings, { readonly into: MdxHeading[] }];
+export type HeadingsPlugin = [
+  typeof rehypeHeadings,
+  { readonly into: MdxHeading[]; readonly onImages?: ((files: ReadonlySet<string>) => void) | undefined },
+];
 
 interface MdxNode {
   readonly type: string;
@@ -107,28 +115,44 @@ function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
 export type MdxComponentsPlugin = [typeof rehypeMdxComponents, ComponentUsage];
 
 /** The key the code and its headings are cached under. */
-const KEY = '__figatellultimate_mdx';
+const KEY = '__figatellultimate_mdx_images';
 
-function compileCached<R>(
+/** The image files a document measures, by path, and what identifies the content of each. */
+type Images = Readonly<Record<string, string | null>>;
+
+const imagesOf = (files: Iterable<string>): Images =>
+  Object.fromEntries([...files].sort().map((file) => [file, fingerprintOf(file)]));
+
+async function compileCached<R>(
   context: { readonly cache: CacheFn },
   document: { readonly content: string; readonly _meta: unknown },
   key: string,
   compile: (passThrough: { readonly cache: CacheFn }, headings: HeadingsPlugin) => Promise<R>,
 ): Promise<{ readonly mdx: R; readonly headings: MdxHeading[] }> {
-  return context.cache(
-    { content: document.content, _meta: document._meta },
-    async () => {
-      const headings: MdxHeading[] = [];
+  const input = { content: document.content, _meta: document._meta };
 
-      const mdx = await compile({ cache: async (input, compute) => compute(input) }, [
-        rehypeHeadings,
-        { into: headings },
-      ]);
+  const compute = async (): Promise<{ mdx: R; headings: MdxHeading[]; images: Images }> => {
+    const headings: MdxHeading[] = [];
+    let files: ReadonlySet<string> = new Set();
 
-      return { mdx, headings };
-    },
-    { key },
-  );
+    const onImages = (found: ReadonlySet<string>): void => {
+      files = found;
+    };
+
+    const mdx = await compile({ cache: async (value, run) => run(value) }, [
+      rehypeHeadings,
+      { into: headings, onImages },
+    ]);
+
+    return { mdx, headings, images: imagesOf(files) };
+  };
+
+  const cached = await context.cache(input, compute, { key });
+  const images = imagesOf(Object.keys(cached.images));
+  const current = Object.entries(images).every(([file, fingerprint]) => cached.images[file] === fingerprint);
+  const { mdx, headings } = current ? cached : await context.cache({ ...input, images }, compute, { key });
+
+  return { mdx, headings };
 }
 
 /**

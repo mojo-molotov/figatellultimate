@@ -9,6 +9,8 @@
 import type { Heading } from '@figatellultimate/toc';
 import GithubSlugger from 'github-slugger';
 
+import { imageFilesOf } from './image-files.js';
+
 /** The part of a hast node this plugin reads and writes: structural, so that no hast types are required. */
 export interface HastNode {
   readonly type: string;
@@ -37,8 +39,14 @@ const textOf = (node: HastNode): string =>
  * const code = await compileMDX(context, document, { rehypePlugins: [[rehypeHeadings, { into: headings }]] });
  * return { ...document, mdx: code, headings };
  */
-export function rehypeHeadings(options: { readonly into: Heading[] }): (tree: HastNode) => void {
-  return (tree) => {
+export function rehypeHeadings(options: {
+  readonly into: Heading[];
+  /** Given by the compilation's cache: called with the set of the image files the document measures. */
+  readonly onImages?: ((files: ReadonlySet<string>) => void) | undefined;
+}): (tree: HastNode, document?: object) => void {
+  return (tree, document) => {
+    if (document !== undefined) options.onImages?.(imageFilesOf(document));
+
     const slugger = new GithubSlugger();
     // Reserve explicit author-supplied ids up front so generated slugs never collide with them.
     const used = new Set<string>();

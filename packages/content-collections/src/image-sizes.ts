@@ -23,6 +23,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { imageSize } from 'image-size';
 
 import type { HastNode } from './headings.js';
+import { imageFilesOf } from './image-files.js';
 
 type Dimensions = { readonly width: number; readonly height: number };
 /** Initial bytes read for image headers; falls back to full read only for oversized headers/SVGs. */
@@ -110,8 +111,10 @@ function sizeOf(file: string): Dimensions | undefined {
  *   rehypePlugins: [[rehypeImageSizes, { publicDirectory: join(import.meta.dirname, 'public') }]],
  * });
  */
-export function rehypeImageSizes(options: { readonly publicDirectory: string }): (tree: HastNode) => void {
-  return (tree) => {
+export function rehypeImageSizes(options: {
+  readonly publicDirectory: string;
+}): (tree: HastNode, document?: object) => void {
+  return (tree, document) => {
     const visit = (node: HastNode): void => {
       if (node.type === 'element' && node.tagName === 'img') {
         const { src, width, height } = node.properties ?? {};
@@ -120,6 +123,8 @@ export function rehypeImageSizes(options: { readonly publicDirectory: string }):
           typeof src === 'string' && width === undefined && height === undefined
             ? fileOf(src, options.publicDirectory)
             : undefined;
+
+        if (file !== undefined && document !== undefined) imageFilesOf(document).add(file);
 
         const size = file === undefined ? undefined : sizeOf(file);
 

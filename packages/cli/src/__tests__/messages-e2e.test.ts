@@ -115,6 +115,8 @@ function typecheck(): string[] {
       moduleResolution: ts.ModuleResolutionKind.NodeNext,
       // The workspace's packages, from their sources (no build needed).
       customConditions: ['@figatellultimate/source'],
+      // Those sources read files; a site has Node's types too (the scaffolder installs them).
+      types: ['node'],
     },
   });
 
