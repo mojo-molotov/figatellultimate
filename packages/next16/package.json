@@ -214,7 +214,7 @@
     "@wrksz/themes": "2.1.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "use-intl": "4.15.1"
+    "use-intl": "4.16.2"
   },
   "peerDependencies": {
     "next": "^16.4.3",
