@@ -35,6 +35,9 @@ inputs:
   extra-name:
     description: The extra folder's name
     default: ''
+  keep:
+    description: Number of Markdown report runs to keep (1 keeps only the latest run with no history)
+    default: '5'
 
 runs:
   using: composite
@@ -104,8 +107,9 @@ runs:
         FREQUENCY: ${{ inputs.frequency }}
         EXTRA_DIR: ${{ inputs.extra-dir }}
         EXTRA_NAME: ${{ inputs.extra-name }}
+        KEEP: ${{ inputs.keep }}
       run: |
-        # Its folder kept: the page keeps the last five runs under runs/<run number>/, the newest at its root.
+        # Its folder kept: the page keeps the last `KEEP` runs under runs/<run number>/, or only the latest at root when `KEEP=1`.
         assets=()
         if [ -n "$EXTRA_DIR" ] && [ -d "$EXTRA_DIR" ]; then
           assets=(--assets "$EXTRA_DIR" --assets-name "${EXTRA_NAME:-files}")
@@ -113,7 +117,7 @@ runs:
         counts=()
         if [ -n "$COUNTS" ]; then counts=(--counts "$COUNTS"); fi
         node tooling/reports-index.ts page --site .allure-reports --family "$FAMILY" --title "$TITLE" \
-          --frequency "$FREQUENCY" --markdown "$MARKDOWN" --dir ".allure-reports/$FAMILY" --keep 5 \
+          --frequency "$FREQUENCY" --markdown "$MARKDOWN" --dir ".allure-reports/$FAMILY" --keep "$KEEP" \
           "${assets[@]}" "${counts[@]}"
 
     - name: Set the report aside

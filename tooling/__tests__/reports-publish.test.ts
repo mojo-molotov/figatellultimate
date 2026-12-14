@@ -146,6 +146,53 @@ describe('reports publication', () => {
     expect(readFileSync(join(family, 'files', 'replacement.html'), 'utf8')).toBe('Retried');
     expect(() => readFileSync(join(family, 'runs', '12', 'files', 'original.html'))).toThrow();
     expect(() => readFileSync(join(family, 'files', 'original.html'))).toThrow();
+
+    // Passing `--keep 1` keeps only the latest run at root, removes `runs/`, and omits "Previous runs".
+    const latestMd = join(root, 'latest.md');
+    const latestAssets = join(root, 'latest-assets');
+
+    mkdirSync(latestAssets, { recursive: true });
+    writeFileSync(latestMd, '# Benchmarks\n\nLatest only\n');
+    writeFileSync(join(latestAssets, 'benchmark.json'), '{"ok":true}');
+    execFileSync(
+      process.execPath,
+      [
+        join(ROOT, 'tooling', 'reports-index.ts'),
+        'page',
+        '--site',
+        site,
+        '--family',
+        'example',
+        '--title',
+        'Example',
+        '--frequency',
+        'manual',
+        '--markdown',
+        latestMd,
+        '--dir',
+        family,
+        '--keep',
+        '1',
+        '--assets',
+        latestAssets,
+      ],
+      {
+        env: {
+          ...process.env,
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_RUN_ID: '12313',
+          GITHUB_RUN_NUMBER: '13',
+          GITHUB_SHA: 'LatestOnly',
+        },
+      },
+    );
+
+    const html = readFileSync(join(family, 'index.html'), 'utf8');
+
+    expect(html).toContain('Latest only');
+    expect(html).not.toContain('Previous runs');
+    expect(readFileSync(join(family, 'files', 'benchmark.json'), 'utf8')).toBe('{"ok":true}');
+    expect(() => readFileSync(join(family, 'runs', '12', 'index.html'))).toThrow();
   });
 
   it('publishes simultaneous families independently and assembles only their current branches', async () => {

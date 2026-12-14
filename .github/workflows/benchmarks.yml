@@ -211,3 +211,4 @@ jobs:
           counts: benchmark-report/benchmark-results.json
           extra-dir: benchmark-report
           extra-name: files
+          keep: '1'

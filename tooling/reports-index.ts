@@ -674,6 +674,33 @@ if (import.meta.main) {
       const counts =
         values.counts === undefined ? undefined : reportCounts(JSON.parse(readFileSync(values.counts, 'utf8')));
 
+      const keep = Number(values.keep ?? '5');
+      const rootAssets = join(dir, assetsName);
+
+      if (keep <= 1) {
+        const meta = markdownMeta({
+          family,
+          title,
+          frequency: values.frequency,
+          markdown,
+          counts,
+          env: process.env,
+          now,
+        });
+
+        mkdirSync(dir, { recursive: true });
+        rmSync(runs, { recursive: true, force: true });
+        rmSync(rootAssets, { recursive: true, force: true });
+        writeFileSync(join(dir, 'index.html'), renderMarkdownPage(title, markdown, '../', { run }));
+
+        if (assets !== undefined && existsSync(assets)) cpSync(assets, rootAssets, { recursive: true });
+
+        if (values.site !== undefined)
+          writeMetadata(values.site, { ...meta, family, title, frequency: meta.frequency ?? values.frequency });
+
+        break;
+      }
+
       rmSync(own, { recursive: true, force: true });
       mkdirSync(own, { recursive: true });
       writeFileSync(join(own, 'report.md'), markdown);
@@ -686,7 +713,7 @@ if (import.meta.main) {
       if (assets !== undefined && existsSync(assets)) cpSync(assets, join(own, assetsName), { recursive: true });
 
       const numbered = readdirSync(runs).filter((name) => /^\d+$/.test(name));
-      const { kept, dropped } = keptRuns(numbered, Number(values.keep ?? '5'));
+      const { kept, dropped } = keptRuns(numbered, keep);
 
       for (const name of dropped) rmSync(join(runs, name), { recursive: true, force: true });
 
@@ -713,7 +740,6 @@ if (import.meta.main) {
       );
 
       const latestAssets = join(runs, newest, assetsName);
-      const rootAssets = join(dir, assetsName);
 
       rmSync(rootAssets, { recursive: true, force: true });
 
