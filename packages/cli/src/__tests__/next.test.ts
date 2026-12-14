@@ -53,7 +53,9 @@ describe('withFigatellultimateNext', () => {
     const cli = fakeCli();
     const loading = withFigatellultimateNext(config, { config: 'site.config.ts', run: cli.run, env: {} })(DEV);
 
-    expect(cli.run).toHaveBeenCalledWith(['watch', '--config', 'site.config.ts'], expect.any(Function));
+    expect(cli.run).toHaveBeenCalledWith(['watch', '--config', 'site.config.ts'], expect.any(Function), {
+      trailingSlash: true,
+    });
 
     cli.built(false);
 
@@ -78,7 +80,7 @@ describe('withFigatellultimateNext', () => {
     const cli = fakeCli();
 
     expect(await withFigatellultimateNext(config, { run: cli.run, env: {} })(BUILD)).toBe(config);
-    expect(cli.run).toHaveBeenCalledWith(['build'], expect.any(Function));
+    expect(cli.run).toHaveBeenCalledWith(['build'], expect.any(Function), { trailingSlash: true });
   });
 
   it('next build: fails when the content has errors, so that Next builds nothing', async () => {

@@ -197,7 +197,28 @@ export function explain(diagnostic: Diagnostic): Explanation {
     case 'missing-document':
       return {
         message: 'the content source produced no document for this file',
-        hint: 'check its frontmatter syntax (an unclosed YAML value drops the file silently)',
+        hint: d.data.selected
+          ? 'check its frontmatter syntax (an unclosed YAML value drops the file silently)'
+          : 'the collection leaves it out: check `include` and `exclude` in content-collections.ts',
+      };
+    case 'extension-mismatch': {
+      const { extension, missingFrom, extensions } = d.data;
+      const files = `${String(d.data.files)} ${extension} ${d.data.files === 1 ? 'file is' : 'files are'} left out of the site`;
+
+      return missingFrom === 'config'
+        ? {
+            message: `${files}: content-collections.ts reads ${extension}, figatellultimate.config.ts does not`,
+            hint: `in figatellultimate.config.ts, write extensions: [${[...extensions, extension].map((e) => `'${e}'`).join(', ')}], or remove ${extension} from \`include\` in content-collections.ts`,
+          }
+        : {
+            message: `${files}: figatellultimate.config.ts lists ${extension}, content-collections.ts does not read it`,
+            hint: `in content-collections.ts, add ${extension} to the collection's \`include\`, or remove it from \`extensions\` in figatellultimate.config.ts`,
+          };
+    }
+    case 'unwritten-field':
+      return {
+        message: `\`${d.data.option}\` names the field ${quote(d.data.field)}, which no file writes${d.data.option === 'draft' ? ': drafts are published' : ''}`,
+        hint: didYouMean(d.suggestions),
       };
     case 'unknown-taxonomy-term':
       return {

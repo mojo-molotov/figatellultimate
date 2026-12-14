@@ -183,6 +183,8 @@ function reasonOf(error: unknown): string {
 interface WrappableCollection {
   readonly name: string;
   readonly directory: string;
+  readonly include?: string | readonly string[] | undefined;
+  readonly exclude?: string | readonly string[] | undefined;
   readonly schema?: unknown;
   readonly transform?: ((document: never, context: never) => unknown) | undefined;
   readonly onSuccess?: ((documents: never[]) => unknown) | undefined;
@@ -205,6 +207,10 @@ interface WrappableCollection {
 export function withFigatellultimate<C extends WrappableCollection>(collection: C): C {
   channel().session?.directories.set(collection.name, collection.directory);
   channel().session?.schemas.set(collection.name, collection.schema);
+
+  if (collection.include !== undefined)
+    channel().session?.selections.set(collection.name, { include: collection.include, exclude: collection.exclude });
+
   const userOnSuccess = collection.onSuccess;
   const userTransform = collection.transform;
   const { schema } = collection;

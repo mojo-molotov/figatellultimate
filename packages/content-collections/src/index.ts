@@ -56,6 +56,7 @@
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { createBuilder } from '@content-collections/core';
+import picomatch from 'picomatch';
 import {
   DEFAULT_MDX_EVALUATION,
   err,
@@ -254,6 +255,8 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   let collector: { diagnostics: FileErrorDiagnostic[] } | null = null;
   /** Each collection's own schema, and the body of each document of the last build: what `validate` needs. */
   let schemas = new Map<string, unknown>();
+  /** The files each collection takes, by its patterns, as of the last config read. */
+  let selections: ReadonlyMap<string, (sourcePath: string) => boolean> = new Map();
   let originalBodies = new Map<string, string>();
   /** Prepared MDX snapshots scoped to this source instance so concurrent/test sources never clobber each other. */
   const preparedCache = new Map<string, PreparedSnapshot>();
@@ -313,6 +316,12 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       }),
     );
     schemas = new Map(session.schemas);
+    selections = new Map(
+      [...session.selections].map(([name, { include, exclude }]) => [
+        name,
+        picomatch([include].flat(), exclude === undefined ? {} : { ignore: [exclude].flat() }),
+      ]),
+    );
     // No `transformer:validation-error`: the schemas defer their verdict (`withFigatellultimate`), every file is
     // delivered with its frontmatter as written, and validated by `validate` once completed.
 
@@ -403,6 +412,8 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
       return directories ?? {};
     },
+
+    reads: (collection, sourcePath) => selections.get(collection)?.(sourcePath) ?? true,
 
     async *documents(documentOptions) {
       await prepare();

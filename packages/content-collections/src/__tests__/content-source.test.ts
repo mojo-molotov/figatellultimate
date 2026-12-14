@@ -258,6 +258,21 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
   });
 });
 
+describe('reads', () => {
+  it('answers as Content Collections selects files, by the collection’s include @allure.label.severity:critical', async () => {
+    const source = createContentCollectionsSource({
+      configPath: join(FIXTURES, 'valibot.content-collections.ts'),
+      projectRoot: FIXTURES,
+    });
+
+    await source.directories();
+
+    const paths = ['cat/sub/ok.mdx', 'cat/sub/ok.md', 'ok.mdx'];
+
+    expect(paths.map((path) => source.reads?.('blog', path))).toEqual([true, false, true]);
+  });
+});
+
 describe('loadContent with Content Collections and the Node lister', () => {
   it('an unknown locale folder is still reported when the frontmatter is invalid @allure.label.severity:critical', async () => {
     const assembly = await loadContent({

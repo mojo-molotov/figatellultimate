@@ -16,7 +16,8 @@
  *     - Once per `next dev` or `next build`: Next evaluates its config more than once, in processes that inherit the
  *       environment, so a mark in the environment says the content is handled. In the process running the command,
  *       an evaluation arriving meanwhile waits for it; after a failure, the next one runs the command again.
- *     - Without Next's types: the config is passed through as given, whatever the app's Next version.
+ *     - Without Next's types: the config is passed through as given, whatever the app's Next version. Only its
+ *       `trailingSlash` is read: the command refuses a figatellultimate config that disagrees with it.
  *     - The commands and the environment are injection seams for tests only, not an API to configure.
  *
  * Invariants, checked by `next.test.ts`:
@@ -30,10 +31,18 @@ import { join, relative } from 'node:path';
 
 import { copyIntoOutput, prerenderedSites } from '@figatellultimate/fs-node/next-build';
 
+import type { NextSettings } from './input/load-config.js';
 import { main } from './main.js';
 
-/** Runs a command of the CLI, told after each run of a watch whether the content built: the plugin's seam. */
-export type NextPluginRun = (argv: readonly string[], onRun: (ok: boolean) => void) => Promise<number>;
+/**
+ * Runs a command of the CLI with Next's settings to agree with, told after each run of a watch whether the content
+ * built: the plugin's seam.
+ */
+export type NextPluginRun = (
+  argv: readonly string[],
+  onRun: (ok: boolean) => void,
+  next: NextSettings,
+) => Promise<number>;
 
 /** What `withFigatellultimateNext` takes: the config file of figatellultimate, and the seams of its tests. */
 export interface NextPluginOptions {
@@ -53,8 +62,9 @@ const HANDLED = 'FIGATELLULTIMATE_NEXT';
 /** The runs of this process, by environment and phase: what an evaluation arriving during one waits for. */
 const running = new WeakMap<object, Map<string, Promise<void>>>();
 
-const runCli: NextPluginRun = (argv, onRun) =>
+const runCli: NextPluginRun = (argv, onRun, next) =>
   main(argv, {
+    next,
     stdout: process.stdout,
     fancy: false,
     notify: (event) => {
@@ -133,7 +143,7 @@ export function withFigatellultimateNext<C>(config: C, options: NextPluginOption
     // Marked without a run here: the parent process handles the content, and started this one.
     else if (env[HANDLED] !== phase) {
       env[HANDLED] = phase;
-      const handled = buildContent(phase, options);
+      const handled = buildContent(phase, options, settingsOf(config));
 
       runs.set(phase, handled);
 
@@ -151,13 +161,18 @@ export function withFigatellultimateNext<C>(config: C, options: NextPluginOption
   };
 }
 
+/** What figatellultimate's config must agree with, read from Next's: Next's own default when left out. */
+const settingsOf = (config: unknown): NextSettings => ({
+  trailingSlash: typeof config === 'object' && config !== null && Reflect.get(config, 'trailingSlash') === true,
+});
+
 /** Runs the phase's command until the content is built: the whole build, or the watch's first valid run. */
-async function buildContent(phase: string, options: NextPluginOptions): Promise<void> {
+async function buildContent(phase: string, options: NextPluginOptions, next: NextSettings): Promise<void> {
   const run = options.run ?? runCli;
   const own = options.config === undefined ? [] : ['--config', options.config];
 
   if (phase === PRODUCTION_BUILD) {
-    const code = await run(['build', ...own], () => undefined);
+    const code = await run(['build', ...own], () => undefined, next);
 
     if (code !== 0)
       throw new Error(
@@ -168,9 +183,13 @@ async function buildContent(phase: string, options: NextPluginOptions): Promise<
   }
 
   await new Promise<void>((resolve, reject) => {
-    run(['watch', ...own], (ok) => {
-      if (ok) resolve();
-    }).then(
+    run(
+      ['watch', ...own],
+      (ok) => {
+        if (ok) resolve();
+      },
+      next,
+    ).then(
       (code) => {
         reject(
           new Error(

@@ -7,7 +7,7 @@ import { Project, ts } from 'ts-morph';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { loadConfig } from '../input/load-config.js';
-import { EXIT, main } from '../main.js';
+import { EXIT, main, type MainIo } from '../main.js';
 import { runOnce } from '../pipeline/run.js';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
@@ -53,7 +53,10 @@ export default defineConfig({
 const project = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
 
 /** Runs the CLI in process to completion, with plain output, on the project's config. */
-async function run(...argv: string[]): Promise<{ code: number; output: string }> {
+const run = (...argv: string[]): Promise<{ code: number; output: string }> => runWith({}, ...argv);
+
+/** As `run`, with what a caller of the CLI adds to it. */
+async function runWith(io: Partial<MainIo>, ...argv: string[]): Promise<{ code: number; output: string }> {
   let output = '';
 
   const stdout = new Writable({
@@ -64,7 +67,7 @@ async function run(...argv: string[]): Promise<{ code: number; output: string }>
   });
 
   const config = ['--config', join(project.basePath, 'figatellultimate.config.ts')];
-  const code = await main([...argv, ...config], { stdout, fancy: false, cwd: project.basePath });
+  const code = await main([...argv, ...config], { ...io, stdout, fancy: false, cwd: project.basePath });
 
   return { code, output };
 }
@@ -143,6 +146,16 @@ export async function rejected(): Promise<void> {
 `;
 
     expect(typecheck(app)).toEqual([]);
+  });
+
+  it.each([
+    { next: false, code: EXIT.ok, says: 'Done' },
+    { next: true, code: EXIT.usage, says: 'urls: { trailingSlash: true } in figatellultimate.config.ts' },
+  ])('agrees with Next’s trailingSlash, or says which file to change: $next', async ({ next, code, says }) => {
+    const built = await runWith({ next: { trailingSlash: next } }, 'build');
+
+    expect(built.code).toBe(code);
+    expect(built.output).toContain(says);
   });
 
   it('an aborted run never writes: a stale generation cannot overwrite a newer one (watch) @allure.label.severity:blocker', async () => {

@@ -52,6 +52,24 @@ function loadingHint(error: unknown): string | undefined {
   return undefined;
 }
 
+/** The settings of the app's Next configuration that figatellultimate's own config must agree with. */
+export interface NextSettings {
+  readonly trailingSlash: boolean;
+}
+
+/** Why both configurations disagree, or `undefined`: links would go through a redirect on every page. */
+function nextMismatch(config: FigatellultimateConfig, next: NextSettings): ConfigProblem | undefined {
+  const own = config.urls?.trailingSlash === true;
+
+  if (own === next.trailingSlash) return undefined;
+
+  return {
+    code: 'invalid-config',
+    message: `trailingSlash is ${String(own)} in figatellultimate.config.ts (\`urls\`) and ${String(next.trailingSlash)} in next.config.ts: every link would be redirected.`,
+    hint: `write urls: { trailingSlash: ${String(next.trailingSlash)} } in figatellultimate.config.ts, or trailingSlash: ${String(own)} in next.config.ts`,
+  };
+}
+
 /** Fresh loads so far (see `loadConfig`). */
 let generation = 0;
 
@@ -62,12 +80,14 @@ let generation = 0;
  * @param path - The config's path, as given.
  * @param cwd - The working directory it is resolved against.
  * @param fresh - Bypass Node's module cache (watch mode reloads the config after a change).
+ * @param next - The settings of the app's Next configuration, when Next runs the command: both must agree.
  * @returns The validated config, or the problem.
  */
 export async function loadConfig(
   path: string,
   cwd: string,
   fresh = false,
+  next?: NextSettings,
 ): Promise<Result<LoadedConfig, ConfigProblem>> {
   const absolute = resolve(cwd, path);
 
@@ -102,7 +122,10 @@ export async function loadConfig(
 
   try {
     // Checked even when the user called defineConfig: the default export is untrusted until then.
-    return ok({ config: parseConfig(loaded), directory: dirname(absolute), path: absolute });
+    const config = parseConfig(loaded);
+    const mismatch = next === undefined ? undefined : nextMismatch(config, next);
+
+    return mismatch === undefined ? ok({ config, directory: dirname(absolute), path: absolute }) : err(mismatch);
   } catch (error) {
     if (!(error instanceof InvalidConfigError)) throw error;
 

@@ -673,10 +673,11 @@ function unusedTestOnly(
  * The `missing-document` diagnostic of a structurally valid entry that got neither a document nor an error.
  *
  * @param descriptor - The entry.
+ * @param selected - Whether the content source's own selection takes the file.
  * @returns The diagnostic, located.
  */
-export function missingDocument(descriptor: EntryDescriptor): FileErrorDiagnostic {
-  return located(descriptor, { code: 'missing-document', severity: 'error', data: {}, suggestions: [] });
+export function missingDocument(descriptor: EntryDescriptor, selected = true): FileErrorDiagnostic {
+  return located(descriptor, { code: 'missing-document', severity: 'error', data: { selected }, suggestions: [] });
 }
 
 /**

@@ -12,10 +12,18 @@ import type { CompleteWritten } from '@figatellultimate/core';
 
 import type { CompilePool, PageCompiler, PoolOptions } from './mdx-pool.js';
 
+/** A collection's `include` and `exclude` patterns, as Content Collections takes them. */
+interface Selection {
+  readonly include: string | readonly string[];
+  readonly exclude: string | readonly string[] | undefined;
+}
+
 /** What one build shares between the adapter and the wrapped collections of the user's config. */
 export interface Session {
   readonly directories: Map<string, string>;
   readonly documents: Map<string, readonly unknown[]>;
+  /** The files each collection takes, by its patterns. */
+  readonly selections: Map<string, Selection>;
   /** Each collection's own schema, as the user wrote it: the adapter validates completed frontmatter with it. */
   readonly schemas: Map<string, unknown>;
   prepareMdx: (<D>(collection: string, document: D) => { document: D; valid: boolean }) | null;
@@ -98,6 +106,7 @@ export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T>
   const run = shared.queue.then(async () => {
     const session: Session = {
       directories: new Map(),
+      selections: new Map(),
       documents: new Map(),
       schemas: new Map(),
       prepareMdx: null,

@@ -93,6 +93,7 @@
     "github-slugger": "^2.0.0",
     "image-size": "^2.3.0",
     "isolated-vm": "^7.0.2",
+    "picomatch": "^4.0.7",
     "remark-gfm": "^4.0.1",
     "remark-mdx": "^3.1.1",
     "remark-parse": "^11.0.0",
@@ -119,6 +120,7 @@
     "@content-collections/core": "0.15.5",
     "@figatellultimate/fs-node": "workspace:*",
     "@shikijs/rehype": "4.6.1",
+    "@types/picomatch": "^4.0.3",
     "shiki": "4.6.1",
     "valibot": "1.6.0",
     "zod": "4.6.7"

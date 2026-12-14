@@ -50,6 +50,7 @@ import { err, ok, type Result } from '../shared/result.js';
 import { folderPagesOf } from '../paths/folders.js';
 import { routeShadowings } from './routes.js';
 import { termPageCollisions, termPagesOf } from './term-pages.js';
+import { extensionMismatches, fileExtension, isContentFile, unwrittenFields } from './declared.js';
 import { completeFrontmatter, type WrittenVersion } from './inherit.js';
 
 /** Thrown when figatellultimate's collections and the delegated tool's do not match (invalid configuration). */
@@ -186,6 +187,8 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   const versionId = (collection: string, key: string, locale: string): string => `${collection}\0${key}\0${locale}`;
   // What term pages and ordered-taxonomy checks need of the kept entries: never their full data or body.
   const kept: OrderedEntry[] = [];
+  // The fields the files of each collection write, or their schema fills in: names only.
+  const fields = new Map(Object.keys(collections).map((name) => [name, new Set<string>()] as const));
 
   /** A join's outcome recorded: the entry kept (and returned), excluded, or its errors reported. */
   const settle = (outcome: ReturnType<typeof joinEntry>, document: SourceDocument): Entry | undefined => {
@@ -237,6 +240,9 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     seen.add(id);
     const descriptor = descriptors.get(id);
     const collection = collections[document.collection];
+
+    for (const field of [...Object.keys(document.data), ...Object.keys(document.written?.frontmatter ?? {})])
+      fields.get(document.collection)?.add(field);
 
     // A document without a valid structure is dropped: its structural diagnostics are already reported, and its
     // frontmatter's too when the schema rejects it as written (nothing to complete it from without a place).
@@ -294,11 +300,31 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     if (entry !== undefined) yield { kind: 'entry', entry };
   }
 
+  // Without `reads`, every file counts as taken: only a document delivered shows an extension the config ignores.
+  const selects = (file: SourceInput): boolean =>
+    seen.has(idOf(file)) || (source.reads?.(file.collection, file.sourcePath) ?? isContentFile(file, input.extensions));
+
+  const mismatches = extensionMismatches({ sources: listing.sources, extensions: input.extensions, selects });
+
+  diagnostics.push(...mismatches);
+
+  const unread = new Set(
+    mismatches
+      .filter(({ data }) => data.missingFrom === 'source')
+      .map(({ collection, data }) => `${collection}\0${data.extension}`),
+  );
+
   for (const descriptor of analysis.entries) {
     const id = idOf(descriptor);
 
-    if (!seen.has(id) && !failedInSource.has(id)) diagnostics.push(missingDocument(descriptor));
+    if (seen.has(id) || failedInSource.has(id)) continue;
+
+    if (unread.has(`${descriptor.collection}\0${fileExtension(descriptor.sourcePath)}`)) continue;
+
+    diagnostics.push(missingDocument(descriptor, selects(descriptor)));
   }
+
+  diagnostics.push(...unwrittenFields(collections, taxonomies, fields));
 
   diagnostics.push(...contentReferenceDiagnostics(collections, taxonomies, kept, analysis.entries));
   diagnostics.push(...pagesDiagnostics(input, taxonomies, kept));

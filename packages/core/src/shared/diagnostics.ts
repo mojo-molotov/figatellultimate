@@ -207,7 +207,34 @@ export type MissingSharedFieldDiagnostic = DiagnosticOf<
   { readonly field: string; readonly locale: string; readonly key: string }
 >;
 /** A listed file for which the content source produced no document (often unclosed YAML). */
-export type MissingDocumentDiagnostic = DiagnosticOf<'missing-document', 'error', Readonly<Record<string, never>>>;
+export type MissingDocumentDiagnostic = DiagnosticOf<
+  'missing-document',
+  'error',
+  /** Whether the content source's own selection takes the file: `false` when its patterns leave it out. */
+  { readonly selected: boolean }
+>;
+/** An extension only one side reads: the config's `extensions`, or the content source's own selection. */
+export type ExtensionMismatchDiagnostic = DiagnosticOf<
+  'extension-mismatch',
+  'error',
+  {
+    readonly extension: string;
+    /** How many files are left out. */
+    readonly files: number;
+    readonly missingFrom: 'config' | 'source';
+    /** The config's `extensions`. */
+    readonly extensions: readonly string[];
+  },
+  null
+>;
+/** A frontmatter field an option names and no file writes, while a file writes a close name. */
+export type UnwrittenFieldDiagnostic = DiagnosticOf<
+  'unwritten-field',
+  'warning',
+  /** The option naming the field, e.g. `metadata.image`. */
+  { readonly option: string; readonly field: string },
+  null
+>;
 /** A reference to a term the taxonomy does not declare; the closest terms suggested. */
 export type UnknownTaxonomyTermDiagnostic = DiagnosticOf<
   'unknown-taxonomy-term',
@@ -383,6 +410,7 @@ export type ErrorDiagnostic =
   | MissingSharedFieldDiagnostic
   | UnreadableSourceDiagnostic
   | MissingDocumentDiagnostic
+  | ExtensionMismatchDiagnostic
   | UnknownTaxonomyTermDiagnostic
   | DuplicateTaxonomyTermDiagnostic
   | InvalidTaxonomyReferenceDiagnostic
@@ -409,6 +437,7 @@ export type WarningDiagnostic =
   | UnusedReservationDiagnostic
   | UnusedTestOnlyDiagnostic
   | UnusedFolderImageDiagnostic
+  | UnwrittenFieldDiagnostic
   | IndexingMismatchDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */

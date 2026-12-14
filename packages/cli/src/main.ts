@@ -53,7 +53,7 @@ import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
 import type { ReadingMemo } from '@figatellultimate/codegen';
 
 import { addHelp, HELP, parseCli, type Command } from './input/args.js';
-import { loadConfig, type ConfigProblem, type LoadedConfig } from './input/load-config.js';
+import { loadConfig, type ConfigProblem, type LoadedConfig, type NextSettings } from './input/load-config.js';
 import { countDiagnostics, fresh, reported, reportLines } from './output/report.js';
 import { IMPORTS_MAPPING, runOnce } from './pipeline/run.js';
 import { addableFeatures, runAdd, type AddSeams } from './pipeline/add.js';
@@ -79,6 +79,8 @@ export interface MainIo {
   readonly versions?: AddSeams['versions'];
   /** Told after each run of `watch` and `dev` whether the content built (`withFigatellultimateNext` waits on it). */
   readonly notify?: ((event: WatchEvent) => void) | undefined;
+  /** The settings of the app's Next configuration `build` and `watch` must agree with (`withFigatellultimateNext`). */
+  readonly next?: NextSettings | undefined;
 }
 
 /** What `watch` tells after each run: whether the content built and the generated modules were written. */
@@ -105,9 +107,10 @@ async function withLoadedConfig(
   cwd: string,
   fresh: boolean,
   run: (loaded: LoadedConfig) => Promise<number>,
+  next?: NextSettings,
 ): Promise<number> {
   ui.intro(`figatellultimate ${command.name}`);
-  const loaded = await loadConfig(command.config, cwd, fresh);
+  const loaded = await loadConfig(command.config, cwd, fresh, next);
 
   if (!loaded.ok) {
     reportConfigProblem(ui, loaded.errors[0]);
@@ -236,14 +239,21 @@ async function runAndReport(
 
 // One-shot commands read the config as it is on disk (fresh): a migration edits it, and callers embedding `main`
 // (tests, scripts) may run several commands in one process.
-function runCommand(ui: Ui, command: Command, cwd: string): Promise<number> {
-  return withLoadedConfig(ui, command, cwd, true, async (loaded) => {
-    const failed = await runAndReport(ui, loaded, command);
+function runCommand(ui: Ui, command: Command, cwd: string, next?: NextSettings): Promise<number> {
+  return withLoadedConfig(
+    ui,
+    command,
+    cwd,
+    true,
+    async (loaded) => {
+      const failed = await runAndReport(ui, loaded, command);
 
-    ui.outro(failed ? ui.style.red('Done with errors') : ui.style.green('Done'));
+      ui.outro(failed ? ui.style.red('Done with errors') : ui.style.green('Done'));
 
-    return failed ? EXIT.content : EXIT.ok;
-  });
+      return failed ? EXIT.content : EXIT.ok;
+    },
+    next,
+  );
 }
 
 const SEARCH_ADVICE: Readonly<Record<SearchDiagnostic['code'], string>> = {
@@ -492,6 +502,7 @@ function watchMessages(loaded: LoadedConfig, onChange: () => void): { close(): v
 interface WatchHooks {
   readonly afterRun?: ((ok: boolean) => void) | undefined;
   readonly until?: Promise<unknown> | undefined;
+  readonly next?: NextSettings | undefined;
 }
 
 function runWatch(
@@ -501,134 +512,141 @@ function runWatch(
   signal?: AbortSignal,
   hooks: WatchHooks = {},
 ): Promise<number> {
-  return withLoadedConfig(ui, command, cwd, false, async (initial) => {
-    let loaded = initial;
-    let reload = false;
-    const memory: WatchMemory = { previous: undefined, readings: new Map() };
-    const stop = new AbortController();
-    const isStopped = (): boolean => stop.signal.aborted;
-    let stopSource: (() => Promise<void>) | undefined;
-    let messagesWatcher: { close(): void } | undefined;
+  return withLoadedConfig(
+    ui,
+    command,
+    cwd,
+    false,
+    async (initial) => {
+      let loaded = initial;
+      let reload = false;
+      const memory: WatchMemory = { previous: undefined, readings: new Map() };
+      const stop = new AbortController();
+      const isStopped = (): boolean => stop.signal.aborted;
+      let stopSource: (() => Promise<void>) | undefined;
+      let messagesWatcher: { close(): void } | undefined;
 
-    const closeWatchers = async (): Promise<void> => {
-      messagesWatcher?.close();
-      messagesWatcher = undefined;
-      const stopCurrent = stopSource;
+      const closeWatchers = async (): Promise<void> => {
+        messagesWatcher?.close();
+        messagesWatcher = undefined;
+        const stopCurrent = stopSource;
 
-      stopSource = undefined;
-      await stopCurrent?.();
-    };
+        stopSource = undefined;
+        await stopCurrent?.();
+      };
 
-    const watchSource = async (): Promise<boolean> => {
-      if (isStopped()) return false;
+      const watchSource = async (): Promise<boolean> => {
+        if (isStopped()) return false;
 
-      if (loaded.config.source.watch === undefined) {
-        ui.error('This content source cannot watch for changes.');
+        if (loaded.config.source.watch === undefined) {
+          ui.error('This content source cannot watch for changes.');
 
-        return false;
-      }
+          return false;
+        }
 
-      const watcher = await loaded.config.source.watch(() => {
-        if (!isStopped()) runner.trigger();
-      });
+        const watcher = await loaded.config.source.watch(() => {
+          if (!isStopped()) runner.trigger();
+        });
 
-      if (isStopped()) {
-        await watcher.stop();
+        if (isStopped()) {
+          await watcher.stop();
 
-        return false;
-      }
+          return false;
+        }
 
-      stopSource = () => watcher.stop();
+        stopSource = () => watcher.stop();
 
-      return true;
-    };
+        return true;
+      };
 
-    // Serialized runs: a newer change aborts the stale run and starts a fresh one; a failing run keeps the last
-    // valid output.
-    const runner = createSerializedRunner(async (runSignal) => {
-      if (isStopped()) return;
+      // Serialized runs: a newer change aborts the stale run and starts a fresh one; a failing run keeps the last
+      // valid output.
+      const runner = createSerializedRunner(async (runSignal) => {
+        if (isStopped()) return;
 
-      if (reload) {
-        reload = false;
+        if (reload) {
+          reload = false;
+
+          try {
+            const next = await loadConfig(command.config, cwd, true, hooks.next);
+
+            if (isStopped()) return;
+
+            if (!next.ok) {
+              reportConfigProblem(ui, next.errors[0]);
+
+              return;
+            }
+
+            await closeWatchers();
+
+            if (isStopped()) return;
+
+            loaded = next.value;
+
+            if (!(await watchSource()) || isStopped()) return;
+
+            messagesWatcher = watchMessages(loaded, () => {
+              if (!isStopped()) runner.trigger();
+            });
+
+            ui.info('Configuration reloaded.');
+          } catch (error) {
+            ui.error(`Configuration reload failed: ${error instanceof Error ? error.message : String(error)}`);
+
+            return;
+          }
+        }
+
+        if (isStopped()) return;
 
         try {
-          const next = await loadConfig(command.config, cwd, true);
+          const failed = await runAndReport(ui, loaded, command, runSignal, memory);
 
-          if (isStopped()) return;
-
-          if (!next.ok) {
-            reportConfigProblem(ui, next.errors[0]);
+          hooks.afterRun?.(!failed);
+        } catch (error) {
+          if (runSignal.aborted) {
+            ui.info(ui.style.dim('Superseded by a newer change.'));
 
             return;
           }
 
-          await closeWatchers();
-
-          if (isStopped()) return;
-
-          loaded = next.value;
-
-          if (!(await watchSource()) || isStopped()) return;
-
-          messagesWatcher = watchMessages(loaded, () => {
-            if (!isStopped()) runner.trigger();
-          });
-
-          ui.info('Configuration reloaded.');
-        } catch (error) {
-          ui.error(`Configuration reload failed: ${error instanceof Error ? error.message : String(error)}`);
-
-          return;
-        }
-      }
-
-      if (isStopped()) return;
-
-      try {
-        const failed = await runAndReport(ui, loaded, command, runSignal, memory);
-
-        hooks.afterRun?.(!failed);
-      } catch (error) {
-        if (runSignal.aborted) {
-          ui.info(ui.style.dim('Superseded by a newer change.'));
-
-          return;
+          ui.error(`Run failed: ${error instanceof Error ? error.message : String(error)}`);
         }
 
-        ui.error(`Run failed: ${error instanceof Error ? error.message : String(error)}`);
-      }
+        if (!isStopped()) ui.info(ui.style.dim('Watching for changes… (Ctrl+C to stop)'));
+      });
 
-      if (!isStopped()) ui.info(ui.style.dim('Watching for changes… (Ctrl+C to stop)'));
-    });
+      if (!(await watchSource())) return EXIT.usage;
 
-    if (!(await watchSource())) return EXIT.usage;
+      const configName = basename(loaded.path);
 
-    const configName = basename(loaded.path);
+      const configWatcher = watchFile(dirname(loaded.path), (_event, filename) => {
+        if (isStopped() || (filename !== null && filename !== configName)) return;
 
-    const configWatcher = watchFile(dirname(loaded.path), (_event, filename) => {
-      if (isStopped() || (filename !== null && filename !== configName)) return;
+        reload = true;
+        runner.trigger();
+      });
 
-      reload = true;
+      configWatcher.on('error', () => undefined);
+      messagesWatcher = watchMessages(loaded, () => {
+        if (!isStopped()) runner.trigger();
+      });
+
       runner.trigger();
-    });
 
-    configWatcher.on('error', () => undefined);
-    messagesWatcher = watchMessages(loaded, () => {
-      if (!isStopped()) runner.trigger();
-    });
+      await Promise.race([untilStopped(signal), ...(hooks.until === undefined ? [] : [hooks.until])]);
+      stop.abort();
+      configWatcher.close();
+      await closeWatchers();
+      await runner.idle();
+      await closeWatchers();
+      ui.outro('Stopped watching');
 
-    runner.trigger();
-
-    await Promise.race([untilStopped(signal), ...(hooks.until === undefined ? [] : [hooks.until])]);
-    stop.abort();
-    configWatcher.close();
-    await closeWatchers();
-    await runner.idle();
-    await closeWatchers();
-    ui.outro('Stopped watching');
-
-    return EXIT.ok;
-  });
+      return EXIT.ok;
+    },
+    hooks.next,
+  );
 }
 
 /** A command line for Windows' shell, each argument quoted where it would split it. */
@@ -731,6 +749,7 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
           case 'watch':
             return await runWatch(ui, parsed.command, cwd, io.signal, {
               afterRun: (ok) => io.notify?.({ type: 'figatellultimate:run', ok }),
+              next: io.next,
             });
           case 'dev':
             return await runDev(ui, parsed.command, cwd, io.signal, io.notify);
@@ -744,7 +763,7 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
               versions: io.versions,
             });
           default:
-            return await runCommand(ui, parsed.command, cwd);
+            return await runCommand(ui, parsed.command, cwd, io.next);
         }
     }
   } catch (error) {

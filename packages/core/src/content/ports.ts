@@ -111,6 +111,11 @@ export interface ContentSource {
   /** Project-relative POSIX directory of each collection: the single declaration of where files live. */
   directories(): Promise<Readonly<Record<string, string>>>;
   /**
+   * Optional: whether the source's own selection (its patterns) takes a file, by its collection-relative path. Core
+   * then tells a file left out by the configuration from a file the source could not read.
+   */
+  reads?(collection: string, sourcePath: string): boolean;
+  /**
    * Documents and diagnostics, as a stream. `paths` is what figatellultimate just listed on disk, per collection
    * (collection-relative POSIX paths; a collection whose listing failed is absent): a stateful source reconciles
    * with it before delivering, so that a missed watcher event cannot leave it out of date.
