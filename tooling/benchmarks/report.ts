@@ -392,13 +392,12 @@ function memoryMethodLines(measurements: readonly BenchmarkMeasurement[]): reado
 }
 
 function renderBenchmarkMarkdown(report: BenchmarkReport): string {
-  const runs = runsSummary(report);
+  const hasMeasurements = report.measurements.length > 0;
   const profiles = profilesOf(report);
   const comparison = attribution(report);
   const trends = trendRows(report);
   const environmentLine = formatEnvironments(report.environments);
   const driftNote = cpuDriftNote(report);
-  const memoryNotes = memoryMethodLines(report.measurements);
 
   const attributionLines =
     comparison === undefined
@@ -440,23 +439,32 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
   return [
     `# ${report.title}`,
     '',
-    `- **Sequential mean duration**: ${seconds(totalDuration(report))}`,
-    `- **Repetitions per step**: ${runs}`,
+    ...(hasMeasurements
+      ? [
+          `- **Sequential mean duration**: ${seconds(totalDuration(report))}`,
+          `- **Repetitions per step**: ${runsSummary(report)}`,
+        ]
+      : []),
     ...(environmentLine === undefined ? [] : [`- **Runner**: ${environmentLine}`]),
     `- **V8 profiles**: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)} CPU · ${String(profiles.filter((profile) => profile.kind === 'heap').length)} heap`,
-    '- [Gauges and interactive flame graphs](files/benchmark-report.html)',
-    '- [Raw measurements](files/benchmark.json)',
-    '',
-    '## Measurements',
-    '',
-    '| Step | Runs | Mean | Stddev (CV) | Median | IQR | Min–max | Peak memory | Metric | Per-run RSS |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |',
-    ...report.measurements.map((measurement) => {
-      const memory = preferredMemory(measurement);
+    `- [${hasMeasurements ? 'Gauges and interactive flame graphs' : 'Interactive flame graphs'}](files/benchmark-report.html)`,
+    `- [${hasMeasurements ? 'Raw measurements' : 'Raw benchmark data'}](files/benchmark.json)`,
+    ...(hasMeasurements
+      ? [
+          '',
+          '## Measurements',
+          '',
+          '| Step | Runs | Mean | Stddev (CV) | Median | IQR | Min–max | Peak memory | Metric | Per-run RSS |',
+          '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |',
+          ...report.measurements.map((measurement) => {
+            const memory = preferredMemory(measurement);
 
-      return `| ${measurement.label} | ${String(measurement.timing.runs)} | ${seconds(measurement.durationMs)} | ${formatStddev(measurement)} | ${seconds(measurement.timing.medianMs)} | ${seconds(measurement.timing.iqrMs)} | ${seconds(measurement.timing.minMs)}–${seconds(measurement.timing.maxMs)} | ${mib(memory.bytes)} | ${memory.label} | ${formatPerRunRss(measurement)} |`;
-    }),
-    ...(memoryNotes.length === 0 ? [] : ['', ...memoryNotes]),
+            return `| ${measurement.label} | ${String(measurement.timing.runs)} | ${seconds(measurement.durationMs)} | ${formatStddev(measurement)} | ${seconds(measurement.timing.medianMs)} | ${seconds(measurement.timing.iqrMs)} | ${seconds(measurement.timing.minMs)}–${seconds(measurement.timing.maxMs)} | ${mib(memory.bytes)} | ${memory.label} | ${formatPerRunRss(measurement)} |`;
+          }),
+          '',
+          ...memoryMethodLines(report.measurements),
+        ]
+      : []),
     ...attributionLines,
     ...trendLines,
     '',

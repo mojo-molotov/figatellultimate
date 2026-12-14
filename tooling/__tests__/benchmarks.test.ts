@@ -250,6 +250,19 @@ describe('benchmark reports', () => {
     expect(loadPreviousBenchmark(join(project.basePath, 'missing.json'))).toBeUndefined();
   });
 
+  it('omits timings and the measurements table from the Markdown summary of a profile-only run', async () => {
+    writeBenchmarkArtifacts(join(project.basePath, 'profiles-only'), { ...report, measurements: [] });
+
+    const markdown = await project.contents('profiles-only/benchmark-report.md');
+
+    expect(markdown).toContain('**V8 profiles**: 1 CPU · 1 heap');
+    expect(markdown).not.toContain('## Measurements');
+    expect(markdown).not.toContain('| Step | Runs |');
+    expect(markdown).not.toContain('Sequential mean duration');
+    expect(markdown).not.toContain('Repetitions per step');
+    expect(markdown).not.toContain('[Raw measurements]');
+  });
+
   it('renders labeled gauges, structured stats, interactive chart, split profile columns and scrollable tables without injecting markup', () => {
     const html = renderBenchmarkHtml(report);
 
@@ -507,6 +520,8 @@ describe('benchmark reports', () => {
     });
     const markdown = await project.contents('merge-e2e/merged/benchmark-report.md');
 
+    expect(markdown).toContain('## Measurements');
+    expect(markdown).toContain('| figatellultimate build | 3 | 1.25 s |');
     expect(markdown).toContain('Attribution to figatellultimate');
     expect(markdown).toContain('| Measurement | With figatellultimate | Baseline | Difference |');
     // Identical memory methods across all steps are collapsed into a single note instead of repeating per step.
