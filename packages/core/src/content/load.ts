@@ -11,8 +11,10 @@
  *     - figatellultimate drives: it lists paths and analyzes every file's structure itself, so a file whose frontmatter
  *       fails validation still gets its structural diagnostics.
  *     - Paths and descriptors in memory, documents streamed.
- *     - A translation completing its frontmatter from another version (`inherit.ts`) waits for every document, then
- *       is validated again by the source: only those are held, with every version's frontmatter as written (small).
+ *     - A translation completing its frontmatter from another version (`inherit.ts`) is completed by the source, with
+ *       the function core hands it, before the source's transforms: a value derived from an inherited field is right.
+ *       A source that does not complete it delivers it as written: it waits for every document, then is validated
+ *       again by the source. Only those are held, with every version's frontmatter as written (small).
  *
  * Invariant (`load.test.ts`): core never depends on the delegated tool, tested against fake ports.
  */
@@ -33,7 +35,14 @@ import type { Collection } from '../declarations/collection.js';
 import { compareDiagnostics, diagnostic, type Diagnostic } from '../shared/diagnostics.js';
 import type { Locales } from '../declarations/locales.js';
 import type { EntryDescriptor } from '../paths/descriptor.js';
-import type { AbortSignalLike, ContentSource, Environment, PathLister, SourceDocument } from './ports.js';
+import type {
+  AbortSignalLike,
+  CompleteWritten,
+  ContentSource,
+  Environment,
+  PathLister,
+  SourceDocument,
+} from './ports.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
 import { createUrlBuilder, type UrlBuilder } from '../paths/url.js';
 import { INHERIT_FIELD } from '../shared/inherit-field.js';
@@ -194,7 +203,14 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     return undefined;
   };
 
-  for await (const event of source.documents({ signal, paths: listing.listed, evaluation: source.evaluation })) {
+  const complete = completeWritten(input, analysis.entries);
+
+  for await (const event of source.documents({
+    signal,
+    paths: listing.listed,
+    evaluation: source.evaluation,
+    complete,
+  })) {
     // Checkpoint between documents: the only place where cancelling saves real work.
     signal?.throwIfAborted();
 
@@ -239,7 +255,10 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
         frontmatter: written.frontmatter,
       });
 
-      if (!written.valid || inherits(descriptor, written.frontmatter, collection, locales.default)) {
+      if (
+        written.completed !== true &&
+        (!written.valid || inherits(descriptor, written.frontmatter, collection, locales.default))
+      ) {
         waiting.push({ descriptor, document });
 
         continue;
@@ -357,6 +376,37 @@ const inherits = (
 ): boolean =>
   Object.hasOwn(frontmatter, INHERIT_FIELD) ||
   (descriptor.locale !== defaultLocale && collection.shared.some((field) => !Object.hasOwn(frontmatter, field)));
+
+/** The completion handed to the source: a file's frontmatter, completed from the files of its entry's other versions. */
+function completeWritten(input: LoadContentInput, entries: readonly EntryDescriptor[]): CompleteWritten {
+  const { collections, locales } = input;
+  const descriptors = new Map(entries.map((descriptor) => [idOf(descriptor), descriptor]));
+  const versionId = (collection: string, key: string, locale: string): string => `${collection}\0${key}\0${locale}`;
+  const versions = new Map(entries.map((d) => [versionId(d.collection, d.key, d.locale), d]));
+
+  return (file, writtenOf) => {
+    const descriptor = descriptors.get(idOf(file));
+    const collection = collections[file.collection];
+
+    if (descriptor === undefined || collection === undefined) return undefined;
+
+    if (!inherits(descriptor, file.frontmatter, collection, locales.default)) return undefined;
+
+    const completed = completeFrontmatter(
+      { descriptor, frontmatter: file.frontmatter },
+      collection,
+      locales,
+      (locale) => {
+        const version = versions.get(versionId(descriptor.collection, descriptor.key, locale));
+        const frontmatter = version === undefined ? undefined : writtenOf(version.sourcePath);
+
+        return version === undefined || frontmatter === undefined ? undefined : { descriptor: version, frontmatter };
+      },
+    );
+
+    return completed.ok && completed.value.changed ? completed.value.frontmatter : undefined;
+  };
+}
 
 /**
  * A waiting document, its frontmatter completed from the other versions and validated by the source: its data is

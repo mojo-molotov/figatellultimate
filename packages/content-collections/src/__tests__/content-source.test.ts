@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 
 import {
   defineCollection,
@@ -15,7 +16,7 @@ import {
 } from '@figatellultimate/core';
 import { createNodePathLister } from '@figatellultimate/fs-node';
 import { FileSystem } from '@japa/file-system';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createContentCollectionsSource, withFigatellultimate } from '../index.js';
 import { llmsMarkdownOf } from '../llms.js';
@@ -296,7 +297,180 @@ describe('loadContent with Content Collections and the Node lister', () => {
   });
 });
 
+describe('a transform and the frontmatter a translation inherits', () => {
+  /** Loads a post and its translation through a transform; the translation writes `title` only when given one. */
+  async function transformed(transform: string, french: string, english: string) {
+    const site = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
+
+    await site.create('content/blog/a.mdx', `---\n${french}\n---\nBonjour.\n`);
+    await site.create('content/blog/en/a.mdx', `---\n${english}\n---\nHello.\n`);
+    await site.create(
+      'content-collections.ts',
+      `
+import { defineCollection, defineConfig } from '@content-collections/core';
+import * as v from 'valibot';
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
+
+export default defineConfig({ content: [withFigatellultimate(defineCollection({
+  name: 'blog', directory: 'content/blog', include: '**/*.mdx',
+  schema: v.object({ title: v.string(), cover: v.optional(v.string()), content: v.string() }),
+  transform: ${transform},
+}))] });
+`,
+    );
+
+    try {
+      const assembly = await loadContent({
+        locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
+        collections: {
+          blog: defineCollection({ entry: 'post', base: 'blog', shared: ['cover'], grammar: [locale(), slug()] }),
+        },
+        environment: { drafts: 'include', testContent: 'include' },
+        paths: createNodePathLister(site.basePath),
+        source: createContentCollectionsSource({
+          configPath: join(site.basePath, 'content-collections.ts'),
+          projectRoot: site.basePath,
+        }),
+      });
+
+      return {
+        entries: assembly.entries.map(({ descriptor, data, body }) => ({
+          locale: descriptor.locale,
+          data,
+          body: body.trim(),
+        })),
+        diagnostics: summarize(assembly.diagnostics),
+      };
+    } finally {
+      await site.cleanup();
+    }
+  }
+
+  it('derives its values from the inherited and shared fields, its own changes to them kept @allure.label.severity:critical', async () => {
+    const { entries, diagnostics } = await transformed(
+      '(post) => ({ ...post, title: post.title.toUpperCase(), card: `${post.cover} ${post.title}` })',
+      'title: Figatellu\ncover: /a.jpeg',
+      'inherit: fr',
+    );
+
+    expect(diagnostics).toEqual([]);
+    expect(entries).toEqual(
+      [
+        { locale: 'en', body: 'Hello.' },
+        { locale: 'fr', body: 'Bonjour.' },
+      ].map((entry) => ({
+        ...entry,
+        data: { title: 'FIGATELLU', cover: '/a.jpeg', card: '/a.jpeg Figatellu' },
+      })),
+    );
+  });
+
+  it('never receives a document the schema rejects: the missing field is reported, not a missing document @allure.label.severity:critical', async () => {
+    const { entries, diagnostics } = await transformed(
+      '(post) => ({ ...post, upper: post.title.toUpperCase() })',
+      'title: Figatellu',
+      'cover: /b.jpeg',
+    );
+
+    expect(entries.map((entry) => entry.locale)).toEqual(['fr']);
+    expect(diagnostics).toEqual([['en/a.mdx', 'missing-frontmatter-field', 'title']]);
+  });
+});
+
 describe('createContentCollectionsSource: watch', () => {
+  it.each([
+    ['moved before the config names it', ['content', 'config']],
+    ['created after the config names it', ['config', 'content']],
+  ] as const)(
+    'reads and watches a collection in its new folder, %s @allure.label.severity:critical',
+    async (_, order) => {
+      const site = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
+
+      const configFor = (directory: string): string => `
+import { defineCollection, defineConfig } from '@content-collections/core';
+import * as v from 'valibot';
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
+
+export default defineConfig({ content: [withFigatellultimate(defineCollection({
+  name: 'blog', directory: '${directory}', include: '**/*.mdx', schema: v.object({ title: v.string(), content: v.string() }),
+}))] });
+`;
+
+      await site.create('content/old/a.mdx', '---\ntitle: Old\n---\nOld.\n');
+      await site.create('content-collections.ts', configFor('content/old'));
+
+      const source = createContentCollectionsSource({
+        configPath: join(site.basePath, 'content-collections.ts'),
+        projectRoot: site.basePath,
+      });
+
+      const run = async () => {
+        const assembly = await loadContent({
+          locales: defineLocales({ list: ['fr'], default: 'fr' }),
+          collections: { blog: defineCollection({ entry: 'post', base: 'blog', grammar: [locale(), slug()] }) },
+          environment: { drafts: 'include', testContent: 'include' },
+          paths: createNodePathLister(site.basePath),
+          source,
+        });
+
+        return [
+          ...assembly.entries.map((entry) => entry.descriptor.key),
+          ...assembly.diagnostics.map(({ code }) => code),
+        ];
+      };
+
+      let changes = 0;
+
+      const watcher = await source.watch?.(() => {
+        changes += 1;
+      });
+
+      /** Makes a change until the watch signals it (macOS starts a watch late, and drops what comes before), then runs. */
+      const after = async (change: () => Promise<unknown>) => {
+        const before = changes;
+
+        await vi.waitFor(
+          async () => {
+            await change();
+            await wait(100);
+            expect(changes).toBeGreaterThan(before);
+          },
+          { timeout: 30_000 },
+        );
+
+        return run();
+      };
+
+      const steps = {
+        content: () => site.create('content/new/b.mdx', '---\ntitle: New\n---\nNew.\n'),
+        config: () => site.create('content-collections.ts', configFor('content/new')),
+      };
+
+      try {
+        expect(await run()).toEqual(['a']);
+
+        if (order[0] === 'content') {
+          await steps.content();
+          expect(await after(steps.config)).toEqual(['b']);
+        } else {
+          expect(await after(steps.config)).toEqual(['cannot-list-directory']);
+          await after(steps.content);
+          expect(await run()).toEqual(['b']);
+        }
+
+        await vi.waitFor(
+          async () => {
+            expect(await after(() => site.create('content/new/c.mdx', '---\ntitle: C\n---\nC.\n'))).toEqual(['b', 'c']);
+          },
+          { timeout: 30_000 },
+        );
+      } finally {
+        await watcher?.stop();
+        await site.cleanup();
+      }
+    },
+  );
+
   it('replaces the prepared body and diagnostics when a watched MDX document is corrected @allure.label.severity:critical', async () => {
     const sourcePath = 'cat/sub/materialized-mdx.mdx';
     const path = `content/blog/${sourcePath}`;

@@ -6,14 +6,30 @@
  * Key design decision: Content Collections bundles and imports the user's config as a separate module instance, so
  * `withFigatellultimate` and the adapter only meet on `globalThis`, under a registered symbol only this module writes.
  * The session prepares MDX before the user's transform. The compiler and Markdown conversion read the same content.
+ *
+ * A translation's frontmatter is completed from its other versions, then validated, before the user's transform, with
+ * the function core hands the session: every file of the collection is parsed by then. A file the schema still rejects
+ * never reaches the transform, which would fail on the missing field and hide the diagnostic.
  */
+import type { CompleteWritten } from '@figatellultimate/core';
 
+/** What one build shares between the adapter and the wrapped collections of the user's config. */
 export interface Session {
   readonly directories: Map<string, string>;
   readonly documents: Map<string, readonly unknown[]>;
   /** Each collection's own schema, as the user wrote it: the adapter validates completed frontmatter with it. */
   readonly schemas: Map<string, unknown>;
   prepareMdx: (<D>(collection: string, document: D) => { document: D; valid: boolean }) | null;
+  /** Core's completion of a translation, and the frontmatter each collection's files write during a build. */
+  complete: CompleteWritten | null;
+  readonly written: Map<string, Promise<ReadonlyMap<string, WrittenFile>>>;
+}
+
+/** What a file writes: its frontmatter and its raw body, and whether the schema accepts them as they are. */
+interface WrittenFile {
+  readonly frontmatter: Readonly<Record<string, unknown>>;
+  readonly content: unknown;
+  readonly valid: boolean;
 }
 
 /**
@@ -65,7 +81,9 @@ function deferring(schema: StandardSchema): StandardSchema {
         const valid = result.issues === undefined;
         const validated = valid && typeof result.value === 'object' && result.value !== null ? result.value : value;
 
-        return { value: { ...validated, [WRITTEN]: { frontmatter, valid } } };
+        const content: unknown = Reflect.get(value, 'content');
+
+        return { value: { ...validated, [WRITTEN]: { frontmatter, content, valid } } };
       },
     },
   };
@@ -116,6 +134,8 @@ export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T>
       documents: new Map(),
       schemas: new Map(),
       prepareMdx: null,
+      complete: null,
+      written: new Map(),
     };
 
     shared.session = session;
@@ -132,6 +152,102 @@ export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T>
   return run;
 }
 
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null;
+
+function writtenOf(document: unknown): WrittenFile | undefined {
+  const written = isRecord(document) ? document[WRITTEN] : undefined;
+
+  return isRecord(written) && isRecord(written['frontmatter']) && typeof written['valid'] === 'boolean'
+    ? { frontmatter: written['frontmatter'], content: written['content'], valid: written['valid'] }
+    : undefined;
+}
+
+function pathOf(document: unknown): string | undefined {
+  const meta = isRecord(document) ? document['_meta'] : undefined;
+  const path = isRecord(meta) ? meta['filePath'] : undefined;
+
+  return typeof path === 'string' ? path.replaceAll('\\', '/') : undefined;
+}
+
+/** What every file of the collection writes, read once per build from the transform's context. */
+function writtenFiles(
+  session: Session,
+  collection: string,
+  context: unknown,
+): Promise<ReadonlyMap<string, WrittenFile>> {
+  const known = session.written.get(collection);
+
+  if (known !== undefined) return known;
+
+  const read = async (): Promise<ReadonlyMap<string, WrittenFile>> => {
+    const own = isRecord(context) ? context['collection'] : undefined;
+    const list = isRecord(own) ? own['documents'] : undefined;
+    const documents: unknown = typeof list === 'function' ? await Reflect.apply(list, own, []) : [];
+    const files = new Map<string, WrittenFile>();
+
+    for (const document of Array.isArray(documents) ? documents : []) {
+      const path = pathOf(document);
+      const written = writtenOf(document);
+
+      if (path !== undefined && written !== undefined) files.set(path, written);
+    }
+
+    return files;
+  };
+
+  const files = read();
+
+  session.written.set(collection, files);
+
+  return files;
+}
+
+/**
+ * The document a transform reads: its frontmatter completed from its other versions and validated, and whether the
+ * schema accepts it. The raw body leaves the written record, which the transform's result carries to the adapter.
+ */
+async function completed<D>(
+  session: Session,
+  collection: string,
+  schema: unknown,
+  document: D,
+  context: unknown,
+): Promise<{ readonly document: D; readonly valid: boolean }> {
+  const written = writtenOf(document);
+  const sourcePath = pathOf(document);
+
+  if (written === undefined || sourcePath === undefined) return { document, valid: true };
+
+  const { frontmatter, content, valid } = written;
+  const asWritten = { document: { ...document, [WRITTEN]: { frontmatter, valid } }, valid };
+
+  if (session.complete === null || !isStandardSchema(schema)) return asWritten;
+
+  const files = await writtenFiles(session, collection, context);
+  const whole = session.complete({ collection, sourcePath, frontmatter }, (path) => files.get(path)?.frontmatter);
+
+  if (whole === undefined) return asWritten;
+
+  const result = await schema['~standard'].validate({ ...whole, content });
+
+  if (result.issues !== undefined || !isRecord(result.value)) return { ...asWritten, valid: false };
+
+  const next = {
+    ...document,
+    ...result.value,
+    [WRITTEN]: { frontmatter, valid, completed: true },
+  };
+
+  // What the schema gave for the file alone and no longer gives: the `inherit:` marker of a schema keeping any field.
+  for (const field of Object.keys(next)) {
+    if (field !== '_meta' && field !== WRITTEN && !Object.hasOwn(result.value, field))
+      Reflect.deleteProperty(next, field);
+  }
+
+  return { document: next, valid: true };
+}
+
 interface WrappableCollection {
   readonly name: string;
   readonly directory: string;
@@ -142,8 +258,8 @@ interface WrappableCollection {
 
 /**
  * Wraps a Content Collections collection so that the adapter receives its directory and documents. Its transform first
- * records static MDX problems, before user compilation. Its schema's verdict is deferred to the adapter, which validates
- * the frontmatter once completed: a translation can then leave out what it inherits from another version.
+ * records static MDX problems, before user compilation. Its schema's verdict is deferred until the frontmatter is
+ * completed: a translation can then leave out what it inherits from another version, and its transform reads it.
  *
  * @param collection - A collection from Content Collections' `defineCollection`.
  * @returns The same collection, whose transform also hands each document to the running adapter build, its schema
@@ -165,16 +281,25 @@ export function withFigatellultimate<C extends WrappableCollection>(collection: 
   return {
     ...collection,
     ...(isStandardSchema(schema) ? { schema: deferring(schema) } : {}),
-    transform: (document: never, context: never) => {
-      const prepared = channel().session?.prepareMdx?.(collection.name, document);
-      const input = prepared === undefined ? document : prepared.document;
+    transform: async (document: never, context: never) => {
+      const { session } = channel();
 
-      if (prepared?.valid === false || userTransform === undefined) return input;
+      if (session === null) return userTransform === undefined ? document : userTransform(document, context);
+
+      const whole = await completed(session, collection.name, schema, document, context);
+      const prepared = session.prepareMdx?.(collection.name, whole.document);
+      const input = prepared === undefined ? whole.document : prepared.document;
+
+      if (!whole.valid || prepared?.valid === false || userTransform === undefined) return input;
 
       return userTransform(input, context);
     },
     onSuccess: async (documents: never[]) => {
-      channel().session?.documents.set(collection.name, documents);
+      const { session } = channel();
+
+      session?.documents.set(collection.name, documents);
+      // The next build of the same session (a watch syncing several files) parses every file again.
+      session?.written.delete(collection.name);
       await userOnSuccess?.(documents);
     },
   };

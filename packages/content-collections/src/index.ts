@@ -25,17 +25,18 @@
  *       and evaluation limits are unchanged. Reconciliation may prepare a path more than once, and only the final
  *       version contributes to the build's diagnostics.
  *     - The schema's verdict is deferred (`withFigatellultimate`): a translation may leave out what it inherits from
- *       another version, so every parsed file is delivered, flagged, and core validates the completed frontmatter
- *       through `validate`, with the user's own schema (its types stay the schema's). A transform therefore sees a
- *       file's frontmatter as written, before inheritance, unvalidated when the schema rejects it, and must spread
- *       the document to keep what figatellultimate reads. Rejected: making shared fields optional in the schema, which
- *       would type them optional.
+ *       another version, so every parsed file is delivered, flagged. Its frontmatter is completed with the function
+ *       core gives and validated by the user's own schema (its types stay the schema's) before the user's transform,
+ *       which reads what the entry publishes and must spread the document to keep what figatellultimate reads. A file
+ *       the schema still rejects skips the transform: core completes and validates it again, for its diagnostics.
+ *       Rejected: making shared fields optional in the schema, which would type them optional.
  *     - Schema issues are mapped from the raw frontmatter: Content Collections flattens them into text.
  *     - In watch mode, a single writer: Content Collections' own watcher is not used. Its watcher syncs and rebuilds
  *       concurrently on every event and its sync is not atomic (bulk changes in new folders lost files, a concurrent
  *       sync duplicated one, deleting an unknown file removed another). Before each build, the reported paths and the
  *       disk's listing are reconciled, one operation at a time, or by one full rescan above 20 operations or when the
- *       config changes.
+ *       config changes. A changed config is read before core lists the directories it declares, and the watchers then
+ *       follow those directories.
  *     - Builds are serialized in a process: two sources' documents never mix.
  *
  * Known behaviors of Content Collections 0.15.3:
@@ -45,7 +46,9 @@
  *
  * Invariants, checked by the test each one names:
  *     - A translation is completed and validated by the user's schema, with valibot and zod (`*.test.ts`).
+ *     - A transform reads the inherited fields, never a document the schema rejects (`content-source.test.ts`).
  *     - No document or diagnostic holds an absolute path (`*.test.ts`).
+ *     - A collection moved to another folder is read and watched there from the next run (`content-source.test.ts`).
  *     - The watch matches a build from scratch on every OS (the CLI's watch lab).
  */
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -66,7 +69,7 @@ import { exclusive, WRITTEN, type Session } from './config.js';
 import { diagnosticsFromIssues, hasStandardSchema } from './schema-issues.js';
 import { prepareStaticMdx, type StaticMdxProblem } from './static-mdx.js';
 import { planSync, stateAfterBuild, type CollectionFile, type SyncState } from './sync-plan.js';
-import { watchFiles } from './watcher.js';
+import { watchedKey, watchFiles } from './watcher.js';
 
 export { withFigatellultimate } from './config.js';
 
@@ -112,7 +115,11 @@ function toDocument(collection: string, document: unknown): SourceDocument {
     sourcePath,
     data,
     body: typeof content === 'string' ? content : '',
-    written: { frontmatter: written['frontmatter'], valid: written['valid'] },
+    written: {
+      frontmatter: written['frontmatter'],
+      valid: written['valid'],
+      completed: written['completed'] === true,
+    },
   };
 }
 
@@ -236,6 +243,8 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   /** Absolute paths the watcher reported since the last run, and whether the Content Collections config changed. */
   const changedPaths = new Set<string>();
   let configChanged = false;
+  /** Moves each running watch to the current directories. */
+  const followers = new Set<() => void>();
 
   /** Collection and collection-relative path of a file reported by Content Collections or the watcher (longest matching directory wins). */
   const locate = (filePath: string): CollectionFile | undefined => {
@@ -323,27 +332,44 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       if (builder === undefined) await open(session);
     });
 
+  /** Reads a changed config before its directories are listed: the listing and the build then agree on them. */
+  const refresh = async (): Promise<void> => {
+    await exclusive(async (session) => {
+      if (builder !== undefined && !configChanged) return;
+
+      // Before awaiting, so that a change arriving meanwhile is kept for the next run.
+      configChanged = false;
+
+      try {
+        await open(session);
+      } catch (error) {
+        configChanged = true;
+
+        throw error;
+      }
+    });
+
+    for (const follow of followers) follow();
+  };
+
   /**
    * Brings Content Collections in line with the disk before a build, one operation at a time: watcher reports
    * are applied from the disk's state, and the listing catches the events a watcher missed. Bulk changes rescan.
    */
   const reconcile = async (session: Session, listed: Readonly<Record<string, readonly string[]>>): Promise<void> => {
     const pendingPaths = new Set(changedPaths);
-    const configPending = configChanged;
 
     // Drain before awaiting so watcher events arriving during open/sync are kept for the next run.
     changedPaths.clear();
-    configChanged = false;
 
     try {
       const located = [...pendingPaths].map(locate).filter((file) => file !== undefined);
       const rootChanged = located.some((file) => file.sourcePath === '');
       const changed = located.filter((file) => file.sourcePath !== '');
-      const rescan = configPending || rootChanged;
 
       if (state === undefined || builder === undefined) return;
 
-      const plan = rescan
+      const plan = rootChanged
         ? ({ kind: 'rescan' } as const)
         : planSync({ ...state, listed, changed, threshold: RESCAN_THRESHOLD });
 
@@ -363,7 +389,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     evaluation: options.evaluation,
 
     async directories() {
-      await prepare();
+      await refresh();
 
       return directories ?? {};
     },
@@ -377,6 +403,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       const { documents, diagnostics } = await exclusive(async (session) => {
         const complete = prepareDocuments(session, preparedCache, documentOptions?.evaluation ?? options.evaluation);
 
+        session.complete = documentOptions?.complete ?? null;
         documentOptions?.signal?.throwIfAborted();
         const listed = documentOptions?.paths;
         const collected: { diagnostics: FileErrorDiagnostic[] } = { diagnostics: [] };
@@ -415,25 +442,44 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       await prepare();
       let active = true;
 
-      const roots = Object.values(directories ?? {}).map((directory) =>
-        join(options.projectRoot, ...directory.split('/')),
-      );
+      const rootsOf = (): string[] =>
+        Object.values(directories ?? {}).map((directory) => join(options.projectRoot, ...directory.split('/')));
 
       // figatellultimate's own watcher: Content Collections' one rebuilds concurrently on every event and can
       // lose or duplicate files, and its per-folder handles lock folder renames on Windows; changes are applied by
       // the next run instead.
-      const watcher = watchFiles(roots, [configPath], (path) => {
-        if (!active) return;
+      const start = (roots: readonly string[]): ReturnType<typeof watchFiles> =>
+        watchFiles(roots, [configPath], (path) => {
+          if (!active) return;
 
-        if (path === configPath) configChanged = true;
-        else changedPaths.add(path);
+          if (path === configPath) configChanged = true;
+          else changedPaths.add(path);
 
-        onChange();
-      });
+          onChange();
+        });
+
+      let watched = watchedKey(rootsOf());
+      let watcher = start(rootsOf());
+
+      const follow = (): void => {
+        const key = watchedKey(rootsOf());
+
+        if (key === watched) return;
+
+        // The new watchers first: no change is missed in between.
+        const previous = watcher;
+
+        watched = key;
+        watcher = start(rootsOf());
+        previous.close();
+      };
+
+      followers.add(follow);
 
       return {
         stop: () => {
           active = false;
+          followers.delete(follow);
           watcher.close();
 
           return Promise.resolve();

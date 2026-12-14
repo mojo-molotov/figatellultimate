@@ -48,8 +48,33 @@ export interface SourceDocument {
    * whether it passed the schema as is: when not, `data` is unvalidated and core validates the completed frontmatter
    * (`ContentSource.validate`) before reading it. Absent: the source validated `data` and inherits nothing.
    */
-  readonly written?: { readonly frontmatter: Readonly<Record<string, unknown>>; readonly valid: boolean } | undefined;
+  readonly written?:
+    | {
+        readonly frontmatter: Readonly<Record<string, unknown>>;
+        readonly valid: boolean;
+        /** Whether the source completed (`CompleteWritten`) and validated it before its transform: `data` is final. */
+        readonly completed?: boolean | undefined;
+      }
+    | undefined;
 }
+
+/**
+ * Completes a file's frontmatter from the other versions of its entry, for a source running transforms: they then
+ * read what the entry publishes.
+ *
+ * @param file - The file, and the frontmatter it writes.
+ * @param writtenOf - The frontmatter another file of the collection writes, by its collection-relative path.
+ * @returns The completed frontmatter, still to validate; `undefined` when the file takes nothing from another version,
+ *   or when its `inherit:` is broken (core reports it).
+ */
+export type CompleteWritten = (
+  file: {
+    readonly collection: string;
+    readonly sourcePath: string;
+    readonly frontmatter: Readonly<Record<string, unknown>>;
+  },
+  writtenOf: (sourcePath: string) => Readonly<Record<string, unknown>> | undefined,
+) => Readonly<Record<string, unknown>> | undefined;
 
 /** One item of the delegated tool's stream: a document, or a diagnostic about a file. */
 export type SourceEvent =
@@ -95,6 +120,8 @@ export interface ContentSource {
     readonly paths?: Readonly<Record<string, readonly string[]>> | undefined;
     /** Limits forwarded from the project configuration to the delegated MDX validator. */
     readonly evaluation?: MdxEvaluation | undefined;
+    /** Completes a translation's frontmatter; a source without transforms may ignore it, core completes it then. */
+    readonly complete?: CompleteWritten | undefined;
   }): AsyncIterable<SourceEvent>;
   /**
    * Validates a frontmatter by its collection's schema: required when documents carry `written`, for the

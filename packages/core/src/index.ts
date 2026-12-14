@@ -179,6 +179,7 @@ export {
 export { DEFAULT_MDX_EVALUATION } from './declarations/mdx-evaluation.js';
 export type {
   AbortSignalLike,
+  CompleteWritten,
   ContentSource,
   Environment,
   ListError,
