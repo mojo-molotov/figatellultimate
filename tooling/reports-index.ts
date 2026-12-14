@@ -195,8 +195,8 @@ export function markdownMeta(input: {
 /** The pages' signature, as a listing signs its server. */
 const FOOTER = 'figatellultimate test reports · Bonaparte approves';
 
-/** The shared look: Apache's listing, modernized, light and dark. */
-const STYLE = `
+/** The index's look: Apache's listing, modernized, light and dark (kept intact for the site root). */
+const INDEX_STYLE = `
 :root { color-scheme: light dark; --ink: #1d1f21; --muted: #6a6f75; --rule: #c9ccd1; --link: #0b57d0; --passed: #1a7f37; --failed: #cf222e; --broken: #bc4c00; --skipped: #8c959f; --paper: #fbfbf8; }
 @media (prefers-color-scheme: dark) { :root { --ink: #d7dade; --muted: #8b9097; --rule: #3a3e44; --link: #7cacf8; --passed: #3fb950; --failed: #f85149; --broken: #db6d28; --skipped: #6e7681; --paper: #16181b; } }
 * { box-sizing: border-box; }
@@ -233,14 +233,221 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 footer p { margin: 0; color: var(--muted); }
 `;
 
-const page = (title: string, body: string, footer: string): string =>
+/** Shared light/dark design tokens, typography, tables and callouts for every custom report page. */
+export const REPORT_THEME_CSS = `
+:root {
+  color-scheme: light dark;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --fg: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --border-soft: #e2e8f0;
+  --link: #1d4ed8;
+  --passed: #15803d;
+  --failed: #dc2626;
+  --broken: #c2410c;
+  --skipped: #64748b;
+  --warn-bg: #fef3c7;
+  --warn-border: #f59e0b;
+  --warn-fg: #78350f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1117;
+    --surface: #161922;
+    --surface-alt: #1e2230;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+    --border-soft: #252b3b;
+    --link: #93c5fd;
+    --passed: #4ade80;
+    --failed: #f87171;
+    --broken: #fb923c;
+    --skipped: #94a3b8;
+    --warn-bg: #3b2a0a;
+    --warn-border: #d97706;
+    --warn-fg: #fde68a;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  padding: 2.5rem 1.25rem 4rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1.55;
+}
+main { max-width: 1200px; min-width: 0; margin: 0 auto; }
+h1 { margin: 0 0 1.25rem; font-size: clamp(1.45rem, 2.5vw, 1.9rem); letter-spacing: -0.02em; }
+h2 { margin: 0 0 0.75rem; font-size: 1.25rem; letter-spacing: -0.01em; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border-soft); }
+h3 { margin: 0; font-size: 1.05rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+p, li, blockquote { overflow-wrap: break-word; }
+p a, li a, p code, li code { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.9em; padding: 0.1rem 0.35rem; border-radius: 4px; background: var(--surface-alt); }
+a { color: var(--link); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; }
+.scroll, .table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  margin-top: 1rem;
+}
+table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1.15rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+tbody td {
+  padding: 0.7rem 1.15rem;
+  vertical-align: top;
+  text-align: left;
+  border-bottom: 1px solid var(--border-soft);
+  white-space: nowrap;
+}
+thead th.num, tbody td.num { text-align: right; }
+thead th.center, tbody td.center { text-align: center; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--surface-alt); }
+tbody td:first-child { font-weight: 500; }
+.callout {
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: 0.88rem;
+}
+@media (max-width: 720px) {
+  body { padding: 1.75rem 0.85rem 3rem; }
+}
+`;
+
+/** The look of Markdown report pages (benchmarks, example, lighthouse, load, scaffolding). */
+const MARKDOWN_REPORT_STYLE = `${REPORT_THEME_CSS}
+main > h1 ~ h1 { margin-top: 4rem; padding-top: 2rem; border-top: 2px solid var(--border); }
+h2 { margin-top: 3rem; }
+h3 { margin: 2rem 0 0.65rem; font-family: inherit; letter-spacing: -0.01em; }
+h4 { margin: 1.5rem 0 0.5rem; font-size: 0.95rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+p { margin: 0.65rem 0; }
+.parent-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+.parent-link a { font-weight: 700; }
+.muted { color: var(--muted); }
+.scroll { margin: 1rem 0 1.5rem; }
+.image-files td { vertical-align: middle; }
+.image-preview { display: block; width: 96px; height: 96px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border-soft); background: var(--surface-alt); }
+ul {
+  margin: 1rem 0 1.5rem;
+  padding: 0.95rem 1.25rem 0.95rem 2.25rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+}
+li + li { margin-top: 0.35rem; }
+.count, .coverage { display: block; }
+.count::before { content: '●'; margin-right: 6px; }
+.coverage::before { content: '◑'; margin-right: 6px; color: var(--muted); }
+.count.passed::before { color: var(--passed); }
+.count.failed::before { color: var(--failed); }
+.count.broken::before { color: var(--broken); }
+.count.skipped::before { color: var(--skipped); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+details {
+  margin: 1rem 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 160ms ease, color 160ms ease;
+  flex: none;
+}
+details[open] > summary { border-bottom: 1px solid var(--border-soft); background: var(--surface-alt); }
+details[open] > summary::after { transform: rotate(45deg); }
+details > summary:hover::after { color: var(--fg); }
+pre {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+}
+main > pre { border: 1px solid var(--border-soft); border-radius: 10px; margin: 1rem 0; }
+hr { border: 0; border-top: 1px solid var(--border-soft); margin: 3.5rem 0 1rem; }
+footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+`;
+
+const page = (title: string, body: string, footer: string, style: string): string =>
   `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
-<style>${STYLE}</style>
+<style>${style}</style>
 </head>
 <body>
 <main>
@@ -337,6 +544,7 @@ ${rows.join('\n')}
 </table>
 </div>`,
     escape(FOOTER),
+    INDEX_STYLE,
   );
 }
 
@@ -372,6 +580,15 @@ const cells = (line: string): string[] =>
     .replace(/\|$/, '')
     .split('|')
     .map((cell) => cell.trim());
+
+const columnClass = (separator: string): string => {
+  const left = separator.startsWith(':');
+  const right = separator.endsWith(':');
+
+  if (left && right) return ' class="center"';
+
+  return right ? ' class="num"' : '';
+};
 
 /** A previous run of the load test, listed below the newest: its folder's name (its run number), date and budgets. */
 export interface PreviousRun {
@@ -469,7 +686,14 @@ export function renderMarkdownPage(
     else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
     else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);
     else if (line.startsWith('#### ')) html.push(`<h4>${inline(line.slice(5))}</h4>`);
-    else if (line.startsWith('- ')) {
+    else if (line.startsWith('> ')) {
+      const quote: string[] = [];
+
+      for (; i < lines.length && (lines[i] ?? '').startsWith('> '); i++) quote.push(inline((lines[i] ?? '').slice(2)));
+
+      i--;
+      html.push(`<blockquote class="callout">${quote.join('<br>')}</blockquote>`);
+    } else if (line.startsWith('- ')) {
       const items: string[] = [];
 
       for (; i < lines.length && (lines[i] ?? '').startsWith('- '); i++)
@@ -483,18 +707,19 @@ export function renderMarkdownPage(
       for (; i < lines.length && (lines[i] ?? '').startsWith('|'); i++) block.push(lines[i] ?? '');
 
       i--;
-      const [head = '', , ...body] = block;
+      const [head = '', separator = '', ...body] = block;
       const headings = cells(head);
+      const alignments = cells(separator).map(columnClass);
       const imageFiles = headings.includes('Preview') ? ' class="image-files"' : '';
 
       html.push(
         `<div class="scroll"><table${imageFiles}><thead><tr>${headings
-          .map((cell) => `<th>${inline(cell)}</th>`)
+          .map((cell, column) => `<th${alignments[column] ?? ''}>${inline(cell)}</th>`)
           .join('')}</tr></thead><tbody>${body
           .map(
             (row) =>
               `<tr>${cells(row)
-                .map((cell) => `<td>${inline(cell)}</td>`)
+                .map((cell, column) => `<td${alignments[column] ?? ''}>${inline(cell)}</td>`)
                 .join('')}</tr>`,
           )
           .join('')}</tbody></table></div>`,
@@ -504,8 +729,9 @@ export function renderMarkdownPage(
 
   return page(
     numbered(title),
-    `<p><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}`,
+    `<p class="parent-link"><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}`,
     escape(FOOTER),
+    MARKDOWN_REPORT_STYLE,
   );
 }
 

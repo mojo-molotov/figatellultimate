@@ -247,12 +247,27 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('<td>open &lt;a&gt; post</td><td><strong>93.6 kB</strong></td>');
   });
 
-  it('keeps wide tables readable within their own horizontal scroll', () => {
-    const html = renderMarkdownPage('Report', '| Column |\n| --- |\n| value |', '../');
+  it('keeps wide tables readable within their own horizontal scroll and uses the shared custom report theme', () => {
+    const html = renderMarkdownPage('Report', '| Column | Count |\n| --- | ---: |\n| value | 42 |', '../');
+    const indexHtml = renderIndex([{ family: 'load', title: 'Load test' }]);
 
-    expect(html).toContain('.scroll { max-width: 100%; overflow-x: auto;');
-    expect(html).toContain('table { border-collapse: collapse; width: max-content; min-width: 100%; }');
-    expect(html).toContain('white-space: nowrap; }');
+    expect(html).toContain('.scroll, .table-scroll {');
+    expect(html).toContain('overflow-x: auto;');
+    expect(html).toContain('width: max-content;');
+    expect(html).toContain('min-width: 100%;');
+    expect(html).toContain('white-space: nowrap;');
+    expect(html).toContain('-webkit-text-size-adjust: 100%;');
+    expect(html).toContain('<th class="num">Count</th>');
+    expect(html).toContain('<td class="num">42</td>');
+    // The site root index keeps its Apache directory listing look unchanged.
+    expect(indexHtml).toContain('--paper: #fbfbf8;');
+    expect(html).not.toContain('--paper: #fbfbf8;');
+  });
+
+  it('renders blockquotes as styled callout boxes', () => {
+    const html = renderMarkdownPage('Benchmarks', '# Benchmarks\n\n> CPU model changed between runs.', '../');
+
+    expect(html).toContain('<blockquote class="callout">CPU model changed between runs.</blockquote>');
   });
 
   it('centers the text of image file rows vertically', () => {

@@ -3,6 +3,7 @@ import { availableParallelism, cpus, totalmem } from 'node:os';
 import { join } from 'node:path';
 
 import type { BenchmarkMeasurement } from '../benchmarks.ts';
+import { REPORT_THEME_CSS } from '../reports-index.ts';
 import { copySpeedscope, type BenchmarkProfile } from './profiles.ts';
 
 export interface BenchmarkEnvironment {
@@ -498,6 +499,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   const duration = totalDuration(report);
   const longest = Math.max(1, ...report.measurements.map((measurement) => measurement.durationMs));
   const memoryMaximum = Math.max(1, ...report.measurements.map((measurement) => preferredMemory(measurement).bytes));
+  const rssMaximum = Math.max(1, ...report.measurements.map((measurement) => measurement.peakRssBytes));
   const runs = runsSummary(report);
   const comparison = attribution(report);
   const trends = trendRows(report);
@@ -545,6 +547,17 @@ ${sharedMemoryMethod === undefined ? `<p class="method">${escape(memoryMethod(me
 </article>`;
   });
 
+  const gaugesSectionHtml =
+    report.measurements.length === 0
+      ? ''
+      : `<details class="section collapsible" open>
+<summary class="section-summary"><h2>Per-step gauges</h2><span class="collapse-chevron" aria-hidden="true"></span></summary>
+<div class="collapsible-body">
+${gauges.join('\n')}
+${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement: ${escape(sharedMemoryMethod)}.</p>`}
+</div>
+</details>`;
+
   const chartPayload = report.measurements.map((measurement, index) => {
     const memory = preferredMemory(measurement);
 
@@ -561,9 +574,13 @@ ${sharedMemoryMethod === undefined ? `<p class="method">${escape(memoryMethod(me
       stddevText: formatStddev(measurement),
       rangeText: `${seconds(measurement.timing.minMs)}–${seconds(measurement.timing.maxMs)}`,
       memoryBytes: memory.bytes,
+      memoryLabel: memory.label,
       memoryText: `${mib(memory.bytes)} (${memory.label})`,
       memoryShort: mib(memory.bytes),
       memoryPct: Math.round((memory.bytes / memoryMaximum) * 100),
+      rssBytes: measurement.peakRssBytes,
+      rssShort: mib(measurement.peakRssBytes),
+      rssPct: Math.round((measurement.peakRssBytes / rssMaximum) * 100),
       perRunRssText: formatPerRunRss(measurement),
       peakRssText: mib(measurement.peakRssBytes),
     };
@@ -572,137 +589,373 @@ ${sharedMemoryMethod === undefined ? `<p class="method">${escape(memoryMethod(me
   const interactiveChartHtml =
     report.measurements.length === 0
       ? ''
-      : `<section class="section chart-section" id="overview-chart">
-<h2>Combined overview chart</h2>
-<p class="method">Compare duration and peak memory across every step. Switch metrics, sort steps, or hover/focus any row to inspect full statistics.</p>
+      : `<details class="section collapsible chart-section" id="overview-chart" open>
+<summary class="section-summary"><h2>Combined overview chart</h2><span class="collapse-chevron" aria-hidden="true"></span></summary>
+<div class="collapsible-body">
+<p class="method">Toggle metric layers on or off, sort steps, and check entries below to compare them in the layered chart and details panel.</p>
 <div class="chart-controls">
-  <div class="control-group" role="group" aria-label="Metric">
-    <button type="button" class="ctrl-btn" data-metric="both" aria-pressed="true">Both (% of max)</button>
-    <button type="button" class="ctrl-btn" data-metric="duration" aria-pressed="false">Duration (s)</button>
-    <button type="button" class="ctrl-btn" data-metric="memory" aria-pressed="false">Peak memory (MiB)</button>
+  <div class="control-block">
+    <span class="control-title">Layers</span>
+    <div class="control-group control-layers" role="group" aria-label="Metric layers">
+      <button type="button" class="ctrl-btn layer-btn" data-layer="duration" aria-pressed="true"><span class="swatch swatch-duration" aria-hidden="true"></span>Duration</button>
+      <button type="button" class="ctrl-btn layer-btn" data-layer="memory" aria-pressed="true"><span class="swatch swatch-memory" aria-hidden="true"></span>Peak memory</button>
+      <button type="button" class="ctrl-btn layer-btn" data-layer="rss" aria-pressed="false"><span class="swatch swatch-rss" aria-hidden="true"></span>Peak RSS</button>
+    </div>
   </div>
-  <div class="control-group" role="group" aria-label="Sort">
-    <button type="button" class="ctrl-btn" data-sort="order" aria-pressed="true">Pipeline order</button>
-    <button type="button" class="ctrl-btn" data-sort="duration" aria-pressed="false">Slowest first</button>
-    <button type="button" class="ctrl-btn" data-sort="memory" aria-pressed="false">Highest memory</button>
+  <div class="control-block">
+    <span class="control-title">Sort</span>
+    <div class="control-group control-sort" role="group" aria-label="Sort order">
+      <button type="button" class="ctrl-btn" data-sort="order" aria-pressed="true">Pipeline</button>
+      <button type="button" class="ctrl-btn" data-sort="duration" aria-pressed="false">Slowest</button>
+      <button type="button" class="ctrl-btn" data-sort="memory" aria-pressed="false">Most memory</button>
+    </div>
+  </div>
+</div>
+<div class="layered-svg-wrap" id="layered-svg-wrap" aria-label="Layered metric chart"></div>
+<div class="selection-bar">
+  <span class="selection-count" id="selection-count"></span>
+  <div class="selection-actions">
+    <button type="button" class="mini-btn" id="btn-check-all">Check all</button>
+    <button type="button" class="mini-btn" id="btn-check-none">Uncheck all</button>
+    <button type="button" class="mini-btn" id="btn-filter-checked" aria-pressed="false">Checked only</button>
   </div>
 </div>
 <div class="chart-stage" id="chart-stage" aria-live="polite"></div>
-<div class="legend" aria-label="Chart legend">
-  <span class="legend-item"><span class="swatch swatch-duration" aria-hidden="true"></span><strong>Blue</strong>: Duration</span>
-  <span class="legend-item"><span class="swatch swatch-memory" aria-hidden="true"></span><strong>Purple</strong>: Peak memory</span>
+<div class="chart-inspector" id="chart-inspector">Check one or more steps above to inspect or compare their metrics.</div>
 </div>
-<div class="chart-inspector" id="chart-inspector">Hover or select a step bar above to inspect detailed timing and memory metrics.</div>
 <script type="application/json" id="benchmark-chart-data">${safeJsonForScript(chartPayload)}</script>
 <script type="module">
 const raw = document.getElementById('benchmark-chart-data')?.textContent;
 const stage = document.getElementById('chart-stage');
 const inspector = document.getElementById('chart-inspector');
-if (raw && stage && inspector) {
+const svgWrap = document.getElementById('layered-svg-wrap');
+const selectionCount = document.getElementById('selection-count');
+const btnCheckAll = document.getElementById('btn-check-all');
+const btnCheckNone = document.getElementById('btn-check-none');
+const btnFilterChecked = document.getElementById('btn-filter-checked');
+if (raw && stage && inspector && svgWrap && selectionCount) {
   const data = JSON.parse(raw);
-  let metric = 'both';
+  const layers = { duration: true, memory: true, rss: false };
   let sortBy = 'order';
-  let activeIndex = data[0]?.index ?? -1;
+  let onlyChecked = false;
+  const slowest = [...data].sort((a, b) => b.durationMs - a.durationMs)[0];
+  const checked = new Set(slowest ? [slowest.index] : []);
+  const totalDurationMs = data.reduce((sum, item) => sum + item.durationMs, 0);
 
-  const inspect = (item) => {
-    if (!item) return;
-    activeIndex = item.index;
-    inspector.innerHTML = '';
-    const title = document.createElement('strong');
-    title.className = 'inspector-title';
-    title.textContent = item.label;
-    const grid = document.createElement('dl');
-    grid.className = 'inspector-grid';
-    const pairs = [
-      ['Mean', item.durationText + ' (' + item.sharePct + '% of total)'],
-      ['Median (IQR)', item.medianText + ' (' + item.iqrText + ')'],
-      ['Stddev (CV)', item.stddevText],
-      ['Min–Max', item.rangeText],
-      ['Peak memory', item.memoryText],
-      ['Per-run RSS', item.perRunRssText],
-    ];
-    for (const [k, v] of pairs) {
-      const wrap = document.createElement('div');
-      const dt = document.createElement('dt');
-      dt.textContent = k;
-      const dd = document.createElement('dd');
-      dd.textContent = v;
-      wrap.append(dt, dd);
-      grid.append(wrap);
-    }
-    inspector.append(title, grid);
-    for (const row of stage.querySelectorAll('.chart-row')) {
-      row.classList.toggle('is-active', Number(row.dataset.index) === activeIndex);
-    }
-  };
+  const fmtSeconds = (ms) => (ms / 1000).toFixed(2) + ' s';
+  const fmtMib = (bytes) => (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
+  const shortLabel = (label) => (label.length > 22 ? label.slice(0, 21) + '…' : label);
 
-  const render = () => {
+  const sortedItems = () => {
     const items = [...data];
     if (sortBy === 'duration') items.sort((a, b) => b.durationMs - a.durationMs);
     else if (sortBy === 'memory') items.sort((a, b) => b.memoryBytes - a.memoryBytes);
     else items.sort((a, b) => a.index - b.index);
-
-    stage.innerHTML = '';
-    for (const item of items) {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'chart-row' + (item.index === activeIndex ? ' is-active' : '');
-      row.dataset.index = String(item.index);
-
-      const name = document.createElement('span');
-      name.className = 'chart-label';
-      name.textContent = item.label;
-
-      const bars = document.createElement('span');
-      bars.className = 'chart-bars';
-
-      if (metric === 'both' || metric === 'duration') {
-        const line = document.createElement('span');
-        line.className = 'chart-bar-line';
-        const track = document.createElement('span');
-        track.className = 'chart-track';
-        const fill = document.createElement('span');
-        fill.className = 'chart-fill chart-fill-duration';
-        fill.style.width = Math.max(1, item.durationPct) + '%';
-        track.append(fill);
-        const val = document.createElement('span');
-        val.className = 'chart-val';
-        val.textContent = item.durationText;
-        line.append(track, val);
-        bars.append(line);
-      }
-
-      if (metric === 'both' || metric === 'memory') {
-        const line = document.createElement('span');
-        line.className = 'chart-bar-line';
-        const track = document.createElement('span');
-        track.className = 'chart-track';
-        const fill = document.createElement('span');
-        fill.className = 'chart-fill chart-fill-memory';
-        fill.style.width = Math.max(1, item.memoryPct) + '%';
-        track.append(fill);
-        const val = document.createElement('span');
-        val.className = 'chart-val';
-        val.textContent = item.memoryShort;
-        line.append(track, val);
-        bars.append(line);
-      }
-
-      row.append(name, bars);
-      row.addEventListener('mouseenter', () => inspect(item));
-      row.addEventListener('focus', () => inspect(item));
-      row.addEventListener('click', () => inspect(item));
-      stage.append(row);
-    }
-    inspect(items.find((item) => item.index === activeIndex) ?? items[0]);
+    return items;
   };
 
-  for (const button of document.querySelectorAll('[data-metric]')) {
-    button.addEventListener('click', () => {
-      metric = button.getAttribute('data-metric') ?? 'both';
-      for (const sibling of document.querySelectorAll('[data-metric]')) {
-        sibling.setAttribute('aria-pressed', String(sibling === button));
+  const renderLayeredSvg = (items) => {
+    svgWrap.innerHTML = '';
+    const activeLayers = [
+      layers.duration ? { key: 'duration', pctKey: 'durationPct', color: 'var(--duration)', label: 'Duration' } : null,
+      layers.memory ? { key: 'memory', pctKey: 'memoryPct', color: 'var(--memory)', label: 'Peak memory' } : null,
+      layers.rss ? { key: 'rss', pctKey: 'rssPct', color: 'var(--rss)', label: 'Peak RSS' } : null,
+    ].filter(Boolean);
+
+    if (items.length === 0) {
+      const msg = document.createElement('p');
+      msg.className = 'method';
+      msg.textContent = 'No steps match the current filter.';
+      svgWrap.append(msg);
+      return;
+    }
+
+    if (activeLayers.length === 0) {
+      const msg = document.createElement('p');
+      msg.className = 'method';
+      msg.textContent = 'Enable at least one layer above to display the layered chart.';
+      svgWrap.append(msg);
+      return;
+    }
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const w = 760;
+    const h = 210;
+    const padL = 42;
+    const padR = 24;
+    const padT = 18;
+    const padB = 46;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('class', 'layered-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Layered comparison of ' + activeLayers.map((l) => l.label).join(', '));
+
+    for (const tick of [0, 25, 50, 75, 100]) {
+      const y = padT + plotH - (tick / 100) * plotH;
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', String(padL));
+      line.setAttribute('x2', String(w - padR));
+      line.setAttribute('y1', String(y));
+      line.setAttribute('y2', String(y));
+      line.setAttribute('class', 'svg-grid');
+      svg.append(line);
+      const label = document.createElementNS(ns, 'text');
+      label.setAttribute('x', String(padL - 8));
+      label.setAttribute('y', String(y + 4));
+      label.setAttribute('text-anchor', 'end');
+      label.setAttribute('class', 'svg-axis-text');
+      label.textContent = tick + '%';
+      svg.append(label);
+    }
+
+    const xOf = (i) => (items.length === 1 ? padL + plotW / 2 : padL + (i / (items.length - 1)) * plotW);
+
+    for (let i = 0; i < items.length; i += 1) {
+      const x = xOf(i);
+      const isChecked = checked.has(items[i].index);
+      if (isChecked) {
+        const guide = document.createElementNS(ns, 'line');
+        guide.setAttribute('x1', String(x));
+        guide.setAttribute('x2', String(x));
+        guide.setAttribute('y1', String(padT));
+        guide.setAttribute('y2', String(padT + plotH));
+        guide.setAttribute('class', 'svg-checked-guide');
+        svg.append(guide);
       }
+      const xText = document.createElementNS(ns, 'text');
+      xText.setAttribute('x', String(x));
+      xText.setAttribute('y', String(h - 14));
+      xText.setAttribute('text-anchor', i === 0 && items.length > 1 ? 'start' : i === items.length - 1 && items.length > 1 ? 'end' : 'middle');
+      xText.setAttribute('class', 'svg-axis-text svg-x-label' + (isChecked ? ' is-checked' : ''));
+      xText.textContent = items.length <= 4 ? shortLabel(items[i].label) : '#' + (i + 1);
+      xText.addEventListener('click', () => {
+        if (checked.has(items[i].index)) checked.delete(items[i].index);
+        else checked.add(items[i].index);
+        render();
+      });
+      const title = document.createElementNS(ns, 'title');
+      title.textContent = items[i].label;
+      xText.append(title);
+      svg.append(xText);
+    }
+
+    for (const layer of activeLayers) {
+      const pts = items.map((item, i) => [xOf(i), padT + plotH - (item[layer.pctKey] / 100) * plotH]);
+      if (pts.length > 1) {
+        const areaD =
+          'M ' + pts[0][0] + ' ' + (padT + plotH) +
+          ' ' + pts.map(([x, y]) => 'L ' + x + ' ' + y).join(' ') +
+          ' L ' + pts[pts.length - 1][0] + ' ' + (padT + plotH) + ' Z';
+        const area = document.createElementNS(ns, 'path');
+        area.setAttribute('d', areaD);
+        area.setAttribute('fill', layer.color);
+        area.setAttribute('fill-opacity', '0.16');
+        svg.append(area);
+
+        const strokeD = pts.map(([x, y], idx) => (idx === 0 ? 'M ' : 'L ') + x + ' ' + y).join(' ');
+        const stroke = document.createElementNS(ns, 'path');
+        stroke.setAttribute('d', strokeD);
+        stroke.setAttribute('fill', 'none');
+        stroke.setAttribute('stroke', layer.color);
+        stroke.setAttribute('stroke-width', '2.4');
+        stroke.setAttribute('stroke-linejoin', 'round');
+        svg.append(stroke);
+      }
+      for (let i = 0; i < pts.length; i += 1) {
+        const [x, y] = pts[i];
+        const isChecked = checked.has(items[i].index);
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', String(x));
+        dot.setAttribute('cy', String(y));
+        dot.setAttribute('r', isChecked ? '5' : '3.5');
+        dot.setAttribute('fill', layer.color);
+        dot.setAttribute('stroke', 'var(--surface)');
+        dot.setAttribute('stroke-width', isChecked ? '2' : '1.2');
+        dot.setAttribute('class', 'svg-dot');
+        dot.addEventListener('click', () => {
+          if (checked.has(items[i].index)) checked.delete(items[i].index);
+          else checked.add(items[i].index);
+          render();
+        });
+        const tip = document.createElementNS(ns, 'title');
+        tip.textContent = items[i].label + ' — ' + layer.label + ': ' + items[i][layer.pctKey] + '%';
+        dot.append(tip);
+        svg.append(dot);
+      }
+    }
+
+    svgWrap.append(svg);
+  };
+
+  const renderInspector = (ordered) => {
+    const selected = ordered.filter((item) => checked.has(item.index));
+    selectionCount.textContent = selected.length + ' / ' + data.length + ' checked';
+    inspector.innerHTML = '';
+
+    if (selected.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'method inspector-empty';
+      empty.textContent = 'Check one or more steps above to inspect or compare their metrics.';
+      inspector.append(empty);
+      return;
+    }
+
+    if (selected.length === 1) {
+      const item = selected[0];
+      const title = document.createElement('strong');
+      title.className = 'inspector-title';
+      title.textContent = item.label;
+      const grid = document.createElement('dl');
+      grid.className = 'inspector-grid';
+      const pairs = [
+        ['Mean', item.durationText + ' (' + item.sharePct + '% of total)'],
+        ['Median (IQR)', item.medianText + ' (' + item.iqrText + ')'],
+        ['Stddev (CV)', item.stddevText],
+        ['Min–Max', item.rangeText],
+        ['Peak memory', item.memoryText],
+        ['Per-run RSS', item.perRunRssText],
+        ['Peak RSS', item.peakRssText],
+      ];
+      for (const [k, v] of pairs) {
+        const wrap = document.createElement('div');
+        const dt = document.createElement('dt');
+        dt.textContent = k;
+        const dd = document.createElement('dd');
+        dd.textContent = v;
+        wrap.append(dt, dd);
+        grid.append(wrap);
+      }
+      inspector.append(title, grid);
+      return;
+    }
+
+    const sumMs = selected.reduce((sum, item) => sum + item.durationMs, 0);
+    const sumShare = totalDurationMs > 0 ? ((sumMs / totalDurationMs) * 100).toFixed(1) : '0.0';
+    const maxMem = Math.max(...selected.map((item) => item.memoryBytes));
+    const maxRss = Math.max(...selected.map((item) => item.rssBytes));
+
+    const header = document.createElement('div');
+    header.className = 'compare-summary';
+    header.textContent =
+      selected.length + ' steps checked · Combined mean: ' + fmtSeconds(sumMs) + ' (' + sumShare + '% of total) · Max peak memory: ' + fmtMib(maxMem) + ' · Max peak RSS: ' + fmtMib(maxRss);
+
+    const scroll = document.createElement('div');
+    scroll.className = 'table-scroll';
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    for (const hText of ['Step', 'Mean', 'Median (IQR)', 'Stddev (CV)', 'Peak memory', 'Peak RSS']) {
+      const th = document.createElement('th');
+      th.textContent = hText;
+      headRow.append(th);
+    }
+    thead.append(headRow);
+    const tbody = document.createElement('tbody');
+    for (const item of selected) {
+      const tr = document.createElement('tr');
+      const cells = [
+        item.label,
+        item.durationText + ' (' + item.sharePct + '%)',
+        item.medianText + ' (' + item.iqrText + ')',
+        item.stddevText,
+        item.memoryText,
+        item.peakRssText,
+      ];
+      cells.forEach((text, idx) => {
+        const td = document.createElement('td');
+        if (idx === 0) td.className = 'col-step';
+        td.textContent = text;
+        tr.append(td);
+      });
+      tbody.append(tr);
+    }
+    table.append(thead, tbody);
+    scroll.append(table);
+    inspector.append(header, scroll);
+  };
+
+  const addBarLine = (bars, kind, labelText, pct, valueText) => {
+    const line = document.createElement('span');
+    line.className = 'chart-bar-line';
+    const tag = document.createElement('span');
+    tag.className = 'gauge-label';
+    const swatch = document.createElement('span');
+    swatch.className = 'swatch swatch-' + kind;
+    swatch.setAttribute('aria-hidden', 'true');
+    tag.append(swatch, labelText);
+    const track = document.createElement('span');
+    track.className = 'chart-track';
+    const fill = document.createElement('span');
+    fill.className = 'chart-fill chart-fill-' + kind;
+    fill.style.width = Math.max(1, pct) + '%';
+    track.append(fill);
+    const val = document.createElement('span');
+    val.className = 'chart-val';
+    val.textContent = valueText + ' (' + pct + '%)';
+    line.append(tag, track, val);
+    bars.append(line);
+  };
+
+  const render = () => {
+    const ordered = sortedItems();
+    const visible = onlyChecked ? ordered.filter((item) => checked.has(item.index)) : ordered;
+
+    renderLayeredSvg(visible);
+
+    stage.innerHTML = '';
+    if (visible.length === 0) {
+      const msg = document.createElement('p');
+      msg.className = 'method inspector-empty';
+      msg.textContent = 'No checked steps. Uncheck "Checked only" or check steps to display them.';
+      stage.append(msg);
+    } else {
+      visible.forEach((item, visibleIndex) => {
+        const isChecked = checked.has(item.index);
+        const row = document.createElement('label');
+        row.className = 'chart-row' + (isChecked ? ' is-checked' : '');
+
+        const head = document.createElement('span');
+        head.className = 'chart-row-head';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.className = 'chart-check';
+        box.checked = isChecked;
+        box.addEventListener('change', () => {
+          if (box.checked) checked.add(item.index);
+          else checked.delete(item.index);
+          render();
+        });
+        const num = document.createElement('span');
+        num.className = 'chart-step-num';
+        num.textContent = '#' + (visibleIndex + 1);
+        const name = document.createElement('span');
+        name.className = 'chart-label';
+        name.textContent = item.label;
+        head.append(box, num, name);
+
+        const bars = document.createElement('span');
+        bars.className = 'chart-bars';
+        if (layers.duration) addBarLine(bars, 'duration', 'Duration', item.durationPct, item.durationText);
+        if (layers.memory) addBarLine(bars, 'memory', 'Peak memory', item.memoryPct, item.memoryShort);
+        if (layers.rss) addBarLine(bars, 'rss', 'Peak RSS', item.rssPct, item.rssShort);
+
+        row.append(head, bars);
+        stage.append(row);
+      });
+    }
+
+    renderInspector(ordered);
+  };
+
+  for (const button of document.querySelectorAll('[data-layer]')) {
+    button.addEventListener('click', () => {
+      const key = button.getAttribute('data-layer');
+      if (!key || !(key in layers)) return;
+      layers[key] = !layers[key];
+      button.setAttribute('aria-pressed', String(layers[key]));
       render();
     });
   }
@@ -717,10 +970,28 @@ if (raw && stage && inspector) {
     });
   }
 
+  btnCheckAll?.addEventListener('click', () => {
+    for (const item of data) checked.add(item.index);
+    render();
+  });
+
+  btnCheckNone?.addEventListener('click', () => {
+    checked.clear();
+    onlyChecked = false;
+    btnFilterChecked?.setAttribute('aria-pressed', 'false');
+    render();
+  });
+
+  btnFilterChecked?.addEventListener('click', () => {
+    onlyChecked = !onlyChecked;
+    btnFilterChecked.setAttribute('aria-pressed', String(onlyChecked));
+    render();
+  });
+
   render();
 }
 </script>
-</section>`;
+</details>`;
 
   return `<!doctype html>
 <html lang="en">
@@ -728,58 +999,21 @@ if (raw && stage && inspector) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(report.title)}</title>
-<style>
+<style>${REPORT_THEME_CSS}
 :root {
-  color-scheme: light dark;
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --surface-alt: #f1f5f9;
-  --fg: #0f172a;
-  --muted: #475569;
-  --border: #cbd5e1;
-  --border-soft: #e2e8f0;
   --track: #e2e8f0;
   --duration: #2563eb;
   --memory: #7c3aed;
-  --link: #1d4ed8;
-  --warn-bg: #fef3c7;
-  --warn-border: #f59e0b;
-  --warn-fg: #78350f;
+  --rss: #059669;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1117;
-    --surface: #161922;
-    --surface-alt: #1e2230;
-    --fg: #e2e8f0;
-    --muted: #94a3b8;
-    --border: #334155;
-    --border-soft: #252b3b;
     --track: #262d3f;
     --duration: #60a5fa;
     --memory: #a78bfa;
-    --link: #93c5fd;
-    --warn-bg: #3b2a0a;
-    --warn-border: #d97706;
-    --warn-fg: #fde68a;
+    --rss: #34d399;
   }
 }
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  padding: 2.5rem 1.25rem 4rem;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  line-height: 1.55;
-}
-main { max-width: 1200px; margin: 0 auto; }
-h1 { margin: 0 0 1.25rem; font-size: clamp(1.45rem, 2.5vw, 1.9rem); letter-spacing: -0.02em; }
-h2 { margin: 0 0 0.75rem; font-size: 1.25rem; letter-spacing: -0.01em; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border-soft); }
-h3 { margin: 0; font-size: 1.05rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
-code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.9em; padding: 0.1rem 0.35rem; border-radius: 4px; background: var(--surface-alt); }
-a { color: var(--link); text-decoration: none; }
-a:hover, a:focus-visible { text-decoration: underline; }
 .summary-bar {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -787,7 +1021,12 @@ a:hover, a:focus-visible { text-decoration: underline; }
   margin-bottom: 2.5rem;
 }
 .summary-item {
-  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.95rem 1.15rem;
   border: 1px solid var(--border-soft);
   border-radius: 10px;
   background: var(--surface);
@@ -808,21 +1047,37 @@ a:hover, a:focus-visible { text-decoration: underline; }
   font-variant-numeric: tabular-nums;
 }
 .section { margin-top: 3.5rem; }
-.legend {
+.collapsible > summary {
+  list-style: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.75rem;
-  margin: 0.75rem 0 1.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border-soft);
-  border-radius: 8px;
-  background: var(--surface);
-  font-size: 0.88rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-soft);
+  cursor: pointer;
+  user-select: none;
 }
-.legend-item { display: inline-flex; align-items: center; gap: 0.5rem; }
-.swatch { display: inline-block; width: 0.85rem; height: 0.85rem; border-radius: 3px; flex: none; }
+.collapsible > summary::-webkit-details-marker { display: none; }
+.collapsible > summary h2 { margin: 0; padding: 0; border: 0; }
+.collapsible > summary:hover .collapse-chevron { color: var(--fg); }
+.collapse-chevron {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-inline-end: 0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--muted);
+  transform: rotate(45deg);
+  transition: transform 160ms ease, color 160ms ease;
+}
+.collapsible:not([open]) > summary .collapse-chevron { transform: rotate(-45deg); }
+.collapsible-body { padding-top: 0.75rem; }
+.swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 3px; flex: none; }
 .swatch-duration { background: var(--duration); }
 .swatch-memory { background: var(--memory); }
+.swatch-rss { background: var(--rss); }
 .step-card {
   margin-top: 1.75rem;
   padding: 1.35rem 1.5rem;
@@ -830,6 +1085,7 @@ a:hover, a:focus-visible { text-decoration: underline; }
   border-radius: 12px;
   background: var(--surface);
 }
+.step-card:first-child { margin-top: 0.5rem; }
 .step-header {
   display: flex;
   flex-wrap: wrap;
@@ -878,7 +1134,7 @@ a:hover, a:focus-visible { text-decoration: underline; }
   align-items: center;
   gap: 0.85rem;
 }
-.gauge-label { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; font-weight: 500; color: var(--muted); }
+.gauge-label { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .gauge { height: 0.75rem; border-radius: 999px; background: var(--track); overflow: hidden; }
 .gauge span { display: block; height: 100%; border-radius: 999px; background: var(--duration); }
 .gauge.memory span { background: var(--memory); }
@@ -893,13 +1149,23 @@ a:hover, a:focus-visible { text-decoration: underline; }
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin: 1rem 0 1.25rem;
+  align-items: flex-end;
+  gap: 0.85rem 1.25rem;
+  margin: 1rem 0 1.15rem;
+}
+.control-block { display: grid; gap: 0.35rem; }
+.control-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
 }
 .control-group {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 0.3rem;
   padding: 0.25rem;
   border: 1px solid var(--border-soft);
   border-radius: 9px;
@@ -907,61 +1173,130 @@ a:hover, a:focus-visible { text-decoration: underline; }
 }
 .ctrl-btn {
   appearance: none;
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid transparent;
   border-radius: 6px;
-  padding: 0.4rem 0.75rem;
+  padding: 0.42rem 0.75rem;
   background: transparent;
   color: var(--muted);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
-.ctrl-btn[aria-pressed='true'] { background: var(--duration); color: #ffffff; }
+.ctrl-btn[aria-pressed='true'] { background: var(--surface-alt); border-color: var(--border); color: var(--fg); }
+.control-sort .ctrl-btn[aria-pressed='true'] { background: var(--duration); border-color: var(--duration); color: #ffffff; }
 .ctrl-btn:hover:not([aria-pressed='true']) { background: var(--surface-alt); color: var(--fg); }
+.layer-btn[aria-pressed='false'] .swatch { opacity: 0.35; }
+.layered-svg-wrap {
+  padding: 0.85rem 1rem 0.5rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-bottom: 0.9rem;
+}
+.layered-svg { display: block; width: 100%; height: auto; }
+.svg-grid { stroke: var(--border-soft); stroke-width: 1; }
+.svg-checked-guide { stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.svg-axis-text { fill: var(--muted); font-size: 11px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.svg-axis-text.is-checked { fill: var(--fg); font-weight: 700; }
+.svg-x-label, .svg-dot { cursor: pointer; }
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.65rem;
+}
+.selection-count {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.selection-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mini-btn {
+  appearance: none;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mini-btn:hover { border-color: var(--border); color: var(--fg); }
+.mini-btn[aria-pressed='true'] { background: var(--duration); border-color: var(--duration); color: #ffffff; }
 .chart-stage {
   display: grid;
-  gap: 0.45rem;
-  padding: 1rem;
+  gap: 0.55rem;
+  padding: 0.85rem;
   border: 1px solid var(--border-soft);
   border-radius: 12px;
   background: var(--surface);
 }
 .chart-row {
-  appearance: none;
   display: grid;
-  grid-template-columns: minmax(140px, 19rem) minmax(0, 1fr);
+  grid-template-columns: minmax(170px, 19rem) minmax(0, 1fr);
   align-items: center;
-  gap: 1rem;
+  gap: 0.85rem 1.15rem;
   width: 100%;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
   background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
   cursor: pointer;
 }
-.chart-row:hover, .chart-row:focus-visible, .chart-row.is-active {
+.chart-row.is-checked {
   background: var(--surface-alt);
   border-color: var(--border);
-  outline: none;
+}
+.chart-row-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.chart-check {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  accent-color: var(--duration);
+  cursor: pointer;
+}
+.chart-step-num {
+  flex: none;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 .chart-label {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.84rem;
-  font-weight: 500;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.chart-bars { display: grid; gap: 0.32rem; }
-.chart-bar-line { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; align-items: center; gap: 0.65rem; }
+.chart-bars { display: grid; gap: 0.4rem; }
+.chart-bar-line {
+  display: grid;
+  grid-template-columns: 7.75rem minmax(0, 1fr) 9.5rem;
+  align-items: center;
+  gap: 0.65rem;
+}
 .chart-track { display: block; height: 0.6rem; border-radius: 999px; background: var(--track); overflow: hidden; }
 .chart-fill { display: block; height: 100%; border-radius: 999px; }
 .chart-fill-duration { background: var(--duration); }
 .chart-fill-memory { background: var(--memory); }
+.chart-fill-rss { background: var(--rss); }
 .chart-val {
   text-align: right;
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -971,13 +1306,14 @@ a:hover, a:focus-visible { text-decoration: underline; }
   white-space: nowrap;
 }
 .chart-inspector {
-  margin-top: 0.85rem;
+  margin-top: 0.9rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--border-soft);
   border-radius: 10px;
   background: var(--surface);
   font-size: 0.88rem;
 }
+.inspector-empty { margin: 0; }
 .inspector-title { display: block; margin-bottom: 0.7rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.94rem; }
 .inspector-grid {
   display: grid;
@@ -987,46 +1323,14 @@ a:hover, a:focus-visible { text-decoration: underline; }
 }
 .inspector-grid dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
 .inspector-grid dd { margin: 0.1rem 0 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.table-scroll {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--border-soft);
-  border-radius: 10px;
-  background: var(--surface);
-  margin-top: 1rem;
-}
-table {
-  border-collapse: collapse;
-  width: max-content;
-  min-width: 100%;
+.compare-summary {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.83rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
 }
-thead th {
-  background: var(--surface-alt);
-  color: var(--muted);
-  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 0.75rem 1.15rem;
-  text-align: right;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-thead th:first-child { text-align: left; }
-tbody td {
-  padding: 0.7rem 1.15rem;
-  text-align: right;
-  border-bottom: 1px solid var(--border-soft);
-  white-space: nowrap;
-}
-tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: var(--surface-alt); }
-tbody td.col-step, tbody td:first-child { text-align: left; font-weight: 500; }
+thead th, tbody td { text-align: right; }
+thead th:first-child, tbody td.col-step, tbody td:first-child { text-align: left; }
 .profiles-table th:nth-child(2), .profiles-table td:nth-child(2),
 .profiles-table th:nth-child(3), .profiles-table td:nth-child(3) { text-align: left; }
 .profiles-table th:nth-child(4), .profiles-table td:nth-child(4) { text-align: right; }
@@ -1053,19 +1357,21 @@ tbody td.col-step, tbody td:first-child { text-align: left; font-weight: 500; }
 }
 .action-link:hover { border-color: var(--link); text-decoration: none; }
 .method { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.88rem; }
-.callout {
-  margin: 0.75rem 0 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--warn-border);
-  border-radius: 8px;
-  background: var(--warn-bg);
-  color: var(--warn-fg);
-  font-size: 0.88rem;
-}
-@media (max-width: 700px) {
-  .gauge-row { grid-template-columns: 1fr; gap: 0.3rem; }
-  .gauge-value { text-align: left; }
-  .chart-row { grid-template-columns: 1fr; gap: 0.45rem; }
+@media (max-width: 720px) {
+  .gauge-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.5rem; }
+  .gauge-row .gauge { grid-column: 1 / -1; order: 3; }
+  .gauge-value { text-align: right; }
+  .chart-controls { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+  .control-block { width: 100%; }
+  .control-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .ctrl-btn { padding: 0.48rem 0.35rem; font-size: 0.76rem; white-space: normal; text-align: center; line-height: 1.25; }
+  .chart-row { grid-template-columns: 1fr; gap: 0.6rem; }
+  .chart-bar-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.5rem;
+  }
+  .chart-bar-line .chart-track { grid-column: 1 / -1; order: 3; }
+  .chart-bar-line .chart-val { text-align: right; }
 }
 </style>
 </head>
@@ -1078,15 +1384,7 @@ tbody td.col-step, tbody td:first-child { text-align: left; font-weight: 500; }
   <div class="summary-item"><dt>Timing collection</dt><dd>hyperfine 2</dd></div>
   ${environmentLine === undefined ? '' : `<div class="summary-item"><dt>Runner</dt><dd>${escape(environmentLine)}</dd></div>`}
 </dl>
-<section class="section">
-<h2>Per-step gauges</h2>
-<div class="legend" aria-label="Gauge legend">
-  <span class="legend-item"><span class="swatch swatch-duration" aria-hidden="true"></span><strong>Blue</strong>: Mean duration (relative to longest step)</span>
-  <span class="legend-item"><span class="swatch swatch-memory" aria-hidden="true"></span><strong>Purple</strong>: Peak memory (relative to highest step)</span>
-</div>
-${gauges.join('\n')}
-${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement: ${escape(sharedMemoryMethod)}.</p>`}
-</section>
+${gaugesSectionHtml}
 ${interactiveChartHtml}
 ${comparisonHtml}
 ${trendHtml}

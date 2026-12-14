@@ -263,22 +263,44 @@ describe('benchmark reports', () => {
     expect(markdown).not.toContain('[Raw measurements]');
   });
 
-  it('renders labeled gauges, structured stats, interactive chart, split profile columns and scrollable tables without injecting markup', () => {
+  it('renders centered summary cards, collapsible gauge and layered chart sections, checkable rows, and scrollable tables without injecting markup', () => {
     const html = renderBenchmarkHtml(report);
 
     expect(html).toContain('width:100%');
+    expect(html).toContain('align-items: center;');
+    expect(html).toContain('justify-content: center;');
+    expect(html).toContain('text-align: center;');
     expect(html).toContain('<dt>Mean</dt><dd>1.25 s</dd>');
     expect(html).toContain('<dt>Median</dt><dd>1.20 s <span class="sub">IQR 0.15 s</span></dd>');
     expect(html).toContain('<dt>Stddev (CV)</dt><dd>0.05 s (4.0%)</dd>');
     expect(html).toContain('<dt>Peak memory</dt><dd>150.0 MiB <span class="sub">PSS</span></dd>');
-    expect(html).toContain('<strong>Blue</strong>: Mean duration');
-    expect(html).toContain('<strong>Purple</strong>: Peak memory');
-    expect(html).toContain('id="overview-chart"');
+    expect(html).toContain('<details class="section collapsible" open>');
+    expect(html).toContain('<h2>Per-step gauges</h2>');
+    expect(html).toContain('<details class="section collapsible chart-section" id="overview-chart" open>');
+    expect(html).toContain('<h2>Combined overview chart</h2>');
+    expect(html).toContain('data-layer="duration"');
+    expect(html).toContain('data-layer="memory"');
+    expect(html).toContain('data-layer="rss"');
+    expect(html).toContain('id="layered-svg-wrap"');
+    expect(html).toContain('id="btn-check-all"');
+    expect(html).toContain('id="btn-check-none"');
+    expect(html).toContain('id="btn-filter-checked"');
+    expect(html).toContain('chart-check');
+    expect(html).not.toContain('class="legend"');
+    expect(html).not.toContain('mouseenter');
     expect(html).toContain('<th>Raw file</th><th>Interactive viewer</th>');
     expect(html).toContain('<div class="table-scroll">');
     expect(html).toContain('170.0 MiB ± 5.0 MiB');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<img>');
+  });
+
+  it('omits collapsible gauge and overview chart sections from the HTML of a profile-only run', () => {
+    const html = renderBenchmarkHtml({ ...report, measurements: [] });
+
+    expect(html).not.toContain('<h2>Per-step gauges</h2>');
+    expect(html).not.toContain('id="overview-chart"');
+    expect(html).toContain('CPU flame graphs and heap allocations');
   });
 
   it('compares the Next build with its controlled baseline and renders trends vs a previous run', () => {
