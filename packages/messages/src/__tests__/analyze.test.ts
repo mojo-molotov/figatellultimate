@@ -181,6 +181,30 @@ describe('analyzeMessages', () => {
     ]);
   });
 
+  it('types a formatted number, and refuses a tag, which the generated types cannot describe', () => {
+    const en = complete('Patch notes', '{count, plural, one {# post} other {# posts}}');
+    const fr = complete('Notes', '{count, plural, one {# billet} many {# billets} other {# billets}}');
+
+    group(fr, 'home')['welcome'] = '{price, number}';
+    group(en, 'home')['welcome'] = 'Hello <b>{price}</b>';
+
+    const { model, diagnostics } = analyzeMessages({
+      locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
+      tree: TREE,
+      modules: { 'fr.ts': fr, 'en.ts': en },
+    });
+
+    const home = model.reference.children['home'];
+
+    expect(home?.kind === 'group' ? home.children['welcome'] : undefined).toEqual({
+      kind: 'message',
+      args: { price: { kind: 'number' } },
+    });
+    expect(diagnostics.map((d) => [d.file, d.key, d.code, d.data])).toEqual([
+      ['en.ts', 'home.welcome', 'invalid-message-syntax', { problem: 'UNSUPPORTED_TAG', offset: 6 }],
+    ]);
+  });
+
   it('warns about plural categories a locale uses but a message lacks (exact `=n` selectors do not count)', () => {
     const fr = complete('Notes', '{count, plural, =0 {aucun} one {# billet} other {# billets}}');
     const ar = complete('ملاحظات', '{count, plural, one {#} other {#}}');

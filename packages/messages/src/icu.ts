@@ -72,7 +72,7 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
   let elements: MessageFormatElement[];
 
   try {
-    elements = parse(message, { requiresOtherClause: false });
+    elements = parse(message, { requiresOtherClause: false, captureLocation: true });
   } catch (error) {
     return { ok: false, ...syntaxProblem(error) };
   }
