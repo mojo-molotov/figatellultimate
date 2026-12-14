@@ -38,6 +38,7 @@ function indexItem(
   );
 
   return Writers.object({
+    collection: literal(model.name),
     key: literal(descriptor.key),
     locale: literal(descriptor.locale),
     route: literal(descriptor.route),

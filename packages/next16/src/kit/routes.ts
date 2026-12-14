@@ -58,6 +58,7 @@ import {
   type BlogPostSeries,
   type BlogReference,
   type BlogSectionSubfolder,
+  type BlogTermFields,
   type CardData,
   type SectionData,
 } from '@figatellultimate/site/blog';
@@ -147,8 +148,8 @@ export interface NextSiteManifest<
   };
   /** Generated `#figatellultimate/urls` exports. */
   readonly urls: NextSiteUrls<L, Base, C, Found>;
-  /** Generated `navigationOf(locale)` from `#figatellultimate/navigation`. */
-  readonly navigationOf: (locale: L) => readonly NavigationNode<K>[];
+  /** Generated `navigationOf(locale)` from `#figatellultimate/navigation`, omitted when the site has no navigation. */
+  readonly navigationOf?: ((locale: L) => readonly NavigationNode<K>[]) | undefined;
   /** Limits of isolated MDX evaluation, declared in `figatellultimate.config.ts`. */
   readonly evaluation?: NextMdxEvaluation | undefined;
 }
@@ -244,10 +245,10 @@ export function createNextSiteCore<
   L extends string,
   Base extends string,
   C extends string,
-  K extends string,
   Found extends NextSiteLookupResult<L, C>,
   T extends SiteCoreTranslator<K>,
   Compiler,
+  K extends string = never,
 >(
   manifest: NextSiteManifest<L, Base, C, K, Found>,
   options: CreateNextSiteCoreOptions<L, T, Compiler> & { readonly agents: NextSiteAgents } & CoreMessages<T>,
@@ -256,10 +257,10 @@ export function createNextSiteCore<
   L extends string,
   Base extends string,
   C extends string,
-  K extends string,
   Found extends NextSiteLookupResult<L, C>,
   T extends SiteCoreTranslator<K>,
   Compiler,
+  K extends string = never,
 >(
   manifest: NextSiteManifest<L, Base, C, K, Found>,
   options: CreateNextSiteCoreOptions<L, T, Compiler> & { readonly agents?: undefined } & CoreMessages<T>,
@@ -268,15 +269,16 @@ export function createNextSiteCore<
   L extends string,
   Base extends string,
   C extends string,
-  K extends string,
   Found extends NextSiteLookupResult<L, C>,
   T extends SiteCoreTranslator<K>,
   Compiler,
+  K extends string = never,
 >(
   manifest: NextSiteManifest<L, Base, C, K, Found>,
   options: CreateNextSiteCoreOptions<L, T, Compiler> & CoreMessages<T>,
 ): NextSiteCore<L, Base, C, K, Found, T, Compiler> {
-  const { locales, urls, navigationOf } = manifest;
+  const { locales, urls } = manifest;
+  const navigationOf: (locale: L) => readonly NavigationNode<K>[] = manifest.navigationOf ?? (() => []);
   const { site, i18n, toMarkdown, agents } = options;
   const resolveLocale = (value: string): L | undefined => locales.list.find((candidate) => candidate === value);
   const isEntry = (found: Found): found is Found & NextSiteFoundEntry<L, C> => found.kind === 'entry';
@@ -593,19 +595,9 @@ export interface BlogRoutesTranslator<
 }
 
 /** Generated blog post shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
-export interface NextBlogPost<
-  L extends string = string,
-  Tag extends string = string,
-  Author extends string = string,
-  Series extends string = string,
-> extends BlogListingPost {
+export interface NextBlogPost<L extends string = string> extends BlogListingPost {
   readonly locale: L;
-  readonly terms: {
-    readonly tags: readonly Tag[];
-    readonly authors: readonly Author[];
-    /** Absent from a blog configured without series. */
-    readonly series?: readonly Series[] | undefined;
-  };
+  readonly terms: Readonly<Record<string, readonly string[] | undefined>>;
   readonly reading: { readonly minutes: number };
   readonly data: Readonly<Record<string, unknown>> & {
     readonly seriesOpened?: boolean | undefined;
@@ -667,7 +659,10 @@ export interface NextSeriesTermPage<L extends string = string, Series extends st
   readonly locale: L;
   readonly term: Series;
   readonly alternates: Readonly<Partial<Record<string, string>>>;
-  readonly entries: readonly { readonly item: { readonly url: string } }[];
+  readonly entries: readonly {
+    readonly collection?: string | undefined;
+    readonly item: { readonly url: string };
+  }[];
   readonly page: number;
   readonly pages: number;
   readonly first: string;
@@ -682,7 +677,7 @@ export interface NextBlogSource<
   Tag extends string,
   Author extends string,
   Series extends string,
-  Post extends NextBlogPost<L, Tag, Author, Series>,
+  Post extends NextBlogPost<L>,
   Folder extends NextBlogFolder<L, K>,
   AuthorPage extends NextAuthorTermPage<L, Author, K>,
   SeriesPage extends NextSeriesTermPage<L, Series>,
@@ -692,7 +687,7 @@ export interface NextBlogSource<
   /** Route base serving blog posts and folders (e.g. `'blog'`). */
   readonly base: Base;
   /** Generated `blogIndex` from `#figatellultimate/blog`. */
-  readonly index: readonly BlogFeedIndexItem<L, Tag, Author, Series>[];
+  readonly index: readonly BlogFeedIndexItem<L>[];
   /** Generated `findBlogPostByUrl` from `#figatellultimate/blog`. */
   readonly findByUrl: (url: string) => Promise<Post | undefined>;
   /** Generated `findBlogFolderByUrl` from `#figatellultimate/blog`. */
@@ -703,9 +698,10 @@ export interface NextBlogSource<
   readonly folderBatches: () => readonly Folder[];
   /** Generated referenced taxonomies and their term-page helpers. */
   readonly taxonomies: {
-    readonly tags: { readonly terms: readonly Tag[] };
+    readonly tags: { readonly terms: readonly Tag[]; readonly field?: string | undefined };
     readonly authors: {
       readonly base: Base;
+      readonly field?: string | undefined;
       readonly terms: readonly Author[];
       readonly data: Readonly<Record<Author, { readonly avatar: string }>>;
       readonly findByUrl: (url: string) => AuthorPage | undefined;
@@ -715,6 +711,8 @@ export interface NextBlogSource<
     /** Absent from a blog configured without series. */
     readonly series?: {
       readonly base: Base;
+      readonly field?: string | undefined;
+      readonly orderField?: string | undefined;
       readonly terms: readonly Series[];
       readonly findByUrl: (url: string) => SeriesPage | undefined;
       readonly termUrl: (term: Series, locale: L) => string | undefined;
@@ -731,7 +729,7 @@ export interface NextBlogRoutesKit<
   Tag extends string,
   Author extends string,
   Series extends string,
-  Post extends NextBlogPost<L, Tag, Author, Series>,
+  Post extends NextBlogPost<L>,
   Folder extends NextBlogFolder<L, K>,
   AuthorPage extends NextAuthorTermPage<L, Author, K>,
   SeriesPage extends NextSeriesTermPage<L, Series>,
@@ -793,7 +791,7 @@ export function createNextBlogRoutes<
   Found extends NextSiteLookupResult<L, C>,
   T extends BlogRoutesTranslator<K, Tag, Author, Series>,
   Compiler,
-  Post extends NextBlogPost<L, Tag, Author, Series>,
+  Post extends NextBlogPost<L>,
   Folder extends NextBlogFolder<L, K>,
   AuthorPage extends NextAuthorTermPage<L, Author, K>,
   SeriesPage extends NextSeriesTermPage<L, Series>,
@@ -806,6 +804,30 @@ export function createNextBlogRoutes<
   const { authors, series } = taxonomies;
   const { site, locales, urls, i18n } = siteCore;
   const blogFields = urls.metadataFields[collection];
+  const tagsField = taxonomies.tags.field ?? 'tags';
+  const authorsField = authors.field ?? 'authors';
+  const seriesField = series?.field ?? 'series';
+  const termFields: BlogTermFields = { tags: tagsField, authors: authorsField, series: seriesField };
+
+  const narrowTerms = <Term extends string>(
+    raw: readonly string[] | undefined,
+    known: readonly Term[],
+  ): readonly Term[] => {
+    if (raw === undefined || raw.length === 0) return [];
+
+    const byKey = new Map<string, Term>(known.map((term) => [term, term]));
+
+    return raw.flatMap((value) => {
+      const matched = byKey.get(value);
+
+      return matched === undefined ? [] : [matched];
+    });
+  };
+
+  const readTermField = (
+    terms: Readonly<Record<string, readonly string[] | undefined>>,
+    field: string,
+  ): readonly string[] | undefined => (Object.hasOwn(terms, field) ? terms[field] : undefined);
 
   async function authorsOf(keys: readonly Author[], locale: L): Promise<readonly BlogAuthor<Author>[]> {
     const t = await i18n.getTranslations(locale);
@@ -820,9 +842,11 @@ export function createNextBlogRoutes<
   }
 
   function seriesPageOf(post: Pick<Post, 'terms' | 'locale'>): SeriesPage | undefined {
-    const key = post.terms.series?.[0];
+    if (series === undefined) return undefined;
 
-    if (key === undefined || series === undefined) return undefined;
+    const key = narrowTerms(readTermField(post.terms, seriesField), series.terms)[0];
+
+    if (key === undefined) return undefined;
 
     const url = series.termUrl(key, post.locale);
 
@@ -836,25 +860,31 @@ export function createNextBlogRoutes<
   ): Promise<Record<string, CardData>> {
     const [t, allAuthors] = await Promise.all([i18n.getTranslations(locale), authorsOf(authors.terms, locale)]);
 
-    return blogCardsOf<Tag, Post>(posts, {
+    const tagLabels = new Map<string, string>(
+      taxonomies.tags.terms.map((key) => [key, t(`taxonomies.tags.${key}.label`)]),
+    );
+
+    return blogCardsOf<Post>(posts, {
       locale,
       fields: blogFields,
+      termFields,
       labels: { tags: t('ui.card.tags'), authors: t('ui.card.authors'), more: t('ui.card.more') },
       currentAuthor,
       authors: allAuthors,
-      tag: (key) => t(`taxonomies.tags.${key}.label`),
+      tag: (key) => tagLabels.get(key) ?? key,
       reading: (minutes) => t('ui.article.reading', { minutes }),
       series: (post) =>
         blogSeriesBadgeOf({
           postUrl: post.url,
           page: seriesPageOf(post),
+          collection,
           title: (term) => t(`taxonomies.series.${term}.title`),
           label: (values) => t('ui.series.badge', values),
         }),
     });
   }
 
-  const listing = defineBlogListing(findByUrl, cardDataOf, blogFields);
+  const listing = defineBlogListing(findByUrl, cardDataOf, blogFields, termFields, collection);
   const { postsOf } = listing;
 
   async function sectionDataOf(
@@ -880,6 +910,7 @@ export function createNextBlogRoutes<
       page: seriesPageOf(post),
       loadPosts: postsOf,
       fields: blogFields,
+      ...(series?.orderField === undefined ? {} : { orderField: series.orderField }),
       describe: async (locale, term) => {
         const t = await i18n.getTranslations(locale);
 
@@ -896,6 +927,7 @@ export function createNextBlogRoutes<
     index,
     urls: urls.mounted,
     fields: blogFields,
+    termFields,
     site,
     urlOf: urls.urlOf,
     findFolder: findFolderByUrl,
@@ -904,13 +936,21 @@ export function createNextBlogRoutes<
     forLocale: async (locale) => {
       const t = await i18n.getTranslations(locale);
 
+      const tagLabels = new Map<string, string>(
+        taxonomies.tags.terms.map((key) => [key, t(`taxonomies.tags.${key}.label`)]),
+      );
+
+      const seriesLabels = new Map<string, string>(
+        (series?.terms ?? []).map((key) => [key, t(`taxonomies.series.${key}.title`)]),
+      );
+
       return {
         title: t('ui.feed.title'),
         description: t('ui.feed.description'),
         label: (key) => t(key),
-        tag: (key) => t(`taxonomies.tags.${key}.label`),
-        series: (key) => t(`taxonomies.series.${key}.title`),
-        authors: async (keys) => (await authorsOf(keys, locale)).map(({ name }) => name),
+        tag: (key) => tagLabels.get(key) ?? key,
+        series: (key) => seriesLabels.get(key) ?? key,
+        authors: async (keys) => (await authorsOf(narrowTerms(keys, authors.terms), locale)).map(({ name }) => name),
       };
     },
   });
@@ -923,7 +963,7 @@ export function createNextBlogRoutes<
     urlOf: urls.urlOf,
     find: findByUrl,
     titleOf: (entry) => blogEditorialOf(entry, blogFields).title,
-    authorsOf: (entry) => authorsOf(entry.terms.authors, entry.locale),
+    authorsOf: (entry) => authorsOf(narrowTerms(readTermField(entry.terms, authorsField), authors.terms), entry.locale),
     site,
   });
 
@@ -932,6 +972,7 @@ export function createNextBlogRoutes<
     batches: folderBatches,
     listing,
     segment: 'folder',
+    collection,
     sections: (folder, range) => {
       if (folder.subfolders.length === 0) return undefined;
 
@@ -948,6 +989,7 @@ export function createNextBlogRoutes<
     listings: authors.listingIndexes,
     listing,
     segment: 'term',
+    collection,
   });
 
   return {

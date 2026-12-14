@@ -7,20 +7,26 @@ import { CARD_CHUNK, indexStrategyOf, ranksOf, termsOf } from '@figatellultimate
 
 import { archiveOf, type ArchiveYear } from './archive.js';
 import type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
-import type { PostItem } from './blog-facets.js';
+import type { BlogTermFields, PostItem } from './blog-facets.js';
 import { rssOfSelection, selectFeedEntries } from './feed.js';
 import { seriesOf, type SeriesNavigation } from './index.js';
 import { parseDate, text } from './shared.js';
 import type { MetadataFields, Site } from './types.js';
 
 export type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
-export { SORTS, listingFacets, postsEngine, type Facet, type PostItem } from './blog-facets.js';
+export { SORTS, listingFacets, postsEngine, type BlogTermFields, type Facet, type PostItem } from './blog-facets.js';
 
 /** Minimal post shape accepted by blog listing projections, driven by configured `MetadataFields`. */
 export interface BlogListingPost {
   readonly url: string;
   readonly data: Readonly<Record<string, unknown>>;
-  readonly terms: { readonly authors: readonly string[]; readonly tags: readonly string[] };
+  readonly terms: Readonly<Record<string, readonly string[] | undefined>>;
+}
+
+function readTerms(terms: Readonly<Record<string, readonly string[] | undefined>>, field: string): readonly string[] {
+  const value = Object.hasOwn(terms, field) ? terms[field] : undefined;
+
+  return value ?? [];
 }
 
 /**
@@ -111,30 +117,31 @@ export function authorPillOf(author: BlogAuthor, current?: string): CardData['au
  * blogCardsOf(posts, { locale: 'fr', fields: metadataFields.blog, labels, authors, tag, reading });
  */
 export function blogCardsOf<
-  K extends string,
   P extends BlogListingPost & {
     readonly reading?: { readonly minutes: number } | undefined;
-    readonly terms: { readonly tags: readonly K[] };
   },
 >(
   posts: readonly P[],
   options: {
     readonly locale: string;
     readonly fields?: MetadataFields | undefined;
+    readonly termFields?: BlogTermFields | undefined;
     readonly labels: CardData['labels'];
     readonly authors: readonly BlogAuthor[];
     readonly currentAuthor?: string | undefined;
-    readonly tag: (key: K) => string;
+    readonly tag: (key: string) => string;
     readonly reading?: ((minutes: number) => string) | undefined;
     readonly series?: ((post: P) => CardData['series']) | undefined;
   },
 ): Record<string, CardData> {
-  const { fields } = options;
+  const { fields, termFields } = options;
+  const tagsField = termFields?.tags ?? 'tags';
+  const authorsField = termFields?.authors ?? 'authors';
   const authors = new Map(options.authors.map((author) => [author.key, author]));
 
   return Object.fromEntries(
     posts.map((post): [string, CardData] => {
-      const tags: readonly K[] = post.terms.tags;
+      const tags = readTerms(post.terms, tagsField);
       const title = readField(post.data, fields?.title, 'title') ?? post.url;
       const description = readField(post.data, fields?.description, 'description');
       const image = readField(post.data, fields?.image, 'image');
@@ -157,7 +164,7 @@ export function blogCardsOf<
           locale: options.locale,
           labels: options.labels,
           tags: tags.map((key) => ({ key, label: options.tag(key) })),
-          authors: post.terms.authors.flatMap((key) => {
+          authors: readTerms(post.terms, authorsField).flatMap((key) => {
             const author = authors.get(key);
 
             return author === undefined ? [] : [authorPillOf(author, options.currentAuthor)];
@@ -219,7 +226,15 @@ export async function blogArchiveOf(
  * @example
  * itemsOf(posts, 'fr', metadataFields.blog);
  */
-export function itemsOf(posts: readonly BlogListingPost[], locale: string, fields?: MetadataFields): PostItem[] {
+export function itemsOf(
+  posts: readonly BlogListingPost[],
+  locale: string,
+  fields?: MetadataFields,
+  termFields?: BlogTermFields,
+): PostItem[] {
+  const tagsField = termFields?.tags ?? 'tags';
+  const authorsField = termFields?.authors ?? 'authors';
+
   // By the moment each date is, never its text: `2019-08-14 21:00` and `2019-08-14T23:00+02:00` are the same.
   const times = new Map<BlogListingPost, number>(
     posts.map((post) => {
@@ -249,8 +264,8 @@ export function itemsOf(posts: readonly BlogListingPost[], locale: string, field
 
   return posts.map((post, index) => ({
     url: post.url,
-    tags: post.terms.tags,
-    authors: post.terms.authors,
+    tags: readTerms(post.terms, tagsField),
+    authors: readTerms(post.terms, authorsField),
     byDate: byDate[index] ?? 0,
     byTitle: byTitle[index] ?? 0,
   }));
@@ -418,7 +433,17 @@ export function pagedFolderOf(
 }
 
 /** A generated collection index item, directly or inside a taxonomy term page. */
-export type BlogReference = { readonly url: string } | { readonly item: { readonly url: string } };
+export type BlogReference =
+  { readonly url: string } | { readonly collection?: string | undefined; readonly item: { readonly url: string } };
+
+/** Keeps only references belonging to `collection` (or untagged references without a `collection` discriminator). */
+function filterBlogReferences(entries: readonly BlogReference[], collection?: string): readonly BlogReference[] {
+  if (collection === undefined) return entries;
+
+  return entries.filter(
+    (entry) => !('collection' in entry) || entry.collection === undefined || entry.collection === collection,
+  );
+}
 
 /** A static listing's data operations. Each chunk and page loads its requested slice only. */
 export interface BlogListing<L extends string, P extends BlogListingPost> {
@@ -459,10 +484,14 @@ export function defineBlogListing<L extends string, P extends BlogListingPost>(
   find: (url: string) => Promise<P | undefined>,
   cards: (posts: readonly P[], locale: L, author?: string) => Promise<Record<string, CardData>>,
   fields?: MetadataFields,
+  termFields?: BlogTermFields,
+  collection?: string,
 ): BlogListing<L, P> {
   const postsOf = async (entries: readonly BlogReference[]): Promise<P[]> => {
+    const scoped = filterBlogReferences(entries, collection);
+
     const found = await Promise.all(
-      entries.map(async (entry): Promise<readonly P[]> => {
+      scoped.map(async (entry): Promise<readonly P[]> => {
         const post = await find('item' in entry ? entry.item.url : entry.url);
 
         return post === undefined ? [] : [post];
@@ -476,14 +505,15 @@ export function defineBlogListing<L extends string, P extends BlogListingPost>(
     postsOf,
     async index(entries, locale, author) {
       const posts = await postsOf(entries);
-      const items = itemsOf(posts, locale, fields);
+      const items = itemsOf(posts, locale, fields, termFields);
 
       return indexStrategyOf(posts.length) === 'split'
         ? splitBlogIndex(items)
         : { strategy: 'whole', items, cards: await cards(posts, locale, author) };
     },
     async chunk(entries, locale, chunk, author) {
-      const posts = await postsOf(entries.slice(chunk * CARD_CHUNK, (chunk + 1) * CARD_CHUNK));
+      const scoped = filterBlogReferences(entries, collection);
+      const posts = await postsOf(scoped.slice(chunk * CARD_CHUNK, (chunk + 1) * CARD_CHUNK));
 
       return { cards: await cards(posts, locale, author) };
     },
@@ -496,39 +526,26 @@ export function defineBlogListing<L extends string, P extends BlogListingPost>(
 }
 
 /** Minimal generated blog index entry accepted by `blogRssOf`. */
-export interface BlogFeedIndexItem<
-  L extends string = string,
-  T extends string = string,
-  A extends string = string,
-  S extends string = string,
-> {
+export interface BlogFeedIndexItem<L extends string = string> {
   readonly url: string;
   readonly locale: L;
   readonly alternates: Readonly<Partial<Record<string, string>>>;
   readonly reserved?: boolean | undefined;
   readonly segments: Readonly<Record<string, string>>;
-  readonly terms: {
-    readonly tags?: readonly T[] | undefined;
-    readonly authors?: readonly A[] | undefined;
-    readonly series?: readonly S[] | undefined;
-  };
+  readonly terms: Readonly<Record<string, readonly string[] | undefined>>;
   readonly load: () => Promise<{ readonly data: Readonly<Record<string, unknown>> }>;
 }
 
 /** Options of `blogRssOf`. */
-export interface BlogRssOptions<
-  L extends string,
-  T extends string = string,
-  A extends string = string,
-  S extends string = string,
-  FLabel extends string = string,
-> {
+export interface BlogRssOptions<L extends string, FLabel extends string = string> {
   /** Locale whose feed is built. */
   readonly locale: L;
   /** Generated collection index (e.g. `blogIndex`). */
-  readonly index: readonly BlogFeedIndexItem<L, T, A, S>[];
+  readonly index: readonly BlogFeedIndexItem<L>[];
   /** Collection metadata fields (e.g. `metadataFields.blog`). */
   readonly fields: MetadataFields;
+  /** Optional frontmatter field names when `tags`, `authors` or `series` was renamed via `field`. */
+  readonly termFields?: BlogTermFields | undefined;
   readonly site: Site;
   /** Feed channel title, description, page URL and self feed URL. */
   readonly channel: {
@@ -546,11 +563,11 @@ export interface BlogRssOptions<
   /** Translates a folder's message label key when `findFolder` is provided. */
   readonly label?: ((key: FLabel) => string) | undefined;
   /** Translates a tag key to its RSS category name. */
-  readonly tag?: ((key: T) => string) | undefined;
+  readonly tag?: ((key: string) => string) | undefined;
   /** Translates a series key to its RSS category name. */
-  readonly series?: ((key: S) => string) | undefined;
+  readonly series?: ((key: string) => string) | undefined;
   /** Translates an entry's author keys to display names. */
-  readonly authors?: ((keys: readonly A[]) => readonly string[] | Promise<readonly string[]>) | undefined;
+  readonly authors?: ((keys: readonly string[]) => readonly string[] | Promise<readonly string[]>) | undefined;
   /** Maximum number of newest entries included; default 20. */
   readonly limit?: number | undefined;
 }
@@ -565,17 +582,14 @@ export interface BlogRssOptions<
  * @example
  * const xml = await blogRssOf({ locale, index: blogIndex, fields: metadataFields.blog, site, channel, tag, authors });
  */
-export async function blogRssOf<
-  L extends string,
-  T extends string = string,
-  A extends string = string,
-  S extends string = string,
-  FLabel extends string = string,
->(options: BlogRssOptions<L, T, A, S, FLabel>): Promise<string> {
+export async function blogRssOf<L extends string, FLabel extends string = string>(
+  options: BlogRssOptions<L, FLabel>,
+): Promise<string> {
   const {
     locale,
     index,
     fields,
+    termFields,
     site,
     channel,
     findFolder,
@@ -587,6 +601,10 @@ export async function blogRssOf<
     authors,
     limit,
   } = options;
+
+  const tagsField = termFields?.tags ?? 'tags';
+  const authorsField = termFields?.authors ?? 'authors';
+  const seriesField = termFields?.series ?? 'series';
 
   const items = index.filter((item) => item.locale === locale && item.reserved !== true);
 
@@ -602,7 +620,7 @@ export async function blogRssOf<
 
   const selected = selectFeedEntries(loaded, fields, limit);
 
-  const folderLabelsOf = (item: BlogFeedIndexItem<L, T, A, S>): readonly string[] => {
+  const folderLabelsOf = (item: BlogFeedIndexItem<L>): readonly string[] => {
     if (findFolder === undefined || urlOf === undefined || label === undefined) return [];
 
     const values = Object.values(item.segments);
@@ -621,9 +639,9 @@ export async function blogRssOf<
     selected.map(({ entry: { item } }) => [
       item.url,
       [
-        ...(tag === undefined ? [] : (item.terms.tags ?? []).map(tag)),
+        ...(tag === undefined ? [] : readTerms(item.terms, tagsField).map(tag)),
         ...folderLabelsOf(item),
-        ...(series === undefined ? [] : (item.terms.series ?? []).map(series)),
+        ...(series === undefined ? [] : readTerms(item.terms, seriesField).map(series)),
       ],
     ]),
   );
@@ -635,7 +653,7 @@ export async function blogRssOf<
           await Promise.all(
             selected.map(async ({ entry: { item } }): Promise<readonly [string, readonly string[]]> => [
               item.url,
-              await authors(item.terms.authors ?? []),
+              await authors(readTerms(item.terms, authorsField)),
             ]),
           ),
         );
@@ -766,14 +784,16 @@ export function blogSeriesBadgeOf<S extends string>(options: {
         readonly entries: readonly BlogReference[];
       }
     | undefined;
+  readonly collection?: string | undefined;
   readonly title: (term: S) => string;
   readonly label: (values: { readonly title: string; readonly position: number; readonly total: number }) => string;
 }): CardData['series'] {
-  const { postUrl, page } = options;
+  const { postUrl, page, collection } = options;
 
   if (page === undefined) return undefined;
 
-  const position = page.entries.findIndex((entry) => ('item' in entry ? entry.item.url : entry.url) === postUrl);
+  const entries = filterBlogReferences(page.entries, collection);
+  const position = entries.findIndex((entry) => ('item' in entry ? entry.item.url : entry.url) === postUrl);
 
   if (position === -1) return undefined;
 
@@ -781,7 +801,7 @@ export function blogSeriesBadgeOf<S extends string>(options: {
 
   return {
     title,
-    label: options.label({ title, position: position + 1, total: page.entries.length }),
+    label: options.label({ title, position: position + 1, total: entries.length }),
     href: page.url,
   };
 }

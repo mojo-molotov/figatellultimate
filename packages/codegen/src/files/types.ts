@@ -77,6 +77,7 @@ export function typesFile(
       isExported: true,
       docs: ['Light index item: everything but the data and the body, which are loaded lazily.'],
       properties: [
+        property('collection', literal(name)),
         property('key', 'string'),
         property('locale', 'Locale'),
         property('route', 'string'),

@@ -332,7 +332,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
   }
 
   if (options.authors !== undefined) {
-    const authors = authorsOf(options.authors, options.indexed);
+    const authors = authorsOf(options.authors, options.indexed, name);
 
     if (authors.bios !== undefined) collections[authors.bios.name] = authors.bios.collection;
 
@@ -346,6 +346,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
       messages: seriesMessages,
       pages: {
         base: options.series.base ?? 'series',
+        collections: [name],
         ...(seriesMessages.includes('description') ? { metadata: { description: 'description' } } : {}),
         ...(options.indexed === false ? { indexed: false } : {}),
       },
@@ -412,7 +413,8 @@ function folderPagesOf(
  */
 function authorsOf(
   authors: BlogAuthorsOptions,
-  indexed?: boolean,
+  indexed: boolean | undefined,
+  collectionName: string,
 ): {
   readonly taxonomy: Taxonomy;
   readonly bios?: { readonly name: string; readonly collection: Collection } | undefined;
@@ -426,6 +428,7 @@ function authorsOf(
       base: authors.base ?? 'authors',
       perPage: authors.perPage ?? 12,
       index: authors.index ?? 'author-listing',
+      collections: [collectionName],
       ...(messages.includes('bio') ? { metadata: { description: 'bio' } } : {}),
       ...(indexed === false ? { indexed: false } : {}),
     },

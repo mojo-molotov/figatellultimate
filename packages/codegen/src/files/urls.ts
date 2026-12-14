@@ -343,7 +343,8 @@ export function urlsFile(
       ],
       returnType: 'string',
       statements: [
-        "const route = `/${segments.join('/')}`;",
+        "const parts = segments.flatMap((part) => part.split('/')).filter((part) => part !== '');",
+        "const route = `/${parts.join('/')}`;",
         `const path = ${prefixed} ? \`/\${locale}\${route === '/' ? '' : route}\` : route;`,
         trailingSlash ? "return path.endsWith('/') ? path : `${path}/`;" : 'return path;',
       ],

@@ -28,6 +28,7 @@ import type { ContentSource, MdxEvaluation } from './content/ports.js';
 export type { MdxEvaluation } from './content/ports.js';
 import type { Taxonomy } from './declarations/taxonomy.js';
 import { InvalidUrlOptionsError, resolveUrlOptions, type UrlOptions } from './paths/url.js';
+import { ok } from './shared/result.js';
 
 /** Thrown by `defineConfig` on an invalid configuration (invalid configuration is the only case where core throws). */
 export class InvalidConfigError extends Error {
@@ -686,6 +687,33 @@ export function defineConfig(config: FigatellultimateConfig): FigatellultimateCo
  * @example
  * const config = parseConfig((await import(configUrl)).default);
  */
+function withEvaluation(source: ContentSource, evaluation: MdxEvaluation): ContentSource {
+  const wrapped: ContentSource = {
+    evaluation,
+    directories: () => source.directories(),
+    documents: (options) => source.documents(options),
+    ...(typeof source.validate === 'function'
+      ? {
+          validate: (collection, sourcePath, frontmatter) =>
+            source.validate === undefined
+              ? Promise.resolve(ok(frontmatter))
+              : source.validate(collection, sourcePath, frontmatter),
+        }
+      : {}),
+    ...(typeof source.watch === 'function'
+      ? {
+          watch: (onChange) =>
+            source.watch === undefined ? Promise.resolve({ stop: () => Promise.resolve() }) : source.watch(onChange),
+        }
+      : {}),
+    ...(typeof source.typeSource === 'function'
+      ? { typeSource: (collection, fromDirectory) => source.typeSource?.(collection, fromDirectory) }
+      : {}),
+  };
+
+  return Object.freeze(wrapped);
+}
+
 export function parseConfig(value: unknown): FigatellultimateConfig {
   validate(value);
   const config = value;
@@ -700,7 +728,7 @@ export function parseConfig(value: unknown): FigatellultimateConfig {
 
   return Object.freeze({
     ...config,
-    source: evaluation === undefined ? config.source : { ...config.source, evaluation },
+    source: evaluation === undefined ? config.source : withEvaluation(config.source, evaluation),
     output: config.output ?? DEFAULT_OUTPUT,
     publicDirectory: config.publicDirectory ?? DEFAULT_PUBLIC_DIRECTORY,
     extensions: Object.freeze([...(config.extensions ?? ['.mdx'])]),

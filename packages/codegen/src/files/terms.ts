@@ -110,6 +110,10 @@ export function termData(
     const seen = new Set<string>();
 
     for (const [field, taxonomy] of Object.entries(config.collections[entry.descriptor.collection]?.references ?? {})) {
+      const allowed = config.taxonomies?.[taxonomy]?.pages?.collections;
+
+      if (allowed !== undefined && !allowed.includes(entry.descriptor.collection)) continue;
+
       for (const term of entry.terms[field] ?? []) {
         const key = `${entry.descriptor.locale}\u0000${taxonomy}\u0000${term}`;
 
@@ -206,12 +210,20 @@ export function termTaxonomies(
 ): readonly { readonly name: string; readonly collections: readonly string[] }[] {
   return Object.entries(config.taxonomies ?? {})
     .filter(([, taxonomy]) => taxonomy.pages !== null)
-    .map(([name]) => ({
-      name,
-      collections: Object.entries(config.collections)
-        .filter(([, collection]) => Object.values(collection.references).includes(name))
-        .map(([collection]) => collection),
-    }));
+    .map(([name, taxonomy]) => {
+      const allowed = taxonomy.pages?.collections;
+
+      return {
+        name,
+        collections: Object.entries(config.collections)
+          .filter(
+            ([collectionName, collection]) =>
+              Object.values(collection.references).includes(name) &&
+              (allowed === undefined || allowed.includes(collectionName)),
+          )
+          .map(([collection]) => collection),
+      };
+    });
 }
 
 /**

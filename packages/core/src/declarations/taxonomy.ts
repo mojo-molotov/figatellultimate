@@ -62,6 +62,11 @@ export interface TermPages {
    * omits them from the sitemap. Default: `true`.
    */
   readonly indexed?: boolean;
+  /**
+   * Optional list of collection names whose entries are included on this taxonomy's term pages (and counted toward
+   * pagination). Omit to include every referencing collection.
+   */
+  readonly collections?: readonly string[];
 }
 
 function validate(terms: readonly string[]): void {
@@ -154,12 +159,30 @@ function validatePages(pages: unknown, terms: readonly string[], messages: reado
     throw new InvalidTaxonomyError('Taxonomy pages: `indexed` must be a boolean.');
   }
 
+  const rawCollections: unknown =
+    typeof pages === 'object' && pages !== null ? Reflect.get(pages, 'collections') : undefined;
+
+  let collections: readonly string[] | undefined;
+
+  if (rawCollections !== undefined) {
+    if (
+      !Array.isArray(rawCollections) ||
+      rawCollections.length === 0 ||
+      !rawCollections.every((entry): entry is string => typeof entry === 'string' && entry.trim() !== '')
+    ) {
+      throw new InvalidTaxonomyError('Taxonomy pages: `collections` must be a non-empty list of collection names.');
+    }
+
+    collections = Object.freeze([...rawCollections]);
+  }
+
   return Object.freeze({
     base,
     ...(typeof perPage === 'number' ? { perPage } : {}),
     ...(typeof index === 'string' ? { index } : {}),
     ...(metadata === undefined ? {} : { metadata }),
     ...(indexed === false ? { indexed: false } : {}),
+    ...(collections === undefined ? {} : { collections }),
   });
 }
 

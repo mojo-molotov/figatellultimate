@@ -29,6 +29,8 @@ import {
   pagedFolderOf,
   pagedListingOf,
   subfolderKey,
+  type BlogReference,
+  type BlogTermFields,
 } from '@figatellultimate/site/blog';
 import { entryCardLabelsFrom, type EntryCardLabelKey } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
@@ -46,7 +48,13 @@ import {
 
 import { NextAuthorPage, NextBlogFolderPage, NextSeriesPage } from './blog-pages.js';
 import { NextPostFooter, NextPostMeta, NextPostSeries, NextPostSeriesPager } from './blog-post.js';
-import type { NextSiteFoundEntry, NextSiteKit, NextSiteLookupResult, SiteTranslator } from './create-site.js';
+import type {
+  NextSiteEntry,
+  NextSiteFoundEntry,
+  NextSiteKit,
+  NextSiteLookupResult,
+  SiteTranslator,
+} from './create-site.js';
 import type { RequiredMessages } from './required-messages.js';
 import type {
   BlogRoutesTranslator,
@@ -132,7 +140,7 @@ export function createNextBlog<
     Precompiled<KPageOf>,
     Precompiled<KRange>
   >,
-  Post extends NextBlogPost<L, Tag, Author, Series>,
+  Post extends NextBlogPost<L>,
   Folder extends NextBlogFolder<L, K>,
   AuthorPage extends NextAuthorTermPage<L, Author, K>,
   SeriesPage extends NextSeriesTermPage<L, Series>,
@@ -150,6 +158,33 @@ export function createNextBlog<
   const { base: authorsBase } = authors;
   const { fields: blogFields, postsOf, authorsOf, cardDataOf, sectionDataOf, seriesOfPost } = blogRoutes;
   const { site, locales, urls, navigationOf, i18n, Body, SiteHeader, EntryPage, entryMetadata } = siteKit;
+  const tagsField = taxonomies.tags.field ?? 'tags';
+  const authorsField = authors.field ?? 'authors';
+  const seriesField = series?.field ?? 'series';
+  const termFields: BlogTermFields = { tags: tagsField, authors: authorsField, series: seriesField };
+
+  const narrowTerms = <Term extends string>(
+    terms: Readonly<Record<string, readonly string[] | undefined>>,
+    field: string,
+    known: readonly Term[],
+  ): readonly Term[] => {
+    const raw = Object.hasOwn(terms, field) ? terms[field] : undefined;
+
+    if (raw === undefined || raw.length === 0) return [];
+
+    const byKey = new Map<string, Term>(known.map((term) => [term, term]));
+
+    return raw.flatMap((value) => {
+      const matched = byKey.get(value);
+
+      return matched === undefined ? [] : [matched];
+    });
+  };
+
+  const blogEntriesOf = (entries: readonly BlogReference[]): readonly BlogReference[] =>
+    entries.filter(
+      (entry) => !('collection' in entry) || entry.collection === undefined || entry.collection === collection,
+    );
 
   const unindexed = paginatedListingsWithoutIndex(
     urls.mounted.flatMap((item) => {
@@ -198,7 +233,7 @@ export function createNextBlog<
   async function postMetadataOf(found: NextSiteFoundEntry<L, C>, post: Post): Promise<Metadata> {
     const [t, postAuthors] = await Promise.all([
       i18n.getTranslations(post.locale),
-      authorsOf(post.terms.authors, post.locale),
+      authorsOf(narrowTerms(post.terms, authorsField, authors.terms), post.locale),
     ]);
 
     return entryMetadata(found, { authors: postAuthors, authorLabel: t('ui.meta.writtenBy') });
@@ -208,7 +243,7 @@ export function createNextBlog<
   async function renderPost(found: NextSiteFoundEntry<L, C>, post: Post, extra?: ReactNode): Promise<ReactNode> {
     const [t, postAuthors, postSeries, relatedPosts] = await Promise.all([
       i18n.getTranslations(post.locale),
-      authorsOf(post.terms.authors, post.locale),
+      authorsOf(narrowTerms(post.terms, authorsField, authors.terms), post.locale),
       seriesOfPost(post),
       Promise.all<Post | undefined>(post.related.map((url) => findPostByUrl(url))),
     ]);
@@ -264,7 +299,10 @@ export function createNextBlog<
               title={editorial.title}
               date={editorial.date}
               locale={post.locale}
-              tags={post.terms.tags.map((key) => ({ key, label: t(`taxonomies.tags.${key}.label`) }))}
+              tags={narrowTerms(post.terms, tagsField, taxonomies.tags.terms).map((key) => ({
+                key,
+                label: t(`taxonomies.tags.${key}.label`),
+              }))}
               authors={postAuthors}
               related={relatedPosts.flatMap((related) => {
                 if (related === undefined) return [];
@@ -290,8 +328,24 @@ export function createNextBlog<
     );
   }
 
-  /** The site's entry for a post, mounted at its URL. */
+  function isLoadedPostEntry(value: unknown): value is NextSiteEntry<L> {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      typeof Reflect.get(value, 'locale') === 'string' &&
+      typeof Reflect.get(value, 'url') === 'string' &&
+      typeof Reflect.get(value, 'body') === 'string' &&
+      typeof Reflect.get(value, 'alternates') === 'object' &&
+      Reflect.get(value, 'alternates') !== null &&
+      typeof Reflect.get(value, 'data') === 'object' &&
+      Reflect.get(value, 'data') !== null
+    );
+  }
+
+  /** The site's entry for a post: resolved directly when loaded from a getter (including reserved entries), else by URL. */
   async function foundOf(post: Post): Promise<NextSiteFoundEntry<L, C>> {
+    if (isLoadedPostEntry(post)) return { kind: 'entry', collection, entry: post };
+
     const found = await urls.findByUrl(post.url);
 
     if (found === undefined || !siteKit.isEntry(found) || found.collection !== collection) notFound();
@@ -312,7 +366,8 @@ export function createNextBlog<
 
       if (valid === undefined) return undefined;
 
-      const pageUrl = urls.urlOf(valid, [routeBase, ...url]);
+      const baseParts = routeBase.split('/').filter((part) => part !== '');
+      const pageUrl = urls.urlOf(valid, [...baseParts, ...url]);
       const folder = findFolderByUrl(pageUrl);
 
       if (folder !== undefined) return { kind: 'folder', folder };
@@ -371,9 +426,9 @@ export function createNextBlog<
               view={{
                 kind: 'listing',
                 listingKey: Object.values(folder.segments).join('/'),
-                items: itemsOf(posts, locale, blogFields),
+                items: itemsOf(posts, locale, blogFields, termFields),
                 cards: await cardDataOf(posts, locale),
-                facets: listingFacets(folder.facets),
+                facets: listingFacets(folder.facets, termFields),
                 // Not paginated: every post at hand, no index to read.
                 paged: folder.index === undefined ? undefined : pagedListingOf(folder, urls.pageSegment),
                 labels,
@@ -422,7 +477,9 @@ export function createNextBlog<
       const { locale, url = [] } = await params;
       const valid = locales.resolve(locale);
 
-      return valid === undefined ? undefined : authors.findByUrl(urls.urlOf(valid, [routeBase, ...url]));
+      const baseParts = routeBase.split('/').filter((part) => part !== '');
+
+      return valid === undefined ? undefined : authors.findByUrl(urls.urlOf(valid, [...baseParts, ...url]));
     },
     match: (page) => page,
     metadata: async (page) => {
@@ -441,16 +498,22 @@ export function createNextBlog<
     },
     render: async (page) => {
       const { locale, term } = page;
+      const scopedEntries = blogEntriesOf(page.entries);
+
+      const scopedPages = page.perPage === undefined ? 1 : Math.max(1, Math.ceil(scopedEntries.length / page.perPage));
+
+      if (page.page > scopedPages) notFound();
 
       const [t, posts, bio, labels] = await Promise.all([
         i18n.getTranslations(locale),
-        postsOf(pageItems(page.entries, page.page, page.perPage)),
+        postsOf(pageItems(scopedEntries, page.page, page.perPage)),
         page.content?.load(),
         listingLabels(locale),
       ]);
 
       const name = t(`taxonomies.authors.${term}.name`);
       const authorListing = listingLocalesOf(authors.findByUrl(page.first) ?? page, authors.findByUrl);
+      const scopedPage = { ...page, entries: scopedEntries, pages: scopedPages };
 
       return (
         <NextAuthorPage
@@ -466,11 +529,11 @@ export function createNextBlog<
             bio === undefined ? undefined : <Body code={bio.data.mdx} componentNames={bio.data.mdxComponents} />
           }
           header={<SiteHeader locale={locale} url={page.url} title={name} listing={authorListing} />}
-          items={itemsOf(posts, locale, blogFields)}
+          items={itemsOf(posts, locale, blogFields, termFields)}
           cards={await cardDataOf(posts, locale, term)}
           labels={labels}
-          facets={listingFacets(page.facets)}
-          paged={page.index === undefined ? undefined : pagedListingOf(page, urls.pageSegment)}
+          facets={listingFacets(page.facets, termFields)}
+          paged={page.index === undefined ? undefined : pagedListingOf(scopedPage, urls.pageSegment)}
         />
       );
     },
@@ -487,7 +550,9 @@ export function createNextBlog<
             const { locale, url = [] } = await params;
             const valid = locales.resolve(locale);
 
-            return valid === undefined ? undefined : series.findByUrl(urls.urlOf(valid, [routeBase, ...url]));
+            const baseParts = routeBase.split('/').filter((part) => part !== '');
+
+            return valid === undefined ? undefined : series.findByUrl(urls.urlOf(valid, [...baseParts, ...url]));
           },
           match: (page) => page,
           metadata: async (page) => {
@@ -506,10 +571,7 @@ export function createNextBlog<
           render: async (page) => {
             const { locale, term } = page;
 
-            const [t, posts] = await Promise.all([
-              i18n.getTranslations(locale),
-              postsOf(page.entries.map((entry) => entry.item)),
-            ]);
+            const [t, posts] = await Promise.all([i18n.getTranslations(locale), postsOf(blogEntriesOf(page.entries))]);
 
             const title = t(`taxonomies.series.${term}.title`);
             const description = t(`taxonomies.series.${term}.description`);

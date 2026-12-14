@@ -140,7 +140,7 @@ describe('presets', () => {
       'a series without a description has no description for its pages',
       { series: { terms: ['vigils'], messages: ['title'] } },
       (blog) => blog.taxonomies['series']?.pages,
-      { base: 'series' },
+      { base: 'series', collections: ['blog'] },
     ],
   ])('%s', (_, options, select, expected) => {
     expect(select(blogPreset(options))).toEqual(expected);

@@ -149,7 +149,7 @@ describe('emit', () => {
     expect(file(generated, 'mdx/index.d.ts')).toContain('typeof import("../../../components/chart")["default"]');
   });
 
-  it('quotes taxonomy reference fields that are not JavaScript identifiers', () => {
+  it('keys siteManifest taxonomies by taxonomy name and preserves renamed reference fields (including non-identifiers)', () => {
     const configured = defineConfig({
       ...config,
       collections: {
@@ -165,7 +165,8 @@ describe('emit', () => {
 
     const generated = [...emit({ config: configured, assembly: assembly(), outputDirectory: OUTPUT })];
 
-    expect(file(generated, 'site/index.js')).toContain('"post-tags":');
+    expect(file(generated, 'site/index.js')).toContain('"tags":');
+    expect(file(generated, 'site/index.js')).toContain('field: "post-tags"');
   });
 
   it('keeps folder helpers in the manifest when a configured collection has no published entries', () => {

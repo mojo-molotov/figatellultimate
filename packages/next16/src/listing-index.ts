@@ -186,6 +186,7 @@ export function blogListingRoute<
   readonly batches?: (() => readonly Page[]) | undefined;
   readonly listing: Pick<BlogListing<L, never>, 'index' | 'chunk' | 'batch'>;
   readonly segment: string;
+  readonly collection?: string | undefined;
   readonly sections?: (
     page: Page,
     range: { readonly from: number; readonly to: number },
@@ -198,22 +199,38 @@ export function blogListingRoute<
 
   const author = (page: Page): string | undefined => ('term' in page ? page.term : undefined);
 
+  const entriesOf = (page: Page): readonly BlogReference[] => {
+    const { collection } = options;
+
+    if (collection === undefined) return page.entries;
+
+    return page.entries.filter(
+      (entry) => !('collection' in entry) || entry.collection === undefined || entry.collection === collection,
+    );
+  };
+
+  const pageCountOf = (page: Page): number => {
+    if (options.collection === undefined || page.perPage === undefined) return page.pages;
+
+    return Math.max(1, Math.ceil(entriesOf(page).length / page.perPage));
+  };
+
   return listingIndexRoute({
     listings: options.listings,
     params: (page) => params(page),
-    build: (page) => options.listing.index(page.entries, page.locale, author(page)),
+    build: (page) => options.listing.index(entriesOf(page), page.locale, author(page)),
     chunks: {
-      count: (page) => chunkCountOf(page.entries.length),
+      count: (page) => chunkCountOf(entriesOf(page).length),
       params: (page, chunk) => params(page, chunkPath(chunk)),
-      build: (page, chunk) => options.listing.chunk(page.entries, page.locale, chunk, author(page)),
+      build: (page, chunk) => options.listing.chunk(entriesOf(page), page.locale, chunk, author(page)),
     },
     pages: {
       listings: options.batches,
-      count: (page) => page.pages,
+      count: (page) => pageCountOf(page),
       params: (page, from) => params(page, batchPath(from)),
       build: (page, range) =>
         options.sections?.(page, range) ??
-        options.listing.batch(batchItems(page.entries, range, page.perPage), page.locale, author(page)),
+        options.listing.batch(batchItems(entriesOf(page), range, page.perPage), page.locale, author(page)),
     },
   });
 }

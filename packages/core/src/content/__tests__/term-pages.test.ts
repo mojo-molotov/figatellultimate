@@ -133,6 +133,32 @@ describe('termPagesOf', () => {
 
     expect(found.map((page) => page.url)).toContain('/fr/authors/gustave');
   });
+
+  it('scopes term pages and pagination to pages.collections when declared', () => {
+    const urls = createUrlBuilder(locales);
+    const withAuthors = { ...collections, pages: defineCollection({ ...pages, references: { authors: 'authors' } }) };
+
+    const scopedAuthors = defineTaxonomy(['gustave'], {
+      pages: { base: 'authors', perPage: 1, collections: ['blog'] },
+    });
+
+    const sources = [...src('blog', 'news/bot/post-01.mdx'), ...src('pages', 'guides/intro.mdx')];
+
+    const entries = analyze({ locales, collections: withAuthors, sources }).entries.map((descriptor) => ({
+      descriptor,
+      terms: { authors: ['gustave'] },
+    }));
+
+    const found = termPagesOf({
+      locales,
+      collections: withAuthors,
+      taxonomies: { authors: scopedAuthors },
+      urls,
+      entries,
+    });
+
+    expect(found.map((page) => [page.url, page.pages])).toEqual([['/authors/gustave', 1]]);
+  });
 });
 
 describe('termPageCollisions', () => {

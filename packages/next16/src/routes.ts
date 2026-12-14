@@ -19,7 +19,7 @@ import {
   type MountedUrl,
   type Site,
 } from '@figatellultimate/site';
-import { blogRssOf, type BlogFeedIndexItem } from '@figatellultimate/site/blog';
+import { blogRssOf, type BlogFeedIndexItem, type BlogTermFields } from '@figatellultimate/site/blog';
 // With its extension: `next` declares no `exports`, and an ES module resolved as `nodenext` needs the real file.
 import { NextResponse, type NextRequest } from 'next/server.js';
 
@@ -431,30 +431,26 @@ export function llmsFullRoute<L extends string>(options: LlmsFullRouteOptions<L>
 }
 
 /** Localized strings and formatters returned by `blogFeedRoute`'s `forLocale`. */
-export interface BlogFeedLocaleTexts<T extends string, A extends string, S extends string, FLabel extends string> {
+export interface BlogFeedLocaleTexts<FLabel extends string = string> {
   readonly title: string;
   readonly description: string;
   readonly label?: ((key: FLabel) => string) | undefined;
-  readonly tag?: ((key: T) => string) | undefined;
-  readonly series?: ((key: S) => string) | undefined;
-  readonly authors?: ((keys: readonly A[]) => readonly string[] | Promise<readonly string[]>) | undefined;
+  readonly tag?: ((key: string) => string) | undefined;
+  readonly series?: ((key: string) => string) | undefined;
+  readonly authors?: ((keys: readonly string[]) => readonly string[] | Promise<readonly string[]>) | undefined;
 }
 
 /** Options of `blogFeedRoute`. */
-export interface BlogFeedRouteOptions<
-  L extends string,
-  T extends string = string,
-  A extends string = string,
-  S extends string = string,
-  FLabel extends string = string,
-> {
+export interface BlogFeedRouteOptions<L extends string, FLabel extends string = string> {
   readonly locales: readonly L[];
   /** Generated collection index (e.g. `blogIndex`). */
-  readonly index: readonly BlogFeedIndexItem<L, T, A, S>[];
+  readonly index: readonly BlogFeedIndexItem<L>[];
   /** Every mounted URL (generated `mountedUrls`), used to locate the blog root URL in each locale. */
   readonly urls: readonly MountedUrl[];
   /** Collection metadata fields (e.g. `metadataFields.blog`). */
   readonly fields: MetadataFields;
+  /** Optional frontmatter field names when `tags`, `authors` or `series` was renamed via `field`. */
+  readonly termFields?: BlogTermFields | undefined;
   readonly site: Site;
   /** Generated `urlOf(locale, segments)`. */
   readonly urlOf: (locale: L, segments?: readonly string[]) => string;
@@ -469,9 +465,7 @@ export interface BlogFeedRouteOptions<
   /** Maximum number of entries in the feed; default 20. */
   readonly limit?: number | undefined;
   /** Localized channel metadata and term/author formatters for one locale. */
-  readonly forLocale: (
-    locale: L,
-  ) => BlogFeedLocaleTexts<T, A, S, FLabel> | Promise<BlogFeedLocaleTexts<T, A, S, FLabel>>;
+  readonly forLocale: (locale: L) => BlogFeedLocaleTexts<FLabel> | Promise<BlogFeedLocaleTexts<FLabel>>;
 }
 
 /**
@@ -483,18 +477,15 @@ export interface BlogFeedRouteOptions<
  * @example
  * export const { generateStaticParams, GET } = blogFeedRoute({ locales, index: blogIndex, urls: mountedUrls, fields: metadataFields.blog, site, urlOf, forLocale });
  */
-export function blogFeedRoute<
-  L extends string,
-  T extends string = string,
-  A extends string = string,
-  S extends string = string,
-  FLabel extends string = string,
->(options: BlogFeedRouteOptions<L, T, A, S, FLabel>): LocaleTextRoute<L> {
+export function blogFeedRoute<L extends string, FLabel extends string = string>(
+  options: BlogFeedRouteOptions<L, FLabel>,
+): LocaleTextRoute<L> {
   const {
     locales,
     index,
     urls,
     fields,
+    termFields,
     site,
     urlOf,
     findFolder,
@@ -521,6 +512,7 @@ export function blogFeedRoute<
         locale,
         index,
         fields,
+        ...(termFields === undefined ? {} : { termFields }),
         site,
         channel: {
           title: texts.title,

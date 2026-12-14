@@ -52,13 +52,28 @@ const FACETS = ['tags', 'authors'] as const;
 /** A listing's facet. */
 export type Facet = (typeof FACETS)[number];
 
+/** Frontmatter field names referencing the blog's taxonomies when renamed from their defaults. */
+export interface BlogTermFields {
+  readonly tags?: string | undefined;
+  readonly authors?: string | undefined;
+  readonly series?: string | undefined;
+}
+
 /**
  * The facets a listing offers: of those the blog filters on, the ones its posts carry a term of.
  *
  * @param carried - The listing's `facets`, as the build read them over its every post.
+ * @param fields - Optional frontmatter field names when `tags` or `authors` was renamed via `field`.
  * @returns The blog's facets among them, in the blog's order; none when no post has a term.
  *
  * @example
  * listingFacets(folder.facets); // ['tags', 'authors']
  */
-export const listingFacets = (carried: readonly string[]): Facet[] => FACETS.filter((facet) => carried.includes(facet));
+export const listingFacets = (carried: readonly string[], fields?: BlogTermFields): Facet[] => {
+  const fieldOf: Record<Facet, string> = {
+    tags: fields?.tags ?? 'tags',
+    authors: fields?.authors ?? 'authors',
+  };
+
+  return FACETS.filter((facet) => carried.includes(fieldOf[facet]));
+};

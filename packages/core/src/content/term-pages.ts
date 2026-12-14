@@ -83,6 +83,8 @@ export function termPagesOf(input: TermPagesInput): readonly TermPage[] {
 
       if (declared === null || declared === undefined) continue;
 
+      if (declared.collections !== undefined && !declared.collections.includes(descriptor.collection)) continue;
+
       for (const term of entry.terms[field] ?? []) {
         const route = `/${declared.base}/${term}`;
         const url = urls.url({ locale: descriptor.locale, route });

@@ -57,6 +57,7 @@ export type ValidatedBlogPostQuery = {
 };
 /** Light index item: everything but the data and the body, which are loaded lazily. */
 export interface BlogPostIndexItem {
+  readonly collection: "blog";
   readonly key: string;
   readonly locale: Locale;
   readonly route: string;
@@ -93,6 +94,7 @@ exports[`emit > emits readable types and index modules (snapshots) 4`] = `
 /** Every BlogPost of the build, light (no data, no body). */
 export const blogIndex = [
     {
+        collection: "blog",
         key: "patch-notes/bot/post-02",
         locale: "fr",
         route: "/blog/patch-notes/bot/post-02",
@@ -110,6 +112,7 @@ export const blogIndex = [
         load: () => import("./entries/fr/patch-notes/bot/post-02.js")
     },
     {
+        collection: "blog",
         key: "patch-notes/dashboard/post-01",
         locale: "en",
         route: "/blog/patch-notes/dashboard/post-01",
@@ -127,6 +130,7 @@ export const blogIndex = [
         load: () => import("./entries/en/patch-notes/dashboard/post-01.js")
     },
     {
+        collection: "blog",
         key: "patch-notes/dashboard/post-01",
         locale: "fr",
         route: "/blog/patch-notes/dashboard/post-01",

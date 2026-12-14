@@ -104,8 +104,10 @@ export function siteFile(
       });
     }
 
-    const taxonomyDescriptor = (taxName: string): ((writer: CodeBlockWriter) => void) => {
-      const pages = config.taxonomies?.[taxName]?.pages ?? undefined;
+    const taxonomyDescriptor = (taxName: string, field: string): ((writer: CodeBlockWriter) => void) => {
+      const taxonomy = config.taxonomies?.[taxName];
+      const pages = taxonomy?.pages ?? undefined;
+      const ordered = taxonomy?.ordered ?? null;
       const prefix = pascal(taxName);
       const hasPages = pagedTaxonomies.has(taxName) && pages !== undefined;
       const hasIndex = hasPages && pages.index !== undefined;
@@ -113,6 +115,9 @@ export function siteFile(
       return (writer) => {
         writer.block(() => {
           writer.writeLine(`...taxonomies[${literal(taxName)}],`);
+          writer.writeLine(`field: ${literal(field)},`);
+
+          if (ordered !== null) writer.writeLine(`orderField: ${literal(ordered)},`);
 
           if (hasPages) {
             writer.writeLine(`base: ${literal(pages.base)},`);
@@ -125,26 +130,30 @@ export function siteFile(
       };
     };
 
-    const taxonomyType = (taxName: string): ((writer: CodeBlockWriter) => void) => {
-      const pages = config.taxonomies?.[taxName]?.pages ?? undefined;
+    const taxonomyType = (taxName: string, field: string): ((writer: CodeBlockWriter) => void) => {
+      const taxonomy = config.taxonomies?.[taxName];
+      const pages = taxonomy?.pages ?? undefined;
+      const ordered = taxonomy?.ordered ?? null;
       const prefix = pascal(taxName);
       const hasPages = pagedTaxonomies.has(taxName) && pages !== undefined;
       const hasIndex = hasPages && pages.index !== undefined;
 
       return (writer) => {
-        writer.write(`(typeof taxonomies)[${literal(taxName)}]`);
-
-        if (hasPages) {
-          writer.write(' & ');
-          Writers.objectType({
-            properties: [
-              property('base', literal(pages.base)),
-              property('findByUrl', `typeof find${prefix}TermByUrl`),
-              property('termUrl', `typeof ${taxName}TermUrl`),
-              ...(hasIndex ? [property('listingIndexes', `typeof ${taxName}ListingIndexes`)] : []),
-            ],
-          })(writer);
-        }
+        writer.write(`(typeof taxonomies)[${literal(taxName)}] & `);
+        Writers.objectType({
+          properties: [
+            property('field', literal(field)),
+            ...(ordered === null ? [] : [property('orderField', literal(ordered))]),
+            ...(hasPages
+              ? [
+                  property('base', literal(pages.base)),
+                  property('findByUrl', `typeof find${prefix}TermByUrl`),
+                  property('termUrl', `typeof ${taxName}TermUrl`),
+                  ...(hasIndex ? [property('listingIndexes', `typeof ${taxName}ListingIndexes`)] : []),
+                ]
+              : []),
+          ],
+        })(writer);
       };
     };
 
@@ -153,7 +162,7 @@ export function siteFile(
       const folderType = pascal(name);
       const hasFolders = withFolders.has(name);
       const hasFolderIndex = hasFolders && collection.folderPages?.index !== undefined;
-      const references = Object.entries(collection.references).sort(([a], [b]) => compareText(a, b));
+      const references = Object.entries(collection.references).sort(([, a], [, b]) => compareText(a, b));
 
       return Writers.object({
         collection: literal(name),
@@ -171,7 +180,9 @@ export function siteFile(
           ? {}
           : {
               taxonomies: Writers.object(
-                Object.fromEntries(references.map(([field, taxName]) => [literal(field), taxonomyDescriptor(taxName)])),
+                Object.fromEntries(
+                  references.map(([field, taxName]) => [literal(taxName), taxonomyDescriptor(taxName, field)]),
+                ),
               ),
             }),
       });
@@ -182,7 +193,7 @@ export function siteFile(
       const folderType = pascal(name);
       const hasFolders = withFolders.has(name);
       const hasFolderIndex = hasFolders && collection.folderPages?.index !== undefined;
-      const references = Object.entries(collection.references).sort(([a], [b]) => compareText(a, b));
+      const references = Object.entries(collection.references).sort(([, a], [, b]) => compareText(a, b));
 
       return Writers.objectType({
         properties: [
@@ -203,7 +214,9 @@ export function siteFile(
                 property(
                   'taxonomies',
                   Writers.objectType({
-                    properties: references.map(([field, taxName]) => property(literal(field), taxonomyType(taxName))),
+                    properties: references.map(([field, taxName]) =>
+                      property(literal(taxName), taxonomyType(taxName, field)),
+                    ),
                   }),
                 ),
               ]),

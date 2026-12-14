@@ -771,13 +771,13 @@ export interface PagedSegments {
 /**
  * Parses trailing `[..., pageSegment, N]` segments from a catch-all URL parameter array.
  *
- * @param segments - Catch-all URL segments (e.g. `['docs', 'page', '2']`).
+ * @param segments - Catch-all URL segments (e.g. `['docs', 'page', '2']` or `['page', '2']` for a root section).
  * @param pageSegment - Configured page segment name (generated `pageSegment`).
- * @returns Frozen `{ base, page }` when `segments` ends with `[pageSegment, N]` (`N >= 2`) after at least one base
- *   segment; `undefined` otherwise.
+ * @returns Frozen `{ base, page }` when `segments` ends with `[pageSegment, N]` (`N >= 2`); `undefined` otherwise.
  *
  * @example
  * parsePagedSegments(['docs', 'page', '2'], 'page'); // { base: ['docs'], page: 2 }
+ * parsePagedSegments(['page', '2'], 'page'); // { base: [], page: 2 }
  * parsePagedSegments(['docs', 'page', '1'], 'page'); // undefined
  */
 export function parsePagedSegments(segments: readonly string[], pageSegment: string): PagedSegments | undefined {
@@ -785,7 +785,7 @@ export function parsePagedSegments(segments: readonly string[], pageSegment: str
 
   const page = pageNumberOf(pageRaw);
 
-  if (segments.length < 3 || segments.at(-2) !== pageSegment || page === undefined || page < 2) return undefined;
+  if (segments.length < 2 || segments.at(-2) !== pageSegment || page === undefined || page < 2) return undefined;
 
   return Object.freeze({ base: Object.freeze(segments.slice(0, -2)), page });
 }

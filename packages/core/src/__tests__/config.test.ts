@@ -458,4 +458,32 @@ describe('defineConfig: search.filters', () => {
       parseConfig({ ...valid, search: { filters: { docs: { collection: 'pages', include: [] } } } }),
     ).toThrow(/include must list non-empty/);
   });
+
+  it('preserves prototype methods and private fields of a class-based ContentSource when mdx.evaluation is set', async () => {
+    class ClassSource implements ContentSource {
+      readonly #dir: string;
+
+      constructor(dir: string) {
+        this.#dir = dir;
+      }
+
+      directories(): Promise<Readonly<Record<string, string>>> {
+        return Promise.resolve({ pages: this.#dir });
+      }
+
+      async *documents(): AsyncIterable<never> {
+        // empty
+      }
+    }
+
+    const configured = defineConfig({
+      ...valid,
+      source: new ClassSource('content/pages'),
+      mdx: { runtime: 'next', clientComponents: {}, evaluation: { timeoutMs: 250, memoryLimitMb: 64 } },
+    });
+
+    expect(configured.source.evaluation).toEqual({ timeoutMs: 250, memoryLimitMb: 64 });
+    expect(await configured.source.directories()).toEqual({ pages: 'content/pages' });
+    expect(() => parseConfig(configured)).not.toThrow();
+  });
 });
