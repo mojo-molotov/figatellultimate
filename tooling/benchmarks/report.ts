@@ -377,6 +377,20 @@ function cpuDriftNote(report: BenchmarkReport): string | undefined {
   return `Runner CPU changed since previous run (${previousCpus.join(', ')} → ${currentCpus.join(', ')}); timing deltas may partly reflect hardware differences.`;
 }
 
+function memoryMethodLines(measurements: readonly BenchmarkMeasurement[]): readonly string[] {
+  if (measurements.length === 0) return [];
+
+  const unique = [...new Set(measurements.map(memoryMethod))];
+
+  if (unique.length === 1) return [`Memory measurement: ${unique[0] ?? ''}.`];
+
+  return [
+    '| Step | Memory measurement |',
+    '| --- | --- |',
+    ...measurements.map((measurement) => `| ${measurement.label} | ${memoryMethod(measurement)} |`),
+  ];
+}
+
 function renderBenchmarkMarkdown(report: BenchmarkReport): string {
   const runs = runsSummary(report);
   const profiles = profilesOf(report);
@@ -384,6 +398,7 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
   const trends = trendRows(report);
   const environmentLine = formatEnvironments(report.environments);
   const driftNote = cpuDriftNote(report);
+  const memoryNotes = memoryMethodLines(report.measurements);
 
   const attributionLines =
     comparison === undefined
@@ -392,16 +407,18 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
           '',
           '## Attribution to figatellultimate',
           '',
-          `Both \`next build\` and \`next build (baseline)\` start from a clean \`.next/\` per run over the same prebuilt \`.figatellultimate/\`.`,
+          'Both `next build` and `next build (baseline)` start from a clean `.next/` per run over the same prebuilt `.figatellultimate/`.',
           '',
-          `- Next build wrapper difference (median): ${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)} (with ${seconds(comparison.next.timing.medianMs)}, baseline ${seconds(comparison.baseline.timing.medianMs)}).`,
-          `- Next build wrapper difference (mean): ${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)} (with ${seconds(comparison.next.durationMs)}, baseline ${seconds(comparison.baseline.durationMs)}).`,
+          '| Measurement | With figatellultimate | Baseline | Difference |',
+          '| --- | ---: | ---: | ---: |',
+          `| Next build duration (median) | ${seconds(comparison.next.timing.medianMs)} | ${seconds(comparison.baseline.timing.medianMs)} | ${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)} |`,
+          `| Next build duration (mean) | ${seconds(comparison.next.durationMs)} | ${seconds(comparison.baseline.durationMs)} | ${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)} |`,
           ...(comparison.standalone === undefined
             ? []
             : [
-                `- Standalone cold build plus wrapper difference (median): ${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}.`,
+                `| Standalone cold build + wrapper (median) | ${seconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs)} | ${seconds(comparison.baseline.timing.medianMs)} | ${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)} |`,
               ]),
-          `- Next build peak memory difference: ${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)}.`,
+          `| Next build peak memory | ${mib(preferredMemory(comparison.next).bytes)} | ${mib(preferredMemory(comparison.baseline).bytes)} | ${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)} |`,
         ];
 
   const trendLines =
@@ -423,12 +440,14 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
   return [
     `# ${report.title}`,
     '',
-    `- Sequential mean duration: ${seconds(totalDuration(report))}`,
-    `- Repetitions per step: ${runs}`,
-    ...(environmentLine === undefined ? [] : [`- Runner: ${environmentLine}`]),
-    `- CPU profiles: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)}; heap allocation profiles: ${String(profiles.filter((profile) => profile.kind === 'heap').length)}`,
+    `- **Sequential mean duration**: ${seconds(totalDuration(report))}`,
+    `- **Repetitions per step**: ${runs}`,
+    ...(environmentLine === undefined ? [] : [`- **Runner**: ${environmentLine}`]),
+    `- **V8 profiles**: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)} CPU · ${String(profiles.filter((profile) => profile.kind === 'heap').length)} heap`,
     '- [Gauges and interactive flame graphs](files/benchmark-report.html)',
     '- [Raw measurements](files/benchmark.json)',
+    '',
+    '## Measurements',
     '',
     '| Step | Runs | Mean | Stddev (CV) | Median | IQR | Min–max | Peak memory | Metric | Per-run RSS |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |',
@@ -437,8 +456,7 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
 
       return `| ${measurement.label} | ${String(measurement.timing.runs)} | ${seconds(measurement.durationMs)} | ${formatStddev(measurement)} | ${seconds(measurement.timing.medianMs)} | ${seconds(measurement.timing.iqrMs)} | ${seconds(measurement.timing.minMs)}–${seconds(measurement.timing.maxMs)} | ${mib(memory.bytes)} | ${memory.label} | ${formatPerRunRss(measurement)} |`;
     }),
-    '',
-    ...report.measurements.map((measurement) => `- ${measurement.label}: ${memoryMethod(measurement)}.`),
+    ...(memoryNotes.length === 0 ? [] : ['', ...memoryNotes]),
     ...attributionLines,
     ...trendLines,
     '',
@@ -449,19 +467,23 @@ function profileLinks(report: BenchmarkReport): string {
   const profiles = profilesOf(report);
 
   if (profiles.length === 0)
-    return '<p>No V8 profiles in this run. Enable the separate profiling pass to generate them.</p>';
+    return '<p class="method">No V8 profiles in this run. Enable the separate profiling pass to generate them.</p>';
 
   const rows = profiles.map((profile) => {
     const path = escape(encodeURI(profile.path));
+    const fileName = profile.path.split('/').at(-1) ?? profile.path;
     const label = `${profile.label} (${profile.kind === 'cpu' ? 'CPU' : 'heap allocations'})`;
-    const raw = `<a href="${path}">${escape(profile.path.split('/').at(-1) ?? profile.path)}</a>`;
+    const viewerHref = `speedscope/index.html#profileURL=${encodeURIComponent(`../${profile.path}`)}&amp;title=${encodeURIComponent(label)}`;
+    const actionLabel = profile.kind === 'cpu' ? 'Open flame graph' : 'Open allocation flame graph';
 
-    const interactive = ` · <a href="speedscope/index.html#profileURL=${encodeURIComponent(`../${profile.path}`)}&amp;title=${encodeURIComponent(label)}">${profile.kind === 'cpu' ? 'Open flame graph' : 'Open allocation flame graph'}</a>`;
-
-    return `<tr><td>${escape(profile.label)}</td><td>${profile.kind === 'cpu' ? 'CPU' : 'Heap'}</td><td>${raw}${interactive}</td></tr>`;
+    return `<tr><td class="col-step">${escape(profile.label)}</td><td><span class="badge badge-${profile.kind}">${profile.kind === 'cpu' ? 'CPU' : 'Heap'}</span></td><td class="col-file"><a href="${path}">${escape(fileName)}</a></td><td class="col-action"><a class="action-link" href="${viewerHref}">${actionLabel} ↗</a></td></tr>`;
   });
 
-  return `<p>CPU profiles are V8 samples and exclude native Turbopack execution. Heap profiles show sampled JavaScript allocations and exclude native allocations.</p><table><thead><tr><th>Step</th><th>Profile</th><th>Artifact</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  return `<p class="method">CPU profiles are V8 samples and exclude native Turbopack execution. Heap profiles show sampled JavaScript allocations and exclude native allocations.</p><div class="table-scroll"><table class="profiles-table"><thead><tr><th>Step</th><th>Profile</th><th>Raw file</th><th>Interactive viewer</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+
+function safeJsonForScript(value: unknown): string {
+  return JSON.stringify(value).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
 }
 
 export function renderBenchmarkHtml(report: BenchmarkReport): string {
@@ -473,31 +495,224 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   const trends = trendRows(report);
   const environmentLine = formatEnvironments(report.environments);
   const driftNote = cpuDriftNote(report);
+  const uniqueMemoryMethods = [...new Set(report.measurements.map(memoryMethod))];
+  const sharedMemoryMethod = uniqueMemoryMethods.length === 1 ? uniqueMemoryMethods[0] : undefined;
 
   const comparisonHtml =
     comparison === undefined
       ? ''
-      : `<h2>Attribution to figatellultimate</h2><p class="method">Both builds start from a clean <code>.next/</code> per run over the same prebuilt <code>.figatellultimate/</code>.</p><table><thead><tr><th>Measurement</th><th>With figatellultimate</th><th>Baseline</th><th>Difference</th></tr></thead><tbody><tr><td>Next build median duration</td><td>${seconds(comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td>${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</td></tr><tr><td>Next build mean duration</td><td>${seconds(comparison.next.durationMs)}</td><td>${seconds(comparison.baseline.durationMs)}</td><td>${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)}</td></tr><tr><td>Next build peak memory</td><td>${mib(preferredMemory(comparison.next).bytes)}</td><td>${mib(preferredMemory(comparison.baseline).bytes)}</td><td>${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)}</td></tr>${comparison.standalone === undefined ? '' : `<tr><td>Standalone build plus wrapper duration (median)</td><td>${seconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td>${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</td></tr>`}</tbody></table>`;
+      : `<section class="section"><h2>Attribution to figatellultimate</h2><p class="method">Both builds start from a clean <code>.next/</code> per run over the same prebuilt <code>.figatellultimate/</code>.</p><div class="table-scroll"><table><thead><tr><th>Measurement</th><th>With figatellultimate</th><th>Baseline</th><th>Difference</th></tr></thead><tbody><tr><td class="col-step">Next build duration (median)</td><td>${seconds(comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td><strong>${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</strong></td></tr><tr><td class="col-step">Next build duration (mean)</td><td>${seconds(comparison.next.durationMs)}</td><td>${seconds(comparison.baseline.durationMs)}</td><td><strong>${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)}</strong></td></tr><tr><td class="col-step">Next build peak memory</td><td>${mib(preferredMemory(comparison.next).bytes)}</td><td>${mib(preferredMemory(comparison.baseline).bytes)}</td><td><strong>${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)}</strong></td></tr>${comparison.standalone === undefined ? '' : `<tr><td class="col-step">Standalone build plus wrapper duration (median)</td><td>${seconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td><strong>${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</strong></td></tr>`}</tbody></table></div></section>`;
 
   const trendHtml =
     trends.length === 0
       ? ''
-      : `<h2>Trend vs previous run</h2>${driftNote === undefined ? '' : `<p class="method">${escape(driftNote)}</p>`}<table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
+      : `<section class="section"><h2>Trend vs previous run</h2>${driftNote === undefined ? '' : `<p class="callout">${escape(driftNote)}</p>`}<div class="table-scroll"><table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
           .map(
             (row) =>
-              `<tr><td>${escape(row.label)}</td><td>${seconds(row.previousMedianMs)}</td><td>${seconds(row.currentMedianMs)}</td><td>${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)})</td><td>${signedMib(row.deltaMemoryBytes)}</td><td>${escape(trendBadge(row.status))}</td></tr>`,
+              `<tr><td class="col-step">${escape(row.label)}</td><td>${seconds(row.previousMedianMs)}</td><td>${seconds(row.currentMedianMs)}</td><td>${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)})</td><td>${signedMib(row.deltaMemoryBytes)}</td><td>${escape(trendBadge(row.status))}</td></tr>`,
           )
-          .join('')}</tbody></table>`;
+          .join('')}</tbody></table></div></section>`;
 
   const gauges = report.measurements.map((measurement) => {
-    const durationWidth = Math.max(1, Math.round((measurement.durationMs / longest) * 100));
+    const durationPct = Math.round((measurement.durationMs / longest) * 100);
+    const durationWidth = Math.max(1, durationPct);
     const memory = preferredMemory(measurement);
-    const memoryWidth = Math.max(1, Math.round((memory.bytes / memoryMaximum) * 100));
+    const memoryPct = Math.round((memory.bytes / memoryMaximum) * 100);
+    const memoryWidth = Math.max(1, memoryPct);
+    const spread = formatStddev(measurement);
 
-    const deviation = measurement.timing.stddevMs === undefined ? '' : ` · σ ${formatStddev(measurement)}`;
-
-    return `<section><h2>${escape(measurement.label)}</h2><p>Mean ${seconds(measurement.durationMs)} · median ${seconds(measurement.timing.medianMs)} (IQR ${seconds(measurement.timing.iqrMs)})${deviation} · ${mib(memory.bytes)} ${memory.label}</p><div class="gauge" role="img" aria-label="Mean duration relative to the longest step"><span style="width:${String(durationWidth)}%"></span></div><div class="gauge memory" role="img" aria-label="Peak memory relative to the highest step"><span style="width:${String(memoryWidth)}%"></span></div><p class="method">${escape(memoryMethod(measurement))}</p></section>`;
+    return `<article class="step-card">
+<div class="step-header"><h3>${escape(measurement.label)}</h3><span class="step-runs">${String(measurement.timing.runs)} ${measurement.timing.runs === 1 ? 'run' : 'runs'}</span></div>
+<dl class="step-stats">
+  <div><dt>Mean</dt><dd>${seconds(measurement.durationMs)}</dd></div>
+  <div><dt>Median</dt><dd>${seconds(measurement.timing.medianMs)} <span class="sub">IQR ${seconds(measurement.timing.iqrMs)}</span></dd></div>
+  <div><dt>Stddev (CV)</dt><dd>${spread}</dd></div>
+  <div><dt>Peak memory</dt><dd>${mib(memory.bytes)} <span class="sub">${escape(memory.label)}</span></dd></div>
+</dl>
+<div class="gauge-rows">
+  <div class="gauge-row"><span class="gauge-label"><span class="swatch swatch-duration" aria-hidden="true"></span>Duration</span><div class="gauge" role="img" aria-label="Mean duration: ${seconds(measurement.durationMs)} (${String(durationPct)}% of longest step)"><span style="width:${String(durationWidth)}%"></span></div><span class="gauge-value">${seconds(measurement.durationMs)} <span class="sub">(${String(durationPct)}%)</span></span></div>
+  <div class="gauge-row"><span class="gauge-label"><span class="swatch swatch-memory" aria-hidden="true"></span>Peak memory</span><div class="gauge memory" role="img" aria-label="Peak memory: ${mib(memory.bytes)} ${escape(memory.label)} (${String(memoryPct)}% of highest step)"><span style="width:${String(memoryWidth)}%"></span></div><span class="gauge-value">${mib(memory.bytes)} <span class="sub">(${String(memoryPct)}%)</span></span></div>
+</div>
+${sharedMemoryMethod === undefined ? `<p class="method">${escape(memoryMethod(measurement))}</p>` : ''}
+</article>`;
   });
+
+  const chartPayload = report.measurements.map((measurement, index) => {
+    const memory = preferredMemory(measurement);
+
+    return {
+      index,
+      label: measurement.label,
+      runs: measurement.timing.runs,
+      durationMs: measurement.durationMs,
+      durationText: seconds(measurement.durationMs),
+      durationPct: Math.round((measurement.durationMs / longest) * 100),
+      sharePct: duration > 0 ? Math.round((measurement.durationMs / duration) * 1000) / 10 : 0,
+      medianText: seconds(measurement.timing.medianMs),
+      iqrText: seconds(measurement.timing.iqrMs),
+      stddevText: formatStddev(measurement),
+      rangeText: `${seconds(measurement.timing.minMs)}–${seconds(measurement.timing.maxMs)}`,
+      memoryBytes: memory.bytes,
+      memoryText: `${mib(memory.bytes)} (${memory.label})`,
+      memoryShort: mib(memory.bytes),
+      memoryPct: Math.round((memory.bytes / memoryMaximum) * 100),
+      perRunRssText: formatPerRunRss(measurement),
+      peakRssText: mib(measurement.peakRssBytes),
+    };
+  });
+
+  const interactiveChartHtml =
+    report.measurements.length === 0
+      ? ''
+      : `<section class="section chart-section" id="overview-chart">
+<h2>Combined overview chart</h2>
+<p class="method">Compare duration and peak memory across every step. Switch metrics, sort steps, or hover/focus any row to inspect full statistics.</p>
+<div class="chart-controls">
+  <div class="control-group" role="group" aria-label="Metric">
+    <button type="button" class="ctrl-btn" data-metric="both" aria-pressed="true">Both (% of max)</button>
+    <button type="button" class="ctrl-btn" data-metric="duration" aria-pressed="false">Duration (s)</button>
+    <button type="button" class="ctrl-btn" data-metric="memory" aria-pressed="false">Peak memory (MiB)</button>
+  </div>
+  <div class="control-group" role="group" aria-label="Sort">
+    <button type="button" class="ctrl-btn" data-sort="order" aria-pressed="true">Pipeline order</button>
+    <button type="button" class="ctrl-btn" data-sort="duration" aria-pressed="false">Slowest first</button>
+    <button type="button" class="ctrl-btn" data-sort="memory" aria-pressed="false">Highest memory</button>
+  </div>
+</div>
+<div class="chart-stage" id="chart-stage" aria-live="polite"></div>
+<div class="legend" aria-label="Chart legend">
+  <span class="legend-item"><span class="swatch swatch-duration" aria-hidden="true"></span><strong>Blue</strong>: Duration</span>
+  <span class="legend-item"><span class="swatch swatch-memory" aria-hidden="true"></span><strong>Purple</strong>: Peak memory</span>
+</div>
+<div class="chart-inspector" id="chart-inspector">Hover or select a step bar above to inspect detailed timing and memory metrics.</div>
+<script type="application/json" id="benchmark-chart-data">${safeJsonForScript(chartPayload)}</script>
+<script type="module">
+const raw = document.getElementById('benchmark-chart-data')?.textContent;
+const stage = document.getElementById('chart-stage');
+const inspector = document.getElementById('chart-inspector');
+if (raw && stage && inspector) {
+  const data = JSON.parse(raw);
+  let metric = 'both';
+  let sortBy = 'order';
+  let activeIndex = data[0]?.index ?? -1;
+
+  const inspect = (item) => {
+    if (!item) return;
+    activeIndex = item.index;
+    inspector.innerHTML = '';
+    const title = document.createElement('strong');
+    title.className = 'inspector-title';
+    title.textContent = item.label;
+    const grid = document.createElement('dl');
+    grid.className = 'inspector-grid';
+    const pairs = [
+      ['Mean', item.durationText + ' (' + item.sharePct + '% of total)'],
+      ['Median (IQR)', item.medianText + ' (' + item.iqrText + ')'],
+      ['Stddev (CV)', item.stddevText],
+      ['Min–Max', item.rangeText],
+      ['Peak memory', item.memoryText],
+      ['Per-run RSS', item.perRunRssText],
+    ];
+    for (const [k, v] of pairs) {
+      const wrap = document.createElement('div');
+      const dt = document.createElement('dt');
+      dt.textContent = k;
+      const dd = document.createElement('dd');
+      dd.textContent = v;
+      wrap.append(dt, dd);
+      grid.append(wrap);
+    }
+    inspector.append(title, grid);
+    for (const row of stage.querySelectorAll('.chart-row')) {
+      row.classList.toggle('is-active', Number(row.dataset.index) === activeIndex);
+    }
+  };
+
+  const render = () => {
+    const items = [...data];
+    if (sortBy === 'duration') items.sort((a, b) => b.durationMs - a.durationMs);
+    else if (sortBy === 'memory') items.sort((a, b) => b.memoryBytes - a.memoryBytes);
+    else items.sort((a, b) => a.index - b.index);
+
+    stage.innerHTML = '';
+    for (const item of items) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'chart-row' + (item.index === activeIndex ? ' is-active' : '');
+      row.dataset.index = String(item.index);
+
+      const name = document.createElement('span');
+      name.className = 'chart-label';
+      name.textContent = item.label;
+
+      const bars = document.createElement('span');
+      bars.className = 'chart-bars';
+
+      if (metric === 'both' || metric === 'duration') {
+        const line = document.createElement('span');
+        line.className = 'chart-bar-line';
+        const track = document.createElement('span');
+        track.className = 'chart-track';
+        const fill = document.createElement('span');
+        fill.className = 'chart-fill chart-fill-duration';
+        fill.style.width = Math.max(1, item.durationPct) + '%';
+        track.append(fill);
+        const val = document.createElement('span');
+        val.className = 'chart-val';
+        val.textContent = item.durationText;
+        line.append(track, val);
+        bars.append(line);
+      }
+
+      if (metric === 'both' || metric === 'memory') {
+        const line = document.createElement('span');
+        line.className = 'chart-bar-line';
+        const track = document.createElement('span');
+        track.className = 'chart-track';
+        const fill = document.createElement('span');
+        fill.className = 'chart-fill chart-fill-memory';
+        fill.style.width = Math.max(1, item.memoryPct) + '%';
+        track.append(fill);
+        const val = document.createElement('span');
+        val.className = 'chart-val';
+        val.textContent = item.memoryShort;
+        line.append(track, val);
+        bars.append(line);
+      }
+
+      row.append(name, bars);
+      row.addEventListener('mouseenter', () => inspect(item));
+      row.addEventListener('focus', () => inspect(item));
+      row.addEventListener('click', () => inspect(item));
+      stage.append(row);
+    }
+    inspect(items.find((item) => item.index === activeIndex) ?? items[0]);
+  };
+
+  for (const button of document.querySelectorAll('[data-metric]')) {
+    button.addEventListener('click', () => {
+      metric = button.getAttribute('data-metric') ?? 'both';
+      for (const sibling of document.querySelectorAll('[data-metric]')) {
+        sibling.setAttribute('aria-pressed', String(sibling === button));
+      }
+      render();
+    });
+  }
+
+  for (const button of document.querySelectorAll('[data-sort]')) {
+    button.addEventListener('click', () => {
+      sortBy = button.getAttribute('data-sort') ?? 'order';
+      for (const sibling of document.querySelectorAll('[data-sort]')) {
+        sibling.setAttribute('aria-pressed', String(sibling === button));
+      }
+      render();
+    });
+  }
+
+  render();
+}
+</script>
+</section>`;
 
   return `<!doctype html>
 <html lang="en">
@@ -506,36 +721,386 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(report.title)}</title>
 <style>
-:root { color-scheme: light dark; font-family: ui-monospace, monospace; }
-body { max-width: 1180px; margin: 2rem auto; padding: 0 1rem; }
-.gauge { height: 0.8rem; margin: 0.5rem 0 1rem; background: #dbe3ec; }
-.gauge span { display: block; height: 100%; background: #2563eb; }
-.gauge.memory span { background: #7c3aed; }
-section { margin: 1.5rem 0; }
-table { border-collapse: collapse; width: 100%; }
-th, td { padding: 0.4rem; text-align: left; border-bottom: 1px solid #9ca3af; overflow-wrap: anywhere; }
-th:not(:first-child), td:not(:first-child) { text-align: right; }
-.method { opacity: 0.75; font-size: 0.85rem; }
+:root {
+  color-scheme: light dark;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --fg: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --border-soft: #e2e8f0;
+  --track: #e2e8f0;
+  --duration: #2563eb;
+  --memory: #7c3aed;
+  --link: #1d4ed8;
+  --warn-bg: #fef3c7;
+  --warn-border: #f59e0b;
+  --warn-fg: #78350f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1117;
+    --surface: #161922;
+    --surface-alt: #1e2230;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+    --border-soft: #252b3b;
+    --track: #262d3f;
+    --duration: #60a5fa;
+    --memory: #a78bfa;
+    --link: #93c5fd;
+    --warn-bg: #3b2a0a;
+    --warn-border: #d97706;
+    --warn-fg: #fde68a;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 2.5rem 1.25rem 4rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1.55;
+}
+main { max-width: 1200px; margin: 0 auto; }
+h1 { margin: 0 0 1.25rem; font-size: clamp(1.45rem, 2.5vw, 1.9rem); letter-spacing: -0.02em; }
+h2 { margin: 0 0 0.75rem; font-size: 1.25rem; letter-spacing: -0.01em; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border-soft); }
+h3 { margin: 0; font-size: 1.05rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.9em; padding: 0.1rem 0.35rem; border-radius: 4px; background: var(--surface-alt); }
+a { color: var(--link); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; }
+.summary-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 2.5rem;
+}
+.summary-item {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.summary-item dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+.summary-item dd {
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.section { margin-top: 3.5rem; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+  margin: 0.75rem 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.88rem;
+}
+.legend-item { display: inline-flex; align-items: center; gap: 0.5rem; }
+.swatch { display: inline-block; width: 0.85rem; height: 0.85rem; border-radius: 3px; flex: none; }
+.swatch-duration { background: var(--duration); }
+.swatch-memory { background: var(--memory); }
+.step-card {
+  margin-top: 1.75rem;
+  padding: 1.35rem 1.5rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.step-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+.step-runs {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-alt);
+}
+.step-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 1.2rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background: var(--surface-alt);
+}
+.step-stats dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 0.15rem;
+}
+.step-stats dd {
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sub { font-weight: 400; font-size: 0.82em; color: var(--muted); }
+.gauge-rows { display: grid; gap: 0.7rem; }
+.gauge-row {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) 9.5rem;
+  align-items: center;
+  gap: 0.85rem;
+}
+.gauge-label { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; font-weight: 500; color: var(--muted); }
+.gauge { height: 0.75rem; border-radius: 999px; background: var(--track); overflow: hidden; }
+.gauge span { display: block; height: 100%; border-radius: 999px; background: var(--duration); }
+.gauge.memory span { background: var(--memory); }
+.gauge-value {
+  text-align: right;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1rem 0 1.25rem;
+}
+.control-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.ctrl-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ctrl-btn[aria-pressed='true'] { background: var(--duration); color: #ffffff; }
+.ctrl-btn:hover:not([aria-pressed='true']) { background: var(--surface-alt); color: var(--fg); }
+.chart-stage {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.chart-row {
+  appearance: none;
+  display: grid;
+  grid-template-columns: minmax(140px, 19rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chart-row:hover, .chart-row:focus-visible, .chart-row.is-active {
+  background: var(--surface-alt);
+  border-color: var(--border);
+  outline: none;
+}
+.chart-label {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chart-bars { display: grid; gap: 0.32rem; }
+.chart-bar-line { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; align-items: center; gap: 0.65rem; }
+.chart-track { display: block; height: 0.6rem; border-radius: 999px; background: var(--track); overflow: hidden; }
+.chart-fill { display: block; height: 100%; border-radius: 999px; }
+.chart-fill-duration { background: var(--duration); }
+.chart-fill-memory { background: var(--memory); }
+.chart-val {
+  text-align: right;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.chart-inspector {
+  margin-top: 0.85rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 0.88rem;
+}
+.inspector-title { display: block; margin-bottom: 0.7rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.94rem; }
+.inspector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.65rem 1.25rem;
+  margin: 0;
+}
+.inspector-grid dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+.inspector-grid dd { margin: 0.1rem 0 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  margin-top: 1rem;
+}
+table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1.15rem;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+thead th:first-child { text-align: left; }
+tbody td {
+  padding: 0.7rem 1.15rem;
+  text-align: right;
+  border-bottom: 1px solid var(--border-soft);
+  white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--surface-alt); }
+tbody td.col-step, tbody td:first-child { text-align: left; font-weight: 500; }
+.profiles-table th:nth-child(2), .profiles-table td:nth-child(2),
+.profiles-table th:nth-child(3), .profiles-table td:nth-child(3) { text-align: left; }
+.profiles-table th:nth-child(4), .profiles-table td:nth-child(4) { text-align: right; }
+.badge {
+  display: inline-block;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.badge-cpu { background: color-mix(in srgb, var(--duration) 15%, transparent); color: var(--duration); }
+.badge-heap { background: color-mix(in srgb, var(--memory) 15%, transparent); color: var(--memory); }
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+}
+.action-link:hover { border-color: var(--link); text-decoration: none; }
+.method { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.88rem; }
+.callout {
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: 0.88rem;
+}
+@media (max-width: 700px) {
+  .gauge-row { grid-template-columns: 1fr; gap: 0.3rem; }
+  .gauge-value { text-align: left; }
+  .chart-row { grid-template-columns: 1fr; gap: 0.45rem; }
+}
 </style>
 </head>
 <body>
+<main>
 <h1>${escape(report.title)}</h1>
-<p>Sequential mean duration: ${seconds(duration)}. Repetitions per step: ${runs}. Timing collection: hyperfine 2.${environmentLine === undefined ? '' : ` Runner: ${escape(environmentLine)}.`}</p>
+<dl class="summary-bar">
+  <div class="summary-item"><dt>Sequential mean duration</dt><dd>${seconds(duration)}</dd></div>
+  <div class="summary-item"><dt>Repetitions per step</dt><dd>${runs}</dd></div>
+  <div class="summary-item"><dt>Timing collection</dt><dd>hyperfine 2</dd></div>
+  ${environmentLine === undefined ? '' : `<div class="summary-item"><dt>Runner</dt><dd>${escape(environmentLine)}</dd></div>`}
+</dl>
+<section class="section">
+<h2>Per-step gauges</h2>
+<div class="legend" aria-label="Gauge legend">
+  <span class="legend-item"><span class="swatch swatch-duration" aria-hidden="true"></span><strong>Blue</strong>: Mean duration (relative to longest step)</span>
+  <span class="legend-item"><span class="swatch swatch-memory" aria-hidden="true"></span><strong>Purple</strong>: Peak memory (relative to highest step)</span>
+</div>
 ${gauges.join('\n')}
+${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement: ${escape(sharedMemoryMethod)}.</p>`}
+</section>
+${interactiveChartHtml}
 ${comparisonHtml}
 ${trendHtml}
+<section class="section">
 <h2>CPU flame graphs and heap allocations</h2>
 ${profileLinks(report)}
+</section>
+<section class="section">
 <h2>Measurements</h2>
+<div class="table-scroll">
 <table><thead><tr><th>Step</th><th>Runs</th><th>Mean</th><th>Stddev (CV)</th><th>Median</th><th>IQR</th><th>Min</th><th>Max</th><th>Peak memory</th><th>Per-run RSS</th><th>Peak RSS</th></tr></thead><tbody>
 ${report.measurements
   .map((measurement) => {
     const memory = preferredMemory(measurement);
 
-    return `<tr><td>${escape(measurement.label)}</td><td>${String(measurement.timing.runs)}</td><td>${seconds(measurement.durationMs)}</td><td>${formatStddev(measurement)}</td><td>${seconds(measurement.timing.medianMs)}</td><td>${seconds(measurement.timing.iqrMs)}</td><td>${seconds(measurement.timing.minMs)}</td><td>${seconds(measurement.timing.maxMs)}</td><td>${mib(memory.bytes)} (${memory.label})</td><td>${formatPerRunRss(measurement)}</td><td>${mib(measurement.peakRssBytes)}</td></tr>`;
+    return `<tr><td class="col-step">${escape(measurement.label)}</td><td>${String(measurement.timing.runs)}</td><td>${seconds(measurement.durationMs)}</td><td>${formatStddev(measurement)}</td><td>${seconds(measurement.timing.medianMs)}</td><td>${seconds(measurement.timing.iqrMs)}</td><td>${seconds(measurement.timing.minMs)}</td><td>${seconds(measurement.timing.maxMs)}</td><td>${mib(memory.bytes)} (${escape(memory.label)})</td><td>${formatPerRunRss(measurement)}</td><td>${mib(measurement.peakRssBytes)}</td></tr>`;
   })
   .join('\n')}
 </tbody></table>
+</div>
+</section>
+</main>
 </body>
 </html>
 `;

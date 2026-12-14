@@ -250,11 +250,19 @@ describe('benchmark reports', () => {
     expect(loadPreviousBenchmark(join(project.basePath, 'missing.json'))).toBeUndefined();
   });
 
-  it('renders timing distributions (CV, IQR, per-run RSS) and memory gauges without injecting markup', () => {
+  it('renders labeled gauges, structured stats, interactive chart, split profile columns and scrollable tables without injecting markup', () => {
     const html = renderBenchmarkHtml(report);
 
     expect(html).toContain('width:100%');
-    expect(html).toContain('Mean 1.25 s · median 1.20 s (IQR 0.15 s) · σ 0.05 s (4.0%) · 150.0 MiB PSS');
+    expect(html).toContain('<dt>Mean</dt><dd>1.25 s</dd>');
+    expect(html).toContain('<dt>Median</dt><dd>1.20 s <span class="sub">IQR 0.15 s</span></dd>');
+    expect(html).toContain('<dt>Stddev (CV)</dt><dd>0.05 s (4.0%)</dd>');
+    expect(html).toContain('<dt>Peak memory</dt><dd>150.0 MiB <span class="sub">PSS</span></dd>');
+    expect(html).toContain('<strong>Blue</strong>: Mean duration');
+    expect(html).toContain('<strong>Purple</strong>: Peak memory');
+    expect(html).toContain('id="overview-chart"');
+    expect(html).toContain('<th>Raw file</th><th>Interactive viewer</th>');
+    expect(html).toContain('<div class="table-scroll">');
     expect(html).toContain('170.0 MiB ± 5.0 MiB');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<img>');
@@ -425,8 +433,8 @@ describe('benchmark reports', () => {
 
     const html = renderBenchmarkHtml(merged);
 
-    expect(html).toContain('Repetitions per step: 3–5');
-    expect(html).toContain('Runner: AMD EPYC 7763 (4 cores, 16.0 GiB RAM, Node v26.0.0, linux-x64)');
+    expect(html).toContain('<dt>Repetitions per step</dt><dd>3–5</dd>');
+    expect(html).toContain('<dt>Runner</dt><dd>AMD EPYC 7763 (4 cores, 16.0 GiB RAM, Node v26.0.0, linux-x64)</dd>');
     expect(html).toContain('Runner CPU changed since previous run (Intel Xeon Platinum 8370C → AMD EPYC 7763)');
     expect(html).toContain('Attribution to figatellultimate');
   });
@@ -497,7 +505,12 @@ describe('benchmark reports', () => {
       failed: 0,
       skipped: 0,
     });
-    expect(await project.contents('merge-e2e/merged/benchmark-report.md')).toContain('Attribution to figatellultimate');
+    const markdown = await project.contents('merge-e2e/merged/benchmark-report.md');
+
+    expect(markdown).toContain('Attribution to figatellultimate');
+    expect(markdown).toContain('| Measurement | With figatellultimate | Baseline | Difference |');
+    // Identical memory methods across all steps are collapsed into a single note instead of repeating per step.
+    expect(markdown.match(/Linux PSS from smaps_rollup/g)).toHaveLength(1);
     expect(() =>
       mergeBenchmarkDirectories({ directories: [join(base, 'missing')], out: mergedOut, title: 'Fail' }),
     ).toThrow(/Missing or unreadable benchmark shard/);
