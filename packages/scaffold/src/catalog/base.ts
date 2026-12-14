@@ -213,7 +213,7 @@ function globalError(locale: string): string {
 import { NextGlobalError } from '@figatellultimate/next16/kit';
 import type { ReactNode } from 'react';
 
-const PRECOMPILED = ${printValue(labels)} as const;
+const LABELS = ${printValue(labels)} as const;
 
 // Shown when the root layout itself fails: no message, no theme, plain HTML.
 export default function GlobalError({ reset }: { readonly reset: () => void }): ReactNode {

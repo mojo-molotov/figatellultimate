@@ -1,6 +1,3 @@
-import { posix } from 'node:path';
-
-import { DiagnosticCategory } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 
 import { applyPlan } from '../../apply/apply.js';
@@ -36,67 +33,46 @@ const SELECTIONS: readonly [string, SelectionInput][] = [
 ];
 
 describe('the catalog', () => {
-  it.each(SELECTIONS)('scaffolds an empty folder without conflict, every module parsing (%s)', async (_, input) => {
-    const plan = resolve(catalog, input, VERSIONS);
+  it.each(SELECTIONS)(
+    'scaffolds an empty folder without conflict, every module parsing, its files and names found (%s)',
+    async (_, input) => {
+      const plan = resolve(catalog, input, VERSIONS);
 
-    if (!plan.ok) throw new Error(`Precondition: the plan resolves (${JSON.stringify(plan.errors)}).`);
+      if (!plan.ok) throw new Error(`Precondition: the plan resolves (${JSON.stringify(plan.errors)}).`);
 
-    const files = memoryFiles({});
-    const result = await applyPlan(plan.value, files);
+      const files = memoryFiles({});
+      const result = await applyPlan(plan.value, files);
 
-    expect(result.ok ? [] : result.errors).toEqual([]);
+      expect(result.ok ? [] : result.errors).toEqual([]);
 
-    const project = createSourceProject();
+      const project = createSourceProject();
 
-    const broken = [...files.contents]
-      .filter(([path]) => /\.tsx?$/.test(path))
-      .flatMap(([path, content]) =>
-        project
-          .createSourceFile(path, content, { overwrite: true })
+      // The route types Next generates as globals.
+      project.createSourceFile('next-types.d.ts', 'type LayoutProps<Route> = { route: Route };');
+
+      for (const [path, content] of files.contents) if (/\.tsx?$/.test(path)) project.createSourceFile(path, content);
+
+      const broken = project.getSourceFiles().flatMap((file) =>
+        file
           .getPreEmitDiagnostics()
-          // Syntax errors only (codes below 2000): types need the generated code, checked by the weekly workflow.
-          .filter((diagnostic) => diagnostic.getCategory() === DiagnosticCategory.Error && diagnostic.getCode() < 2000)
           .map((diagnostic) => {
             const message = diagnostic.getMessageText();
 
-            return `${path}: ${typeof message === 'string' ? message : message.getMessageText()}`;
-          }),
+            return {
+              code: diagnostic.getCode(),
+              text: typeof message === 'string' ? message : message.getMessageText(),
+            };
+          })
+          // Types need the packages and the generated code, checked by the weekly workflow. Here, the syntax (codes below
+          // 2000), a file imported that the project does not have (2307) and a name nothing declares (2304).
+          .filter(({ code, text }) => code < 2000 || (code === 2307 && text.includes("'.")) || code === 2304)
+          .map(({ text }) => `${file.getBaseName()}: ${text}`),
       );
 
-    expect(broken).toEqual([]);
-    expect(files.contents.get('package.json')).toContain(`"name": "${input.name}"`);
-  });
-
-  it.each(SELECTIONS)('imports by relative path only files it writes (%s)', async (_, input) => {
-    const plan = resolve(catalog, input, VERSIONS);
-
-    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
-
-    const files = memoryFiles({});
-
-    await applyPlan(plan.value, files);
-
-    const project = createSourceProject();
-
-    const imports = [...files.contents]
-      .filter(([path]) => /\.tsx?$/.test(path))
-      .flatMap(([path, content]) =>
-        project
-          .createSourceFile(path, content, { overwrite: true })
-          .getImportDeclarations()
-          .map((declaration) => declaration.getModuleSpecifierValue())
-          .filter((specifier) => specifier.startsWith('.'))
-          .map((specifier) => ({ path, specifier, target: posix.join(posix.dirname(path), specifier) })),
-      );
-
-    // Precondition: the project's modules import each other.
-    expect(imports.length).toBeGreaterThan(0);
-    expect(
-      imports
-        .filter(({ target }) => !['', '.ts', '.tsx'].some((extension) => files.contents.has(`${target}${extension}`)))
-        .map(({ path, specifier }) => `${path}: ${specifier}`),
-    ).toEqual([]);
-  });
+      expect(broken).toEqual([]);
+      expect(files.contents.get('package.json')).toContain(`"name": "${input.name}"`);
+    },
+  );
 
   it.each([
     ['my-site', "'My site'"],

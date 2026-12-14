@@ -15,6 +15,6 @@ export default getRequestConfig(async ({ locale: explicit }) => {
 
   if (!hasLocale(routing.locales, requested)) notFound();
 
-  // Precompiled (`labels.ts`): no page ships the ICU parser.
+  // Precompiled (`precompiled.ts`): no page ships the ICU parser.
   return { locale: requested, messages: await requestMessages(requested) };
 });
