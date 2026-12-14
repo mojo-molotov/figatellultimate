@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
 
@@ -73,6 +73,22 @@ describe('npm create figatellultimate', () => {
     expect(output).toContain('Next steps:\n  cd my-site\n  pnpm dev\n');
     expect(output).toContain('set yours in site-origin.ts');
   });
+
+  it.each([
+    ['pnpm', true],
+    ['npm', false],
+  ])(
+    'with %s, pnpm settings reviewing the build scripts are written: %s @allure.label.severity:critical',
+    async (manager, written) => {
+      await create(['site', '--yes', '--package-manager', manager, '--no-install']);
+
+      const settings = join(folder.basePath, 'site', 'pnpm-workspace.yaml');
+
+      expect(existsSync(settings)).toBe(written);
+
+      if (written) expect(readFileSync(settings, 'utf8')).toMatch(/^allowBuilds:\n(?: .*\n)*? {2}isolated-vm: true$/m);
+    },
+  );
 
   it('leaves the install to the user with --no-install, and the placeholder note out with an origin @allure.label.severity:critical', async () => {
     const { code, output, installs } = await create([

@@ -27,6 +27,19 @@ Non, le paquet est bien installé. Il manque seulement le code généré, que gi
 npx figatellultimate build
 ```
 
+### `ERR_PNPM_IGNORED_BUILDS` à l’installation
+
+Dans un projet existant, pnpm installe les paquets puis s’arrête sur cette erreur. Il attend que vous acceptiez ou refusiez le script d’installation de chaque dépendance. Seul `isolated-vm`, qui évalue les expressions MDX, a besoin du sien. Ajoutez ces choix au fichier `pnpm-workspace.yaml`, puis relancez l’installation&nbsp;:
+
+```yaml
+# pnpm-workspace.yaml
+allowBuilds:
+  isolated-vm: true
+  esbuild: false
+```
+
+Les sites créés avec `pnpm create figatellultimate` ont déjà ce fichier.
+
 ### Serveur muet au premier `next dev`
 
 `next dev` attend un premier build valide du contenu avant de servir le site. Tant qu’une erreur reste, la page ne répond pas. Le terminal liste pourtant chaque erreur avec son fichier. Dès que vous corrigez la dernière, le serveur démarre.

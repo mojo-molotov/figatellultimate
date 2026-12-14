@@ -27,6 +27,19 @@ No, the package is installed. Only the generated code is missing, since git does
 npx figatellultimate build
 ```
 
+### `ERR_PNPM_IGNORED_BUILDS` during installation
+
+In an existing project, pnpm installs the packages, then stops on this error. It expects you to accept or refuse the install script of each dependency. Only `isolated-vm`, which evaluates MDX expressions, needs its own. Add these choices to `pnpm-workspace.yaml`, then run the installation again:
+
+```yaml
+# pnpm-workspace.yaml
+allowBuilds:
+  isolated-vm: true
+  esbuild: false
+```
+
+Sites created with `pnpm create figatellultimate` already have this file.
+
 ### Silent server on the first `next dev`
 
 `next dev` waits for a first valid build of the content before serving the site. While an error remains, the page doesn’t answer. The terminal still lists each error with its file. As soon as you fix the last one, the server starts.

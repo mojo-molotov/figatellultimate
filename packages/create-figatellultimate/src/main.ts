@@ -38,6 +38,8 @@ import { HELP, parseCreateArgs } from './args.js';
 import {
   detectPackageManager,
   isPackageManager,
+  PNPM_SETTINGS,
+  PNPM_SETTINGS_FILE,
   runCommand,
   runProcess,
   type PackageManager,
@@ -149,7 +151,8 @@ async function create(
     return EXIT.failed;
   }
 
-  const applied = await applyPlan(plan.value, createNodeFiles(target));
+  const files = createNodeFiles(target);
+  const applied = await applyPlan(plan.value, files);
 
   if (!applied.ok) {
     applied.errors.forEach((conflict) => {
@@ -159,12 +162,16 @@ async function create(
     return EXIT.failed;
   }
 
-  out.info(`Created ${String(applied.value.created.length)} files in ${shown}.`);
-
   const manager: PackageManager =
     args.packageManager !== undefined && isPackageManager(args.packageManager)
       ? args.packageManager
       : detectPackageManager((io.env ?? process.env)['npm_config_user_agent']);
+
+  if (manager === 'pnpm') await files.write(PNPM_SETTINGS_FILE, PNPM_SETTINGS);
+
+  const created = applied.value.created.length + (manager === 'pnpm' ? 1 : 0);
+
+  out.info(`Created ${String(created)} files in ${shown}.`);
 
   const installed =
     args.install === false ? undefined : (await (io.run ?? runProcess)(manager, ['install'], target)) === 0;

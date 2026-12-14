@@ -5,6 +5,10 @@
  * Key design decision: the user's manager, read from the agent string every package manager sets when it runs a
  * package's binary (`pnpm/10.0.0 npm/? node/v24…`), npm when there is none.
  *
+ * pnpm's settings are written with the site: it fails an install whose dependencies have build scripts nobody
+ * reviewed, so a new site would never install. Only `isolated-vm`, which evaluates the MDX expressions, may run its
+ * own; the other ones ship a prebuilt binary. A file for pnpm alone: the other managers read none of it.
+ *
  * Invariants, checked by `install.test.ts`:
  *     - The manager read from each agent.
  *     - The run command of each manager.
@@ -55,6 +59,23 @@ export function isPackageManager(name: string): name is PackageManager {
 export function runCommand(manager: PackageManager, script: string): string {
   return manager === 'npm' || manager === 'bun' ? `${manager} run ${script}` : `${manager} ${script}`;
 }
+
+/** pnpm's settings file, at the root of the site. */
+export const PNPM_SETTINGS_FILE = 'pnpm-workspace.yaml';
+
+/** The settings a site needs to install with pnpm; `packages` is required by pnpm 9. */
+export const PNPM_SETTINGS = `packages:
+  - .
+
+# The dependencies' build scripts: pnpm fails an install while one is not reviewed here.
+allowBuilds:
+  # Evaluates the MDX expressions in isolation: a native module.
+  isolated-vm: true
+  # These ship a prebuilt binary, and need no script.
+  '@parcel/watcher': false
+  '@swc/core': false
+  esbuild: false
+`;
 
 /** Runs a command in a folder, its output shown to the user; resolves with its exit code. */
 export type Runner = (command: string, args: readonly string[], cwd: string) => Promise<number>;
