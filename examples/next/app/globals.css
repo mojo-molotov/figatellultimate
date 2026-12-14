@@ -174,3 +174,31 @@
     display: none;
   }
 }
+
+[data-slot='home-logo'] {
+  display: block;
+  width: min(36rem, 100%);
+  height: auto;
+  margin-inline: auto;
+}
+
+[data-slot='home-logo'] + h1 {
+  text-align: center;
+}
+
+@media (min-width: 48rem) {
+  [data-slot='navbar']:not([data-compact]) [data-slot='navbar-link'][data-home] {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    font-size: 0;
+  }
+
+  [data-slot='navbar']:not([data-compact]) [data-slot='navbar-link'][data-home]::before {
+    content: '';
+    display: block;
+    width: calc(64px * 1482 / 1304);
+    height: 64px;
+    background: url('/figatellultimate-logo-without-text.png') center / contain no-repeat;
+  }
+}

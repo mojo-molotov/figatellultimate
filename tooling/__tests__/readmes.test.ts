@@ -126,12 +126,14 @@ describe('the READMEs', () => {
     },
   );
 
-  it('the root README lists every package of the workspace, and only those', () => {
-    const table = readmes[0]?.text.split('## Packages')[1]?.split('\n## ')[0] ?? '';
-    const listed = [...table.matchAll(/^\| \[`([^`]+)`\]\(packages\/([^)]+)\) \|/gm)];
+  it('the root README opens with its centered logo and ends with documentation, reports and its license', () => {
+    const root = readmes[0]?.text ?? '';
 
-    expect(listed.map(([, name]) => name).sort()).toEqual(packages.map((pkg) => pkg.name).sort());
-    expect(listed.every(([, name, folder]) => packages.find((pkg) => pkg.folder === folder)?.name === name)).toBe(true);
+    expect(root.startsWith('<p align="center">\n  <img src="figatellultimate-logo.png"')).toBe(true);
+    expect(root).toContain('<p align="center">The Next.js site generator approved by Napoleon</p>');
+    expect(root).toContain('\n<hr />\n');
+    expect(headingsOf(root)).toEqual(['Documentation', 'Validation reports', 'License']);
+    expect(root.trimEnd().endsWith('[MIT](LICENSE)')).toBe(true);
   });
 
   it.each(readmes)('$path: every package, entry, export, generated module and command it names exists', ({ text }) => {

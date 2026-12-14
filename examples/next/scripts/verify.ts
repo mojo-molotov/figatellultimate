@@ -1497,6 +1497,18 @@ for (const url of ['/', '/en']) {
     /<h2[^>]*data-slot="mdx-h2"/.test(body) && !/<h[2-4][^>]*data-slot="mdx-h[2-4]"[^>]*><a /.test(body),
     `${url}: a heading links to itself, or the page has no section heading`,
   );
+
+  const logo = body.match(/<img[^>]*data-slot="home-logo"[^>]*>/)?.[0] ?? '';
+  const title = body.indexOf('data-slot="mdx-h1"');
+
+  check(
+    body.includes(`<div data-slot="mdx">${logo}`) &&
+      logo.includes('alt="figatellultimate"') &&
+      logo.includes('figatellultimate-logo.png') &&
+      logo.length > 0 &&
+      title > logo.length,
+    `${url}: the home logo is missing, not first, or not followed by its title`,
+  );
 }
 
 // Package manager commands: one block in tabs (npm, pnpm, yarn, bun), every variant prerendered, npm shown first.

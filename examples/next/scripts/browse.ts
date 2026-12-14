@@ -1744,6 +1744,103 @@ scenario('Effects', 'Confetti fits both layouts', async (_browser, open) => {
   }
 });
 
+// The home brand leads its body and shares its centered alignment in both layouts. The wide navbar's root link shows
+// the 64px mark without losing its translated name; the compact navbar keeps its original text link.
+scenario('Content', 'Home branding in both layouts', async (browser, open) => {
+  for (const layout of ['maquis', 'scandola'] as const) {
+    const home = await open('/');
+
+    await pick(home, layout);
+
+    const branding = await home.evaluate(() => {
+      const body = document.querySelector('[data-slot="mdx"]');
+      const logo = document.querySelector('[data-slot="home-logo"]');
+      const title = body?.querySelector('h1');
+      const main = document.querySelector('main');
+      const logoBox = logo?.getBoundingClientRect();
+      const mainBox = main?.getBoundingClientRect();
+
+      return {
+        first: body?.firstElementChild?.getAttribute('data-slot') === 'home-logo',
+        alt: logo?.getAttribute('alt'),
+        loaded: logo instanceof HTMLImageElement && logo.complete && logo.naturalWidth > 0,
+        centered:
+          logoBox !== undefined && mainBox !== undefined
+            ? Math.abs(logoBox.left + logoBox.width / 2 - mainBox.left - mainBox.width / 2) <= 1
+            : false,
+        title: title?.textContent,
+        titleCentered: title === undefined || title === null ? false : getComputedStyle(title).textAlign === 'center',
+      };
+    });
+
+    check(
+      branding.first &&
+        branding.alt === 'figatellultimate' &&
+        branding.loaded &&
+        branding.centered &&
+        branding.title === 'Comme un générateur de sites statiques, mais avec Next.js' &&
+        branding.titleCentered,
+      `/: ${layout}: the home logo or title is misplaced (${JSON.stringify(branding)})`,
+    );
+
+    const navbar = await home.evaluate(() => {
+      const link = document.querySelector('[data-slot="navbar-link"][data-home]');
+      const logo = link === null ? null : getComputedStyle(link, '::before');
+      const height = Number.parseFloat(logo?.height ?? '');
+      const width = Number.parseFloat(logo?.width ?? '');
+
+      return {
+        href: link?.getAttribute('href'),
+        label: link?.getAttribute('aria-label'),
+        text: link?.textContent,
+        height,
+        ratio: width / height,
+        image: logo?.backgroundImage,
+      };
+    });
+
+    check(
+      navbar.href === '/' &&
+        navbar.label === 'Accueil' &&
+        navbar.text === 'Accueil' &&
+        navbar.height === 64 &&
+        Math.abs(navbar.ratio - 1482 / 1304) < 0.01 &&
+        navbar.image?.includes('/figatellultimate-logo-without-text.png') === true,
+      `/: ${layout}: the desktop home logo is wrong (${JSON.stringify(navbar)})`,
+    );
+
+    await home.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
+    await home.locator('[data-slot="navbar-link"][data-home]').click();
+    await home.waitForURL((url) => url.pathname === '/');
+    await home.close();
+  }
+
+  const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
+
+  await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await compact.locator('[data-slot="navbar-toggle"]').click();
+
+  const mobile = await compact.evaluate(() => {
+    const link = document.querySelector('[data-slot="navbar-link"][data-home]');
+
+    return {
+      label: link?.getAttribute('aria-label'),
+      text: link?.textContent,
+      fontSize: link === null ? '' : getComputedStyle(link).fontSize,
+      logo: getComputedStyle(link ?? document.body, '::before').content,
+    };
+  });
+
+  check(
+    mobile.label === 'Accueil' &&
+      mobile.text === 'Accueil' &&
+      Number.parseFloat(mobile.fontSize) > 0 &&
+      mobile.logo === 'none',
+    `/: the compact home link changed (${JSON.stringify(mobile)})`,
+  );
+  await compact.close();
+});
+
 // The home page's parade (`components/corsicamon-parade.tsx`): Corsicamons cross it now and then, never the same
 // one twice on screen; for a reader who asks for less motion, the parade stays still and none walks.
 scenario('Effects', 'Parade and reduced motion', async (browser) => {

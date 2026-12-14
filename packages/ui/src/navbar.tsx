@@ -8,6 +8,8 @@
  *       labels are message keys, so a new folder breaks every locale's typecheck until its title is translated.
  *     - Menus open on a click, never on hover: Radix's hover handlers are cancelled.
  *     - A collection may ask for its sections as plain links (`menu: false`).
+ *     - The root entry keeps its translated accessible name and a `data-home` marker, so an app can give it a visual
+ *       brand without losing its accessible label or changing the compact menu's text.
  *     - Compact (a toggle, the links behind it) once its links and extras no longer fit on one line, whatever the
  *       screen: measured, never a fixed width, so that many links never wrap to a second
  *       line. The bar shows itself whole a moment (`data-measuring`, no paint between) and compares its content's
@@ -33,6 +35,7 @@
  *       changes.
  *     - Its script makes it compact before hydration, and publishes its height.
  *     - No transition plays while it settles around a measurement.
+ *     - The root link carries its translated `aria-label` and `data-home`.
  */
 import type { NavigationNode, NavigationSection } from '@figatellultimate/site';
 import { Direction, NavigationMenu } from 'radix-ui';
@@ -667,7 +670,9 @@ function NavbarItem({ node }: { readonly node: NavigationNode }): ReactNode {
   if (node.kind === 'entry') {
     return (
       <NavigationMenu.Item data-slot="navbar-item">
-        <NavbarLink url={node.url}>{node.title}</NavbarLink>
+        <NavbarLink url={node.url} {...(node.key === '' ? { home: true, label: node.title } : {})}>
+          {node.title}
+        </NavbarLink>
       </NavigationMenu.Item>
     );
   }
@@ -819,11 +824,21 @@ function NavbarSection({
 /**
  * A real link, through the app's link component.
  *
- * @param props - The URL and the label.
+ * @param props - The URL, its children, and the root entry's accessible label and home marker when applicable.
  * @returns The link; the current page's carries `aria-current="page"` and Radix's `data-active`. Following it closes
  *   the narrow screens' menu (a client-side navigation keeps the page).
  */
-function NavbarLink({ url, children }: { readonly url: string; readonly children: ReactNode }): ReactNode {
+function NavbarLink({
+  url,
+  children,
+  label,
+  home = false,
+}: {
+  readonly url: string;
+  readonly children: ReactNode;
+  readonly label?: string | undefined;
+  readonly home?: boolean | undefined;
+}): ReactNode {
   const { current, setOpen } = use('NavbarLink');
   const active = url === current;
 
@@ -836,7 +851,13 @@ function NavbarLink({ url, children }: { readonly url: string; readonly children
         setOpen(false);
       }}
     >
-      <Link href={url} aria-current={active ? 'page' : undefined} data-slot="navbar-link">
+      <Link
+        href={url}
+        aria-current={active ? 'page' : undefined}
+        aria-label={label}
+        data-home={home ? '' : undefined}
+        data-slot="navbar-link"
+      >
         {children}
       </Link>
     </NavigationMenu.Link>

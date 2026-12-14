@@ -73,7 +73,11 @@ describe('Navbar', () => {
     renderNavbar('/about');
     const nav = screen.getByRole('navigation', { name: '«navigation»' });
 
-    expect(within(nav).getByRole('link', { name: '«Accueil»' }).getAttribute('href')).toBe('/');
+    const home = within(nav).getByRole('link', { name: '«Accueil»' });
+
+    expect(home.getAttribute('href')).toBe('/');
+    expect(home.getAttribute('aria-label')).toBe('«Accueil»');
+    expect(home.getAttribute('data-home')).toBe('');
     expect(within(nav).getByRole('link', { name: '«À propos»' }).getAttribute('aria-current')).toBe('page');
     expect(within(nav).getByRole('button', { name: '«content.pages.docs.$.title»' })).toBeDefined();
     expect(within(nav).getByRole('button', { name: '«nav.blog»' })).toBeDefined();
