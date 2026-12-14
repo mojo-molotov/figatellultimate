@@ -403,6 +403,13 @@ describe("defineConfig: a taxonomy's content", () => {
     ).toThrow(/collides with generated type "AuthorsTermPage"/);
   });
 
+  it.each([
+    ['another collection', { blogPosts: blog, blogposts: pages }, /"blogposts" differs from "blogPosts" by its case/],
+    ['a generated module', { siTe: pages }, /"siTe" differs from "site" by its case/],
+  ])('rejects a collection whose generated folder is the one of %s on macOS and Windows', (_, collections, message) => {
+    expect(() => parseConfig({ ...valid, collections })).toThrow(message);
+  });
+
   it('rejects reserved collection name "site" that collides with generated site/index', () => {
     expect(() => parseConfig({ ...valid, collections: { site: pages } })).toThrow(/reserved/i);
   });

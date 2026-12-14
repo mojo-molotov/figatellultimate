@@ -341,12 +341,28 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
     fail('`collections` must declare at least one collection');
 
   const entries = new Map<string, string>();
+
+  // Each collection has its own generated folder: macOS and Windows take `blogPosts` and `blogposts` for the same one.
+  const folders = new Map(
+    [...RESERVED_COLLECTION_NAMES, ...(mdx === undefined ? [] : ['mdx'])].map((name) => [name.toLowerCase(), name]),
+  );
+
   const typeName = (name: string): string => `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 
   for (const [name, collection] of Object.entries(collections)) {
     if (!IDENTIFIER.test(name)) fail(`collection name "${name}" must be a camelCase identifier`);
 
     if (RESERVED_COLLECTION_NAMES.has(name)) fail(`collection name "${name}" is reserved by generated output modules`);
+
+    const sameFolder = folders.get(name.toLowerCase());
+
+    if (sameFolder !== undefined && sameFolder !== name)
+      fail(
+        `collection name "${name}" differs from "${sameFolder}" by its case only: both would be generated in the same ` +
+          'folder on macOS and Windows',
+      );
+
+    folders.set(name.toLowerCase(), name);
 
     if (!isFrozenRecord(collection) || !Array.isArray(collection['grammar'])) {
       fail(`collection "${name}" must be made with defineCollection()`);
