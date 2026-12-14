@@ -77,4 +77,17 @@ describe('prepareStaticMdx', () => {
       problemsOf('```mdx\nimport { Note } from "./note";\n{items.map((item) => item)}\n```\n\n`export const x = 1`'),
     ).toEqual([]);
   });
+
+  it.each([
+    ['after a list', '- item\n\nimport { a } from "./a";', 'import'],
+    ['after a Windows line end', 'Text.\r\n\r\nexport const a = 1;', 'export'],
+    ['from a page starting with it', 'export const a = 1;', 'export'],
+  ])('finds an import or an export %s @allure.label.severity:critical', (_, source, kind) => {
+    expect(problemsOf(source)).toEqual([{ code: 'unsupported-mdx-esm', kind }]);
+  });
+
+  it('returns a body without anything to evaluate as it is, invalid syntax included', () => {
+    for (const source of ['# Title\n\nText of an important export.', 'A <b>tag\n\nimportant: exported'])
+      expect(prepareStaticMdx(source)).toEqual({ content: source, problems: [] });
+  });
 });

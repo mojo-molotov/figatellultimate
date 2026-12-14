@@ -2,6 +2,14 @@
  * The static MDX contract enforced by the adapter: no ESM, with JavaScript expressions evaluated in an isolated V8
  * context. Code blocks and spans are content, comments render nothing, and computed props are shared with the LLM
  * reader.
+ *
+ * Key design decision: a body without a brace nor a line starting with `import` or `export` is returned without being
+ * parsed. MDX writes every expression and computed prop between braces, so nothing in such a body can break the
+ * contract, and the compiler parses it anyway: most pages of a site are then parsed once instead of twice.
+ *
+ * Invariants, checked by `static-mdx.test.ts`:
+ *     - An import, an export, an expression or a computed prop is found wherever MDX accepts it.
+ *     - A body that has none of them is returned as it is.
  */
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
@@ -42,6 +50,9 @@ interface MdxNode {
 
 const processor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm).freeze();
 
+/** What a body must hold to break the contract or to need a replacement: a brace, or a line that may be ESM. */
+const MAY_BE_DYNAMIC = /\{|^\s*(?:import|export)\b/m;
+
 const field = (node: unknown, key: string): unknown =>
   typeof node === 'object' && node !== null ? Reflect.get(node, key) : undefined;
 
@@ -62,6 +73,8 @@ export function prepareStaticMdx(
   source: string,
   evaluation?: MdxEvaluation,
 ): { readonly content: string; readonly problems: StaticMdxProblem[] } {
+  if (!MAY_BE_DYNAMIC.test(source)) return { content: source, problems: [] };
+
   let tree: MdxNode;
 
   try {
