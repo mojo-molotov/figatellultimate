@@ -172,6 +172,9 @@
   box-shadow: var(--fig-shadow);
 }
 
+/* The article's tables and code blocks are translucent without a blur: only the cursor glow passes behind them, as
+   smooth without one, and each blur costs a layer drawn anew at every scroll. With a few of them, Chromium fell behind
+   and left parts of them blank. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) [data-slot='navbar'] {
     position: relative;
@@ -210,15 +213,6 @@
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.09),
       var(--fig-shadow);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-  }
-
-  :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light'])
-    [data-slot='mdx-table']
-    > table {
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']):not([data-theme='light']) [data-slot='mdx-tr'] {
@@ -268,13 +262,6 @@
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.09),
     var(--fig-shadow);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-}
-
-:root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='mdx-table'] > table {
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])[data-theme='dark'] [data-slot='mdx-tr'] {

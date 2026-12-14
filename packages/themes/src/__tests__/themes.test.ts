@@ -221,6 +221,19 @@ describe.each(['maquis', 'scandola'])('the %s layout', (theme) => {
   });
 });
 
+describe('blurred glass', () => {
+  it('is never put on an article’s tables and code blocks, a layer each, drawn anew at every scroll', () => {
+    const blurred = SITE_THEMES.flatMap((name) => rulesOf(sourceOf(name)))
+      .filter(({ body }) => /backdrop-filter: blur\(/.test(body))
+      .flatMap(({ selector }) => selectorsOf(selector));
+
+    // Precondition: the blurred glass of the cards is found.
+    expect(blurred.some((selector) => selector.includes("[data-slot='entry-card']"))).toBe(true);
+
+    expect(blurred.filter((selector) => /'(?:mdx-table|code-block-pre)'/.test(selector))).toEqual([]);
+  });
+});
+
 describe('base.css', () => {
   const source = sourceOf('base');
   const rules = rulesOf(source);
@@ -473,18 +486,16 @@ describe('maquis.css, the layout', () => {
   const dark = (selector: string) => rules.find((rule) => rule.selector === `${forced} ${selector}`)?.body ?? '';
 
   it('frosts every table row in the dark theme: both tints glass, never a transparent row over the glow', () => {
-    expect(dark("[data-slot='mdx-table'] > table")).toContain('backdrop-filter: blur(');
     expect(dark("[data-slot='mdx-tr']")).toBe('background: var(--glass-bg);');
     expect(dark("[data-slot='mdx-tr']:nth-child(even)")).toMatch(
       /^background: color-mix\(in srgb, var\(--fig-surface\) \d+%, transparent\);$/,
     );
   });
 
-  it('frosts the code blocks in the dark theme: thin glass, a strong blur, a light edge on top', () => {
+  it('frosts the code blocks in the dark theme: thin glass, a light edge on top', () => {
     const body = dark("[data-slot='code-block-pre'].shiki");
 
     expect(body).toMatch(/background-color: color-mix\(in srgb, var\(--shiki-dark-bg\) 60%, transparent\);/);
-    expect(body).toContain('backdrop-filter: blur(16px);');
     expect(body).toMatch(/box-shadow: inset 0 1px 0 /);
   });
 
@@ -492,7 +503,7 @@ describe('maquis.css, the layout', () => {
     // Whitespace collapsed: the formatter wraps long selectors.
     const print = source.slice(source.indexOf('@media print')).replace(/\s+/g, ' ');
 
-    expect(print).toMatch(/\[data-slot='mdx-table'\] > table \{ -webkit-backdrop-filter: none; backdrop-filter: none;/);
+    expect(print).toMatch(/\[data-slot='entry-card'\] \{ -webkit-backdrop-filter: none; backdrop-filter: none;/);
     expect(print).toMatch(/\[data-slot='code-block-pre'\]\.shiki \{[^}]*box-shadow: none;/);
     expect(print).toMatch(/\[data-slot='mdx-tr'\] \{ background: none;/);
   });
