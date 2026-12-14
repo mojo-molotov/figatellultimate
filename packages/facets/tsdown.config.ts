@@ -12,6 +12,11 @@ const config: UserConfig = defineConfig({
   deps: {
     alwaysBundle: [/^@figatellultimate\/dismiss(?:\/|$)/],
   },
+  inputOptions: {
+    checks: {
+      moduleLevelDirective: false,
+    },
+  },
   fixedExtension: false,
 });
 

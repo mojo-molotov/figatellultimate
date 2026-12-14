@@ -14,7 +14,7 @@ export interface BenchmarkEnvironment {
   readonly platform: string;
 }
 
-export interface BenchmarkWorkload {
+interface BenchmarkWorkload {
   readonly posts: number;
   readonly warm?: boolean | undefined;
 }

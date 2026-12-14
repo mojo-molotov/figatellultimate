@@ -25,6 +25,14 @@ const config: UserConfig = defineConfig({
   dts: true,
   // One file per module: each keeps its own 'use client', so that an app ships only the client parts it renders.
   unbundle: true,
+  deps: {
+    neverBundle: [/^node:/],
+  },
+  inputOptions: {
+    checks: {
+      moduleLevelDirective: false,
+    },
+  },
   fixedExtension: false,
 });
 

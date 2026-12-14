@@ -6,6 +6,11 @@ const config: UserConfig = defineConfig({
   platform: 'neutral',
   target: 'es2022',
   dts: true,
+  inputOptions: {
+    checks: {
+      moduleLevelDirective: false,
+    },
+  },
   fixedExtension: false,
 });
 
