@@ -24,11 +24,18 @@ const SECURITY_HEADERS = createSecurityHeaders({
   },
 });
 
+const APP_REVISION = process.env['VERCEL_GIT_COMMIT_SHA'] ?? process.env['APP_REVISION'];
+
+const RESPONSE_HEADERS =
+  APP_REVISION !== undefined && /^[0-9a-f]{7,40}$/i.test(APP_REVISION)
+    ? [...SECURITY_HEADERS, { key: 'X-App-Revision', value: APP_REVISION }]
+    : SECURITY_HEADERS;
+
 // Classic static generation: every route prerendered at build time; an unknown URL is a real 404, rendered on demand
 // in its locale's layout (`app/[locale]/not-found.tsx`). Cache Components (`cacheComponents: true`) are optional in
 // Next 16.4 and become the default in Next 17; see the README to enable them. next-intl routes by locale.
 const nextConfig: NextConfig = {
-  headers: () => Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]),
+  headers: () => Promise.resolve([{ source: '/:path*', headers: RESPONSE_HEADERS }]),
   images: FIGATELLULTIMATE_IMAGES,
   experimental: {
     agentUpgrade: 'security',

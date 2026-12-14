@@ -113,7 +113,7 @@ jobs:
       - name: Add the shard report to the job summary
         if: always()
         run: |
-          for report in .tmp/load-*/benchmark-report.md; do
+          for report in .tmp/load-*/benchmark-summary.md; do
             if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
           done
       - name: Gather shard artifacts
@@ -163,6 +163,7 @@ jobs:
               > "$RUNNER_TEMP/previous-benchmark.json" 2>/dev/null || rm -f "$RUNNER_TEMP/previous-benchmark.json"
           fi
       - name: Merge benchmark shards
+        id: merge
         env:
           POSTS: ${{ inputs.posts || '2500' }}
         run: |
@@ -178,7 +179,8 @@ jobs:
             if [ -f "$json" ]; then shards+=("$(dirname "$json")"); fi
           done
           if [ "${#shards[@]}" -eq 0 ]; then
-            echo "::warning::No benchmark shard produced a benchmark.json"
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+            echo "::error::No benchmark shard produced a benchmark.json"
             exit 0
           fi
           extra=()
@@ -188,20 +190,28 @@ jobs:
           node tooling/benchmarks/merge.ts \
             --out benchmark-report \
             --title "Benchmark: ${POSTS} generated posts per locale" \
+            --expected pipeline,next-attribution,profiles \
             "${extra[@]}" \
             "${shards[@]}"
+          failed=$(node -e "const r=JSON.parse(require('node:fs').readFileSync('benchmark-report/benchmark-results.json','utf8'));console.log(r.failed||0);")
+          if [ "$failed" -eq 0 ]; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Benchmark run is incomplete ($failed missing shard(s)); skipping GitHub Pages publication."
+          fi
       - name: Add the merged report to the job summary
         if: always()
         run: |
-          if [ -f benchmark-report/benchmark-report.md ]; then
-            cat benchmark-report/benchmark-report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f benchmark-report/benchmark-summary.md ]; then
+            cat benchmark-report/benchmark-summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
       - if: always() && hashFiles('benchmark-report/benchmark-report.md') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: benchmark-report
           path: benchmark-report/**
-      - if: github.ref == 'refs/heads/main' && github.repository_visibility != 'private' && hashFiles('benchmark-report/benchmark-report.md') != ''
+      - if: needs.measure.result == 'success' && steps.merge.outputs.complete == 'true' && github.ref == 'refs/heads/main' && github.repository_visibility != 'private' && hashFiles('benchmark-report/benchmark-report.md') != ''
         uses: ./.github/actions/reports-publish
         with:
           family: benchmarks
@@ -212,3 +222,8 @@ jobs:
           extra-dir: benchmark-report
           extra-name: files
           keep: '1'
+      - name: Fail job if any benchmark shard failed or was missing
+        if: needs.measure.result != 'success' || steps.merge.outputs.complete != 'true'
+        run: |
+          echo "::error::One or more benchmark shards failed or were missing; partial artifacts were uploaded without overwriting GitHub Pages."
+          exit 1

@@ -552,4 +552,64 @@ describe('benchmark reports', () => {
       mergeBenchmarkDirectories({ directories: [join(base, 'missing')], out: mergedOut, title: 'Fail' }),
     ).toThrow(/Missing or unreadable benchmark shard/);
   });
+
+  it('skips trend deltas when workload post counts differ and reports missing shards with non-broken summary links', async () => {
+    const base = join(project.basePath, 'merge-incomplete');
+    const shardPipeline = join(base, 'benchmark-shard-pipeline');
+    const previousPath = join(base, 'previous.json');
+    const mergedOut = join(base, 'merged');
+
+    mkdirSync(shardPipeline, { recursive: true });
+    writeFileSync(
+      previousPath,
+      JSON.stringify({
+        title: 'Benchmark: 24 generated posts per locale',
+        workload: { posts: 24, warm: true },
+        measurements: [
+          { ...measurement, label: 'figatellultimate build', timing: { ...measurement.timing, medianMs: 200 } },
+        ],
+      }),
+    );
+    writeFileSync(
+      join(shardPipeline, 'benchmark.json'),
+      JSON.stringify({
+        title: 'Benchmark: 2500 generated posts per locale',
+        workload: { posts: 2500, warm: true },
+        measurements: [
+          { ...measurement, label: 'figatellultimate build', timing: { ...measurement.timing, medianMs: 1200 } },
+        ],
+        environments: {
+          pipeline: { cpuModel: 'AMD EPYC 7763', cpuCores: 4, nodeVersion: 'v26.0.0', platform: 'linux-x64' },
+        },
+      }),
+    );
+
+    const result = mergeBenchmarkDirectories({
+      directories: [shardPipeline],
+      out: mergedOut,
+      title: 'Benchmark: 2500 generated posts per locale',
+      previousPath,
+      expectedShards: ['pipeline', 'next-attribution', 'profiles'],
+    });
+
+    expect(result.report.missingShards).toEqual(['next-attribution', 'profiles']);
+    expect(JSON.parse(await project.contents('merge-incomplete/merged/benchmark-results.json'))).toEqual({
+      passed: 1,
+      failed: 2,
+      skipped: 0,
+    });
+
+    const markdown = await project.contents('merge-incomplete/merged/benchmark-report.md');
+    const summary = await project.contents('merge-incomplete/merged/benchmark-summary.md');
+    const html = await project.contents('merge-incomplete/merged/benchmark-report.html');
+
+    expect(markdown).toContain('Incomplete benchmark run: missing shards (next-attribution, profiles).');
+    expect(markdown).toContain('Trend skipped: workload changed (24 → 2500 generated posts per locale).');
+    expect(markdown).not.toContain('⚠ slower');
+    expect(markdown).toContain('(files/benchmark-report.html)');
+    expect(summary).not.toContain('(files/benchmark-report.html)');
+    expect(summary).not.toContain('(files/benchmark.json)');
+    expect(html).toContain('Incomplete benchmark run: missing shards (next-attribution, profiles).');
+    expect(html).toContain('Trend skipped: workload changed (24 → 2500 generated posts per locale).');
+  });
 });

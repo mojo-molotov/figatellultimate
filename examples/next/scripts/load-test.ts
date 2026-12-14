@@ -324,6 +324,7 @@ writeBenchmarkArtifacts(target, {
   baseline,
   profiles,
   environments: { [suite]: currentEnvironment() },
+  workload: { posts, warm: values.warm },
   previous,
 });
 

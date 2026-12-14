@@ -340,12 +340,30 @@ const outDir = options.out
   : mkdtempSync(join(tmpdir(), 'fig-lh-'));
 const chromePath = resolveChrome(options.chrome);
 
+async function detectAuditedRevision(origin) {
+  const configured = process.env.LIGHTHOUSE_AUDITED_REVISION?.trim();
+
+  if (configured) return configured;
+
+  try {
+    const response = await globalThis.fetch(`${origin}/`, {
+      method: 'HEAD',
+      signal: globalThis.AbortSignal.timeout(10_000),
+    });
+    const revision = response.headers.get('x-app-revision')?.trim();
+
+    return revision && /^[0-9a-f]{7,40}$/i.test(revision) ? revision : null;
+  } catch {
+    return null;
+  }
+}
+
 console.error(`Chrome: ${chromePath ?? 'default (auto)'}\nReports: ${outDir}`);
 const provenance = {
   origin: options.origin,
   auditedAt: new Date().toISOString(),
   auditorRevision: process.env.GITHUB_SHA ?? null,
-  auditedRevision: process.env.LIGHTHOUSE_AUDITED_REVISION ?? null,
+  auditedRevision: await detectAuditedRevision(options.origin),
 };
 
 console.log(

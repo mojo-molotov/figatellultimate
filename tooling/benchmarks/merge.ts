@@ -3,7 +3,7 @@
  * optionally compared against a previous `benchmark.json`.
  */
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -19,17 +19,20 @@ export interface MergeBenchmarkDirectoriesOptions {
   readonly out: string;
   readonly title: string;
   readonly previousPath?: string | undefined;
+  readonly expectedShards?: readonly string[] | undefined;
 }
 
 /** Loads each shard's `benchmark.json`, copies any `profiles/` assets, and writes the unified report into `out`. */
 export function mergeBenchmarkDirectories(options: MergeBenchmarkDirectoriesOptions): {
   readonly markdown: string;
+  readonly summary: string;
   readonly html: string;
   readonly json: string;
   readonly results: string;
   readonly report: BenchmarkReport;
 } {
   const parts: BenchmarkReport[] = [];
+  const presentShards = new Set<string>();
 
   mkdirSync(options.out, { recursive: true });
 
@@ -40,6 +43,13 @@ export function mergeBenchmarkDirectories(options: MergeBenchmarkDirectoriesOpti
     if (loaded === undefined) throw new Error(`Missing or unreadable benchmark shard: ${jsonPath}`);
 
     parts.push(loaded);
+
+    const folder = basename(directory);
+    const shardName = folder.startsWith('benchmark-shard-') ? folder.slice('benchmark-shard-'.length) : folder;
+
+    presentShards.add(shardName);
+
+    for (const key of Object.keys(loaded.environments ?? {})) presentShards.add(key);
 
     const profilesDir = join(directory, 'profiles');
 
@@ -53,8 +63,9 @@ export function mergeBenchmarkDirectories(options: MergeBenchmarkDirectoriesOpti
     }
   }
 
+  const missingShards = (options.expectedShards ?? []).filter((shard) => !presentShards.has(shard));
   const previous = options.previousPath === undefined ? undefined : loadPreviousBenchmark(options.previousPath);
-  const report = mergeBenchmarkReports(parts, { title: options.title, previous });
+  const report = mergeBenchmarkReports(parts, { title: options.title, previous, missingShards });
   const paths = writeBenchmarkArtifacts(options.out, report);
 
   return { ...paths, report };
@@ -69,19 +80,26 @@ if (isEntrypoint) {
       out: { type: 'string' },
       title: { type: 'string' },
       previous: { type: 'string' },
+      expected: { type: 'string' },
     },
   });
 
   if (values.out === undefined || values.title === undefined || positionals.length === 0) {
     throw new TypeError(
-      'Usage: node tooling/benchmarks/merge.ts --out <dir> --title <title> [--previous <file>] <shardDir...>',
+      'Usage: node tooling/benchmarks/merge.ts --out <dir> --title <title> [--previous <file>] [--expected <a,b,c>] <shardDir...>',
     );
   }
+
+  const expectedShards = values.expected
+    ?.split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
 
   mergeBenchmarkDirectories({
     directories: positionals,
     out: values.out,
     title: values.title,
     previousPath: values.previous,
+    expectedShards,
   });
 }

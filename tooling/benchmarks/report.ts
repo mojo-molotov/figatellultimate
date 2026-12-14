@@ -14,12 +14,19 @@ export interface BenchmarkEnvironment {
   readonly platform: string;
 }
 
+export interface BenchmarkWorkload {
+  readonly posts: number;
+  readonly warm?: boolean | undefined;
+}
+
 export interface BenchmarkReport {
   readonly title: string;
   readonly measurements: readonly BenchmarkMeasurement[];
   readonly baseline?: BenchmarkMeasurement | undefined;
   readonly profiles?: readonly BenchmarkMeasurement['profiles'][number][] | undefined;
   readonly environments?: Readonly<Record<string, BenchmarkEnvironment>> | undefined;
+  readonly workload?: BenchmarkWorkload | undefined;
+  readonly missingShards?: readonly string[] | undefined;
   readonly previous?: BenchmarkReport | undefined;
 }
 
@@ -142,8 +149,37 @@ interface TrendRow {
   readonly status: 'regression' | 'improvement' | 'stable';
 }
 
+function postsOf(report: BenchmarkReport): number | undefined {
+  if (report.workload !== undefined) return report.workload.posts;
+
+  const match = /(\d+)\s+generated posts/i.exec(report.title);
+
+  return match?.[1] === undefined ? undefined : Number(match[1]);
+}
+
+function workloadMismatchNote(report: BenchmarkReport): string | undefined {
+  if (report.previous === undefined) return undefined;
+
+  const currentPosts = postsOf(report);
+  const previousPosts = postsOf(report.previous);
+
+  if (currentPosts !== undefined && previousPosts !== undefined && currentPosts !== previousPosts) {
+    return `Trend skipped: workload changed (${String(previousPosts)} → ${String(currentPosts)} generated posts per locale).`;
+  }
+
+  if (
+    report.workload?.warm !== undefined &&
+    report.previous.workload?.warm !== undefined &&
+    report.workload.warm !== report.previous.workload.warm
+  ) {
+    return `Trend skipped: warm-build mode changed (${String(report.previous.workload.warm)} → ${String(report.workload.warm)}).`;
+  }
+
+  return undefined;
+}
+
 function trendRows(report: BenchmarkReport): TrendRow[] {
-  if (report.previous === undefined) return [];
+  if (report.previous === undefined || workloadMismatchNote(report) !== undefined) return [];
 
   const previousByLabel = new Map<string, BenchmarkMeasurement>(
     [
@@ -252,6 +288,20 @@ function readEnvironments(value: unknown): Readonly<Record<string, BenchmarkEnvi
   return entries.length === 0 ? undefined : Object.fromEntries(entries);
 }
 
+function readWorkload(value: unknown): BenchmarkWorkload | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+
+  const posts: unknown = Reflect.get(value, 'posts');
+  const warm: unknown = Reflect.get(value, 'warm');
+
+  if (typeof posts !== 'number' || !Number.isInteger(posts) || posts < 0) return undefined;
+
+  return {
+    posts,
+    ...(typeof warm === 'boolean' ? { warm } : {}),
+  };
+}
+
 /** Loads a prior or shard `benchmark.json`; returns `undefined` if missing or unreadable. */
 export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined {
   if (!existsSync(path)) return undefined;
@@ -266,12 +316,19 @@ export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined
     const rawBaseline: unknown = Reflect.get(parsed, 'baseline');
     const rawProfiles: unknown = Reflect.get(parsed, 'profiles');
     const rawEnvironments: unknown = Reflect.get(parsed, 'environments');
+    const rawWorkload: unknown = Reflect.get(parsed, 'workload');
+    const rawMissingShards: unknown = Reflect.get(parsed, 'missingShards');
 
     if (typeof title !== 'string' || !Array.isArray(rawMeasurements)) return undefined;
 
     const measurements = rawMeasurements.filter(isBenchmarkMeasurement);
     const profiles = Array.isArray(rawProfiles) ? rawProfiles.filter(isBenchmarkProfile) : undefined;
     const environments = readEnvironments(rawEnvironments);
+    const workload = readWorkload(rawWorkload);
+
+    const missingShards = Array.isArray(rawMissingShards)
+      ? rawMissingShards.filter((item): item is string => typeof item === 'string' && item !== '')
+      : undefined;
 
     return {
       title,
@@ -279,6 +336,8 @@ export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined
       ...(isBenchmarkMeasurement(rawBaseline) ? { baseline: rawBaseline } : {}),
       ...(profiles !== undefined && profiles.length > 0 ? { profiles } : {}),
       ...(environments === undefined ? {} : { environments }),
+      ...(workload === undefined ? {} : { workload }),
+      ...(missingShards !== undefined && missingShards.length > 0 ? { missingShards } : {}),
     };
   } catch {
     return undefined;
@@ -294,7 +353,11 @@ function stepRank(label: string): number {
 /** Merges multiple shard reports into one unified report in canonical step order. */
 export function mergeBenchmarkReports(
   parts: readonly BenchmarkReport[],
-  options: { readonly title: string; readonly previous?: BenchmarkReport | undefined },
+  options: {
+    readonly title: string;
+    readonly previous?: BenchmarkReport | undefined;
+    readonly missingShards?: readonly string[] | undefined;
+  },
 ): BenchmarkReport {
   const indexed = parts.flatMap((part) => part.measurements).map((measurement, order) => ({ measurement, order }));
 
@@ -304,11 +367,29 @@ export function mergeBenchmarkReports(
 
   const measurements = indexed.map((entry) => entry.measurement);
   let baseline: BenchmarkMeasurement | undefined;
+  let workload: BenchmarkWorkload | undefined;
   const profiles: BenchmarkProfile[] = [];
   const environments: Record<string, BenchmarkEnvironment> = {};
 
   for (const part of parts) {
     if (part.baseline !== undefined) baseline = part.baseline;
+
+    if (part.workload !== undefined) {
+      if (workload !== undefined && workload.posts !== part.workload.posts) {
+        throw new Error(
+          `Mismatched benchmark shard workloads: ${String(workload.posts)} vs ${String(part.workload.posts)} posts`,
+        );
+      }
+
+      workload = {
+        posts: part.workload.posts,
+        ...(workload?.warm === true || part.workload.warm === true
+          ? { warm: true }
+          : part.workload.warm === false && workload?.warm === undefined
+            ? { warm: false }
+            : {}),
+      };
+    }
 
     profiles.push(...profilesOf(part));
 
@@ -321,6 +402,10 @@ export function mergeBenchmarkReports(
     ...(baseline === undefined ? {} : { baseline }),
     ...(profiles.length === 0 ? {} : { profiles }),
     ...(Object.keys(environments).length === 0 ? {} : { environments }),
+    ...(workload === undefined ? {} : { workload }),
+    ...(options.missingShards !== undefined && options.missingShards.length > 0
+      ? { missingShards: [...options.missingShards] }
+      : {}),
     ...(options.previous === undefined ? {} : { previous: options.previous }),
   };
 }
@@ -364,18 +449,59 @@ function formatEnvironments(
     .join('; ');
 }
 
-function cpuDriftNote(report: BenchmarkReport): string | undefined {
+function environmentDriftNote(report: BenchmarkReport): string | undefined {
+  const notes: string[] = [];
   const current = report.environments;
   const previous = report.previous?.environments;
 
-  if (current === undefined || previous === undefined) return undefined;
+  if (current !== undefined && previous !== undefined) {
+    const currentCpus = [...new Set(Object.values(current).map((env) => env.cpuModel))].sort();
+    const previousCpus = [...new Set(Object.values(previous).map((env) => env.cpuModel))].sort();
 
-  const currentCpus = [...new Set(Object.values(current).map((env) => env.cpuModel))].sort();
-  const previousCpus = [...new Set(Object.values(previous).map((env) => env.cpuModel))].sort();
+    if (currentCpus.join(' | ') !== previousCpus.join(' | ')) {
+      notes.push(`Runner CPU changed since previous run (${previousCpus.join(', ')} → ${currentCpus.join(', ')})`);
+    }
 
-  if (currentCpus.join(' | ') === previousCpus.join(' | ')) return undefined;
+    const currentCores = [...new Set(Object.values(current).map((env) => String(env.cpuCores)))].sort();
+    const previousCores = [...new Set(Object.values(previous).map((env) => String(env.cpuCores)))].sort();
 
-  return `Runner CPU changed since previous run (${previousCpus.join(', ')} → ${currentCpus.join(', ')}); timing deltas may partly reflect hardware differences.`;
+    if (currentCores.join('/') !== previousCores.join('/')) {
+      notes.push(`CPU core count changed (${previousCores.join('/')} → ${currentCores.join('/')})`);
+    }
+
+    const currentNode = [...new Set(Object.values(current).map((env) => env.nodeVersion))].sort();
+    const previousNode = [...new Set(Object.values(previous).map((env) => env.nodeVersion))].sort();
+
+    if (currentNode.join(', ') !== previousNode.join(', ')) {
+      notes.push(`Node version changed (${previousNode.join(', ')} → ${currentNode.join(', ')})`);
+    }
+
+    const currentPlatform = [...new Set(Object.values(current).map((env) => env.platform))].sort();
+    const previousPlatform = [...new Set(Object.values(previous).map((env) => env.platform))].sort();
+
+    if (currentPlatform.join(', ') !== previousPlatform.join(', ')) {
+      notes.push(`Runner platform changed (${previousPlatform.join(', ')} → ${currentPlatform.join(', ')})`);
+    }
+  }
+
+  if (report.previous !== undefined && report.measurements.length > 0 && report.previous.measurements.length > 0) {
+    const currentRuns = runsSummary(report);
+    const previousRuns = runsSummary(report.previous);
+
+    if (currentRuns !== previousRuns) {
+      notes.push(`Repetitions per step changed (${previousRuns} → ${currentRuns})`);
+    }
+  }
+
+  if (notes.length === 0) return undefined;
+
+  return `${notes.join('; ')}; timing deltas may partly reflect environment or sample-size differences.`;
+}
+
+function missingShardsNote(report: BenchmarkReport): string | undefined {
+  if (report.missingShards === undefined || report.missingShards.length === 0) return undefined;
+
+  return `Incomplete benchmark run: missing shard${report.missingShards.length === 1 ? '' : 's'} (${report.missingShards.join(', ')}).`;
 }
 
 function memoryMethodLines(measurements: readonly BenchmarkMeasurement[]): readonly string[] {
@@ -392,13 +518,19 @@ function memoryMethodLines(measurements: readonly BenchmarkMeasurement[]): reado
   ];
 }
 
-function renderBenchmarkMarkdown(report: BenchmarkReport): string {
+function renderBenchmarkMarkdown(
+  report: BenchmarkReport,
+  options: { readonly includeRelativeLinks?: boolean | undefined } = {},
+): string {
+  const includeRelativeLinks = options.includeRelativeLinks ?? true;
   const hasMeasurements = report.measurements.length > 0;
   const profiles = profilesOf(report);
   const comparison = attribution(report);
+  const mismatchNote = workloadMismatchNote(report);
   const trends = trendRows(report);
   const environmentLine = formatEnvironments(report.environments);
-  const driftNote = cpuDriftNote(report);
+  const driftNote = environmentDriftNote(report);
+  const incompleteNote = missingShardsNote(report);
 
   const attributionLines =
     comparison === undefined
@@ -422,24 +554,27 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
         ];
 
   const trendLines =
-    trends.length === 0
-      ? []
-      : [
-          '',
-          '## Trend vs previous run',
-          '',
-          ...(driftNote === undefined ? [] : [`> ${driftNote}`, '']),
-          '| Step | Previous median | Current median | Δ median | Δ peak memory | Status |',
-          '| --- | ---: | ---: | ---: | ---: | --- |',
-          ...trends.map(
-            (row) =>
-              `| ${row.label} | ${seconds(row.previousMedianMs)} | ${seconds(row.currentMedianMs)} | ${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)}) | ${signedMib(row.deltaMemoryBytes)} | ${trendBadge(row.status)} |`,
-          ),
-        ];
+    mismatchNote !== undefined
+      ? ['', '## Trend vs previous run', '', `> ${mismatchNote}`]
+      : trends.length === 0
+        ? []
+        : [
+            '',
+            '## Trend vs previous run',
+            '',
+            ...(driftNote === undefined ? [] : [`> ${driftNote}`, '']),
+            '| Step | Previous median | Current median | Δ median | Δ peak memory | Status |',
+            '| --- | ---: | ---: | ---: | ---: | --- |',
+            ...trends.map(
+              (row) =>
+                `| ${row.label} | ${seconds(row.previousMedianMs)} | ${seconds(row.currentMedianMs)} | ${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)}) | ${signedMib(row.deltaMemoryBytes)} | ${trendBadge(row.status)} |`,
+            ),
+          ];
 
   return [
     `# ${report.title}`,
     '',
+    ...(incompleteNote === undefined ? [] : [`> ${incompleteNote}`, '']),
     ...(hasMeasurements
       ? [
           `- **Sequential mean duration**: ${seconds(totalDuration(report))}`,
@@ -448,8 +583,12 @@ function renderBenchmarkMarkdown(report: BenchmarkReport): string {
       : []),
     ...(environmentLine === undefined ? [] : [`- **Runner**: ${environmentLine}`]),
     `- **V8 profiles**: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)} CPU · ${String(profiles.filter((profile) => profile.kind === 'heap').length)} heap`,
-    `- [${hasMeasurements ? 'Gauges and interactive flame graphs' : 'Interactive flame graphs'}](files/benchmark-report.html)`,
-    `- [${hasMeasurements ? 'Raw measurements' : 'Raw benchmark data'}](files/benchmark.json)`,
+    ...(includeRelativeLinks
+      ? [
+          `- [${hasMeasurements ? 'Gauges and interactive flame graphs' : 'Interactive flame graphs'}](files/benchmark-report.html)`,
+          `- [${hasMeasurements ? 'Raw measurements' : 'Raw benchmark data'}](files/benchmark.json)`,
+        ]
+      : ['- Interactive gauges, flame graphs, and raw JSON are attached as the workflow artifact.']),
     ...(hasMeasurements
       ? [
           '',
@@ -502,9 +641,11 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   const rssMaximum = Math.max(1, ...report.measurements.map((measurement) => measurement.peakRssBytes));
   const runs = runsSummary(report);
   const comparison = attribution(report);
+  const mismatchNote = workloadMismatchNote(report);
   const trends = trendRows(report);
   const environmentLine = formatEnvironments(report.environments);
-  const driftNote = cpuDriftNote(report);
+  const driftNote = environmentDriftNote(report);
+  const incompleteNote = missingShardsNote(report);
   const uniqueMemoryMethods = [...new Set(report.measurements.map(memoryMethod))];
   const sharedMemoryMethod = uniqueMemoryMethods.length === 1 ? uniqueMemoryMethods[0] : undefined;
 
@@ -514,14 +655,16 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
       : `<section class="section"><h2>Attribution to figatellultimate</h2><p class="method">Both builds start from a clean <code>.next/</code> per run over the same prebuilt <code>.figatellultimate/</code>.</p><div class="table-scroll"><table><thead><tr><th>Measurement</th><th>With figatellultimate</th><th>Baseline</th><th>Difference</th></tr></thead><tbody><tr><td class="col-step">Next build duration (median)</td><td>${seconds(comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td><strong>${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</strong></td></tr><tr><td class="col-step">Next build duration (mean)</td><td>${seconds(comparison.next.durationMs)}</td><td>${seconds(comparison.baseline.durationMs)}</td><td><strong>${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)}</strong></td></tr><tr><td class="col-step">Next build peak memory</td><td>${mib(preferredMemory(comparison.next).bytes)}</td><td>${mib(preferredMemory(comparison.baseline).bytes)}</td><td><strong>${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)}</strong></td></tr>${comparison.standalone === undefined ? '' : `<tr><td class="col-step">Standalone build plus wrapper duration (median)</td><td>${seconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td><strong>${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</strong></td></tr>`}</tbody></table></div></section>`;
 
   const trendHtml =
-    trends.length === 0
-      ? ''
-      : `<section class="section"><h2>Trend vs previous run</h2>${driftNote === undefined ? '' : `<p class="callout">${escape(driftNote)}</p>`}<div class="table-scroll"><table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
-          .map(
-            (row) =>
-              `<tr><td class="col-step">${escape(row.label)}</td><td>${seconds(row.previousMedianMs)}</td><td>${seconds(row.currentMedianMs)}</td><td>${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)})</td><td>${signedMib(row.deltaMemoryBytes)}</td><td>${escape(trendBadge(row.status))}</td></tr>`,
-          )
-          .join('')}</tbody></table></div></section>`;
+    mismatchNote !== undefined
+      ? `<section class="section"><h2>Trend vs previous run</h2><p class="callout">${escape(mismatchNote)}</p></section>`
+      : trends.length === 0
+        ? ''
+        : `<section class="section"><h2>Trend vs previous run</h2>${driftNote === undefined ? '' : `<p class="callout">${escape(driftNote)}</p>`}<div class="table-scroll"><table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
+            .map(
+              (row) =>
+                `<tr><td class="col-step">${escape(row.label)}</td><td>${seconds(row.previousMedianMs)}</td><td>${seconds(row.currentMedianMs)}</td><td>${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)})</td><td>${signedMib(row.deltaMemoryBytes)}</td><td>${escape(trendBadge(row.status))}</td></tr>`,
+            )
+            .join('')}</tbody></table></div></section>`;
 
   const gauges = report.measurements.map((measurement) => {
     const durationPct = Math.round((measurement.durationMs / longest) * 100);
@@ -1378,6 +1521,7 @@ thead th:first-child, tbody td.col-step, tbody td:first-child { text-align: left
 <body>
 <main>
 <h1>${escape(report.title)}</h1>
+${incompleteNote === undefined ? '' : `<p class="callout">${escape(incompleteNote)}</p>`}
 <dl class="summary-bar">
   <div class="summary-item"><dt>Sequential mean duration</dt><dd>${seconds(duration)}</dd></div>
   <div class="summary-item"><dt>Repetitions per step</dt><dd>${runs}</dd></div>
@@ -1417,12 +1561,14 @@ export function writeBenchmarkArtifacts(
   report: BenchmarkReport,
 ): {
   readonly markdown: string;
+  readonly summary: string;
   readonly html: string;
   readonly json: string;
   readonly results: string;
 } {
   mkdirSync(directory, { recursive: true });
   const markdown = join(directory, 'benchmark-report.md');
+  const summary = join(directory, 'benchmark-summary.md');
   const html = join(directory, 'benchmark-report.html');
   const json = join(directory, 'benchmark.json');
   const results = join(directory, 'benchmark-results.json');
@@ -1433,18 +1579,24 @@ export function writeBenchmarkArtifacts(
     ...(report.baseline === undefined ? {} : { baseline: report.baseline }),
     ...(report.profiles === undefined ? {} : { profiles: report.profiles }),
     ...(report.environments === undefined ? {} : { environments: report.environments }),
+    ...(report.workload === undefined ? {} : { workload: report.workload }),
+    ...(report.missingShards !== undefined && report.missingShards.length > 0
+      ? { missingShards: report.missingShards }
+      : {}),
   };
 
   writeFileSync(markdown, renderBenchmarkMarkdown(report), 'utf8');
+  writeFileSync(summary, renderBenchmarkMarkdown(report, { includeRelativeLinks: false }), 'utf8');
   writeFileSync(html, renderBenchmarkHtml(report), 'utf8');
   writeFileSync(json, `${JSON.stringify(persisted, null, 2)}\n`, 'utf8');
 
   const totalSteps = report.measurements.length + (report.baseline === undefined ? 0 : 1);
+  const failed = report.missingShards?.length ?? 0;
 
-  writeFileSync(results, JSON.stringify({ passed: totalSteps, failed: 0, skipped: 0 }), 'utf8');
+  writeFileSync(results, JSON.stringify({ passed: totalSteps, failed, skipped: 0 }), 'utf8');
   const speedscope = join(directory, 'speedscope');
 
   if (!existsSync(speedscope)) copySpeedscope(speedscope);
 
-  return { markdown, html, json, results };
+  return { markdown, summary, html, json, results };
 }
