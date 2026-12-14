@@ -39,6 +39,35 @@ describe('loadMessageModules', () => {
     await folder.remove('de.ts');
   });
 
+  it('reads a changed module again, and imports an unchanged one once: a watch would keep every copy @allure.label.severity:critical', async () => {
+    const counted = (home: string): string =>
+      `globalThis.messageLoads = (globalThis.messageLoads ?? 0) + 1;\nexport default { home: '${home}' };\n`;
+
+    const loads = (): unknown => Reflect.get(globalThis, 'messageLoads');
+    const homeOf = async (): Promise<unknown> => (await loadMessageModules(folder.basePath)).modules['it.ts'];
+
+    await folder.create('it.ts', counted('Casa'));
+
+    expect([await homeOf(), await homeOf(), loads()]).toEqual([{ home: 'Casa' }, { home: 'Casa' }, 1]);
+
+    await folder.create('it.ts', counted('Inizio'));
+
+    expect([await homeOf(), loads()]).toEqual([{ home: 'Inizio' }, 2]);
+    await folder.remove('it.ts');
+  });
+
+  it('loads a module again once what it imports is repaired, the module itself unchanged', async () => {
+    await folder.create('es.ts', "import { home } from './shared/home.ts';\nexport default { home };\n");
+
+    expect((await loadMessageModules(folder.basePath)).diagnostics.map((d) => d.file)).toEqual(['es.ts']);
+
+    await folder.create('shared/home.ts', "export const home = 'Inicio';\n");
+
+    expect((await loadMessageModules(folder.basePath)).modules['es.ts']).toEqual({ home: 'Inicio' });
+    await folder.remove('es.ts');
+    await folder.remove('shared');
+  });
+
   it('never loads the schema module: it imports the generated output, which a build may not have written yet', async () => {
     await folder.create('schema.ts', "import { skeleton } from '#nowhere';\nexport const schema = skeleton;\n");
     const { modules, diagnostics } = await loadMessageModules(folder.basePath, 'schema.ts');
