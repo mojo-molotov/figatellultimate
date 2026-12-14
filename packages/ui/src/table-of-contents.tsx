@@ -532,9 +532,9 @@ export function TableOfContents({
 
     const media = window.matchMedia(TOC_WIDE_MEDIA);
     const parent = nav.current?.parentElement;
-    const observed = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(syncPanel);
+    const observed = new ResizeObserver(syncPanel);
 
-    if (parent !== null && parent !== undefined) observed?.observe(parent);
+    if (parent !== null && parent !== undefined) observed.observe(parent);
 
     fromHash();
     syncPanel();
@@ -555,7 +555,7 @@ export function TableOfContents({
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(panelFrame);
-      observed?.disconnect();
+      observed.disconnect();
       media.removeEventListener('change', syncPanel);
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
@@ -595,9 +595,9 @@ export function TableOfContents({
     };
 
     measureIndicator();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureIndicator);
+    const observer = new ResizeObserver(measureIndicator);
 
-    observer?.observe(track);
+    observer.observe(track);
 
     const outer = box.getBoundingClientRect();
     const current = links.current.get(active);
@@ -613,7 +613,7 @@ export function TableOfContents({
     }
 
     return () => {
-      observer?.disconnect();
+      observer.disconnect();
     };
   }, [active, visible, open]);
 

@@ -12,17 +12,21 @@
  *       Hash links and `scroll={false}` keep Next's behavior; cancelled navigations change nothing.
  *     - On Back, scroll-loaded lists restore their batches before this module moves the page. Their snapshots belong
  *       to the browser history entry, since two visits to the same URL can have different batches.
- *     - The browser's history listener is registered when the kit loads, before Next's app router installs
- *       its listener. Next can commit the returning list synchronously during its event handler.
+ *     - The browser's history listener is a capturing one: it runs before Next's own listener on the window, whichever
+ *       was added first. Next can commit the returning list synchronously during its event handler.
+ *     - `NextUiProvider` registers that listener, not `NextNavigationScroll`, which reads the search parameters and so
+ *       sits in a Suspense boundary. React disconnects the layout effects of a boundary that suspends again, and a Back
+ *       pressed then would go unheard.
  *
  * Invariants, checked by `next-interop.test.tsx`:
  *     - Only an uncancelled forward navigation without a scroll opt-out scrolls to the top after the destination
  *       renders.
  *     - History scroll waits for a returning list's batches, applies once, and never teleports later remounts.
+ *     - A Back pressed while the router is pending still restores the reader's place.
  */
 import type { BatchScrollSnapshot, BatchScrollVisit } from '@figatellultimate/facets/react';
 import { usePathname, useSearchParams } from 'next/navigation.js';
-import { createElement, useLayoutEffect, type ComponentProps, type ReactNode } from 'react';
+import { createElement, useEffect, useLayoutEffect, type ComponentProps, type ReactNode } from 'react';
 import NextImageModule from 'next/image.js';
 import NextLinkModule from 'next/link.js';
 
@@ -107,30 +111,27 @@ function applyScroll(pending: PendingScroll): void {
   if (pending.hadWaiting || pending.entry === undefined) pendingScroll = undefined;
 }
 
-if (typeof window !== 'undefined') {
-  const traversed = (event: PopStateEvent): void => {
-    const storedTop = stateValue(event.state, '__figScroll');
-    const id = batchEntryOf(event.state);
-    const entry = id === undefined ? undefined : batchEntries.get(id);
-    const top = entry?.scrollY ?? (typeof storedTop === 'number' ? storedTop : undefined);
+/** Reads the entry a history traversal lands on, and holds its scroll until the destination commits. */
+function traversed(event: PopStateEvent): void {
+  const storedTop = stateValue(event.state, '__figScroll');
+  const id = batchEntryOf(event.state);
+  const entry = id === undefined ? undefined : batchEntries.get(id);
+  const top = entry?.scrollY ?? (typeof storedTop === 'number' ? storedTop : undefined);
 
-    pendingScroll =
-      top !== undefined
-        ? {
-            pathname: normalizePathname(window.location.pathname),
-            search: normalizedSearch(new URLSearchParams(window.location.search)),
-            top,
-            entry,
-            committed: false,
-            applied: false,
-            hadWaiting: false,
-            waiting: new Set(),
-            restoredKeys: new Set(),
-          }
-        : undefined;
-  };
-
-  window.addEventListener('popstate', traversed, { capture: true });
+  pendingScroll =
+    top !== undefined
+      ? {
+          pathname: normalizePathname(window.location.pathname),
+          search: normalizedSearch(new URLSearchParams(window.location.search)),
+          top,
+          entry,
+          committed: false,
+          applied: false,
+          hadWaiting: false,
+          waiting: new Set(),
+          restoredKeys: new Set(),
+        }
+      : undefined;
 }
 
 /**
@@ -189,6 +190,20 @@ export function coordinateBatchScroll(key: string, canRestore: boolean): BatchSc
       });
     },
   };
+}
+
+/**
+ * Listens to the browser's history for as long as the caller is mounted. Called by `NextUiProvider`, outside any
+ * boundary that can suspend.
+ */
+export function useHistoryTraversals(): void {
+  useEffect(() => {
+    window.addEventListener('popstate', traversed, { capture: true });
+
+    return () => {
+      window.removeEventListener('popstate', traversed, { capture: true });
+    };
+  }, []);
 }
 
 /**

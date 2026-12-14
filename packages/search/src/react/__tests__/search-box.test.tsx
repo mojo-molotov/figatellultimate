@@ -143,6 +143,25 @@ function mockMobileViewport(): void {
   );
 }
 
+/** A touch screen whose "see more" sentinel is never seen: batches load by the button alone. */
+function mockTouchScreen(): void {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe(): void {}
+      disconnect(): void {}
+    },
+  );
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query.includes('(hover: none) and (pointer: coarse)'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })),
+  );
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -707,14 +726,10 @@ describe('SearchBox', () => {
     }
   });
 
-  it('"see more" tapped on a touch screen without IntersectionObserver loads the next batch without returning focus to the field', async () => {
-    const { user, field } = renderBox();
+  it('"see more" tapped on a touch screen loads the next batch without returning focus to the field', async () => {
+    mockTouchScreen();
 
-    vi.stubGlobal('IntersectionObserver', undefined);
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn((query: string) => ({ matches: query === '(hover: none) and (pointer: coarse)' })),
-    );
+    const { user, field } = renderBox();
 
     try {
       await user.type(field(), 'chevaux');
@@ -736,14 +751,10 @@ describe('SearchBox', () => {
     }
   });
 
-  it('"see more" activated by keyboard still returns focus to the field when the button fallback is rendered', async () => {
-    const { user, field } = renderBox();
+  it('"see more" activated by keyboard still returns focus to the field on a touch screen', async () => {
+    mockTouchScreen();
 
-    vi.stubGlobal('IntersectionObserver', undefined);
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn((query: string) => ({ matches: query === '(hover: none) and (pointer: coarse)' })),
-    );
+    const { user, field } = renderBox();
 
     try {
       await user.type(field(), 'chevaux');

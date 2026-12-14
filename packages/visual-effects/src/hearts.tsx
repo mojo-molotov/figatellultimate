@@ -71,10 +71,10 @@ export function Hearts({ label, values = HEARTS, every = 10_000, random = Math.r
   useEffect(() => {
     if (values.length <= 1 || !Number.isFinite(every) || every <= 0) return undefined;
 
-    const reduced = typeof window.matchMedia === 'function' ? window.matchMedia(REDUCED_MOTION_MEDIA) : undefined;
+    const reduced = window.matchMedia(REDUCED_MOTION_MEDIA);
 
     const timer = setInterval(() => {
-      if (document.visibilityState === 'hidden' || reduced?.matches === true) return;
+      if (document.visibilityState === 'hidden' || reduced.matches) return;
 
       setState(({ slots, shown }) => {
         const hidden = shown === 0 ? 1 : 0;

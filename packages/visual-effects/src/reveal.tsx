@@ -71,13 +71,13 @@ export function Reveal({
 
     measure();
     // The page grows or shrinks (a listing filtered, images loaded), or the screen does.
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    const observer = new ResizeObserver(measure);
 
-    observer?.observe(document.body);
+    observer.observe(document.body);
     window.addEventListener('resize', measure);
 
     return () => {
-      observer?.disconnect();
+      observer.disconnect();
       window.removeEventListener('resize', measure);
     };
   }, []);

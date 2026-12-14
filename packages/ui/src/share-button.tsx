@@ -63,7 +63,7 @@ export interface ShareButtonProps extends Omit<ComponentProps<'button'>, 'onClic
 export function ShareButton({ url, title, labels, ...props }: ShareButtonProps): ReactNode {
   // The server cannot know the device: the copy first, the share once hydrated where it is offered.
   const touch = useMedia(TOUCH_MEDIA);
-  const shares = touch && typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const shares = touch && typeof navigator.share === 'function';
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const mounted = useRef(true);
   const [copied, setCopied] = useState(false);

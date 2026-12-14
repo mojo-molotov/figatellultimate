@@ -227,8 +227,6 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   );
 
   useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-
     const query = window.matchMedia(phoneMedia);
 
     const update = (): void => {
@@ -267,7 +265,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
       if (nextPage === initialPage) return;
 
       // Never prefetch desktop pages on a phone viewport in scroll mode, where batches are revealed on scroll only.
-      if (initialPage === 1 && typeof window.matchMedia === 'function' && window.matchMedia(phoneMedia).matches) return;
+      if (initialPage === 1 && window.matchMedia(phoneMedia).matches) return;
 
       const url = urlForPage(nextPage);
 
@@ -325,7 +323,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   useLayoutEffect(() => {
     if (coordinateScroll === null || initialPage !== 1 || batchUrls.length === 0) return;
 
-    const canRestore = typeof window.matchMedia === 'function' && window.matchMedia(phoneMedia).matches;
+    const canRestore = window.matchMedia(phoneMedia).matches;
     const current = coordinateScroll(urlsKey, canRestore);
 
     visit.current = current;
@@ -468,7 +466,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
     const target = sentinelRef.current;
 
-    if (target === null || typeof IntersectionObserver === 'undefined') return;
+    if (target === null) return;
 
     const observer = new IntersectionObserver(
       (entries) => {

@@ -32,7 +32,7 @@ export function useIdlePreload(load: () => Promise<unknown>, options: IdlePreloa
   const { skipMedia = DEFAULT_PHONE_MEDIA, fallbackDelay = DEFAULT_IDLE_PRELOAD_DELAY } = options;
 
   useEffect(() => {
-    if (skipMedia !== null && typeof window.matchMedia === 'function' && window.matchMedia(skipMedia).matches) return;
+    if (skipMedia !== null && window.matchMedia(skipMedia).matches) return;
 
     const run = (): void => {
       // A preload runs ahead of need: its failure is ignored, and the loader reports it when the code is needed.

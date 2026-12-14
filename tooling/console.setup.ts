@@ -25,6 +25,7 @@ type Level = 'error' | 'warn';
 const LEVELS: readonly Level[] = ['error', 'warn'];
 const written: { readonly level: Level; readonly text: string }[] = [];
 // Node's own console, where there is one: happy-dom writes there.
+// eslint-disable-next-line no-restricted-syntax -- this setup also runs in real browsers, which have no Node console.
 const inNode = typeof process !== 'undefined' && typeof process.versions.node === 'string';
 const nodeConsole: Console | undefined = inNode ? (await import('node:console')).default : undefined;
 const consoles = [...new Set([console, ...(nodeConsole === undefined ? [] : [nodeConsole])])];

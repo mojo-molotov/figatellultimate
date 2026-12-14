@@ -91,12 +91,12 @@ export function EntryCardTags({
     };
 
     measure();
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    const observer = new ResizeObserver(measure);
 
-    observer?.observe(row);
+    observer.observe(row);
 
     return () => {
-      observer?.disconnect();
+      observer.disconnect();
     };
   }, [tags.length, tagsKey]);
 

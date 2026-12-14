@@ -1,9 +1,15 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react';
-import { createElement, isValidElement, StrictMode, type ComponentProps } from 'react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { createElement, isValidElement, StrictMode, use, type ComponentProps, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const at = { pathname: '/', search: '' };
+/** The router's address, and what it waits for while a navigation is pending. */
+const at: { pathname: string; search: string; pending: Promise<void> | undefined } = {
+  pathname: '/',
+  search: '',
+  pending: undefined,
+};
+
 let commitOnTraversal: (() => void) | undefined;
 
 window.addEventListener('popstate', () => {
@@ -11,11 +17,23 @@ window.addEventListener('popstate', () => {
 });
 
 vi.mock('next/navigation.js', () => ({
-  usePathname: () => at.pathname,
+  usePathname: () => {
+    if (at.pending !== undefined) use(at.pending);
+
+    return at.pathname;
+  },
   useSearchParams: () => new URLSearchParams(at.search),
 }));
 
-const { coordinateBatchScroll, NextLink, NextNavigationScroll } = await import('../next-interop.js');
+const { coordinateBatchScroll, NextLink, NextNavigationScroll, useHistoryTraversals } =
+  await import('../next-interop.js');
+
+/** The scroll module as the provider wires it, without the rest of the kit. */
+function Scroll(): ReactNode {
+  useHistoryTraversals();
+
+  return createElement(NextNavigationScroll);
+}
 
 interface NavigateEvent {
   readonly preventDefault: ReturnType<typeof vi.fn>;
@@ -35,24 +53,26 @@ function navigate(props: ComponentProps<typeof NextLink>): NavigateEvent {
 }
 
 function renderScroll() {
-  const view = render(createElement(NextNavigationScroll));
+  const view = render(createElement(Scroll));
 
   return {
     commit(pathname: string, search = '') {
       at.pathname = pathname;
       at.search = search;
-      view.rerender(createElement(NextNavigationScroll));
+      view.rerender(createElement(Scroll));
     },
   };
 }
 
 afterEach(() => {
   commitOnTraversal = undefined;
+  // Before the cleanup: the mounted kit hears the traversal, which drops any pending scroll.
+  window.history.replaceState(null, '', '/');
+  window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
   cleanup();
   at.pathname = '/';
   at.search = '';
-  window.history.replaceState(null, '', '/');
-  window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+  at.pending = undefined;
   vi.restoreAllMocks();
 });
 
@@ -227,10 +247,16 @@ describe('NextLink navigation scroll', () => {
     coordinateBatchScroll('1\u0000\u0000/batches/1\u0000/batches/2', true).save({ loaded: 2, scrollY: 1234 });
     const historyState: unknown = window.history.state;
 
+    const strict = render(
+      <StrictMode>
+        <NextUiProvider>{null}</NextUiProvider>
+      </StrictMode>,
+    );
+
     window.dispatchEvent(new PopStateEvent('popstate', { state: historyState }));
     at.pathname = '/archive';
 
-    const strict = render(
+    strict.rerender(
       <StrictMode>
         <NextUiProvider>
           <RestoredList />
@@ -265,11 +291,12 @@ describe('NextLink navigation scroll', () => {
     coordinateBatchScroll('1\u0000\u0000/batches/1\u0000/batches/2', true).save({ loaded: 2, scrollY: 1234 });
     const historyState: unknown = window.history.state;
 
+    const late = render(<NextUiProvider>{null}</NextUiProvider>);
+
     window.dispatchEvent(new PopStateEvent('popstate', { state: historyState }));
     at.pathname = '/archive';
 
-    const late = render(<NextUiProvider>{null}</NextUiProvider>);
-
+    late.rerender(<NextUiProvider>{null}</NextUiProvider>);
     late.rerender(
       <NextUiProvider>
         <RestoredList />
@@ -278,6 +305,31 @@ describe('NextLink navigation scroll', () => {
 
     expect(await screen.findByText('/batches/1,/batches/2')).toBeTruthy();
     expect(scroll).toHaveBeenCalledWith({ top: 1234, behavior: 'instant' });
+  });
+
+  it('hears a Back pressed while the router is pending, its own boundary suspended @allure.label.severity:critical', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const { NextUiProvider } = await import('../ui-provider.js');
+
+    window.history.replaceState({ __figScroll: 640 }, '', '/archive');
+    const historyState: unknown = window.history.state;
+    const view = render(<NextUiProvider>{null}</NextUiProvider>);
+
+    // React disconnects the layout effects of a boundary that suspends again.
+    at.pending = new Promise(() => undefined);
+    await act(async () => {
+      view.rerender(<NextUiProvider>{null}</NextUiProvider>);
+      await Promise.resolve();
+    });
+
+    window.dispatchEvent(new PopStateEvent('popstate', { state: historyState }));
+    at.pending = undefined;
+    at.pathname = '/archive';
+    view.rerender(<NextUiProvider>{null}</NextUiProvider>);
+
+    await waitFor(() => {
+      expect(scroll).toHaveBeenCalledWith({ top: 640, behavior: 'instant' });
+    });
   });
 
   it('does not teleport the reader when a list remounts later after restoration completed, and preserves scrollY', async () => {
@@ -309,10 +361,12 @@ describe('NextLink navigation scroll', () => {
     coordinateBatchScroll('1\u0000\u0000/batches/1\u0000/batches/2', true).save({ loaded: 2, scrollY: 1234 });
     const historyState: unknown = window.history.state;
 
+    const view = render(<NextUiProvider>{null}</NextUiProvider>);
+
     window.dispatchEvent(new PopStateEvent('popstate', { state: historyState }));
     at.pathname = '/archive';
 
-    const view = render(
+    view.rerender(
       <NextUiProvider>
         <RestoredList />
       </NextUiProvider>,

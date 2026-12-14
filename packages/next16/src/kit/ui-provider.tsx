@@ -9,7 +9,13 @@ import { UiProvider, type ImageProps, type LinkProps } from '@figatellultimate/u
 import { Suspense, type ReactNode } from 'react';
 
 import { NextErrorProvider, type NextErrorContextValue } from './error-page.js';
-import { coordinateBatchScroll, NextImage, NextLink, NextNavigationScroll } from './next-interop.js';
+import {
+  coordinateBatchScroll,
+  NextImage,
+  NextLink,
+  NextNavigationScroll,
+  useHistoryTraversals,
+} from './next-interop.js';
 
 function NextLinkAdapter({ onClick, onMouseEnter, onTouchStart, ...rest }: LinkProps): ReactNode {
   return (
@@ -52,6 +58,8 @@ export interface NextUiProviderProps {
  * <NextUiProvider>{children}</NextUiProvider>
  */
 export function NextUiProvider({ error, children }: NextUiProviderProps): ReactNode {
+  useHistoryTraversals();
+
   return (
     <UiProvider link={NextLinkAdapter} image={NextImageAdapter}>
       <BatchScrollContext value={coordinateBatchScroll}>

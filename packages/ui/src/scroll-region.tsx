@@ -45,15 +45,15 @@ export function useOverflowFocus(ref: RefObject<HTMLElement | null>): 0 | undefi
     };
 
     measure();
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    const observer = new ResizeObserver(measure);
 
-    observer?.observe(element);
+    observer.observe(element);
 
     if ('fonts' in document) void document.fonts.ready.then(measure);
 
     return () => {
       active = false;
-      observer?.disconnect();
+      observer.disconnect();
     };
   }, [ref]);
 

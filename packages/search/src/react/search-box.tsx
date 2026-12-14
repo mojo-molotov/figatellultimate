@@ -32,6 +32,7 @@ import { parseContentDate } from '@figatellultimate/core';
 
 import type { Search, SearchResult, SearchSort } from '../index.js';
 import { isSafeRelativeUrl } from '../safe-url.js';
+import { matches, TOUCH_MEDIA, useMedia } from './media.js';
 import { Command } from 'cmdk';
 import { Direction, DropdownMenu, Select, ToggleGroup, VisuallyHidden } from 'radix-ui';
 import {
@@ -45,7 +46,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
@@ -344,7 +344,7 @@ export function SearchBox<C extends string>({
   const [onlyCollections, setOnlyCollections] = useState<readonly C[]>([]);
   const [onlyScopes, setOnlyScopes] = useState<readonly string[]>([]);
   const isScopeFilter = filter !== undefined && 'scopes' in filter;
-  const desktopFilter = useSyncExternalStore(subscribeDesktopFilter, readDesktopFilter, () => false);
+  const desktopFilter = useMedia(DESKTOP_FILTER_MEDIA);
   const [sort, setSortState] = useState<SearchSort>(sortBy?.sorts[0] ?? 'relevance');
 
   const binding = useSearch(search, term, {
@@ -809,25 +809,6 @@ function SortText({
 
 /** Desktop screens: render the filter as a compact multi-select dropdown inside the field next to sort. */
 const DESKTOP_FILTER_MEDIA = '(min-width: 40rem)';
-
-const subscribeDesktopFilter = (onChange: () => void): (() => void) => {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => undefined;
-
-  const media = window.matchMedia(DESKTOP_FILTER_MEDIA);
-
-  if (typeof media.addEventListener !== 'function') return () => undefined;
-
-  media.addEventListener('change', onChange);
-
-  return () => {
-    media.removeEventListener('change', onChange);
-  };
-};
-
-const readDesktopFilter = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia(DESKTOP_FILTER_MEDIA).matches;
 
 /**
  * Compact multi-select filter dropdown rendered inside the field (to the left of the sort select) on desktop.
@@ -1317,27 +1298,7 @@ export function SearchBoxResult({
 }
 
 /** Mobile screens (narrow viewport or touch-only pointer): load further search batches on scroll instead of a button. */
-const MOBILE_MORE_MEDIA = '(max-width: 36rem), (hover: none) and (pointer: coarse)';
-
-const subscribeMobileMore = (onChange: () => void): (() => void) => {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => undefined;
-
-  const media = window.matchMedia(MOBILE_MORE_MEDIA);
-
-  if (typeof media.addEventListener !== 'function') return () => undefined;
-
-  media.addEventListener('change', onChange);
-
-  return () => {
-    media.removeEventListener('change', onChange);
-  };
-};
-
-const readMobileMore = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  typeof IntersectionObserver === 'function' &&
-  window.matchMedia(MOBILE_MORE_MEDIA).matches;
+const MOBILE_MORE_MEDIA = `(max-width: 36rem), ${TOUCH_MEDIA}`;
 
 function scrollRootOf(element: HTMLElement): Element | null {
   for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
@@ -1368,7 +1329,7 @@ export function SearchBoxMore({
   const { binding, labels, input, more: button, activateFrom } = use('SearchBoxMore');
   const lastPointer = useRef('');
   const sentinel = useRef<HTMLDivElement>(null);
-  const autoLoad = useSyncExternalStore(subscribeMobileMore, readMobileMore, () => false);
+  const autoLoad = useMedia(MOBILE_MORE_MEDIA);
   const more = binding.more;
 
   useEffect(() => {
@@ -1439,12 +1400,7 @@ export function SearchBoxMore({
 
           // A touch tap never returns focus to the field (which would reopen the virtual keyboard and scroll back to
           // the top on mobile); keyboard activation (`event.detail === 0`) and desktop clicks keep focus there.
-          const touch =
-            event.detail !== 0 &&
-            (pointer === 'touch' ||
-              (typeof window !== 'undefined' &&
-                typeof window.matchMedia === 'function' &&
-                window.matchMedia('(hover: none) and (pointer: coarse)').matches));
+          const touch = event.detail !== 0 && (pointer === 'touch' || matches(TOUCH_MEDIA));
 
           if (!touch) {
             // Focus returns to the field without scrolling the dialog back to the top before the next batch lands.

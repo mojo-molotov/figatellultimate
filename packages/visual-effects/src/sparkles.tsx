@@ -267,9 +267,9 @@ export function Sparkles(): ReactNode {
       if (frame === 0) frame = requestAnimationFrame(step);
     };
 
-    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+    const resize = new ResizeObserver(update);
 
-    resize?.observe(element);
+    resize.observe(element);
     // The theme and appearance pickers set attributes on `<html>`: the effect follows them.
     const theme = new MutationObserver(update);
 
@@ -299,7 +299,7 @@ export function Sparkles(): ReactNode {
 
     return () => {
       stop();
-      resize?.disconnect();
+      resize.disconnect();
       theme.disconnect();
       dprMedia?.removeEventListener('change', onDprChange);
       reduced.removeEventListener('change', update);

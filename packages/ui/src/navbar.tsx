@@ -366,15 +366,12 @@ export function Navbar<K extends string>({
 
     measure(true);
 
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? undefined
-        : new ResizeObserver(() => {
-            measure();
-          });
+    const observer = new ResizeObserver(() => {
+      measure();
+    });
 
-    observer?.observe(container);
-    observer?.observe(element, { box: 'border-box' });
+    observer.observe(container);
+    observer.observe(element, { box: 'border-box' });
     element.addEventListener('transitionend', settled);
 
     // Where the document knows its fonts (not every test environment does): measured again once they load.
@@ -385,7 +382,7 @@ export function Navbar<K extends string>({
 
     return () => {
       active = false;
-      observer?.disconnect();
+      observer.disconnect();
       element.removeEventListener('transitionend', settled);
     };
   }, [items]);

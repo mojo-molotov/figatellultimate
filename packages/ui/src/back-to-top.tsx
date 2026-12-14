@@ -104,12 +104,12 @@ export function BackToTop({
     if (element !== null) window.addEventListener('scroll', update, { passive: true });
 
     window.addEventListener('resize', update);
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+    const observer = new ResizeObserver(update);
 
-    observer?.observe(document.body);
+    observer.observe(document.body);
 
     return () => {
-      observer?.disconnect();
+      observer.disconnect();
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };

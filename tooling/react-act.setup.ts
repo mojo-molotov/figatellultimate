@@ -5,11 +5,14 @@
  * and browser configurations, never by a test file.
  */
 // Read through globalThis: the tooling is typed for Node, without the DOM's globals.
-const navigator: unknown = Reflect.get(globalThis, 'navigator');
+const browserNavigator: unknown = Reflect.get(globalThis, 'navigator');
 
 const userAgent: unknown =
-  typeof navigator === 'object' && navigator !== null ? Reflect.get(navigator, 'userAgent') : undefined;
+  typeof browserNavigator === 'object' && browserNavigator !== null
+    ? Reflect.get(browserNavigator, 'userAgent')
+    : undefined;
 
+// eslint-disable-next-line no-restricted-syntax -- this setup runs in Node, happy-dom and real browsers, and tells them apart.
 const inRealBrowser = 'window' in globalThis && typeof userAgent === 'string' && !userAgent.includes('HappyDOM');
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', !inRealBrowser);
