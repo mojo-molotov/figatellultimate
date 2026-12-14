@@ -192,8 +192,9 @@ export function markdownMeta(input: {
   };
 }
 
-/** The pages' signature, as a listing signs its server. */
-const FOOTER = 'figatellultimate test reports · Bonaparte approves';
+/** The pages' signature, as a listing signs its server: splits onto two lines without `·` when narrow. */
+const FOOTER_HTML =
+  '<span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span>';
 
 /** The index's look: Apache's listing, modernized, light and dark (kept intact for the site root). */
 const INDEX_STYLE = `
@@ -230,7 +231,16 @@ code { font: inherit; }
 details { margin: 12px 0; }
 summary { cursor: pointer; font-weight: 600; }
 pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+footer { container-type: inline-size; }
 footer p { margin: 0; color: var(--muted); }
+.footer-brand, .footer-sign { white-space: nowrap; }
+@container (max-width: 51ch) {
+  .footer-sep { display: none; }
+  .footer-sign { display: block; }
+}
+@container (max-width: 30ch) {
+  .footer-brand, .footer-sign { white-space: normal; }
+}
 `;
 
 /** Shared light/dark design tokens, typography, tables and callouts for every custom report page. */
@@ -437,7 +447,16 @@ pre {
 }
 main > pre { border: 1px solid var(--border-soft); border-radius: 10px; margin: 1rem 0; }
 hr { border: 0; border-top: 1px solid var(--border-soft); margin: 3.5rem 0 1rem; }
+footer { container-type: inline-size; }
 footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+.footer-brand, .footer-sign { white-space: nowrap; }
+@container (max-width: 44ch) {
+  .footer-sep { display: none; }
+  .footer-sign { display: block; }
+}
+@container (max-width: 28ch) {
+  .footer-brand, .footer-sign { white-space: normal; }
+}
 `;
 
 const page = (title: string, body: string, footer: string, style: string): string =>
@@ -543,7 +562,7 @@ ${rows.join('\n')}
 </tbody>
 </table>
 </div>`,
-    escape(FOOTER),
+    FOOTER_HTML,
     INDEX_STYLE,
   );
 }
@@ -730,7 +749,7 @@ export function renderMarkdownPage(
   return page(
     numbered(title),
     `<p class="parent-link"><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}`,
-    escape(FOOTER),
+    FOOTER_HTML,
     MARKDOWN_REPORT_STYLE,
   );
 }

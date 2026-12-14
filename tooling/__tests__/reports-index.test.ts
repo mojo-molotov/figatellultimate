@@ -203,12 +203,18 @@ describe('renderIndex', () => {
     expect(renderIndex(REPORTS)).toContain('<span class="coverage"><a href="ci/coverage/">coverage 98.8%</a></span>');
   });
 
-  it("ends with the reports' name, and Bonaparte's approval", () => {
+  it("ends with the reports' name, and Bonaparte's approval, wrapping cleanly without a dot on narrow screens", () => {
+    const html = renderIndex(REPORTS);
+
     // A signature, not contact details: a footer's paragraph, never `<address>`.
-    expect(renderIndex(REPORTS)).toContain(
-      '<footer><p>figatellultimate test reports · Bonaparte approves</p></footer>',
+    expect(html).toContain(
+      '<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span></p></footer>',
     );
-    expect(renderIndex(REPORTS)).not.toContain('<address');
+    expect(html).toContain('footer { container-type: inline-size; }');
+    expect(html).toContain('@container (max-width: 51ch)');
+    expect(html).toContain('.footer-sep { display: none; }');
+    expect(html).toContain('.footer-sign { display: block; }');
+    expect(html).not.toContain('<address');
   });
 
   it('escapes every text it writes', () => {
