@@ -53,7 +53,7 @@
   },
   "dependencies": {
     "@figatellultimate/core": "workspace:*",
-    "@formatjs/icu-messageformat-parser": "^3.5.22"
+    "@formatjs/icu-messageformat-parser": "^3.5.23"
   },
   "figatellultimate": {
     "role": "tooling"
