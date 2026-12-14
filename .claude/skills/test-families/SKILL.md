@@ -5,7 +5,7 @@ description: Write figatellultimate's tests in the right family and the right sh
 
 # Writing tests here
 
-`CLAUDE.md` states the rules: test from the outside, one test per behavior, inputs that differ from outputs, no per-test timeout, no network. This skill is about choosing where a test goes and writing it so that it holds in every place it runs.
+`CLAUDE.md` states the rules: test from the outside, one test per behavior, inputs that differ from outputs, no per-test timeout, no network. This skill is about choosing where a test goes and writing it so that it holds in every place it runs. Whether a new test is needed at all comes first: the test-upkeep skill.
 
 ## Choose the family
 

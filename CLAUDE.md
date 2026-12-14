@@ -36,6 +36,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `readme-writing` | write a README or a package's `description` |
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
 | `test-families` | choose where a test goes, and write it |
+| `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
 
 The skill published for the users of the library, `examples/next/public/skills/use-figatellultimate/`, follows the API: a change of an option, an entry, a command or a default that its text describes updates it in the same change (the names it gives are checked by `tooling/__tests__/skills.test.ts`, its sentences are not).
 
