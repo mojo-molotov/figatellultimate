@@ -272,11 +272,11 @@ importers:
   examples/next:
     dependencies:
       '@content-collections/core':
-        specifier: 0.15.3
-        version: 0.15.3(typescript@6.0.3)
+        specifier: 0.15.5
+        version: 0.15.5(typescript@6.0.3)
       '@content-collections/mdx':
         specifier: 0.2.2
-        version: 0.2.2(@content-collections/core@0.15.3(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)
+        version: 0.2.2(@content-collections/core@0.15.5(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)
       '@figatellultimate/cli':
         specifier: workspace:*
         version: link:../../packages/cli
@@ -415,8 +415,8 @@ importers:
         version: 28.0.0
     devDependencies:
       '@content-collections/core':
-        specifier: 0.15.3
-        version: 0.15.3(typescript@6.0.3)
+        specifier: 0.15.5
+        version: 0.15.5(typescript@6.0.3)
       '@figatellultimate/content-collections':
         specifier: workspace:*
         version: link:../content-collections
@@ -483,8 +483,8 @@ importers:
         version: 11.0.5
     devDependencies:
       '@content-collections/core':
-        specifier: 0.15.3
-        version: 0.15.3(typescript@6.0.3)
+        specifier: 0.15.5
+        version: 0.15.5(typescript@6.0.3)
       '@figatellultimate/fs-node':
         specifier: workspace:*
         version: link:../fs-node
@@ -1183,8 +1183,8 @@ packages:
     resolution: {integrity: sha512-3tg5Ea8vNvA1a1oBoyTcRXNJwVWZec9LBxud8XYmljNeYtya2ZToaGUyFlAfctiHIHDmf1Ijq5F8zXmnEY9r2w==}
     engines: {node: '>=22.12.0'}
 
-  '@content-collections/core@0.15.3':
-    resolution: {integrity: sha512-0tdMU9I6U1wQWh8/TcKbcSKWOzICujaWFpogltiZ7trDh8q7RSAEmO4QOs4+wrd2QtMgRmOcFgmT7P8iElH3jw==}
+  '@content-collections/core@0.15.5':
+    resolution: {integrity: sha512-4qFEXxm/qIBw2Pokdxu1m/oSCZ8N788S6KHMXI0y/ZWUQF3SoAZisgB7bXcA2Pxb+x9nhlQ9zaRETd5bVbkTkA==}
     peerDependencies:
       typescript: ^5.0.2 || ^6.0.0 || ^7.0.0
 
@@ -7668,7 +7668,7 @@ snapshots:
       conventional-commits-parser: 7.1.4
       picocolors: 1.1.1
 
-  '@content-collections/core@0.15.3(typescript@6.0.3)':
+  '@content-collections/core@0.15.5(typescript@6.0.3)':
     dependencies:
       '@11ty/gray-matter': 3.0.0
       '@standard-schema/spec': 1.1.0
@@ -7683,9 +7683,9 @@ snapshots:
       typescript: 6.0.3
       yaml: 2.9.1
 
-  '@content-collections/mdx@0.2.2(@content-collections/core@0.15.3(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)':
+  '@content-collections/mdx@0.2.2(@content-collections/core@0.15.5(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)':
     dependencies:
-      '@content-collections/core': 0.15.3(typescript@6.0.3)
+      '@content-collections/core': 0.15.5(typescript@6.0.3)
       esbuild: 0.25.12
       mdx-bundler: 10.1.1(esbuild@0.25.12)(supports-color@7.2.0)
       react: 19.3.1
