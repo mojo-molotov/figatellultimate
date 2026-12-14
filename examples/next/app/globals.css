@@ -175,16 +175,25 @@
   }
 }
 
+/* The home page's opening: every gap a multiple of one step, which grows with the screen's smaller side, so that the
+   logo, the title, its line and the button keep their proportions. The logo is sized by its height, a share of the
+   screen's, so that the button stays in the first screen; never under 133px, where its lettering still reads. Its
+   width follows, at the image's ratio. */
 [data-slot='mdx']:has(> [data-slot='home-logo']) {
-  --home-hero-space: clamp(4rem, 10vw, 8rem);
+  --home-step: clamp(0.75rem, 0.5rem + 1vmin, 1.25rem);
+  --home-logo-height: clamp(133px, 36svh, 27rem);
 }
 
 [data-slot='home-logo'] {
   display: block;
-  width: min(36rem, 100%);
+  width: min(100%, var(--home-logo-height) * 1714 / 1303);
   height: auto;
   margin-inline: auto;
-  margin-block-start: var(--home-hero-space);
+  margin-block: calc(var(--home-step) * 4) 0;
+}
+
+[data-slot='home-logo'] + h1 {
+  margin-block: var(--home-step) 0;
 }
 
 [data-slot='home-logo'] + h1,
@@ -193,13 +202,13 @@
 }
 
 [data-slot='home-logo'] + h1 + h2 {
-  margin-block-start: calc(var(--fig-space) * 2);
+  margin-block: var(--home-step) 0;
   padding-block-end: 0;
   border-block-end: 0;
 }
 
 [data-slot='mdx']:has(> [data-slot='home-logo']) > [data-slot='mdx-h2'] + [data-slot='call-to-action'] {
-  margin-block-end: var(--home-hero-space);
+  margin-block: calc(var(--home-step) * 2) calc(var(--home-step) * 5);
 }
 
 @media (min-width: 48rem) {
