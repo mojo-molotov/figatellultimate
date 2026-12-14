@@ -216,24 +216,31 @@ describe('allurerc.mjs', () => {
     expect(pyramid).toMatchObject({ layers: [...LAYERS] });
   });
 
-  it("has one environment per OS and Node version of the CI's test matrix, matched by the reporter's labels", () => {
+  it('matches each CI and macOS test job to its own Allure environment', () => {
     const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+    const macos = readFileSync(join(ROOT, '.github', 'workflows', 'macos.yml'), 'utf8');
 
-    const list = (key: string): string[] =>
-      (new RegExp(`^\\s+${key}: \\[([^\\]]+)\\]`, 'm').exec(ci)?.[1] ?? '').split(',').map((item) => item.trim());
+    const list = (workflow: string, key: string): string[] => {
+      const entries = new RegExp(`^\\s+${key}: \\[([^\\]]+)\\]`, 'm').exec(workflow)?.[1];
 
-    const runner: Readonly<Record<string, string>> = { ubuntu: 'linux', windows: 'win32' };
+      return entries?.split(',').map((item) => item.trim()) ?? [];
+    };
 
-    const expected = list('os').flatMap((os) => {
-      const platform = runner[os.replace(/-latest$/, '')] ?? os;
-
-      return list('node').map((node) => ({ os: OS_NAMES[platform] ?? platform, node }));
-    });
-
-    // Precondition: the matrix was read.
-    expect(expected.length).toBeGreaterThan(1);
-
+    const runners: Readonly<Record<string, string>> = { 'ubuntu-latest': 'linux', 'windows-latest': 'win32' };
+    const macosRunner = /^ {4}runs-on: (\S+)$/m.exec(macos)?.[1];
+    const ciNodes = list(ci, 'node');
+    const macosNodes = list(macos, 'node');
+    const ciPlatforms = list(ci, 'os').map((os) => runners[os] ?? os);
     const environments = Object.values(allurerc.environments);
+
+    const expected = [...ciPlatforms, 'darwin'].flatMap((platform) =>
+      ciNodes.map((node) => ({ os: OS_NAMES[platform] ?? platform, node })),
+    );
+
+    expect(macosRunner).toBe('macos-latest');
+    expect(macosNodes).toEqual(ciNodes);
+    expect(ciPlatforms.length).toBeGreaterThan(0);
+    expect(ciNodes.length).toBeGreaterThan(0);
 
     for (const { os, node } of expected) {
       const labels = [

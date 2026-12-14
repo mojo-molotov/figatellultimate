@@ -150,6 +150,7 @@ describe('renderIndex', () => {
     },
     // Published before metadata existed: its name alone.
     { family: 'browsers', title: 'Real browsers' },
+    { family: 'macos', title: 'macOS', frequency: 'weekly' },
     {
       family: 'ci',
       title: 'CI',
@@ -167,9 +168,11 @@ describe('renderIndex', () => {
     expect(html).toContain(
       '<th>Name</th><th>Last modified</th><th>Results</th><th>Commit</th><th>Run</th><th>Frequency</th>',
     );
+    expect(html).toContain('<a href="macos/">macOS</a>');
     expect(rowsOf(html)).toEqual([
       ['browsers/', '-', '-', '-', '-', '-'],
       ['ci/', '2026-11-19 06:12 UTC', '7|2|1|coverage 98.8%', '-', '-', 'push'],
+      ['macOS', '-', '-', '-', '-', 'weekly'],
       ['watch-lab/', '2026-11-19 06:35 UTC', '45', 'abc1234', '#3', 'weekly'],
     ]);
   });

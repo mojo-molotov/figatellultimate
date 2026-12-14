@@ -316,7 +316,7 @@ export function renderIndex(reports: readonly ReportMeta[]): string {
     .sort((a, b) => (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
     .map(
       (report) => `<tr>
-<td><a href="${escape(report.family)}/">${escape(report.family)}/</a></td>
+<td><a href="${escape(report.family)}/">${escape(report.family === 'macos' ? report.title : `${report.family}/`)}</a></td>
 <td>${escape(dateOf(report.published))}</td>
 <td>${countsCell(report.counts, report.coverage)}</td>
 <td>${report.commit === undefined ? DASH : link(report.commit.sha, report.commit.url)}</td>

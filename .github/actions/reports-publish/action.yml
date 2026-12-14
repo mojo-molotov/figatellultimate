@@ -36,7 +36,7 @@ inputs:
     description: The extra folder's name
     default: ''
   keep:
-    description: Number of Markdown report runs to keep (1 keeps only the latest run with no history)
+    description: Number of Markdown runs to keep. Set to 1 to publish only the latest run in either format.
     default: '5'
 
 runs:
@@ -78,11 +78,17 @@ runs:
         EXTRA_NAME: ${{ inputs.extra-name }}
         TITLE: ${{ inputs.title }}
         FREQUENCY: ${{ inputs.frequency }}
+        KEEP: ${{ inputs.keep }}
       run: |
         history=".allure-reports/_history/$FAMILY.jsonl.gz"
         rm -rf history.jsonl allure-report ".allure-reports/$FAMILY"
-        if [ -f "$history" ]; then gunzip -c "$history" > history.jsonl; fi
-        pnpm exec allure generate "$RESULTS_DIR" --output allure-report
+        if [ "$KEEP" = "1" ]; then
+          rm -f "$history"
+          ALLURE_NO_HISTORY=1 pnpm exec allure generate "$RESULTS_DIR" --output allure-report
+        else
+          if [ -f "$history" ]; then gunzip -c "$history" > history.jsonl; fi
+          pnpm exec allure generate "$RESULTS_DIR" --output allure-report
+        fi
         mv allure-report ".allure-reports/$FAMILY"
         coverage=()
         if [ -n "$EXTRA_DIR" ] && [ -d "$EXTRA_DIR" ]; then
@@ -94,7 +100,7 @@ runs:
         fi
         node tooling/reports-index.ts meta --site .allure-reports --family "$FAMILY" --title "$TITLE" \
           --frequency "$FREQUENCY" --report ".allure-reports/$FAMILY" "${coverage[@]}"
-        if [ -f history.jsonl ]; then gzip -9 -c history.jsonl > "$history"; fi
+        if [ "$KEEP" != "1" ] && [ -f history.jsonl ]; then gzip -9 -c history.jsonl > "$history"; fi
 
     - name: Render the Markdown report as a page
       if: inputs.markdown != ''

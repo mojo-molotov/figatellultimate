@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the weekly workflows (Browsers, Example app, Load test, Platforms, Scaffolding, Watch lab) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
+description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the weekly workflows (Browsers, Example app, Load test, macOS, Scaffolding, Watch lab) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
 ---
 
 # Triaging CI
@@ -15,7 +15,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Browsers | `browsers.yml` | weekly, dispatch | component tests in Chromium, Firefox, WebKit | `pnpm test:browser <file>` |
 | Example app | `example.yml` | PRs touching packages or the example; weekly, dispatch | the example's `next build`, its verification, its navigation in Chromium | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify`, `example:browse` |
 | Load test | `load.yml` | weekly, dispatch | 2,500 posts per locale against budgets | the job's own steps, rarely worth it locally |
-| Platforms | `platforms.yml` | weekly, dispatch | CI's tests on Linux, Windows and macOS | `pnpm test` on the OS that failed |
+| macOS | `macos.yml` | weekly, dispatch | package and CLI tests on macOS with Node 24 and 26 | `pnpm test`, `pnpm build`, `pnpm test:cli` on macOS |
 | Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mjs` |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
 

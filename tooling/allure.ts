@@ -26,7 +26,7 @@
  *
  * Invariants, checked by `__tests__/allure.test.ts`:
  *     - Every test of a run gets its labels, added to what it already reported.
- *     - The environments of `allurerc.mjs` cover the CI matrix.
+ *     - The environments of `allurerc.mjs` cover the CI and macOS matrices.
  */
 import { join, relative, sep } from 'node:path';
 
@@ -43,8 +43,8 @@ const ROOT = join(import.meta.dirname, '..');
 /** The key under which allure-vitest reads a test's runtime messages. */
 const MESSAGES = 'allureRuntimeMessages';
 
-/** The operating systems of the CI matrix, as the report names them. */
-export const OS_NAMES: Readonly<Record<string, string>> = { linux: 'Linux', win32: 'Windows' };
+/** The operating systems of the test matrices, as the reports name them. */
+export const OS_NAMES: Readonly<Record<string, string>> = { linux: 'Linux', win32: 'Windows', darwin: 'macOS' };
 
 /** A suite or module of a run, as far as labeling goes. */
 interface ParentShape {

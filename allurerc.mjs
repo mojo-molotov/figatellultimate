@@ -1,13 +1,13 @@
 // Allure Report 3 configuration, read by `allure generate` (`pnpm allure`, and CI's reports-publish action).
 // A plain object, not `defineConfig` from "allure": the CLI loads this file, which then imports nothing but Node's
-// own modules. Its values that mirror the repository (the layers, the CI matrix) are checked against it by
+// own modules. Its values that mirror the repository (the layers, the test matrices) are checked against it by
 // `tooling/__tests__/allure.test.ts`.
 //
 // - `historyPath`: one JSONL file appended on every generation; CI keeps one per test family on its
 //   `allure-reports-<family>` branch (`.github/actions/reports-publish`), so trends span builds without mixing families.
 // - `historyLimit`: the last 3 runs only, enough for a trend while keeping GitHub Pages reports light. Each run adds
 //   ~20–30 MB of uncompressed history across environments; stored compressed (about 1–3 MB a run).
-// - `environments`: one per OS and Node version of the CI matrix, matched by the `os` and `node` labels the
+// - `environments`: one per OS and Node version of the CI and macOS matrices, matched by the `os` and `node` labels the
 //   reporter gives every result in CI (`tooling/allure.ts`); a local run has neither, and one environment.
 // - `variables`: the run the report comes from (commit, branch, trigger, its page), from GitHub Actions' variables.
 // - `groupBy`: the tree by behavior, epic (a product domain), feature (a package), story (a describe), as
@@ -19,8 +19,8 @@
 
 import { env } from 'node:process';
 
-// The CI's test matrix (`.github/workflows/ci.yml`): Linux and Windows.
-const OS = { linux: 'Linux', win32: 'Windows' };
+// CI covers Linux and Windows, and the weekly macOS workflow covers macOS.
+const OS = { linux: 'Linux', win32: 'Windows', darwin: 'macOS' };
 const NODES = ['24', '26'];
 
 const has = (labels, name, value) => labels.some((label) => label.name === name && label.value === value);
@@ -55,10 +55,12 @@ const stability = (groupBy) => ({
   groupBy,
 });
 
+const noHistory = env.ALLURE_NO_HISTORY === '1';
+
 export default {
   name: 'figatellultimate',
   output: 'allure-report',
-  historyPath: './history.jsonl',
+  ...(noHistory ? {} : { historyPath: './history.jsonl' }),
   historyLimit: 3,
   environments,
   variables: run,

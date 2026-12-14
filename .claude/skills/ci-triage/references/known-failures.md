@@ -4,7 +4,7 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 
 ## Infra
 
-**macOS job cancelled, never started.** Annotations: "The job was not acquired by Runner of type hosted even after multiple attempts" and "capacity constraints … macOS arm64". GitHub had no macOS arm64 machine free; another macOS job of the same run passed with the same label, which rules out a retired label. Re-run once, or leave it to the next weekly Platforms run. `macos-latest` is the right label; `-large` and `-xlarge` need billing.
+**macOS job cancelled, never started.** The annotations reported that the hosted runner could not be acquired because of macOS arm64 capacity constraints. Another job of the same run passed with `macos-latest`. Re-run once or leave it to the next weekly macOS run. The `-large` and `-xlarge` runners require billing.
 
 ## Environment
 
