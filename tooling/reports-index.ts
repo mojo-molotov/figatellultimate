@@ -41,7 +41,7 @@
  *     - A family without metadata is still listed.
  *     - A metadata file is read field by field, older phrasings included.
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -784,6 +784,62 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   };
 }
 
+/** Size breakdown of an assembled Pages site, used to guard against GitHub Pages' 1 GB limit. */
+interface SiteBudget {
+  readonly totalBytes: number;
+  readonly totalFiles: number;
+  readonly maxBytes: number;
+  readonly exceeded: boolean;
+  readonly entries: readonly { readonly name: string; readonly bytes: number; readonly files: number }[];
+}
+
+function measureTree(target: string): { bytes: number; files: number } {
+  const stats = statSync(target);
+
+  if (stats.isFile()) return { bytes: stats.size, files: 1 };
+
+  if (!stats.isDirectory()) return { bytes: 0, files: 0 };
+
+  let bytes = 0;
+  let files = 0;
+
+  for (const entry of readdirSync(target, { withFileTypes: true })) {
+    const child = join(target, entry.name);
+
+    if (entry.isDirectory()) {
+      const nested = measureTree(child);
+
+      bytes += nested.bytes;
+      files += nested.files;
+    } else if (entry.isFile()) {
+      bytes += statSync(child).size;
+      files += 1;
+    }
+  }
+
+  return { bytes, files };
+}
+
+/**
+ * Measures every top-level entry of an assembled Pages site against a byte budget.
+ *
+ * @param site - The assembled `.site` directory.
+ * @param maxBytes - Maximum allowed uncompressed size in bytes (default: 900 MB, under GitHub Pages' 1 GB limit).
+ * @returns Per-entry and total byte/file counts, plus whether the budget was exceeded.
+ */
+function siteBudget(site: string, maxBytes = 900_000_000): SiteBudget {
+  if (!existsSync(site)) return { totalBytes: 0, totalFiles: 0, maxBytes, exceeded: false, entries: [] };
+
+  const entries = readdirSync(site)
+    .map((name) => ({ name, ...measureTree(join(site, name)) }))
+    .sort((a, b) => b.bytes - a.bytes || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+
+  const totalBytes = entries.reduce((sum, entry) => sum + entry.bytes, 0);
+  const totalFiles = entries.reduce((sum, entry) => sum + entry.files, 0);
+
+  return { totalBytes, totalFiles, maxBytes, exceeded: totalBytes > maxBytes, entries };
+}
+
 /** Every family's metadata in a site: its recorded one, else its name alone. */
 function siteReports(site: string): ReportMeta[] {
   const history = join(site, '_history');
@@ -823,6 +879,7 @@ if (import.meta.main) {
       assets: { type: 'string' },
       'assets-name': { type: 'string' },
       counts: { type: 'string' },
+      'max-bytes': { type: 'string' },
     },
   });
 
@@ -881,6 +938,35 @@ if (import.meta.main) {
       const site = values.site ?? '.';
 
       writeFileSync(join(site, 'index.html'), renderIndex(siteReports(site)));
+      break;
+    }
+
+    case 'budget': {
+      const site = values.site ?? '.';
+      const maxBytes = Number(values['max-bytes'] ?? '900000000');
+
+      if (!Number.isFinite(maxBytes) || maxBytes <= 0) throw new Error('Invalid --max-bytes value');
+
+      const report = siteBudget(site, maxBytes);
+      const mb = (bytes: number): string => `${(bytes / 1_000_000).toFixed(1)} MB`;
+
+      process.stdout.write('Assembled Pages site budget:\n');
+
+      for (const entry of report.entries) {
+        process.stdout.write(`  ${entry.name}: ${mb(entry.bytes)} (${String(entry.files)} files)\n`);
+      }
+
+      process.stdout.write(
+        `  Total: ${mb(report.totalBytes)} (${String(report.totalFiles)} files) / ${mb(report.maxBytes)} budget\n`,
+      );
+
+      if (report.exceeded) {
+        process.stderr.write(
+          `::error::Assembled Pages site (${mb(report.totalBytes)}, ${String(report.totalFiles)} files) exceeds the ${mb(report.maxBytes)} budget (GitHub Pages limit is 1 GB).\n`,
+        );
+        process.exitCode = 1;
+      }
+
       break;
     }
 
@@ -980,7 +1066,7 @@ if (import.meta.main) {
     }
 
     default:
-      process.stderr.write('usage: node tooling/reports-index.ts meta|index|page|merge-counts [options]\n');
+      process.stderr.write('usage: node tooling/reports-index.ts meta|index|budget|page|merge-counts [options]\n');
       process.exitCode = 2;
   }
 }

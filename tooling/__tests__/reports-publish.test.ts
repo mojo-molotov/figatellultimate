@@ -229,11 +229,14 @@ describe('reports publication', () => {
 
     mkdirSync(join(site, 'tooling'), { recursive: true });
     cpSync(join(ROOT, 'tooling', 'reports-index.ts'), join(site, 'tooling', 'reports-index.ts'));
-    execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load', 'example'], {
+
+    const assembled = execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load', 'example'], {
       cwd: site,
       encoding: 'utf8',
     });
 
+    expect(assembled).toContain('Assembled Pages site budget:');
+    expect(assembled).toContain('Total:');
     expect(readFileSync(join(site, '.site', 'browsers', 'index.html'), 'utf8')).toBe('browsers run 49');
     expect(readFileSync(join(site, '.site', 'ci', 'index.html'), 'utf8')).toBe('ci run 525');
     expect(readFileSync(join(site, '.site', 'load', 'index.html'), 'utf8')).toBe('load run 38');
@@ -241,5 +244,14 @@ describe('reports publication', () => {
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="ci/"');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="load/"');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).not.toContain('href="example/"');
+
+    expect(() =>
+      execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load'], {
+        cwd: site,
+        env: { ...process.env, PAGES_MAX_BYTES: '10' },
+        encoding: 'utf8',
+        stdio: 'pipe',
+      }),
+    ).toThrow();
   });
 });

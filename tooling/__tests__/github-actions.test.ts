@@ -160,9 +160,12 @@ describe('GitHub Actions', () => {
     // Conventional one.
     expect(dependabot).toMatch(/package-ecosystem: npm\n\s+directory: \/\n\s+schedule:\n\s+interval: weekly/);
     expect(dependabot).toMatch(
+      /package-ecosystem: npm\n\s+directory: \/\.github\/actions\/wait-pages-artifact\n\s+schedule:\n\s+interval: weekly/,
+    );
+    expect(dependabot).toMatch(
       /package-ecosystem: github-actions\n\s+directories:\n\s+- \/\n\s+- \/\.github\/actions\/\*/,
     );
-    expect(dependabot.match(/commit-message:\n\s+prefix: (build|ci)\n\s+include: scope/g)).toHaveLength(2);
+    expect(dependabot.match(/commit-message:\n\s+prefix: (build|ci)\n\s+include: scope/g)).toHaveLength(3);
     // Its pull requests change packages without a changeset (none before the first release), their bodies quote
     // release notes over commitlint's line length: those two checks are skipped for them alone.
     // By the pull request's author, not the run's actor: a commit pushed on one by someone else keeps it Dependabot's.

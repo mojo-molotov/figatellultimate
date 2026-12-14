@@ -34,3 +34,4 @@ done
 
 node tooling/reports-index.ts index --site .site
 touch .site/.nojekyll
+node tooling/reports-index.ts budget --site .site --max-bytes "${PAGES_MAX_BYTES:-900000000}"
