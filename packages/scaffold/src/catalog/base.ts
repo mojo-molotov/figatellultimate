@@ -434,7 +434,7 @@ import { getRequestConfig } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import * as rootParams from 'next/root-params';
 
-import { requestMessages } from './labels';
+import { requestMessages } from './precompiled';
 import { routing } from './routing';
 
 export default getRequestConfig(async ({ locale: explicit }) => {

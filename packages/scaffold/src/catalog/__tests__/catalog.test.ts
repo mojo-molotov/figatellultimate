@@ -1,3 +1,5 @@
+import { posix } from 'node:path';
+
 import { DiagnosticCategory } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 
@@ -63,6 +65,37 @@ describe('the catalog', () => {
 
     expect(broken).toEqual([]);
     expect(files.contents.get('package.json')).toContain(`"name": "${input.name}"`);
+  });
+
+  it.each(SELECTIONS)('imports by relative path only files it writes (%s)', async (_, input) => {
+    const plan = resolve(catalog, input, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    const project = createSourceProject();
+
+    const imports = [...files.contents]
+      .filter(([path]) => /\.tsx?$/.test(path))
+      .flatMap(([path, content]) =>
+        project
+          .createSourceFile(path, content, { overwrite: true })
+          .getImportDeclarations()
+          .map((declaration) => declaration.getModuleSpecifierValue())
+          .filter((specifier) => specifier.startsWith('.'))
+          .map((specifier) => ({ path, specifier, target: posix.join(posix.dirname(path), specifier) })),
+      );
+
+    // Precondition: the project's modules import each other.
+    expect(imports.length).toBeGreaterThan(0);
+    expect(
+      imports
+        .filter(({ target }) => !['', '.ts', '.tsx'].some((extension) => files.contents.has(`${target}${extension}`)))
+        .map(({ path, specifier }) => `${path}: ${specifier}`),
+    ).toEqual([]);
   });
 
   it.each([
