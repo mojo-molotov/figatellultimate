@@ -84,6 +84,43 @@ describe('useIndexChunks', () => {
     expect([result.current.error, result.current.chunks.has(5)]).toEqual([undefined, true]);
   });
 
+  it('keeps a failure ahead silent, and asks that chunk again once the view needs it', async () => {
+    const { result, rerender, load, fail, settle } = setup({ needed: [1], ahead: [2] });
+
+    await settle(1);
+    await waitFor(() => {
+      expect(load).toHaveBeenCalledWith(2);
+    });
+    await fail(2);
+
+    expect(result.current.error).toBeUndefined();
+
+    rerender({ needed: [2], ahead: [] });
+
+    expect(load.mock.calls.map(([chunk]) => chunk)).toEqual([1, 2, 2]);
+    expect(result.current.error).toBeUndefined();
+  });
+
+  it('gives the error of a chunk loaded ahead when the view came to need it meanwhile, and retries it', async () => {
+    const { result, rerender, load, fail, settle } = setup({ needed: [1], ahead: [2] });
+
+    await waitFor(() => {
+      expect(load).toHaveBeenCalledWith(2);
+    });
+    rerender({ needed: [2], ahead: [] });
+    await fail(2);
+
+    expect(result.current.error).toBeInstanceOf(Error);
+
+    act(() => {
+      result.current.retry();
+    });
+    await settle(2);
+
+    expect(load.mock.calls.map(([chunk]) => chunk)).toEqual([1, 2, 2]);
+    expect([result.current.error, result.current.chunks.has(2)]).toEqual([undefined, true]);
+  });
+
   it('loads nothing without a loader (a whole index holds its cards)', () => {
     const { result } = renderHook(() => useIndexChunks<Chunk>({ load: undefined, needed: [0, 1] }));
 

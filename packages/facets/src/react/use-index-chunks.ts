@@ -14,13 +14,15 @@
  *       knows neither the cards nor the index's shape.
  *     - The needed ones at once, those ahead on idle: the reader waits for no card a page they head for holds.
  *     - A failed load is a value (`error`), the chunk asked again when a view needs it next: its cards stay empty
- *       until then, never a broken page.
+ *       until then, never a broken page. Only a needed chunk's failure: one loaded ahead fails silently, the reader
+ *       misses nothing yet, and it is asked again once needed.
  *     - No loader, nothing loaded: a whole index holds its cards, the same component serving both strategies.
  *     - The loader caches by URL (`createIndexLoader`): a chunk another listing's page loaded is not fetched again.
  *
  * Invariants, checked by `use-index-chunks.test.tsx`:
  *     - Each needed chunk is loaded at once, and only once.
  *     - A failure is a value, and the chunk loads again when it is needed next.
+ *     - A chunk loaded ahead gives no error, unless the view needs it by the time it fails.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -40,10 +42,15 @@ export interface IndexChunksOptions<C> {
 export interface IndexChunks<C> {
   /** The chunks loaded so far, by number. */
   readonly chunks: ReadonlyMap<number, C>;
-  /** The last failed load's error, until a load succeeds. */
+  /** The error of a chunk the view needs, until it loads. */
   readonly error: unknown;
   /** Re-requests the chunks currently needed after a load failure. */
   readonly retry: () => void;
+}
+
+/** The failures without a chunk's, the same map when it has none. */
+function without(failures: ReadonlyMap<number, unknown>, chunk: number): ReadonlyMap<number, unknown> {
+  return failures.has(chunk) ? new Map([...failures].filter(([failed]) => failed !== chunk)) : failures;
 }
 
 /**
@@ -58,10 +65,11 @@ export interface IndexChunks<C> {
 export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C> {
   const { load, needed, ahead = [] } = options;
   const [chunks, setChunks] = useState<ReadonlyMap<number, C>>(() => new Map());
-  const [error, setError] = useState<unknown>(undefined);
+  const [failures, setFailures] = useState<ReadonlyMap<number, unknown>>(() => new Map());
   // The chunks asked: at hand or on their way; a failed one leaves it, to be asked again.
   const asked = useRef(new Set<number>());
-  const failed = useRef(new Set<number>());
+  /** The chunks the view needs now, read when a load ends. */
+  const current = useRef<ReadonlySet<number>>(new Set());
   const generation = useRef(0);
   const previousLoad = useRef(load);
   const mounted = useRef(true);
@@ -80,9 +88,8 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
     previousLoad.current = load;
     generation.current += 1;
     asked.current.clear();
-    failed.current.clear();
     setChunks(new Map());
-    setError(undefined);
+    setFailures(new Map());
   }, [load]);
 
   const ask = useCallback(
@@ -99,18 +106,16 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
           (loaded) => {
             if (!mounted.current || generation.current !== currentGeneration) return;
 
-            failed.current.delete(chunk);
             setChunks((known) => new Map([...known, [chunk, loaded]]));
-
-            if (failed.current.size === 0) setError(undefined);
+            setFailures((known) => without(known, chunk));
           },
           (failure: unknown) => {
             if (generation.current !== currentGeneration) return;
 
             asked.current.delete(chunk);
-            failed.current.add(chunk);
 
-            if (mounted.current) setError(failure);
+            if (mounted.current && current.current.has(chunk))
+              setFailures((known) => new Map([...known, [chunk, failure]]));
           },
         );
       }
@@ -123,7 +128,10 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
   const aheadKey = ahead.join(',');
 
   useEffect(() => {
-    ask(neededKey === '' ? [] : neededKey.split(',').map(Number));
+    const wanted = neededKey === '' ? [] : neededKey.split(',').map(Number);
+
+    current.current = new Set(wanted);
+    ask(wanted);
   }, [ask, neededKey]);
 
   useEffect(() => {
@@ -135,10 +143,11 @@ export function useIndexChunks<C>(options: IndexChunksOptions<C>): IndexChunks<C
   }, [ask, aheadKey]);
 
   const retry = useCallback((): void => {
-    failed.current.clear();
-    setError(undefined);
+    setFailures(new Map());
     ask(neededKey === '' ? [] : neededKey.split(',').map(Number));
   }, [ask, neededKey]);
 
-  return { chunks, error, retry };
+  const failed = needed.find((chunk) => failures.has(chunk));
+
+  return { chunks, error: failed === undefined ? undefined : failures.get(failed), retry };
 }
