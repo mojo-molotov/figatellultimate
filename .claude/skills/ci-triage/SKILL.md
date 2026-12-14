@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the weekly workflows (Browsers, Example app, Load test, macOS, Scaffolding, Watch lab) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
+description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Scaffolding, Watch lab, Benchmarks, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
 ---
 
 # Triaging CI
@@ -14,12 +14,17 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | CI | `ci.yml` | push, pull request, dispatch | format, lint, boundaries, knip, typecheck, build, publint/attw; tests on Linux and Windows, Node 24 and 26 | `pnpm check` |
 | Browsers | `browsers.yml` | weekly, dispatch | component tests in Chromium, Firefox, WebKit | `pnpm test:browser <file>` |
 | Example app | `example.yml` | PRs touching packages or the example; weekly, dispatch | the example's `next build`, its verification, its navigation in Chromium | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify`, `example:browse` |
+| Lighthouse | `lighthouse.yml` | weekly, dispatch | Lighthouse on the production deployment, scores informational | the lighthouse-audit skill |
 | Load test | `load.yml` | weekly, dispatch | 2,500 posts per locale against budgets | the job's own steps, rarely worth it locally |
 | macOS | `macos.yml` | weekly, dispatch | package and CLI tests on macOS with Node 24 and 26 | `pnpm test`, `pnpm build`, `pnpm test:cli` on macOS |
 | Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mjs` |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
+| Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux |
+| Reports site | `reports-site.yml` | after each workflow above, dispatch | the reports' branches assembled and deployed to GitHub Pages | none: read its log |
 
-Every workflow but CI is weekly ("dormant" between two Mondays). "Trigger everything" means `gh workflow run <file>` for each of them on the commit just pushed; CI runs from the push itself.
+"Trigger everything" means `gh workflow run <file>` for each weekly workflow on the commit just pushed. CI runs from the push itself, and Reports site follows each of them. Benchmarks is long and runs only when it is asked for by name. Lighthouse audits the deployed site, so it says nothing of a commit Vercel has not deployed yet.
+
+A red Reports site while the tests are green loses no result: every report waits on its own branch (`allure-reports-*`, `custom-reports-*`), and the next deployment takes them all.
 
 ## Method
 

@@ -16,6 +16,28 @@ There are no architecture, spec, roadmap or decision documents: **the code and t
 - Package READMEs are written for npm, minimal: the manifest's `description` word for word, a short paragraph, its installation, one usage example that compiles, a table of its entries when it has several, its license; no list of exports. Checked by `tooling/__tests__/readmes.test.ts`; the readme-writing skill holds the templates.
 - Never write `*/` inside a comment (e.g. a path like `.figatellultimate/*/index.js`): it closes the comment.
 
+## Skills
+
+A task one of these covers starts by reading its skill, `.claude/skills/<name>/SKILL.md`: this file says what the rules are, a skill says how to do the work. `tooling/__tests__/repo-skills.test.ts` checks that this table lists them all, and that the files they name exist.
+
+| Skill | Read it to |
+| --- | --- |
+| `architecture-review` | review a package, the repository, a range of commits or an external audit |
+| `ci-triage` | read, sort and fix a GitHub Actions run |
+| `code-comments` | write or clean up a module header, a JSDoc, a comment |
+| `commits` | write a commit message, split work into commits |
+| `dependabot` | merge Dependabot's pull requests, remove their branches |
+| `docs-writing` | write the documentation and any prose of the example site |
+| `home-copywriting` | write the home page or a landing page |
+| `lighthouse-audit` | measure the site's performance, accessibility and SEO |
+| `npm-release` | publish the packages to npm |
+| `package-entry` | add an entry point or a package |
+| `readme-writing` | write a README or a package's `description` |
+| `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
+| `test-families` | choose where a test goes, and write it |
+
+The skill published for the users of the library, `examples/next/public/skills/use-figatellultimate/`, follows the API: a change of an option, an entry, a command or a default that its text describes updates it in the same change (the names it gives are checked by `tooling/__tests__/skills.test.ts`, its sentences are not).
+
 ## Workflow
 
 1. **Questions**: open design decisions are asked via AskUserQuestion.

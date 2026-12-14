@@ -33,6 +33,8 @@ The browser family replays component files unchanged in Chromium, Firefox and We
 - **Pointer.** A press outside a Radix modal needs `userEvent.setup({ pointerEventsCheck: 0 })`: the page under the modal takes no pointer events, as in a browser.
 - **Waits.** Testing Library's `waitFor` and `findBy…` wait thirty seconds, set once in `tooling/async-timeout.setup.ts`. A change read after an event is read in a `waitFor`, never after a fixed pause. `vi.waitFor` is outside that setup: use Testing Library's, or give it `ASYNC_TIMEOUT`.
 - **Server components.** An async server component is awaited through its element (`await element.type(props)`), behind a type guard rather than an assertion.
+- **A missing browser API.** Complete the test's environment (an inert `IntersectionObserver`, a `matchMedia` that answers the query), never the component: a `typeof ResizeObserver` guard that only happy-dom needs is refused by lint (`tooling/boundaries/environment.ts`). Never stub an API as `undefined` to reach a branch no supported browser takes.
+- **Event order.** A listener a component registers exists once it is mounted. A test that dispatches a window event (`popstate`, `resize`) renders first, as the page does.
 - **DOM access.** The component under test reaches elements through refs; the test queries by role and accessible name, as a user finds them.
 
 Before pushing a component change, run its file in the browsers: `pnpm test:browser packages/ui/src/__tests__/x.test.tsx`.
@@ -52,6 +54,10 @@ A test whose project a tool loads from `node_modules` (Content Collections loadi
 ## Properties
 
 Use a fast-check property where an invariant holds for a whole space: a total parser, a round trip, a URL reading. Hand-picked cases become the property's `examples`, checked first. The seed is fixed (`tooling/fast-check.setup.ts`); `FC_SEED=<n> pnpm test` explores another draw, and a counterexample it finds becomes an example. A generator that could produce a degenerate case (an empty list, an input equal to the output) is filtered, or the test asserts its precondition.
+
+## Severity
+
+Allure sorts the reports by severity, read from the end of a test's title: `@allure.label.severity:critical`. A test without one is `normal` (`tooling/allure.ts`), which is right for most. `blocker` is for what stops every site from building, `critical` for a wrong page, a lost file or a leaked path, `minor` for a detail of presentation. The label comes after the behavior, which must read well without it.
 
 ## Fixtures
 

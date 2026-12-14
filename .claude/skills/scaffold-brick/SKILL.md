@@ -31,7 +31,7 @@ export const llms: Feature<'llms'> = defineFeature({
 ```
 
 - **Packages by name only** (`dependencies`, `devDependencies`): versions come from `dist/versions.json`, baked at build from the workspace by `tooling/scaffold-versions.ts`. A package not yet in the workspace or the example has no version, and `packages/scaffold/src/__tests__/versions.test.ts` fails.
-- **Files** follow the example app: same routes, same kit calls. The example is the reference a scaffolded site must match; when they differ, one of them is wrong.
+- **Files** follow the example app: same routes, same kit calls. The example is the reference a scaffolded site must match; when they differ, one of them is wrong. A wiring the example gains (an option of `createMdxTransform` read from the configuration, a security header) goes into `catalog/base.ts` in the same change: an option declared in a scaffolded project's configuration and read by nothing fails silently.
 - **Edits, not patches.** A file the base or another feature wrote is changed through an edit (an entry, an item of an array, an import, a statement), so features combine in any order. An edit `add` cannot apply is a conflict listed with the fragment to write by hand; nothing is written then.
 - **Texts in every locale.** Interface texts exist in French and English (`catalog/texts.ts`); any other locale borrows English's. Demo content is named in English whatever the locales, its URLs too. French text follows the repository's typography rules.
 - **Mistakes in the registry throw** at definition (`InvalidFeatureError`); what a user chooses is answered with diagnostics (`plan/selection.ts`, `plan/diagnostics.ts`), each with suggestions.
@@ -48,7 +48,7 @@ A brick a user turns on or off is a boolean flag with its negation (`--no-search
 3. **`add`** on an existing project: detected when present, added when absent, a conflict listed when its edit cannot apply (`packages/scaffold/src/apply/__tests__`).
 4. **The command line's surface** (`*.cli.test.ts` of `create-figatellultimate` and `cli`) when a flag, a question or the help changes.
 5. **The weekly workflow's matrix** (`.github/workflows/scaffold.yml`): the brick appears in at least one combination, created or added. Combinations are pairwise, not every product: put the brick where it meets something it interacts with (a section it edits, a notation, a locale without texts). `packages/create-figatellultimate/src/__tests__/scaffold-workflow.test.ts` reads the matrix as `npm create` reads its flags and fails when a feature, theme, palette or notation is built by no combination.
-6. **A real run** before pushing a large brick: pack the packages, serve them from a local registry and create a site from it (`node .claude/skills/npm-release/scripts/local-registry.mjs <dir of .tgz> -- npm create figatellultimate@latest site -- --yes`), or trigger `gh workflow run scaffold.yml` and read it with the ci-triage skill.
+6. **A real run** before pushing a large brick: pack the packages, serve them from a local registry and create a site from it (`node .claude/skills/npm-release/scripts/local-registry.mjs <dir of .tgz> -- npm create figatellultimate@latest site -- --yes`), with each package manager the change touches, since the weekly workflow installs with npm only, or trigger `gh workflow run scaffold.yml` and read it with the ci-triage skill.
 
 ## Docs
 

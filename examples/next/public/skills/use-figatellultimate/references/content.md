@@ -49,7 +49,7 @@ A collection gathers documents sharing a path shape. `entry` names its generated
 | ------------------------------- | ---------------------------------------------------------------- |
 | `segment('name')`               | One folder, its value named.                                     |
 | `rest('name')`                  | Any depth of folders, for free-form trees such as documentation. |
-| `locale()`    | The language folder; optional: the default language may omit it. |
+| `locale()`                      | The language folder. The default language has none with the `implicit` notation, its own with `explicit`. |
 | `slug()`                        | The file name, always last.                                      |
 | `join('-', 'category', 'slug')` | In `route`: two parts joined into one URL segment.               |
 
@@ -76,7 +76,7 @@ Key patterns (`reserved`, `testOnly`, `llms.include`, a navigation item's `exclu
 
 ## Locales, taxonomies, navigation, images
 
-- `defineLocales({ list, default, strict })`: adding a language is one line, then following the diagnostics, which report every missing message (`missing-message`). `strict: true` (`false` by default) requires every entry in every language: each one missing is a `missing-translation` error that fails the build, reported on the version that exists (the default language's when there is one) and naming the file expected; a collection's own `strict` overrides it. `urls: { defaultLocale: 'implicit' | 'explicit', trailingSlash, page }`, an option of `defineConfig` (not of `defineLocales`), sets the URL strategy used everywhere: `implicit` (the default) leaves the default language unprefixed; `page` names the segment of a paginated listing's pages (`page` by default). `extensions: ['.mdx', '.md']` also reads Markdown (`.mdx` only by default).
+- `defineLocales({ list, default, notation, strict })`: `notation` says whether the default language's files have a folder: none with `'implicit'` (the default), `fr/` like the others with `'explicit'`. It moves files, not URLs. Adding a language is one line, then following the diagnostics, which report every missing message (`missing-message`). `strict: true` (`false` by default) requires every entry in every language: each one missing is a `missing-translation` error that fails the build, reported on the version that exists (the default language's when there is one) and naming the file expected; a collection's own `strict` overrides it. `urls: { defaultLocale: 'implicit' | 'explicit', trailingSlash, page }`, an option of `defineConfig` (not of `defineLocales`), sets the URL strategy used everywhere: `implicit` (the default) leaves the default language unprefixed; `page` names the segment of a paginated listing's pages (`page` by default). `extensions: ['.mdx', '.md']` also reads Markdown (`.mdx` only by default).
 - `defineTaxonomy(terms, { messages, pages, content, ordered })`: tags and authors are closed lists; the frontmatter references terms by key and an unknown key is an error suggesting the closest one. A term may carry data (an avatar), message fields (a name), a page (`pages: { base: 'authors', perPage: 10 }`) and a long text (`content`, an unmounted collection keyed by term). A series is an ordered taxonomy (`ordered: 'seriesOrder'`): one series an entry, its place a positive whole number unique per series and language, its term page in reading order; `seriesOf` of `@figatellultimate/site` gives a post's parts and neighbours for `Series` and `Pager` of `@figatellultimate/ui`.
 - `navigation`: the collections in the navbar, their order and depth. A new folder appears by itself, in every language; `exclude` leaves entries out of it (still mounted), for the app to link elsewhere.
 - Images: every local image the content uses must exist in `publicDirectory` (`public`), or the build fails with `missing-image`, naming the file and suggesting the closest one.
@@ -96,6 +96,7 @@ The path of a file is its structure: no frontmatter field says which category or
 - A translation writes only what differs: fields listed in `shared` come from the default language's version, and `inherit: <locale>` takes every field it leaves out from another language.
 - The frontmatter is checked by the collection's schema in `content-collections.ts` (valibot, zod, any Standard Schema); add a field there before using it.
 - Callouts are GitHub's (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`, folded with `-` or `+`) through `rehypeCallouts`, shown by `Callout`; an image alone in its paragraph with a title becomes a figure, its title the caption (`rehypeFigures`). Prefer `createMdxTransform` of `@figatellultimate/content-collections/config` to wire all built-in plugins (`rehypeCodeGroups`, `rehypeCallouts`, `rehypeFigures`, `rehypeLlmExclude`, `rehypeExternalLinks`, headings, extra rehype plugins and component collection) in the right order.
+- MDX is static data: no `import`, no `export`, no JSX spread (`{...props}`). An expression (`{1 + 2}`, `<Chart data={[1, 2]} />`) is evaluated once at build in an isolated V8 context, without `process`, the file system or the network, and must give text, a finite number or JSON data. The build refuses the rest (`unsupported-mdx-esm`, `unsupported-mdx-expression`, `unsupported-mdx-prop`). Make a component available to the content through the MDX components or `mdx.clientComponents`, never by importing it in the file. `mdx.evaluation` (`{ timeoutMs, memoryLimitMb }`, 100 ms and 32 MiB by default) raises the limits of one expression.
 - `draft: true` (with the collection's `draft` option) keeps a file out of production builds; `figatellultimate watch` runs in development mode and keeps drafts.
 - A file leaves itself out of llms.txt with its collection's exclusion field (`llmExclude: true`); a passage with `<llm-exclude>`, blank lines around its content:
 
@@ -134,6 +135,21 @@ const codeGroups = {
     tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' },
   },
 } as const satisfies AppMessages['codeGroups'];
+```
+
+Pass both options to the compiler too: declared in the configuration alone, the groups have their messages but no tabs.
+
+```ts
+// content-collections.ts
+import config from './figatellultimate.config.ts';
+
+const transform = createMdxTransform({
+  compile: compileMDX,
+  origin: SITE_ORIGIN,
+  codeGroups: config.mdx?.codeGroups,
+  evaluation: config.mdx?.evaluation,
+  remarkPlugins: [remarkGfm],
+});
 ```
 
 In the content, write each variant as its own block, its marker after the language (```` ```sh npm ````, then ```` ```sh pnpm ````). A marked block alone stays a plain block. The stable marker is the tab’s value, so a remembered choice survives a language change.

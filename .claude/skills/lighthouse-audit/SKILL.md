@@ -54,15 +54,15 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 3. **Fix and re-verify locally.**
    - Apply the fix in the owning package (`packages/ui`, `packages/facets`, `packages/themes`, `packages/next16`) or `examples/next`.
    - Rebuild the touched packages, run `pnpm --filter figatellultimate-example-next example:build`, start `next start`, and re-run `lighthouse-run.mjs --origin http://localhost:<port>` on the affected routes.
-   - Confirm `example:verify` and check that HTML/JS gzip sizes stay within the budgets in `examples/next/scripts/load-test.ts` (`/` and `/blog` <= `12 kB`, `/docs` <= `14 kB`).
+   - Confirm `example:verify` and check that the HTML and JavaScript gzip sizes stay within the budgets of `examples/next/scripts/load-test.ts` (read them there: they move with the design).
 
 4. **Report concisely.** Share the Markdown table, the downloaded image widths (`w=256` desktop / `w=750` mobile), and any remaining non-perfect audits with a one-line verdict.
 
 ## Guardrails
 
 - Never run Lighthouse against `next dev`: dev bundles, unminified React, and HMR invalidate every metric.
-- Keep `imageSizes` and `deviceSizes` disjoint in `examples/next/next.config.ts` (Next.js concatenates both into `srcset` without deduplicating).
-- Never strip `'unsafe-inline'` from CSP in `examples/next/next.config.ts` without verifying 100 % SSG compatibility with Next.js 16 inline RSC payload scripts.
+- Keep `imageSizes` and `deviceSizes` disjoint in `FIGATELLULTIMATE_IMAGES` (`packages/next16/src/config.ts`): Next.js concatenates both into `srcset` without deduplicating. Every site using the package gets a change made there.
+- Never strip `'unsafe-inline'` from the CSP of `createSecurityHeaders` (same file) without verifying 100 % SSG compatibility with Next.js 16 inline RSC payload scripts.
 - Keep the HTML and JSON reports in a temporary directory locally or in the GitHub Actions artifact.
 
 ## References

@@ -41,7 +41,8 @@ Everything above, plus:
 5. **knip** (`knip.config.ts`): nothing for an ordinary package; an `ignoreDependencies` with its reason when a dependency is used only by files generated at test time.
 6. **Dependencies on workspace packages** as `"workspace:*"`, then `pnpm install`. dependency-cruiser (`pnpm depcruise`) refuses an import its role does not allow.
 7. **The scaffolder**: if a feature of the catalog installs the package, its version is baked from its manifest by `tooling/scaffold-versions.ts`; `packages/scaffold/src/__tests__/versions.test.ts` fails if a feature needs a package without a version.
-8. **The README** from the readme-writing skill's template.
+8. **The README** from the readme-writing skill's template, and a row in the root README's table.
+9. **The published skill**, `examples/next/public/skills/use-figatellultimate`: it names every entry a site imports, a new entry of an existing package included. `tooling/__tests__/skills.test.ts` fails otherwise; a package only the CLI imports goes into its `CLI_INTERNALS`.
 
 ## Checking
 
