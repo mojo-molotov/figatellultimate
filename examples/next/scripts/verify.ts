@@ -968,6 +968,29 @@ for (const [locale, term, expected, collections] of expectations) {
   );
 }
 
+// What a reader of the documentation types leads to the page answering it, the first result.
+suite.group('Search', 'Documentation pages ranked first');
+
+const answers: readonly [string, string, string][] = [
+  ['fr', 'installation', '/docs/installation'],
+  ['fr', 'tailwind', '/docs/tailwind'],
+  ['fr', 'facettes', '/docs/faceted-collections'],
+  ['fr', 'noindex', '/docs/configuration'],
+  ['fr', 'palette sombre', '/docs/interface'],
+  ['en', 'installation', '/en/docs/installation'],
+  ['en', 'facets', '/en/docs/faceted-collections'],
+  ['en', 'noindex', '/en/docs/configuration'],
+];
+
+for (const [locale, term, expected] of answers) {
+  const page = await searchers[locale]?.query(term);
+  const first = page?.status === 'done' ? page.results[0]?.url : undefined;
+
+  check(first === expected, `search: "${term}" in ${locale} leads to ${first ?? 'nothing'} first, not ${expected}`);
+}
+
+suite.group('Search', 'Search queries, stemming and collection filters');
+
 // The archive's list out of the index: a word of one post's title alone (`transhumance`) finds that post, never the
 // archive that lists every title; a single result, so that the archive could not hide beyond the first batch.
 for (const [locale, archive] of [

@@ -85,9 +85,10 @@ jobs:
           set -o pipefail
           time pnpm --filter figatellultimate-example-next example:verify 2>&1 | tee "$EXAMPLE_REPORT_DIR/verify.log"
       # What only a browser and Next's router show: the screen still on a list's next page, filters applied.
-      - name: Install Chromium on Windows
+      # WebKit too, Safari's engine: one scenario runs in it.
+      - name: Install Chromium and WebKit on Windows
         if: runner.os != 'Linux'
-        run: pnpm --filter figatellultimate-example-next exec playwright install chromium-headless-shell
+        run: pnpm --filter figatellultimate-example-next exec playwright install chromium-headless-shell webkit
       - id: browse
         name: Exercise navigation in Chromium
         shell: bash

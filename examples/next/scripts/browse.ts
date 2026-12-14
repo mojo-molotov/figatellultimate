@@ -17,6 +17,7 @@ import { AUTHOR_PER_PAGE } from '../demo-data.ts';
 import { createAcceptanceSuite } from './acceptance.ts';
 import { checkDiscovery } from './browse-discovery.ts';
 import { checkFooter } from './browse-footer.ts';
+import { checkReaders } from './browse-readers.ts';
 import { createBrowseScenarios } from './browse-scenarios.ts';
 
 declare global {
@@ -1812,6 +1813,24 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     await home.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
     await home.locator('[data-slot="navbar-link"][data-home]').click();
     await home.waitForURL((url) => url.pathname === '/');
+
+    // The button in the first screen, on two laptops and a phone. Last: the navbar turns compact on the phone.
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 720],
+      [390, 844],
+    ] as const) {
+      await home.setViewportSize({ width, height });
+      await home.waitForTimeout(300);
+
+      const bottom = await home.locator('[data-slot="call-to-action"]').first().boundingBox();
+
+      check(
+        bottom !== null && bottom.y + bottom.height <= height,
+        `/: ${layout}: the button ends at ${String(Math.round((bottom?.y ?? 0) + (bottom?.height ?? 0)))} on a ${String(width)}×${String(height)} screen`,
+      );
+    }
+
     await home.close();
   }
 
@@ -1840,6 +1859,33 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
   );
   await compact.close();
 });
+
+/** Runs in a page: the horizontal extent of what differs from a screenshot's first pixel, `null` when nothing does. */
+async function drawnBox(image: string): Promise<{ left: number; right: number } | null> {
+  const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  const context = canvas.getContext('2d');
+
+  if (context === null) throw new Error('no 2d context');
+
+  context.drawImage(bitmap, 0, 0);
+  const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+  let left = bitmap.width;
+  let right = -1;
+
+  for (let index = 0; index < data.length; index += 4) {
+    const far = [0, 1, 2].some((channel) => Math.abs((data[index + channel] ?? 0) - (data[channel] ?? 0)) > 60);
+
+    if (!far) continue;
+
+    const x = (index / 4) % bitmap.width;
+
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+  }
+
+  return right === -1 ? null : { left, right };
+}
 
 // The home page's parade (`components/corsicamon-parade.tsx`): Corsicamons cross it now and then, never the same
 // one twice on screen; for a reader who asks for less motion, the parade stays still and none walks.
@@ -1897,6 +1943,100 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     '/: a Corsicamon walks for a reader who asks for less motion',
   );
   await still.close();
+});
+
+// The window's edge dragged left and right while they walk, then its height: where a walker is drawn, not only where its
+// box is. Chromium went on drawing it where it was in the old window, out of a narrower one, and the text wrapping anew
+// moved the scroll under it. Everything but the walkers is hidden, so that any pixel drawn is theirs.
+scenario('Effects', 'Walkers stay in view while the window changes size', async (browser) => {
+  for (const url of ['/', '/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass']) {
+    for (const part of [0, 0.5]) {
+      const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+      const reader = await browser.newPage();
+      const walker = page.locator('[data-slot="corsicamon-walk"] > div').first();
+
+      await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+      await page.evaluate((share) => {
+        window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) * share);
+      }, part);
+      await walker.waitFor({ state: 'attached' });
+      await page.addStyleTag({
+        content: `body * { visibility: hidden !important; }
+          [data-slot='corsicamon-walk'] * { visibility: visible !important; }
+          [data-slot='corsicamon-walk']:not(:first-child) * { visibility: hidden !important; }`,
+      });
+      // Slowed down, not paused: a paused crossing is drawn another way. From halfway, where it is in full view.
+      await walker.evaluate((element) => {
+        const [crossing] = element.getAnimations();
+
+        if (crossing === undefined) return;
+
+        crossing.currentTime = Number(crossing.effect?.getComputedTiming().duration ?? 0) / 2;
+        crossing.updatePlaybackRate(0.01);
+      });
+      await page.waitForTimeout(300);
+
+      const wrong: string[] = [];
+
+      const look = async (): Promise<void> => {
+        await page.waitForTimeout(150);
+        const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+        const box = await walker.evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
+        const image = (await page.screenshot()).toString('base64');
+        const drawn = await reader.evaluate(drawnBox, image);
+        const at = `${String(width)}×${String(height)}`;
+
+        if (drawn === null) wrong.push(`${at}: not drawn, its box from ${box.left.toFixed(0)}`);
+        else if (Math.abs((drawn.left + drawn.right) / 2 - (box.left + box.right) / 2) > box.width / 3)
+          wrong.push(
+            `${at}: drawn from ${String(drawn.left)} to ${String(drawn.right)}, its box ${box.left.toFixed(0)}`,
+          );
+        else if (box.top < -1 || box.bottom > height + 1)
+          wrong.push(`${at}: cut, from ${box.top.toFixed(0)} to ${box.bottom.toFixed(0)}`);
+      };
+
+      const drag = async (from: number, to: number): Promise<void> => {
+        for (let width = from; width !== to; width += Math.sign(to - from) * 20)
+          await page.setViewportSize({ width, height: 900 });
+
+        await page.setViewportSize({ width: to, height: 900 });
+        await look();
+      };
+
+      await look();
+      await drag(1400, 900);
+      await drag(900, 500);
+      await drag(500, 1100);
+      await drag(1100, 600);
+      await drag(600, 1400);
+      await page.setViewportSize({ width: 1400, height: 560 });
+      await look();
+
+      check(wrong.length === 0, `${url} (scrolled by ${String(part)}): a walker left the screen: ${wrong.join('; ')}`);
+
+      // The reader scrolling on, the layout settled: the walker stays in the page, as its text does.
+      await page.waitForTimeout(400);
+      const before = await walker.evaluate((element) => element.getBoundingClientRect().top);
+
+      const moved = await page.evaluate(() => {
+        const from = window.scrollY;
+
+        window.scrollBy(0, 300);
+
+        return window.scrollY - from;
+      });
+
+      await page.waitForTimeout(100);
+      const after = await walker.evaluate((element) => element.getBoundingClientRect().top);
+
+      check(
+        moved > 100 && Math.abs(before - moved - after) < 2,
+        `${url} (scrolled by ${String(part)}): a walker followed the reader instead of the page (${String(moved)} pixels)`,
+      );
+      await page.close();
+      await reader.close();
+    }
+  }
 });
 
 scenario('Effects', 'Castagna follows the motion preference', async (browser) => {
@@ -3128,6 +3268,8 @@ scenario('Accessibility', 'Footer keyboard focus ring', async (browser) => {
 checkFooter(base, scenario, check);
 
 checkDiscovery(base, scenario, check);
+
+checkReaders(base, scenario, check);
 
 // The search's shortcut after its label, the reader's keys (⌘K on an Apple device, Ctrl K elsewhere) on the
 // trigger's line, on a desktop; never on a touch screen, where no keyboard is at hand.
