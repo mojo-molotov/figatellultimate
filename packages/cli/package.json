@@ -84,7 +84,7 @@
     "@figatellultimate/content-collections": "workspace:*",
     "@figatellultimate/use-intl": "workspace:*",
     "cli-testing-library": "4.0.0",
-    "use-intl": "4.15.1",
+    "use-intl": "4.16.2",
     "valibot": "1.6.0"
   }
 }
