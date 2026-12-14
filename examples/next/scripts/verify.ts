@@ -975,11 +975,13 @@ const answers: readonly [string, string, string][] = [
   ['fr', 'installation', '/docs/installation'],
   ['fr', 'tailwind', '/docs/tailwind'],
   ['fr', 'facettes', '/docs/faceted-collections'],
-  ['fr', 'noindex', '/docs/configuration'],
+  ['fr', 'noindex', '/docs/content'],
+  ['fr', 'désindexation', '/docs/configuration'],
   ['fr', 'palette sombre', '/docs/interface'],
   ['en', 'installation', '/en/docs/installation'],
   ['en', 'facets', '/en/docs/faceted-collections'],
-  ['en', 'noindex', '/en/docs/configuration'],
+  ['en', 'noindex', '/en/docs/content'],
+  ['en', 'deindexing', '/en/docs/configuration'],
 ];
 
 for (const [locale, term, expected] of answers) {
