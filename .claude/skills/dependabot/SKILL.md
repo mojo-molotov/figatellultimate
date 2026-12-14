@@ -23,7 +23,7 @@ Dependabot opens one pull request per update, weekly, for the npm packages (thro
    - `@types/node` follows the lowest Node of `engines`, never beyond its major: newer types let the code call APIs the oldest supported runtime lacks. `.github/dependabot.yml` ignores its majors; a pull request that still proposes one is closed.
    - A version `.github/dependabot.yml` ignores for a known bug (with its reason in a comment) must not come back through another path, such as a group or a manual bump.
    - Packages released together move together. `@commitlint/config-conventional` bumped alone once added a rule that `@commitlint/cli`, left behind, did not know, and every commit failed its lint. Bump the sibling in the same pass, in its own commit.
-   - pnpm's supply-chain policy stays as it is. A version too recent for pnpm to install waits for the next weekly run. Never add a `minimumReleaseAgeExclude` or any other exception to let it in.
+   - pnpm's supply-chain policy stays as it is. A version too recent for pnpm to install waits for the next weekly run. Never add a `minimumReleaseAgeExclude` or any other exception to let it in, and never add `pnpm.overrides` to force transitive versions or silence advisories: wait for upstream releases and Dependabot pull requests instead.
    - A major version that needs code changes is not merged here: hand it back (below).
 
 3. **Check each one**: `gh pr checks <n>` all green, `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
