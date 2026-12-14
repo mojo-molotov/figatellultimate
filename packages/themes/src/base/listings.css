@@ -518,18 +518,29 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   color: var(--fig-accent);
 }
 
+/* Wraps when a reader's larger text leaves no room for one line, its dot clipped in the gap at a line's start, as the
+   cards' meta does. */
 [data-slot='related-meta'] {
+  --related-meta-gap: calc(var(--fig-space) * 2 + 0.25rem);
   display: flex;
-  gap: var(--fig-space);
+  flex-wrap: wrap;
+  column-gap: var(--related-meta-gap);
+  overflow: hidden;
   color: var(--fig-muted);
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-[data-slot='related-meta'] > * + *::before {
+[data-slot='related-meta'] > * {
+  margin-inline-start: calc(-1 * var(--related-meta-gap));
+}
+
+[data-slot='related-meta'] > *::before {
   content: '·' / '';
-  margin-inline-end: var(--fig-space);
+  display: inline-block;
+  width: var(--related-meta-gap);
+  text-align: center;
 }
 
 /* A gap larger than a wrapped title's line height, so that a title on two lines still reads as one entry. */
