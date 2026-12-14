@@ -86,3 +86,4 @@ jobs:
           counts: lighthouse-report/results.json
           extra-dir: lighthouse-report
           extra-name: files
+          keep: '3'
