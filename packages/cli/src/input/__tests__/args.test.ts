@@ -85,6 +85,20 @@ describe('parseCli', () => {
       },
     ],
     [
+      ['build', '--workers', '3'],
+      {
+        kind: 'command',
+        command: { name: 'build', config: 'figatellultimate.config.ts', mode: 'production', workers: 3 },
+      },
+    ],
+    [
+      ['check', '--no-workers'],
+      {
+        kind: 'command',
+        command: { name: 'check', config: 'figatellultimate.config.ts', mode: 'production', workers: 0 },
+      },
+    ],
+    [
       ['check', '--no-unused'],
       {
         kind: 'command',
@@ -157,6 +171,17 @@ describe('parseCli', () => {
     [['dev', 'next', 'dev'], 'Unexpected argument "next dev": the command dev starts goes after --.', []],
     [['build', '--', 'next', 'dev'], 'Only dev starts a command, written after --.', []],
     [['dev', '--no-unused', '--', 'next'], 'The --no-unused option only applies to build and check.', []],
+    [
+      ['search', '--site', 'x', '--workers', '2'],
+      'The --workers and --no-workers options only apply to build, check, watch and dev.',
+      [],
+    ],
+    [['build', '--workers', '2', '--no-workers'], 'Choose --workers or --no-workers, not both.', []],
+    ...['0', '1.5', 'many'].map((value): [string[], string, string[]] => [
+      ['build', '--workers', value],
+      `The --workers option needs a number of threads, 1 or more, e.g. --workers 2 (received "${value}"); --no-workers compiles without any.`,
+      [],
+    ]),
     [['add', 'locale'], 'The locale to add is missing, e.g. add locale de.', []],
     [['add', 'locale', 'de', 'it'], 'Unexpected argument "it": one locale at a time.', []],
     [['build', '--dry-run'], 'The --dry-run option only applies to add.', []],

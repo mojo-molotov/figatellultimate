@@ -111,8 +111,9 @@ function typecheck(): string[] {
       skipLibCheck: true,
       allowImportingTsExtensions: true,
       target: ts.ScriptTarget.ESNext,
-      module: ts.ModuleKind.NodeNext,
-      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      // As a Next app: ts-morph would take the packages' sources for CommonJS under NodeNext.
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
       // The workspace's packages, from their sources (no build needed).
       customConditions: ['@figatellultimate/source'],
       // Those sources read files; a site has Node's types too (the scaffolder installs them).

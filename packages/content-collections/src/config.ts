@@ -12,34 +12,7 @@
  * never reaches the transform, which would fail on the missing field and hide the diagnostic. A transform that fails
  * anyway (MDX syntax, a code block's language) tells the adapter why: Content Collections drops the file silently.
  */
-import type { CompleteWritten } from '@figatellultimate/core';
-
-/** What one build shares between the adapter and the wrapped collections of the user's config. */
-export interface Session {
-  readonly directories: Map<string, string>;
-  readonly documents: Map<string, readonly unknown[]>;
-  /** Each collection's own schema, as the user wrote it: the adapter validates completed frontmatter with it. */
-  readonly schemas: Map<string, unknown>;
-  prepareMdx: (<D>(collection: string, document: D) => { document: D; valid: boolean }) | null;
-  /** Core's completion of a translation, and the frontmatter each collection's files write during a build. */
-  complete: CompleteWritten | null;
-  readonly written: Map<string, Promise<ReadonlyMap<string, WrittenFile>>>;
-  /** Tells the adapter why a file's transform failed: Content Collections drops the file, its reason with it. */
-  fail: ((collection: string, sourcePath: string, message: string) => void) | null;
-}
-
-/** What a file writes: its frontmatter and its raw body, and whether the schema accepts them as they are. */
-interface WrittenFile {
-  readonly frontmatter: Readonly<Record<string, unknown>>;
-  readonly content: unknown;
-  readonly valid: boolean;
-}
-
-/**
- * The field of a document carrying its frontmatter as written, and whether it passed the schema: read and removed
- * by the adapter. A transform keeps it by spreading the document (`{ ...document, … }`).
- */
-export const WRITTEN = '~figatellultimate.written';
+import { channel, WRITTEN, type Session, type WrittenFile } from './session.js';
 
 interface StandardResult {
   readonly value?: unknown;
@@ -90,71 +63,6 @@ function deferring(schema: StandardSchema): StandardSchema {
       },
     },
   };
-}
-
-interface Channel {
-  session: Session | null;
-  /** Builds are serialized: a session belongs to one build at a time. */
-  queue: Promise<unknown>;
-}
-
-const CHANNEL = Symbol.for('figatellultimate.content-collections');
-
-/** Only this module writes the channel, under a registered symbol: a value with its shape is ours. */
-const isChannel = (value: unknown): value is Channel =>
-  typeof value === 'object' &&
-  value !== null &&
-  'session' in value &&
-  'queue' in value &&
-  value.queue instanceof Promise;
-
-function channel(): Channel {
-  const existing: unknown = Reflect.get(globalThis, CHANNEL);
-
-  if (isChannel(existing)) return existing;
-
-  const created: Channel = { session: null, queue: Promise.resolve() };
-
-  Reflect.set(globalThis, CHANNEL, created);
-
-  return created;
-}
-
-/**
- * Runs a build's task with a fresh session, after any build already running in this process.
- *
- * @param task - The build, given the session that collects its directories and documents.
- * @returns The task's result.
- *
- * @example
- * const documents = await exclusive(async (session) => { await builder.build(); return session.documents; });
- */
-export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T> {
-  const shared = channel();
-
-  const run = shared.queue.then(async () => {
-    const session: Session = {
-      directories: new Map(),
-      documents: new Map(),
-      schemas: new Map(),
-      prepareMdx: null,
-      complete: null,
-      written: new Map(),
-      fail: null,
-    };
-
-    shared.session = session;
-
-    try {
-      return await task(session);
-    } finally {
-      shared.session = null;
-    }
-  });
-
-  shared.queue = run.catch(() => undefined);
-
-  return run;
 }
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>

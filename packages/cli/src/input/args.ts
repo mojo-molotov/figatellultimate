@@ -36,6 +36,8 @@ export interface Command {
     { readonly sites: readonly string[]; readonly out: string; readonly localeFolders: boolean } | undefined;
   /** `build` and `check` only: `false` with `--no-unused`, which skips the scan of the app's unused messages. */
   readonly unused?: false | undefined;
+  /** The commands that compile the content: worker threads (`--workers`), 0 with `--no-workers`; else automatic. */
+  readonly workers?: number | undefined;
   /** `migrate` only: what to migrate to, and whether to apply the plan. */
   readonly migration?: { readonly target: MigrationTarget; readonly write: boolean } | undefined;
   /** `dev` only: the command it starts once the content is built (`next dev`), its arguments as given. */
@@ -76,9 +78,14 @@ const OPTIONS = {
   write: { type: 'boolean' },
   'dry-run': { type: 'boolean' },
   'no-unused': { type: 'boolean' },
+  workers: { type: 'string', short: 'w' },
+  'no-workers': { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
+
+/** The commands that compile the content at its full size, again and again: the ones worth choosing threads for. */
+const COMPILING: readonly CommandName[] = ['build', 'check', 'watch', 'dev'];
 
 const MODES: readonly Mode[] = ['production', 'development'];
 const DEFAULT_CONFIG = 'figatellultimate.config.ts';
@@ -147,6 +154,18 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
   if (name !== 'build' && name !== 'check' && values['no-unused'] === true)
     return usageError('The --no-unused option only applies to build and check.');
 
+  if (!COMPILING.includes(name) && (values.workers !== undefined || values['no-workers'] === true))
+    return usageError('The --workers and --no-workers options only apply to build, check, watch and dev.');
+
+  if (values.workers !== undefined && values['no-workers'] === true)
+    return usageError('Choose --workers or --no-workers, not both.');
+
+  if (values.workers !== undefined && !/^[1-9]\d{0,2}$/.test(values.workers))
+    return usageError(
+      `The --workers option needs a number of threads, 1 or more, e.g. --workers 2 (received "${values.workers}"); ` +
+        '--no-workers compiles without any.',
+    );
+
   const mode = values.mode ?? (name === 'watch' || name === 'dev' ? 'development' : 'production');
 
   if (!isMode(mode)) return usageError(`Unknown mode "${mode}".`, suggest(mode, MODES));
@@ -193,6 +212,8 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
         config,
         mode,
         ...(values['no-unused'] === true ? { unused: false } : {}),
+        ...(values.workers === undefined ? {} : { workers: Number(values.workers) }),
+        ...(values['no-workers'] === true ? { workers: 0 } : {}),
         ...(name === 'dev' ? { run } : {}),
       },
     };
@@ -313,6 +334,9 @@ Options:
                         (e.g. next-intl's app/[locale]: /about is built as fr/about.html)
       --write           migrate: move the files, edit the config, write redirects.json (all or nothing)
       --no-unused       build, check: skip the scan of the app's unused messages (it compiles the app)
+  -w, --workers <n>     build, check, watch, dev: the threads compiling the pages. By default, chosen from the cores
+                        and the pages left to compile: none for a small site, or when the cache has the pages
+      --no-workers      build, check, watch, dev: compile on the main thread only
       --dry-run         add: list the files it would create and change, write nothing
   -h, --help            Show this help
   -v, --version         Show the version`;

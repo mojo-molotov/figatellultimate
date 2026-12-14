@@ -122,6 +122,11 @@ export interface ContentSource {
     readonly evaluation?: MdxEvaluation | undefined;
     /** Completes a translation's frontmatter; a source without transforms may ignore it, core completes it then. */
     readonly complete?: CompleteWritten | undefined;
+    /**
+     * How many worker threads may compile the pages, 0 for none. Left out, the source chooses; one that compiles in
+     * its own thread ignores it. The documents are the same either way.
+     */
+    readonly workers?: number | undefined;
   }): AsyncIterable<SourceEvent>;
   /**
    * Validates a frontmatter by its collection's schema: required when documents carry `written`, for the

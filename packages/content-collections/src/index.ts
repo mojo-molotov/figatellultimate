@@ -67,7 +67,7 @@ import {
   type SourceDocument,
 } from '@figatellultimate/core';
 
-import { exclusive, WRITTEN, type Session } from './config.js';
+import { channel, exclusive, WRITTEN, type Session } from './session.js';
 import { diagnosticsFromIssues, hasStandardSchema } from './schema-issues.js';
 import { prepareStaticMdx, type StaticMdxProblem } from './static-mdx.js';
 import { planSync, stateAfterBuild, type CollectionFile, type SyncState } from './sync-plan.js';
@@ -77,6 +77,9 @@ export { withFigatellultimate } from './config.js';
 
 /** Above this many file operations in one run, one full rescan replaces them (each `sync` rebuilds). */
 const RESCAN_THRESHOLD = 20;
+
+/** The name Content Collections compiles the user's config under, in its cache: what a worker thread imports. */
+const CONFIG_MODULE = 'content-collection-config.mjs';
 
 const toPosix = (path: string): string => path.split(sep).join('/');
 
@@ -287,7 +290,10 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
   /** Creates the builder (a full scan of the disk) and its event mapping, inside the given session. */
   const open = async (session: Session): Promise<void> => {
-    const created = await createBuilder(configPath);
+    // The config about to be imported registers its compilers again.
+    channel().compilers = [];
+
+    const created = await createBuilder(configPath, { configName: CONFIG_MODULE });
 
     if (session.directories.size === 0) {
       throw new InvalidContentSourceError(
@@ -408,6 +414,10 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
         const complete = prepareDocuments(session, preparedCache, documentOptions?.evaluation ?? options.evaluation);
 
         session.complete = documentOptions?.complete ?? null;
+        session.workers = {
+          workers: documentOptions?.workers,
+          configModule: join(configDirectory, '.content-collections', 'cache', CONFIG_MODULE),
+        };
         documentOptions?.signal?.throwIfAborted();
         const listed = documentOptions?.paths;
         const collected: { diagnostics: FileErrorDiagnostic[] } = { diagnostics: [] };

@@ -54,6 +54,8 @@ Without it, `figatellultimate dev -- next dev` runs the watch and starts the com
 
 In continuous integration, run `figatellultimate check`: the same analysis, writing nothing, exiting non-zero on any error. A job that also typechecks or builds the app runs `figatellultimate build` instead (the app needs `.figatellultimate/`), then `tsc --noEmit`. `build` and `check` also warn about messages no code uses, by compiling the app, their longest step; `--no-unused` skips it.
 
+`build`, `check`, `watch` and `dev` compile the pages in worker threads by themselves from about 2,000 uncached pages (four at most). `--workers <n>` sets their number, `--no-workers` compiles on the main thread, for a machine short of memory; the output is the same.
+
 Exit codes: `0` no error; `1` content errors, each with its file; `2` an invalid config or a usage error; `3` an unexpected failure. An error keeps the last valid generated code in place; a warning does not stop the build.
 
 Requirements: Node 24 or later (the config is TypeScript, loaded through Node's type stripping) and an ES module project (`"type": "module"`).

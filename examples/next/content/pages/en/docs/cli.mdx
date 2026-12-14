@@ -33,10 +33,24 @@ Your site keeps running while you fix the error.
 | `--out <path>`          | search: where to write the indexes (`public/pagefind` by default), a folder of their own.                                     |
 | `--locale-folders`      | search: one language per folder, the default one included.                                                                    |
 | `--no-unused`           | build, check: skips the detection of unused messages.                                                                         |
+| `-w`, `--workers <n>`   | build, check, watch, dev: how many threads compile the pages.                                                                 |
+| `--no-workers`          | build, check, watch, dev: compiles the pages on a single thread.                                                              |
 | `--write`               | migrate: applies the plan.                                                                                                    |
 | `--dry-run`             | add: lists the files created and changed, without writing them.                                                               |
 | `-h`, `--help`          | Shows the help.                                                                                                               |
 | `-v`, `--version`       | Shows the version.                                                                                                            |
+
+## Compilation threads
+
+From about 2,000 pages to compile, the command shares the work between up to four threads and keeps one core free. A smaller site, or a build that finds its pages in the cache, runs on a single thread, because starting the others would take longer than they save.
+
+To choose the number yourself, pass `--workers`:
+
+```bash
+figatellultimate build --workers 2
+```
+
+The generated code is the same whatever the number. Each thread takes about 200 MB of memory, so use `--no-workers` on a machine that has little.
 
 ## Exit codes
 

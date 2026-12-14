@@ -9,6 +9,9 @@
  * plugins and lose its headings. Both are cached here, as one value, and the compiler gets a cache that always
  * computes: the plugins run whenever the code is compiled.
  *
+ * A large site's pages are compiled in worker threads (`mdx-pool.ts`): `createMdxTransform` registers what compiles a
+ * page, so that a worker importing the same config finds it.
+ *
  * The images the document measures are part of what it was compiled from: their fingerprints are cached with it, and
  * once one differs, the document is compiled under a second entry, whose input holds the current ones.
  *
@@ -30,6 +33,8 @@ import { rehypeHeadings } from './headings.js';
 import { fingerprintOf } from './image-files.js';
 import { rehypeLlmExclude } from './llm-exclude.js';
 import { mdxText, mdxValueSource, readMdxValue, UNKNOWN } from './mdx-literals.js';
+import { createCompilePool, type CompiledPage, type PoolPage } from './mdx-pool.js';
+import { channel } from './session.js';
 
 /** Content Collections' cache, as a transform's context carries it (`context.cache`). */
 export type CacheFn = <I, O>(
@@ -123,29 +128,41 @@ type Images = Readonly<Record<string, string | null>>;
 const imagesOf = (files: Iterable<string>): Images =>
   Object.fromEntries([...files].sort().map((file) => [file, fingerprintOf(file)]));
 
+/** What a page's cache entry holds. */
+interface Compiled<R> {
+  readonly mdx: R;
+  readonly headings: MdxHeading[];
+  readonly images: Images;
+}
+
+type Compile<R> = (passThrough: { readonly cache: CacheFn }, headings: HeadingsPlugin) => Promise<R>;
+
+/** One compilation of a page, its headings and images collected on the way. */
+async function compileOnce<R>(compile: Compile<R>): Promise<Compiled<R>> {
+  const headings: MdxHeading[] = [];
+  let files: ReadonlySet<string> = new Set();
+
+  const onImages = (found: ReadonlySet<string>): void => {
+    files = found;
+  };
+
+  const mdx = await compile({ cache: async (value, run) => run(value) }, [
+    rehypeHeadings,
+    { into: headings, onImages },
+  ]);
+
+  return { mdx, headings, images: imagesOf(files) };
+}
+
 async function compileCached<R>(
   context: { readonly cache: CacheFn },
-  document: { readonly content: string; readonly _meta: unknown },
+  document: CompiledPage,
   key: string,
-  compile: (passThrough: { readonly cache: CacheFn }, headings: HeadingsPlugin) => Promise<R>,
+  compile: Compile<R>,
+  pooled: (here: () => Promise<Compiled<R>>) => Promise<Compiled<R>> = (here) => here(),
 ): Promise<{ readonly mdx: R; readonly headings: MdxHeading[] }> {
   const input = { content: document.content, _meta: document._meta };
-
-  const compute = async (): Promise<{ mdx: R; headings: MdxHeading[]; images: Images }> => {
-    const headings: MdxHeading[] = [];
-    let files: ReadonlySet<string> = new Set();
-
-    const onImages = (found: ReadonlySet<string>): void => {
-      files = found;
-    };
-
-    const mdx = await compile({ cache: async (value, run) => run(value) }, [
-      rehypeHeadings,
-      { into: headings, onImages },
-    ]);
-
-    return { mdx, headings, images: imagesOf(files) };
-  };
+  const compute = (): Promise<Compiled<R>> => pooled(() => compileOnce(compile));
 
   const cached = await context.cache(input, compute, { key });
   const images = imagesOf(Object.keys(cached.images));
@@ -205,19 +222,68 @@ export async function compileWithMdxMetadata<R>(
   ) => Promise<R>,
   evaluation?: MdxEvaluation,
 ): Promise<{ readonly mdx: R; readonly headings: MdxHeading[]; readonly mdxComponents?: string[] }> {
-  const { mdx, headings } = await compileCached(
-    context,
-    document,
-    `${KEY}_components_v2_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`,
-    async (cache, headingPlugin) => {
-      const usage: ComponentUsage = { names: new Set(), complete: false, evaluation };
-      const code = await compile(cache, headingPlugin, [rehypeMdxComponents, usage]);
+  return withMetadata(await compileCached(context, document, metadataKey(evaluation), collecting(compile, evaluation)));
+}
 
-      return { code, mdxComponents: usage.complete ? [...usage.names].sort() : undefined };
-    },
-  );
+const metadataKey = (evaluation: MdxEvaluation | undefined): string =>
+  `${KEY}_components_v2_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
 
-  return { mdx: mdx.code, headings, ...(mdx.mdxComponents === undefined ? {} : { mdxComponents: mdx.mdxComponents }) };
+/** A page's code, and its component names when they can be determined statically. */
+interface CodeAndComponents<R> {
+  readonly code: R;
+  readonly mdxComponents: string[] | undefined;
+}
+
+/** A compilation that also gathers the components a page renders. */
+const collecting =
+  <R>(
+    compile: (
+      passThrough: { readonly cache: CacheFn },
+      headings: HeadingsPlugin,
+      components: MdxComponentsPlugin,
+    ) => Promise<R>,
+    evaluation: MdxEvaluation | undefined,
+  ): Compile<CodeAndComponents<R>> =>
+  async (cache, headings) => {
+    const usage: ComponentUsage = { names: new Set(), complete: false, evaluation };
+    const code = await compile(cache, headings, [rehypeMdxComponents, usage]);
+
+    return { code, mdxComponents: usage.complete ? [...usage.names].sort() : undefined };
+  };
+
+const withMetadata = <R>({
+  mdx,
+  headings,
+}: {
+  readonly mdx: CodeAndComponents<R>;
+  readonly headings: MdxHeading[];
+}): { readonly mdx: R; readonly headings: MdxHeading[]; readonly mdxComponents?: string[] } => ({
+  mdx: mdx.code,
+  headings,
+  ...(mdx.mdxComponents === undefined ? {} : { mdxComponents: mdx.mdxComponents }),
+});
+
+/** A document's file, by the metadata Content Collections gives it. */
+function filePathOf(document: unknown): string | undefined {
+  const path = field(field(document, '_meta'), 'filePath');
+
+  return typeof path === 'string' ? path : undefined;
+}
+
+/** The pages of a collection in the order they will be compiled, prepared as `withFigatellultimate` prepares each. */
+async function pagesAhead(collection: object, name: string): Promise<PoolPage[]> {
+  const list = field(collection, 'documents');
+  const documents: unknown = typeof list === 'function' ? await Reflect.apply(list, collection, []) : [];
+
+  return (Array.isArray(documents) ? documents : []).flatMap((document: unknown) => {
+    const prepared = channel().session?.prepareMdx?.(name, document) ?? { document, valid: true };
+    const path = filePathOf(prepared.document);
+    const content = field(prepared.document, 'content');
+
+    return prepared.valid && path !== undefined && typeof content === 'string'
+      ? [{ path, content, _meta: field(prepared.document, '_meta') }]
+      : [];
+  });
 }
 
 /** A remark or rehype plugin entry passed to the MDX compiler (plain plugin or `[plugin, options]` tuple). */
@@ -232,7 +298,10 @@ export type MdxCompiler<DocBase extends { readonly content: string; readonly _me
 
 /** Options for `createMdxTransform`: the MDX compiler, figatellultimate's built-in passes, and extra plugins. */
 export interface MdxTransformOptions<DocBase extends { readonly content: string; readonly _meta: unknown }, R> {
-  /** The MDX compiler (e.g. `compileMDX` from `@content-collections/mdx`). */
+  /**
+   * The MDX compiler (e.g. `compileMDX` from `@content-collections/mdx`). It reads the document's `content` and
+   * `_meta` only: its cache depends on nothing else, and a worker thread receives nothing else.
+   */
   readonly compile: MdxCompiler<DocBase, R>;
   /** The site's own origin (e.g. `SITE_ORIGIN`), passed to `rehypeExternalLinks` so same-origin links stay untouched. */
   readonly origin?: string | undefined;
@@ -331,17 +400,73 @@ export function createMdxTransform<DocBase extends { readonly content: string; r
   const remarkPlugins = options.remarkPlugins === undefined ? [] : [...options.remarkPlugins];
   const after = options.rehypePlugins === undefined ? [] : [...options.rehypePlugins];
 
-  return async <D extends DocBase>(document: D, context: { readonly cache: CacheFn }) => ({
-    ...document,
-    ...(await compileWithMdxMetadata(
-      context,
-      document,
+  const compiling = (document: DocBase): Compile<CodeAndComponents<R>> =>
+    collecting(
       (cache, headings, components) =>
         options.compile(cache, document, {
           remarkPlugins: [...remarkPlugins],
           rehypePlugins: [...before, headings, ...after, components],
         }),
       options.evaluation,
-    )),
+    );
+
+  // In a worker, what `mdx-worker.ts` calls; here, only its place in the list, which the worker finds it by.
+  const compiler =
+    channel().compilers.push((page) =>
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a compiler reads the two fields its cache depends on (`MdxTransformOptions.compile`).
+      compileOnce(compiling(page as DocBase)),
+    ) - 1;
+
+  /** The build's pool asked to compile a page the cache does not have. */
+  const pooled = (document: DocBase, context: object) => {
+    const { session } = channel();
+    const collection = field(context, 'collection');
+    const name = field(collection, 'name');
+    const path = filePathOf(document);
+
+    if (
+      session?.workers == null ||
+      typeof collection !== 'object' ||
+      collection === null ||
+      typeof name !== 'string' ||
+      path === undefined
+    )
+      return undefined;
+
+    session.pool = session.pool === undefined ? createCompilePool(session.workers) : session.pool;
+
+    const { pool } = session;
+
+    if (pool === null) return undefined;
+
+    pool.ask(name, path);
+
+    return async (here: () => Promise<Compiled<CodeAndComponents<R>>>): Promise<Compiled<CodeAndComponents<R>>> => {
+      const value = await pool.compile(
+        {
+          collection: name,
+          compiler,
+          page: { path, content: document.content, _meta: document._meta },
+          pages: () => pagesAhead(collection, name),
+        },
+        here,
+      );
+
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- this compiler's own result, from here or from a worker running the same config.
+      return value as Compiled<CodeAndComponents<R>>;
+    };
+  };
+
+  return async <D extends DocBase>(document: D, context: { readonly cache: CacheFn }) => ({
+    ...document,
+    ...withMetadata(
+      await compileCached(
+        context,
+        document,
+        metadataKey(options.evaluation),
+        compiling(document),
+        pooled(document, context),
+      ),
+    ),
   });
 }

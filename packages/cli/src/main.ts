@@ -165,6 +165,7 @@ async function runAndReport(
       signal,
       // The app's unused messages compile the app: build and check unless `--no-unused`, never each run of watch.
       unused: (command.name === 'build' || command.name === 'check') && command.unused !== false,
+      workers: command.workers,
       readings: memory?.readings,
     });
   } catch (error) {

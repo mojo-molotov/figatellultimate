@@ -75,6 +75,8 @@ export interface LoadContentInput {
   readonly splitRoutes?: boolean | undefined;
   /** Cancels the run at its next checkpoint (after listing, between documents): watch mode supersedes stale runs. */
   readonly signal?: AbortSignalLike | undefined;
+  /** Worker threads compiling the pages, 0 for none; the source chooses when left out. */
+  readonly workers?: number | undefined;
 }
 
 /** One item of `streamContent`: each kept entry as soon as it is valid, then a final summary. */
@@ -210,6 +212,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     paths: listing.listed,
     evaluation: source.evaluation,
     complete,
+    workers: input.workers,
   })) {
     // Checkpoint between documents: the only place where cancelling saves real work.
     signal?.throwIfAborted();

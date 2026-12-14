@@ -56,6 +56,8 @@ export interface RunInput {
   readonly signal?: AbortSignal | undefined;
   /** Whether to warn the app's messages no code uses (`build` and `check`; never `watch`: it compiles the app). */
   readonly unused?: boolean | undefined;
+  /** Worker threads compiling the pages: a number, 0 for none; chosen by the content source when left out. */
+  readonly workers?: number | undefined;
   /** What a watch keeps from a run to the next one. */
   readonly readings?: ReadingMemo | undefined;
 }
@@ -206,6 +208,7 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
     paths: createNodePathLister(directory),
     source: config.source,
     signal,
+    workers: input.workers,
   });
 
   // Content files and configured MDX modules, checked on disk: a missing one is an error, as any other content error.

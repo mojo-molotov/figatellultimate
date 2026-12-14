@@ -35,10 +35,24 @@ Votre site continue donc de tourner pendant que vous corrigez.
 | `--out <path>`          | search&nbsp;: où écrire les index (`public/pagefind` par défaut), un dossier réservé à eux.                                |
 | `--locale-folders`      | search&nbsp;: une langue par dossier, celle par défaut comprise.                                                           |
 | `--no-unused`           | build, check&nbsp;: saute la détection des messages inutilisés.                                                            |
+| `-w`, `--workers <n>`   | build, check, watch, dev&nbsp;: nombre de threads qui compilent les pages.                                                 |
+| `--no-workers`          | build, check, watch, dev&nbsp;: compile les pages sur un seul thread.                                                      |
 | `--write`               | migrate&nbsp;: applique le plan.                                                                                           |
 | `--dry-run`             | add&nbsp;: liste les fichiers créés et modifiés, sans les écrire.                                                          |
 | `-h`, `--help`          | Affiche l’aide.                                                                                                            |
 | `-v`, `--version`       | Affiche la version.                                                                                                        |
+
+## Threads de compilation
+
+À partir d’environ 2&nbsp;000 pages à compiler, la commande répartit le travail entre quatre threads au plus et garde un cœur libre. Un site plus petit, ou un build qui retrouve ses pages dans le cache, reste sur un seul thread, car démarrer les autres prendrait plus de temps qu’ils n’en font gagner.
+
+Pour choisir vous-même leur nombre, passez l’option `--workers`&nbsp;:
+
+```bash
+figatellultimate build --workers 2
+```
+
+Le code généré est le même quel que soit ce nombre. Chaque thread occupe environ 200&nbsp;Mo de mémoire, donc préférez `--no-workers` sur une machine qui en a peu.
 
 ## Codes de sortie
 
