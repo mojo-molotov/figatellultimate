@@ -302,17 +302,21 @@ export function explain(diagnostic: Diagnostic): Explanation {
           `add the file to ${quote(d.data.publicDirectory)}, or fix the path (from the site's root, e.g. /covers/news.jpeg)`,
       };
     case 'collection-noindex': {
-      const noun = d.data.entries === 1 ? 'entry' : 'entries';
-      const optIn = d.data.optedIn > 0 ? ` (${String(d.data.optedIn)} opted back in with noindex: false)` : '';
+      const optIn = d.data.optedIn > 0 ? ` (${String(d.data.optedIn)} indexed all the same, with noindex: false)` : '';
 
       return {
-        message: `collection has indexed: false — ${String(d.data.entries)} ${noun} marked noindex and omitted from sitemap and llms.txt${optIn}`,
-        hint: 'use own() or metadataOf() when rendering entries fetched via typed getters so the robots meta tag stays applied',
+        message: `${quote(d.collection)} has indexed: false: search engines are asked not to index ${String(d.data.entries)} of its entries, left out of the sitemap and llms.txt${optIn}`,
+        hint: 'to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)',
       };
     }
     case 'taxonomy-noindex':
       return {
         message: `taxonomy pages under /${d.data.base} have indexed: false — marked noindex and omitted from sitemap`,
+      };
+    case 'indexing-mismatch':
+      return {
+        message: `search engines may index this page in ${d.data.indexed.join(', ')}, but not in ${d.data.noindex.join(', ')}`,
+        hint: 'give every language the same noindex, or the same robots',
       };
     case 'entry-noindex':
       return {

@@ -154,6 +154,13 @@ export type CollectionNoindexDiagnostic = DiagnosticOf<
 export type TaxonomyNoindexDiagnostic = DiagnosticOf<'taxonomy-noindex', 'info', { readonly base: string }, null>;
 /** An entry in an indexed collection marked `noindex` / `none` in frontmatter: excluded from sitemap, llms, feeds and search. */
 export type EntryNoindexDiagnostic = DiagnosticOf<'entry-noindex', 'info', { readonly directives: string }>;
+/** A page search engines may index in some of its languages only, reported once, on its first `noindex` version. */
+export type IndexingMismatchDiagnostic = DiagnosticOf<
+  'indexing-mismatch',
+  'warning',
+  /** The page's locales, by whether search engines may index them; neither list is empty. */
+  { readonly indexed: readonly string[]; readonly noindex: readonly string[] }
+>;
 /** A `reserved` pattern matching no entry: a typo, or a route that no longer needs it. */
 export type UnusedReservationDiagnostic = DiagnosticOf<
   'unused-reservation',
@@ -390,7 +397,11 @@ export type ErrorDiagnostic =
 
 /** Every diagnostic reported without failing a build. */
 export type WarningDiagnostic =
-  UglyIndexDiagnostic | UnusedReservationDiagnostic | UnusedTestOnlyDiagnostic | UnusedFolderImageDiagnostic;
+  | UglyIndexDiagnostic
+  | UnusedReservationDiagnostic
+  | UnusedTestOnlyDiagnostic
+  | UnusedFolderImageDiagnostic
+  | IndexingMismatchDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */
 export type InfoDiagnostic =

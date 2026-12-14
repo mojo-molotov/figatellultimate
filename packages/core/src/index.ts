@@ -119,6 +119,7 @@ export type {
   CollectionNoindexDiagnostic,
   TaxonomyNoindexDiagnostic,
   EntryNoindexDiagnostic,
+  IndexingMismatchDiagnostic,
   InfoDiagnostic,
   UnusedReservationDiagnostic,
   UnusedTestOnlyDiagnostic,

@@ -236,19 +236,30 @@ describe('report: messages', () => {
         data: { directives: 'noindex' },
         suggestions: [],
       },
+      {
+        code: 'indexing-mismatch',
+        severity: 'warning',
+        collection: 'pages',
+        sourcePath: 'en/about.mdx',
+        data: { indexed: ['fr'], noindex: ['en'] },
+        suggestions: [],
+      },
     ];
 
     expect(reportLines(diagnostics, { blog: 'content/blog', pages: 'content/pages' })).toEqual([
       'authors (taxonomy)',
       '  ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]',
       'blog (collection)',
-      '  ℹ collection has indexed: false — 4 entries marked noindex and omitted from sitemap and llms.txt (1 opted back in with noindex: false)  [collection-noindex]',
-      '    → use own() or metadataOf() when rendering entries fetched via typed getters so the robots meta tag stays applied',
+      '  ℹ "blog" has indexed: false: search engines are asked not to index 4 of its entries, left out of the sitemap and llms.txt (1 indexed all the same, with noindex: false)  [collection-noindex]',
+      '    → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)',
       'content/pages/archive.mdx',
       '  ℹ marked "noindex" — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]',
       '    → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted',
+      'content/pages/en/about.mdx',
+      '  ▲ search engines may index this page in fr, but not in en  [indexing-mismatch]',
+      '    → give every language the same noindex, or the same robots',
     ]);
-    expect(countDiagnostics(diagnostics)).toEqual({ errors: 0, warnings: 0, infos: 3, files: 3 });
+    expect(countDiagnostics(diagnostics)).toEqual({ errors: 0, warnings: 1, infos: 3, files: 4 });
   });
 
   it('explains message diagnostics, with content-specific advice', () => {

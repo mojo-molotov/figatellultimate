@@ -292,6 +292,53 @@ describe('assemble', () => {
     ]);
   });
 
+  it.each([
+    ['opted in for one language only', false, { fr: { noindex: false }, en: {} }, { indexed: ['fr'], noindex: ['en'] }],
+    ['excluded in one language only', true, { fr: {}, en: { robots: 'none' } }, { indexed: ['fr'], noindex: ['en'] }],
+    ['opted in for both languages', false, { fr: { noindex: false }, en: { noindex: false } }, undefined],
+    ['excluded in both languages', true, { fr: { noindex: true }, en: { robots: 'none' } }, undefined],
+  ])('warns when search engines may index a page in some languages only: %s', (_, indexed, fields, expected) => {
+    const pages = defineCollection({
+      entry: 'page',
+      base: '',
+      grammar: [locale(), slug()],
+      indexed,
+      metadata: { robots: 'robots', noindex: 'noindex' },
+    });
+
+    const collections = { pages };
+
+    const documents = [
+      { collection: 'pages', sourcePath: 'about.mdx', data: { title: 'À propos', ...fields.fr }, body: '' },
+      { collection: 'pages', sourcePath: 'en/about.mdx', data: { title: 'About', ...fields.en }, body: '' },
+      { collection: 'pages', sourcePath: 'contact.mdx', data: { title: 'Contact' }, body: '' },
+    ];
+
+    const { diagnostics } = assemble({
+      analysis: analyze({ locales, collections, sources: documents }),
+      documents,
+      sourceDiagnostics: [],
+      collections,
+      taxonomies: {},
+      environment: production,
+    });
+
+    expect(diagnostics.filter((d) => d.code === 'indexing-mismatch')).toEqual(
+      expected === undefined
+        ? []
+        : [
+            {
+              code: 'indexing-mismatch',
+              severity: 'warning',
+              collection: 'pages',
+              sourcePath: 'en/about.mdx',
+              data: expected,
+              suggestions: [],
+            },
+          ],
+    );
+  });
+
   it('checks the order field: a number, never a text @allure.label.severity:critical', () => {
     const ordered = { blog: defineCollection({ ...blogWithContent, testOnly: [], metadata: { order: 'order' } }) };
     const documents = [post('cat/sub/first.mdx', { order: 1 }), post('cat/sub/second.mdx', { order: 'two' })];

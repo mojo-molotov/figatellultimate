@@ -513,6 +513,8 @@ An explicit `robots` directive (such as `robots: 'none'`) always takes precedenc
 
 During builds, `figatellultimate build` prints `info` reminders (`collection-noindex`, `taxonomy-noindex`, `entry-noindex`) listing everything excluded from search-engine indexing. Generated entries also expose an `indexed` boolean directly on their typed getters (`getBlogPost`, `getPage`, etc.): always route them through `own()` or `metadataOf()` when rendering from a typed getter so `<meta name="robots" content="noindex">` stays emitted.
 
+When search engines may index a page in one language but not in another, the build prints the `indexing-mismatch` warning, naming the languages.
+
 ## Page order
 
 <Corsicamon who="coppa" size="mini" mood="unamused">

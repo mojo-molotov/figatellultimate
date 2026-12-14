@@ -10,6 +10,8 @@
  *       dates read and sort as the moments they are.
  *     - Explicit related keys are checked against kept entries in the same collection and locale; invalid lists,
  *       duplicates, self references and unknown keys fail the build.
+ *     - A page indexed in some of its languages only is a warning, not an error: it may be meant (a translation still
+ *       to review), but a `noindex: false` forgotten in one version looks the same.
  *
  * Invariants, checked by `assemble.test.ts`:
  *     - Deterministic.
@@ -756,6 +758,49 @@ function indexingDiagnostics(
   return diagnostics;
 }
 
+/** Warns about each page whose translations do not agree on whether search engines may index them. */
+function indexingMismatches(
+  collections: Readonly<Record<string, Collection>>,
+  entries: readonly OrderedEntry[],
+): Diagnostic[] {
+  const pages = new Map<string, OrderedEntry[]>();
+
+  for (const entry of entries) {
+    const { collection, key } = entry.descriptor;
+
+    if (collections[collection]?.mounted !== true) continue;
+
+    const id = `${collection}\u0000${key}`;
+    const versions = pages.get(id);
+
+    if (versions === undefined) pages.set(id, [entry]);
+    else versions.push(entry);
+  }
+
+  return [...pages.values()].flatMap((versions) => {
+    const sorted = [...versions].sort((a, b) => compareText(a.descriptor.locale, b.descriptor.locale));
+    const indexed = sorted.filter((entry) => entry.indexing.indexed);
+    const noindex = sorted.filter((entry) => !entry.indexing.indexed);
+    const [first] = noindex;
+
+    if (first === undefined || indexed.length === 0) return [];
+
+    return [
+      diagnostic({
+        code: 'indexing-mismatch',
+        severity: 'warning',
+        collection: first.descriptor.collection,
+        sourcePath: first.descriptor.sourcePath,
+        data: {
+          indexed: indexed.map((entry) => entry.descriptor.locale),
+          noindex: noindex.map((entry) => entry.descriptor.locale),
+        },
+        suggestions: [],
+      }),
+    ];
+  });
+}
+
 /**
  * Runs the checks shared by the synchronous and streaming content pipelines.
  *
@@ -763,7 +808,7 @@ function indexingDiagnostics(
  * @param taxonomies - Declared taxonomies.
  * @param entries - Kept entries in their lightweight projection.
  * @param structure - Every structurally valid entry.
- * @returns Unused test-content, duplicate-order, related-reference and noindex info diagnostics.
+ * @returns Unused test-content, duplicate-order, related-reference, noindex info and indexing mismatch diagnostics.
  */
 export function contentReferenceDiagnostics(
   collections: Readonly<Record<string, Collection>>,
@@ -776,6 +821,7 @@ export function contentReferenceDiagnostics(
     ...duplicateTaxonomyOrders(collections, taxonomies, entries),
     ...relatedReferenceDiagnostics(collections, entries),
     ...indexingDiagnostics(collections, taxonomies, entries),
+    ...indexingMismatches(collections, entries),
   ];
 }
 

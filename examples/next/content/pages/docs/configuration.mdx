@@ -516,6 +516,8 @@ Une directive explicite dans `robots` (comme `robots: 'none'`) reste toujours pr
 
 Lors du build, `figatellultimate build` affiche des rappels `info` (`collection-noindex`, `taxonomy-noindex`, `entry-noindex`) pour signaler tout ce qui sort de l’indexation. Les entrées générées exposent également un booléen `indexed` directement sur leurs getters typés (`getBlogPost`, `getPage`, etc.)&nbsp;: passez toujours par `own()` ou `metadataOf()` lorsque vous rendez une entrée via son getter afin que la balise `<meta name="robots" content="noindex">` reste bien émise.
 
+Si une page reste ouverte à l’indexation dans une langue et pas dans une autre, le build affiche l’avertissement `indexing-mismatch`, avec les langues concernées.
+
 ## Ordre des pages
 
 <Corsicamon who="coppa" size="mini" mood="unamused">
