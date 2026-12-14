@@ -162,6 +162,45 @@ $ figatellultimate build
       → in figatellultimate.config.ts, write extensions: ['.mdx', '.md'], or remove .md from `include` in content-collections.ts
 ```
 
+### Longueur des noms
+
+Un nom de fichier ou de dossier devient un morceau d’adresse.  
+`maxNameLength` fixe sa longueur maximale, à 80 caractères par défaut&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  maxNameLength: 40,
+}),
+```
+
+Le build refuse un nom plus long&nbsp;:
+
+```text
+$ figatellultimate build
+  content/blog/news/releases/first-release-of-the-year-with-every-change.mdx
+    ✖ "first-release-of-the-year-with-every-change" is 43 characters long  [name-too-long]
+      → shorten it to 40 characters at most
+```
+
+### Dossier généré
+
+Le build écrit ses modules dans `.figatellultimate/`.  
+Pour un autre dossier, nommez-le avec `output`, puis reportez-le dans les `imports` de `package.json`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+defineConfig({ /* … */ output: 'generated' });
+```
+
+```json
+// package.json
+{ "imports": { "#figatellultimate/*": "./generated/*/index.js" } }
+```
+
+Remplacez aussi `.figatellultimate` dans `tsconfig.json` et `.gitignore`.
+
 ## Routes
 
 `splitRoutes` décide combien de routes Next servent les pages du contenu.  
@@ -323,6 +362,7 @@ grammar: [locale(), locale(), slug()]; // deux locale()
 | `route`                                       | Composition de l’URL à partir de la grammaire.                                                                                         |
 | `reserved`                                    | Clés d’entrées servies par une page dédiée seulement, retirées du sitemap, des listes et de la recherche.                              |
 | `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                                                        |
+| `maxNameLength`                               | Longueur maximale d’un nom de fichier ou de dossier (80 par défaut).                                                                   |
 | `draft`                                       | Champ booléen des brouillons, absents en production.                                                                                   |
 | `testOnly`                                    | Clés d’entrées de test, absentes en production.                                                                                        |
 | `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                                                         |
@@ -435,6 +475,23 @@ updated: 2026-03-02
 > [!WARNING]
 > Les valeurs de `metadata` doivent correspondre exactement aux noms des champs du frontmatter. Ici, `metadata.image` lit le champ `cover`.
 
+### Type de page
+
+`type` et `schema` décrivent toute la collection, et leur valeur n’est pas un champ du frontmatter&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  metadata: { title: 'title', type: 'article', schema: 'TechArticle' },
+}),
+```
+
+- `type` → l’aperçu d’un lien partagé (Open Graph)&nbsp;: `website` par défaut, ou `article`
+- `schema` → les données structurées lues par les moteurs de recherche&nbsp;: `WebPage` par défaut, ou `Article`, `BlogPosting`, `TechArticle`, `NewsArticle`
+
+`blogPreset` choisit `article` et `BlogPosting` pour vous.
+
 ### Titre d’onglet
 
 <Corsicamon who="coppa" size="mini" mood="shy">
@@ -493,6 +550,29 @@ export const site: Site = {
 ```
 
 Avec le modèle texte `'{title} | {name}'`, l’onglet affiche `Installation | Mon site`.
+
+## Adresse canonique
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Mon article est d’abord paru sur un autre site, est-ce que je peux dire à Google lequel est l’original&nbsp;?
+</Corsicamon>
+
+Oui. Déclarez le champ `canonical`, puis donnez l’adresse de l’original dans l’article&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+metadata: { title: 'title', canonical: 'canonical' },
+```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+canonical: 'https://autre-site.fr/lancement' # d’abord paru là-bas
+---
+```
+
+Sans ce champ, chaque page a sa propre adresse pour référence.
 
 ## Désindexation
 
@@ -997,7 +1077,7 @@ Pour les sections courantes, `@figatellultimate/core` fournit trois préréglage
 
 - `pagesCollection`, des pages libres à la racine&nbsp;;
 - `blogPreset`, un blog avec catégories, pagination, tags, auteurs, séries et articles liés&nbsp;;
-- `landingPagesCollection`, des landing pages à plat.
+- `landingPagesCollection`, des landing pages à plat, comme `/lp/offres-rentree`, que la recherche du site laisse de côté par défaut.
 
 ```ts
 // figatellultimate.config.ts
