@@ -132,7 +132,7 @@ describe('writing the URL', () => {
     expect(engine().write(state)).toBe('?tags=bot&tags=release&authors=gustave&sort=date-asc&page=2');
   });
 
-  it('round trips: read(write(state)) equals the state, and writing a read search is canonical', () => {
+  it('round trips: read(write(state)) equals the state, and writing a read search is canonical @allure.label.severity:critical', () => {
     fc.assert(
       fc.property(selection, (query) => {
         const state = engine().read(query);
@@ -266,6 +266,41 @@ describe('the counts, against their definition', () => {
         },
       ),
     );
+  });
+});
+
+describe('precomputed facet indexes', () => {
+  const definition = {
+    items: POSTS,
+    key: (post: Post) => post.url,
+    facets: { tags: { values: (post: Post) => post.tags } },
+    sorts: { 'title-asc': (a: Post, b: Post) => a.title.localeCompare(b.title) },
+    perPage: PER_PAGE,
+  } as const;
+
+  const tagged = (tag: string): string[] => POSTS.filter((post) => post.tags.includes(tag)).map((post) => post.url);
+
+  it('give the same view as the items, a term or an item the view lacks left out', () => {
+    const computed = defineFacetedCollection(definition);
+
+    const precomputed = defineFacetedCollection({
+      ...definition,
+      indexes: {
+        tags: {
+          bot: [...tagged('bot'), '/elsewhere'],
+          release: tagged('release'),
+          guide: tagged('guide'),
+          absent: ['/elsewhere'],
+        },
+      },
+    });
+
+    // Precondition: the filter keeps some posts, not all.
+    expect(tagged('bot').length).toBeGreaterThan(0);
+    expect(tagged('bot').length).toBeLessThan(POSTS.length);
+
+    for (const address of ['', '?tags=bot', '?tags=bot&tags=guide', '?tags=absent'])
+      expect(precomputed.view(precomputed.read(address)), address).toEqual(computed.view(computed.read(address)));
   });
 });
 

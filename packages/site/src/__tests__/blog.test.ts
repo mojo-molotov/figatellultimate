@@ -1,3 +1,4 @@
+import { CARD_CHUNK } from '@figatellultimate/facets';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -135,6 +136,44 @@ describe('@figatellultimate/site/blog', () => {
     );
 
     expect((await listing.batch([{ url: post.url }], 'en')).keys).toEqual(['/blog/x']);
+  });
+
+  it('splits the index of a long listing, each card in the one chunk of its position', async () => {
+    const posts = Array.from({ length: 5000 }, (_, position) => ({
+      url: `/blog/${String(position)}`,
+      data: { title: `Post ${String(position)}`, date: '2026-01-01' },
+      terms: { authors: [], tags: [] },
+    }));
+
+    const listing = defineBlogListing(
+      (url) => Promise.resolve(posts.find((post) => post.url === url)),
+      (slice, locale) =>
+        Promise.resolve(
+          Object.fromEntries(
+            slice.map(({ url, data }) => [
+              url,
+              {
+                href: url,
+                title: data.title,
+                locale,
+                tags: [],
+                authors: [],
+                labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
+              },
+            ]),
+          ),
+        ),
+    );
+
+    const index = await listing.index(posts, 'en');
+
+    expect(index.strategy).toBe('split');
+    expect(index).not.toHaveProperty('cards');
+
+    const [first, second] = await Promise.all([listing.chunk(posts, 'en', 0), listing.chunk(posts, 'en', 1)]);
+
+    expect(Object.keys(first.cards)).toEqual(posts.slice(0, CARD_CHUNK).map((post) => post.url));
+    expect(Object.keys(second.cards)).toEqual(posts.slice(CARD_CHUNK, 2 * CARD_CHUNK).map((post) => post.url));
   });
 
   it('builds a localized RSS feed from a generated blog index via blogRssOf', async () => {

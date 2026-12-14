@@ -157,7 +157,7 @@ describe('planMigration: the default locale', () => {
     expect(sorted(applied(migrated, back))).toEqual(sorted(CONTENT));
   });
 
-  it('redirects every mounted URL that changed, except an old URL another entry now uses', () => {
+  it('redirects every mounted URL that changed, except an old URL another entry now uses @allure.label.severity:critical', () => {
     const migration = value(plan(CONTENT, { kind: 'default-locale', locale: 'en' }));
 
     expect(migration.redirects).toContainEqual({ from: '/en/about', to: '/about' });
@@ -225,6 +225,30 @@ describe('planMigration: the default locale', () => {
 });
 
 describe('planMigration: the notation', () => {
+  it('refuses two files moving to one place: neither is overwritten @allure.label.severity:critical', () => {
+    const explicit = defineLocales({ list: ['fr', 'en'], default: 'fr', notation: 'explicit' });
+
+    // The same French page read from both notations.
+    const entries = [
+      ...entriesOf(src('pages', 'about.mdx'), locales),
+      ...entriesOf(src('pages', 'fr/about.mdx', 'en/about.mdx'), explicit),
+    ];
+
+    const result = planMigration({
+      locales,
+      collections,
+      urls: {},
+      entries,
+      target: { kind: 'notation', notation: 'explicit' },
+    });
+
+    const conflicts = (result.ok ? [] : result.errors).flatMap((error) =>
+      error.code === 'migration-conflict' ? error.data.diagnostics : [],
+    );
+
+    expect(conflicts.map((d) => [d.code, d.sourcePath])).toContainEqual(['key-collision', 'fr/about.mdx']);
+  });
+
   it('implicit → explicit puts the default locale in its folder, and changes no URL', () => {
     const migration = value(plan(CONTENT, { kind: 'notation', notation: 'explicit' }));
 
@@ -325,7 +349,7 @@ describe('planMigration: redirect tables compose across migrations', () => {
     expect(migration.table).toContainEqual({ from: '/docs', to: '/fr/docs' });
   });
 
-  it('drops a previous redirect whose source is a live URL after the migration', () => {
+  it('drops a previous redirect whose source is a live URL after the migration @allure.label.severity:critical', () => {
     const migration = value(
       planMigration({
         locales,

@@ -121,6 +121,23 @@ describe('useIndexChunks', () => {
     expect([result.current.error, result.current.chunks.has(2)]).toEqual([undefined, true]);
   });
 
+  it('starts over with another listing’s loader: its chunks, never those of the one before', async () => {
+    const loaderOf = (name: string) => (chunk: number) => Promise.resolve({ cards: `${name} ${String(chunk)}` });
+
+    const { result, rerender } = renderHook(
+      ({ load }: { readonly load: (chunk: number) => Promise<Chunk> }) => useIndexChunks({ load, needed: [0] }),
+      { initialProps: { load: loaderOf('news') } },
+    );
+
+    await waitFor(() => {
+      expect([...result.current.chunks]).toEqual([[0, { cards: 'news 0' }]]);
+    });
+    rerender({ load: loaderOf('guides') });
+    await waitFor(() => {
+      expect([...result.current.chunks]).toEqual([[0, { cards: 'guides 0' }]]);
+    });
+  });
+
   it('loads nothing without a loader (a whole index holds its cards)', () => {
     const { result } = renderHook(() => useIndexChunks<Chunk>({ load: undefined, needed: [0, 1] }));
 

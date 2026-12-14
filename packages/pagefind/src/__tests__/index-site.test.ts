@@ -26,7 +26,7 @@ const page = (
 });
 
 describe('indexSite, with the real Pagefind', () => {
-  it('writes one bundle per locale, with its language and only its pages', async () => {
+  it('writes one bundle per locale, with its language and only its pages @allure.label.severity:critical', async () => {
     const out = join(folder.basePath, 'pagefind');
 
     const result = await indexSite({
@@ -57,40 +57,6 @@ describe('indexSite, with the real Pagefind', () => {
       .filter((path) => path.includes('filter'));
 
     expect(filters.length).toBeGreaterThan(0);
-  });
-
-  it('every bundle is complete once it returns, the last locale too: Pagefind, closed once done, never cuts a write short', async () => {
-    // Pagefind once answered before its last files reached the disk, and closing it then left them empty, about once in
-    // a hundred and fifty indexings of four pages a locale. The race is timing-dependent, so the indexing runs two
-    // hundred times, which catches it in about three runs out of four.
-    const pages = [0, 1, 2, 3].flatMap((n) => [
-      page(
-        `/docs/${String(n)}`,
-        'fr',
-        'pages',
-        `Guide ${String(n)}`,
-        `Les chevaux galopent dans la prairie ${String(n)}.`,
-      ),
-      page(
-        `/en/docs/${String(n)}`,
-        'en',
-        'pages',
-        `Guide ${String(n)}`,
-        `The horses run across the meadow ${String(n)}.`,
-      ),
-    ]);
-
-    for (let run = 0; run < 200; run++) {
-      const result = await indexSite({ outputDirectory: join(folder.basePath, 'race', String(run)), pages });
-
-      expect(result.problems).toEqual([]);
-
-      for (const locale of ['en', 'fr']) {
-        const entry: unknown = JSON.parse(await folder.contents(`race/${String(run)}/${locale}/pagefind-entry.json`));
-
-        expect(entry).toHaveProperty(['languages', locale]);
-      }
-    }
   });
 
   it('reads a page given as a function only once the one before it is indexed', async () => {

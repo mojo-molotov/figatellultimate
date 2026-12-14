@@ -56,13 +56,16 @@ describe('inline scripts', () => {
       () => root.dataset['siteTheme'],
       'calanque',
     ],
-  ])('%s never closes its element, and still reads the key it was given', (_, script, remember, applied, expected) => {
-    expect(script()).toContain('script');
-    expect(script().toLowerCase()).not.toContain('</');
-    remember();
-    run(script());
-    expect(applied()).toBe(expected);
-  });
+  ])(
+    '%s never closes its element, and still reads the key it was given @allure.label.severity:critical',
+    (_, script, remember, applied, expected) => {
+      expect(script()).toContain('script');
+      expect(script().toLowerCase()).not.toContain('</');
+      remember();
+      run(script());
+      expect(applied()).toBe(expected);
+    },
+  );
 });
 
 describe('storage keys', () => {

@@ -108,7 +108,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
       projectRoot: FIXTURES,
     });
 
-  it('exposes the collection directories, relative to the project root (single declaration) @allure.label.severity:critical', async () => {
+  it('exposes the collection directories, relative to the project root (single declaration)', async () => {
     expect(await source().directories()).toEqual({ blog: 'content/blog' });
   });
 
@@ -163,7 +163,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     }
   });
 
-  it('delivers the same materialized expression to transforms and the document body on both builds @allure.label.severity:critical', async () => {
+  it('delivers the same materialized expression to transforms and the document body on both builds', async () => {
     const path = 'content/blog/cat/sub/materialized-mdx.mdx';
 
     await project.create(path, '---\ntitle: Materialized\n---\nFrom the isolate: {typeof setTimeout}.\n');
@@ -184,7 +184,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     }
   });
 
-  it('validates a frontmatter: missing fields established by figatellultimate, others field by field @allure.label.severity:critical', async () => {
+  it('validates a frontmatter: missing fields established by figatellultimate, others field by field', async () => {
     const instance = source();
     const { documents } = await load(instance);
     const rejected = documents.filter((d) => d.written?.valid === false && d.sourcePath !== 'cat/sub/en/lesson.mdx');
@@ -209,7 +209,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     });
   });
 
-  it('completes a translation from its other versions, validated by the user’s schema @allure.label.severity:critical', async () => {
+  it('completes a translation from its other versions, validated by the user’s schema', async () => {
     const assembly = await loadContent({
       locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
       collections: {
@@ -234,7 +234,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     expect(english('cat/sub/ok')).toEqual({ title: 'OK (en)', tags: ['cello'], draft: false });
   });
 
-  it('gives generated types the data type of a collection, at type level only, with a relative import @allure.label.severity:critical', async () => {
+  it('gives generated types the data type of a collection, at type level only, with a relative import', async () => {
     const instance = source();
 
     await instance.directories();
@@ -259,7 +259,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
 });
 
 describe('reads', () => {
-  it('answers as Content Collections selects files, by the collection’s include @allure.label.severity:critical', async () => {
+  it('answers as Content Collections selects files, by the collection’s include', async () => {
     const source = createContentCollectionsSource({
       configPath: join(FIXTURES, 'valibot.content-collections.ts'),
       projectRoot: FIXTURES,
@@ -274,7 +274,7 @@ describe('reads', () => {
 });
 
 describe('loadContent with Content Collections and the Node lister', () => {
-  it('an unknown locale folder is still reported when the frontmatter is invalid @allure.label.severity:critical', async () => {
+  it('an unknown locale folder is still reported when the frontmatter is invalid', async () => {
     const assembly = await loadContent({
       locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
       collections: {
@@ -362,7 +362,7 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
     }
   }
 
-  it('derives its values from the inherited and shared fields, its own changes to them kept @allure.label.severity:critical', async () => {
+  it('derives its values from the inherited and shared fields, its own changes to them kept', async () => {
     const { entries, diagnostics } = await transformed(
       '(post) => ({ ...post, title: post.title.toUpperCase(), card: `${post.cover} ${post.title}` })',
       'title: Figatellu\ncover: /a.jpeg',
@@ -381,7 +381,7 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
     );
   });
 
-  it('never receives a document the schema rejects: the missing field is reported, not a missing document @allure.label.severity:critical', async () => {
+  it('never receives a document the schema rejects: the missing field is reported, not a missing document', async () => {
     const { entries, diagnostics } = await transformed(
       '(post) => ({ ...post, upper: post.title.toUpperCase() })',
       'title: Figatellu',
@@ -392,7 +392,7 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
     expect(diagnostics).toEqual([['en/a.mdx', 'missing-frontmatter-field', 'title']]);
   });
 
-  it('tells why it failed on a file, the others still delivered @allure.label.severity:critical', async () => {
+  it('tells why it failed on a file, the others still delivered', async () => {
     const { entries, diagnostics, messages } = await transformed(
       `(post) => {
         if (post._meta.filePath.startsWith('en')) throw new Error('no color for ' + import.meta.filename);
@@ -425,12 +425,10 @@ describe('createContentCollectionsSource: watch', () => {
   it.each([
     ['moved before the config names it', ['content', 'config']],
     ['created after the config names it', ['config', 'content']],
-  ] as const)(
-    'reads and watches a collection in its new folder, %s @allure.label.severity:critical',
-    async (_, order) => {
-      const site = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
+  ] as const)('reads and watches a collection in its new folder, %s', async (_, order) => {
+    const site = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
 
-      const configFor = (directory: string): string => `
+    const configFor = (directory: string): string => `
 import { defineCollection, defineConfig } from '@content-collections/core';
 import * as v from 'valibot';
 import { withFigatellultimate } from '@figatellultimate/content-collections/config';
@@ -440,82 +438,81 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
 }))] });
 `;
 
-      await site.create('content/old/a.mdx', '---\ntitle: Old\n---\nOld.\n');
-      await site.create('content-collections.ts', configFor('content/old'));
+    await site.create('content/old/a.mdx', '---\ntitle: Old\n---\nOld.\n');
+    await site.create('content-collections.ts', configFor('content/old'));
 
-      const source = createContentCollectionsSource({
-        configPath: join(site.basePath, 'content-collections.ts'),
-        projectRoot: site.basePath,
+    const source = createContentCollectionsSource({
+      configPath: join(site.basePath, 'content-collections.ts'),
+      projectRoot: site.basePath,
+    });
+
+    const run = async () => {
+      const assembly = await loadContent({
+        locales: defineLocales({ list: ['fr'], default: 'fr' }),
+        collections: { blog: defineCollection({ entry: 'post', base: 'blog', grammar: [locale(), slug()] }) },
+        environment: { drafts: 'include', testContent: 'include' },
+        paths: createNodePathLister(site.basePath),
+        source,
       });
 
-      const run = async () => {
-        const assembly = await loadContent({
-          locales: defineLocales({ list: ['fr'], default: 'fr' }),
-          collections: { blog: defineCollection({ entry: 'post', base: 'blog', grammar: [locale(), slug()] }) },
-          environment: { drafts: 'include', testContent: 'include' },
-          paths: createNodePathLister(site.basePath),
-          source,
-        });
+      return [
+        ...assembly.entries.map((entry) => entry.descriptor.key),
+        ...assembly.diagnostics.map(({ code }) => code),
+      ];
+    };
 
-        return [
-          ...assembly.entries.map((entry) => entry.descriptor.key),
-          ...assembly.diagnostics.map(({ code }) => code),
-        ];
-      };
+    let changes = 0;
 
-      let changes = 0;
+    const watcher = await source.watch?.(() => {
+      changes += 1;
+    });
 
-      const watcher = await source.watch?.(() => {
-        changes += 1;
-      });
+    /** Makes a change until the watch signals it (macOS starts a watch late, and drops what comes before), then runs. */
+    const after = async (change: () => Promise<unknown>) => {
+      const before = changes;
 
-      /** Makes a change until the watch signals it (macOS starts a watch late, and drops what comes before), then runs. */
-      const after = async (change: () => Promise<unknown>) => {
-        const before = changes;
+      await vi.waitFor(
+        async () => {
+          await change();
+          await wait(100);
+          expect(changes).toBeGreaterThan(before);
+        },
+        { timeout: 30_000 },
+      );
 
-        await vi.waitFor(
-          async () => {
-            await change();
-            await wait(100);
-            expect(changes).toBeGreaterThan(before);
-          },
-          { timeout: 30_000 },
-        );
+      return run();
+    };
 
-        return run();
-      };
+    const steps = {
+      content: () => site.create('content/new/b.mdx', '---\ntitle: New\n---\nNew.\n'),
+      config: () => site.create('content-collections.ts', configFor('content/new')),
+    };
 
-      const steps = {
-        content: () => site.create('content/new/b.mdx', '---\ntitle: New\n---\nNew.\n'),
-        config: () => site.create('content-collections.ts', configFor('content/new')),
-      };
+    try {
+      expect(await run()).toEqual(['a']);
 
-      try {
-        expect(await run()).toEqual(['a']);
-
-        if (order[0] === 'content') {
-          await steps.content();
-          expect(await after(steps.config)).toEqual(['b']);
-        } else {
-          expect(await after(steps.config)).toEqual(['cannot-list-directory']);
-          await after(steps.content);
-          expect(await run()).toEqual(['b']);
-        }
-
-        await vi.waitFor(
-          async () => {
-            expect(await after(() => site.create('content/new/c.mdx', '---\ntitle: C\n---\nC.\n'))).toEqual(['b', 'c']);
-          },
-          { timeout: 30_000 },
-        );
-      } finally {
-        await watcher?.stop();
-        await site.cleanup();
+      if (order[0] === 'content') {
+        await steps.content();
+        expect(await after(steps.config)).toEqual(['b']);
+      } else {
+        expect(await after(steps.config)).toEqual(['cannot-list-directory']);
+        await after(steps.content);
+        expect(await run()).toEqual(['b']);
       }
-    },
-  );
 
-  it('replaces the prepared body and diagnostics when a watched MDX document is corrected @allure.label.severity:critical', async () => {
+      await vi.waitFor(
+        async () => {
+          expect(await after(() => site.create('content/new/c.mdx', '---\ntitle: C\n---\nC.\n'))).toEqual(['b', 'c']);
+        },
+        { timeout: 30_000 },
+      );
+    } finally {
+      await watcher?.stop();
+      await site.cleanup();
+    }
+  });
+
+  it('replaces the prepared body and diagnostics when a watched MDX document is corrected', async () => {
     const sourcePath = 'cat/sub/materialized-mdx.mdx';
     const path = `content/blog/${sourcePath}`;
 
@@ -564,30 +561,28 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
     });
 
     let changes = 0;
-    let resolveChange: () => void = () => undefined;
-
-    const changed = new Promise<void>((resolve) => {
-      resolveChange = resolve;
-    });
 
     const watcher = await source.watch?.(() => {
       changes += 1;
-      resolveChange();
     });
 
     try {
-      // The native watcher needs a moment after subscribing before it reports events.
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      await project.create('content/blog/cat/sub/new.mdx', '---\ntitle: New\n---\nNew post.\n');
-      await changed;
-      expect(changes).toBeGreaterThan(0);
+      await vi.waitFor(
+        async () => {
+          // Written again until seen: the native watcher takes a while after subscribing before it reports events.
+          await project.create('content/blog/cat/sub/new.mdx', `---\ntitle: New\n---\n${randomUUID()}\n`);
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          expect(changes).toBeGreaterThan(0);
+        },
+        { timeout: 30_000, interval: 100 },
+      );
     } finally {
       await watcher?.stop();
       await project.remove('content/blog/cat/sub/new.mdx');
     }
   });
 
-  it('keeps builder sync state aligned when a reconcile+build run is aborted mid-flight @allure.label.severity:critical', async () => {
+  it('keeps builder sync state aligned when a reconcile+build run is aborted mid-flight', async () => {
     const source = createContentCollectionsSource({
       configPath: join(FIXTURES, 'valibot.content-collections.ts'),
       projectRoot: FIXTURES,
@@ -636,7 +631,7 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
 });
 
 describe('withFigatellultimate', () => {
-  it('keeps the collection as is and chains the user’s own onSuccess @allure.label.severity:critical', async () => {
+  it('keeps the collection as is and chains the user’s own onSuccess', async () => {
     const calls: unknown[] = [];
 
     const collection = {

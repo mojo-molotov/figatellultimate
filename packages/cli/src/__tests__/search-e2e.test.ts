@@ -198,7 +198,7 @@ describe('figatellultimate search, end to end', () => {
     expect(code).toBe(EXIT.ok);
   });
 
-  it('fails when a mounted entry was not built statically, without an absolute path', async () => {
+  it('fails when a mounted entry was not built statically, without an absolute path @allure.label.severity:critical', async () => {
     await project.remove(`site/${builtFileOf('/en/docs/guide')}`);
     const { code, output } = await run('search', '--site', 'site');
 

@@ -91,7 +91,7 @@ describe.each(implementations)('PathLister: %s', (_, create) => {
 });
 
 describe('createNodePathLister', () => {
-  it('never returns an absolute path, nor the project root in any form', async () => {
+  it('never returns an absolute path, nor the project root in any form @allure.label.severity:critical', async () => {
     const lister = await nodeLister({ 'content/blog': ['cat/sub/a.mdx'] });
     const root = projects.at(-1)?.basePath ?? '';
     const result = await lister.list('content/blog');
@@ -104,7 +104,7 @@ describe('createNodePathLister', () => {
     ).toBe(true);
   });
 
-  it('gives the reason of a failure without the absolute path', async () => {
+  it('gives the reason of a failure without the absolute path @allure.label.severity:critical', async () => {
     const result = await (await nodeLister({})).list('missing');
 
     expect(result).toEqual(err({ reason: 'ENOENT' }));

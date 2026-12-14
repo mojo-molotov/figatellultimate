@@ -32,11 +32,11 @@ describe('prepareStaticMdx', () => {
     ]);
   });
 
-  it('accepts pure expressions in flow and text @allure.label.severity:critical', () => {
+  it('accepts pure expressions in flow and text', () => {
     expect(problemsOf('Result: {2 + 2}\n\n{["a", "b"].join(", ")}')).toEqual([]);
   });
 
-  it('applies custom evaluation limits to text and component props @allure.label.severity:critical', () => {
+  it('applies custom evaluation limits to text and component props', () => {
     expect(
       problemsOf('Avant {(() => { while (true) {} })()} après\n\n<Note value={(() => { while (true) {} })()} />', {
         timeoutMs: 1,
@@ -47,7 +47,7 @@ describe('prepareStaticMdx', () => {
     ]);
   });
 
-  it('freezes isolated text and JSX data while preserving the surrounding MDX @allure.label.severity:critical', () => {
+  it('freezes isolated text and JSX data while preserving the surrounding MDX', () => {
     const result = prepareStaticMdx(
       'A value: {typeof setTimeout} and {Math.random()}\n\n<Demo options={ [{ enabled: true }] } label={undefined} />',
     );
@@ -66,13 +66,13 @@ describe('prepareStaticMdx', () => {
     expect(result.content).toContain('label={void 0}');
   });
 
-  it('rejects props that cannot be represented as JSON data @allure.label.severity:critical', () => {
+  it('rejects props that cannot be represented as JSON data', () => {
     expect(problemsOf('<Demo date={new Date()} nested={{ value: undefined }} infinite={Infinity} />')).toEqual(
       ['date', 'nested', 'infinite'].map((property) => ({ code: 'unsupported-mdx-prop', component: 'Demo', property })),
     );
   });
 
-  it('ignores ESM and expressions shown in code blocks and code spans @allure.label.severity:critical', () => {
+  it('ignores ESM and expressions shown in code blocks and code spans', () => {
     expect(
       problemsOf('```mdx\nimport { Note } from "./note";\n{items.map((item) => item)}\n```\n\n`export const x = 1`'),
     ).toEqual([]);
@@ -82,7 +82,7 @@ describe('prepareStaticMdx', () => {
     ['after a list', '- item\n\nimport { a } from "./a";', 'import'],
     ['after a Windows line end', 'Text.\r\n\r\nexport const a = 1;', 'export'],
     ['from a page starting with it', 'export const a = 1;', 'export'],
-  ])('finds an import or an export %s @allure.label.severity:critical', (_, source, kind) => {
+  ])('finds an import or an export %s', (_, source, kind) => {
     expect(problemsOf(source)).toEqual([{ code: 'unsupported-mdx-esm', kind }]);
   });
 

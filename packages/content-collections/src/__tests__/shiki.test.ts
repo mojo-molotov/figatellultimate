@@ -49,7 +49,7 @@ const PAGES = {
 };
 
 describe('rehypeHighlight', () => {
-  it('colors a page as Shiki with every language does, whatever was compiled before it @allure.label.severity:critical', async () => {
+  it('colors a page as Shiki with every language does, whatever was compiled before it', async () => {
     const names = Object.entries(PAGES);
     const optimized = new Map<string, string>();
 
@@ -102,7 +102,7 @@ describe('rehypeHighlight', () => {
     expect(isColored(await colored(page, shikiLanguages('ts')))).toBe(true);
   });
 
-  it('refuses a block in a language the list leaves out, naming it @allure.label.severity:critical', async () => {
+  it('refuses a block in a language the list leaves out, naming it', async () => {
     const page = pageOf(['ts', 'const a = 1;'], ['python', 'a = 1']);
 
     await expect(colored(page, shikiLanguages('ts'))).rejects.toThrow(UnlistedLanguageError);

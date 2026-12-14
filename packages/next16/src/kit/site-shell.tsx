@@ -6,7 +6,7 @@
  * stylesheet to keep its column. React streams it after the article: without it, the text took the whole width, then
  * gave it back once the table of contents arrived. A chunk that fails to load leaves that column empty.
  *
- * Invariant, checked by `kit.test.tsx`: the mark is there only with headings within the depth bounds.
+ * Invariant, checked by `kit-site.test.tsx`: the mark is there only with headings within the depth bounds.
  */
 import { absoluteUrl, type Site, type StructuredData } from '@figatellultimate/site';
 import { keptHeadings, type Heading, type TocOptions } from '@figatellultimate/toc';

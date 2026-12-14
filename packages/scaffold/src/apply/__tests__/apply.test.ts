@@ -590,6 +590,64 @@ describe('source edits', () => {
     ).toMatchObject({ code: 'import-clash', data: { name: 'pagesCollection', from: 'other-module' } });
   });
 
+  it.each<[string, string, SourceEdit, string]>([
+    [
+      'a type import of the same name as a default import',
+      "import type blogPreset from '@figatellultimate/site';\n",
+      { kind: 'import', file: CONFIG, from: '@figatellultimate/site', names: ['blogPreset'] },
+      'import-clash',
+    ],
+    [
+      'an item for a place that holds no list',
+      "export default { navigation: 'none' };\n",
+      { kind: 'item', file: CONFIG, root: { kind: 'default-export' }, path: ['navigation'], value: 'blog' },
+      'unexpected-shape',
+    ],
+    [
+      'a path through a shorthand property',
+      'const collections = {};\n\nexport default { collections };\n',
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['collections'],
+        key: 'blog',
+        value: 'blog',
+      },
+      'unexpected-shape',
+    ],
+  ])('reports %s, the file left as it was', (_, code, edit, conflict) => {
+    const source = createSourceProject().createSourceFile('config.ts', code);
+
+    expect(applyEdit(source, edit, 'blog')).toMatchObject({ code: conflict });
+    expect(source.getFullText()).toBe(code);
+  });
+
+  it('reaches a default export through the variable it names', () => {
+    const source = createSourceProject().createSourceFile(
+      'config.ts',
+      'const config = { collections: {} };\n\nexport default config;\n',
+    );
+
+    const conflict = applyEdit(
+      source,
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['collections'],
+        key: 'blog',
+        value: 'blogCollection',
+      },
+      'blog',
+    );
+
+    expect(conflict).toBeUndefined();
+    expect(source.getFullText()).toBe(
+      'const config = {\n  collections: {\n    blog: blogCollection,\n  },\n};\n\nexport default config;\n',
+    );
+  });
+
   it('does not merge named type imports onto a default type-only import (TS1363)', () => {
     const source = createSourceProject().createSourceFile(
       'config.ts',

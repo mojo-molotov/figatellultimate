@@ -109,7 +109,7 @@ describe('generated lastmod and noindex', () => {
     expect(item('/blog/guides/c')).toMatchObject({ modified: '2026-01-15', indexed: true });
   });
 
-  it('keeps a noindex entry mounted, but neither indexed nor searchable', () => {
+  it('keeps a noindex entry mounted, but neither indexed nor searchable @allure.label.severity:critical', () => {
     expect(item('/blog/news/b')).toMatchObject({ modified: '2026-03-01', indexed: false, searchable: false });
   });
 
@@ -129,7 +129,7 @@ describe('generated lastmod and noindex', () => {
     });
   });
 
-  it('supports collection-level and taxonomy-level indexed: false plus per-page noindex frontmatter overrides', async () => {
+  it('supports collection-level and taxonomy-level indexed: false plus per-page noindex frontmatter overrides @allure.label.severity:critical', async () => {
     const noindexConfig = defineConfig({
       locales: defineLocales({ list: ['fr'], default: 'fr' }),
       collections: {

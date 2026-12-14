@@ -90,13 +90,13 @@ describe('the Scaffolding workflow', () => {
   const workflow = readFileSync(WORKFLOW, 'utf8');
   const matrix = combinations(workflow);
 
-  it('reads its combinations, each with its answers and what it adds @allure.label.severity:blocker', () => {
+  it('reads its combinations, each with its answers and what it adds', () => {
     // Precondition: the matrix was found, so the coverage below cannot pass on nothing.
     expect(matrix.length).toBeGreaterThan(1);
     expect(matrix.every(({ name, create, add }) => name !== '' && create !== '' && add !== '')).toBe(true);
   });
 
-  it('installs with npm and with pnpm, which refuses unreviewed build scripts', () => {
+  it('installs with npm and with pnpm, which refuses unreviewed build scripts @allure.label.severity:blocker', () => {
     expect([...new Set(matrix.map(({ manager }) => manager))].sort()).toEqual(['npm', 'pnpm']);
   });
 

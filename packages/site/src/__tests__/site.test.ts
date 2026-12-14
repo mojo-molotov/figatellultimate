@@ -28,7 +28,7 @@ const english: SiteEntryWithData = {
 };
 
 describe('metadataOf', () => {
-  it('builds canonical, alternates, x-default and Open Graph from the declared fields, as absolute URLs', () => {
+  it('builds canonical, alternates, x-default and Open Graph from the declared fields, as absolute URLs @allure.label.severity:critical', () => {
     expect(metadataOf(english, fields, site)).toEqual({
       title: 'The bot speaks · RTM',
       description: 'What changed',
@@ -245,7 +245,7 @@ describe('metadataOf: robots and canonical overrides', () => {
     expect(result.xDefault).toBe(computed.xDefault);
   });
 
-  it('adds nothing when the entry declares nothing @allure.label.severity:critical', () => {
+  it('adds nothing when the entry declares nothing', () => {
     const result = metadataOf(english, seoFields, site);
 
     expect(result.robots).toBeUndefined();
@@ -324,7 +324,7 @@ describe('pageMetadataOf', () => {
 });
 
 describe('sitemapOf', () => {
-  it('lists every URL with its translations and x-default, sorted, absolute', () => {
+  it('lists every URL with its translations and x-default, sorted, absolute @allure.label.severity:critical', () => {
     const urls = [
       { url: '/en/docs', locale: 'en', alternates: { fr: '/docs', en: '/en/docs' } },
       { url: '/docs', locale: 'fr', alternates: { fr: '/docs', en: '/en/docs' } },
@@ -354,7 +354,7 @@ describe('sitemapOf', () => {
 });
 
 describe('sitemapOf: lastmod and noindex', () => {
-  it('leaves a noindex translation out of alternates and x-default', () => {
+  it('leaves a noindex translation out of alternates and x-default @allure.label.severity:critical', () => {
     const alternates = { fr: '/guide', en: '/en/guide' };
 
     const urls = [
@@ -396,7 +396,7 @@ describe('catchAllParamsOf', () => {
     ]);
   });
 
-  it('never repeats a URL @allure.label.severity:critical', () => {
+  it('never repeats a URL', () => {
     expect(catchAllParamsOf([{ url: '/a' }, { url: '/a' }], 'slug')).toEqual([{ slug: ['a'] }]);
   });
 });

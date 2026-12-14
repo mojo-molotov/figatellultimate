@@ -10,7 +10,7 @@
  * by the content, and reads and checks the URL's locale through the kit. Rejected: generating such pages, which would
  * make the generated modules import the app's own kit.
  *
- * Invariants, checked by `kit.test.tsx`:
+ * Invariants, checked by `kit-site.test.tsx`:
  *     - `ownPage` answers a locale outside the site's with a 404, before reading the entry.
  */
 import { pagedHref } from '@figatellultimate/facets';

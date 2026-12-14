@@ -108,7 +108,7 @@ describe('createSecurityHeaders', () => {
     expect(csp).toContain('frame-src https://www.youtube-nocookie.com');
   });
 
-  it('supports omitting optional headers and is assignable to NextConfig headers() @allure.label.severity:critical', () => {
+  it('supports omitting optional headers and is assignable to NextConfig headers()', () => {
     const headers = createSecurityHeaders({
       development: false,
       csp: false,

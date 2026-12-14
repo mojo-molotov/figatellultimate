@@ -25,7 +25,7 @@ describe('entryIndexing', () => {
     ['index, nofollow', true, undefined, false, true, 'noindex, nofollow'],
     ['none', false, 'noindex', false, true, 'none'],
   ] as const)(
-    'resolves robots %s with noindex %s and default %s',
+    'resolves robots %s with noindex %s and default %s @allure.label.severity:critical',
     (robots, noindex, fallback, indexed, entryNoindex, effective) => {
       expect(entryIndexing(robots, noindex, fallback)).toEqual({ robots: effective, indexed, entryNoindex });
     },

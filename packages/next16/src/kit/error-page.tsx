@@ -10,7 +10,7 @@
  * requires its labels by type. Rendered without them anyway (outside that document), it hands the error it caught to
  * the next boundary up (`global-error.tsx`, which Next always has) instead of raising one of its own.
  *
- * Invariants, checked by `kit.test.tsx`:
+ * Invariants, checked by `error-page.test.tsx`:
  *     - The page with its labels, from the document or its props.
  *     - Without them, the caught error handed on unchanged, never another one.
  */

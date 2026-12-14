@@ -49,7 +49,7 @@ function shadowings(
 }
 
 describe('routesOf', () => {
-  it('gives one route per base, the collections and the taxonomies it serves, unmounted ones left out @allure.label.severity:critical', () => {
+  it('gives one route per base, the collections and the taxonomies it serves, unmounted ones left out', () => {
     expect(
       routesOf({ pages, blog, landingPages, authorBios: unmounted }, { authors, tags: defineTaxonomy(['bot']) }),
     ).toEqual([
@@ -60,7 +60,7 @@ describe('routesOf', () => {
     ]);
   });
 
-  it('serves two collections sharing a base from one route @allure.label.severity:critical', () => {
+  it('serves two collections sharing a base from one route', () => {
     const notes = defineCollection({ ...landingPages, entry: 'note', base: 'blog' });
 
     expect(routesOf({ blog, notes }, {})).toEqual([{ base: 'blog', collections: ['blog', 'notes'], taxonomies: [] }]);
@@ -68,7 +68,7 @@ describe('routesOf', () => {
 });
 
 describe('routeShadowings', () => {
-  it('finds nothing while every page sits under its own route, a reserved entry left to its dedicated route @allure.label.severity:critical', () => {
+  it('finds nothing while every page sits under its own route, a reserved entry left to its dedicated route', () => {
     expect(
       shadowings({ pages, blog: posts, landingPages }, [
         ...src('pages', 'docs/setup.mdx', 'en/docs/setup.mdx', 'lp/sign-up.mdx', 'blogging.mdx'),
@@ -96,7 +96,7 @@ describe('routeShadowings', () => {
     ]);
   });
 
-  it("reports a term page under a collection's prefix @allure.label.severity:critical", () => {
+  it("reports a term page under a collection's prefix", () => {
     const people = defineCollection({ ...landingPages, entry: 'person', base: 'authors/gustave' });
 
     expect(
@@ -108,7 +108,7 @@ describe('routeShadowings', () => {
     ).toEqual([['authors', null, { url: '/authors/gustave', route: 'authors', shadowedBy: 'authors/gustave' }]]);
   });
 
-  it('reports folder and term indexes shadowed by a more specific route @allure.label.severity:critical', () => {
+  it('reports folder and term indexes shadowed by a more specific route', () => {
     const indexedBlog = defineCollection({
       ...posts,
       folderPages: {

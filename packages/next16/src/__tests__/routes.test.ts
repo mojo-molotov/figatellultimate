@@ -46,7 +46,7 @@ describe('localeTextRoute', () => {
 });
 
 describe('llmsMarkdownRoute', () => {
-  it('generates params for llms-exposed URLs and serves Markdown or 404', async () => {
+  it('generates params for llms-exposed URLs and serves Markdown or 404 @allure.label.severity:critical', async () => {
     const urls = [
       { url: '/docs/cli', locale: 'fr', collection: 'pages', key: 'docs/cli', alternates: {}, llms: true },
       { url: '/about', locale: 'fr', collection: 'pages', key: 'about', alternates: {}, llms: false },

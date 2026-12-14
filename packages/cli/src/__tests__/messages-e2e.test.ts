@@ -1,4 +1,5 @@
-// Content-derived messages acceptance: adding a folder breaks every locale, at build time and at type level, until translated.
+// Content-derived messages, from the command line: adding a folder breaks every locale until translated. What the
+// generated types refuse is the codegen's `messages.test.ts`; here, they compile once on disk, in a real project.
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -174,7 +175,7 @@ describe('content-derived messages, end to end', () => {
     expect(typecheck()).toEqual([]);
   });
 
-  it('adding a folder makes check report it in every locale, and the typecheck fail once rebuilt', async () => {
+  it('adding a folder makes check report it in every locale, and the build keep the last valid types', async () => {
     await project.create('content/blog/tutorials/getting-started/first.mdx', '---\ntitle: First\n---\nFirst.\n');
     const checked = await run('check');
 
@@ -183,12 +184,11 @@ describe('content-derived messages, end to end', () => {
     expect(checked.output).toContain('messages/en.ts');
     expect(checked.output).toContain('"content.blog.tutorials" is missing');
 
-    // The build keeps the last valid state; the types still describe the previous content.
     expect((await run('build')).code).toBe(EXIT.content);
-    expect(typecheck()).toEqual([]);
+    expect(await project.contents('.figatellultimate/messages/types.d.ts')).not.toContain('"tutorials"');
   });
 
-  it('translating it in every locale makes the build and the typecheck pass again', async () => {
+  it('translating it in every locale makes the build pass again, its types following', async () => {
     const categories = { 'patch-notes': ['bot'], tutorials: ['getting-started'] };
 
     await project.create('messages/fr.ts', messages('fr', categories));
@@ -197,17 +197,14 @@ describe('content-derived messages, end to end', () => {
 
     expect(code).toBe(EXIT.ok);
     expect(await project.contents('.figatellultimate/messages/types.d.ts')).toContain('"tutorials"');
-    expect(typecheck()).toEqual([]);
   });
 
-  it('a translation missing in one locale fails the typecheck of that locale only', async () => {
-    // English forgets the new category: check reports it, and the English module no longer satisfies Messages.
+  it('a translation missing in one locale is reported in that locale only', async () => {
     await project.create('messages/en.ts', messages('en', { 'patch-notes': ['bot'] }));
     const checked = await run('check');
 
     expect(checked.output).toContain('messages/en.ts');
     expect(checked.output).not.toContain('messages/fr.ts');
-    expect(typecheck().join('\n')).toMatch(/en\.ts.*"tutorials"' is missing/);
   });
 
   it('translates through the use-intl adapter at runtime, with the generated messages', async () => {

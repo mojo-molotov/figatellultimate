@@ -3,7 +3,7 @@
 /**
  * The media queries the search box follows, `false` on the server and while hydrating: the box is prerendered in its
  * plain form, then takes the one of the reader's screen. Internal to the package, and covered by the tests of
- * `search-box.test.tsx`.
+ * `search-box-filters.test.tsx` and `search-box-batches.test.tsx`.
  *
  * Key design decision: a few lines of its own rather than `useMedia` of `@figatellultimate/facets/react`, so that a
  * site with a search and no faceted listing does not install the faceted engine.

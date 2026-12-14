@@ -287,7 +287,12 @@ describe('usePagedCollection: batches', () => {
   /** A listing on a page, its batches loaded by a recorder; the address as an in-memory URL. */
   function batched(
     page: number,
-    options: { readonly batches?: boolean; readonly index?: boolean; readonly search?: string } = {},
+    options: {
+      readonly batches?: boolean;
+      readonly index?: boolean;
+      readonly search?: string;
+      readonly offline?: () => boolean;
+    } = {},
   ) {
     const navigated: { readonly search: string; readonly mode: string; readonly local: boolean }[] = [];
     const prefetched: string[] = [];
@@ -309,6 +314,8 @@ describe('usePagedCollection: batches', () => {
       size: 5,
       load: (from: number) => {
         asked.push(from);
+
+        if (options.offline?.() === true) return Promise.reject(new Error('offline'));
 
         return Promise.resolve({ keys: keysOf(from, Math.min(12, from + 4)) });
       },
@@ -394,6 +401,24 @@ describe('usePagedCollection: batches', () => {
       result.current.binding.dispatch({ type: 'page', page: 9 });
     });
     expect(navigated).toEqual([{ search: '?page=9', mode: 'push', local: false }]);
+  });
+
+  it('leaves a failed batch’s pages to the server, and asks for it again as the reader moves on', async () => {
+    let offline = true;
+    const { result, asked, navigated, settle, follow } = batched(2, { offline: () => offline });
+
+    await settle();
+    act(() => {
+      result.current.binding.dispatch({ type: 'page', page: 3 });
+    });
+    expect(navigated).toEqual([{ search: '?page=3', mode: 'push', local: false }]);
+
+    offline = false;
+    follow();
+    await settle();
+
+    expect(asked.filter((from) => from === 1)).toHaveLength(2);
+    expect(result.current.binding.view.keys).toEqual(keysOf(3, 3));
   });
 
   it('loads the next batch as the reader nears the edge, and loads ahead no page a batch holds', async () => {

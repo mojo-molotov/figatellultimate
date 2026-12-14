@@ -46,7 +46,7 @@ describe('planSync', () => {
     expect(operations(plan)).toEqual(['update a.mdx']);
   });
 
-  it('never deletes a file the source does not hold (its delete would remove another one)', () => {
+  it('never deletes a file the source does not hold (its delete would remove another one) @allure.label.severity:critical', () => {
     expect(operations(planSync(input([], state([]), ['unknown.mdx'])))).toEqual([]);
   });
 

@@ -32,7 +32,7 @@ describe('toNextPageMetadata', () => {
 });
 
 describe('contentPage', () => {
-  it('wires generateStaticParams, generateMetadata, rendering and notFound', async () => {
+  it('wires generateStaticParams, generateMetadata, rendering and notFound @allure.label.severity:critical', async () => {
     const route = contentPage({
       base: 'lp',
       routeParamsOf: () => [{ locale: 'fr', url: ['launch'] }],

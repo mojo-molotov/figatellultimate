@@ -178,6 +178,10 @@ function stringsOf(file: string): string {
   return strings.join('\n');
 }
 
+/** Every file's findings, each after the file it is in. */
+const findingsIn = (files: readonly string[], read: (file: string) => string[]): string[] =>
+  files.flatMap((file) => read(file).map((finding) => `${relative(ROOT, file)}, ${finding}`));
+
 describe('the French typography check', () => {
   it.each([
     ['Bonjour : le monde', 1],
@@ -230,14 +234,13 @@ describe("the example's French text", () => {
     expect(files.length).toBeGreaterThan(100);
   });
 
-  it.each(files.map((file) => [relative(ROOT, file), file]))(
-    '%s is spaced the French way @allure.label.severity:trivial',
-    (_name, file) => {
-      const findings = file.endsWith('.ts') ? findingsOf(stringsOf(file)) : findingsOfMdx(readFileSync(file, 'utf8'));
+  it('is spaced the French way, in every file @allure.label.severity:trivial', () => {
+    const findings = findingsIn(files, (file) =>
+      file.endsWith('.ts') ? findingsOf(stringsOf(file)) : findingsOfMdx(readFileSync(file, 'utf8')),
+    );
 
-      expect(findings).toEqual([]);
-    },
-  );
+    expect(findings).toEqual([]);
+  });
 });
 
 describe("the example's English text", () => {
@@ -247,12 +250,11 @@ describe("the example's English text", () => {
     expect(files.length).toBeGreaterThan(100);
   });
 
-  it.each(files.map((file) => [relative(ROOT, file), file]))(
-    '%s writes its apostrophes typographically @allure.label.severity:trivial',
-    (_name, file) => {
-      const text = file.endsWith('.ts') ? stringsOf(file) : readFileSync(file, 'utf8');
+  it('writes its apostrophes typographically, in every file @allure.label.severity:trivial', () => {
+    const findings = findingsIn(files, (file) =>
+      apostrophesOf(file.endsWith('.ts') ? stringsOf(file) : readFileSync(file, 'utf8')),
+    );
 
-      expect(apostrophesOf(text)).toEqual([]);
-    },
-  );
+    expect(findings).toEqual([]);
+  });
 });

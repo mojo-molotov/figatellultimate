@@ -90,7 +90,7 @@ describe('npm create figatellultimate', () => {
     },
   );
 
-  it('leaves the install to the user with --no-install, and the placeholder note out with an origin @allure.label.severity:critical', async () => {
+  it('leaves the install to the user with --no-install, and the placeholder note out with an origin', async () => {
     const { code, output, installs } = await create([
       'site',
       '--yes',
@@ -105,7 +105,7 @@ describe('npm create figatellultimate', () => {
     expect(output).not.toContain('site-origin.ts');
   });
 
-  it('asks in a terminal, and creates what was answered @allure.label.severity:critical', async () => {
+  it('asks in a terminal, and creates what was answered', async () => {
     const prompts = scriptedPrompts(['site', [], 'en', false]);
     const { code } = await create([], { prompts });
 
@@ -138,7 +138,7 @@ describe('npm create figatellultimate', () => {
     expect(readdirSync(folder.basePath)).toEqual(['.keep']);
   });
 
-  it('says to run the install again when it fails @allure.label.severity:critical', async () => {
+  it('says to run the install again when it fails', async () => {
     const { code, output } = await create(['site', '--yes'], { run: () => Promise.resolve(1) });
 
     expect(code).toBe(EXIT.failed);

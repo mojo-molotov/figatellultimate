@@ -57,7 +57,7 @@ function run(
 const codes = (assembly: ReturnType<typeof run>) => assembly.diagnostics.map((d) => [d.sourcePath, d.code]);
 
 describe('assemble', () => {
-  it('joins structure and documents by sourcePath @allure.label.severity:critical', () => {
+  it('joins structure and documents by sourcePath', () => {
     const assembly = run(['cat/sub/a.mdx', 'cat/sub/en/a.mdx'], [post('cat/sub/a.mdx'), post('cat/sub/en/a.mdx')]);
 
     expect(assembly.diagnostics).toEqual([]);
@@ -67,7 +67,7 @@ describe('assemble', () => {
     ]);
   });
 
-  it('an unknown locale folder is still reported when the frontmatter is invalid @allure.label.severity:critical', () => {
+  it('an unknown locale folder is still reported when the frontmatter is invalid', () => {
     const path = 'cat/sub/drafts/x.mdx';
     const assembly = run([path], [], { sourceDiagnostics: [invalidFrontmatter(path)] });
 
@@ -78,7 +78,7 @@ describe('assemble', () => {
     expect(assembly.entries).toEqual([]);
   });
 
-  it('excludes an entry whose frontmatter is invalid, without a missing-document error @allure.label.severity:critical', () => {
+  it('excludes an entry whose frontmatter is invalid, without a missing-document error', () => {
     const assembly = run(['cat/sub/a.mdx'], [], { sourceDiagnostics: [invalidFrontmatter('cat/sub/a.mdx')] });
 
     expect(codes(assembly)).toEqual([['cat/sub/a.mdx', 'missing-frontmatter-field']]);
@@ -89,7 +89,7 @@ describe('assemble', () => {
     expect(codes(run(['cat/sub/a.mdx'], []))).toEqual([['cat/sub/a.mdx', 'missing-document']]);
   });
 
-  it('checks taxonomy references: unknown terms with suggestions, duplicates, invalid shapes @allure.label.severity:critical', () => {
+  it('checks taxonomy references: unknown terms with suggestions, duplicates, invalid shapes', () => {
     const assembly = run(
       ['cat/sub/a.mdx', 'cat/sub/b.mdx', 'cat/sub/c.mdx'],
       [
@@ -107,7 +107,7 @@ describe('assemble', () => {
     expect(assembly.entries).toEqual([]);
   });
 
-  it('resolves valid references into terms, a single string counting as one term @allure.label.severity:critical', () => {
+  it('resolves valid references into terms, a single string counting as one term', () => {
     const [entry] = run(['cat/sub/a.mdx'], [post('cat/sub/a.mdx', { tags: ['cello'], authors: 'Arnaud' })]).entries;
 
     expect(entry?.terms).toEqual({ tags: ['cello'], authors: ['Arnaud'] });
@@ -136,13 +136,13 @@ describe('assemble', () => {
     expect(dev.excluded).toEqual([]);
   });
 
-  it('reports a non-boolean draft flag @allure.label.severity:critical', () => {
+  it('reports a non-boolean draft flag', () => {
     expect(codes(run(['cat/sub/a.mdx'], [post('cat/sub/a.mdx', { draft: 'yes' })]))).toEqual([
       ['cat/sub/a.mdx', 'invalid-draft-flag'],
     ]);
   });
 
-  it('checks the declared metadata fields of every entry, with the other errors @allure.label.severity:critical', () => {
+  it('checks the declared metadata fields of every entry, with the other errors', () => {
     const withMetadata = {
       blog: defineCollection({
         ...blogWithContent,
@@ -211,7 +211,7 @@ describe('assemble', () => {
     ]);
   });
 
-  it('reports info diagnostics for noindex collections, taxonomy pages and individual entries @allure.label.severity:critical', () => {
+  it('reports info diagnostics for noindex collections, taxonomy pages and individual entries', () => {
     const blog = defineCollection({
       ...blogWithContent,
       references: {},
@@ -339,7 +339,7 @@ describe('assemble', () => {
     );
   });
 
-  it('checks the order field: a number, never a text @allure.label.severity:critical', () => {
+  it('checks the order field: a number, never a text', () => {
     const ordered = { blog: defineCollection({ ...blogWithContent, testOnly: [], metadata: { order: 'order' } }) };
     const documents = [post('cat/sub/first.mdx', { order: 1 }), post('cat/sub/second.mdx', { order: 'two' })];
     const result = run(['cat/sub/first.mdx', 'cat/sub/second.mdx'], documents, { collections: ordered });
@@ -350,7 +350,7 @@ describe('assemble', () => {
     ]);
   });
 
-  it('warns about a test-only pattern that matches nothing @allure.label.severity:critical', () => {
+  it('warns about a test-only pattern that matches nothing', () => {
     expect(run(['cat/sub/a.mdx'], [post('cat/sub/a.mdx')], { collections: withTestContent }).diagnostics).toEqual([
       expect.objectContaining({
         code: 'unused-test-only',
@@ -360,7 +360,7 @@ describe('assemble', () => {
     ]);
   });
 
-  it('is deterministic: the output does not depend on the order of the documents @allure.label.severity:critical', () => {
+  it('is deterministic: the output does not depend on the order of the documents', () => {
     const paths = ['cat/sub/a.mdx', 'cat/sub/b.mdx', 'cat/sub/c.mdx'];
     const documents = paths.map((p) => post(p, { tags: ['cello'] }));
     const reversed = [...documents].reverse();
@@ -378,7 +378,7 @@ describe('assemble', () => {
     expect(JSON.stringify(assembly.diagnostics)).not.toMatch(/"(\/|[A-Za-z]:[\\/])/);
   });
 
-  it('throws on a reference to an undeclared taxonomy (invalid configuration) @allure.label.severity:critical', () => {
+  it('throws on a reference to an undeclared taxonomy (invalid configuration)', () => {
     expect(() =>
       assemble({
         analysis: analyze({ locales, collections, sources: [] }),
@@ -534,7 +534,7 @@ describe('related entry references', () => {
     });
   });
 
-  it('takes an entry of another collection by its prefix, and says why it cannot @allure.label.severity:critical', () => {
+  it('takes an entry of another collection by its prefix, and says why it cannot', () => {
     const collections = {
       ...manual,
       pages,

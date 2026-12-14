@@ -19,7 +19,7 @@ describe('createUrlBuilder', () => {
     expect(createUrlBuilder(locales, options).url({ locale, route })).toBe(expected);
   });
 
-  it('is built once from data: the resolved options are exposed and frozen @allure.label.severity:critical', () => {
+  it('is built once from data: the resolved options are exposed and frozen', () => {
     const urls = createUrlBuilder(locales);
 
     expect(urls.options).toEqual({ defaultLocale: 'implicit', trailingSlash: false, page: 'page' });
@@ -28,7 +28,7 @@ describe('createUrlBuilder', () => {
     expect(Object.isFrozen(urls.options)).toBe(true);
   });
 
-  it('throws InvalidUrlOptionsError on invalid options @allure.label.severity:critical', () => {
+  it('throws InvalidUrlOptionsError on invalid options', () => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
       createUrlBuilder(locales, { defaultLocale: 'prefixed' }),
@@ -39,7 +39,7 @@ describe('createUrlBuilder', () => {
     ).toThrow(InvalidUrlOptionsError);
   });
 
-  it('keeps the segment a page past the first takes, a name of the content: `page` by default @allure.label.severity:critical', () => {
+  it('keeps the segment a page past the first takes, a name of the content: `page` by default', () => {
     expect(createUrlBuilder(locales, { page: 'p' }).options.page).toBe('p');
   });
 
@@ -48,7 +48,7 @@ describe('createUrlBuilder', () => {
     ['a name with a capital', 'Page'],
     ['a path', 'a/b'],
     ['a number', 2],
-  ])('throws InvalidUrlOptionsError on a page segment that is %s @allure.label.severity:critical', (_, page) => {
+  ])('throws InvalidUrlOptionsError on a page segment that is %s', (_, page) => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
       createUrlBuilder(locales, { page }),

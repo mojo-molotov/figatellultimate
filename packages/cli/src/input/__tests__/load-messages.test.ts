@@ -22,7 +22,7 @@ describe('loadMessageModules', () => {
     expect(modules).toEqual({ 'en.ts': { home: 'Home' }, 'fr.ts': { home: 'Accueil' } });
   });
 
-  it('reports a module that cannot be loaded, without the absolute path', async () => {
+  it('reports a module that cannot be loaded, without the absolute path @allure.label.severity:critical', async () => {
     // A module failing at load time, with its own absolute path in the error (as Node's errors often carry).
     await folder.create(
       'de.ts',
@@ -39,7 +39,7 @@ describe('loadMessageModules', () => {
     await folder.remove('de.ts');
   });
 
-  it('reads a changed module again, and imports an unchanged one once: a watch would keep every copy @allure.label.severity:critical', async () => {
+  it('reads a changed module again, and imports an unchanged one once: a watch would keep every copy', async () => {
     const counted = (home: string): string =>
       `globalThis.messageLoads = (globalThis.messageLoads ?? 0) + 1;\nexport default { home: '${home}' };\n`;
 

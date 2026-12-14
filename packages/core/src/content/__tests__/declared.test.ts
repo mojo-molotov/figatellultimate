@@ -60,7 +60,7 @@ async function declared({ files, reads = () => true, data = {}, written, ...site
 const mdxOnly = (path: string): boolean => path.endsWith('.mdx');
 
 describe('the extensions of the config and of the content source', () => {
-  it('reports once the files the source reads and the config ignores @allure.label.severity:critical', async () => {
+  it('reports once the files the source reads and the config ignores', async () => {
     expect(await declared({ files: ['news/a.mdx', 'news/b.md', 'news/c.md'] })).toEqual([
       {
         code: 'extension-mismatch',
@@ -72,7 +72,7 @@ describe('the extensions of the config and of the content source', () => {
     ]);
   });
 
-  it('reports once the files the config lists and the source never reads, not each as a broken file @allure.label.severity:critical', async () => {
+  it('reports once the files the config lists and the source never reads, not each as a broken file', async () => {
     const extensions = ['.mdx', '.md'];
 
     expect(await declared({ files: ['news/a.mdx', 'news/b.md', 'news/c.md'], reads: mdxOnly, extensions })).toEqual([

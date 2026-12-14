@@ -23,7 +23,7 @@
  *       reader reads after the name, VoiceOver its ellipsis too), and the field described by the spoken text.
  *       Rejected: an `aria-placeholder`, which a native input's placeholder overrides.
  *
- * Invariants, checked by `search-box.test.tsx`, in happy-dom and in real browsers:
+ * Invariants, checked by `search-box*.test.tsx`, in happy-dom and in real browsers:
  *     - The keyboard flow holds past the results' ends, and Enter in the sort list never opens a result.
  *     - The highlight is announced once per change.
  *     - A result is named by its title, place and date, and described by its excerpt.

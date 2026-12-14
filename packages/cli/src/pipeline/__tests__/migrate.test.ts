@@ -164,7 +164,7 @@ describe('applyMoves: all or nothing', () => {
     { from: 'content/pages/docs/index.mdx', to: 'content/pages/fr/docs/index.mdx' },
   ];
 
-  it('moves chains without overwriting, and removes the folders it emptied', async () => {
+  it('moves chains without overwriting, and removes the folders it emptied @allure.label.severity:critical', async () => {
     const { fs, snapshot } = memoryFs(FILES);
     const result = await applyMoves(ROOT, MOVES, fs);
 

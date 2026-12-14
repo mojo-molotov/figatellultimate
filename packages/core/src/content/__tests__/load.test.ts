@@ -63,7 +63,7 @@ describe('loadContent', () => {
     expect(assembly.diagnostics.map((d) => d.code)).toEqual(['unused-test-only', 'unknown-locale']);
   });
 
-  it('forwards the configured MDX evaluation limits to the delegated source @allure.label.severity:critical', async () => {
+  it('forwards the configured MDX evaluation limits to the delegated source', async () => {
     const evaluation = { timeoutMs: 200, memoryLimitMb: 64 };
     let received: Parameters<ContentSource['documents']>[0] | undefined;
     const baseSource = fakeSource({ blog: 'content/blog' }, []);
@@ -83,7 +83,7 @@ describe('loadContent', () => {
     expect(received?.evaluation).toBe(evaluation);
   });
 
-  it('reports a term page at a folder page’s URL, once every entry is known @allure.label.severity:critical', async () => {
+  it('reports a term page at a folder page’s URL, once every entry is known', async () => {
     const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx'] });
 
     const source = fakeSource({ blog: 'content/blog' }, [
@@ -113,28 +113,25 @@ describe('loadContent', () => {
     [true, ['route-shadowed']],
     [false, []],
     [undefined, []],
-  ])(
-    'checks the routes once every page is known, when they are split (%s) @allure.label.severity:critical',
-    async (splitRoutes, expected) => {
-      const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx'], 'content/cat': [] });
-      const source = fakeSource({ blog: 'content/blog', cat: 'content/cat' }, [doc('cat/sub/a.mdx')]);
-      // A collection based at the blog's category: it takes the post's URL, `/blog/cat/sub/a`, over.
-      const cat = defineCollection({ entry: 'catPage', base: 'blog/cat', grammar: [locale(), slug()] });
+  ])('checks the routes once every page is known, when they are split (%s)', async (splitRoutes, expected) => {
+    const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx'], 'content/cat': [] });
+    const source = fakeSource({ blog: 'content/blog', cat: 'content/cat' }, [doc('cat/sub/a.mdx')]);
+    // A collection based at the blog's category: it takes the post's URL, `/blog/cat/sub/a`, over.
+    const cat = defineCollection({ entry: 'catPage', base: 'blog/cat', grammar: [locale(), slug()] });
 
-      const assembly = await loadContent({
-        ...base,
-        collections: { blog: blogWithContent, cat },
-        ...(splitRoutes === undefined ? {} : { splitRoutes }),
-        paths,
-        source,
-      });
+    const assembly = await loadContent({
+      ...base,
+      collections: { blog: blogWithContent, cat },
+      ...(splitRoutes === undefined ? {} : { splitRoutes }),
+      paths,
+      source,
+    });
 
-      expect(assembly.entries).toHaveLength(1);
-      expect(assembly.diagnostics.filter((d) => d.code === 'route-shadowed').map((d) => d.code)).toEqual(expected);
-    },
-  );
+    expect(assembly.entries).toHaveLength(1);
+    expect(assembly.diagnostics.filter((d) => d.code === 'route-shadowed').map((d) => d.code)).toEqual(expected);
+  });
 
-  it('reports a directory that cannot be listed and keeps going @allure.label.severity:critical', async () => {
+  it('reports a directory that cannot be listed and keeps going', async () => {
     const assembly = await loadContent({ ...base, paths: memoryLister({}), source: fakeSource({ blog: 'nope' }, []) });
 
     expect(assembly.diagnostics).toEqual(
@@ -148,7 +145,7 @@ describe('loadContent', () => {
     );
   });
 
-  it('throws when a collection is declared on one side only (invalid configuration) @allure.label.severity:critical', async () => {
+  it('throws when a collection is declared on one side only (invalid configuration)', async () => {
     const paths = memoryLister({ a: [] });
 
     await expect(loadContent({ ...base, paths, source: fakeSource({}, []) })).rejects.toThrow(
@@ -159,7 +156,7 @@ describe('loadContent', () => {
     );
   });
 
-  it('stops before loading documents when aborted @allure.label.severity:critical', async () => {
+  it('stops before loading documents when aborted', async () => {
     let loaded = false;
 
     const source: ContentSource = {
@@ -185,7 +182,7 @@ describe('loadContent', () => {
     expect(loaded).toBe(false);
   });
 
-  it('yields each entry as soon as its document arrives, before the source ends @allure.label.severity:critical', async () => {
+  it('yields each entry as soon as its document arrives, before the source ends', async () => {
     const order: string[] = [];
 
     const source: ContentSource = {
@@ -217,7 +214,7 @@ describe('loadContent', () => {
     ]);
   });
 
-  it('gives the same assembly whatever the order of the source (determinism) @allure.label.severity:critical', async () => {
+  it('gives the same assembly whatever the order of the source (determinism)', async () => {
     const files = ['cat/sub/a.mdx', 'cat/sub/b.mdx', 'cat/sub/c.mdx'];
     const paths = memoryLister({ 'content/blog': files });
     const documents = files.map(doc);
@@ -231,7 +228,7 @@ describe('loadContent', () => {
     expect(await run(reversed)).toEqual(await run(documents));
   });
 
-  it('ends with a summary carrying every diagnostic, including missing documents @allure.label.severity:critical', async () => {
+  it('ends with a summary carrying every diagnostic, including missing documents', async () => {
     const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx', 'cat/sub/b.mdx'] });
     const events: ContentEvent[] = [];
 
@@ -252,7 +249,29 @@ describe('loadContent', () => {
     ]);
   });
 
-  it('throws on a document delivered twice (broken source contract) @allure.label.severity:critical', async () => {
+  it('never streams a draft in production: only its path, and why it is out @allure.label.severity:critical', async () => {
+    const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx', 'cat/sub/b.mdx'] });
+    const draft = { ...doc('cat/sub/b.mdx'), data: { draft: true } };
+    const events: ContentEvent[] = [];
+
+    for await (const event of streamContent({
+      ...base,
+      environment: { drafts: 'exclude', testContent: 'include' },
+      paths,
+      source: fakeSource({ blog: 'content/blog' }, [doc('cat/sub/a.mdx'), draft]),
+    })) {
+      events.push(event);
+    }
+
+    expect(events.flatMap((event) => (event.kind === 'entry' ? [event.entry.descriptor.sourcePath] : []))).toEqual([
+      'cat/sub/a.mdx',
+    ]);
+    expect(events.flatMap((event) => (event.kind === 'summary' ? event.excluded : []))).toEqual([
+      { entry: { collection: 'blog', sourcePath: 'cat/sub/b.mdx' }, reason: 'draft' },
+    ]);
+  });
+
+  it('throws on a document delivered twice (broken source contract)', async () => {
     const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx'] });
     const source = fakeSource({ blog: 'content/blog' }, [doc('cat/sub/a.mdx'), doc('cat/sub/a.mdx')]);
 
@@ -306,7 +325,7 @@ describe('loadContent: frontmatter inherited between translations', () => {
       source,
     });
 
-  it('completes a translation from the default locale, validated again, keeping what the transform added @allure.label.severity:critical', async () => {
+  it('completes a translation from the default locale, validated again, keeping what the transform added', async () => {
     const assembly = await load(
       validating([version('en/lesson.mdx', { title: 'The lesson' }, false), version('lesson.mdx', french, true)]),
       ['lesson.mdx', 'en/lesson.mdx'],
@@ -326,7 +345,7 @@ describe('loadContent: frontmatter inherited between translations', () => {
     expect(assembly.entries.find((entry) => entry.descriptor.locale === 'fr')?.data).not.toHaveProperty('validated');
   });
 
-  it('reports a required shared field with no default version to take it from, naming the locale and key @allure.label.severity:critical', async () => {
+  it('reports a required shared field with no default version to take it from, naming the locale and key', async () => {
     const assembly = await load(validating([version('en/lesson.mdx', { title: 'The lesson' }, false)]), [
       'en/lesson.mdx',
     ]);
@@ -341,7 +360,7 @@ describe('loadContent: frontmatter inherited between translations', () => {
     );
   });
 
-  it('refuses a source delivering frontmatter to complete without a way to validate it @allure.label.severity:critical', async () => {
+  it('refuses a source delivering frontmatter to complete without a way to validate it', async () => {
     const source = fakeSource({ lessons: 'content/lessons' }, [
       version('lesson.mdx', french, true),
       version('en/lesson.mdx', { title: 'The lesson' }, false),

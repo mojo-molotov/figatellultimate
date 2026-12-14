@@ -1,0 +1,640 @@
+// @vitest-environment happy-dom
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
+import type { UrlAdapter } from '@figatellultimate/facets';
+import type { PostItem } from '@figatellultimate/site/blog';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { isValidElement, useState, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/navigation.js', () => ({
+  usePathname: () => '/archive',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND');
+  },
+}));
+
+import {
+  BlogListingView,
+  createNextBlog,
+  NextPostFooter,
+  NextPostMeta,
+  NextPostSeries,
+  NextPostSeriesPager,
+  NextSeriesPage,
+  type BlogListingViewLabels,
+} from '../blog.js';
+import { createNextSite, NextPostCard, NextUiProvider } from '../index.js';
+import { createNextBlogRoutes, createNextSiteCore } from '../routes.js';
+import { testCompiler, testTranslator } from './kit-i18n.js';
+
+describe('@figatellultimate/next16/kit: blog', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('renders NextPostCard inside NextUiProvider', () => {
+    const { container } = render(
+      <NextUiProvider>
+        <NextPostCard
+          card={{
+            href: '/blog/hello',
+            title: 'Hello World',
+            description: 'Intro post',
+            locale: 'en',
+            tags: [{ key: 'ts', label: 'TypeScript' }],
+            authors: [{ key: 'ada', name: 'Ada' }],
+            labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
+          }}
+        />
+      </NextUiProvider>,
+    );
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Hello World' })).toBeTruthy();
+    expect(container.querySelector('[data-key="/blog/hello"]')).toBeTruthy();
+  });
+
+  it('renders NextSeriesPage and post chrome components', () => {
+    const site = { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' };
+
+    const card = {
+      href: '/blog/part-1',
+      title: 'Part 1',
+      locale: 'en',
+      tags: [],
+      authors: [],
+      labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
+    };
+
+    const series = {
+      key: 'type-discipline',
+      title: 'Type Discipline',
+      description: 'Notes',
+      url: '/series/type-discipline',
+      navigation: {
+        position: 1,
+        total: 2,
+        previous: undefined,
+        next: { url: '/blog/part-2', title: 'Part 2' },
+        parts: [
+          { url: '/blog/part-1', title: 'Part 1', order: 1, current: true },
+          { url: '/blog/part-2', title: 'Part 2', order: 2, current: false },
+        ],
+      },
+    };
+
+    const { container } = render(
+      <>
+        <NextSeriesPage
+          site={site}
+          locale="en"
+          url="/series/type-discipline"
+          title="Type Discipline"
+          description="Notes"
+          header={<header>H</header>}
+          parts={[{ url: '/blog/part-1', title: 'Part 1' }]}
+          cards={{ '/blog/part-1': card }}
+        />
+        <NextPostMeta
+          date="2026-05-01"
+          locale="en"
+          updated="2026-05-05"
+          formatUpdated={(date) => `Updated ${date}`}
+          reading="3 min"
+        />
+        <NextPostSeries series={series} labels={{ nav: 'Series', progress: '1 / 2', overview: 'All' }} />
+        <NextPostSeriesPager series={series} labels={{ nav: 'Parts', previous: 'Prev', next: 'Next' }} />
+        <NextPostFooter
+          site={site}
+          url="/blog/part-1"
+          title="Part 1"
+          date="2026-05-01"
+          locale="en"
+          tags={[{ key: 'ts', label: 'TS' }]}
+          authors={[{ key: 'ada', name: 'Ada', bio: 'Bio', avatar: '/a.png', url: '/authors/ada' }]}
+          related={[]}
+          shareLabels={{ share: 'Share', copy: 'Copy', copied: 'Copied' }}
+          labels={{ tags: 'Tags', authors: 'Authors', related: 'Related' }}
+        />
+      </>,
+    );
+
+    expect(container.querySelector('[data-slot="series-header"] h1')?.textContent).toBe('Type Discipline');
+    expect(container.querySelector('[data-slot="post-meta"]')?.textContent).toContain('3 min');
+    expect(container.querySelector('[data-slot="post-footer"]')?.textContent).toContain('Ada');
+  });
+
+  it('serves a blog configured without series, its series route prerendering nothing and answering 404', () => {
+    const translator = (key: string): string => key;
+
+    const siteCore = createNextSiteCore(
+      {
+        locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+        urls: {
+          mounted: [],
+          findByUrl: () => Promise.resolve(undefined),
+          pageAt: () => Promise.resolve(undefined),
+          routeParamsOf: () => [],
+          segmentsOf: (url) => url.split('/').filter(Boolean),
+          urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+          metadataFields: { blog: { title: 'title' } },
+          pageSegment: 'page',
+        },
+        navigationOf: () => [],
+      },
+      {
+        site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+        i18n: {
+          getTranslations: () => Promise.resolve(translator),
+          getLocale: () => Promise.resolve('en'),
+          compileFor: () => Promise.resolve(<K extends string>(key: K) => ({ key, message: '' })),
+        },
+        toMarkdown: (body) => body,
+      },
+    );
+
+    const siteKit = createNextSite(siteCore, {
+      appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
+      mdx: { render: () => <p>Rendered</p> },
+      search: { collections: () => ({ blog: 'Blog' }) },
+    });
+
+    const blogRoutes = createNextBlogRoutes(siteCore, {
+      collection: 'blog',
+      base: 'blog',
+      index: [],
+      findByUrl: () => Promise.resolve(undefined),
+      findFolderByUrl: () => undefined,
+      listingIndexes: () => [],
+      folderBatches: () => [],
+      taxonomies: {
+        tags: { terms: ['guide'] },
+        authors: {
+          base: 'authors',
+          terms: ['igor'],
+          data: { igor: { avatar: '/igor.jpeg' } },
+          findByUrl: () => undefined,
+          termUrl: () => undefined,
+          listingIndexes: () => [],
+        },
+      },
+    });
+
+    const blog = createNextBlog(siteKit, blogRoutes);
+
+    expect(blog.seriesRoute.generateStaticParams()).toEqual([]);
+    expect(() => blog.seriesRoute.Page({ params: Promise.resolve({ locale: 'en', url: ['x'] }) })).toThrow(
+      'NEXT_NOT_FOUND',
+    );
+  });
+
+  function blogWithSeries() {
+    const post = {
+      url: '/blog/news/launch',
+      locale: 'en' as const,
+      terms: { tags: [], authors: [], series: ['releases'] as const },
+      reading: { minutes: 3 },
+      data: {
+        headline: 'Launch',
+        publishedAt: '2026-05-01',
+        revisedAt: '2026-05-03',
+        title: 'Conventional title',
+        date: '1999-01-01',
+        updated: '1999-01-02',
+      },
+      related: ['/blog/news/update', '/docs/setup', '/gone'],
+    };
+
+    const next: typeof post = {
+      ...post,
+      url: '/blog/news/update',
+      data: {
+        headline: 'Update',
+        publishedAt: '2026-05-02',
+        revisedAt: '2026-05-04',
+        title: 'Other conventional title',
+        date: '1999-01-01',
+        updated: '1999-01-02',
+      },
+    };
+
+    const posts = new Map([post, next].map((item) => [item.url, item]));
+
+    const entryOf = (item: typeof post) => ({
+      kind: 'entry' as const,
+      collection: 'blog' as const,
+      entry: {
+        url: item.url,
+        locale: item.locale,
+        alternates: {},
+        data: { ...item.data, headings: [] },
+        body: '',
+      },
+    });
+
+    const setup = {
+      kind: 'entry' as const,
+      collection: 'pages' as const,
+      entry: {
+        url: '/docs/setup',
+        locale: post.locale,
+        alternates: {},
+        data: { label: 'Setup', headings: [] },
+        body: '',
+      },
+    };
+
+    const series = {
+      url: '/series/releases',
+      locale: post.locale,
+      term: 'releases' as const,
+      alternates: {},
+      entries: [post, next].map((item) => ({ item })),
+      page: 1,
+      pages: 1,
+      first: '/series/releases',
+    };
+
+    const siteCore = createNextSiteCore(
+      {
+        locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+        urls: {
+          mounted: [],
+          findByUrl: (url) => {
+            const item = posts.get(url);
+
+            return Promise.resolve(item === undefined ? (url === setup.entry.url ? setup : undefined) : entryOf(item));
+          },
+          pageAt: () => Promise.resolve(undefined),
+          routeParamsOf: () => [],
+          segmentsOf: (url) => url.split('/').filter(Boolean),
+          urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+          metadataFields: {
+            blog: { title: 'headline', publishedTime: 'publishedAt', modifiedTime: 'revisedAt' },
+            pages: { title: 'label' },
+          },
+          pageSegment: 'page',
+        },
+        navigationOf: () => [],
+      },
+      {
+        site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+        i18n: {
+          getTranslations: () => Promise.resolve(testTranslator),
+          getLocale: () => Promise.resolve('en'),
+          compileFor: () => Promise.resolve(<K extends string>(key: K) => ({ key, message: '' })),
+        },
+        toMarkdown: (body) => body,
+      },
+    );
+
+    const siteKit = createNextSite(siteCore, {
+      appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
+      mdx: { render: () => <p>Rendered</p> },
+      search: { collections: () => ({ blog: 'Blog' }) },
+    });
+
+    const blogRoutes = createNextBlogRoutes(siteCore, {
+      collection: 'blog',
+      base: 'blog',
+      index: [],
+      findByUrl: (url) => Promise.resolve(posts.get(url)),
+      findFolderByUrl: () => undefined,
+      listingIndexes: () => [],
+      folderBatches: () => [],
+      taxonomies: {
+        tags: { terms: [] },
+        authors: {
+          base: 'authors',
+          terms: [],
+          data: {},
+          findByUrl: () => undefined,
+          termUrl: () => undefined,
+          listingIndexes: () => [],
+        },
+        series: {
+          base: 'series',
+          terms: ['releases'],
+          findByUrl: (url) => (url === series.url ? series : undefined),
+          termUrl: () => series.url,
+        },
+      },
+    });
+
+    const blog = createNextBlog(siteKit, blogRoutes);
+
+    return { blog, blogRoutes, post, next };
+  }
+
+  it('uses the configured editorial fields in oEmbed instead of conventional frontmatter names', async () => {
+    const { blogRoutes } = blogWithSeries();
+
+    const response = await blogRoutes.oembedRoute.GET(new Request('https://example.com/en/oembed/blog/news/launch'), {
+      params: Promise.resolve({ locale: 'en', url: ['blog', 'news', 'launch'] }),
+    });
+
+    const json: unknown = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json).toMatchObject({ title: 'Launch' });
+  });
+
+  it("builds an app's own page at a post's URL as the blog route does, its children added, any other locale a 404", async () => {
+    const { blog, post } = blogWithSeries();
+    const own = blog.own(() => Promise.resolve(post), <i data-testid="castagna" />);
+    const props = { params: Promise.resolve({ locale: 'en' }) };
+    const page = await own.Page(props);
+
+    type EntryPageProps = {
+      readonly found: { readonly entry: { readonly url: string } };
+      readonly footer: ReactNode;
+      readonly meta: ReactNode;
+    };
+    expect(isValidElement<EntryPageProps>(page)).toBe(true);
+
+    if (isValidElement<EntryPageProps>(page)) {
+      expect(page.props.found.entry.url).toBe('/blog/news/launch');
+      expect(page.props.meta).toMatchObject({ props: { date: '2026-05-01', updated: '2026-05-03' } });
+      render(page.props.footer);
+      expect(screen.getByTestId('castagna')).toBeTruthy();
+      // Another collection's entry is a link by its own title field; a URL no page has is left out.
+      expect(screen.getByRole('link', { name: 'Update' }).getAttribute('href')).toBe('/blog/news/update');
+      expect(screen.getByRole('link', { name: 'Setup' }).getAttribute('href')).toBe('/docs/setup');
+      expect(screen.queryByRole('link', { name: '/gone' })).toBeNull();
+    }
+
+    expect((await own.generateMetadata(props)).title).toBe('Launch · Demo');
+    await expect(own.Page({ params: Promise.resolve({ locale: 'xx' }) })).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(blog.own(() => Promise.resolve({ ...post, url: '/blog/news/gone' })).Page(props)).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+  });
+
+  it('resets the native series disclosure on a different post while preserving it on the same post', async () => {
+    const { blog, post, next } = blogWithSeries();
+    const props = { params: Promise.resolve({ locale: 'en' }) };
+
+    const introOf = async (item: typeof post): Promise<ReactNode> => {
+      const page = await blog.own(() => Promise.resolve(item)).Page(props);
+
+      if (!isValidElement<{ readonly intro: ReactNode }>(page)) throw new Error('Expected a blog entry page');
+
+      return page.props.intro;
+    };
+
+    const { container, rerender } = render(await introOf(post));
+    const details = container.querySelector('details');
+
+    if (details === null) throw new Error('Expected a series disclosure');
+
+    expect(details.open).toBe(false);
+    details.open = true;
+    rerender(await introOf(post));
+    expect(container.querySelector('details')?.open).toBe(true);
+
+    rerender(await introOf(next));
+    expect(container.querySelector('[data-slot="series-current"]')?.textContent).toBe('Update');
+    expect(container.querySelector('details')?.open).toBe(false);
+  });
+
+  it('filters and paginates BlogListingView through a stateful UrlAdapter', () => {
+    const items: readonly PostItem[] = [
+      { url: '/blog/ts-1', tags: ['ts'], authors: ['ada'], byDate: 0, byTitle: 0 },
+      { url: '/blog/css-1', tags: ['css'], authors: ['ada'], byDate: 1, byTitle: 1 },
+      { url: '/blog/ts-2', tags: ['ts'], authors: ['grace'], byDate: 2, byTitle: 2 },
+    ];
+
+    const labels: BlogListingViewLabels = {
+      total: (count) => `${String(count)} posts`,
+      sort: {
+        trigger: 'Sort',
+        sort: (sort) => sort,
+      },
+      options: {
+        trigger: (selected) => `Filters (${String(selected)})`,
+        content: 'Filters',
+      },
+      facets: {
+        tags: {
+          trigger: (selected) => `Tags (${String(selected)})`,
+          filter: 'Search tags',
+          list: 'Tags',
+          empty: 'No tags',
+          term: (term) => term,
+          clear: 'Clear tags',
+          unavailable: 'Unavailable',
+        },
+        authors: {
+          trigger: (selected) => `Authors (${String(selected)})`,
+          filter: 'Search authors',
+          list: 'Authors',
+          empty: 'No authors',
+          term: (term) => term,
+          clear: 'Clear authors',
+          unavailable: 'Unavailable',
+        },
+      },
+      reset: 'Reset filters',
+      failure: { unavailable: 'Failed', retry: 'Retry' },
+      pageSelect: {
+        trigger: 'Page',
+        current: (page, pages) => `Page ${String(page)} of ${String(pages)}`,
+        page: (page) => `Page ${String(page)}`,
+      },
+      pagination: {
+        nav: 'Pagination',
+        previous: 'Previous',
+        next: 'Next',
+        page: (page) => `Page ${String(page)}`,
+        current: (page, pages) => `Page ${String(page)} of ${String(pages)}`,
+        more: (pages) => `Pages ${pages.join(', ')}`,
+      },
+    };
+
+    function Harness() {
+      const [search, setSearch] = useState('');
+
+      const url: UrlAdapter = {
+        search,
+        navigate: (next) => {
+          setSearch(next);
+        },
+      };
+
+      return (
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('?tags=ts');
+            }}
+          >
+            Filter TS
+          </button>
+          <BlogListingView
+            items={items}
+            url={url}
+            locale="en"
+            dir="ltr"
+            defaultPerPage={2}
+            labels={labels}
+            renderCard={(key) => <article key={key}>{key}</article>}
+          />
+        </div>
+      );
+    }
+
+    render(<Harness />);
+
+    // Default sort is `date-desc`: byDate 2 and 1 appear on page 1; byDate 0 is on page 2.
+    expect(screen.getByText('3 posts')).toBeTruthy();
+    expect(screen.getByText('/blog/ts-2')).toBeTruthy();
+    expect(screen.getByText('/blog/css-1')).toBeTruthy();
+    expect(screen.queryByText('/blog/ts-1')).toBeNull();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Page 2' }));
+    expect(screen.getByText('/blog/ts-1')).toBeTruthy();
+    expect(screen.queryByText('/blog/ts-2')).toBeNull();
+
+    // Filtering by tag narrows the list to both TS posts and resets to page 1.
+    fireEvent.click(screen.getByRole('button', { name: 'Filter TS' }));
+
+    expect(screen.getByText('2 posts')).toBeTruthy();
+    expect(screen.getByText('/blog/ts-2')).toBeTruthy();
+    expect(screen.getByText('/blog/ts-1')).toBeTruthy();
+    expect(screen.queryByText('/blog/css-1')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    expect(screen.getByText('3 posts')).toBeTruthy();
+  });
+
+  it('builds RSS feed, oEmbed, and listing static routes in createNextBlogRoutes', async () => {
+    const post = {
+      url: '/blog/guides/ts-intro',
+      locale: 'en' as const,
+      alternates: { en: '/blog/guides/ts-intro' },
+      segments: { category: 'guides' },
+      terms: { tags: ['ts'] as const, authors: ['ada'] as const, series: [] as const },
+      reading: { minutes: 3 },
+      data: { title: 'TypeScript Intro', description: 'Learn TS', date: '2026-05-01' },
+      related: [] as const,
+    };
+
+    const siteCore = createNextSiteCore(
+      {
+        locales: { list: ['en'] as const, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+        urls: {
+          mounted: [
+            {
+              kind: 'entry' as const,
+              url: post.url,
+              locale: 'en' as const,
+              collection: 'blog' as const,
+              key: 'guides/ts-intro',
+              alternates: post.alternates,
+              indexed: true,
+              llms: false,
+            },
+          ],
+          findByUrl: () => Promise.resolve(undefined),
+          pageAt: () => Promise.resolve(undefined),
+          routeParamsOf: () => [],
+          segmentsOf: (url) => url.split('/').filter(Boolean),
+          urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+          metadataFields: { blog: { title: 'title', description: 'description', publishedTime: 'date' } },
+          pageSegment: 'page',
+        },
+        navigationOf: () => [],
+      },
+      {
+        site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+        i18n: {
+          getTranslations: () =>
+            Promise.resolve((key: string): string => {
+              const map: Record<string, string> = {
+                'ui.feed.title': 'Demo Blog',
+                'ui.feed.description': 'Latest posts',
+                'taxonomies.tags.ts.label': 'TypeScript',
+                'taxonomies.authors.ada.name': 'Ada Lovelace',
+                'taxonomies.authors.ada.bio': 'Pioneer',
+              };
+
+              return map[key] ?? key;
+            }),
+          getLocale: () => Promise.resolve('en'),
+          compileFor: () => Promise.resolve(testCompiler),
+        },
+        toMarkdown: (body) => body,
+      },
+    );
+
+    const blogRoutes = createNextBlogRoutes(siteCore, {
+      collection: 'blog',
+      base: 'blog',
+      index: [
+        {
+          url: post.url,
+          locale: 'en',
+          alternates: post.alternates,
+          reserved: false,
+          segments: post.segments,
+          terms: post.terms,
+          load: () => Promise.resolve({ data: post.data }),
+        },
+      ],
+      findByUrl: (url) => Promise.resolve(url === post.url ? post : undefined),
+      findFolderByUrl: () => undefined,
+      listingIndexes: () => [],
+      folderBatches: () => [],
+      taxonomies: {
+        tags: { terms: ['ts'] as const },
+        authors: {
+          base: 'blog',
+          terms: ['ada'] as const,
+          data: { ada: { avatar: '/ada.png' } },
+          findByUrl: () => undefined,
+          termUrl: (term) => `/authors/${term}`,
+          listingIndexes: () => [],
+        },
+        series: {
+          base: 'blog',
+          terms: [] as const,
+          findByUrl: () => undefined,
+          termUrl: () => undefined,
+        },
+      },
+    });
+
+    expect(blogRoutes.feedRoute.generateStaticParams()).toEqual([{ locale: 'en' }]);
+
+    const feedRes = await blogRoutes.feedRoute.GET(new Request('https://example.com/en/feed.xml'), {
+      params: Promise.resolve({ locale: 'en' }),
+    });
+
+    const feedXml = await feedRes.text();
+
+    expect(feedRes.status).toBe(200);
+    expect(feedXml).toContain('<title>TypeScript Intro</title>');
+    expect(feedXml).toContain('Ada Lovelace');
+
+    expect(blogRoutes.oembedRoute.generateStaticParams()).toEqual([
+      { locale: 'en', url: ['blog', 'guides', 'ts-intro'] },
+    ]);
+
+    const oembedRes = await blogRoutes.oembedRoute.GET(
+      new Request('https://example.com/en/oembed/blog/guides/ts-intro'),
+      {
+        params: Promise.resolve({ locale: 'en', url: ['blog', 'guides', 'ts-intro'] }),
+      },
+    );
+
+    const oembedJson: unknown = await oembedRes.json();
+
+    expect(oembedRes.status).toBe(200);
+    expect(oembedJson).toMatchObject({ title: 'TypeScript Intro', author_name: 'Ada Lovelace' });
+  });
+});

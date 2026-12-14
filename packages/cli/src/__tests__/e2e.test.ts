@@ -158,7 +158,7 @@ export async function rejected(): Promise<void> {
     expect(built.output).toContain(says);
   });
 
-  it('an aborted run never writes: a stale generation cannot overwrite a newer one (watch) @allure.label.severity:blocker', async () => {
+  it('an aborted run never writes: a stale generation cannot overwrite a newer one (watch) @allure.label.severity:critical', async () => {
     await project.create('content/pages/new-page.mdx', '---\ntitle: New\n---\nNew.\n');
 
     try {
@@ -184,7 +184,7 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it('a build removes a header-marked generated file it does not produce @allure.label.severity:blocker', async () => {
+  it('a build removes a header-marked generated file it does not produce @allure.label.severity:critical', async () => {
     // A module carrying the generated header, at a path the build does not produce (it emits `.js`).
     await project.create(
       '.figatellultimate/pages/index.ts',
@@ -197,7 +197,7 @@ export async function rejected(): Promise<void> {
     expect(await project.exists('.figatellultimate/pages/index.js')).toBe(true);
   });
 
-  it('a missing local image is an error: nothing is written, the closest file is suggested @allure.label.severity:blocker', async () => {
+  it('a missing local image is an error: nothing is written, the closest file is suggested', async () => {
     await project.create('public/maps/world.png', 'png');
     await project.create('content/pages/atlas.mdx', '---\ntitle: Atlas\n---\n![The world](/maps/wrold.png)\n');
 
@@ -222,7 +222,7 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it('never lists a folder out of the public one to suggest an image @allure.label.severity:blocker', async () => {
+  it('never lists a folder out of the public one to suggest an image @allure.label.severity:critical', async () => {
     await project.create('public/maps/world.png', 'png');
     await project.create('private/keys.png', 'png');
     await project.create('content/pages/atlas.mdx', '---\ntitle: Atlas\n---\n![Keys](/../private/kyes.png)\n');
@@ -241,7 +241,7 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it('finds an image whose name starts with two dots: inside the public folder, not out of it @allure.label.severity:blocker', async () => {
+  it('finds an image whose name starts with two dots: inside the public folder, not out of it', async () => {
     await project.create('public/..dots.png', 'png');
     await project.create('content/pages/atlas.mdx', '---\ntitle: Atlas\n---\n![Dots](/..dots.png)\n');
 
@@ -256,7 +256,7 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it('never writes an absolute path into the generated modules @allure.label.severity:blocker', async () => {
+  it('never writes an absolute path into the generated modules @allure.label.severity:critical', async () => {
     const generated = await project.readDir('.figatellultimate');
 
     for (const entry of generated.filter((e) => e.dirent.isFile())) {

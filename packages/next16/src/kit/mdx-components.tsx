@@ -6,7 +6,7 @@
  *     - A remembered group of tabs (the package manager) keeps the reader's choice under a key of its own, so two
  *       remembered groups never overwrite each other; any other group keeps it to its block.
  *
- * Invariants, checked by `kit.test.tsx`:
+ * Invariants, checked by `kit-site.test.tsx`:
  *     - A group's tab list is named by the group's label, else by the translated `code.tabs`.
  */
 import { PROSE_IMAGE_SIZES } from '@figatellultimate/themes';

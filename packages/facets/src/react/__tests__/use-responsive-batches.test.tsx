@@ -268,15 +268,16 @@ describe('useResponsiveBatches', () => {
 
 describe('useResponsiveBatches, back to a scroll-loaded list', () => {
   /** A phone's list: its loaded items, and a button loading the next batch. */
-  function List({ batchUrls }: { readonly batchUrls: readonly string[] }) {
-    const { loadedScrollBatches, loadMore, hasMoreScroll, sentinelRef } = useResponsiveBatches({
+  function List({ batchUrls, offline = false }: { readonly batchUrls: readonly string[]; readonly offline?: boolean }) {
+    const { loadedScrollBatches, loadMore, hasMoreScroll, sentinelRef, status } = useResponsiveBatches({
       batchUrls,
-      load: (url) => Promise.resolve([`${url}:a`, `${url}:b`]),
+      load: (url) => (offline ? Promise.reject(new Error('offline')) : Promise.resolve([`${url}:a`, `${url}:b`])),
     });
 
     return (
       <div>
         <span data-testid="items">{loadedScrollBatches.flat().join(',')}</span>
+        <span data-testid="status">{status}</span>
         <button type="button" onClick={loadMore}>
           more
         </button>
@@ -330,6 +331,22 @@ describe('useResponsiveBatches, back to a scroll-loaded list', () => {
     await waitFor(() => {
       expect(scrollTo).toHaveBeenCalledWith(0, 1234);
     });
+  });
+
+  it('says its batches failed when they cannot be given back, and leaves the reader at the top', async () => {
+    phone();
+    const urls = ['/lost/1', '/lost/2', '/lost/3'];
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    await leave(urls, 4321);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    render(<List batchUrls={urls} offline />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('status').textContent).toBe('error');
+    });
+    expect(screen.getByTestId('items').textContent).toBe('');
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 4321);
   });
 
   it.each([

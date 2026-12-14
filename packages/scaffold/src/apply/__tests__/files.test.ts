@@ -24,7 +24,7 @@ describe('createNodeFiles', () => {
   });
 
   it.each(['../outside.txt', '/absolute.txt', 'content/../../outside.txt', 'content\\outside.txt'])(
-    'refuses the unsafe path %s',
+    'refuses the unsafe path %s @allure.label.severity:critical',
     async (path) => {
       const files = createNodeFiles(folder.basePath);
 

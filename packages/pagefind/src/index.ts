@@ -39,7 +39,7 @@
  *
  * Invariants, checked by the test each one names:
  *     - Code blocks and tables of code are left out of the index and of excerpts (`browser-bundle.test.ts`).
- *     - Every bundle is complete once `indexSite` returns, repeated against a timing race (`index-site.test.ts`).
+ *     - Every bundle is complete once `indexSite` returns, a race repeated weekly (`index-site.lab.test.ts`).
  *     - A folder holding anything but bundles is refused, untouched, with or without pages (`index-site.test.ts`).
  *     - A page given as a function is read once the one before it is indexed (`index-site.test.ts`).
  *     - Empty pages are reported without overwriting existing bundles (`index-site.test.ts`).

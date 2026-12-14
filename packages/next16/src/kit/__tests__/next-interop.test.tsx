@@ -307,7 +307,7 @@ describe('NextLink navigation scroll', () => {
     expect(scroll).toHaveBeenCalledWith({ top: 1234, behavior: 'instant' });
   });
 
-  it('hears a Back pressed while the router is pending, its own boundary suspended @allure.label.severity:critical', async () => {
+  it('hears a Back pressed while the router is pending, its own boundary suspended', async () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const { NextUiProvider } = await import('../ui-provider.js');
 

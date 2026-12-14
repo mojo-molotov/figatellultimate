@@ -30,7 +30,7 @@ describe('SkipLink', () => {
     expect((await axe.run(document.body, { rules: { region: { enabled: false } } })).violations).toEqual([]);
   });
 
-  it('leads to the content id it is given @allure.label.severity:critical', () => {
+  it('leads to the content id it is given', () => {
     render(<SkipLink label="«Aller à l’article»" target="article" />);
 
     expect(screen.getByRole('link', { name: '«Aller à l’article»' }).getAttribute('href')).toBe('#article');

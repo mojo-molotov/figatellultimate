@@ -122,7 +122,7 @@ function typecheck(app: string): string[] {
 }
 
 describe('emit', () => {
-  it('generates the Next client imports and typed MDX registry under a custom output folder @allure.label.severity:critical', () => {
+  it('generates the Next client imports and typed MDX registry under a custom output folder', () => {
     const output = 'generated/content';
 
     const configured = defineConfig({
@@ -149,7 +149,7 @@ describe('emit', () => {
     expect(file(generated, 'mdx/index.d.ts')).toContain('typeof import("../../../components/chart")["default"]');
   });
 
-  it('keys siteManifest taxonomies by taxonomy name and preserves renamed reference fields (including non-identifiers) @allure.label.severity:critical', () => {
+  it('keys siteManifest taxonomies by taxonomy name and preserves renamed reference fields (including non-identifiers)', () => {
     const configured = defineConfig({
       ...config,
       collections: {
@@ -169,7 +169,7 @@ describe('emit', () => {
     expect(file(generated, 'site/index.js')).toContain('field: "post-tags"');
   });
 
-  it('keeps folder helpers in the manifest when a configured collection has no published entries @allure.label.severity:critical', () => {
+  it('keeps folder helpers in the manifest when a configured collection has no published entries', () => {
     const configured = defineConfig({
       ...config,
       collections: {
@@ -207,7 +207,7 @@ describe('emit', () => {
     expect(file(generated, 'site/index.d.ts')).toContain('findFolderByUrl: typeof findBlogFolderByUrl;');
   });
 
-  it('emits the configured MDX evaluation limits in the site manifest @allure.label.severity:critical', () => {
+  it('emits the configured MDX evaluation limits in the site manifest', () => {
     const configured = defineConfig({
       ...config,
       mdx: {
@@ -224,7 +224,7 @@ describe('emit', () => {
     expect(file(generated, 'site/index.d.ts')).toContain('memoryLimitMb: number;');
   });
 
-  it('emits locales, then per collection an index (.js + .d.ts), types (.d.ts) and one data module per entry (.js) @allure.label.severity:critical', () => {
+  it('emits locales, then per collection an index (.js + .d.ts), types (.d.ts) and one data module per entry (.js)', () => {
     expect(
       generate()
         .map((f) => f.path)
@@ -269,7 +269,7 @@ describe('emit', () => {
     }
   });
 
-  it('emits the facet indexes of collections that reference taxonomies, keyed by entry URL @allure.label.severity:critical', () => {
+  it('emits the facet indexes of collections that reference taxonomies, keyed by entry URL', () => {
     const generated = generate();
 
     expect(file(generated, 'blog/index.js')).toContain('export const blogFacets = {"tags":{"cello":[');
@@ -278,7 +278,7 @@ describe('emit', () => {
     expect(file(generated, 'pages/index.js')).not.toContain('Facets');
   });
 
-  it('is deterministic: byte-identical output whatever the order of the documents @allure.label.severity:critical', () => {
+  it('is deterministic: byte-identical output whatever the order of the documents', () => {
     expect(generate('reverse')).toEqual(generate());
   });
 
@@ -303,15 +303,15 @@ describe('emit', () => {
 });
 
 describe('generated getters (types)', () => {
-  it('control: the in-memory compiler does report errors (so a clean result is meaningful) @allure.label.severity:critical', () => {
+  it('control: the in-memory compiler does report errors (so a clean result is meaningful) @allure.label.severity:trivial', () => {
     expect(typecheck("export const wrong: number = 'a';")).toHaveLength(1);
   });
 
-  it('compile cleanly on their own @allure.label.severity:critical', () => {
+  it('compile cleanly on their own @allure.label.severity:blocker', () => {
     expect(typecheck('export {};')).toEqual([]);
   });
 
-  it('type every metadata field a collection can declare, its order field included @allure.label.severity:critical', () => {
+  it('type every metadata field a collection can declare, its order field included', () => {
     const app = `
 import { metadataFields } from './.figatellultimate/urls/index.js';
 
@@ -321,7 +321,7 @@ export const order: string | undefined = metadataFields.pages.order;
     expect(typecheck(app)).toEqual([]);
   });
 
-  it('emits siteManifest grouping locales, urls and mounted collections with their exact literal types @allure.label.severity:critical', () => {
+  it('emits siteManifest grouping locales, urls and mounted collections with their exact literal types', () => {
     const app = `
 import { siteManifest } from './.figatellultimate/site/index.js';
 
@@ -443,7 +443,7 @@ export async function app(): Promise<void> {
     expect(diagnostics).toEqual([]);
   });
 
-  it('keeps folder helpers in urls and site when a folderPages collection has zero published entries @allure.label.severity:critical', () => {
+  it('keeps folder helpers in urls and site when a folderPages collection has zero published entries', () => {
     const blogWithFolders = defineCollection({
       ...blogCollection,
       folderPages: { root: true, levels: ['category'] },

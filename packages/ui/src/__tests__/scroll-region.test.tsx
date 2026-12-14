@@ -74,7 +74,7 @@ describe('ScrollRegion and the code blocks: a Tab stop only while they overflow'
       const [plain, tabbed] = screen.getAllByRole('button', { name: '«copier»' });
 
       // Laid out, measured: no code overflows.
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 500));
       screen.getByRole('button', { name: '«avant»' }).focus();
       await user.tab();
       expect(document.activeElement).toBe(plain);

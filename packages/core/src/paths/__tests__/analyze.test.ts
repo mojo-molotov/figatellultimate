@@ -252,7 +252,7 @@ describe('analyze', () => {
   });
 
   it.each([{}, { defaultLocale: 'explicit' }, { trailingSlash: true }] as const)(
-    'round trip path → descriptor → URL → descriptor, for %j',
+    'round trip path → descriptor → URL → descriptor, for %j @allure.label.severity:critical',
     (options: UrlOptions) => {
       const urls = createUrlBuilder(locales, options);
       const { entries } = runReserving(demoContent, urls);

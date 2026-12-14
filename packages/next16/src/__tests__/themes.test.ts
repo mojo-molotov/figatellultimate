@@ -23,11 +23,14 @@ describe('themeStylesheetRoute', () => {
     expect(read).toHaveBeenLastCalledWith('calanque');
   });
 
-  it.each(['maquis.css', 'calanque', '../secret.css', ''])('answers 404 for %j without reading', async (name) => {
-    read.mockClear();
-    const response = await get(name);
+  it.each(['maquis.css', 'calanque', '../secret.css', ''])(
+    'answers 404 for %j without reading @allure.label.severity:critical',
+    async (name) => {
+      read.mockClear();
+      const response = await get(name);
 
-    expect(response.status).toBe(404);
-    expect(read).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(404);
+      expect(read).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -153,9 +153,16 @@ const file = (generated: readonly GeneratedFile[], path: string): string => {
   return found.contents;
 };
 
-/** Compiles the generated modules, the message modules and an app, in memory. */
-function typecheck(modules: { fr?: Module; en?: Module; app?: string }): string[] {
-  const project = new Project({
+/** A project compiled in memory: its files by path, next to the generated declarations, which an app's typecheck reads. */
+type ProjectFiles = Readonly<Record<string, string>>;
+
+/**
+ * Compiles projects in memory, each in its own folder of one program: TypeScript's libraries are read and checked once.
+ *
+ * @returns Each project's errors, one per line, in the order given.
+ */
+function typecheck(projects: readonly ProjectFiles[], generated: readonly GeneratedFile[] = generate()): string[] {
+  const program = new Project({
     useInMemoryFileSystem: true,
     compilerOptions: {
       strict: true,
@@ -168,24 +175,38 @@ function typecheck(modules: { fr?: Module; en?: Module; app?: string }): string[
     },
   });
 
-  project.createSourceFile('/project/package.json', JSON.stringify({ type: 'module' }));
+  program.createSourceFile('/package.json', JSON.stringify({ type: 'module' }));
 
-  // What an app's typecheck reads: the declarations only.
-  for (const generated of generate().filter((f) => f.path.endsWith('.d.ts'))) {
-    project.createSourceFile(`${OUTPUT}/${generated.path}`, generated.contents);
+  for (const [index, files] of projects.entries()) {
+    for (const { path, contents } of generated.filter((f) => f.path.endsWith('.d.ts')))
+      program.createSourceFile(`/${String(index)}/.figatellultimate/${path}`, contents);
+
+    for (const [path, contents] of Object.entries(files))
+      program.createSourceFile(`/${String(index)}/${path}`, contents);
   }
 
-  project.createSourceFile('/project/messages/fr.ts', moduleSource(modules.fr ?? FR, 'ReferenceMessages'));
-  project.createSourceFile('/project/messages/en.ts', moduleSource(modules.en ?? EN, 'Messages'));
-  project.createSourceFile('/project/app.ts', modules.app ?? 'export {};');
+  const errors = projects.map((): string[] => []);
 
-  return project
-    .getPreEmitDiagnostics()
-    .map(
-      (d) =>
-        `${d.getSourceFile()?.getBaseName() ?? '?'}:${String(d.getLineNumber())} ${ts.flattenDiagnosticMessageText(d.compilerObject.messageText, ' ')}`,
-    );
+  for (const diagnostic of program.getPreEmitDiagnostics()) {
+    const file = diagnostic.getSourceFile();
+    const index = Number(file?.getFilePath().split('/')[1] ?? Number.NaN);
+    const text = ts.flattenDiagnosticMessageText(diagnostic.compilerObject.messageText, ' ');
+    const found = errors[index];
+
+    // An error outside every project would otherwise be lost, and the check pass.
+    if (found === undefined) throw new Error(`TypeScript failed outside the projects: ${text}`);
+
+    found.push(`${file?.getBaseName() ?? '?'}:${String(diagnostic.getLineNumber())} ${text}`);
+  }
+
+  return errors.map((lines) => lines.join('\n'));
 }
+
+/** The message modules of a project, `fr` the reference. */
+const messageFiles = (modules: { readonly fr?: Module; readonly en?: Module } = {}): ProjectFiles => ({
+  'messages/fr.ts': moduleSource(modules.fr ?? FR, 'ReferenceMessages'),
+  'messages/en.ts': moduleSource(modules.en ?? EN, 'Messages'),
+});
 
 describe('emit: messages', () => {
   it('emits the message types and loader, and locale metadata', () => {
@@ -240,22 +261,30 @@ const extra: MessageTable['home.title'] = { name: 'x' };
 void [key, taxonomy, posts, greeting, open, badge, half, dir, typo, wrong, none, extra];
 `;
 
-    expect(typecheck({ app })).toEqual([]);
+    expect(typecheck([{ ...messageFiles(), 'app.ts': app }])).toEqual(['']);
   });
 
-  it('a locale missing a key, or with an extra one, fails its own typecheck', () => {
+  it('a locale missing a key, or with an extra one, fails its own typecheck @allure.label.severity:critical', () => {
     const missing = variant(EN, (m) => delete home(m)['title']);
     const extra = variant(EN, (m) => (home(m)['titel'] = 'typo'));
     const missingContent = variant(EN, (m) => delete patchNotes(m)['bot']);
 
-    expect(typecheck({ en: missing }).join('\n')).toMatch(/en\.ts.*"title"' is missing/);
-    expect(typecheck({ en: extra }).join('\n')).toMatch(/en\.ts.*titel/);
-    expect(typecheck({ en: missingContent }).join('\n')).toMatch(/en\.ts.*"bot"' is missing/);
-    // The reference is free outside the content, but not inside it.
-    expect(typecheck({ fr: variant(FR, (m) => (home(m)['extra'] = 'ok')) })).toEqual([]);
-    expect(typecheck({ fr: variant(FR, (m) => delete patchNotes(m)['bot']) }).join('\n')).toMatch(
-      /fr\.ts.*"bot"' is missing/,
-    );
+    expect(
+      typecheck([
+        messageFiles({ en: missing }),
+        messageFiles({ en: extra }),
+        messageFiles({ en: missingContent }),
+        // The reference is free outside the content, but not inside it.
+        messageFiles({ fr: variant(FR, (m) => (home(m)['extra'] = 'ok')) }),
+        messageFiles({ fr: variant(FR, (m) => delete patchNotes(m)['bot']) }),
+      ]),
+    ).toEqual([
+      expect.stringMatching(/en\.ts.*"title"' is missing/),
+      expect.stringMatching(/en\.ts.*titel/),
+      expect.stringMatching(/en\.ts.*"bot"' is missing/),
+      '',
+      expect.stringMatching(/fr\.ts.*"bot"' is missing/),
+    ]);
   });
 });
 
@@ -275,35 +304,14 @@ export type AppMessages = MessagesOf<typeof schema>;
   const locale = (messages: Module): string =>
     `import type { AppMessages } from './schema.js';\n\nconst messages = ${JSON.stringify(messages)} as const satisfies AppMessages;\n\nexport default messages;\n`;
 
-  function typecheckSchema(schema: string, modules: { fr?: Module; en?: Module }): string[] {
-    const project = new Project({
-      useInMemoryFileSystem: true,
-      compilerOptions: {
-        strict: true,
-        noEmit: true,
-        module: ts.ModuleKind.NodeNext,
-        moduleResolution: ts.ModuleResolutionKind.NodeNext,
-        exactOptionalPropertyTypes: true,
-      },
-    });
-
-    project.createSourceFile('/project/package.json', JSON.stringify({ type: 'module' }));
-
-    for (const generated of generate().filter((f) => f.path.endsWith('.d.ts'))) {
-      project.createSourceFile(`${OUTPUT}/${generated.path}`, generated.contents);
-    }
-
-    project.createSourceFile('/project/messages/schema.ts', schema);
-    project.createSourceFile('/project/messages/fr.ts', locale(modules.fr ?? FR));
-    project.createSourceFile('/project/messages/en.ts', locale(modules.en ?? EN));
-
-    return project
-      .getPreEmitDiagnostics()
-      .map(
-        (d) =>
-          `${d.getSourceFile()?.getBaseName() ?? '?'}:${String(d.getLineNumber())} ${ts.flattenDiagnosticMessageText(d.compilerObject.messageText, ' ')}`,
-      );
-  }
+  const schemaFiles = (
+    modules: { readonly fr?: Module; readonly en?: Module } = {},
+    schema = SCHEMA,
+  ): ProjectFiles => ({
+    'messages/schema.ts': schema,
+    'messages/fr.ts': locale(modules.fr ?? FR),
+    'messages/en.ts': locale(modules.en ?? EN),
+  });
 
   it('emits the content part as a value with holes, the one place its shape enters the app', () => {
     const generated = generate();
@@ -312,24 +320,22 @@ export type AppMessages = MessagesOf<typeof schema>;
     expect(file(generated, 'messages/index.d.ts')).toContain('export declare const skeleton: ContentSkeleton;');
   });
 
-  it('every locale, the default one included, satisfies the schema composed from it', () => {
-    expect(typecheckSchema(SCHEMA, {})).toEqual([]);
-  });
-
-  it('a key missing in any locale, its content part included, does not compile', () => {
-    expect(typecheckSchema(SCHEMA, { fr: variant(FR, (m) => delete patchNotes(m)['bot']) }).join('\n')).toMatch(
-      /fr\.ts.*"bot"' is missing/,
-    );
-    expect(typecheckSchema(SCHEMA, { en: variant(EN, (m) => delete home(m)['title']) }).join('\n')).toMatch(
-      /en\.ts.*'title' is missing/,
-    );
-    expect(typecheckSchema(SCHEMA, { fr: variant(FR, (m) => (home(m)['titel'] = 'typo')) }).join('\n')).toMatch(
-      /fr\.ts.*titel/,
-    );
-  });
-
-  it('a schema without the skeleton does not compile: the content part cannot be forgotten', () => {
-    expect(typecheckSchema(SCHEMA.replace('  ...skeleton,\n', ''), {}).join('\n')).toMatch(/schema\.ts.*content/);
+  it('every locale, the default one included, satisfies the schema composed from it, its content part never forgotten', () => {
+    expect(
+      typecheck([
+        schemaFiles(),
+        schemaFiles({ fr: variant(FR, (m) => delete patchNotes(m)['bot']) }),
+        schemaFiles({ en: variant(EN, (m) => delete home(m)['title']) }),
+        schemaFiles({ fr: variant(FR, (m) => (home(m)['titel'] = 'typo')) }),
+        schemaFiles({}, SCHEMA.replace('  ...skeleton,\n', '')),
+      ]),
+    ).toEqual([
+      '',
+      expect.stringMatching(/fr\.ts.*"bot"' is missing/),
+      expect.stringMatching(/en\.ts.*'title' is missing/),
+      expect.stringMatching(/fr\.ts.*titel/),
+      expect.stringMatching(/schema\.ts.*content/),
+    ]);
   });
 });
 
@@ -361,36 +367,19 @@ describe('emit: messages for the use-intl adapter', () => {
 
     const generated = [...emit({ config: withRuntime, assembly, outputDirectory: OUTPUT, messages: model })];
 
-    const project = new Project({
-      useInMemoryFileSystem: true,
-      compilerOptions: {
-        strict: true,
-        noEmit: true,
-        module: ts.ModuleKind.NodeNext,
-        moduleResolution: ts.ModuleResolutionKind.NodeNext,
-      },
-    });
-
-    project.createSourceFile('/project/package.json', JSON.stringify({ type: 'module' }));
-    // A minimal stand-in for the adapter: only its `Register` interface matters here.
-    project.createSourceFile(
-      '/project/node_modules/@figatellultimate/use-intl/package.json',
-      JSON.stringify({ name: '@figatellultimate/use-intl', type: 'module', types: 'index.d.ts' }),
-    );
-    project.createSourceFile(
-      '/project/node_modules/@figatellultimate/use-intl/index.d.ts',
-      'export interface Register {}\nexport type Registered<K extends string> = Register extends Record<K, infer T> ? T : never;\n',
-    );
-
-    for (const file of generated.filter((f) => f.path.endsWith('.d.ts'))) {
-      project.createSourceFile(`${OUTPUT}/${file.path}`, file.contents);
-    }
-
-    project.createSourceFile('/project/messages/fr.ts', moduleSource(FR, 'ReferenceMessages'));
-    project.createSourceFile('/project/messages/en.ts', moduleSource(EN, 'Messages'));
-    project.createSourceFile(
-      '/project/app.ts',
-      `import type { Registered } from '@figatellultimate/use-intl';
+    const errors = typecheck(
+      [
+        {
+          ...messageFiles(),
+          // A minimal stand-in for the adapter: only its `Register` interface matters here.
+          'node_modules/@figatellultimate/use-intl/package.json': JSON.stringify({
+            name: '@figatellultimate/use-intl',
+            type: 'module',
+            types: 'index.d.ts',
+          }),
+          'node_modules/@figatellultimate/use-intl/index.d.ts':
+            'export interface Register {}\nexport type Registered<K extends string> = Register extends Record<K, infer T> ? T : never;\n',
+          'app.ts': `import type { Registered } from '@figatellultimate/use-intl';
 import type { MessageTable } from './.figatellultimate/messages/index.js';
 const args: Registered<'table'>['home.posts'] = { count: 1 };
 const scope: Registered<'namespace'> = 'content.blog.patch-notes';
@@ -400,16 +389,12 @@ const leaf: Registered<'namespace'> = 'home.posts';
 export const same: Registered<'table'> extends MessageTable ? true : false = true;
 void [args, scope, locale, leaf];
 `,
+        },
+      ],
+      generated,
     );
 
-    const errors = project
-      .getPreEmitDiagnostics()
-      .map(
-        (d) =>
-          `${d.getSourceFile()?.getBaseName() ?? '?'}: ${ts.flattenDiagnosticMessageText(d.compilerObject.messageText, ' ')}`,
-      );
-
-    expect(errors).toEqual([]);
+    expect(errors).toEqual(['']);
     expect(generated.find((f) => f.path === 'messages/types.d.ts')?.contents).toContain(
       'declare module "@figatellultimate/use-intl"',
     );

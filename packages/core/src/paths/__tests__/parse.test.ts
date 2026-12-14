@@ -73,7 +73,7 @@ const invalid = [
 ] as const;
 
 describe('parseEntryPath: shared scenarios of the sample grammars', () => {
-  it('covers a non-default locale and an index in every collection (guards against a degenerate scenario set) @allure.label.severity:critical', () => {
+  it('covers a non-default locale and an index in every collection (guards against a degenerate scenario set) @allure.label.severity:trivial', () => {
     for (const collection of Object.keys(collections)) {
       const scenarios = valid.filter(([c]) => c === collection);
       const all = [...valid, ...invalid].filter(([c]) => c === collection);
@@ -89,7 +89,7 @@ describe('parseEntryPath: shared scenarios of the sample grammars', () => {
     expect(result.ok ? result.value : codes(result.errors)).toMatchObject({ collection, sourcePath, ...expected });
   });
 
-  it.each(invalid)('%s: %s → %j @allure.label.severity:critical', (collection, sourcePath, expected) => {
+  it.each(invalid)('%s: %s → %j', (collection, sourcePath, expected) => {
     const result = parse(collection, sourcePath);
 
     expect(result.ok ? result.value : codes(result.errors)).toEqual(expected);
@@ -97,7 +97,7 @@ describe('parseEntryPath: shared scenarios of the sample grammars', () => {
 });
 
 describe('parseEntryPath: diagnostics', () => {
-  it('a non-locale folder at the locale position is an unknown-locale error @allure.label.severity:critical', () => {
+  it('a non-locale folder at the locale position is an unknown-locale error', () => {
     const result = parse('blog', 'blog-testing-category/fake-subcategory/drafts/fake-draft-01.mdx');
 
     expect(result).toMatchObject({
@@ -113,7 +113,7 @@ describe('parseEntryPath: diagnostics', () => {
     });
   });
 
-  it('stacks independent errors of the same path: unknown locale + forbidden index + invalid name @allure.label.severity:critical', () => {
+  it('stacks independent errors of the same path: unknown locale + forbidden index + invalid name', () => {
     expect(codes(failed(parse('blog', 'blog-testing-category/fake-subcategory/posts/index.mdx')))).toEqual([
       'unknown-locale',
       'index-forbidden',
@@ -125,7 +125,7 @@ describe('parseEntryPath: diagnostics', () => {
     ]);
   });
 
-  it('stacks a missing locale (explicit notation) with name and index errors @allure.label.severity:critical', () => {
+  it('stacks a missing locale (explicit notation) with name and index errors', () => {
     const explicit = defineLocales({ list: ['fr', 'en'], default: 'fr', notation: 'explicit' });
 
     expect(codes(failed(parse('blog', 'Patch-Notes/dashboard/index.mdx', explicit)))).toEqual([
@@ -136,7 +136,7 @@ describe('parseEntryPath: diagnostics', () => {
     expect(codes(failed(parse('pages', 'Docs/x.mdx', explicit)))).toEqual(['missing-locale', 'invalid-name']);
   });
 
-  it('still checks folder names when the depth is wrong @allure.label.severity:critical', () => {
+  it('still checks folder names when the depth is wrong', () => {
     expect(codes(failed(parse('blog', 'Patch-Notes/Post 01.mdx')))).toEqual([
       'unexpected-depth',
       'invalid-name',
@@ -144,7 +144,7 @@ describe('parseEntryPath: diagnostics', () => {
     ]);
   });
 
-  it('reports a forbidden root index with `under: null` (indexForbiddenAtRoot) @allure.label.severity:critical', () => {
+  it('reports a forbidden root index with `under: null` (indexForbiddenAtRoot)', () => {
     expect(failed(parse('landingPages', 'index.mdx'))).toEqual([
       expect.objectContaining({ code: 'index-forbidden', data: { under: null } }),
     ]);
@@ -153,13 +153,13 @@ describe('parseEntryPath: diagnostics', () => {
     ]);
   });
 
-  it('suggests the closest declared locale for a typo @allure.label.severity:critical', () => {
+  it('suggests the closest declared locale for a typo', () => {
     const result = parse('blog', 'patch-notes/dashboard/fe/post-01.mdx');
 
     expect(result.ok ? [] : result.errors[0].suggestions).toEqual(['fr']);
   });
 
-  it('index yields the folder URL in every collection that allows it @allure.label.severity:critical', () => {
+  it('index yields the folder URL in every collection that allows it', () => {
     // A blog-like fixed-depth grammar that allows index files under the subcategory (`/index` kept).
     const blogWithIndex = defineCollection({ ...blog, indexForbiddenUnder: ['category'] });
 
@@ -172,7 +172,7 @@ describe('parseEntryPath: diagnostics', () => {
     expect(routes).toEqual(['/docs', '/blog/patch-notes/dashboard', '/lp/dummy-category']);
   });
 
-  it('accumulates independent name errors and suggests sanitized names @allure.label.severity:critical', () => {
+  it('accumulates independent name errors and suggests sanitized names', () => {
     const result = parse('pages', 'Nesting/page-00 copy.mdx');
 
     expect(result.ok ? [] : result.errors.map((d) => [d.code, d.suggestions])).toEqual([
@@ -181,7 +181,7 @@ describe('parseEntryPath: diagnostics', () => {
     ]);
   });
 
-  it('describes the expected shape on unexpected depth @allure.label.severity:critical', () => {
+  it('describes the expected shape on unexpected depth', () => {
     const result = parse('blog', 'patch-notes/post-01.mdx');
 
     expect(result.ok ? null : result.errors[0].data).toEqual({
@@ -190,7 +190,7 @@ describe('parseEntryPath: diagnostics', () => {
     });
   });
 
-  it('in the explicit notation, a missing locale folder is an error @allure.label.severity:critical', () => {
+  it('in the explicit notation, a missing locale folder is an error', () => {
     const explicit = defineLocales({ list: ['fr', 'en'], default: 'fr', notation: 'explicit' });
 
     expect(codes(failed(parse('pages', 'about.mdx', explicit)))).toEqual(['missing-locale']);
@@ -207,14 +207,14 @@ describe('parseEntryPath: diagnostics', () => {
 });
 
 describe('parseEntryPath: descriptors', () => {
-  it('returns frozen descriptors @allure.label.severity:critical', () => {
+  it('returns frozen descriptors', () => {
     const result = parse('blog', 'patch-notes/dashboard/post-01.mdx');
 
     expect(result.ok && Object.isFrozen(result.value) && Object.isFrozen(result.value.segments)).toBe(true);
   });
 
   it.each(['/abs.mdx', 'a\\b.mdx', 'a/../b.mdx', 'a//b.mdx', 'x.md'])(
-    'throws on a source path breaking the contract: %j @allure.label.severity:critical',
+    'throws on a source path breaking the contract: %j',
     (sourcePath) => {
       expect(() => parse('pages', sourcePath)).toThrow(TypeError);
     },
@@ -231,7 +231,7 @@ describe('parseEntryPath: properties', () => {
     .stringMatching(/^[a-z0-9]{1,8}(-[a-z0-9]{1,8}){0,2}$/)
     .filter((n) => !['fr', 'en', 'index'].includes(n));
 
-  it('a valid path gives its key and locale, the default locale implicit or explicit alike @allure.label.severity:critical', () => {
+  it('a valid path gives its key and locale, the default locale implicit or explicit alike', () => {
     fc.assert(
       fc.property(fc.array(name, { maxLength: 4 }), name, fc.constantFrom('fr', 'en'), (folders, slug, locale) => {
         const path = [...folders, `${slug}.mdx`].join('/');

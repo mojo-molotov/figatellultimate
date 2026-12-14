@@ -71,7 +71,7 @@ describe('next-build', () => {
     ).toEqual([false, true, true]);
   });
 
-  it('rejects copyIntoOutput destinations that escape output/static', async () => {
+  it('rejects copyIntoOutput destinations that escape output/static @allure.label.severity:critical', async () => {
     await project.create(join('public', 'pagefind', 'pagefind.js'), 'search');
     await project.create(join('.next', 'output', 'config.json'), '{}');
 

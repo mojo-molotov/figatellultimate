@@ -46,9 +46,16 @@ describe('pageUrlOfMarkdown', () => {
     );
   });
 
-  it('gives nothing for a URL that is no Markdown version', () => {
-    expect(pageUrlOfMarkdown('/docs/cli')).toBeUndefined();
+  it.each(['/docs/cli', '/.md', '/docs/.md'])('gives nothing for %j, no Markdown version', (url) => {
+    expect(pageUrlOfMarkdown(url)).toBeUndefined();
   });
+
+  it.each(['/../secret.md', '/docs/%2e%2e/secret.md', '/docs/./cli.md', '//evil.com/cli.md', '/docs//cli.md'])(
+    'gives nothing for %j, which leaves the page it names @allure.label.severity:critical',
+    (url) => {
+      expect(pageUrlOfMarkdown(url)).toBeUndefined();
+    },
+  );
 });
 
 describe('llmsTxtOf', () => {
@@ -214,7 +221,7 @@ describe('isLlmsExposed and exposedPagesOf', () => {
     ['/docs/beta', { url: '/docs/beta', data: { title: 'Beta' }, body: '# Beta' }],
   ]);
 
-  it('checks whether a URL is exposed to LLMs', () => {
+  it('checks whether a URL is exposed to LLMs @allure.label.severity:critical', () => {
     expect(isLlmsExposed(urls, '/docs/cli')).toBe(true);
     expect(isLlmsExposed(urls, '/docs')).toBe(false);
     expect(isLlmsExposed(urls, '/unknown')).toBe(false);

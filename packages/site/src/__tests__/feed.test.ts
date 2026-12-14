@@ -84,7 +84,7 @@ describe('rssOf', () => {
     expect(values(xml, 'title')).toEqual(['Blog', 'public']);
   });
 
-  it('escapes every text, so that any title gives a well-formed feed', () => {
+  it('escapes every text, so that any title gives a well-formed feed @allure.label.severity:critical', () => {
     const tricky = 'Q&A <bot> "quotes" ]]> \'s';
 
     const xml = rssOf({

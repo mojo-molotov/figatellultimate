@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe('css-bundle', () => {
-  it('bundles layered @import partials, lowers CSS nesting, and preserves @layer order @allure.label.severity:critical', () => {
+  it('bundles layered @import partials, lowers CSS nesting, and preserves @layer order', () => {
     const dir = tempDir();
 
     writeFileSync(
@@ -52,7 +52,7 @@ describe('css-bundle', () => {
     );
   });
 
-  it('minifies bundled outputs and copies verbatim bridge stylesheets via buildCss @allure.label.severity:critical', () => {
+  it('minifies bundled outputs and copies verbatim bridge stylesheets via buildCss', () => {
     const dir = tempDir();
     const bridge = '@theme inline {\n  --color-accent: var(--fig-accent);\n}\n';
 
@@ -65,7 +65,7 @@ describe('css-bundle', () => {
     expect(readFileSync(join(dir, 'dist/tailwind.css'), 'utf8')).toBe(bridge);
   });
 
-  it('rejects empty or malformed specs @allure.label.severity:critical', () => {
+  it('rejects empty or malformed specs', () => {
     expect(() => {
       buildCss([]);
     }).toThrow(/Expected at least one/);

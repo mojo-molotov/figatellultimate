@@ -15,7 +15,7 @@
  *       does, so that such a page adds to the post without rewriting it. Rejected: `reserved`, which takes the
  *       post out of every listing of the site.
  *
- * Invariants, checked by `kit.test.tsx`:
+ * Invariants, checked by `kit-blog.test.tsx`:
  *     - `own` renders a post as the blog's route does, its children added.
  */
 import { pageItems } from '@figatellultimate/facets';

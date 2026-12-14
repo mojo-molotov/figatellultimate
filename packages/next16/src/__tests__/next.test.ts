@@ -14,7 +14,7 @@ const post = {
 };
 
 describe('toNextMetadata (Next 16.4)', () => {
-  it('maps canonical, languages with x-default, and an article Open Graph', () => {
+  it('maps canonical, languages with x-default, and an article Open Graph @allure.label.severity:critical', () => {
     const metadata = toNextMetadata(
       metadataOf(post, { title: 'title', publishedTime: 'date', tags: 'tags', type: 'article' }, site),
     );
@@ -129,7 +129,7 @@ describe('toNextSitemap', () => {
 });
 
 describe('toNextRedirects', () => {
-  it('maps a redirect table to permanent Next redirects', () => {
+  it('maps a redirect table to permanent Next redirects @allure.label.severity:critical', () => {
     const redirects = toNextRedirects([
       { from: '/en/about', to: '/about' },
       { from: '/docs/setup', to: '/fr/docs/setup' },
@@ -142,7 +142,7 @@ describe('toNextRedirects', () => {
     expectTypeOf(redirects).toExtend<Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>>();
   });
 
-  it("escapes Next's pattern syntax, so a URL only matches itself", () => {
+  it("escapes Next's pattern syntax, so a URL only matches itself @allure.label.severity:critical", () => {
     expect(toNextRedirects([{ from: '/a:b/(c)*', to: '/x' }])[0]?.source).toBe('/a\\:b/\\(c\\)\\*');
   });
 });

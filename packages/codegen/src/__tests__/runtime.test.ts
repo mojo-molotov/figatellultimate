@@ -189,7 +189,7 @@ describe('generated urls module, run', () => {
     expect(await urls.findByUrl('/lp/sign-up')).toBeUndefined();
   });
 
-  it("marks each locale's home, the route /, and no other page @allure.label.severity:critical", () => {
+  it("marks each locale's home, the route /, and no other page", () => {
     expect(
       urls.mountedUrls
         .filter((item) => item.home === true)
@@ -198,7 +198,7 @@ describe('generated urls module, run', () => {
     ).toEqual(['/', '/en']);
   });
 
-  it('carries every entry’s existing translations, in the declared locale order @allure.label.severity:critical', () => {
+  it('carries every entry’s existing translations, in the declared locale order', () => {
     const byUrl = new Map(urls.mountedUrls.map((item) => [item.url, item.alternates]));
 
     expect(byUrl.get('/docs/setup')).toEqual({ fr: '/docs/setup', en: '/en/docs/setup' });
@@ -206,7 +206,7 @@ describe('generated urls module, run', () => {
     expect(byUrl.get('/en/lp/promo-summer')).toEqual({ fr: '/lp/promo-summer', en: '/en/lp/promo-summer' });
   });
 
-  it('marks whether each mounted URL is searchable, from its collection @allure.label.severity:critical', () => {
+  it('marks whether each mounted URL is searchable, from its collection', () => {
     const searchable = Object.fromEntries(urls.mountedUrls.map((item) => [item.url, item.searchable]));
 
     expect(searchable['/docs/setup']).toBe(true);
@@ -225,7 +225,7 @@ describe('generated urls module, run', () => {
     });
   });
 
-  it('exports each collection’s declared metadata fields, so an app never imports the config @allure.label.severity:critical', () => {
+  it('exports each collection’s declared metadata fields, so an app never imports the config', () => {
     expect(urls.metadataFields).toEqual({
       pages: { title: 'title', description: 'metadescription' },
       landingPages: { title: 'title', type: 'article' },
@@ -234,7 +234,7 @@ describe('generated urls module, run', () => {
 });
 
 describe('generated navigation module, run', () => {
-  it('gives each locale the root entries that exist in it, home first, reserved ones left out @allure.label.severity:critical', () => {
+  it('gives each locale the root entries that exist in it, home first, reserved ones left out', () => {
     expect(navigation.navigationOf('fr').map((node) => [node.kind, node.url, node.title])).toEqual([
       ['entry', '/', 'Title of index.mdx'],
       ['entry', '/about', 'Title of about.mdx'],
@@ -242,7 +242,7 @@ describe('generated navigation module, run', () => {
     expect(navigation.navigationOf('en').map((node) => node.url)).toEqual(['/en']);
   });
 
-  it('mountedUrls carry each entry’s key, for the locale switcher @allure.label.severity:critical', () => {
+  it('mountedUrls carry each entry’s key, for the locale switcher', () => {
     const keys = Object.fromEntries(urls.mountedUrls.map((item) => [item.url, item.key]));
 
     expect(keys['/en/docs/setup']).toBe('docs/setup');
@@ -252,7 +252,7 @@ describe('generated navigation module, run', () => {
 });
 
 describe('generated taxonomies module', () => {
-  it('gives every taxonomy’s terms and data, so an app never imports the config @allure.label.severity:critical', async () => {
+  it('gives every taxonomy’s terms and data, so an app never imports the config', async () => {
     const generated: unknown = await import(pathToFileURL(join(folder.basePath, 'taxonomies', 'index.js')).href);
 
     expect(generated).toHaveProperty('taxonomies', {

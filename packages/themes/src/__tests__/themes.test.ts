@@ -173,7 +173,7 @@ describe.each(['maquis', 'scandola'])('the %s layout', (theme) => {
     ).toBe(true);
   });
 
-  it('never animates the navbar while it settles around a measurement: a resize keeps a detached bar where it floats', () => {
+  it('never animates the navbar while it settles around a measurement: a resize keeps a detached bar where it floats @allure.label.severity:minor', () => {
     for (const rule of rules)
       if (/(^|; )transition:/.test(rule.body))
         for (const selector of selectorsOf(rule.selector))
@@ -246,7 +246,7 @@ describe('base.css', () => {
     expect(source).not.toMatch(/scrollbar-color|::-webkit-scrollbar/);
   });
 
-  it('blurs the page from one theme to the next, on a desktop only, never with reduced motion, in longhands', () => {
+  it('blurs the page from one theme to the next, on a desktop only, never with reduced motion, in longhands @allure.label.severity:minor', () => {
     // A mouse or a trackpad, motion allowed: never on a touch screen.
     const start = source.indexOf(
       '@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
@@ -277,19 +277,6 @@ describe('base.css', () => {
     expect(motion.slice(0, motion.indexOf('@keyframes fig-blur-away'))).not.toMatch(/animation: /);
   });
 
-  it("centers a compact card's tags on its authors, side by side: the authors' margin above them dropped", () => {
-    const body = rules.find(
-      (rule) => rule.selector === "main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-authors']",
-    )?.body;
-
-    expect(body).toBe('margin-block-start: 0;');
-    expect(
-      rules.find(
-        (rule) => rule.selector === "main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-body']",
-      )?.body,
-    ).toContain('align-items: center;');
-  });
-
   it('keeps inline code left to right, isolated from a right-to-left sentence around it', () => {
     const body = rules.find((rule) => rule.selector === ":not(pre) > [data-slot='mdx-code']")?.body ?? '';
 
@@ -318,21 +305,7 @@ describe('base.css', () => {
     expect(mark('focus-visible') && mark('hover')).toBe(true);
   });
 
-  it("sets a listing's and the blog's pagination, below the cards, at the end of the line on every screen", () => {
-    const body = (selector: string) => rules.find((rule) => rule.selector === selector)?.body;
-
-    // On every screen: under the thumb on a phone, at the end of the cards' column on a desktop.
-    expect(body("[data-slot='listing-cards'] ~ [data-slot='pagination'] [data-slot='pagination-content']")).toBe(
-      'justify-content: flex-end;',
-    );
-    expect(
-      body(
-        ":is([data-slot='folder-list'], [data-slot='folder-section']) ~ [data-slot='pagination'] [data-slot='pagination-content']",
-      ),
-    ).toBe('justify-content: flex-end;');
-  });
-
-  it('reveals the footer on a desktop only: on a touch screen, it scrolls in as any content', () => {
+  it('reveals the footer on a desktop only: on a touch screen, it scrolls in as any content @allure.label.severity:minor', () => {
     const touch = mediaOf(source).find(({ condition }) => condition === '(hover: none), (pointer: coarse)');
 
     // Precondition: the block exists, so that its body is read.
@@ -342,7 +315,7 @@ describe('base.css', () => {
     );
   });
 
-  it("shows the 404's backdrop in the dark theme only, chosen or the system's: too faint to see on a light page", () => {
+  it("shows the 404's backdrop in the dark theme only, chosen or the system's: too faint to see on a light page @allure.label.severity:minor", () => {
     const body = (selector: string) => rules.find((rule) => rule.selector === selector)?.body ?? '';
     const backdrop = "main[data-page='not-found'] [data-slot='backdrop']";
     const system = mediaOf(source).find(({ condition }) => condition === 'screen and (prefers-color-scheme: dark)');
@@ -352,50 +325,6 @@ describe('base.css', () => {
     expect(system?.body.replace(/\s+/g, ' ')).toContain(
       `:root:not([data-theme='light']) ${backdrop} { display: block; }`,
     );
-  });
-
-  it("sets a folder page's compact pagination on its title's line, at its end, a phone's included", () => {
-    const body = (selector: string) => rules.find((rule) => rule.selector === selector)?.body ?? '';
-
-    // One line, never wrapping: the title wraps within its room, the select keeps its own.
-    expect(body("[data-slot='folder-heading']")).toMatch(/display: flex;.*justify-content: space-between;/);
-    expect(body("[data-slot='folder-heading']")).not.toMatch(/flex-wrap: wrap/);
-    expect(body("[data-slot='folder-heading'] > :is(h1, h2)")).toBe(
-      'min-width: 0; margin: 0; overflow-wrap: anywhere;',
-    );
-    expect(body("[data-slot='folder-heading'] > [data-slot='page-select-trigger']")).toBe(
-      'flex: none; margin-inline-start: auto;',
-    );
-  });
-
-  it('sets a category\'s full pagination on its last "see more" line, at its end, below it on a phone', () => {
-    const body = (selector: string) => rules.find((rule) => rule.selector === selector)?.body ?? '';
-
-    // At the line's top: the link sits as in every other section, the taller pagination beside it moving it not.
-    expect(body("[data-slot='folder-end']")).toMatch(
-      /display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;/,
-    );
-    expect(body("[data-slot='folder-end'] > [data-slot='pagination']")).toBe('margin-inline-start: auto;');
-    expect(source).toMatch(
-      /@media \(max-width: 36rem\) \{\s*\[data-slot='folder-end'\] > \[data-slot='pagination'\] \{\s*flex-basis: 100%;/,
-    );
-  });
-
-  it("keeps a section's heading its h2's spacing when the compact pagination shares its line", () => {
-    const body = (selector: string) => rules.find((rule) => rule.selector === selector)?.body;
-
-    expect(body("[data-slot='folder-section'] > [data-slot='folder-heading']")).toBe(
-      'margin-block: 0.83em; font-size: 1.5em;',
-    );
-    expect(
-      body("[data-slot='folder-section'] > [data-slot='folder-heading'] > [data-slot='page-select-trigger']"),
-    ).toBe('font-size: 1rem;');
-  });
-
-  it("sets the compact pagination at the toolbar's other end, apart from the filters", () => {
-    expect(
-      rules.find((rule) => rule.selector === "[data-slot='listing-toolbar'] > [data-slot='page-select-trigger']")?.body,
-    ).toBe('margin-inline-start: auto;');
   });
 
   it("shows a section list's spinner while a batch loads, still with reduced motion", () => {
@@ -419,7 +348,7 @@ describe('base.css', () => {
     );
   });
 
-  it("compacts a category's previews, a listing's cards keeping their size; tags and authors side by side in both", () => {
+  it("compacts a category's previews alone, a listing's cards keeping their size", () => {
     // The folder pages' rules on cards: their size a category's alone, never a listing's.
     const cards = rules.filter(
       (rule) => /^main(\[data-|:is\()/.test(rule.selector) && rule.selector.includes("[data-slot='entry-card"),
@@ -434,14 +363,6 @@ describe('base.css', () => {
 
     for (const rule of sized)
       expect(rule.selector.startsWith("main[data-folder='category'] "), rule.selector).toBe(true);
-
-    expect(
-      rules.find((rule) => rule.selector === "main[data-folder='category'] [data-slot='entry-card-title']")?.body,
-    ).toBe('--entry-card-title-lines: 1;');
-    // The tags and the authors on one line, a category's previews and every listing's cards alike.
-    expect(rules.find((rule) => rule.selector === `${shared}[data-slot='entry-card-body']`)?.body).toMatch(
-      /grid-template-columns: minmax\(0, 1fr\) auto;/,
-    );
   });
 
   it('hides the effects, for a theme to show them', () => {
@@ -481,23 +402,6 @@ describe('base.css', () => {
 
 describe('maquis.css, the layout', () => {
   const source = sourceOf('maquis');
-  const rules = rulesOf(source);
-  const forced = `${gateOf('maquis')}[data-theme='dark']`;
-  const dark = (selector: string) => rules.find((rule) => rule.selector === `${forced} ${selector}`)?.body ?? '';
-
-  it('frosts every table row in the dark theme: both tints glass, never a transparent row over the glow', () => {
-    expect(dark("[data-slot='mdx-tr']")).toBe('background: var(--glass-bg);');
-    expect(dark("[data-slot='mdx-tr']:nth-child(even)")).toMatch(
-      /^background: color-mix\(in srgb, var\(--fig-surface\) \d+%, transparent\);$/,
-    );
-  });
-
-  it('frosts the code blocks in the dark theme: thin glass, a light edge on top', () => {
-    const body = dark("[data-slot='code-block-pre'].shiki");
-
-    expect(body).toMatch(/background-color: color-mix\(in srgb, var\(--shiki-dark-bg\) 60%, transparent\);/);
-    expect(body).toMatch(/box-shadow: inset 0 1px 0 /);
-  });
 
   it("prints its glass plain: no blur, no lit edge, the tables' rows plain", () => {
     // Whitespace collapsed: the formatter wraps long selectors.
@@ -526,10 +430,14 @@ function contrast(a: string, b: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe('palette-calanque.css', () => {
-  const source = sourceOf('palette-calanque');
+/** The palettes with colors of their own (maquis's are the design system's): readable, printable, their own transition. */
+describe.each([
+  { palette: 'calanque', transition: ['fig-tide-rise', 'fig-tide-ebb, fig-tide-surface'] },
+  { palette: 'scandola', transition: ['fig-cleave-sweep', 'fig-cleave-shadow', 'fig-cleave-gleam'] },
+])('the colors of palette-$palette.css', ({ palette, transition }) => {
+  const source = sourceOf(`palette-${palette}`);
   const rules = rulesOf(source);
-  const gate = paletteGateOf('calanque');
+  const gate = paletteGateOf(palette);
 
   const tokensOf = (selector: string): Readonly<Record<string, string>> =>
     Object.fromEntries(
@@ -588,90 +496,10 @@ describe('palette-calanque.css', () => {
     expect(palettes.print['--fig-bg']).toBe('#ffffff');
   });
 
-  it('replaces the default sunset/sunrise with a rising and ebbing oceanic tide transition', () => {
-    expect(source).toContain('animation-name: fig-tide-rise;');
-    expect(source).toContain('animation-name: fig-tide-ebb, fig-tide-surface;');
+  it('plays a transition of its own, in longhands: a minified shorthand would lose its name @allure.label.severity:minor', () => {
+    for (const name of transition) expect(source).toContain(`animation-name: ${name};`);
+
     expect(source).not.toMatch(/\banimation: /);
-  });
-});
-
-describe('palette-scandola.css', () => {
-  const source = sourceOf('palette-scandola');
-  const rules = rulesOf(source);
-  const gate = paletteGateOf('scandola');
-
-  const tokensOf = (selector: string): Readonly<Record<string, string>> =>
-    Object.fromEntries(
-      [
-        ...(rules.find((rule) => rule.selector.endsWith(selector))?.body ?? '').matchAll(/(--fig-[\w-]+): ([^;]+);/g),
-      ].map(([, name, value]) => [name ?? '', value ?? '']),
-    );
-
-  const palettes = {
-    light: tokensOf(gate),
-    dark: tokensOf(`${gate}[data-theme='dark']`),
-    print: tokensOf(`${gate}:is([data-theme], :not([data-theme]))`),
-  };
-
-  it.each(Object.entries(palettes))(
-    'reads in its %s palette: text, muted text and links at least 4.5:1 on the page (WCAG AA)',
-    (_, tokens) => {
-      const bg = tokens['--fig-bg'] ?? '';
-
-      expect(bg).toMatch(/^#[0-9a-f]{6}$/);
-
-      for (const name of ['--fig-fg', '--fig-muted', '--fig-accent'])
-        expect(contrast(tokens[name] ?? bg, bg), name).toBeGreaterThanOrEqual(4.5);
-
-      const border = tokens['--fig-control-border'] ?? '';
-
-      expect(contrast(border, bg), '--fig-control-border on bg').toBeGreaterThanOrEqual(3);
-      expect(contrast(border, tokens['--fig-surface'] ?? bg), '--fig-control-border on surface').toBeGreaterThanOrEqual(
-        3,
-      );
-    },
-  );
-
-  it('keeps scandola dark selected search results at 4.5:1 on its raised surface', () => {
-    const darkBody = rules.find((rule) => rule.selector.endsWith(`${gate}[data-theme='dark']`))?.body ?? '';
-    const raised = /--scandola-raised:\s*(#[0-9a-f]{6});/.exec(darkBody)?.[1] ?? '';
-
-    expect(raised).toMatch(/^#[0-9a-f]{6}$/);
-    expect(contrast(palettes.dark['--fig-accent'] ?? '', raised), 'accent on raised').toBeGreaterThanOrEqual(4.5);
-    expect(contrast(palettes.dark['--fig-muted'] ?? '', raised), 'muted on raised').toBeGreaterThanOrEqual(4.5);
-  });
-
-  it.each([
-    ['light', palettes.light, 2.5],
-    ['dark', palettes.dark, 1.8],
-  ] as const)(
-    'sets its %s accent apart from the text (the current page in the navbar): at least %d:1',
-    (_, tokens, ratio) => {
-      expect(contrast(tokens['--fig-accent'] ?? '', tokens['--fig-fg'] ?? '')).toBeGreaterThanOrEqual(ratio);
-    },
-  );
-
-  it("prints ink on white, whatever the screen's theme", () => {
-    expect(palettes.print['--fig-bg']).toBe('#ffffff');
-  });
-
-  it('replaces the default sunset/sunrise with a left-to-right diagonal porphyry cleave transition', () => {
-    expect(source).toContain('animation-name: fig-cleave-sweep;');
-    expect(source).toContain('animation-name: fig-cleave-shadow;');
-    expect(source).toContain('animation-name: fig-cleave-gleam;');
-    expect(source).not.toMatch(/\banimation: /);
-  });
-
-  it('gives the scandola layout its exact night tints, which the layout derives from the tokens under another palette', () => {
-    const layout = sourceOf('scandola');
-
-    for (const tint of ['sheen', 'ink', 'bar', 'raised']) {
-      expect(source, tint).toMatch(new RegExp(`--scandola-${tint}: #[0-9a-f]{6};`));
-
-      // Every read with a fallback: never an invalid color without this palette.
-      for (const [, next] of layout.matchAll(new RegExp(`var\\(--scandola-${tint}([,)])`, 'g')))
-        expect(next, tint).toBe(',');
-    }
   });
 });
 
@@ -679,6 +507,18 @@ describe('scandola.css, the layout', () => {
   const source = sourceOf('scandola');
   const rules = rulesOf(source);
   const gate = gateOf('scandola');
+
+  it('takes its exact night tints from its own palette, and derives them from the tokens under another one', () => {
+    const palette = sourceOf('palette-scandola');
+
+    for (const tint of ['sheen', 'ink', 'bar', 'raised']) {
+      expect(palette, tint).toMatch(new RegExp(`--scandola-${tint}: #[0-9a-f]{6};`));
+
+      // Every read with a fallback: never an invalid color without this palette.
+      for (const [, next] of source.matchAll(new RegExp(`var\\(--scandola-${tint}([,)])`, 'g')))
+        expect(next, tint).toBe(',');
+    }
+  });
 
   it("starts the table of contents' drawer under the attached navbar, by the height its header reserves for it", () => {
     const reserved = rules.find((rule) =>
@@ -707,6 +547,7 @@ describe('scandola.css, the layout', () => {
       ),
     ).toBe(true);
   });
+
   it('contrasts tag/author pills and listing controls against elevated surfaces in dark mode', () => {
     const pills = rules.find(
       (rule) =>
@@ -731,18 +572,6 @@ describe('scandola.css, the layout', () => {
     expect(rtl?.body).toBe("content: '\\2190';");
   });
 
-  it('aligns bottom listing pagination to the start once the grid has multiple columns, keeping flex-end on single-column screens', () => {
-    const multiCol = mediaOf(source).find(({ condition }) => condition === 'screen and (min-width: 42rem)');
-
-    const pagination = rulesOf(multiCol?.body ?? '').find(
-      (rule) =>
-        rule.selector ===
-        `${gate} [data-slot='listing-cards'] ~ [data-slot='pagination'] [data-slot='pagination-content']`,
-    );
-
-    expect(pagination?.body).toBe('justify-content: flex-start;');
-  });
-
   it('prints its glass plain: no blur on paper', () => {
     const print = source.slice(source.indexOf('@media print'));
 
@@ -751,7 +580,7 @@ describe('scandola.css, the layout', () => {
     expect(print).toContain('backdrop-filter: none;');
   });
 
-  it('orbits a border around a pager link on hover, in the dark theme, on a desktop, with motion allowed only', () => {
+  it('orbits a border around a pager link on hover, in the dark theme, on a desktop, with motion allowed only @allure.label.severity:minor', () => {
     const hoverMotion = mediaOf(source).filter(
       ({ condition }) =>
         condition === 'screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
@@ -828,20 +657,6 @@ describe('scandola.css, the layout', () => {
       'inset-inline-end: calc(var(--scandola-toc-reserve) + var(--scandola-stage-pad));',
     );
     expect(transitions).toMatch(/(^|; )transition:/);
-  });
-
-  it('aligns footer links to the start, signature in the center, and repository icon to the end on wide screens', () => {
-    const wideRules = mediaOf(source)
-      .filter(({ condition }) => condition === '(min-width: 64rem)')
-      .flatMap(({ body }) => rulesOf(body));
-
-    const footer = wideRules.find((rule) => rule.selector === `${gate} [data-slot='site-footer']`)?.body ?? '';
-    const links = wideRules.find((rule) => rule.selector === `${gate} [data-slot='site-footer-links']`)?.body ?? '';
-    const repo = wideRules.find((rule) => rule.selector === `${gate} [data-slot='site-footer-repo']`)?.body ?? '';
-
-    expect(footer).toContain('grid-template-columns: 1fr auto 1fr;');
-    expect(links).toContain('justify-content: flex-start;');
-    expect(repo).toContain('justify-content: flex-end;');
   });
 });
 

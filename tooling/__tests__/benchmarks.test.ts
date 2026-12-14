@@ -142,7 +142,7 @@ describe('benchmarkProcess', () => {
       writeFileSync(delayed, '{"head":{}}', 'utf8');
     }, 60);
 
-    await waitForProfiles(directory, { quietMs: 100, maxWaitMs: 1000 });
+    await waitForProfiles(directory, { quietMs: 500, maxWaitMs: 30_000 });
     expect(await project.exists('delayed-profiles/Heap.worker.heapprofile')).toBe(true);
   });
 

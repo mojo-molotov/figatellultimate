@@ -165,7 +165,7 @@ describe('figatellultimate: help and usage', () => {
     expect(output.indexOf(problem)).toBeLessThan(output.indexOf(USAGE));
   });
 
-  it('a missing config is a usage problem, with what to do @allure.label.severity:minor', async () => {
+  it('a missing config is a usage problem, with what to do', async () => {
     const { code, output } = await figatellultimate('build', '--config', 'missing.config.ts');
 
     expect(code).toBe(2);
@@ -175,7 +175,7 @@ describe('figatellultimate: help and usage', () => {
 });
 
 describe('figatellultimate: commands', () => {
-  it('add names an unknown feature, writes nothing and exits 2 @allure.label.severity:critical', async () => {
+  it('add names an unknown feature, writes nothing and exits 2', async () => {
     const { code, output } = await figatellultimate('add', 'blgo');
 
     expect([code, output.includes('Unknown feature "blgo"'), output.includes('Did you mean blog?')]).toEqual([
@@ -185,7 +185,7 @@ describe('figatellultimate: commands', () => {
     ]);
   });
 
-  it('build writes the generated modules and exits 0; a second build rewrites nothing @allure.label.severity:critical', async () => {
+  it('build writes the generated modules and exits 0; a second build rewrites nothing @allure.label.severity:blocker', async () => {
     const first = await figatellultimate('build');
 
     expect(first.output).toContain('✓ 3 entries · 0 excluded (production)');
@@ -234,57 +234,54 @@ describe('figatellultimate: commands', () => {
     expect(code).toBe(4);
   });
 
-  it.skipIf(process.platform === 'win32')(
-    'dev stops with its command on SIGTERM, the command too @allure.label.severity:critical',
-    async () => {
-      const dev = await start(
-        'dev',
-        '--',
-        'node',
-        '-e',
-        "console.log('command', process.pid); setInterval(() => {}, 1000)",
-      );
+  it.skipIf(process.platform === 'win32')('dev stops with its command on SIGTERM, the command too', async () => {
+    const dev = await start(
+      'dev',
+      '--',
+      'node',
+      '-e',
+      "console.log('command', process.pid); setInterval(() => {}, 1000)",
+    );
 
-      expect(await dev.findByText(/command \d+/, {}, { timeout: 30_000 })).toBeTruthy();
+    expect(await dev.findByText(/command \d+/, {}, { timeout: 30_000 })).toBeTruthy();
 
-      const pid = Number(/command (\d+)/.exec(dev.getStdallStr())?.[1]);
+    const pid = Number(/command (\d+)/.exec(dev.getStdallStr())?.[1]);
 
-      const alive = (): boolean => {
-        try {
-          process.kill(pid, 0);
+    const alive = (): boolean => {
+      try {
+        process.kill(pid, 0);
 
-          return true;
-        } catch {
-          return false;
-        }
-      };
+        return true;
+      } catch {
+        return false;
+      }
+    };
 
-      // Precondition: the command runs, so that its end shows.
-      expect(alive()).toBe(true);
+    // Precondition: the command runs, so that its end shows.
+    expect(alive()).toBe(true);
 
-      dev.process.kill('SIGTERM');
+    dev.process.kill('SIGTERM');
 
-      const exit = await vi.waitFor(
-        () => {
-          const exited = dev.hasExit();
+    const exit = await vi.waitFor(
+      () => {
+        const exited = dev.hasExit();
 
-          if (exited === null) throw new Error('still running');
+        if (exited === null) throw new Error('still running');
 
-          return exited.exitCode;
-        },
-        { timeout: 30_000 },
-      );
+        return exited.exitCode;
+      },
+      { timeout: 30_000 },
+    );
 
-      expect(exit).toBe(0);
-      expect(dev.getStdallStr()).toContain('Stopped watching');
-      await vi.waitFor(
-        () => {
-          expect(alive()).toBe(false);
-        },
-        { timeout: 30_000 },
-      );
-    },
-  );
+    expect(exit).toBe(0);
+    expect(dev.getStdallStr()).toContain('Stopped watching');
+    await vi.waitFor(
+      () => {
+        expect(alive()).toBe(false);
+      },
+      { timeout: 30_000 },
+    );
+  });
 
   it.skipIf(process.platform === 'win32')(
     'watch rebuilds on every content change, removes what it no longer produces, and stops cleanly on SIGTERM @allure.label.severity:critical',
@@ -292,11 +289,11 @@ describe('figatellultimate: commands', () => {
       const watch = await start('watch');
 
       expect(await watch.findByText('Watching for changes', {}, { timeout: 30_000 })).toBeTruthy();
-      // Content Collections' watcher needs a moment before it sees new files.
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      await project.create('content/pages/watched.mdx', '---\ntitle: Watched\n---\nWatched.\n');
       await vi.waitFor(
         async () => {
+          // Written again until seen: Content Collections' watcher takes a while before it sees new files.
+          await project.create('content/pages/watched.mdx', `---\ntitle: Watched\n---\n${randomUUID()}\n`);
+          await new Promise((resolve) => setTimeout(resolve, 1000));
           expect(await project.exists('.figatellultimate/pages/entries/fr/watched.js')).toBe(true);
         },
         { timeout: 30_000, interval: 100 },
@@ -328,7 +325,7 @@ describe('figatellultimate: commands', () => {
   );
 
   it.skipIf(process.platform === 'win32')(
-    'watch lists a warning on its first run only, then counts it as unchanged @allure.label.severity:critical',
+    'watch lists a warning on its first run only, then counts it as unchanged @allure.label.severity:minor',
     async () => {
       // A project of its own, whose reservation matches no entry: a warning on every run.
       const reserving = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
@@ -352,11 +349,15 @@ describe('figatellultimate: commands', () => {
         expect(await watch.findByText('Watching for changes', {}, { timeout: 30_000 })).toBeTruthy();
         // Precondition: the first run lists the warning.
         expect(watch.getStdallStr()).toContain('the reservation "pricing" matches no entry');
-        // Content Collections' watcher needs a moment before it sees new files.
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        await reserving.create('content/pages/watched.mdx', '---\ntitle: Watched\n---\nWatched.\n');
-
-        expect(await watch.findByText(/unchanged since the previous run/, {}, { timeout: 30_000 })).toBeTruthy();
+        await vi.waitFor(
+          async () => {
+            // Written again until seen: Content Collections' watcher takes a while before it sees new files.
+            await reserving.create('content/pages/watched.mdx', `---\ntitle: Watched\n---\n${randomUUID()}\n`);
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            expect(watch.getStdallStr()).toMatch(/unchanged since the previous run/);
+          },
+          { timeout: 30_000, interval: 100 },
+        );
         expect(watch.getStdallStr().match(/the reservation "pricing" matches no entry/g)).toHaveLength(1);
 
         watch.process.kill('SIGTERM');

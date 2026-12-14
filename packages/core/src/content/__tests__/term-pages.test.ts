@@ -188,6 +188,20 @@ describe('termPageCollisions', () => {
       ['blog', null],
     ]);
   });
+
+  it('reports two taxonomies giving a term page the same URL', () => {
+    const urls = createUrlBuilder(locales);
+    const entries = kept();
+    const found = termPagesOf({ locales, collections, taxonomies, urls, entries });
+    const twins = found.map((page) => ({ ...page, taxonomy: 'editors' }));
+
+    // Precondition: alone, the pages clash with nothing.
+    expect(termPageCollisions(found, entries, [], urls)).toEqual([]);
+
+    expect(termPageCollisions([...found, ...twins], entries, [], urls).map((d) => [d.collection, d.data.url])).toEqual(
+      found.map((page) => ['editors', page.url]),
+    );
+  });
 });
 
 describe('defineTaxonomy: pages', () => {
@@ -210,6 +224,8 @@ describe('defineTaxonomy: pages', () => {
     ['a page size of 0', { base: 'authors', perPage: 0 }, ['gustave']],
     ['a fractional page size', { base: 'authors', perPage: 1.5 }, ['gustave']],
     ['a page size that is not a number', { base: 'authors', perPage: '3' }, ['gustave']],
+    ['an indexing choice that is not a boolean', { base: 'authors', indexed: 'no' }, ['gustave']],
+    ['an empty list of collections', { base: 'authors', collections: [] }, ['gustave']],
   ])('throws InvalidTaxonomyError on %s', (_, pagesOption, terms) => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
