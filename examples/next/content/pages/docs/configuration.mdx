@@ -112,8 +112,14 @@ Next.js redirige la version sans barre oblique vers l’adresse générée.
 
 - `/blog/news` → `/blog/news/`
 
-> [!WARNING]
-> Les deux fichiers doivent donner la même valeur à `trailingSlash`.
+Si les deux fichiers se contredisent, `next dev` et `next build` s’arrêtent et vous disent quoi écrire&nbsp;:
+
+```text
+$ next build
+figatellultimate build
+✖ trailingSlash is true in figatellultimate.config.ts (`urls`) and false in next.config.ts: every link would be redirected.
+→ write urls: { trailingSlash: false } in figatellultimate.config.ts, or trailingSlash: true in next.config.ts
+```
 
 ## Fichiers
 
@@ -147,8 +153,14 @@ defineConfig({ /* … */ extensions: ['.md'] });
 defineCollection({ /* … */ include: '**/*.md' });
 ```
 
-> [!WARNING]
-> Les deux fichiers doivent lister les mêmes extensions.
+Si vous oubliez l’un des deux fichiers, le build échoue au lieu de laisser des articles de côté&nbsp;:
+
+```text
+$ figatellultimate build
+  blog (collection)
+    ✖ 12 .md files are left out of the site: content-collections.ts reads .md, figatellultimate.config.ts does not  [extension-mismatch]
+      → in figatellultimate.config.ts, write extensions: ['.mdx', '.md'], or remove .md from `include` in content-collections.ts
+```
 
 ## Routes
 
@@ -348,8 +360,16 @@ isDraft: true
 ---
 ```
 
-> [!WARNING]
-> La valeur de `draft` doit correspondre exactement au nom du champ du frontmatter, ici `isDraft`.
+Si `draft` nomme un champ qu’aucun fichier n’écrit, alors qu’un nom proche existe, le build vous prévient&nbsp;:
+
+```text
+$ figatellultimate build
+  blog (collection)
+    ▲ `draft` names the field "draft", which no file writes: drafts are published  [unwritten-field]
+      → did you mean "isDraft"?
+```
+
+Cet avertissement vaut pour toutes les options qui nomment un champ&nbsp;: `shared`, `metadata`, `llms.exclude`, `references`, `ordered` et `related.field`.
 
 ### Champs partagés
 
@@ -535,7 +555,20 @@ $ figatellultimate build
       → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)
 ```
 
-Quand une page est indexée dans une langue mais pas dans une autre, l’avertissement `indexing-mismatch` nomme les langues concernées.
+Une traduction peut oublier ce champ.  
+Si une page est indexée dans une langue mais pas dans une autre, le build vous prévient&nbsp;:
+
+```text
+content/pages/
+├── archive.mdx      # noindex: true
+└── en/
+    └── archive.mdx  # sans noindex
+
+$ figatellultimate build
+  content/pages/archive.mdx
+    ▲ search engines may index this page in en, but not in fr  [indexing-mismatch]
+      → give every language the same noindex, or the same robots
+```
 
 ## Ordre des pages
 
@@ -863,7 +896,7 @@ related: [news/releases/first, academy/typescript/strict-types]
 ```
 
 > [!WARNING]
-> La valeur de `related.field` doit correspondre exactement au champ du frontmatter. Chaque clé doit exister dans la même collection et la même langue, sinon le build échoue.
+> La valeur de `related.field` doit correspondre exactement au champ du frontmatter. Chaque clé doit exister dans la langue de l’article, sinon le build échoue.
 
 La clé est le chemin de l’article dans sa collection, sans la langue ni l’extension&nbsp;:
 
@@ -901,6 +934,40 @@ related: [] # aucune entrée liée pour cet article
 
 > [!WARNING]
 > Le champ porte le nom déclaré par `related.field`. Les clés explicites suivent les mêmes règles qu’en mode `manual`.
+
+## Liens entre collections
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Mon article s’appuie sur une page de ma documentation, est-ce que je peux la proposer à la fin&nbsp;?
+</Corsicamon>
+
+Oui. En mode `manual` ou `override`, écrivez le nom de la collection devant la clé&nbsp;:
+
+```md
+---
+# content/blog/academy/typescript/generics.mdx
+title: 'Les génériques'
+related: [academy/typescript/strict-types, pages:docs/configuration]
+---
+```
+
+- `academy/typescript/strict-types` → un article du blog, la collection de ce fichier
+- `pages:docs/configuration` → une page de la collection `pages`
+
+Les liens gardent l’ordre de la liste, toutes collections confondues.  
+Chacun mène à la version écrite dans la langue de l’article.
+
+Si vous oubliez le nom de la collection, le build retrouve la page&nbsp;:
+
+```text
+$ figatellultimate build
+  content/blog/academy/typescript/generics.mdx
+    ✖ "docs/configuration" is not an entry of collection "blog" (field "related")  [unknown-related-entry]
+      → did you mean "pages:docs/configuration"?
+```
+
+La collection visée doit avoir des pages.  
+Une collection déclarée avec `mounted: false` n’a aucune adresse vers laquelle pointer.
 
 ## Navigation
 
@@ -1114,7 +1181,7 @@ const transform = createMdxTransform({
   Mes articles ne montrent que du TypeScript et du shell, est-ce que je dois charger tous les langages&nbsp;?
 </Corsicamon>
 
-Non. Shiki en connaît plus de 300, et les charger tous ajoute quelques secondes au build.  
+Non. Shiki en connaît plus de 300, et tous les charger ajoute quelques secondes au build.  
 Avec `'auto-optimized'`, il ne charge que ceux de vos pages&nbsp;:
 
 ```ts

@@ -110,8 +110,14 @@ Next.js redirects the version without a trailing slash to the generated address.
 
 - `/blog/news` → `/blog/news/`
 
-> [!WARNING]
-> Both files must set `trailingSlash` to the same value.
+If the two files disagree, `next dev` and `next build` stop and tell you what to write:
+
+```text
+$ next build
+figatellultimate build
+✖ trailingSlash is true in figatellultimate.config.ts (`urls`) and false in next.config.ts: every link would be redirected.
+→ write urls: { trailingSlash: false } in figatellultimate.config.ts, or trailingSlash: true in next.config.ts
+```
 
 ## Files
 
@@ -145,8 +151,14 @@ defineConfig({ /* … */ extensions: ['.md'] });
 defineCollection({ /* … */ include: '**/*.md' });
 ```
 
-> [!WARNING]
-> Both files must list the same extensions.
+If you forget one of the two files, the build fails instead of leaving posts out:
+
+```text
+$ figatellultimate build
+  blog (collection)
+    ✖ 12 .md files are left out of the site: content-collections.ts reads .md, figatellultimate.config.ts does not  [extension-mismatch]
+      → in figatellultimate.config.ts, write extensions: ['.mdx', '.md'], or remove .md from `include` in content-collections.ts
+```
 
 ## Routes
 
@@ -346,8 +358,16 @@ isDraft: true
 ---
 ```
 
-> [!WARNING]
-> The value of `draft` must exactly match the frontmatter field name, here `isDraft`.
+If `draft` names a field no file writes, while a close name exists, the build warns you:
+
+```text
+$ figatellultimate build
+  blog (collection)
+    ▲ `draft` names the field "draft", which no file writes: drafts are published  [unwritten-field]
+      → did you mean "isDraft"?
+```
+
+This warning covers every option that names a field: `shared`, `metadata`, `llms.exclude`, `references`, `ordered` and `related.field`.
 
 ### Shared fields
 
@@ -533,7 +553,20 @@ $ figatellultimate build
       → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)
 ```
 
-When a page is indexed in one language but not in another, the `indexing-mismatch` warning names the languages.
+A translation can miss this field.  
+If a page is indexed in one language but not in another, the build warns you:
+
+```text
+content/pages/
+├── archive.mdx      # noindex: true
+└── en/
+    └── archive.mdx  # no noindex
+
+$ figatellultimate build
+  content/pages/archive.mdx
+    ▲ search engines may index this page in en, but not in fr  [indexing-mismatch]
+      → give every language the same noindex, or the same robots
+```
 
 ## Page order
 
@@ -862,7 +895,7 @@ related: [news/releases/first, academy/typescript/strict-types]
 ```
 
 > [!WARNING]
-> The value of `related.field` must exactly match the frontmatter field. Every key must exist in the same collection and language, or the build fails.
+> The value of `related.field` must exactly match the frontmatter field. Every key must exist in the post’s language, or the build fails.
 
 The key is the post’s path in its collection, without the language or the extension:
 
@@ -900,6 +933,40 @@ related: [] # no related entries for this post
 
 > [!WARNING]
 > The field has the name declared by `related.field`. Explicit keys follow the same rules as in `manual` mode.
+
+## Links between collections
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  My post builds on a page of my documentation, can I suggest it at the end?
+</Corsicamon>
+
+Yes. In `manual` or `override` mode, write the collection’s name before the key:
+
+```md
+---
+# content/blog/academy/typescript/generics.mdx
+title: 'Generics'
+related: [academy/typescript/strict-types, pages:docs/configuration]
+---
+```
+
+- `academy/typescript/strict-types` → a post of the blog, this file’s collection
+- `pages:docs/configuration` → a page of the `pages` collection
+
+The links keep the order of the list, whatever their collection.  
+Each one leads to the version written in the post’s language.
+
+If you forget the collection’s name, the build finds the page:
+
+```text
+$ figatellultimate build
+  content/blog/academy/typescript/generics.mdx
+    ✖ "docs/configuration" is not an entry of collection "blog" (field "related")  [unknown-related-entry]
+      → did you mean "pages:docs/configuration"?
+```
+
+The target collection must have pages.  
+A collection declared with `mounted: false` has no address to link to.
 
 ## Navigation
 
