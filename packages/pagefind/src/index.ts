@@ -28,6 +28,8 @@
  *       metadata for the results.
  *     - A page with nothing to index fails the indexing: the safety net of static generation (a page rendered on the
  *       client only would have an empty body).
+ *     - A page's HTML may be given as a function, read when its turn comes: a site of thousands of pages never holds
+ *       them all at once.
  *     - The only package importing Pagefind: the search runtime loads the built bundle instead.
  *     - The output folder is replaced whole, so it must hold nothing else: a folder with anything but Pagefind bundles
  *       (`--out public`) is refused and left as it is.
@@ -39,6 +41,7 @@
  *     - Code blocks and tables of code are left out of the index and of excerpts (`browser-bundle.test.ts`).
  *     - Every bundle is complete once `indexSite` returns, repeated against a timing race (`index-site.test.ts`).
  *     - A folder holding anything but bundles is refused, untouched, with or without pages (`index-site.test.ts`).
+ *     - A page given as a function is read once the one before it is indexed (`index-site.test.ts`).
  *     - Empty pages are reported without overwriting existing bundles (`index-site.test.ts`).
  */
 import { randomUUID } from 'node:crypto';
@@ -289,7 +292,8 @@ export async function indexSite(input: {
       let words = 0;
 
       for (const page of pages) {
-        const text = indexableText(page.html);
+        const html = typeof page.html === 'string' ? page.html : await page.html();
+        const text = indexableText(html);
 
         if (text === undefined || !/[\p{L}\p{N}]/u.test(text)) {
           problems.push({ code: 'empty-search-content', url: page.url });
@@ -298,7 +302,7 @@ export async function indexSite(input: {
 
         const added = await index.addHTMLFile({
           url: page.url,
-          content: withMarkers({ ...page, html: withoutCode(page.html) }),
+          content: withMarkers({ ...page, html: withoutCode(html) }),
         });
 
         if (added.errors.length > 0) {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 
 import { FileSystem } from '@japa/file-system';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -90,6 +91,32 @@ describe('indexSite, with the real Pagefind', () => {
         expect(entry).toHaveProperty(['languages', locale]);
       }
     }
+  });
+
+  it('reads a page given as a function only once the one before it is indexed', async () => {
+    const reading: string[] = [];
+    let held = 0;
+
+    const lazy = (url: string): SearchPage => ({
+      ...page(url, 'fr', 'pages', 'Guide', 'Les chevaux galopent.'),
+      html: async () => {
+        held += 1;
+        reading.push(`${url} with ${String(held)} being read`);
+        await setImmediate();
+        held -= 1;
+
+        return `<html><body><main data-pagefind-body><p>Les chevaux galopent vers ${url}.</p></main></body></html>`;
+      },
+    });
+
+    const result = await indexSite({
+      outputDirectory: join(folder.basePath, 'lazy'),
+      pages: [lazy('/a'), lazy('/b'), lazy('/c')],
+    });
+
+    expect(result.problems).toEqual([]);
+    expect(result.locales['fr']?.pages).toBe(3);
+    expect(reading).toEqual(['/a with 1 being read', '/b with 1 being read', '/c with 1 being read']);
   });
 
   it('reports a page without data-pagefind-body instead of indexing its navigation (the safety net of static generation)', async () => {

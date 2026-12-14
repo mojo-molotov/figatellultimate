@@ -19,8 +19,8 @@ export interface SearchPage {
   readonly collection: string;
   /** Optional declared search filter scopes matching this page (`data-pagefind-filter="scope:<name>"`). */
   readonly scopes?: readonly string[] | undefined;
-  /** The full built HTML, `<html>` included. */
-  readonly html: string;
+  /** The full built HTML, `<html>` included, or what reads it: called once, when the page's turn comes. */
+  readonly html: string | (() => Promise<string>);
   /** What the search sorts it by: its title, its displayed publication date, and optionally a normalized sort key for that date. */
   readonly sort?:
     | {
@@ -57,7 +57,7 @@ const attribute = (value: string): string =>
  * @example
  * withMarkers({ url: '/a', locale: 'fr', collection: 'blog', html, sort: { title: 'Écrire', date: '2026-01-01' } });
  */
-export function withMarkers(page: SearchPage): string {
+export function withMarkers(page: SearchPage & { readonly html: string }): string {
   const date = page.sort?.date;
   const dateOrder = page.sort?.dateOrder ?? date;
 

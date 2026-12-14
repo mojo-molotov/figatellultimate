@@ -3,12 +3,15 @@
  * from the built site and indexed per locale by `@figatellultimate/pagefind`, each with its title and date as sort
  * keys.
  *
+ * Key design decision: every built page is looked for before the first one is indexed, so that a missing page leaves
+ * the last index in place, but each is read only when its turn comes: thousands of pages are never held at once.
+ *
  * Invariants, checked by `search-e2e.test.ts`, against real Pagefind:
  *     - Only mounted, searchable entries are indexed, each read from the first built folder holding it.
  *     - Entry-level robots exclusions apply to Pagefind without inheriting the collection's SEO default.
  *     - A missing page, or one without `data-pagefind-body` content, fails without showing an absolute path.
  */
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
 import {
@@ -77,6 +80,12 @@ export function builtFileOf(url: string): string {
   return path === '' ? 'index.html' : `${path}.html`;
 }
 
+const isFile = (path: string): Promise<boolean> =>
+  stat(path).then(
+    (stats) => stats.isFile(),
+    () => false,
+  );
+
 /**
  * `figatellultimate search`: the content run of `build` in production (same URL rule), then every mounted entry
  * of a searchable collection is read from the built site and indexed by locale.
@@ -134,13 +143,13 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
         : [join(site, ...built.split('/')), join(site, ...indexFallback.split('/'))],
     );
 
-    let html: string | undefined;
+    let found = false;
     let path = paths[0] ?? built;
 
     for (const candidate of paths) {
-      html = await readFile(candidate, 'utf8').catch(() => undefined);
+      found = await isFile(candidate);
 
-      if (html !== undefined) {
+      if (found) {
         path = candidate;
         break;
       }
@@ -149,7 +158,7 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
     files.set(url, shown(path, url));
 
     // Missing from every folder: shown where the first one would hold it.
-    if (html === undefined) {
+    if (!found) {
       diagnostics.push({ code: 'missing-built-page', url, file: shown(path, url) });
       continue;
     }
@@ -172,7 +181,7 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
       locale: descriptor.locale,
       collection: descriptor.collection,
       ...(scopes.length === 0 ? {} : { scopes }),
-      html,
+      html: () => readFile(path, 'utf8'),
       sort: {
         ...(title === undefined ? {} : { title }),
         ...(date === undefined ? {} : { date }),
