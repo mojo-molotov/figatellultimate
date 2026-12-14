@@ -34,7 +34,7 @@ export interface GelatineProps {
   /** The box's classes: its size and position, as the element it replaces would have them. */
   readonly className: string;
   readonly children: ReactNode;
-  readonly 'data-slot'?: string;
+  readonly 'data-slot'?: 'corsicamon-face' | 'home-logo';
 }
 
 /**
