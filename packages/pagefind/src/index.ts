@@ -29,6 +29,8 @@
  *     - A page with nothing to index fails the indexing: the safety net of static generation (a page rendered on the
  *       client only would have an empty body).
  *     - The only package importing Pagefind: the search runtime loads the built bundle instead.
+ *     - The output folder is replaced whole, so it must hold nothing else: a folder with anything but Pagefind bundles
+ *       (`--out public`) is refused and left as it is.
  *     - The bundle is written here from Pagefind's in-memory files (`getFiles`), each write awaited, staged into a
  *       sibling directory and swapped in only when every locale succeeded without errors, so a failing run never
  *       clobbers the last valid index and stale fragments from deleted pages are removed.
@@ -36,10 +38,11 @@
  * Invariants, checked by the test each one names:
  *     - Code blocks and tables of code are left out of the index and of excerpts (`browser-bundle.test.ts`).
  *     - Every bundle is complete once `indexSite` returns, repeated against a timing race (`index-site.test.ts`).
+ *     - A folder holding anything but bundles is refused, untouched, with or without pages (`index-site.test.ts`).
  *     - Empty pages are reported without overwriting existing bundles (`index-site.test.ts`).
  */
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import * as pagefind from 'pagefind';
@@ -50,7 +53,7 @@ export { SORT_KEYS, type SearchPage } from './markers.js';
 
 /** Why a page could not be indexed; the CLI turns it into a diagnostic. */
 export interface SearchProblem {
-  readonly code: 'empty-search-content' | 'pagefind-error';
+  readonly code: 'empty-search-content' | 'pagefind-error' | 'foreign-output';
   readonly url: string;
   readonly message?: string | undefined;
 }
@@ -151,6 +154,31 @@ export function indexableText(html: string): string | undefined {
     .trim();
 }
 
+/** Files an operating system leaves in any folder it shows. */
+const SYSTEM_FILES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
+
+/** The names in the output folder that are no Pagefind bundle: replacing the folder would delete them. */
+async function foreignNames(outputDirectory: string): Promise<string[]> {
+  const names = await readdir(outputDirectory).catch((error: unknown) => {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return [];
+
+    throw error;
+  });
+
+  const foreign = await Promise.all(
+    names
+      .filter((name) => !SYSTEM_FILES.has(name))
+      .map((name) =>
+        access(join(outputDirectory, name, 'pagefind-entry.json')).then(
+          () => [],
+          () => [name],
+        ),
+      ),
+  );
+
+  return foreign.flat().sort();
+}
+
 /**
  * Writes every locale's bundle into one sibling staging directory and swaps it into `outputDirectory` with backup and
  * rollback so stale locales are removed and an I/O error never clobbers the last valid index.
@@ -211,7 +239,7 @@ async function writeBundles(
  * @param input - The pages (URL, locale, collection, HTML, sort keys) and the output folder.
  * @returns Per locale, the pages and unique words indexed, written to `<outputDirectory>/<locale>/` with the locale's
  *   language forced for its stemming. Every problem is returned too: a page without a `data-pagefind-body` element or
- *   without indexed words is reported, never skipped silently.
+ *   without indexed words is reported, never skipped silently. An output folder holding anything else is refused.
  *
  * @example
  * const { locales, problems } = await indexSite({ pages, outputDirectory: 'public/pagefind' });
@@ -220,6 +248,17 @@ export async function indexSite(input: {
   readonly pages: readonly SearchPage[];
   readonly outputDirectory: string;
 }): Promise<IndexedSite> {
+  const foreign = await foreignNames(input.outputDirectory);
+
+  if (foreign.length > 0) {
+    const shown = foreign.slice(0, 3).join(', ');
+
+    return {
+      locales: {},
+      problems: [{ code: 'foreign-output', url: '/', message: foreign.length > 3 ? `${shown}, and more` : shown }],
+    };
+  }
+
   const problems: SearchProblem[] = [];
   const locales: Record<string, { pages: number; words: number }> = {};
   const byLocale = new Map<string, SearchPage[]>();

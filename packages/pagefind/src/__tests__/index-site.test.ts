@@ -130,6 +130,29 @@ describe('indexSite, with the real Pagefind', () => {
     expect(await folder.contents('preserve/fr/pagefind-entry.json')).toBe(before);
   });
 
+  it.each([
+    ['no page', []],
+    ['pages', [page('/ok', 'fr', 'pages', 'Bien', 'Du contenu.')]],
+  ])(
+    'refuses a folder holding other files, left as it is, with %s @allure.label.severity:critical',
+    async (name, pages) => {
+      const out = `foreign-${name.replace(' ', '-')}`;
+
+      await folder.create(`${out}/index.html`, '<p>Mine</p>');
+      await folder.create(`${out}/fonts/a.woff2`, 'font');
+      await folder.create(`${out}/.DS_Store`, '');
+
+      const result = await indexSite({ outputDirectory: join(folder.basePath, out), pages });
+
+      expect(result.problems).toEqual([{ code: 'foreign-output', url: '/', message: 'fonts, index.html' }]);
+      expect((await folder.readDir(out)).map((entry) => entry.path.replaceAll('\\', '/')).sort()).toEqual([
+        '.DS_Store',
+        'fonts/a.woff2',
+        'index.html',
+      ]);
+    },
+  );
+
   it('removes stale locale bundles when a language or the entire site drops to zero indexable pages', async () => {
     const out = join(folder.basePath, 'prune-locales');
 

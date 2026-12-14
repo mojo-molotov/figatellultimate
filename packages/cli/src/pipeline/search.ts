@@ -45,7 +45,7 @@ export interface SearchInput {
 
 /** Why a mounted entry could not be indexed: the safety net of static generation. */
 export interface SearchDiagnostic {
-  readonly code: 'missing-built-page' | 'empty-search-content' | 'pagefind-error';
+  readonly code: 'missing-built-page' | IndexedSite['problems'][number]['code'];
   readonly url: string;
   /** The built file, relative to the working directory (never an absolute path). */
   readonly file: string;
@@ -189,7 +189,7 @@ export async function runSearch(input: SearchInput): Promise<SearchResult> {
     diagnostics.push({
       code: problem.code,
       url: problem.url,
-      file: files.get(problem.url) ?? problem.url,
+      file: problem.code === 'foreign-output' ? input.out : (files.get(problem.url) ?? problem.url),
       message: problem.message,
     });
   }

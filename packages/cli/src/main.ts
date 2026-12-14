@@ -245,6 +245,7 @@ const SEARCH_ADVICE: Readonly<Record<SearchDiagnostic['code'], string>> = {
   'missing-built-page': 'build the site statically first: every mounted URL prerendered',
   'empty-search-content': "mark the element holding the entry's body with data-pagefind-body",
   'pagefind-error': 'Pagefind refused this page; see its message',
+  'foreign-output': 'give --out a folder of its own: it is replaced whole, and this one holds other files',
 };
 
 /** `figatellultimate search`: fails when the content has errors or a mounted entry cannot be indexed. */
@@ -271,7 +272,9 @@ function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number
     if (result.diagnostics.length > 0) {
       phase.failed(summary === '' ? 'Nothing indexed' : summary);
       ui.block(
-        `${plural(result.diagnostics.length, 'page')} cannot be indexed`,
+        result.diagnostics.some((d) => d.code === 'foreign-output')
+          ? 'The output folder holds other files'
+          : `${plural(result.diagnostics.length, 'page')} cannot be indexed`,
         result.diagnostics.flatMap((d) => [
           `${ui.style.red('✗')} ${d.url} ${ui.style.dim(`(${d.file})`)} ${d.code}${d.message === undefined ? '' : `: ${d.message}`}`,
           `  ${ui.style.cyan('→')} ${SEARCH_ADVICE[d.code]}`,
