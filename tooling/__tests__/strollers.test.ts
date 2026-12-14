@@ -4,6 +4,7 @@
  *
  *     walkers on screen, last way, draws ──> nextWalker ──> one not on screen, the other way
  *     others' tops, screen, draws        ──> walkerTop  ──> a top inside the screen, clear of theirs when possible
+ *     its place, two screen heights      ──> resizedOffset ──> a place inside the new screen, if it was in view
  *
  * Key design decision: the rule is pure, the randomness passed in, so that properties drive it with every draw;
  * the walk itself (the animation, the reduced-motion stop) is checked in Chromium by the example's `example:browse`.
@@ -20,6 +21,7 @@ import {
   WALKERS,
   nextWalker,
   paradeGroupSize,
+  resizedOffset,
   walkerTop,
 } from '../../examples/next/components/strollers.ts';
 
@@ -101,6 +103,25 @@ describe("the example's strolling Corsicamons", () => {
 
   it('uses the widest vertical gap when every random draw overlaps another walker', () => {
     expect(walkerTop([120, 560], { scrollY: 0, screen: 800, height: 176 }, () => 0.2)).toBe(340);
+  });
+
+  it('keeps a walker inside the screen when the window changes size', () => {
+    const screen = fc.integer({ min: 200, max: 3000 });
+
+    fc.assert(
+      fc.property(screen, screen, fc.double({ min: 0, max: 1, noNaN: true }), (before, after, share) => {
+        const height = 160;
+        const offset = resizedOffset((before - height) * share, height, before, after);
+
+        expect(offset).toBeGreaterThanOrEqual(0);
+        expect(offset).toBeLessThanOrEqual(after - height + 1e-6);
+      }),
+      { examples: [[900, 600, 1]] },
+    );
+  });
+
+  it.each([-160, 900, 2000])('leaves a walker scrolled out of view where it is: %i pixels from the top', (offset) => {
+    expect(resizedOffset(offset, 160, 900, 600)).toBeUndefined();
   });
 
   it.each(Object.entries(STROLLERS))('walks %s with moods of its sheet', (who, { moods }) => {

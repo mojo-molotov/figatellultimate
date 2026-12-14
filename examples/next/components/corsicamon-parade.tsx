@@ -12,7 +12,7 @@
  *     - Who walks, which way and at which height follow `strollers.ts`: never the same Corsicamon twice on screen,
  *       each crossing the way opposite to the previous one's.
  *     - Still for a reader who asks for less motion (`prefers-reduced-motion: reduce`): no walker starts, and those
- *       out leave the page at once. Castagna's stroll on its post keeps walking: there, one Corsicamon is the point.
+ *       out leave the page at once.
  *     - Nothing drawn on arrival: the state starts empty and the timers alone draw, after hydration, so that the first
  *       render is the same on the server and in the browser.
  *     - Its walkers live in one container portaled to `<body>`, which says whether the parade is still

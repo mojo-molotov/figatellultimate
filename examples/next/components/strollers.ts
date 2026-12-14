@@ -17,6 +17,7 @@
  *     - The home page staggers one to three crossings per group and gives readers a quiet pause between groups.
  *     - The next walker is never one already walking, and there is none when every Corsicamon walks.
  *     - Each crossing goes the way opposite to the previous one's.
+ *     - A walker in view stays in view when the screen changes size; one scrolled away stays away.
  *     - Each walker's moods are sprites of its sheet, drawn on its frame.
  */
 /** The Corsicamons of the Corsicadex, in a fixed order. */
@@ -158,6 +159,27 @@ export function nextWalker(
   if (who === undefined) return null;
 
   return { who, rightward: lastRightward === undefined ? random() < 0.5 : !lastRightward };
+}
+
+/**
+ * Where a walker goes when the screen changes size: at the same share of its height, so inside it if it was.
+ *
+ * @param offset - Its top before the change, in pixels from the screen's top.
+ * @param height - Its height, in pixels.
+ * @param before - The screen's height before the change, in pixels.
+ * @param after - The screen's height now, in pixels.
+ * @returns Its top, in pixels from the screen's top, or `undefined` when it was out of view: the reader scrolled on.
+ *
+ * @example
+ * resizedOffset(600, 100, 900, 500); // 300
+ */
+export function resizedOffset(offset: number, height: number, before: number, after: number): number | undefined {
+  if (offset <= -height || offset >= before) return undefined;
+
+  // No change of height, or no room to share out: where it is, inside the screen at least by its top.
+  if (before === after || before <= height) return Math.min(offset, Math.max(0, after - height));
+
+  return (offset / (before - height)) * Math.max(0, after - height);
 }
 
 /**

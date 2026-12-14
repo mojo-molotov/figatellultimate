@@ -22,6 +22,12 @@
  *     - A strip as wide as the page, clipping it, so that entering and leaving by an edge never widens the page.
  *     - Its crossing runs between CSS lengths, its own width and the strip's (`100cqw`), never pixels read when it
  *       starts: a zoom or a resize during a crossing would otherwise leave it stopping in view or starting inside it.
+ *       Its keyframes are given again at each change of width: Chromium's compositor keeps the lengths it resolved when
+ *       the animation started, and draws the walker where it would be in the old window, out of a narrower one.
+ *     - A window resized while it walks keeps it in view: the page's text wraps anew and the browser moves the scroll,
+ *       so a height fixed in the page would leave it above or below the screen. It keeps its place in the screen
+ *       until the layout settles, then scrolls with the page again. The screen is the layout's (`clientHeight`): a
+ *       phone's address bar sliding away while the reader scrolls is no resize.
  *     - Every Corsicamon is as tall as the others, its width following its frame (`strollers.ts`).
  *     - Its moods are stacked in one box and only the current one is shown, so that a change never flashes an empty
  *       frame; `next/image` serves them at its size, not at the sprites' 360 pixels.
@@ -33,12 +39,14 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { STROLLERS, drawIn, type CorsicamonName } from './strollers';
+import { STROLLERS, drawIn, resizedOffset, type CorsicamonName } from './strollers';
 
 /** Milliseconds of one hop. */
 const HOP = 500;
 /** Hops it holds a mood for: a draw in the range. */
 const MOOD_HOPS = [4, 9] as const;
+/** Milliseconds after a resize during which a scroll is the layout settling, not the reader. */
+const SETTLING = 250;
 /** Its body's height: the same for every Corsicamon. */
 const HEIGHT = 'clamp(60px, 13vw, 110px)';
 
@@ -81,6 +89,7 @@ export interface CorsicamonWalkProps {
 export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode {
   const { moods, frame } = STROLLERS[walk.who];
   const [mood, setMood] = useState<string>(moods[0]);
+  const strip = useRef<HTMLDivElement>(null);
   const walker = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const shadow = useRef<HTMLDivElement>(null);
@@ -90,6 +99,52 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
   useEffect(() => {
     done.current = onDone;
   }, [onDone]);
+
+  // Keeps it in view while the window changes size. React leaves the `top` written here alone: the walk's never changes.
+  useEffect(() => {
+    const element = strip.current;
+
+    if (element === null) return undefined;
+
+    const measure = (): { offset: number; width: number; screen: number } => ({
+      offset: element.getBoundingClientRect().top,
+      width: document.documentElement.clientWidth,
+      screen: document.documentElement.clientHeight,
+    });
+
+    let { top } = walk;
+    let seen = measure();
+    let resizedAt = -Infinity;
+
+    const follow = (): void => {
+      const now = measure();
+
+      if (now.width !== seen.width || now.screen !== seen.screen) resizedAt = performance.now();
+
+      const offset =
+        performance.now() - resizedAt > SETTLING
+          ? undefined
+          : resizedOffset(seen.offset, element.offsetHeight, seen.screen, now.screen);
+
+      if (offset === undefined) {
+        seen = now;
+
+        return;
+      }
+
+      top += offset - now.offset;
+      element.style.top = `${String(top)}px`;
+      seen = { ...now, offset };
+    };
+
+    window.addEventListener('resize', follow);
+    window.addEventListener('scroll', follow, { passive: true });
+
+    return () => {
+      window.removeEventListener('resize', follow);
+      window.removeEventListener('scroll', follow);
+    };
+  }, [walk]);
 
   // Walks it across, hops it and changes its mood every few hops; tells the parent once it is out.
   useEffect(() => {
@@ -105,7 +160,9 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
     const to = walk.rightward ? right : left;
     const mirror = walk.rightward ? -1 : 1;
 
-    const crossing = element.animate([{ translate: `${from} 0` }, { translate: `${to} 0` }], {
+    const path = [{ translate: `${from} 0` }, { translate: `${to} 0` }];
+
+    const crossing = element.animate(path, {
       duration: walk.duration,
       easing: 'linear',
       fill: 'forwards',
@@ -128,6 +185,12 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
       ],
       { duration: HOP, iterations: Infinity },
     );
+
+    const resized = new ResizeObserver(() => {
+      if (crossing.effect instanceof KeyframeEffect) crossing.effect.setKeyframes(path);
+    });
+
+    if (strip.current !== null) resized.observe(strip.current);
 
     let held = 0;
     let hold = Math.round(drawIn(MOOD_HOPS, Math.random));
@@ -155,6 +218,7 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
 
     return () => {
       clearInterval(changes);
+      resized.disconnect();
       crossing.cancel();
       hops?.cancel();
       shade?.cancel();
@@ -163,6 +227,7 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
 
   return (
     <div
+      ref={strip}
       aria-hidden="true"
       data-slot="corsicamon-walk"
       data-who={walk.who}
