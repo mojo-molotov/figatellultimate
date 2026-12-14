@@ -256,6 +256,7 @@ export const REPORT_THEME_CSS = `
   --border: #cbd5e1;
   --border-soft: #e2e8f0;
   --link: #1d4ed8;
+  --action-primary: #1d4ed8;
   --passed: #15803d;
   --failed: #dc2626;
   --broken: #c2410c;
@@ -274,6 +275,7 @@ export const REPORT_THEME_CSS = `
     --border: #334155;
     --border-soft: #252b3b;
     --link: #93c5fd;
+    --action-primary: #2563eb;
     --passed: #4ade80;
     --failed: #f87171;
     --broken: #fb923c;
@@ -419,13 +421,13 @@ li + li { margin-top: 0.35rem; }
   transform: translateY(-1px);
 }
 .report-action-primary {
-  border-color: var(--link);
-  background: var(--link);
+  border-color: var(--action-primary);
+  background: var(--action-primary);
   color: #ffffff;
 }
 .report-action-primary:hover, .report-action-primary:focus-visible {
-  border-color: var(--link);
-  background: color-mix(in srgb, var(--link) 88%, #000000);
+  border-color: var(--action-primary);
+  background: color-mix(in srgb, var(--action-primary) 88%, #000000);
   color: #ffffff;
 }
 .report-action-arrow { font-size: 0.95em; opacity: 0.85; }

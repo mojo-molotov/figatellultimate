@@ -364,6 +364,9 @@ describe('renderMarkdownPage', () => {
       '<a class="report-action report-action-primary" href="files/benchmark-report.html"><span>Overview chart and interactive flame graphs</span>',
     );
     expect(html).toContain('<a class="report-action" href="files/benchmark.json"><span>Raw measurements</span>');
+    expect(html).toContain('--action-primary: #1d4ed8;');
+    expect(html).toContain('--action-primary: #2563eb;');
+    expect(html).toContain('background: var(--action-primary);');
     expect(html).toContain('<pre>  &gt; next build &amp;&amp; node scripts/search.ts\n\n    Done.  </pre>');
     expect(html).not.toContain('&amp;amp;');
   });

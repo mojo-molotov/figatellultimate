@@ -718,7 +718,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
       : `<details class="section collapsible chart-section" id="overview-chart" open>
 <summary class="section-summary"><h2>Overview chart</h2><span class="collapse-chevron" aria-hidden="true"></span></summary>
 <div class="collapsible-body">
-<p class="method">Toggle metric layers, sort steps, or click any column or row to spotlight and compare selected steps.</p>
+<p class="method">Toggle metric layers, sort steps, or click any column to spotlight and compare selected steps.</p>
 <div class="chart-controls">
   <div class="control-block">
     <span class="control-title">Layers</span>
@@ -744,23 +744,23 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   <div class="selection-actions">
     <button type="button" class="mini-btn" id="btn-check-all">Check all</button>
     <button type="button" class="mini-btn" id="btn-check-none">Uncheck all</button>
+    <button type="button" class="mini-btn" id="btn-invert">Invert</button>
     <button type="button" class="mini-btn" id="btn-filter-checked" aria-pressed="false">Checked only</button>
   </div>
 </div>
-<div class="chart-stage" id="chart-stage" aria-live="polite"></div>
 ${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement: ${escape(sharedMemoryMethod)}.</p>`}
 </div>
 <script type="application/json" id="benchmark-chart-data">${safeJsonForScript(chartPayload)}</script>
 <script type="module">
 const raw = document.getElementById('benchmark-chart-data')?.textContent;
-const stage = document.getElementById('chart-stage');
 const inspector = document.getElementById('chart-inspector');
 const svgWrap = document.getElementById('layered-svg-wrap');
 const selectionCount = document.getElementById('selection-count');
 const btnCheckAll = document.getElementById('btn-check-all');
 const btnCheckNone = document.getElementById('btn-check-none');
+const btnInvert = document.getElementById('btn-invert');
 const btnFilterChecked = document.getElementById('btn-filter-checked');
-if (raw && stage && inspector && svgWrap && selectionCount) {
+if (raw && inspector && svgWrap && selectionCount) {
   const data = JSON.parse(raw);
   const layers = { duration: true, memory: true, rss: false };
   let sortBy = 'order';
@@ -1094,28 +1094,6 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
     inspector.append(header, scroll);
   };
 
-  const addBarLine = (bars, kind, labelText, pct, valueText) => {
-    const line = document.createElement('span');
-    line.className = 'chart-bar-line';
-    const tag = document.createElement('span');
-    tag.className = 'gauge-label';
-    const swatch = document.createElement('span');
-    swatch.className = 'swatch swatch-' + kind;
-    swatch.setAttribute('aria-hidden', 'true');
-    tag.append(swatch, labelText);
-    const track = document.createElement('span');
-    track.className = 'chart-track';
-    const fill = document.createElement('span');
-    fill.className = 'chart-fill chart-fill-' + kind;
-    fill.style.width = Math.max(1, pct) + '%';
-    track.append(fill);
-    const val = document.createElement('span');
-    val.className = 'chart-val';
-    val.textContent = valueText + ' (' + pct + '%)';
-    line.append(tag, track, val);
-    bars.append(line);
-  };
-
   const render = () => {
     const ordered = sortedItems();
     const visible = onlyChecked ? ordered.filter((item) => checked.has(item.index)) : ordered;
@@ -1123,48 +1101,6 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
 
     renderColumnChart(visible, scales);
     renderInspector(ordered);
-
-    stage.classList.toggle('has-checked', checked.size > 0);
-    stage.innerHTML = '';
-    if (visible.length === 0) {
-      const msg = document.createElement('p');
-      msg.className = 'method inspector-empty';
-      msg.textContent = 'No checked steps. Disable "Checked only" or check steps to display them.';
-      stage.append(msg);
-    } else {
-      visible.forEach((item, visibleIndex) => {
-        const isChecked = checked.has(item.index);
-        const row = document.createElement('label');
-        row.className = 'chart-row' + (isChecked ? ' is-checked' : '');
-
-        const head = document.createElement('span');
-        head.className = 'chart-row-head';
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.className = 'chart-check';
-        box.checked = isChecked;
-        box.addEventListener('change', () => toggleItem(item.index));
-        const num = document.createElement('span');
-        num.className = 'chart-step-num';
-        num.textContent = '#' + (visibleIndex + 1);
-        const name = document.createElement('span');
-        name.className = 'chart-label';
-        name.textContent = item.label;
-        head.append(box, num, name);
-
-        const bars = document.createElement('span');
-        bars.className = 'chart-bars';
-        if (layers.duration)
-          addBarLine(bars, 'duration', 'Duration', pctOf(item.durationMs, scales.maxDuration), item.durationText);
-        if (layers.memory)
-          addBarLine(bars, 'memory', 'Peak memory', pctOf(item.memoryBytes, scales.maxMemory), item.memoryShort);
-        if (layers.rss)
-          addBarLine(bars, 'rss', 'Peak RSS', pctOf(item.rssBytes, scales.maxRss), item.rssShort);
-
-        row.append(head, bars);
-        stage.append(row);
-      });
-    }
   };
 
   for (const button of document.querySelectorAll('[data-layer]')) {
@@ -1199,6 +1135,18 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
     render();
   });
 
+  btnInvert?.addEventListener('click', () => {
+    for (const item of data) {
+      if (checked.has(item.index)) checked.delete(item.index);
+      else checked.add(item.index);
+    }
+    if (checked.size === 0) {
+      onlyChecked = false;
+      btnFilterChecked?.setAttribute('aria-pressed', 'false');
+    }
+    render();
+  });
+
   btnFilterChecked?.addEventListener('click', () => {
     onlyChecked = !onlyChecked;
     btnFilterChecked.setAttribute('aria-pressed', String(onlyChecked));
@@ -1218,14 +1166,12 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
 <title>${escape(report.title)}</title>
 <style>${REPORT_THEME_CSS}
 :root {
-  --track: #e2e8f0;
   --duration: #2563eb;
   --memory: #7c3aed;
   --rss: #059669;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --track: #262d3f;
     --duration: #60a5fa;
     --memory: #a78bfa;
     --rss: #34d399;
@@ -1304,7 +1250,6 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
 .swatch-duration { background: var(--duration); }
 .swatch-memory { background: var(--memory); }
 .swatch-rss { background: var(--rss); }
-.gauge-label { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .chart-controls {
   display: flex;
   flex-wrap: wrap;
@@ -1403,82 +1348,6 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
 }
 .mini-btn:hover { border-color: var(--border); color: var(--fg); }
 .mini-btn[aria-pressed='true'] { background: var(--duration); border-color: var(--duration); color: #ffffff; }
-.chart-stage {
-  display: grid;
-  gap: 0.55rem;
-  padding: 0.85rem;
-  border: 1px solid var(--border-soft);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.chart-stage.has-checked .chart-row:not(.is-checked) { opacity: 0.55; }
-.chart-stage.has-checked .chart-row:not(.is-checked):hover { opacity: 0.9; }
-.chart-row {
-  display: grid;
-  grid-template-columns: minmax(170px, 19rem) minmax(0, 1fr);
-  align-items: center;
-  gap: 0.85rem 1.15rem;
-  width: 100%;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid var(--border-soft);
-  border-radius: 9px;
-  background: transparent;
-  cursor: pointer;
-  transition: opacity 150ms ease, border-color 150ms ease, background 150ms ease;
-}
-.chart-row.is-checked {
-  background: var(--surface-alt);
-  border-color: var(--duration);
-  box-shadow: inset 3px 0 0 var(--duration);
-}
-.chart-row-head {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
-}
-.chart-check {
-  width: 1rem;
-  height: 1rem;
-  flex: none;
-  accent-color: var(--duration);
-  cursor: pointer;
-}
-.chart-step-num {
-  flex: none;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-.chart-label {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.84rem;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.chart-bars { display: grid; gap: 0.4rem; }
-.chart-bar-line {
-  display: grid;
-  grid-template-columns: 7.75rem minmax(0, 1fr) 9.5rem;
-  align-items: center;
-  gap: 0.65rem;
-}
-.chart-track { display: block; height: 0.6rem; border-radius: 999px; background: var(--track); overflow: hidden; }
-.chart-fill { display: block; height: 100%; border-radius: 999px; }
-.chart-fill-duration { background: var(--duration); }
-.chart-fill-memory { background: var(--memory); }
-.chart-fill-rss { background: var(--rss); }
-.chart-val {
-  text-align: right;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.8rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .chart-inspector {
   margin: 0 0 0.95rem;
   padding: 1rem 1.25rem;
@@ -1488,7 +1357,6 @@ if (raw && stage && inspector && svgWrap && selectionCount) {
   font-size: 0.88rem;
 }
 .chart-inspector[hidden] { display: none; }
-.inspector-empty { margin: 0; }
 .inspector-title { display: block; margin-bottom: 0.7rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.94rem; }
 .inspector-grid {
   display: grid;
@@ -1537,13 +1405,6 @@ thead th:first-child, tbody td.col-step, tbody td:first-child { text-align: left
   .control-block { width: 100%; }
   .control-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
   .ctrl-btn { padding: 0.48rem 0.35rem; font-size: 0.76rem; white-space: normal; text-align: center; line-height: 1.25; }
-  .chart-row { grid-template-columns: 1fr; gap: 0.6rem; }
-  .chart-bar-line {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.25rem 0.5rem;
-  }
-  .chart-bar-line .chart-track { grid-column: 1 / -1; order: 3; }
-  .chart-bar-line .chart-val { text-align: right; }
 }
 </style>
 </head>

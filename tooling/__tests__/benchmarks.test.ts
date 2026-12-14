@@ -264,7 +264,7 @@ describe('benchmark reports', () => {
     expect(markdown).not.toContain('[Raw measurements]');
   });
 
-  it('renders centered summary cards, collapsible overview chart with spotlight columns, hidden empty inspector above selection bar, and scrollable tables without injecting markup', () => {
+  it('renders centered summary cards, a collapsible overview chart with selection controls and no checkbox list, and scrollable tables without injecting markup', () => {
     const html = renderBenchmarkHtml(report);
 
     expect(html).toContain('align-items: center;');
@@ -283,10 +283,13 @@ describe('benchmark reports', () => {
     expect(html.indexOf('id="chart-inspector"')).toBeLessThan(html.indexOf('class="selection-bar"'));
     expect(html).toContain('svg-spotlight');
     expect(html).toContain('is-dimmed');
+    expect(html).toContain('id="selection-count"');
     expect(html).toContain('id="btn-check-all"');
     expect(html).toContain('id="btn-check-none"');
+    expect(html).toContain('id="btn-invert"');
     expect(html).toContain('id="btn-filter-checked"');
-    expect(html).toContain('chart-check');
+    expect(html).not.toContain('id="chart-stage"');
+    expect(html).not.toContain('chart-check');
     expect(html).not.toContain('class="legend"');
     expect(html).not.toContain('mouseenter');
     expect(html).toContain('<th>Raw file</th><th>Interactive viewer</th>');
