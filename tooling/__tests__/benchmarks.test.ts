@@ -291,12 +291,30 @@ describe('benchmark reports', () => {
     expect(html).not.toContain('id="chart-stage"');
     expect(html).not.toContain('chart-check');
     expect(html).not.toContain('class="legend"');
-    expect(html).not.toContain('mouseenter');
     expect(html).toContain('<th>Raw file</th><th>Interactive viewer</th>');
     expect(html).toContain('<div class="table-scroll">');
     expect(html).toContain('170.0 MiB ± 5.0 MiB');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<img>');
+  });
+
+  it('keeps chart selections free of caps and limits comparison metrics to enabled layers', () => {
+    const html = renderBenchmarkHtml(report);
+
+    expect(html).not.toContain('svg-spotlight-cap');
+    expect(html).toContain('click any bar to spotlight and compare selected steps.');
+    expect(html).not.toContain(
+      'Memory measurement: Linux PSS from smaps_rollup (procfs), process tree; shared pages are proportional.',
+    );
+    expect(html).toContain("...(layers.duration ? ['Mean', 'Median (IQR)', 'Stddev (CV)'] : [])");
+    expect(html).toContain("...(layers.memory ? ['Peak memory'] : [])");
+    expect(html).toContain("...(layers.rss ? ['Peak RSS'] : [])");
+    expect(html).toContain("const stepLabel = (item) => '#' + (ordered.indexOf(item) + 1) + ' ' + item.label;");
+    expect(html).toContain('title.textContent = stepLabel(item);');
+    expect(html).toContain('        stepLabel(item),');
+    expect(html).toContain('id="chart-tooltip" role="tooltip" hidden');
+    expect(html).toContain("window.matchMedia('(hover: hover) and (pointer: fine)')");
+    expect(html).toContain("group.addEventListener('mouseenter'");
   });
 
   it('omits the overview chart section from the HTML of a profile-only run', () => {

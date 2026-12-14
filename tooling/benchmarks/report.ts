@@ -650,8 +650,6 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   const environmentEntries = formatEnvironmentEntries(report.environments);
   const driftNote = environmentDriftNote(report);
   const incompleteNote = missingShardsNote(report);
-  const uniqueMemoryMethods = [...new Set(report.measurements.map(memoryMethod))];
-  const sharedMemoryMethod = uniqueMemoryMethods.length === 1 ? uniqueMemoryMethods[0] : undefined;
 
   const singleRunner = environmentEntries.length === 1 ? environmentEntries[0] : undefined;
 
@@ -718,7 +716,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
       : `<details class="section collapsible chart-section" id="overview-chart" open>
 <summary class="section-summary"><h2>Overview chart</h2><span class="collapse-chevron" aria-hidden="true"></span></summary>
 <div class="collapsible-body">
-<p class="method">Toggle metric layers, sort steps, or click any column to spotlight and compare selected steps.</p>
+<p class="method">Toggle metric layers, sort steps, or click any bar to spotlight and compare selected steps.</p>
 <div class="chart-controls">
   <div class="control-block">
     <span class="control-title">Layers</span>
@@ -738,6 +736,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   </div>
 </div>
 <div class="layered-svg-wrap" id="layered-svg-wrap" aria-label="Overview column chart"></div>
+<div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden></div>
 <div class="chart-inspector" id="chart-inspector" hidden></div>
 <div class="selection-bar">
   <span class="selection-count" id="selection-count"></span>
@@ -748,13 +747,13 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
     <button type="button" class="mini-btn" id="btn-filter-checked" aria-pressed="false">Checked only</button>
   </div>
 </div>
-${sharedMemoryMethod === undefined ? '' : `<p class="method">Memory measurement: ${escape(sharedMemoryMethod)}.</p>`}
 </div>
 <script type="application/json" id="benchmark-chart-data">${safeJsonForScript(chartPayload)}</script>
 <script type="module">
 const raw = document.getElementById('benchmark-chart-data')?.textContent;
 const inspector = document.getElementById('chart-inspector');
 const svgWrap = document.getElementById('layered-svg-wrap');
+const tooltip = document.getElementById('chart-tooltip');
 const selectionCount = document.getElementById('selection-count');
 const btnCheckAll = document.getElementById('btn-check-all');
 const btnCheckNone = document.getElementById('btn-check-none');
@@ -767,6 +766,7 @@ if (raw && inspector && svgWrap && selectionCount) {
   let onlyChecked = false;
   const checked = new Set();
   const totalDurationMs = data.reduce((sum, item) => sum + item.durationMs, 0);
+  const hoverPointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   const fmtSeconds = (ms) => (ms / 1000).toFixed(2) + ' s';
   const fmtMib = (bytes) => (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
@@ -810,8 +810,21 @@ if (raw && inspector && svgWrap && selectionCount) {
 
   const pctOf = (value, max) => Math.min(100, Math.round((value / max) * 100));
 
+  const showTooltip = (event, label) => {
+    if (!tooltip || !hoverPointer.matches) return;
+    tooltip.textContent = label;
+    tooltip.hidden = false;
+    const bounds = tooltip.getBoundingClientRect();
+    const halfWidth = bounds.width / 2;
+    const x = Math.min(window.innerWidth - halfWidth - 12, Math.max(halfWidth + 12, event.clientX));
+    const y = Math.max(bounds.height + 12, event.clientY);
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+  };
+
   const renderColumnChart = (items, scales) => {
     svgWrap.innerHTML = '';
+    if (tooltip) tooltip.hidden = true;
     const activeLayers = [
       layers.duration
         ? {
@@ -820,7 +833,6 @@ if (raw && inspector && svgWrap && selectionCount) {
             label: 'Duration',
             pct: (item) => pctOf(item.durationMs, scales.maxDuration),
             compact: (item) => compactSeconds(item.durationMs),
-            full: (item) => item.durationText,
           }
         : null,
       layers.memory
@@ -830,7 +842,6 @@ if (raw && inspector && svgWrap && selectionCount) {
             label: 'Peak memory',
             pct: (item) => pctOf(item.memoryBytes, scales.maxMemory),
             compact: (item) => compactMib(item.memoryBytes),
-            full: (item) => item.memoryShort,
           }
         : null,
       layers.rss
@@ -840,7 +851,6 @@ if (raw && inspector && svgWrap && selectionCount) {
             label: 'Peak RSS',
             pct: (item) => pctOf(item.rssBytes, scales.maxRss),
             compact: (item) => compactMib(item.rssBytes),
-            full: (item) => item.rssShort,
           }
         : null,
     ].filter(Boolean);
@@ -925,6 +935,11 @@ if (raw && inspector && svgWrap && selectionCount) {
         'svg-col' + (isChecked ? ' is-checked' : hasChecked ? ' is-dimmed' : ''),
       );
       group.addEventListener('click', () => toggleItem(item.index));
+      group.addEventListener('mouseenter', (event) => showTooltip(event, item.label));
+      group.addEventListener('mousemove', (event) => showTooltip(event, item.label));
+      group.addEventListener('mouseleave', () => {
+        if (tooltip) tooltip.hidden = true;
+      });
 
       const hit = document.createElementNS(ns, 'rect');
       hit.setAttribute('x', String(slotX + 2));
@@ -934,17 +949,6 @@ if (raw && inspector && svgWrap && selectionCount) {
       hit.setAttribute('rx', '8');
       hit.setAttribute('class', isChecked ? 'svg-spotlight' : 'svg-col-hit');
       group.append(hit);
-
-      if (isChecked) {
-        const cap = document.createElementNS(ns, 'rect');
-        cap.setAttribute('x', String(slotX + 2));
-        cap.setAttribute('y', String(padT - 8));
-        cap.setAttribute('width', String(Math.max(8, slotW - 4)));
-        cap.setAttribute('height', '3.5');
-        cap.setAttribute('rx', '2');
-        cap.setAttribute('class', 'svg-spotlight-cap');
-        group.append(cap);
-      }
 
       const showDirectLabels = isChecked && (activeLayers.length === 1 || items.length <= 6 || onlyChecked);
 
@@ -995,13 +999,6 @@ if (raw && inspector && svgWrap && selectionCount) {
       xText.textContent = labelText;
       group.append(xText);
 
-      const tip = document.createElementNS(ns, 'title');
-      tip.textContent =
-        item.label +
-        ' — ' +
-        activeLayers.map((l) => l.label + ': ' + l.full(item) + ' (' + l.pct(item) + '%)').join(' · ');
-      group.append(tip);
-
       svg.append(group);
     }
 
@@ -1010,6 +1007,7 @@ if (raw && inspector && svgWrap && selectionCount) {
 
   const renderInspector = (ordered) => {
     const selected = ordered.filter((item) => checked.has(item.index));
+    const stepLabel = (item) => '#' + (ordered.indexOf(item) + 1) + ' ' + item.label;
     selectionCount.textContent = selected.length + ' / ' + data.length + ' checked';
     inspector.innerHTML = '';
 
@@ -1024,17 +1022,25 @@ if (raw && inspector && svgWrap && selectionCount) {
       const item = selected[0];
       const title = document.createElement('strong');
       title.className = 'inspector-title';
-      title.textContent = item.label;
+      title.textContent = stepLabel(item);
       const grid = document.createElement('dl');
       grid.className = 'inspector-grid';
       const pairs = [
-        ['Mean', item.durationText + ' (' + item.sharePct + '% of total)'],
-        ['Median (IQR)', item.medianText + ' (' + item.iqrText + ')'],
-        ['Stddev (CV)', item.stddevText],
-        ['Min – Max', item.rangeText],
-        ['Peak memory', item.memoryText],
-        ['Per-run RSS', item.perRunRssText],
-        ['Peak RSS', item.peakRssText],
+        ...(layers.duration
+          ? [
+              ['Mean', item.durationText + ' (' + item.sharePct + '% of total)'],
+              ['Median (IQR)', item.medianText + ' (' + item.iqrText + ')'],
+              ['Stddev (CV)', item.stddevText],
+              ['Min – Max', item.rangeText],
+            ]
+          : []),
+        ...(layers.memory ? [['Peak memory', item.memoryText]] : []),
+        ...(layers.rss
+          ? [
+              ['Per-run RSS', item.perRunRssText],
+              ['Peak RSS', item.peakRssText],
+            ]
+          : []),
       ];
       for (const [k, v] of pairs) {
         const wrap = document.createElement('div');
@@ -1049,22 +1055,37 @@ if (raw && inspector && svgWrap && selectionCount) {
       return;
     }
 
-    const sumMs = selected.reduce((sum, item) => sum + item.durationMs, 0);
-    const sumShare = totalDurationMs > 0 ? ((sumMs / totalDurationMs) * 100).toFixed(1) : '0.0';
-    const maxMem = Math.max(...selected.map((item) => item.memoryBytes));
-    const maxRss = Math.max(...selected.map((item) => item.rssBytes));
+    const summaryParts = [selected.length + ' steps checked'];
+    if (layers.duration) {
+      const sumMs = selected.reduce((sum, item) => sum + item.durationMs, 0);
+      const sumShare = totalDurationMs > 0 ? ((sumMs / totalDurationMs) * 100).toFixed(1) : '0.0';
+      summaryParts.push('Combined mean: ' + fmtSeconds(sumMs) + ' (' + sumShare + '% of total)');
+    }
+    if (layers.memory) {
+      const maxMem = Math.max(...selected.map((item) => item.memoryBytes));
+      summaryParts.push('Max peak memory: ' + fmtMib(maxMem));
+    }
+    if (layers.rss) {
+      const maxRss = Math.max(...selected.map((item) => item.rssBytes));
+      summaryParts.push('Max peak RSS: ' + fmtMib(maxRss));
+    }
 
     const header = document.createElement('div');
     header.className = 'compare-summary';
-    header.textContent =
-      selected.length + ' steps checked · Combined mean: ' + fmtSeconds(sumMs) + ' (' + sumShare + '% of total) · Max peak memory: ' + fmtMib(maxMem) + ' · Max peak RSS: ' + fmtMib(maxRss);
+    header.textContent = summaryParts.join(' · ');
 
     const scroll = document.createElement('div');
     scroll.className = 'table-scroll';
     const table = document.createElement('table');
     const thead = document.createElement('thead');
     const headRow = document.createElement('tr');
-    for (const hText of ['Step', 'Mean', 'Median (IQR)', 'Stddev (CV)', 'Peak memory', 'Peak RSS']) {
+    const headings = [
+      'Step',
+      ...(layers.duration ? ['Mean', 'Median (IQR)', 'Stddev (CV)'] : []),
+      ...(layers.memory ? ['Peak memory'] : []),
+      ...(layers.rss ? ['Peak RSS'] : []),
+    ];
+    for (const hText of headings) {
       const th = document.createElement('th');
       th.textContent = hText;
       headRow.append(th);
@@ -1074,12 +1095,16 @@ if (raw && inspector && svgWrap && selectionCount) {
     for (const item of selected) {
       const tr = document.createElement('tr');
       const cells = [
-        item.label,
-        item.durationText + ' (' + item.sharePct + '%)',
-        item.medianText + ' (' + item.iqrText + ')',
-        item.stddevText,
-        item.memoryText,
-        item.peakRssText,
+        stepLabel(item),
+        ...(layers.duration
+          ? [
+              item.durationText + ' (' + item.sharePct + '%)',
+              item.medianText + ' (' + item.iqrText + ')',
+              item.stddevText,
+            ]
+          : []),
+        ...(layers.memory ? [item.memoryText] : []),
+        ...(layers.rss ? [item.peakRssText] : []),
       ];
       cells.forEach((text, idx) => {
         const td = document.createElement('td');
@@ -1100,7 +1125,7 @@ if (raw && inspector && svgWrap && selectionCount) {
     const scales = scaleFor(visible);
 
     renderColumnChart(visible, scales);
-    renderInspector(ordered);
+    renderInspector(visible);
   };
 
   for (const button of document.querySelectorAll('[data-layer]')) {
@@ -1316,7 +1341,6 @@ if (raw && inspector && svgWrap && selectionCount) {
 .svg-col-hit { fill: transparent; transition: fill 120ms ease; }
 .svg-col:hover .svg-col-hit { fill: color-mix(in srgb, var(--surface-alt) 65%, transparent); }
 .svg-spotlight { fill: var(--surface-alt); stroke: var(--duration); stroke-width: 1.4; }
-.svg-spotlight-cap { fill: var(--duration); }
 .svg-x-pill { fill: var(--duration); }
 .svg-bar { transition: opacity 150ms ease; }
 .svg-bar-val { fill: var(--fg); font-size: 10px; font-weight: 700; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
@@ -1348,6 +1372,23 @@ if (raw && inspector && svgWrap && selectionCount) {
 }
 .mini-btn:hover { border-color: var(--border); color: var(--fg); }
 .mini-btn[aria-pressed='true'] { background: var(--duration); border-color: var(--duration); color: #ffffff; }
+.chart-tooltip {
+  position: fixed;
+  z-index: 10;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.4rem 0.65rem;
+  border-radius: 6px;
+  background: var(--fg);
+  color: var(--surface);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.chart-tooltip[hidden] { display: none; }
 .chart-inspector {
   margin: 0 0 0.95rem;
   padding: 1rem 1.25rem;
