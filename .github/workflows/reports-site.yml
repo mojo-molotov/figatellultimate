@@ -75,12 +75,14 @@ jobs:
           # Pages backend sync keeps running, causing subsequent runs on a newer SHA to fail with HTTP 400
           # ("due to in progress deployment. Please cancel <sha> first"). Because this run already assembled the latest
           # state of every reports branch, canceling any lingering prior Pages deployment is always safe.
+          # GitHub creates this job's deployment entry before this step, so only cancel older SHAs.
           mapfile -t shas < <(
             gh api "repos/$REPO/deployments?environment=github-pages&per_page=5" \
               --jq '.[].sha' 2>/dev/null | awk '!seen[$0]++'
           )
           for sha in "${shas[@]}"; do
             [ -n "$sha" ] || continue
+            [ "$sha" != "$GITHUB_SHA" ] || continue
             code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
               -X POST \
               -H "Authorization: Bearer $GH_TOKEN" \
