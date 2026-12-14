@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { listingIndexRoute } from '../listing-index.js';
+import { blogListingRoute, listingIndexRoute } from '../listing-index.js';
 
 interface Listing {
   readonly locale: string;
@@ -169,5 +169,44 @@ describe('listingIndexRoute: card chunks', () => {
 
     expect(await response.json()).toEqual({ cards: ['a', 'b'], chunk: 1 });
     expect(chunk).toHaveBeenLastCalledWith(LISTINGS[0], 1);
+  });
+});
+
+describe('blogListingRoute: folder section batches with collection filter', () => {
+  it('keeps page counts of subfolder-only folder listings when collection is specified', async () => {
+    const sections = vi.fn((_page: unknown, range: { readonly from: number; readonly to: number }) =>
+      Promise.resolve({ sections: ['maquis', 'littoral'], range }),
+    );
+
+    const folder = {
+      locale: 'fr',
+      segments: {},
+      entries: [],
+      pages: 2,
+      perPage: 1,
+    };
+
+    const folderRoute = blogListingRoute({
+      listings: () => [],
+      batches: () => [folder],
+      listing: {
+        index: vi.fn(),
+        chunk: vi.fn(),
+        batch: vi.fn(),
+      },
+      segment: 'folder',
+      collection: 'blog',
+      sections,
+    });
+
+    expect(folderRoute.generateStaticParams()).toEqual([{ locale: 'fr', folder: ['pages', '1'] }]);
+
+    const response = await folderRoute.GET(new Request('https://example.org/'), {
+      params: Promise.resolve({ locale: 'fr', folder: ['pages', '1'] }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ sections: ['maquis', 'littoral'], range: { from: 1, to: 2 } });
+    expect(sections).toHaveBeenCalledWith(folder, { from: 1, to: 2 });
   });
 });

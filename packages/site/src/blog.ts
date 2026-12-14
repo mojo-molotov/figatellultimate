@@ -221,6 +221,7 @@ export async function blogArchiveOf(
  * @param posts - A listing's posts, or a page's: ranks only order the posts given together.
  * @param locale - Their locale, whose collation orders the titles.
  * @param fields - Optional `MetadataFields` (defaults to `title` and `date`).
+ * @param termFields - Optional frontmatter field names when `tags`, `authors` or `series` was renamed via `field`.
  * @returns Each post's item, in the posts' order.
  *
  * @example
@@ -475,6 +476,8 @@ export interface BlogListing<L extends string, P extends BlogListingPost> {
  * @param find - The collection's generated URL lookup (`findBlogPostByUrl`).
  * @param cards - Projects one slice of posts to localized cards keyed by URL.
  * @param fields - Optional `MetadataFields` (generated `metadataFields.blog`) used for date and title ranking.
+ * @param termFields - Optional frontmatter field names when `tags`, `authors` or `series` was renamed via `field`.
+ * @param collection - Optional collection name restricting cross-collection term references to that collection.
  * @returns The operations used by folder and author listing routes.
  *
  * @example

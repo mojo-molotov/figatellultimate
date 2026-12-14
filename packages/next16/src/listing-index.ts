@@ -210,7 +210,7 @@ export function blogListingRoute<
   };
 
   const pageCountOf = (page: Page): number => {
-    if (options.collection === undefined || page.perPage === undefined) return page.pages;
+    if (options.collection === undefined || !('term' in page) || page.perPage === undefined) return page.pages;
 
     return Math.max(1, Math.ceil(entriesOf(page).length / page.perPage));
   };

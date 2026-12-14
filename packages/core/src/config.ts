@@ -677,16 +677,6 @@ export function defineConfig(config: FigatellultimateConfig): FigatellultimateCo
   return parseConfig(config);
 }
 
-/**
- * `defineConfig` for an untrusted value, such as a config file's default export.
- *
- * @param value - Anything.
- * @returns The configuration, checked then frozen.
- * @throws {InvalidConfigError} When it is not a valid configuration.
- *
- * @example
- * const config = parseConfig((await import(configUrl)).default);
- */
 function withEvaluation(source: ContentSource, evaluation: MdxEvaluation): ContentSource {
   const wrapped: ContentSource = {
     evaluation,
@@ -714,6 +704,16 @@ function withEvaluation(source: ContentSource, evaluation: MdxEvaluation): Conte
   return Object.freeze(wrapped);
 }
 
+/**
+ * `defineConfig` for an untrusted value, such as a config file's default export.
+ *
+ * @param value - Anything.
+ * @returns The configuration, checked then frozen.
+ * @throws {InvalidConfigError} When it is not a valid configuration.
+ *
+ * @example
+ * const config = parseConfig((await import(configUrl)).default);
+ */
 export function parseConfig(value: unknown): FigatellultimateConfig {
   validate(value);
   const config = value;
