@@ -29,9 +29,9 @@
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
  *       escaped, in the same look. Structured producer counts take precedence over the legacy status rows.
  *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
- *     - The load test keeps its last five runs, as Allure keeps five reports of history: each run its own page
- *       (`runs/<run number>/`), the newest at `load/` with the previous ones listed below it, linked, dated, with
- *       their budgets; an older run is deleted. Rejected: one page of every run, which grows without end.
+ *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
+ *       (`runs/<run number>/`), the newest at the family's root with the previous ones listed below it, linked, dated,
+ *       with their results; an older run is deleted. Rejected: one page of every run, which grows without end.
  *     - A run's page titles its report and its tab with the run's number (`#17 Load test: …`): going from a previous
  *       run's page back to the newest, through `../`, changes the title the reader sees.
  *     - The pages are signed in a `<footer>`: an `<address>` holds contact details, which the signature is not.

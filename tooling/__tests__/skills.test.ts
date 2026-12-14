@@ -97,6 +97,13 @@ describe('agent skills', () => {
     },
   );
 
+  it('refuses a name imported from an entry of the right package that does not export it', () => {
+    const importing = (entry: string): string => `import { createNextSite } from '@figatellultimate/next16/${entry}';`;
+
+    expect(namedApi(importing('kit')).missing).toEqual([]);
+    expect(namedApi(importing('config')).missing).toEqual(['export: @figatellultimate/next16/config createNextSite']);
+  });
+
   it('use-figatellultimate names every command of the CLI and every entry a site imports', () => {
     const skill = skills.find((one) => one.folder === 'use-figatellultimate');
     const text = [skill?.text ?? '', ...(skill?.references ?? []).map((reference) => reference.text)].join('\n');

@@ -5,23 +5,23 @@
  * agent, follows a document to the letter, so a name it gives that no longer exists sends them astray.
  *
  *     a document ──> `@figatellultimate/x/y`    ──> a package and one of its entries (`package.json` `exports`)
- *                ──> `import { a } from '…'`    ──> an export of that package (its sources)
+ *                ──> `import { a } from '…'`    ──> an export of that entry (its source file)
  *                ──> `#figatellultimate/x`      ──> a generated module
  *                ──> `figatellultimate <cmd>`   ──> a command of the CLI
  *
  * Key design decisions:
  *     - The names read from the text, not from a list kept beside it: a document rewritten is checked as written.
  *     - The CLI's commands read from its argument parser's `COMMANDS`, the list it dispatches on.
- *     - An export found in its package's sources (an exported declaration, or a name in an export list): cheaper than
- *       the compiler, and enough to tell a renamed or removed name.
+ *     - An export found in its entry's source file (an exported declaration, or a name in an export list): cheaper than
+ *       the compiler, and enough to tell a name renamed, removed, or imported from the wrong entry.
  *
  * The other way round, `unnamedApi` lists the commands and entries a document leaves out, for a document meant to
  * cover them all (the agent skill): a command or an entry added later is then missing from it, not forgotten.
  *
  * Limitations: a function's signature or an option's name in prose is not checked, only the names above.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
 const PACKAGES = join(ROOT, 'packages');
@@ -37,53 +37,64 @@ const COMMANDS: readonly string[] = [
   ).matchAll(/'([a-z-]+)'/g),
 ].map((match) => match[1] ?? '');
 
-/** A package's entries (`.`, `./scripts`…) and every name its sources export. */
+/** A package's entries (`.`, `./scripts`…), each with the names it exports. */
 interface PackageApi {
   readonly private: boolean;
-  readonly entries: readonly string[];
-  readonly exported: ReadonlySet<string>;
+  readonly entries: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
-/** A package's API, read from its manifest and its sources. */
-function packageOf(folder: string): [string, PackageApi] {
-  const manifest: unknown = JSON.parse(readFileSync(join(PACKAGES, folder, 'package.json'), 'utf8'));
-  const name: unknown = typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'name') : undefined;
-  const isPrivate = typeof manifest === 'object' && manifest !== null && Reflect.get(manifest, 'private') === true;
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null;
 
-  const exports: unknown =
-    typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'exports') : undefined;
-
-  const sources = readdirSync(join(PACKAGES, folder, 'src'), { recursive: true, encoding: 'utf8' })
-    .filter((path) => /\.tsx?$/.test(path) && !path.includes('__tests__'))
-    .map((path) => readFileSync(join(PACKAGES, folder, 'src', path), 'utf8'));
-
+/** The names a source file exports: its exported declarations, its export lists, and the files it re-exports whole. */
+function exportsOf(path: string): ReadonlySet<string> {
+  const source = readFileSync(path, 'utf8');
   const exported = new Set<string>();
 
-  for (const source of sources) {
-    for (const [, declared] of source.matchAll(
-      /export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|class|interface|type)\s+(\w+)/g,
-    ))
-      if (declared !== undefined) exported.add(declared);
+  for (const [, from] of source.matchAll(/export\s+(?:type\s+)?\*\s+from\s+'([^']+)'/g)) {
+    const file = join(dirname(path), (from ?? '').replace(/\.js$/, ''));
+    const target = [`${file}.ts`, `${file}.tsx`].find((candidate) => existsSync(candidate));
 
-    for (const [, list] of source.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g))
-      for (const item of (list ?? '').split(','))
-        exported.add(
-          item
-            .replace(/^\s*type\s+/, '')
-            .split(/\s+as\s+/)
-            .at(-1)
-            ?.trim() ?? '',
-        );
+    if (target === undefined) throw new Error(`${path}: no source file for \`export * from '${from ?? ''}'\``);
+
+    for (const name of exportsOf(target)) exported.add(name);
   }
 
-  return [
-    typeof name === 'string' ? name : folder,
-    {
-      private: isPrivate,
-      entries: typeof exports === 'object' && exports !== null ? Object.keys(exports) : [],
-      exported,
-    },
-  ];
+  for (const [, declared] of source.matchAll(
+    /export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|class|interface|type)\s+(\w+)/g,
+  ))
+    if (declared !== undefined) exported.add(declared);
+
+  for (const [, list] of source.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g))
+    for (const item of (list ?? '').split(','))
+      exported.add(
+        item
+          .replace(/^\s*type\s+/, '')
+          .split(/\s+as\s+/)
+          .at(-1)
+          ?.trim() ?? '',
+      );
+
+  return exported;
+}
+
+/** A package's API, read from its manifest and its entries' source files; a stylesheet exports no name. */
+function packageOf(folder: string): [string, PackageApi] {
+  const manifest: unknown = JSON.parse(readFileSync(join(PACKAGES, folder, 'package.json'), 'utf8'));
+  const { name, exports, private: isPrivate } = isRecord(manifest) ? manifest : {};
+
+  const entries = Object.entries(isRecord(exports) ? exports : {}).map(([entry, target]) => {
+    const source = isRecord(target) ? target['@figatellultimate/source'] : undefined;
+
+    const exported =
+      typeof source === 'string' && /\.tsx?$/.test(source)
+        ? exportsOf(join(PACKAGES, folder, source))
+        : new Set<string>();
+
+    return [entry, exported] as const;
+  });
+
+  return [typeof name === 'string' ? name : folder, { private: isPrivate === true, entries: new Map(entries) }];
 }
 
 const packages = new Map(
@@ -120,7 +131,7 @@ export function namedApi(text: string, modules: readonly string[] = []): NamedAp
 
   const imports = [
     ...text.matchAll(
-      /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(['"])(@figatellultimate\/[a-z0-9-]+)(?:\/[a-z0-9.-]+)*\2/g,
+      /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(['"])(@figatellultimate\/[a-z0-9-]+)((?:\/[a-z0-9.-]+)*)\2/g,
     ),
   ];
 
@@ -132,11 +143,11 @@ export function namedApi(text: string, modules: readonly string[] = []): NamedAp
     ...named.flatMap(([, name, entry]) => {
       const found = packages.get(`@figatellultimate/${name ?? ''}`);
 
-      return found === undefined || (entry !== undefined && !found.entries.includes(`.${entry}`))
+      return found === undefined || (entry !== undefined && !found.entries.has(`.${entry}`))
         ? [`package: @figatellultimate/${name ?? ''}${entry ?? ''}`]
         : [];
     }),
-    ...imports.flatMap(([, list, , name]) =>
+    ...imports.flatMap(([, list, , name, entry]) =>
       (list ?? '')
         .split(',')
         .map((item) =>
@@ -145,8 +156,15 @@ export function namedApi(text: string, modules: readonly string[] = []): NamedAp
             .replace(/\s+as\s+\S+\s*$/, '')
             .trim(),
         )
-        .filter((item) => item !== '' && packages.get(name ?? '')?.exported.has(item) !== true)
-        .map((item) => `export: ${name ?? ''} ${item}`),
+        .filter(
+          (item) =>
+            item !== '' &&
+            packages
+              .get(name ?? '')
+              ?.entries.get(`.${entry ?? ''}`)
+              ?.has(item) !== true,
+        )
+        .map((item) => `export: ${name ?? ''}${entry ?? ''} ${item}`),
     ),
     ...generated.filter((module) => ![...GENERATED, ...modules].includes(module)).map((module) => `module: ${module}`),
     ...commands.filter((command) => !COMMANDS.includes(command)).map((command) => `command: ${command}`),
@@ -183,7 +201,7 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
     ...[...packages]
       .filter(([name, api]) => !api.private && !internal.includes(name))
       .flatMap(([name, api]) =>
-        api.entries
+        [...api.entries.keys()]
           .filter((entry) => entry !== './package.json' && !entry.endsWith('.css'))
           .map((entry) => `${name}${entry.slice(1)}`),
       )
