@@ -136,12 +136,18 @@ export async function benchmarkProcess(
 
   if (child.pid === undefined) throw new TypeError(`${label} did not provide a process ID`);
 
-  const memory = createMemorySampler(child.pid);
   const cgroup = attachCgroup(child.pid);
   const samples: MemorySample[] = [];
   let stdout = '';
   let stderr = '';
   let finished = false;
+  let finishedAt: number | undefined;
+
+  const record = (values: MemoryValues): void => {
+    samples.push({ ...values, atMs: performance.now() - started, cgroupBytes: cgroup?.current() });
+  };
+
+  const memory = createMemorySampler(child.pid, record);
 
   const output = child.stdout;
   const errors = child.stderr;
@@ -166,7 +172,7 @@ export async function benchmarkProcess(
       values = { rssBytes: 0 };
     }
 
-    samples.push({ ...values, atMs: performance.now() - started, cgroupBytes: cgroup?.current() });
+    record(values);
   };
 
   sample();
@@ -190,6 +196,8 @@ export async function benchmarkProcess(
         if (finished) return;
 
         finished = true;
+        finishedAt = performance.now();
+        memory.close();
         sample();
         resolve({ code });
       });
@@ -197,7 +205,7 @@ export async function benchmarkProcess(
 
     if (exit.code !== 0) throw new Error(`${label} failed with code ${String(exit.code)}:\n${stdout}${stderr}`);
 
-    const durationMs = performance.now() - started;
+    const durationMs = (finishedAt ?? performance.now()) - started;
 
     const hyperfine = useHyperfine && hyperfineOutput !== undefined ? readHyperfineResults(hyperfineOutput) : undefined;
 

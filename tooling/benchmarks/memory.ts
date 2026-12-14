@@ -1,4 +1,4 @@
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -187,70 +187,98 @@ export function windowsTreeMemoryCommand(rootPid: number): string {
 
 /** Parse WorkingSet bytes from `tasklist /FO CSV /NH /FI "PID eq <pid>"` output across Windows locales. */
 export function parseTasklistRss(source: string): number {
-  const line = source.trim().split(/\r?\n/u)[0] ?? '';
-  const match = /^"[^"]*","[^"]*","[^"]*","[^"]*","([^"]+)"$/u.exec(line);
+  const lines = source.replace(/^\uFEFF/u, '').split(/\r?\n/u);
 
-  if (match === null) return 0;
+  for (const raw of lines) {
+    const line = raw.trim();
+    const match = /^"[^"]*","[^"]*","[^"]*","[^"]*","([^"]+)"$/u.exec(line);
 
-  const digits = (match[1] ?? '').replaceAll(/\D/gu, '');
+    if (match === null) continue;
 
-  if (digits.length === 0) return 0;
+    const digits = (match[1] ?? '').replaceAll(/\D/gu, '');
 
-  const kibibytes = Number(digits);
+    if (digits.length === 0) continue;
 
-  return Number.isFinite(kibibytes) ? kibibytes * 1024 : 0;
-}
+    const kibibytes = Number(digits);
 
-function windowsFastRss(rootPid: number): number {
-  try {
-    const output = execFileSync('tasklist', ['/FO', 'CSV', '/NH', '/FI', `PID eq ${String(rootPid)}`], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-
-    return parseTasklistRss(output);
-  } catch {
-    return 0;
+    if (Number.isFinite(kibibytes) && kibibytes > 0) return kibibytes * 1024;
   }
+
+  return 0;
 }
 
-function createWindowsSampler(rootPid: number): MemorySampler {
+function createWindowsSampler(rootPid: number, onSample?: (values: MemoryValues) => void): MemorySampler {
+  let lastFastBytes = 0;
   let lastTreeSample = 0;
   let lastTreeBytes = 0;
-  let inFlight = false;
+  let fastInFlight = false;
+  let treeInFlight = false;
+  let fastChild: ChildProcess | undefined;
+  let treeChild: ChildProcess | undefined;
   let closed = false;
+
+  const current = (): MemoryValues => ({ rssBytes: Math.max(lastFastBytes, lastTreeBytes) });
 
   return {
     source: 'windows-process-tree',
     sample: () => {
-      // Fast native `tasklist` (~25 ms) guarantees short-lived processes are captured before PowerShell finishes booting.
-      const fastRss = windowsFastRss(rootPid);
+      // Run `tasklist` asynchronously so slow Windows CI process-table queries never block the event loop or delay exit.
+      if (!closed && !fastInFlight) {
+        fastInFlight = true;
+
+        fastChild = execFile(
+          'tasklist',
+          ['/FO', 'CSV', '/NH', '/FI', `PID eq ${String(rootPid)}`],
+          { encoding: 'utf8', maxBuffer: 1024 * 1024 },
+          (error, stdout) => {
+            fastInFlight = false;
+            fastChild = undefined;
+
+            if (closed || error !== null) return;
+
+            const value = parseTasklistRss(stdout);
+
+            if (value > 0) {
+              lastFastBytes = value;
+              onSample?.(current());
+            }
+          },
+        );
+      }
 
       // Run the CIM descendant-tree query asynchronously so PowerShell startup (~600 ms) never stalls sampling.
-      if (!closed && !inFlight && (Date.now() - lastTreeSample >= 500 || lastTreeSample === 0)) {
+      if (!closed && !treeInFlight && (Date.now() - lastTreeSample >= 500 || lastTreeSample === 0)) {
         lastTreeSample = Date.now();
-        inFlight = true;
+        treeInFlight = true;
 
-        execFile(
+        treeChild = execFile(
           'powershell',
           ['-NoProfile', '-NonInteractive', '-Command', windowsTreeMemoryCommand(rootPid)],
           { maxBuffer: 1024 * 1024 },
           (error, stdout) => {
-            inFlight = false;
+            treeInFlight = false;
+            treeChild = undefined;
 
             if (closed || error !== null) return;
 
             const value = Number(stdout.trim());
 
-            if (Number.isFinite(value) && value > 0) lastTreeBytes = value;
+            if (Number.isFinite(value) && value > 0) {
+              lastTreeBytes = value;
+              onSample?.(current());
+            }
           },
         );
       }
 
-      return { rssBytes: Math.max(fastRss, lastTreeBytes) };
+      return current();
     },
     close: () => {
       closed = true;
+      fastChild?.kill();
+      treeChild?.kill();
+      fastChild = undefined;
+      treeChild = undefined;
     },
   };
 }
@@ -261,8 +289,8 @@ export interface MemorySampler {
   readonly close: () => void;
 }
 
-export function createMemorySampler(rootPid: number): MemorySampler {
-  if (process.platform === 'win32') return createWindowsSampler(rootPid);
+export function createMemorySampler(rootPid: number, onSample?: (values: MemoryValues) => void): MemorySampler {
+  if (process.platform === 'win32') return createWindowsSampler(rootPid, onSample);
 
   if (process.platform === 'linux')
     return { source: 'smaps_rollup', sample: () => linuxMemory(rootPid), close: () => {} };

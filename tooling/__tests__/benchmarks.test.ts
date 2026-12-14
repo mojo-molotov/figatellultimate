@@ -84,7 +84,7 @@ const measurement: BenchmarkMeasurement = {
 
 describe('benchmarkProcess', () => {
   it('measures duration and memory of a real process allocation directly', async () => {
-    const holdMs = process.platform === 'win32' ? 800 : 350;
+    const holdMs = process.platform === 'win32' ? 2500 : 350;
 
     const result = await benchmarkProcess(
       'Allocate',
@@ -203,6 +203,7 @@ describe('platform memory parsers', () => {
     expect(script).toContain('$queue.Enqueue(4242)');
     expect(script).toContain('WorkingSetSize');
     expect(parseTasklistRss('"node.exe","4242","Console","1","52,480 K"\r\n')).toBe(52_480 * 1024);
+    expect(parseTasklistRss('\uFEFF\r\n"node.exe","4242","Console","1","52 480 Ko"\r\n')).toBe(52_480 * 1024);
     expect(parseTasklistRss('INFO: No tasks are running which match the specified criteria.\r\n')).toBe(0);
   });
 
