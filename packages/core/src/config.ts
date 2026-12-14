@@ -733,6 +733,9 @@ function withEvaluation(source: ContentSource, evaluation: MdxEvaluation): Conte
     evaluation,
     directories: () => source.directories(),
     documents: (options) => source.documents(options),
+    ...(typeof source.reads === 'function'
+      ? { reads: (collection, sourcePath) => source.reads?.(collection, sourcePath) ?? true }
+      : {}),
     ...(typeof source.validate === 'function'
       ? {
           validate: (collection, sourcePath, frontmatter) =>
