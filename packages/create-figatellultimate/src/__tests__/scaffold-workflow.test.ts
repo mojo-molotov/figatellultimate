@@ -1,7 +1,8 @@
 /**
  * The weekly Scaffolding workflow (`.github/workflows/scaffold.yml`) keeps its promise: its combinations of answers,
  * read as `npm create figatellultimate` reads them, cover every feature of the catalog, every theme, palette and
- * notation, and a locale without interface texts of its own, at least once (pairwise rather than every product).
+ * notation, a locale without interface texts of its own, and npm and pnpm, at least once (pairwise rather than every
+ * product).
  * A brick added to the catalog without a combination that builds it fails here, not in a user's project.
  */
 import { readFileSync } from 'node:fs';
@@ -22,6 +23,8 @@ interface Combination {
   readonly name: string;
   readonly create: string;
   readonly add: string;
+  /** The package manager it installs with; npm by default. */
+  readonly manager: string;
 }
 
 /** The matrix's `include` entries, each value on one line (YAML's folded `>-` joined with spaces). */
@@ -32,7 +35,7 @@ function combinations(yaml: string): Combination[] {
   let key = '';
 
   for (const line of lines) {
-    const field = /^\s+(?:- )?(name|create|add):\s*(.*)$/.exec(line);
+    const field = /^\s+(?:- )?(name|create|add|manager):\s*(.*)$/.exec(line);
 
     if (field !== null) {
       const [, name = '', value = ''] = field;
@@ -44,7 +47,7 @@ function combinations(yaml: string): Combination[] {
 
       key = name;
       entry[key] = value === '>-' ? '' : value;
-    } else if (line.trim() !== '') {
+    } else if (line.trim() !== '' && !line.trimStart().startsWith('#')) {
       entry[key] = `${entry[key] ?? ''} ${line.trim()}`.trim();
     }
   }
@@ -53,6 +56,7 @@ function combinations(yaml: string): Combination[] {
     name: entry['name'] ?? '',
     create: entry['create'] ?? '',
     add: entry['add'] ?? '',
+    manager: entry['manager'] ?? 'npm',
   }));
 }
 
@@ -83,12 +87,25 @@ async function built({ create, add }: Combination) {
 }
 
 describe('the Scaffolding workflow', () => {
-  const matrix = combinations(readFileSync(WORKFLOW, 'utf8'));
+  const workflow = readFileSync(WORKFLOW, 'utf8');
+  const matrix = combinations(workflow);
 
   it('reads its combinations, each with its answers and what it adds @allure.label.severity:blocker', () => {
     // Precondition: the matrix was found, so the coverage below cannot pass on nothing.
     expect(matrix.length).toBeGreaterThan(1);
     expect(matrix.every(({ name, create, add }) => name !== '' && create !== '' && add !== '')).toBe(true);
+  });
+
+  it('installs with npm and with pnpm, which refuses unreviewed build scripts', () => {
+    expect([...new Set(matrix.map(({ manager }) => manager))].sort()).toEqual(['npm', 'pnpm']);
+  });
+
+  it('gives the local registry to both package managers: pnpm ignores npm’s variable', () => {
+    const registries = (variable: string): string[] =>
+      [...workflow.matchAll(new RegExp(`^ +${variable}: (.+)$`, 'gm'))].map(([, url]) => url ?? '');
+
+    expect(registries('npm_config_registry').length).toBeGreaterThan(0);
+    expect(registries('pnpm_config_registry')).toEqual(registries('npm_config_registry'));
   });
 
   it('builds every feature, theme, palette and notation, and a locale without texts of its own @allure.label.severity:blocker', async () => {

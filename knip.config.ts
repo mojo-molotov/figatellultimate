@@ -11,7 +11,13 @@ const config: KnipConfig = {
       // `allurerc.mjs` is read by the Allure CLI (`allure generate`); its types, `allurerc.d.mts`, are found by
       // TypeScript beside it, never imported by name.
       // The agent skills' scripts are run by hand (`node .claude/skills/<skill>/scripts/<script>.mjs`).
-      entry: ['tooling/**/*.test.ts', 'allurerc.mjs', 'allurerc.d.mts', '.claude/skills/*/scripts/*.mjs'],
+      entry: [
+        'tooling/**/*.test.ts',
+        'tooling/site-dev.ts',
+        'allurerc.mjs',
+        'allurerc.d.mts',
+        '.claude/skills/*/scripts/*.mjs',
+      ],
     },
     'packages/*': {},
     'packages/content-collections': {
