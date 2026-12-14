@@ -52,6 +52,25 @@ describe('next-build', () => {
     expect(prerenderedSites({ next: next() })).toEqual([join(next(), 'server', 'app')]);
   });
 
+  it('replaces the previous copy whole, the other static files kept', async () => {
+    await project.create(join('public', 'pagefind', 'new.pf'), 'new');
+    await project.create(join('.next', 'output', 'static', 'pagefind', 'old.pf'), 'old');
+    await project.create(join('.next', 'output', 'static', 'logo.svg'), '<svg/>');
+
+    const copy = (from: string) =>
+      copyIntoOutput({ next: next(), from: join(project.basePath, 'public', from), to: 'pagefind' });
+
+    expect(() => copy('missing')).toThrow(/ENOENT/);
+    expect(existsSync(join(next(), 'output', 'static', 'pagefind', 'old.pf'))).toBe(true);
+
+    expect(copy('pagefind')).toBe(true);
+    expect(
+      ['pagefind/old.pf', 'pagefind/new.pf', 'logo.svg'].map((file) =>
+        existsSync(join(next(), 'output', 'static', file)),
+      ),
+    ).toEqual([false, true, true]);
+  });
+
   it('rejects copyIntoOutput destinations that escape output/static', async () => {
     await project.create(join('public', 'pagefind', 'pagefind.js'), 'search');
     await project.create(join('.next', 'output', 'config.json'), '{}');

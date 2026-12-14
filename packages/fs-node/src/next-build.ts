@@ -13,7 +13,7 @@
  * Limitation: Next's internal layout, read as Next 16 writes it; a new major version needs a new adapter.
  */
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /**
@@ -120,7 +120,7 @@ function manifestRoutes(path: string): (readonly [url: string, route: string])[]
  * Copies a folder written after the build into the deployment adapter's static output, when there is one.
  *
  * @param options - `next`: the build's folder; `from`: the folder to copy (e.g. `public/pagefind`); `to`: its path
- *   among the deployment's static files (e.g. `pagefind`).
+ *   among the deployment's static files (e.g. `pagefind`), a folder of its own: a previous copy is replaced whole.
  * @returns `true` when copied; `false` without an adapter's output, `public/` then served as is.
  *
  * @example
@@ -142,6 +142,12 @@ export function copyIntoOutput(options: {
   if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
     throw new RangeError(`copyIntoOutput: destination "${options.to}" escapes "${staticRoot}".`);
   }
+
+  // A missing source throws here, before the previous copy is removed.
+  statSync(options.from);
+
+  // The output can outlive a build: the previous copy's files would stay, deployed beside the new ones.
+  if (rel !== '') rmSync(destination, { recursive: true, force: true });
 
   cpSync(options.from, destination, { recursive: true });
 
