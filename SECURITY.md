@@ -8,7 +8,7 @@ Say which package is affected, its version or commit, how to reproduce the probl
 
 ## Supported versions
 
-Only the latest release of each package receives security fixes. Until the first release on npm, that is the `main` branch.
+Only the latest release of each package receives security fixes.
 
 ## Vulnerable dependencies
 
