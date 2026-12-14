@@ -470,7 +470,8 @@ export const site: Site = {
 };
 ```
 
-For a text template, write `'{title} | {name}'`. It gives the tab title `Installation | My site`. Replace `%s` in an older template with `{title}`.
+For a text template, write `'{title} | {name}'`.  
+It gives the tab title `Installation | My site`.
 
 ## Indexing (`noindex`)
 
@@ -478,7 +479,7 @@ For a text template, write `'{title} | {name}'`. It gives the tab title `Install
   Can I keep Google from indexing a demo blog or an archive page while leaving them live on the site?
 </Corsicamon>
 
-Yes. Set `indexed: false` on a collection, a `blogPreset` or a taxonomy’s `pages`, or mark an individual entry in its frontmatter through `metadata.noindex` or `metadata.robots`.
+Yes. For a whole blog, set `indexed: false` on its collection or its `blogPreset`. A taxonomy’s `pages` take the same option.
 
 ```ts
 // figatellultimate.config.ts
@@ -501,7 +502,17 @@ pages: defineCollection({
 });
 ```
 
-The two exclusion levels differ as follows:
+For a single page, mark it in its frontmatter, with the field named by `metadata.noindex`:
+
+```md
+---
+# content/pages/archive.mdx
+title: 'Archive'
+noindex: true
+---
+```
+
+A page marked this way also leaves local search and the RSS feeds, while a whole collection stays in them:
 
 | Scope                                            | `robots` meta | Sitemap & `llms.txt` | Local search & RSS feeds |
 | ------------------------------------------------ | ------------- | -------------------- | ------------------------ |
@@ -509,11 +520,20 @@ The two exclusion levels differ as follows:
 | Entry (`noindex: true` or `robots: 'noindex'`)   | `noindex`     | Excluded             | Excluded                 |
 | Entry (`noindex: false` inside `indexed: false`) | None          | Opted back in        | Kept                     |
 
-An explicit `robots` directive (such as `robots: 'none'`) always takes precedence over `noindex: false`.
+If the page also writes its own directives in `robots`, they win over `noindex: false`.
 
-During builds, `figatellultimate build` prints `info` reminders (`collection-noindex`, `taxonomy-noindex`, `entry-noindex`) listing everything excluded from search-engine indexing. Generated entries also expose an `indexed` boolean directly on their typed getters (`getBlogPost`, `getPage`, etc.): always route them through `own()` or `metadataOf()` when rendering from a typed getter so `<meta name="robots" content="noindex">` stays emitted.
+The build reminds you of what you kept out of search engines:
 
-When search engines may index a page in one language but not in another, the build prints the `indexing-mismatch` warning, naming the languages.
+```text
+$ figatellultimate build
+  authors (taxonomy)
+    ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]
+  blog (collection)
+    ℹ "blog" has indexed: false: search engines are asked not to index 1479 of its entries, left out of the sitemap and llms.txt  [collection-noindex]
+      → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)
+```
+
+When a page is indexed in one language but not in another, the `indexing-mismatch` warning names the languages.
 
 ## Page order
 
@@ -844,6 +864,10 @@ related: [news/releases/first, academy/typescript/strict-types]
 > [!WARNING]
 > The value of `related.field` must exactly match the frontmatter field. Every key must exist in the same collection and language, or the build fails.
 
+The key is the post’s path in its collection, without the language or the extension:
+
+- `content/blog/news/releases/first.mdx` → `news/releases/first`
+
 ### Automatic with override
 
 The `override` mode computes suggestions while the frontmatter does not contain the field.  
@@ -901,14 +925,11 @@ navigation: [
 
 No. A preset declares the whole blog at once, and each of its options can still be changed.
 
-For the usual sections, three presets from `@figatellultimate/core` declare the collection, its taxonomies and its navigation in one go:
+For the usual sections, `@figatellultimate/core` has three presets, each with its collection, its taxonomies and its navigation:
 
 - `pagesCollection`, free-form pages at the root;
 - `blogPreset`, a blog with categories, pagination, tags, authors, series and related posts;
 - `landingPagesCollection`, flat landing pages.
-
-They produce the same declarations as `defineCollection` and `defineTaxonomy`.  
-You can therefore still override any of their options.
 
 ```ts
 // figatellultimate.config.ts
@@ -950,21 +971,8 @@ No. Only the pages that use it load its code.
 mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-The build evaluates each expression once in an isolated V8 context and uses the resulting data in both the page and its Markdown version. Text expressions accept strings and finite numbers. Boolean values, `null` and `undefined` render no text. For component props, use JSON values or `undefined` as the entire prop value. The build rejects imports, exports and JSX spreads.
-
-The default limits are 100 ms and 32 MiB per expression. Set `mdx.evaluation` in the `figatellultimate.config.ts` file to change them. Use a positive integer for `timeoutMs` and an integer of at least 8 for `memoryLimitMb`.
-
-```ts
-// figatellultimate.config.ts
-mdx: {
-  runtime: 'next',
-  clientComponents: { Questions: './components/content/questions' },
-  evaluation: { timeoutMs: 200, memoryLimitMb: 64 },
-},
-```
-
-> [!WARNING]
-> `Math.random()` and `Date.now()` can change the published value on each build. Use fixed values when every build should produce the same content.
+A page can also contain JavaScript expressions, to filter a list or compute a total for instance.  
+The build evaluates them once, and both the page and its Markdown version use the result:
 
 ```mdx
 {/* content/blog/related-posts.mdx */}
@@ -981,9 +989,39 @@ mdx: {
 <Feature title={`${'Documentation'} — Next.js`} count={2 + 2} />
 ```
 
-### Code groups as tabs
+What you can write depends on the place:
 
-Consecutive code blocks can become tabs. Declare their markers in `mdx.codeGroups`, with English identifiers shared by every language. `remembered` keeps the reader’s choice across the whole site.
+| Place              | Accepted values                                                              |
+| ------------------ | ---------------------------------------------------------------------------- |
+| In the text        | A string or a finite number. A boolean, `null` and `undefined` show nothing. |
+| A component’s prop | A JSON value, or `undefined` for the whole prop.                             |
+
+The build rejects `import`, `export` and spread props (`{...props}`).
+
+> [!WARNING]
+> `Math.random()` and `Date.now()` can change the published value on each build. Use fixed values when every build should produce the same content.
+
+An expression has 100 ms and 32 MiB of memory.  
+If a computation needs more, raise these limits with `mdx.evaluation`:
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { Questions: './components/content/questions' },
+  evaluation: { timeoutMs: 200, memoryLimitMb: 64 }, // whole numbers, at least 8 for the memory
+},
+```
+
+## Code groups as tabs
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  My readers use npm, pnpm or Yarn, do I have to write every command one after the other?
+</Corsicamon>
+
+No. Consecutive code blocks can become tabs, and each reader sees only their own command.
+
+Declare the groups in `mdx.codeGroups`, with English identifiers shared by every language. With `remembered`, the reader’s choice applies to the whole site:
 
 ```ts
 // figatellultimate.config.ts
@@ -997,7 +1035,8 @@ mdx: {
 },
 ```
 
-The skeleton adds the group’s title and every tab’s label to the required messages of each language. The build and typecheck fail until every translation is written.
+The group’s title and each tab’s label are translated in the site’s messages.  
+The build and the typecheck fail as long as one is missing:
 
 ```ts
 // messages/fr.ts
@@ -1027,7 +1066,8 @@ const codeGroups = {
 } as const satisfies AppMessages['codeGroups'];
 ```
 
-In Markdown, the marker follows the block’s language. Two or more blocks of one group form tabs; a lone block stays a plain code block.
+In a post, write the marker after the block’s language.  
+Consecutive blocks of one group form the tabs, and a block on its own stays a plain code block:
 
 ````mdx
 ```sh npm
@@ -1039,11 +1079,12 @@ pnpm figatellultimate dev
 ```
 ````
 
-Labels are translated at render time while identifiers remain the tabs’ technical values: a remembered choice survives a language change.
+The site remembers the identifier of the chosen tab, not its label, so readers keep their choice when they switch languages.
 
-### Code highlighting
+## Code highlighting
 
-Code blocks are colored by Shiki, which you install in your project:
+Shiki colors the code blocks.  
+Install it in your project, then add it to the MDX compilation:
 
 ```sh
 pnpm add -D shiki @shikijs/rehype
@@ -1068,7 +1109,12 @@ const transform = createMdxTransform({
 });
 ```
 
-Shiki knows more than 300 languages and loads them all on every build, which takes a few seconds. Choose the ones your site needs with `mdx.highlight.languages`:
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  My posts only show TypeScript and shell, do I have to load every language?
+</Corsicamon>
+
+No. Shiki knows more than 300, and loading them all adds a few seconds to the build.  
+With `'auto-optimized'`, it loads only the ones your pages use:
 
 ```ts
 // figatellultimate.config.ts
@@ -1085,9 +1131,7 @@ mdx: {
 | `'auto-optimized'`           | The ones your pages use, found while they compile.                 |
 | `shikiLanguages('ts', 'sh')` | The ones in the list. A block in another language stops the build. |
 
-The colors are the same in all three cases. Take `'auto-optimized'` if you are unsure: you have nothing to keep up to date.
-
-A fixed list is there to limit the languages of your articles. TypeScript checks your names, and refuses duplicates too:
+All three values give the same colors, and `'auto-optimized'` suits most sites. Use a list when you want to decide which languages your posts may contain. TypeScript checks its names and rejects duplicates:
 
 ```ts
 // figatellultimate.config.ts

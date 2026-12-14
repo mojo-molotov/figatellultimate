@@ -472,7 +472,7 @@ export const site: Site = {
 };
 ```
 
-Avec le modèle texte `'{title} | {name}'`, l’onglet affiche `Installation | Mon site`. Remplacez `%s` par `{title}` dans un ancien modèle.
+Avec le modèle texte `'{title} | {name}'`, l’onglet affiche `Installation | Mon site`.
 
 ## Indexation (`noindex`)
 
@@ -481,7 +481,7 @@ Avec le modèle texte `'{title} | {name}'`, l’onglet affiche `Installation | M
   ligne&nbsp;?
 </Corsicamon>
 
-Oui. Déclarez `indexed: false` sur une collection, un `blogPreset` ou les pages d’une taxonomie, ou marquez une entrée précise dans son frontmatter via `metadata.noindex` ou `metadata.robots`.
+Oui. Pour tout un blog, déclarez `indexed: false` sur sa collection ou son `blogPreset`. Les pages d’une taxonomie acceptent la même option.
 
 ```ts
 // figatellultimate.config.ts
@@ -504,7 +504,17 @@ pages: defineCollection({
 });
 ```
 
-Les deux niveaux d’exclusion se distinguent ainsi&nbsp;:
+Pour une seule page, marquez-la dans son frontmatter, avec le champ nommé par `metadata.noindex`&nbsp;:
+
+```md
+---
+# content/pages/archive.mdx
+title: 'Archives'
+noindex: true
+---
+```
+
+Une page marquée ainsi quitte aussi la recherche locale et les flux RSS, alors qu’une collection entière y reste&nbsp;:
 
 | Portée                                          | Balise `robots` | Sitemap & `llms.txt` | Recherche locale & flux RSS |
 | ----------------------------------------------- | --------------- | -------------------- | --------------------------- |
@@ -512,11 +522,20 @@ Les deux niveaux d’exclusion se distinguent ainsi&nbsp;:
 | Entrée (`noindex: true` ou `robots: 'noindex'`) | `noindex`       | Exclue               | Exclue                      |
 | Entrée (`noindex: false` dans `indexed: false`) | Aucune          | Réintégrée           | Conservée                   |
 
-Une directive explicite dans `robots` (comme `robots: 'none'`) reste toujours prioritaire sur `noindex: false`.
+Si la page écrit aussi ses propres directives dans `robots`, elles l’emportent sur `noindex: false`.
 
-Lors du build, `figatellultimate build` affiche des rappels `info` (`collection-noindex`, `taxonomy-noindex`, `entry-noindex`) pour signaler tout ce qui sort de l’indexation. Les entrées générées exposent également un booléen `indexed` directement sur leurs getters typés (`getBlogPost`, `getPage`, etc.)&nbsp;: passez toujours par `own()` ou `metadataOf()` lorsque vous rendez une entrée via son getter afin que la balise `<meta name="robots" content="noindex">` reste bien émise.
+Le build rappelle ce que vous avez écarté de l’indexation&nbsp;:
 
-Si une page reste ouverte à l’indexation dans une langue et pas dans une autre, le build affiche l’avertissement `indexing-mismatch`, avec les langues concernées.
+```text
+$ figatellultimate build
+  authors (taxonomy)
+    ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]
+  blog (collection)
+    ℹ "blog" has indexed: false: search engines are asked not to index 1479 of its entries, left out of the sitemap and llms.txt  [collection-noindex]
+      → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)
+```
+
+Quand une page est indexée dans une langue mais pas dans une autre, l’avertissement `indexing-mismatch` nomme les langues concernées.
 
 ## Ordre des pages
 
@@ -824,7 +843,8 @@ Sur ce site, la section «&nbsp;À lire aussi&nbsp;» de [La légende du cache i
 
 ### Manuel
 
-Seuls les identifiants d’entrée listés dans le frontmatter sont retenus, dans leur ordre d’écriture.
+Seules les clés listées dans le frontmatter sont retenues, dans leur ordre d’écriture.  
+Sans liste, l’article n’a aucune entrée liée.
 
 ```ts
 // figatellultimate.config.ts
@@ -843,16 +863,11 @@ related: [news/releases/first, academy/typescript/strict-types]
 ```
 
 > [!WARNING]
-> La valeur de `related.field` doit correspondre exactement au champ du frontmatter. Une clé est ici le chemin de l’entrée sans son extension, en commençant par le nom de la collection. Par exemple, `news/releases/first` désigne `content/news/releases/first.mdx`. Chaque identifiant listé dans `related` doit exister dans la même collection et la même langue que l’article, sinon le build échoue.
+> La valeur de `related.field` doit correspondre exactement au champ du frontmatter. Chaque clé doit exister dans la même collection et la même langue, sinon le build échoue.
 
-Sans liste, l’article n’a aucune entrée liée. En `manual`, l’absence de champ `related` équivaut à une liste vide par défaut, sans erreur de build.
+La clé est le chemin de l’article dans sa collection, sans la langue ni l’extension&nbsp;:
 
-```md
----
-# content/blog/academy/typescript/generics.mdx
-title: 'Les génériques'
----
-```
+- `content/blog/news/releases/first.mdx` → `news/releases/first`
 
 ### Automatique avec override
 
@@ -911,14 +926,11 @@ navigation: [
 
 Non. Un préréglage déclare tout le blog d’un coup, et chacune de ses options reste modifiable.
 
-Pour les sections courantes, trois préréglages de `@figatellultimate/core` déclarent d’un coup la collection, ses taxonomies et sa navigation&nbsp;:
+Pour les sections courantes, `@figatellultimate/core` fournit trois préréglages, chacun avec sa collection, ses taxonomies et sa navigation&nbsp;:
 
 - `pagesCollection`, des pages libres à la racine&nbsp;;
 - `blogPreset`, un blog avec catégories, pagination, tags, auteurs, séries et articles liés&nbsp;;
 - `landingPagesCollection`, des landing pages à plat.
-
-Ils produisent les mêmes déclarations que `defineCollection` et `defineTaxonomy`.  
-Chacune de leurs options reste donc modifiable.
 
 ```ts
 // figatellultimate.config.ts
@@ -960,21 +972,8 @@ Non. Seules les pages qui l’utilisent chargent son code.
 mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-Le build évalue chaque expression une fois dans un contexte V8 isolé. La page et sa version Markdown réutilisent le même résultat. Dans le texte, une expression affiche une chaîne ou un nombre fini. Les booléens, `null` et `undefined` restent invisibles. Pour les props d’un composant, écrivez des valeurs JSON ou donnez `undefined` comme valeur entière de la prop. Le build refuse les imports, les exports et les spreads JSX.
-
-Chaque expression peut prendre 100 ms et 32 Mio par défaut. Réglez ces limites sous `mdx.evaluation` dans le fichier `figatellultimate.config.ts`. Donnez un entier positif à `timeoutMs` et un entier d’au moins 8 à `memoryLimitMb`.
-
-```ts
-// figatellultimate.config.ts
-mdx: {
-  runtime: 'next',
-  clientComponents: { Questions: './components/content/questions' },
-  evaluation: { timeoutMs: 200, memoryLimitMb: 64 },
-},
-```
-
-> [!WARNING]
-> `Math.random()` et `Date.now()` peuvent changer la valeur publiée à chaque build. Utilisez des valeurs fixes si le contenu doit rester identique d’un build à l’autre.
+Une page peut aussi contenir des expressions JavaScript, par exemple pour filtrer une liste ou calculer un total.  
+Le build les évalue une fois, puis la page et sa version Markdown utilisent le même résultat&nbsp;:
 
 ```mdx
 {/* content/blog/related-posts.mdx */}
@@ -991,9 +990,39 @@ mdx: {
 <Feature title={`${'Documentation'} — Next.js`} count={2 + 2} />
 ```
 
-### Groupes de code en onglets
+Ce que vous pouvez écrire dépend de l’endroit&nbsp;:
 
-Des blocs de code consécutifs peuvent devenir des onglets. Déclarez leurs marqueurs dans `mdx.codeGroups`, avec des identifiants anglais partagés par toutes les langues. `remembered` garde le choix du lecteur dans tout le site.
+| Endroit             | Valeurs admises                                                                   |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Dans le texte       | Une chaîne ou un nombre fini. Un booléen, `null` et `undefined` n’affichent rien. |
+| Prop d’un composant | Une valeur JSON, ou `undefined` pour la prop entière.                             |
+
+Le build refuse les `import`, les `export` et les props étalées (`{...props}`).
+
+> [!WARNING]
+> `Math.random()` et `Date.now()` peuvent changer la valeur publiée à chaque build. Utilisez des valeurs fixes si le contenu doit rester identique d’un build à l’autre.
+
+Une expression dispose de 100 ms et de 32 Mio de mémoire.  
+Si un calcul demande davantage, relevez ces limites avec `mdx.evaluation`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { Questions: './components/content/questions' },
+  evaluation: { timeoutMs: 200, memoryLimitMb: 64 }, // entiers, au moins 8 pour la mémoire
+},
+```
+
+## Groupes de code en onglets
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Mes lecteurs utilisent npm, pnpm ou Yarn, est-ce que je dois écrire toutes les commandes à la suite&nbsp;?
+</Corsicamon>
+
+Non. Des blocs de code qui se suivent peuvent devenir des onglets, et chaque lecteur ne voit que sa commande.
+
+Déclarez les groupes dans `mdx.codeGroups`, avec des identifiants anglais partagés par toutes les langues. Avec `remembered`, le choix du lecteur vaut pour tout le site&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
@@ -1007,7 +1036,8 @@ mdx: {
 },
 ```
 
-Le skeleton ajoute le titre du groupe et le libellé de chaque onglet aux messages obligatoires de chaque langue. Le build et le typecheck échouent tant qu’une traduction manque.
+Le titre du groupe et le libellé de chaque onglet se traduisent dans les messages du site.  
+Le build et le typecheck échouent tant qu’il en manque un&nbsp;:
 
 ```ts
 // messages/fr.ts
@@ -1037,7 +1067,7 @@ const codeGroups = {
 } as const satisfies AppMessages['codeGroups'];
 ```
 
-Dans le Markdown, le marqueur suit le langage du bloc. Deux blocs ou plus du même groupe forment les onglets&nbsp;; un bloc seul reste un bloc de code ordinaire.
+Dans un article, écrivez le marqueur après le langage du bloc. Les blocs du même groupe qui se suivent forment les onglets, et un bloc isolé reste un bloc de code ordinaire&nbsp;:
 
 ````mdx
 ```sh npm
@@ -1049,11 +1079,13 @@ pnpm figatellultimate dev
 ```
 ````
 
-Les libellés sont traduits au rendu, tandis que les identifiants restent les valeurs techniques des onglets&nbsp;: le choix mémorisé est donc conservé d’une langue à l’autre.
+Le site retient l’identifiant de l’onglet choisi, et non son libellé.  
+Le lecteur retrouve donc son choix quand il change de langue.
 
-### Coloration du code
+## Coloration du code
 
-La coloration des blocs de code est confiée à Shiki, que vous installez dans votre projet&nbsp;:
+Shiki colore les blocs de code.  
+Installez-le dans votre projet, puis ajoutez-le à la compilation du MDX&nbsp;:
 
 ```sh
 pnpm add -D shiki @shikijs/rehype
@@ -1078,7 +1110,12 @@ const transform = createMdxTransform({
 });
 ```
 
-Shiki connaît plus de 300 langages et les charge tous à chaque build, soit quelques secondes d’attente. Choisissez ceux dont votre site a besoin avec `mdx.highlight.languages`&nbsp;:
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Mes articles ne montrent que du TypeScript et du shell, est-ce que je dois charger tous les langages&nbsp;?
+</Corsicamon>
+
+Non. Shiki en connaît plus de 300, et les charger tous ajoute quelques secondes au build.  
+Avec `'auto-optimized'`, il ne charge que ceux de vos pages&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
@@ -1095,9 +1132,7 @@ mdx: {
 | `'auto-optimized'`           | Ceux que vos pages utilisent, trouvés pendant la compilation.          |
 | `shikiLanguages('ts', 'sh')` | Ceux de la liste. Un bloc écrit dans un autre langage arrête le build. |
 
-Les couleurs sont les mêmes dans les trois cas. Prenez `'auto-optimized'` si vous hésitez&nbsp;: vous n’avez rien à tenir à jour.
-
-Une liste fixe sert à limiter les langages de vos articles. TypeScript vérifie les noms et refuse aussi les doublons&nbsp;:
+Les trois valeurs donnent les mêmes couleurs, et `'auto-optimized'` convient à la plupart des sites. Préférez une liste si vous voulez décider des langages admis dans vos articles. TypeScript en vérifie les noms et refuse les doublons&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
