@@ -34,7 +34,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { NextUrlBoundary } from '../facets.js';
 import { NextLink } from './next-interop.js';
 import { NextPagination, useNextPaginationLabels } from './pagination.js';
-import { loadArchiveBatch } from './section-batch-loader.js';
+import { loadArchiveBatch } from './section-loaders.js';
 
 /** Maximum concurrent batch fetches when expanding the full archive on desktop. */
 const LOAD_ALL_CONCURRENCY = 4;

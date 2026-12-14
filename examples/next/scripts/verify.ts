@@ -1159,7 +1159,7 @@ const parsing = readdirSync(chunks).filter(
 
 check(parsing.length === 0, `the ICU parser is shipped to the browser: ${parsing.join(', ')}`);
 
-// No client component imports next-intl (`i18n/labels.ts`): no chunk ships use-intl's runtime (its error codes are
+// No client component imports next-intl (`i18n/precompiled.ts`): no chunk ships use-intl's runtime (its error codes are
 // strings in its code), and no page carries the catalog of messages.
 const intl = readdirSync(chunks).filter(
   (name) => name.endsWith('.js') && readFileSync(join(chunks, name), 'utf8').includes('MISSING_MESSAGE'),
@@ -1863,7 +1863,7 @@ check(
 
 // Series: read from the content's frontmatter (`series`, `seriesOrder`), never from the generated code. Each series'
 // page lists its parts in reading order, in both locales; each part shows its box (its place, the others linked, the
-// series' page), the pager to its neighbours and `isPartOf` with its position; its box opens only when the post asks
+// series' page), the pager to its neighbors and `isPartOf` with its position; its box opens only when the post asks
 // (`seriesOpened`); its card carries its badge. Precondition: the example has series.
 suite.group('Content', 'Series order, badges and structured data');
 const seriesParts = new Map<string, { slug: string; order: number; opened: boolean }[]>();
@@ -1923,9 +1923,9 @@ for (const [series, unordered] of seriesParts) {
         `${url}: isPartOf missing, or without the series' URL or its position`,
       );
 
-      // The pager to its neighbours in the series, in reading order.
-      for (const neighbour of [urls[index - 1], urls[index + 1]])
-        if (neighbour !== undefined) check(html.includes(`href="${neighbour}"`), `${url}: no link to ${neighbour}`);
+      // The pager to its neighbors in the series, in reading order.
+      for (const neighbor of [urls[index - 1], urls[index + 1]])
+        if (neighbor !== undefined) check(html.includes(`href="${neighbor}"`), `${url}: no link to ${neighbor}`);
     }
 
     // The badge on the parts' cards, in their subcategory's listing.

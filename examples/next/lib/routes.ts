@@ -14,7 +14,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { siteManifest } from '#figatellultimate/site';
 
-import { compiledFor } from '../i18n/labels';
+import { compiledFor } from '../i18n/precompiled';
 import { site } from '../site';
 import { agentCatalog } from './agents';
 

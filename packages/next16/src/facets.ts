@@ -7,7 +7,7 @@
  *       fetch the same static page's payload again for every click.
  *     - A listing paginated in its path (`first`, its own URL): its default pages are prerendered pages
  *       (`/blog/news/page/2`), reached through the router, which fetches the page with its slice, and loaded ahead
- *       through it (`prefetch`, the pagination's neighbours and the link under the pointer); any other view
+ *       through it (`prefetch`, the pagination's neighbors and the link under the pointer); any other view
  *       stays in the query on the listing's URL, through the History API (`pagedHref`, `pagedSearch` of
  *       `@figatellultimate/facets`). A location it never writes (`/blog/news/page/3?tags=bot`, `/blog/news?page=2`) is
  *       replaced, once read, by the view's own: the address shows what the page shows, and a default page gets its

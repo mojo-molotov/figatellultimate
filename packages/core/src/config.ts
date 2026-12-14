@@ -445,9 +445,12 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
   }
 
   const generatedCollisions = [
-    ...Object.keys(collections).flatMap((colName) => [`${typeName(colName)}Folder`, `${typeName(colName)}Subfolder`]),
-    ...Object.entries(isRecord(taxonomies) ? taxonomies : {}).flatMap(([taxonomy, decl]) =>
-      isRecord(decl) && decl['pages'] !== null && decl['pages'] !== undefined
+    ...Object.keys(collections).flatMap((collection) => [
+      `${typeName(collection)}Folder`,
+      `${typeName(collection)}Subfolder`,
+    ]),
+    ...Object.entries(isRecord(taxonomies) ? taxonomies : {}).flatMap(([taxonomy, declaration]) =>
+      isRecord(declaration) && declaration['pages'] !== null && declaration['pages'] !== undefined
         ? [`${typeName(taxonomy)}TermPage`, `${typeName(taxonomy)}Term`]
         : [`${typeName(taxonomy)}TermPage`],
     ),

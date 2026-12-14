@@ -18,8 +18,8 @@
  */
 import { animates, matches } from './browser.js';
 
-/** A brightness. */
-export type Theme = 'light' | 'dark';
+/** A brightness as the page shows it: the system's preference resolved. */
+export type ShownBrightness = 'light' | 'dark';
 
 /** The system's preference for the dark. */
 export const DARK_MEDIA = '(prefers-color-scheme: dark)';
@@ -32,7 +32,7 @@ const APPLIED_WITHIN_MS = 300;
  *
  * @returns `light` or `dark`.
  */
-export function currentTheme(): Theme {
+export function shownBrightness(): ShownBrightness {
   const chosen = document.documentElement.dataset['theme'];
 
   if (chosen === 'light' || chosen === 'dark') return chosen;
@@ -40,17 +40,17 @@ export function currentTheme(): Theme {
   return matches(DARK_MEDIA) ? 'dark' : 'light';
 }
 
-/** Resolves once `<html data-theme>` shows `theme`, or after a while: the transition captures the new page then. */
-function applied(theme: Theme): Promise<void> {
+/** Resolves once `<html data-theme>` shows `brightness`, or after a while: the transition captures the new page then. */
+function applied(brightness: ShownBrightness): Promise<void> {
   return new Promise((resolve) => {
-    if (currentTheme() === theme) {
+    if (shownBrightness() === brightness) {
       resolve();
 
       return;
     }
 
     const observer = new MutationObserver(() => {
-      if (currentTheme() !== theme) return;
+      if (shownBrightness() !== brightness) return;
 
       observer.disconnect();
       clearTimeout(timer);
@@ -74,11 +74,11 @@ let activeHorizon: HTMLDivElement | undefined;
  * Switches the brightness, the whole page following as a sunset or a sunrise where view transitions run and motion is
  * allowed; at once otherwise.
  *
- * @param theme - The brightness it goes to.
+ * @param brightness - The brightness it goes to.
  * @param apply - Applies it (sets `<html data-theme>`, or asks a theme library to).
  * @returns Resolves once the page's transition ends.
  */
-export function switchTo(theme: Theme, apply: () => void): Promise<void> {
+export function switchTo(brightness: ShownBrightness, apply: () => void): Promise<void> {
   if (!animates() || !('startViewTransition' in document)) {
     apply();
 
@@ -87,7 +87,7 @@ export function switchTo(theme: Theme, apply: () => void): Promise<void> {
 
   const root = document.documentElement;
 
-  root.dataset['themeSwitch'] = theme === 'dark' ? 'to-dark' : 'to-light';
+  root.dataset['themeSwitch'] = brightness === 'dark' ? 'to-dark' : 'to-light';
   activeHorizon?.remove();
   const horizon = document.createElement('div');
 
@@ -101,7 +101,7 @@ export function switchTo(theme: Theme, apply: () => void): Promise<void> {
     transition = document.startViewTransition(async () => {
       apply();
       document.body.append(horizon);
-      await applied(theme);
+      await applied(brightness);
     });
   } catch {
     horizon.remove();

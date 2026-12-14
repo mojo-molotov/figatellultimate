@@ -1447,11 +1447,11 @@ scenario('Effects', 'CTA outline animation', async (browser, open) => {
   const label = face.locator('[data-slot="call-to-action-label"]');
   const badge = face.locator('[data-slot="call-to-action-badge"]');
   const bulb = button.locator('[data-slot="call-to-action-bulb"]');
-  const litOf = (element: Element): boolean => getComputedStyle(element).filter !== 'none';
+  const isLit = (element: Element): boolean => getComputedStyle(element).filter !== 'none';
 
   // A pointer reader sees the bulb off until it hovers the button.
   await home.mouse.move(0, 0);
-  check(!(await bulb.evaluate(litOf)), '/: the CTA bulb is lit without a hover on a pointer device');
+  check(!(await bulb.evaluate(isLit)), '/: the CTA bulb is lit without a hover on a pointer device');
 
   const [frame, words, circle, icon] = await Promise.all(
     [face, label, badge, bulb].map((element) => element.boundingBox()),
@@ -4243,7 +4243,7 @@ scenario('Listings', 'Documentation batches and pagination', async (browser) => 
       await phone.evaluate(() => {
         window.scrollTo(0, document.documentElement.scrollHeight);
       });
-      await phone.waitForFunction(([sel, prev]) => document.querySelectorAll(sel).length > prev, [
+      await phone.waitForFunction(([listSelector, prev]) => document.querySelectorAll(listSelector).length > prev, [
         selector,
         before,
       ] as const);
@@ -4518,7 +4518,7 @@ scenario('Listings', 'Archive batches, years and pagination', async (browser) =>
 
   const firstPageLinks = await desktop
     .locator('[data-slot="archive-link"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
 
   check(
     firstPageLinks.length === 50,
@@ -4601,7 +4601,7 @@ scenario('Listings', 'Archive batches, years and pagination', async (browser) =>
 
   const secondPageLinks = await desktop
     .locator('[data-slot="archive-link"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
 
   check(
     secondPageLinks.length === 50 && secondPageLinks[0] !== firstPageLinks[0],
@@ -4611,7 +4611,7 @@ scenario('Listings', 'Archive batches, years and pagination', async (browser) =>
 
   const directPage2Links = await desktop
     .locator('[data-slot="archive-link"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
 
   check(
     JSON.stringify(directPage2Links) === JSON.stringify(secondPageLinks),

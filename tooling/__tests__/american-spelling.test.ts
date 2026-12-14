@@ -1,12 +1,12 @@
 /**
- * American spelling in code: identifiers, and the titles of tests, use American English (`center`, `meter`), never the
- * British spellings that read as French (`centre`, `mètre`), so that no name in the code looks French.
+ * American spelling in code: identifiers, and the titles of tests, use American English (`center`, `color`), never the
+ * British spellings, those that read as French above all (`centre`, `mètre`).
  *
  *     packages/<name>/src, examples/next, tooling (.ts, .tsx, .mjs) ──> the compiler's scanner ──> identifiers, and
  *                                                                       strings in tests ──> words ──> findings
  *
  * The rule (CLAUDE.md, "Language"): `center`, `meter`, `liter`, `theater`, `fiber`, `caliber`, `specter`, `luster`,
- * never their British spellings.
+ * and `color`, `behavior`, `neighbor`, never their British spellings.
  *
  * Key design decisions:
  *     - The compiler's scanner, not a regular expression over the text: comments are prose, left to the writer.
@@ -27,7 +27,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 
-/** The British spellings that read as French, and their American ones. */
+/** The British spellings, the ones that read as French and those in `-our`, and their American ones. */
 const BRITISH: Readonly<Record<string, string>> = {
   centre: 'center',
   metre: 'meter',
@@ -37,10 +37,16 @@ const BRITISH: Readonly<Record<string, string>> = {
   calibre: 'caliber',
   spectre: 'specter',
   lustre: 'luster',
+  behaviour: 'behavior',
+  colour: 'color',
+  favour: 'favor',
+  favourite: 'favorite',
+  honour: 'honor',
+  neighbour: 'neighbor',
 };
 
 /** A word of the list, with its endings (`centres`, `centred`). */
-const SPELLING = new RegExp(`^(${Object.keys(BRITISH).join('|')})(s|d)?$`, 'i');
+const SPELLING = new RegExp(`^(${Object.keys(BRITISH).join('|')})(s|d|ed|ing)?$`, 'i');
 
 /**
  * Folders where code lives, and what is left out: dependencies, builds, generated code, and the tests' disposable
@@ -127,7 +133,7 @@ describe('American spelling in code', () => {
     expect(findings('const center = 1; /* centre */', false)).toEqual([]);
   });
 
-  it('names nothing with a British spelling that reads as French @allure.label.severity:trivial', () => {
+  it('names nothing with a British spelling @allure.label.severity:trivial', () => {
     // This file aside: its list and its control name the British spellings on purpose.
     const files = ROOTS.flatMap((folder) => sources(join(ROOT, folder))).filter(
       (file) => file !== import.meta.filename,

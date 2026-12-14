@@ -81,8 +81,8 @@ describe('the styling contract between the code and the stylesheets', () => {
     ],
     [
       'a token read that nothing declares, behind a fallback',
-      { 'packages/kit/src/more.css': '[data-slot="card"] { color: var(--fig-colour, red); }' },
-      'packages/kit/src/more.css: reads the token `--fig-colour`, which no stylesheet declares and no code sets',
+      { 'packages/kit/src/more.css': '[data-slot="card"] { color: var(--fig-unknown, red); }' },
+      'packages/kit/src/more.css: reads the token `--fig-unknown`, which no stylesheet declares and no code sets',
     ],
     [
       'a color set for the light look and not for the dark one',

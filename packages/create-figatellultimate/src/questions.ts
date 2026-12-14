@@ -65,7 +65,7 @@ export const SECTIONS: readonly Choice<'blog' | 'landing'>[] = [
 ];
 
 /** The bricks offered besides the sections. */
-const BRICKS: readonly Choice<'tailwind' | 'search' | 'llms'>[] = [
+const ADDONS: readonly Choice<'tailwind' | 'search' | 'llms'>[] = [
   { value: 'search', label: 'Local search', hint: 'Pagefind, built after the site' },
   { value: 'llms', label: 'llms.txt', hint: 'and each page as Markdown' },
   { value: 'tailwind', label: 'Tailwind CSS v4', hint: 'utilities on the design tokens' },
@@ -125,7 +125,7 @@ export async function gather(args: CreateArgs, prompts: Prompts | undefined, cwd
 
   if (rest === CANCELLED) return { kind: 'cancelled' };
 
-  const bricks = BRICKS.map(({ value }) => value).filter((brick) => rest.bricks.includes(brick));
+  const bricks = ADDONS.map(({ value }) => value).filter((brick) => rest.bricks.includes(brick));
 
   return {
     kind: 'answers',
@@ -214,15 +214,15 @@ interface Rest {
 }
 
 async function customize(args: CreateArgs, ask: Prompts | undefined): Promise<Rest | typeof CANCELLED> {
-  const given = BRICKS.flatMap(({ value }) => (args[value] === undefined ? [] : [value]));
-  const chosen = BRICKS.flatMap(({ value }) => (args[value] === true ? [value] : []));
+  const given = ADDONS.flatMap(({ value }) => (args[value] === undefined ? [] : [value]));
+  const chosen = ADDONS.flatMap(({ value }) => (args[value] === true ? [value] : []));
 
   const defaults: Rest = {
     origin: args.origin,
     theme: args.theme,
     palette: args.palette,
     notation: args.notation,
-    bricks: [...chosen, ...BRICKS.flatMap(({ value }) => (given.includes(value) ? [] : [value]))],
+    bricks: [...chosen, ...ADDONS.flatMap(({ value }) => (given.includes(value) ? [] : [value]))],
   };
 
   const open =
@@ -230,7 +230,7 @@ async function customize(args: CreateArgs, ask: Prompts | undefined): Promise<Re
     args.theme === undefined ||
     args.palette === undefined ||
     args.notation === undefined ||
-    given.length < BRICKS.length;
+    given.length < ADDONS.length;
 
   if (ask === undefined || !open) return defaults;
 
@@ -277,7 +277,7 @@ async function askRest(
 
   if (palette === CANCELLED) return CANCELLED;
 
-  const open = BRICKS.filter(({ value }) => !given.includes(value));
+  const open = ADDONS.filter(({ value }) => !given.includes(value));
 
   const bricks =
     open.length === 0

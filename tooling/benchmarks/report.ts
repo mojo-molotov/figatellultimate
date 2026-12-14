@@ -124,9 +124,9 @@ const signedPercent = (ratio: number): string => `${ratio >= 0 ? '+' : '−'}${M
 function formatStddev(measurement: BenchmarkMeasurement): string {
   if (measurement.timing.stddevMs === undefined) return '—';
 
-  const cv = measurement.timing.cvPct === undefined ? '' : ` (${measurement.timing.cvPct.toFixed(1)}%)`;
+  const variation = measurement.timing.cvPct === undefined ? '' : ` (${measurement.timing.cvPct.toFixed(1)}%)`;
 
-  return `${seconds(measurement.timing.stddevMs)}${cv}`;
+  return `${seconds(measurement.timing.stddevMs)}${variation}`;
 }
 
 function formatPerRunRss(measurement: BenchmarkMeasurement): string {

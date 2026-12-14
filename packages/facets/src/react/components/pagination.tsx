@@ -209,8 +209,8 @@ export function Pagination({
   const { prefetchFor } = binding;
 
   useEffect(() => {
-    for (const neighbour of AHEAD.flatMap((distance) => [page + distance, page - distance]))
-      if (neighbour >= 1 && neighbour <= pages) prefetchFor({ type: 'page', page: neighbour });
+    for (const neighbor of AHEAD.flatMap((distance) => [page + distance, page - distance]))
+      if (neighbor >= 1 && neighbor <= pages) prefetchFor({ type: 'page', page: neighbor });
   }, [page, pages, prefetchFor]);
 
   const go =

@@ -114,10 +114,10 @@ export function folderData(
 
   // Newest first; without a date field (or equal dates), the content's order (by key).
   const newestFirst = (a: Entry, b: Entry): number => {
-    const ma = moments.get(a) ?? Number.NEGATIVE_INFINITY;
-    const mb = moments.get(b) ?? Number.NEGATIVE_INFINITY;
+    const momentA = moments.get(a) ?? Number.NEGATIVE_INFINITY;
+    const momentB = moments.get(b) ?? Number.NEGATIVE_INFINITY;
 
-    return (ma === mb ? 0 : mb > ma ? 1 : -1) || compareText(a.descriptor.key, b.descriptor.key);
+    return (momentA === momentB ? 0 : momentB > momentA ? 1 : -1) || compareText(a.descriptor.key, b.descriptor.key);
   };
 
   // The facets a listing offers: the reference fields its entries carry a term of.

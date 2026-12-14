@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { loadArchiveBatch, loadSectionBatch } from '../section-batch-loader.js';
+import { loadArchiveBatch, loadSectionBatch } from '../section-loaders.js';
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -72,11 +72,11 @@ export function termData(
   const momentOf = (entry: Entry): number => moments.get(entry) ?? Number.NEGATIVE_INFINITY;
 
   const newestFirst = (a: Entry, b: Entry): number => {
-    const ma = momentOf(a);
-    const mb = momentOf(b);
+    const momentA = momentOf(a);
+    const momentB = momentOf(b);
 
     return (
-      (ma === mb ? 0 : mb > ma ? 1 : -1) ||
+      (momentA === momentB ? 0 : momentB > momentA ? 1 : -1) ||
       compareText(a.descriptor.collection, b.descriptor.collection) ||
       compareText(a.descriptor.key, b.descriptor.key)
     );
@@ -90,12 +90,12 @@ export function termData(
     };
 
     return (a: Entry, b: Entry): number => {
-      const ma = momentOf(a);
-      const mb = momentOf(b);
+      const momentA = momentOf(a);
+      const momentB = momentOf(b);
 
       return (
         rankOf(a) - rankOf(b) ||
-        (ma === mb ? 0 : ma < mb ? -1 : 1) ||
+        (momentA === momentB ? 0 : momentA < momentB ? -1 : 1) ||
         compareText(a.descriptor.collection, b.descriptor.collection) ||
         compareText(a.descriptor.key, b.descriptor.key)
       );

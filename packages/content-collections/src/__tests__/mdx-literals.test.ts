@@ -55,7 +55,7 @@ describe('MDX expressions evaluated in an isolate', () => {
     expect(mdxLiteral('(() => { while (true) {} })()')).toBe(UNKNOWN);
   });
 
-  it('honours a custom timeout', () => {
+  it('honors a custom timeout', () => {
     expect(mdxLiteral('(() => { while (true) {} })()', { timeoutMs: 1 })).toBe(UNKNOWN);
   });
 

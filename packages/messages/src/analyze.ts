@@ -38,7 +38,7 @@ import { analyzeIcu, signature } from './icu.js';
 import type { ArgumentType, MessagesModel, ShapeNode } from './model.js';
 
 type Group = Extract<ShapeNode, { kind: 'group' }>;
-type Raw = string | { readonly [key: string]: Raw };
+type RawMessages = string | { readonly [key: string]: RawMessages };
 
 /** Namespaces derived from the content: checked against the required tree, not against the reference. */
 const CONTENT_ROOTS: readonly string[] = ['content', 'taxonomies', CODE_GROUP_MESSAGES.root];
@@ -122,7 +122,7 @@ function readModule(
   value: unknown,
   path: readonly string[],
   report: (key: string | null, found: string) => void,
-): Raw | undefined {
+): RawMessages | undefined {
   if (path.length > 0 && typeof value === 'string') return value;
 
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -131,7 +131,7 @@ function readModule(
     return undefined;
   }
 
-  const entries: [string, Raw][] = [];
+  const entries: [string, RawMessages][] = [];
 
   for (const [key, child] of Object.entries(value)) {
     if (key.includes('.')) {
@@ -150,10 +150,10 @@ function readModule(
 /** The reference shape: the required tree, completed outside the content namespaces by the default locale's keys. */
 function referenceShape(
   required: Group,
-  reference: Raw | undefined,
+  reference: RawMessages | undefined,
   args: ReadonlyMap<string, Readonly<Record<string, ArgumentType>>>,
 ): Group {
-  const build = (raw: Raw, path: readonly string[]): ShapeNode =>
+  const build = (raw: RawMessages, path: readonly string[]): ShapeNode =>
     typeof raw === 'string'
       ? message(args.get(join(path)) ?? EMPTY_ARGS)
       : group(Object.fromEntries(Object.entries(raw).map(([key, child]) => [key, build(child, [...path, key])])));
@@ -225,7 +225,7 @@ export function analyzeMessages(input: {
     });
   }
 
-  const raws = new Map<string, Raw>();
+  const rawByLocale = new Map<string, RawMessages>();
   /** Keys already reported as invalid values, per locale: not reported again as missing. */
   const invalid = new Map<string, Set<string>>();
 
@@ -259,17 +259,17 @@ export function analyzeMessages(input: {
       push({ code: 'invalid-message-module', severity: 'error', file, key, data: { found }, suggestions: [] });
     });
 
-    if (raw !== undefined) raws.set(code, raw);
+    if (raw !== undefined) rawByLocale.set(code, raw);
   }
 
   // ICU analysis of every locale, keeping the reference's arguments.
   const icu = new Map<string, Map<string, Readonly<Record<string, ArgumentType>> | null>>();
 
-  for (const [code, raw] of raws) {
+  for (const [code, raw] of rawByLocale) {
     const file = `${code}.ts`;
     const parsed = new Map<string, Readonly<Record<string, ArgumentType>> | null>();
 
-    const visit = (value: Raw, path: readonly string[]): void => {
+    const visit = (value: RawMessages, path: readonly string[]): void => {
       if (typeof value !== 'string') {
         for (const [key, child] of Object.entries(value)) visit(child, [...path, key]);
 
@@ -315,7 +315,7 @@ export function analyzeMessages(input: {
     icu.set(code, parsed);
   }
 
-  const reference = raws.get(locales.default);
+  const reference = rawByLocale.get(locales.default);
 
   const referenceArgs = new Map(
     [...(icu.get(locales.default) ?? new Map<string, Readonly<Record<string, ArgumentType>> | null>())].flatMap(
@@ -325,12 +325,12 @@ export function analyzeMessages(input: {
 
   const expected = referenceShape(requiredShape(tree), reference, referenceArgs);
 
-  for (const [code, raw] of raws) {
+  for (const [code, raw] of rawByLocale) {
     const file = `${code}.ts`;
     const isReference = code === locales.default;
     const parsed = icu.get(code);
 
-    const compare = (shape: Group, value: Raw, path: readonly string[]): void => {
+    const compare = (shape: Group, value: RawMessages, path: readonly string[]): void => {
       if (typeof value === 'string') return;
 
       const inContent = path.length > 0 && CONTENT_ROOTS.includes(path[0] ?? '');

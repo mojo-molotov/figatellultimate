@@ -19,7 +19,7 @@ import { createNextSite, NextEntryPage, NextSiteFooter, NextSiteShell, NextUiPro
 import { createNextMdxComponents } from '../mdx.js';
 import { createNextArchiveBatches, createNextSectionBatches, createNextSiteCore } from '../routes.js';
 import { createNextSections, NextArchivePages } from '../sections.js';
-import { loadSectionBatch } from '../section-batch-loader.js';
+import { loadSectionBatch } from '../section-loaders.js';
 
 async function renderCodeGroup(element: ReactNode): Promise<ReactNode> {
   const isServerComponent = (type: unknown): type is (props: CodeGroupProps) => Promise<ReactNode> =>

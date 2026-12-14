@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { neighboursOf, sectionPagesOf, type NavigationNode } from '../index.js';
+import { neighborsOf, sectionPagesOf, type NavigationNode } from '../index.js';
 
 const entry = (url: string, title: string): NavigationNode => ({ kind: 'entry', url, title, key: url.slice(1) });
 
@@ -24,24 +24,24 @@ const ITEMS: readonly NavigationNode[] = [
   },
 ];
 
-describe('neighboursOf', () => {
+describe('neighborsOf', () => {
   it('gives the entries around a page in its section and its place among them, in the navigation order, subsections skipped', () => {
-    expect(neighboursOf(ITEMS, '/docs/installation')).toEqual({
+    expect(neighborsOf(ITEMS, '/docs/installation')).toEqual({
       previous: { url: '/docs/quick-start', title: 'Démarrage rapide' },
       next: { url: '/docs/configuration', title: 'Configuration' },
       progress: { position: 2, total: 3 },
     });
-    expect(neighboursOf(ITEMS, '/docs/configuration').progress).toEqual({ position: 3, total: 3 });
+    expect(neighborsOf(ITEMS, '/docs/configuration').progress).toEqual({ position: 3, total: 3 });
   });
 
-  it('gives nothing past either end, nor a neighbour from another section', () => {
-    expect(neighboursOf(ITEMS, '/docs/quick-start')).toEqual({
+  it('gives nothing past either end, nor a neighbor from another section', () => {
+    expect(neighborsOf(ITEMS, '/docs/quick-start')).toEqual({
       previous: undefined,
       next: { url: '/docs/installation', title: 'Installation' },
       progress: { position: 1, total: 3 },
     });
-    expect(neighboursOf(ITEMS, '/docs/configuration').next).toBeUndefined();
-    expect(neighboursOf(ITEMS, '/docs/deep/inner')).toEqual({
+    expect(neighborsOf(ITEMS, '/docs/configuration').next).toBeUndefined();
+    expect(neighborsOf(ITEMS, '/docs/deep/inner')).toEqual({
       previous: undefined,
       next: undefined,
       progress: { position: 1, total: 1 },
@@ -49,7 +49,7 @@ describe('neighboursOf', () => {
   });
 
   it('gives nothing for a page the navigation does not list', () => {
-    expect(neighboursOf(ITEMS, '/elsewhere')).toEqual({ previous: undefined, next: undefined, progress: undefined });
+    expect(neighborsOf(ITEMS, '/elsewhere')).toEqual({ previous: undefined, next: undefined, progress: undefined });
   });
 });
 

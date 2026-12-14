@@ -65,8 +65,8 @@ function callableSignatureKeysOf(type: ts.Type, checker: ts.TypeChecker): readon
 
   const groups: (readonly string[])[] = [];
 
-  for (const sig of signatures) {
-    const first = sig.parameters[0];
+  for (const signature of signatures) {
+    const first = signature.parameters[0];
 
     if (first === undefined) continue;
 
@@ -163,11 +163,11 @@ function requiredMessageKeysOf(signature: ts.Signature, checker: ts.TypeChecker)
 /** Unwraps an async/sync factory function's return type (e.g. `(locale) => Promise<Translator>` -> `Translator`). */
 function returnedCallableOf(type: ts.Type, checker: ts.TypeChecker): ts.Type | undefined {
   const resolved = type.isTypeParameter() ? (checker.getBaseConstraintOfType(type) ?? type) : type;
-  const sig = resolved.getCallSignatures()[0];
+  const signature = resolved.getCallSignatures()[0];
 
-  if (sig === undefined) return undefined;
+  if (signature === undefined) return undefined;
 
-  const returned = sig.getReturnType();
+  const returned = signature.getReturnType();
   const awaited = checker.getAwaitedType(returned) ?? returned;
   const unwrapped = awaited.isTypeParameter() ? (checker.getBaseConstraintOfType(awaited) ?? awaited) : awaited;
 
@@ -269,7 +269,7 @@ export function scanKeyUsage(input: {
   };
 
   /** Records the keys a set of literals names, under each namespace where the accepted ones are keys. */
-  const use = (accepted: readonly string[], named: readonly string[]): void => {
+  const mark = (accepted: readonly string[], named: readonly string[]): void => {
     for (const namespace of namespacesOf(accepted, keys, bySuffix)) {
       for (const literal of named) used.add(namespace === '' ? literal : `${namespace}.${literal}`);
     }
@@ -282,7 +282,7 @@ export function scanKeyUsage(input: {
       const accepted = contextual === undefined ? undefined : literalsOf(contextual, checker);
       const named = literalsOf(checker.getTypeAtLocation(node), checker);
 
-      if (accepted !== undefined && named !== undefined) use(accepted, named);
+      if (accepted !== undefined && named !== undefined) mark(accepted, named);
 
       if (ts.isTemplateExpression(node) && accepted !== undefined && named === undefined) {
         const namespaces = namespacesOf(accepted, keys, bySuffix);
@@ -308,26 +308,26 @@ export function scanKeyUsage(input: {
       // the constraint of its key is the keys of that scope.
       const declared = checker.getTypeAtLocation(node.expression).getCallSignatures();
 
-      const useCallable = (argType: ts.Type, rawParamType: ts.Type, depth = 0): void => {
+      const markCallable = (argumentType: ts.Type, declaredParameterType: ts.Type, depth = 0): void => {
         if (depth > 3) return;
 
-        const paramType = rawParamType.isTypeParameter()
-          ? (checker.getBaseConstraintOfType(rawParamType) ?? rawParamType)
-          : rawParamType;
+        const parameterType = declaredParameterType.isTypeParameter()
+          ? (checker.getBaseConstraintOfType(declaredParameterType) ?? declaredParameterType)
+          : declaredParameterType;
 
-        const accepted = callableKeysOf(argType, checker);
+        const accepted = callableKeysOf(argumentType, checker);
 
         if (accepted !== undefined) {
-          for (const named of callableSignatureKeysOf(paramType, checker)) {
-            if (named.length < accepted.length) use(accepted, named);
+          for (const named of callableSignatureKeysOf(parameterType, checker)) {
+            if (named.length < accepted.length) mark(accepted, named);
           }
         }
 
-        const argRet = returnedCallableOf(argType, checker);
-        const paramRet = returnedCallableOf(paramType, checker);
+        const argumentReturn = returnedCallableOf(argumentType, checker);
+        const parameterReturn = returnedCallableOf(parameterType, checker);
 
-        if (argRet !== undefined && paramRet !== undefined) {
-          useCallable(argRet, paramRet, depth + 1);
+        if (argumentReturn !== undefined && parameterReturn !== undefined) {
+          markCallable(argumentReturn, parameterReturn, depth + 1);
 
           return;
         }
@@ -336,16 +336,20 @@ export function scanKeyUsage(input: {
 
         // Walk shared properties on object types (e.g. `createNextSite({ i18n: { getTranslations } })` or passing a
         // bound kit `siteKit` into `createNextBlog(siteKit, ...)`).
-        const paramProps = paramType.getProperties();
+        const parameterProperties = parameterType.getProperties();
 
-        if (paramProps.length === 0 || paramProps.length > 32) return;
+        if (parameterProperties.length === 0 || parameterProperties.length > 32) return;
 
-        for (const paramProp of paramProps) {
-          const argProp = argType.getProperty(paramProp.name);
+        for (const parameterProperty of parameterProperties) {
+          const argumentProperty = argumentType.getProperty(parameterProperty.name);
 
-          if (argProp === undefined) continue;
+          if (argumentProperty === undefined) continue;
 
-          useCallable(checker.getTypeOfSymbol(argProp), checker.getTypeOfSymbol(paramProp), depth + 1);
+          markCallable(
+            checker.getTypeOfSymbol(argumentProperty),
+            checker.getTypeOfSymbol(parameterProperty),
+            depth + 1,
+          );
         }
       };
 
@@ -366,18 +370,18 @@ export function scanKeyUsage(input: {
           .map((symbol) => literalsOf(checker.getTypeOfSymbol(symbol), checker))
           .find((literals) => literals !== undefined);
 
-        const paramType = parameter === undefined ? undefined : checker.getTypeOfSymbol(parameter);
-        const named = paramType === undefined ? undefined : literalsOf(paramType, checker);
+        const parameterType = parameter === undefined ? undefined : checker.getTypeOfSymbol(parameter);
+        const named = parameterType === undefined ? undefined : literalsOf(parameterType, checker);
 
         // Typed as any key it takes, it says nothing: its keys are counted where they are written.
-        if (accepted !== undefined && named !== undefined && named.length < accepted.length) use(accepted, named);
+        if (accepted !== undefined && named !== undefined && named.length < accepted.length) mark(accepted, named);
 
-        const argType = checker.getTypeAtLocation(arg);
+        const argumentType = checker.getTypeAtLocation(arg);
 
         if (declaredParams.length > 0) {
-          for (const symbol of declaredParams) useCallable(argType, checker.getTypeOfSymbol(symbol));
-        } else if (paramType !== undefined) {
-          useCallable(argType, paramType);
+          for (const symbol of declaredParams) markCallable(argumentType, checker.getTypeOfSymbol(symbol));
+        } else if (parameterType !== undefined) {
+          markCallable(argumentType, parameterType);
         }
       });
     }

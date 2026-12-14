@@ -397,14 +397,16 @@ const empty = <C extends string>(status: SearchStatus): SearchPage<C> => ({
 
 /** Cancellable delay using the platform's timer; no DOM or Node types needed (the package runs anywhere). */
 function delay(ms: number): { readonly promise: Promise<void>; readonly cancel: () => void } {
-  const foundSet: unknown = Reflect.get(globalThis, 'setTimeout');
-  const foundClear: unknown = Reflect.get(globalThis, 'clearTimeout');
+  const nativeSetTimeout: unknown = Reflect.get(globalThis, 'setTimeout');
+  const nativeClearTimeout: unknown = Reflect.get(globalThis, 'clearTimeout');
 
-  const setTimer = isFunction(foundSet)
-    ? (callback: () => void, wait: number): unknown => foundSet.call(globalThis, callback, wait)
+  const setTimer = isFunction(nativeSetTimeout)
+    ? (callback: () => void, wait: number): unknown => nativeSetTimeout.call(globalThis, callback, wait)
     : undefined;
 
-  const clearTimer = isFunction(foundClear) ? (id: unknown): void => void foundClear.call(globalThis, id) : undefined;
+  const clearTimer = isFunction(nativeClearTimeout)
+    ? (id: unknown): void => void nativeClearTimeout.call(globalThis, id)
+    : undefined;
 
   if (ms <= 0 || setTimer === undefined) return { promise: Promise.resolve(), cancel: () => undefined };
 

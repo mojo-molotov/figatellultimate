@@ -29,7 +29,7 @@
  */
 import { useContext, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
-import { BatchScrollContext, type BatchScrollSnapshot, type BatchScrollVisit } from './responsive-batch-navigation.js';
+import { BatchScrollContext, type BatchScrollSnapshot, type BatchScrollVisit } from './batch-scroll-context.js';
 
 /** The scroll-loaded lists left, by address and list (this document's life). */
 const lefts = new Map<string, BatchScrollSnapshot>();

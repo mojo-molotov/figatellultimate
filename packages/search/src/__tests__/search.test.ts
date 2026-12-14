@@ -46,7 +46,7 @@ describe('createSearch', () => {
     expect(bundle.options).toEqual([{ baseUrl: '/' }]);
   });
 
-  it('honours a custom base, without a double slash', async () => {
+  it('honors a custom base, without a double slash', async () => {
     const loads: string[] = [];
 
     const search = createSearch({

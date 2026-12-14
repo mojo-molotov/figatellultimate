@@ -10,7 +10,7 @@
  *       pages in reading order and a link to the section's page. Its end keeps the previous and next pages alone, as a
  *       series' post does. Rejected: the place as "2 / 12" between the pager's links, a widget of its own beside one
  *       that already lists the pages.
- *     - A page outside every section (the home page, a legal notice) has no box: its neighbours are no series.
+ *     - A page outside every section (the home page, a legal notice) has no box: its neighbors are no series.
  *     - The box is navigation only: the page claims no series in its structured data.
  *     - A page's own page is the app's `page.tsx` at its URL, which Next serves before this route: no declaration, and
  *       the page stays mounted everywhere. `own` builds its `generateMetadata` and `Page`
@@ -20,14 +20,14 @@
  * Invariants, checked by the test each one names:
  *     - The box, its place and its links, and the pager without a place, on the example's documentation
  *       (`examples/next/scripts/verify.ts`).
- *     - The section's pages (`packages/site/src/__tests__/neighbours.test.ts`).
+ *     - The section's pages (`packages/site/src/__tests__/neighbors.test.ts`).
  */
 import {
   paginationLabelsFrom,
   type PaginationCompiledLoader,
   type PaginationStaticLabelKey,
 } from '@figatellultimate/facets/react';
-import { neighboursOf, sectionPagesOf, seriesOf } from '@figatellultimate/site';
+import { neighborsOf, sectionPagesOf, seriesOf } from '@figatellultimate/site';
 import { entryCardLabelsFrom, Pager, Series, type EntryCardLabelKey } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import { notFound } from 'next/navigation.js';
@@ -139,7 +139,7 @@ export function createNextSections<
     const { entry } = found;
     const t = await i18n.getTranslations(entry.locale);
     const navigation = navigationOf(entry.locale);
-    const { previous, next } = neighboursOf(navigation, entry.url);
+    const { previous, next } = neighborsOf(navigation, entry.url);
     const sectionPages = sectionPagesOf(navigation, entry.url);
     const place = sectionPages === undefined ? undefined : seriesOf(sectionPages.pages, entry.url);
     const isArchive = archive !== undefined && entry.url === archive.pageUrlOf(entry.locale);

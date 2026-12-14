@@ -209,7 +209,7 @@ export function walkerTop(
 
   if (gap(top) >= height) return top;
 
-  // The widest gap is at an edge of the visible band or halfway between two neighbouring walkers.
+  // The widest gap is at an edge of the visible band or halfway between two neighboring walkers.
   const ordered = [...others].sort((a, b) => a - b);
   const middles = ordered.slice(1).map((other, index) => (other + (ordered[index] ?? other)) / 2);
 

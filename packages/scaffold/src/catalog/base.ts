@@ -77,7 +77,7 @@ export const base: Feature<'base'> = defineFeature({
     { path: 'content-collections.ts', content: CONTENT_COLLECTIONS },
     { path: 'i18n/routing.ts', content: ROUTING },
     { path: 'i18n/request.ts', content: REQUEST },
-    { path: 'i18n/labels.ts', content: LABELS },
+    { path: 'i18n/precompiled.ts', content: PRECOMPILED },
     { path: 'lib/routes.ts', content: ROUTES },
     { path: 'lib/site.tsx', content: SITE_KIT },
     { path: 'app/globals.css', content: globalsCss(selection, has('tailwind')) },
@@ -213,7 +213,7 @@ function globalError(locale: string): string {
 import { NextGlobalError } from '@figatellultimate/next16/kit';
 import type { ReactNode } from 'react';
 
-const LABELS = ${printValue(labels)} as const;
+const PRECOMPILED = ${printValue(labels)} as const;
 
 // Shown when the root layout itself fails: no message, no theme, plain HTML.
 export default function GlobalError({ reset }: { readonly reset: () => void }): ReactNode {
@@ -446,7 +446,7 @@ export default getRequestConfig(async ({ locale: explicit }) => {
 });
 `;
 
-const LABELS = `import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
+const PRECOMPILED = `import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
 
 import { loadMessages } from '#figatellultimate/messages';
 
@@ -460,7 +460,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { siteManifest } from '#figatellultimate/site';
 
-import { compiledFor } from '../i18n/labels';
+import { compiledFor } from '../i18n/precompiled';
 import { site } from '../site';
 
 // What every route reads: the site, its translations, and its pages as Markdown.

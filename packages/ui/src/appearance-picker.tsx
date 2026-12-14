@@ -27,7 +27,7 @@
  *       which Chromium ignores (the press still lands on the root).
  *     - The brightness on its own (`<html data-theme>`, remembered, with `themeScript`) or controlled by a theme
  *       library (`brightness`, `onBrightnessChange`, e.g. `@wrksz/themes`). A change from light to dark, or back, plays
- *       the page's sunset or sunrise (`theme-switch.ts`), the palette's own sweep where it has one; a change that keeps
+ *       the page's sunset or sunrise (`brightness.ts`), the palette's own sweep where it has one; a change that keeps
  *       the brightness shown (System to the same one) changes nothing on screen.
  *     - A layout goes through the app's `transition` (e.g. `siteThemeTransition` of `@figatellultimate/visual-effects`,
  *       a blur, the shapes moving), a palette alone through its `paletteTransition` (e.g. `sitePaletteTransition`, a
@@ -75,7 +75,7 @@ import {
 import { forget, matches, store, stored } from './browser.js';
 import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, THEME_STORAGE_KEY, type SiteAppearance } from './scripts.js';
 import { ensureStylesheet } from './stylesheets.js';
-import { currentTheme, DARK_MEDIA, switchTo, type Theme } from './theme-switch.js';
+import { DARK_MEDIA, shownBrightness, switchTo, type ShownBrightness } from './brightness.js';
 
 /**
  * The latest appearance chosen, by number, for the page (it has one appearance, whichever picker set it): an earlier
@@ -91,7 +91,7 @@ function newChoice(): number {
 }
 
 /** A brightness to choose: the system's, or one of the two. */
-export type Brightness = 'system' | Theme;
+export type Brightness = 'system' | ShownBrightness;
 
 /** The picker's own texts. */
 export interface AppearanceLabels {
@@ -334,7 +334,7 @@ export function AppearancePicker<L extends string, P extends string>({
    */
   const apply = (next: { readonly layout: L; readonly palette: P }, remember: () => void): void => {
     const play = next.layout === layout ? paletteTransition : transition;
-    const ticket = newChoice();
+    const choice = newChoice();
 
     const show = (): void => {
       if (blocked()) return;
@@ -355,7 +355,7 @@ export function AppearancePicker<L extends string, P extends string>({
     }
 
     void Promise.all(tasks).then((loaded) => {
-      if (ticket === latestChoice && loaded.every(Boolean)) show();
+      if (choice === latestChoice && loaded.every(Boolean)) show();
     });
   };
 
@@ -371,11 +371,11 @@ export function AppearancePicker<L extends string, P extends string>({
 
     if (siteTheme === next.layout && sitePalette === next.palette) return undefined;
 
-    const ticket = newChoice();
+    const choice = newChoice();
     let cancelled = false;
 
     void Promise.all(load(next)).then((loaded) => {
-      if (cancelled || ticket !== latestChoice || !loaded.every(Boolean)) return;
+      if (cancelled || choice !== latestChoice || !loaded.every(Boolean)) return;
 
       document.documentElement.dataset['siteTheme'] = next.layout;
       document.documentElement.dataset['sitePalette'] = next.palette;
@@ -403,7 +403,7 @@ export function AppearancePicker<L extends string, P extends string>({
   };
 
   const chooseBrightness = (next: Brightness): void => {
-    const before = currentTheme();
+    const before = shownBrightness();
     const after = next === 'system' ? (matches(DARK_MEDIA) ? 'dark' : 'light') : next;
 
     const set = (): void => {

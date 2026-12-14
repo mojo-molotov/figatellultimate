@@ -198,8 +198,8 @@ async function runAndReport(
   if (memory !== undefined) memory.previous = reported(assembly.diagnostics, result.messageDiagnostics);
 
   if (total > 0) {
-    const infos = counts.infos === 0 ? '' : `, ${String(counts.infos)} info`;
-    const title = `${plural(counts.errors, 'error')}, ${plural(counts.warnings, 'warning')}${infos} in ${plural(counts.files, 'file')}`;
+    const infoCount = counts.infos === 0 ? '' : `, ${String(counts.infos)} info`;
+    const title = `${plural(counts.errors, 'error')}, ${plural(counts.warnings, 'warning')}${infoCount} in ${plural(counts.files, 'file')}`;
     const messages = { diagnostics: shown.messages, directory: loaded.config.messages?.directory ?? 'messages' };
 
     if (unchanged === total) ui.info(ui.style.dim(`${title}, unchanged since the previous run`));

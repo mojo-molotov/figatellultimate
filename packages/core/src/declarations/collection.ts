@@ -154,12 +154,12 @@ export interface CollectionInput<E extends string, G extends Grammar> {
    */
   readonly mounted?: boolean;
   /** Folders with a page of their own, mounted like entries; `null` or absent for none. */
-  readonly folderPages?: FolderPagesInput<SegmentNames<G>> | null;
+  readonly folderPages?: FolderPagesDeclaration<SegmentNames<G>> | null;
   /**
    * Each entry's related entries (`content/related.ts`): automatic weights, a manual list field, or explicit lists
    * overriding automatic suggestions, and how many to keep (default 3). Nothing when absent.
    */
-  readonly related?: RelatedInput | null;
+  readonly related?: RelatedDeclaration | null;
 }
 
 interface RelatedOptions {
@@ -173,7 +173,7 @@ interface RelatedListOptions extends RelatedOptions {
 }
 
 /** How a collection relates its entries: automatically, manually, or with an explicit list overriding automatic ones. */
-export type RelatedInput =
+export type RelatedDeclaration =
   | (RelatedOptions & {
       readonly mode?: 'auto';
       readonly field?: never;
@@ -203,7 +203,7 @@ export type CollectionMessages<N extends string = string> = { readonly [K in N]?
 };
 
 /** Which folders of a collection have a page. */
-export interface FolderPagesInput<N extends string = string> {
+export interface FolderPagesDeclaration<N extends string = string> {
   /** The collection's own page (its `base`). Default: `false`. */
   readonly root?: boolean;
   /** The named segments whose folders have a page, e.g. `['category', 'subcategory']`. */

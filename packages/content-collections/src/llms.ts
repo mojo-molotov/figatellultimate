@@ -116,7 +116,7 @@ const textOf = (node: MdNode | undefined): string | undefined =>
   node?.type === 'text' && typeof node.value === 'string' ? node.value : undefined;
 
 /**
- * Children after what was left out: neighbouring texts as one, the spaces doubled where something was taken out as
+ * Children after what was left out: neighboring texts as one, the spaces doubled where something was taken out as
  * one, and, in a paragraph or a heading, no space left at its ends.
  */
 function joined(children: readonly MdNode[], trimmed: boolean): MdNode[] {

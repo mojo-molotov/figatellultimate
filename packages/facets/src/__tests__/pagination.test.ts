@@ -119,7 +119,7 @@ describe('responsivePaginationItems', () => {
   });
 
   it.each([
-    // Igor's 21 pages, on a phone: the current page's neighbours hidden, the gaps listing them too.
+    // Igor's 21 pages, on a phone: the current page's neighbors hidden, the gaps listing them too.
     [{ page: 10, pages: 21 }, '1 …(2-8|2-9) 9w [10] 11w …(12-20|11-20) 21'],
     // Seven pages: no gap on a wide screen, one on a narrow one.
     [{ page: 1, pages: 7 }, '[1] 2 3 4w 5w 6w …n(4-6) 7'],

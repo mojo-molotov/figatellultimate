@@ -38,7 +38,7 @@ export function siteFile(
   const referencedTaxonomies = new Set<string>();
 
   for (const model of mounted) {
-    for (const taxName of Object.values(model.collection.references)) referencedTaxonomies.add(taxName);
+    for (const taxonomyName of Object.values(model.collection.references)) referencedTaxonomies.add(taxonomyName);
   }
 
   const usedPagedTaxonomies = [...referencedTaxonomies].filter((name) => pagedTaxonomies.has(name)).sort(compareText);
@@ -104,17 +104,17 @@ export function siteFile(
       });
     }
 
-    const taxonomyDescriptor = (taxName: string, field: string): ((writer: CodeBlockWriter) => void) => {
-      const taxonomy = config.taxonomies?.[taxName];
+    const taxonomyDescriptor = (taxonomyName: string, field: string): ((writer: CodeBlockWriter) => void) => {
+      const taxonomy = config.taxonomies?.[taxonomyName];
       const pages = taxonomy?.pages ?? undefined;
       const ordered = taxonomy?.ordered ?? null;
-      const prefix = pascal(taxName);
-      const hasPages = pagedTaxonomies.has(taxName) && pages !== undefined;
+      const prefix = pascal(taxonomyName);
+      const hasPages = pagedTaxonomies.has(taxonomyName) && pages !== undefined;
       const hasIndex = hasPages && pages.index !== undefined;
 
       return (writer) => {
         writer.block(() => {
-          writer.writeLine(`...taxonomies[${literal(taxName)}],`);
+          writer.writeLine(`...taxonomies[${literal(taxonomyName)}],`);
           writer.writeLine(`field: ${literal(field)},`);
 
           if (ordered !== null) writer.writeLine(`orderField: ${literal(ordered)},`);
@@ -122,24 +122,24 @@ export function siteFile(
           if (hasPages) {
             writer.writeLine(`base: ${literal(pages.base)},`);
             writer.writeLine(`findByUrl: find${prefix}TermByUrl,`);
-            writer.writeLine(`termUrl: ${taxName}TermUrl,`);
+            writer.writeLine(`termUrl: ${taxonomyName}TermUrl,`);
 
-            if (hasIndex) writer.writeLine(`listingIndexes: ${taxName}ListingIndexes,`);
+            if (hasIndex) writer.writeLine(`listingIndexes: ${taxonomyName}ListingIndexes,`);
           }
         });
       };
     };
 
-    const taxonomyType = (taxName: string, field: string): ((writer: CodeBlockWriter) => void) => {
-      const taxonomy = config.taxonomies?.[taxName];
+    const taxonomyType = (taxonomyName: string, field: string): ((writer: CodeBlockWriter) => void) => {
+      const taxonomy = config.taxonomies?.[taxonomyName];
       const pages = taxonomy?.pages ?? undefined;
       const ordered = taxonomy?.ordered ?? null;
-      const prefix = pascal(taxName);
-      const hasPages = pagedTaxonomies.has(taxName) && pages !== undefined;
+      const prefix = pascal(taxonomyName);
+      const hasPages = pagedTaxonomies.has(taxonomyName) && pages !== undefined;
       const hasIndex = hasPages && pages.index !== undefined;
 
       return (writer) => {
-        writer.write(`(typeof taxonomies)[${literal(taxName)}] & `);
+        writer.write(`(typeof taxonomies)[${literal(taxonomyName)}] & `);
         Writers.objectType({
           properties: [
             property('field', literal(field)),
@@ -148,8 +148,8 @@ export function siteFile(
               ? [
                   property('base', literal(pages.base)),
                   property('findByUrl', `typeof find${prefix}TermByUrl`),
-                  property('termUrl', `typeof ${taxName}TermUrl`),
-                  ...(hasIndex ? [property('listingIndexes', `typeof ${taxName}ListingIndexes`)] : []),
+                  property('termUrl', `typeof ${taxonomyName}TermUrl`),
+                  ...(hasIndex ? [property('listingIndexes', `typeof ${taxonomyName}ListingIndexes`)] : []),
                 ]
               : []),
           ],
@@ -181,7 +181,10 @@ export function siteFile(
           : {
               taxonomies: Writers.object(
                 Object.fromEntries(
-                  references.map(([field, taxName]) => [literal(taxName), taxonomyDescriptor(taxName, field)]),
+                  references.map(([field, taxonomyName]) => [
+                    literal(taxonomyName),
+                    taxonomyDescriptor(taxonomyName, field),
+                  ]),
                 ),
               ),
             }),
@@ -214,8 +217,8 @@ export function siteFile(
                 property(
                   'taxonomies',
                   Writers.objectType({
-                    properties: references.map(([field, taxName]) =>
-                      property(literal(taxName), taxonomyType(taxName, field)),
+                    properties: references.map(([field, taxonomyName]) =>
+                      property(literal(taxonomyName), taxonomyType(taxonomyName, field)),
                     ),
                   }),
                 ),

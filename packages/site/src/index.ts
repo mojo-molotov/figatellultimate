@@ -9,7 +9,7 @@
  *
  *     index.ts            metadataOf, pageMetadataOf, sitemapOf, catchAllParamsOf, localeLinksOf, sectionOf,
  *                         splitSectionBatches, pagedSectionsOf, breadcrumbOf, formatTrail, parseTrail,
- *                         neighboursOf, sectionPagesOf, seriesOf
+ *                         neighborsOf, sectionPagesOf, seriesOf
  *     structured-data.ts  structuredDataOf, breadcrumbListOf, personOf, jsonLd
  *     feed.ts             rssOf
  *     llms.ts             llmsTxtOf, llmsFullOf, markdownUrlOf, pageUrlOfMarkdown, isLlmsExposed, exposedPagesOf
@@ -44,7 +44,7 @@
  *     - Each URL gives one params object (`site.test.ts`).
  *     - The locale switcher never links a URL that is not mounted (`locale-links.test.ts`).
  *     - Breadcrumbs and sections as documented on each function (`breadcrumb.test.ts`, `section.test.ts`).
- *     - A page's neighbours and its section's pages, in the navigation's order (`neighbours.test.ts`).
+ *     - A page's neighbors and its section's pages, in the navigation's order (`neighbors.test.ts`).
  *     - No framework, Node builtin, `process` or external dependency (the `runtime` role's boundary rules).
  *
  * Limitations:
@@ -1053,7 +1053,7 @@ export function createSectionBatches<L extends string, K extends string>(
 }
 
 /** A page next to another in its section: its URL and title. */
-export interface Neighbour {
+export interface Neighbor {
   readonly url: string;
   readonly title: string;
 }
@@ -1065,9 +1065,9 @@ export interface SectionProgress {
 }
 
 /** The pages around a page in its section, and its place there; all `undefined` for a page the navigation omits. */
-export interface Neighbours {
-  readonly previous: Neighbour | undefined;
-  readonly next: Neighbour | undefined;
+export interface Neighbors {
+  readonly previous: Neighbor | undefined;
+  readonly next: Neighbor | undefined;
   readonly progress: SectionProgress | undefined;
 }
 
@@ -1084,8 +1084,8 @@ export interface SeriesNavigation {
   readonly parts: readonly SeriesPart[];
   readonly position: number;
   readonly total: number;
-  readonly previous: Neighbour | undefined;
-  readonly next: Neighbour | undefined;
+  readonly previous: Neighbor | undefined;
+  readonly next: Neighbor | undefined;
 }
 
 /**
@@ -1107,7 +1107,7 @@ export function seriesOf(
 
   if (index === -1) return undefined;
 
-  const neighbour = (item: { readonly url: string; readonly title: string } | undefined): Neighbour | undefined =>
+  const neighbor = (item: { readonly url: string; readonly title: string } | undefined): Neighbor | undefined =>
     item === undefined ? undefined : Object.freeze({ url: item.url, title: item.title });
 
   return Object.freeze({
@@ -1123,8 +1123,8 @@ export function seriesOf(
     ),
     position: index + 1,
     total: items.length,
-    previous: neighbour(items[index - 1]),
-    next: neighbour(items[index + 1]),
+    previous: neighbor(items[index - 1]),
+    next: neighbor(items[index + 1]),
   });
 }
 
@@ -1139,20 +1139,20 @@ export function seriesOf(
  *   navigation does not list.
  *
  * @example
- * const { previous, next, progress } = neighboursOf(navigationOf('fr'), '/docs/configuration');
+ * const { previous, next, progress } = neighborsOf(navigationOf('fr'), '/docs/configuration');
  * // previous: { url: '/docs/installation', title: 'Installation' }, progress: { position: 3, total: 12 }
  */
-export function neighboursOf<K extends string>(items: readonly NavigationNode<K>[], url: string): Neighbours {
+export function neighborsOf<K extends string>(items: readonly NavigationNode<K>[], url: string): Neighbors {
   const entries = items.filter((node) => node.kind === 'entry');
   const index = entries.findIndex((node) => node.url === url);
 
   if (index !== -1) {
-    const neighbour = (node: NavigationNode<K> | undefined): Neighbour | undefined =>
+    const neighbor = (node: NavigationNode<K> | undefined): Neighbor | undefined =>
       node?.kind === 'entry' ? { url: node.url, title: node.title } : undefined;
 
     return {
-      previous: neighbour(entries[index - 1]),
-      next: neighbour(entries[index + 1]),
+      previous: neighbor(entries[index - 1]),
+      next: neighbor(entries[index + 1]),
       progress: { position: index + 1, total: entries.length },
     };
   }
@@ -1160,7 +1160,7 @@ export function neighboursOf<K extends string>(items: readonly NavigationNode<K>
   for (const node of items) {
     if (node.kind !== 'section') continue;
 
-    const found = neighboursOf(node.children, url);
+    const found = neighborsOf(node.children, url);
 
     if (found.progress !== undefined) return found;
   }
@@ -1173,7 +1173,7 @@ export interface SectionPages<K extends string = string> {
   /** A message key, translated by the app. */
   readonly label: K;
   readonly url?: string | undefined;
-  readonly pages: readonly Neighbour[];
+  readonly pages: readonly Neighbor[];
 }
 
 /**

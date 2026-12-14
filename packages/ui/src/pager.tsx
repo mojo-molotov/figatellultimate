@@ -6,7 +6,7 @@
  *       Installation              Configuration
  *
  * Key design decisions:
- *     - The pages come from the app (e.g. `neighboursOf` of `@figatellultimate/site`, in the navigation's order): this
+ *     - The pages come from the app (e.g. `neighborsOf` of `@figatellultimate/site`, in the navigation's order): this
  *       component only links them, through the app's link component (`LinkProvider`).
  *     - No text of its own: the landmark's name, the "previous" and "next" words and the place ("2 / 12") are labels;
  *       each link is named by its word and the page's title, so that a screen reader says where it leads.
@@ -55,7 +55,7 @@ export interface PagerProps extends ComponentProps<'nav'> {
  * @returns A `data-slot="pager"` navigation landmark with up to two links; `null` with no page on either side.
  *
  * @example
- * const { previous, next } = neighboursOf(navigationOf(locale), url);
+ * const { previous, next } = neighborsOf(navigationOf(locale), url);
  * <Pager previous={previous} next={next} labels={{ nav: 'Pages', previous: 'Previous', next: 'Next', progress: '2 / 12' }} />
  */
 export function Pager({ previous, next, labels, ...props }: PagerProps): ReactNode {

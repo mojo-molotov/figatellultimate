@@ -16,9 +16,9 @@ import {
   defineCollection,
   type Collection,
   type CollectionMessages,
-  type FolderPagesInput,
+  type FolderPagesDeclaration,
   type MetadataFields,
-  type RelatedInput,
+  type RelatedDeclaration,
 } from './collection.js';
 import { join, locale, rest, segment, slug } from './grammar.js';
 import { defineTaxonomy, type Taxonomy } from './taxonomy.js';
@@ -221,7 +221,7 @@ export interface BlogPresetOptions {
   /** Folder cover images by folder path (e.g. `{ maquis: '/covers/maquis.jpeg' }`). */
   readonly images?: Readonly<Record<string, string>> | undefined;
   /** Related-entry weights (`false` to disable); defaults to `{ tags: 2, authors: 1 }` for enabled taxonomies. */
-  readonly related?: RelatedInput | false | undefined;
+  readonly related?: RelatedDeclaration | false | undefined;
   /** Tags taxonomy: plain list of tag keys or detailed options. */
   readonly tags?: readonly string[] | BlogTagsOptions | undefined;
   /** Authors taxonomy (with optional paginated pages and unmounted long-bio collection). */
@@ -300,7 +300,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
 
   if (options.authors !== undefined) defaultWeights[authorsField] = 1;
 
-  const related: RelatedInput | undefined =
+  const related: RelatedDeclaration | undefined =
     options.related === false
       ? undefined
       : (options.related ?? (Object.keys(defaultWeights).length > 0 ? { weights: defaultWeights } : undefined));
@@ -374,7 +374,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
 function folderPagesOf(
   levels: readonly string[],
   options: BlogPresetOptions,
-): { readonly messages: CollectionMessages; readonly pages: FolderPagesInput } {
+): { readonly messages: CollectionMessages; readonly pages: FolderPagesDeclaration } {
   const messages: Record<string, readonly string[]> = { $root: ['description'] };
 
   for (const level of levels) messages[level] = ['title', 'description'];

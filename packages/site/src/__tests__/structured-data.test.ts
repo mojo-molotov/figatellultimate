@@ -172,7 +172,7 @@ describe('jsonLd', () => {
 });
 
 describe('seriesOf and CreativeWorkSeries structured data', () => {
-  it('computes 1-based position, parts list, and previous/next neighbours for an ordered series', () => {
+  it('computes 1-based position, parts list, and previous/next neighbors for an ordered series', () => {
     const items = [
       { url: '/blog/a', title: 'Part One', order: 1 },
       { url: '/blog/b', title: 'Part Two', order: 2 },

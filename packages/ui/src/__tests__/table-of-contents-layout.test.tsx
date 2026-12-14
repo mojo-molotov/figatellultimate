@@ -453,7 +453,7 @@ describe('TableOfContents while reading', () => {
     },
   );
 
-  it.skipIf(!inBrowser)('honours the hash on load', async () => {
+  it.skipIf(!inBrowser)('honors the hash on load', async () => {
     history.replaceState(null, '', '#section-9');
     const nav = renderPage();
 

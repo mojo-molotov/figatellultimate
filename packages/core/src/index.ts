@@ -28,7 +28,7 @@ export { assemble, type Assembly, type AssembleInput, type Entry } from './conte
 export { localImageReferences, type ImageReference, type ImageSource } from './content/images.js';
 export { readingOf, WORDS_PER_MINUTE, type Reading } from './content/reading.js';
 export { publishedTimeOf } from './content/published-time.js';
-export { relatedOf, type RelatedInput as RelatedOfInput } from './content/related.js';
+export { relatedOf, type RelatedInput } from './content/related.js';
 export {
   defineCollection,
   exposedToLlms,
@@ -41,9 +41,9 @@ export {
   type SchemaType,
   type FolderPages,
   type CollectionMessages,
-  type FolderPagesInput as CollectionFolderPagesInput,
+  type FolderPagesDeclaration,
   type Related,
-  type RelatedInput,
+  type RelatedDeclaration,
 } from './declarations/collection.js';
 export {
   defineConfig,

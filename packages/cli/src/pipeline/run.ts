@@ -82,7 +82,7 @@ export interface RunResult {
    * Whether the unused messages were checked: `checked`, or why not (`stale`: `.figatellultimate/` is not what this
    * run would write; `no-tsconfig`: the app cannot be typed). `undefined` when not asked, or without messages.
    */
-  readonly unused?: RunResultUnused | undefined;
+  readonly unused?: UnusedMessagesCheck | undefined;
 }
 
 /** The `imports` mapping an app needs: Node runs the JavaScript, TypeScript reads the sibling `index.d.ts`. */
@@ -143,7 +143,7 @@ async function analyzeMessagesOf(
   return { model: analysis.model, diagnostics };
 }
 
-type RunResultUnused = 'checked' | 'stale' | 'no-tsconfig';
+type UnusedMessagesCheck = 'checked' | 'stale' | 'no-tsconfig';
 
 /** Whether every file of the output is on disk with exactly these contents. */
 async function isWritten(
@@ -165,7 +165,7 @@ function unusedMessagesOf(
   directory: string,
   outputDirectory: string,
   model: MessagesModel,
-): { check: RunResultUnused; diagnostics: readonly MessageDiagnostic[] } {
+): { check: UnusedMessagesCheck; diagnostics: readonly MessageDiagnostic[] } {
   const messages = config.messages;
   const folder = join(directory, ...(messages?.directory ?? 'messages').split('/'));
   const markers = messages?.schema === undefined ? [] : [join(folder, ...messages.schema.split('/'))];

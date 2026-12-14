@@ -17,6 +17,6 @@ export {
   type SectionsStaticLabelKey,
   type SectionsTranslator,
 } from './create-sections.js';
-export { loadArchiveBatch, loadSectionBatch } from './section-batch-loader.js';
+export { loadArchiveBatch, loadSectionBatch } from './section-loaders.js';
 export { NextSectionList, type NextSectionListProps } from './section-list.js';
 export { NextSectionPages, type NextSectionPagesProps } from './section-pages.js';

@@ -155,15 +155,15 @@ const NAMED_HTML_ENTITIES: Readonly<Record<string, string>> = {
 function decodeHtmlEntities(text: string): string {
   return text.replace(
     /&(?:#x([0-9a-fA-F]+)|#(\d+)|([a-zA-Z]+));/g,
-    (raw, hex: string | undefined, dec: string | undefined, name: string | undefined) => {
+    (raw, hex: string | undefined, decimal: string | undefined, name: string | undefined) => {
       if (hex !== undefined) {
         const code = Number.parseInt(hex, 16);
 
         return code > 0 && code <= 0x10_ffff ? String.fromCodePoint(code) : raw;
       }
 
-      if (dec !== undefined) {
-        const code = Number.parseInt(dec, 10);
+      if (decimal !== undefined) {
+        const code = Number.parseInt(decimal, 10);
 
         return code > 0 && code <= 0x10_ffff ? String.fromCodePoint(code) : raw;
       }

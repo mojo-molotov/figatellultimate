@@ -23,7 +23,7 @@ export * from './lazy-resilient.js';
 export * from './media.js';
 export * from './menu-navigation.js';
 export * from './pagination-labels.js';
-export * from './responsive-batch-navigation.js';
+export * from './batch-scroll-context.js';
 export * from './use-faceted-collection.js';
 export * from './use-idle-preload.js';
 export * from './use-index-chunks.js';

@@ -18,7 +18,7 @@ import type { ReactNode } from 'react';
 
 import { NextUrlBoundary } from '../facets.js';
 import { NextPagination, useNextPaginationLabels } from './pagination.js';
-import { loadSectionBatch } from './section-batch-loader.js';
+import { loadSectionBatch } from './section-loaders.js';
 
 /** Props of `NextSectionList`. */
 export interface NextSectionListProps<
