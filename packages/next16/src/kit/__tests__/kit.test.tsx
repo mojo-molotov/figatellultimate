@@ -729,7 +729,7 @@ describe('@figatellultimate/next16/kit', () => {
         date: '1999-01-01',
         updated: '1999-01-02',
       },
-      related: [],
+      related: ['/blog/news/update', '/docs/setup', '/gone'],
     };
 
     const next: typeof post = {
@@ -759,6 +759,18 @@ describe('@figatellultimate/next16/kit', () => {
       },
     });
 
+    const setup = {
+      kind: 'entry' as const,
+      collection: 'pages' as const,
+      entry: {
+        url: '/docs/setup',
+        locale: post.locale,
+        alternates: {},
+        data: { label: 'Setup', headings: [] },
+        body: '',
+      },
+    };
+
     const series = {
       url: '/series/releases',
       locale: post.locale,
@@ -778,13 +790,16 @@ describe('@figatellultimate/next16/kit', () => {
           findByUrl: (url) => {
             const item = posts.get(url);
 
-            return Promise.resolve(item === undefined ? undefined : entryOf(item));
+            return Promise.resolve(item === undefined ? (url === setup.entry.url ? setup : undefined) : entryOf(item));
           },
           pageAt: () => Promise.resolve(undefined),
           routeParamsOf: () => [],
           segmentsOf: (url) => url.split('/').filter(Boolean),
           urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
-          metadataFields: { blog: { title: 'headline', publishedTime: 'publishedAt', modifiedTime: 'revisedAt' } },
+          metadataFields: {
+            blog: { title: 'headline', publishedTime: 'publishedAt', modifiedTime: 'revisedAt' },
+            pages: { title: 'label' },
+          },
           pageSegment: 'page',
         },
         navigationOf: () => [],
@@ -869,6 +884,10 @@ describe('@figatellultimate/next16/kit', () => {
       expect(page.props.meta).toMatchObject({ props: { date: '2026-05-01', updated: '2026-05-03' } });
       render(page.props.footer);
       expect(screen.getByTestId('castagna')).toBeTruthy();
+      // Another collection's entry is a link by its own title field; a URL no page has is left out.
+      expect(screen.getByRole('link', { name: 'Update' }).getAttribute('href')).toBe('/blog/news/update');
+      expect(screen.getByRole('link', { name: 'Setup' }).getAttribute('href')).toBe('/docs/setup');
+      expect(screen.queryByRole('link', { name: '/gone' })).toBeNull();
     }
 
     expect((await own.generateMetadata(props)).title).toBe('Launch · Demo');

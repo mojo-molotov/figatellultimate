@@ -47,7 +47,13 @@ import {
 } from './blog-labels.js';
 
 import { NextAuthorPage, NextBlogFolderPage, NextSeriesPage } from './blog-pages.js';
-import { NextPostFooter, NextPostMeta, NextPostSeries, NextPostSeriesPager } from './blog-post.js';
+import {
+  NextPostFooter,
+  NextPostMeta,
+  NextPostSeries,
+  NextPostSeriesPager,
+  type NextPostFooterProps,
+} from './blog-post.js';
 import type {
   NextSiteEntry,
   NextSiteFoundEntry,
@@ -239,13 +245,33 @@ export function createNextBlog<
     return entryMetadata(found, { authors: postAuthors, authorLabel: t('ui.meta.writtenBy') });
   }
 
+  /** A related entry's link: a post with its reading time, or an entry of another collection, by its own fields. */
+  async function relatedOf(url: string, locale: L): Promise<NonNullable<NextPostFooterProps['related']>> {
+    const related = await findPostByUrl(url);
+
+    if (related !== undefined) {
+      const t = await i18n.getTranslations(locale);
+      const { title, date } = blogEditorialOf(related, blogFields);
+
+      return [{ url, title, date, reading: t('ui.article.reading', { minutes: related.reading.minutes }) }];
+    }
+
+    const found = await urls.findByUrl(url);
+
+    if (found === undefined || !siteKit.isEntry(found)) return [];
+
+    const { title, date } = blogEditorialOf(found.entry, urls.metadataFields[found.collection]);
+
+    return [{ url, title, date }];
+  }
+
   /** A post's page, as the blog's route renders it, with `extra` at the end of its footer. */
   async function renderPost(found: NextSiteFoundEntry<L, C>, post: Post, extra?: ReactNode): Promise<ReactNode> {
     const [t, postAuthors, postSeries, relatedPosts] = await Promise.all([
       i18n.getTranslations(post.locale),
       authorsOf(narrowTerms(post.terms, authorsField, authors.terms), post.locale),
       seriesOfPost(post),
-      Promise.all<Post | undefined>(post.related.map((url) => findPostByUrl(url))),
+      Promise.all(post.related.map((url) => relatedOf(url, post.locale))),
     ]);
 
     const editorial = blogEditorialOf(post, blogFields);
@@ -304,20 +330,7 @@ export function createNextBlog<
                 label: t(`taxonomies.tags.${key}.label`),
               }))}
               authors={postAuthors}
-              related={relatedPosts.flatMap((related) => {
-                if (related === undefined) return [];
-
-                const fields = blogEditorialOf(related, blogFields);
-
-                return [
-                  {
-                    url: related.url,
-                    title: fields.title,
-                    date: fields.date,
-                    reading: t('ui.article.reading', { minutes: related.reading.minutes }),
-                  },
-                ];
-              })}
+              related={relatedPosts.flat()}
               shareLabels={{ share: t('ui.share.share'), copy: t('ui.share.copy'), copied: t('ui.share.copied') }}
               labels={{ tags: t('ui.card.tags'), authors: t('ui.card.authors'), related: t('ui.related.title') }}
             />

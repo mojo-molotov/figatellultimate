@@ -127,10 +127,11 @@ function addLookup(
   locales: readonly string[],
   taxonomies: Readonly<Record<string, Taxonomy>>,
   readings: ReadingMemo | undefined,
+  all: readonly Entry[],
 ): void {
   const { name, type, parameters, entries } = model;
   const alternates = alternatesOf(model, urls, locales);
-  const related = relatedOf({ entries, collection: model.collection, taxonomies });
+  const related = relatedOf({ entries, all, collection: model.collection, taxonomies });
 
   const constant = (
     declaration: { name: string; type?: string; initializer: string | ((w: CodeBlockWriter) => void) },
@@ -361,6 +362,7 @@ function addList(file: ModuleBuilder, model: CollectionModel): void {
  * @param messageKeys - Whether label keys are typed by the generated `MessageKey`.
  * @param taxonomies - The declared taxonomies: what relates entries (`related`), a series' parts left out.
  * @param readings - The readings a previous generation counted, completed by this one.
+ * @param all - The kept entries of every collection, which an explicit related list may name.
  * @returns The generated file(s), built in memory; nothing is written.
  */
 export function indexFile(
@@ -372,10 +374,11 @@ export function indexFile(
   messageKeys = false,
   taxonomies: Readonly<Record<string, Taxonomy>> = {},
   readings?: ReadingMemo,
+  all: readonly Entry[] = model.entries,
 ): GeneratedFile[] {
   return render(project, `${model.name}/index.ts`, 'module', (file) => {
     addImports(file, model.type);
-    addLookup(file, model, urls, locales, taxonomies, readings);
+    addLookup(file, model, urls, locales, taxonomies, readings, all);
     addGetters(file, model);
     addList(file, model);
     addFacets(file, model, urls);

@@ -40,8 +40,9 @@ const config = defineConfig({
       grammar: [segment('category'), locale(), slug()],
       references: { tags: 'tags', authors: 'authors' },
       metadata: { publishedTime: 'date' },
-      related: { weights: { tags: 2, authors: 1 }, limit: 2 },
+      related: { mode: 'override', weights: { tags: 2, authors: 1 }, limit: 2 },
     }),
+    pages: defineCollection({ entry: 'page', base: '', grammar: [locale(), slug()] }),
   },
   taxonomies: { tags: defineTaxonomy(['bot', 'release']), authors: defineTaxonomy(['igor', 'nadia']) },
   source,
@@ -49,10 +50,10 @@ const config = defineConfig({
 });
 
 /** Each post's terms and length in words. */
-const POSTS: Readonly<Record<string, { tags: string[]; authors: string[]; words: number }>> = {
+const POSTS: Readonly<Record<string, { tags: string[]; authors: string[]; words: number; written?: object }>> = {
   'news/a.mdx': { tags: ['bot', 'release'], authors: ['igor'], words: WORDS_PER_MINUTE * 2 + 1 },
   'news/b.mdx': { tags: ['bot'], authors: [], words: 10 },
-  'news/c.mdx': { tags: [], authors: ['igor'], words: 10 },
+  'news/c.mdx': { tags: [], authors: ['igor'], words: 10, written: { related: ['pages:setup', 'news/b'] } },
   'news/d.mdx': { tags: ['bot', 'release'], authors: [], words: 10 },
   'news/en/a.mdx': { tags: ['bot'], authors: [], words: 10 },
 };
@@ -71,7 +72,8 @@ const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', rand
 let items: v.InferOutput<typeof Index>['blogIndex'] = [];
 
 beforeAll(async () => {
-  const sources = Object.keys(POSTS).map((sourcePath) => ({ collection: 'blog', sourcePath }));
+  const posts = Object.keys(POSTS).map((sourcePath) => ({ collection: 'blog', sourcePath }));
+  const sources = [...posts, { collection: 'pages', sourcePath: 'setup.mdx' }];
 
   const assembly = assemble({
     analysis: analyze({ locales: config.locales, collections: config.collections, sources }),
@@ -80,7 +82,7 @@ beforeAll(async () => {
 
       return {
         ...s,
-        data: { title: s.sourcePath, date: '2026-01-01', tags: post.tags, authors: post.authors },
+        data: { title: s.sourcePath, date: '2026-01-01', tags: post.tags, authors: post.authors, ...post.written },
         body: `${Array.from({ length: post.words }, () => 'mot').join(' ')}\n\n\`\`\`ts\nconst skipped = true;\n\`\`\``,
       };
     }),
@@ -111,5 +113,9 @@ describe('generated index items, run', () => {
   it('carry each entry’s related URLs, best first, in its own language, at most the declared limit', () => {
     expect(item('/blog/news/a')?.related).toEqual(['/blog/news/d', '/blog/news/b']);
     expect(item('/en/blog/news/a')?.related).toEqual([]);
+  });
+
+  it('carry the URLs an explicit list names, another collection’s included', () => {
+    expect(item('/blog/news/c')?.related).toEqual(['/setup', '/blog/news/b']);
   });
 });

@@ -99,6 +99,7 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
         messageKeys,
         config.taxonomies ?? {},
         input.readings,
+        assembly.entries,
       ),
     );
 

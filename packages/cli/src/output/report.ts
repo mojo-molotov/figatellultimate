@@ -257,14 +257,20 @@ export function explain(diagnostic: Diagnostic): Explanation {
       };
     case 'unknown-related-entry':
       return {
-        message: d.data.known
-          ? `related entry ${quote(d.data.key)} has no ${quote(d.data.locale)} version in this build`
-          : `${quote(d.data.key)} is not an entry of collection ${quote(d.collection)} (field ${quote(d.data.field)})`,
+        message: {
+          'unknown-collection': `${quote(d.data.key)} names no declared collection (field ${quote(d.data.field)})`,
+          'unknown-entry': `${quote(d.data.key)} is not an entry of collection ${quote(d.data.target)} (field ${quote(d.data.field)})`,
+          untranslated: `related entry ${quote(d.data.key)} has no ${quote(d.data.locale)} version in this build`,
+          unmounted: `${quote(d.data.key)} has no page to link to: collection ${quote(d.data.target)} is not mounted`,
+        }[d.data.reason],
         hint:
           didYouMean(d.suggestions) ??
-          (d.data.known
-            ? `add its ${d.data.locale} version, or choose another key`
-            : 'choose an entry key from the same collection and locale'),
+          {
+            'unknown-collection': 'write <collection>:<key>, with a collection of figatellultimate.config.ts',
+            'unknown-entry': 'choose an entry key of this collection, or <collection>:<key> for another one',
+            untranslated: `add its ${d.data.locale} version, or choose another key`,
+            unmounted: 'choose an entry that has a page',
+          }[d.data.reason],
       };
     case 'missing-mdx-component':
       return {

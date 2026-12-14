@@ -282,11 +282,19 @@ export type SelfRelatedEntryDiagnostic = DiagnosticOf<
   'error',
   { readonly field: string; readonly key: string }
 >;
-/** An explicit related key absent from the collection or from the entry's locale. */
+/** An explicit related key naming no page: `reason` says whether the entry, its translation or its page is missing. */
 export type UnknownRelatedEntryDiagnostic = DiagnosticOf<
   'unknown-related-entry',
   'error',
-  { readonly field: string; readonly key: string; readonly locale: string; readonly known: boolean }
+  {
+    readonly field: string;
+    /** The key as written, its collection's prefix included. */
+    readonly key: string;
+    readonly locale: string;
+    /** The collection the key names. */
+    readonly target: string;
+    readonly reason: 'unknown-collection' | 'unknown-entry' | 'untranslated' | 'unmounted';
+  }
 >;
 /** A configured MDX client component whose module does not exist. */
 export type MissingMdxComponentDiagnostic = DiagnosticOf<

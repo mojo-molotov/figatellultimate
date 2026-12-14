@@ -7,7 +7,7 @@ import { locale, slug } from '../../declarations/grammar.js';
 import { defineTaxonomy } from '../../declarations/taxonomy.js';
 import type { Diagnostic } from '../../shared/diagnostics.js';
 import type { Environment, SourceDocument } from '../ports.js';
-import { authors, blogWithContent, locales, tags } from '../../__tests__/scenarios/collections.js';
+import { authors, blogWithContent, locales, pages, tags } from '../../__tests__/scenarios/collections.js';
 
 /** The withTestContent blog with test-only content. */
 const withTestContent: Readonly<Record<string, Collection>> = { blog: blogWithContent };
@@ -527,11 +527,63 @@ describe('related entry references', () => {
       ['cat/sub/en/a.mdx', 'unknown-related-entry'],
     ]);
     expect(assembly.diagnostics.find((d) => d.sourcePath === 'cat/sub/c.mdx')).toMatchObject({
-      data: { field: 'related', key: 'cat/sub/missing', locale: 'fr', known: false },
+      data: { field: 'related', key: 'cat/sub/missing', locale: 'fr', target: 'blog', reason: 'unknown-entry' },
     });
     expect(assembly.diagnostics.find((d) => d.sourcePath === 'cat/sub/en/a.mdx')).toMatchObject({
-      data: { field: 'related', key: 'cat/sub/b', locale: 'en', known: true },
+      data: { field: 'related', key: 'cat/sub/b', locale: 'en', target: 'blog', reason: 'untranslated' },
     });
+  });
+
+  it('takes an entry of another collection by its prefix, and says why it cannot @allure.label.severity:critical', () => {
+    const collections = {
+      ...manual,
+      pages,
+      notes: defineCollection({ entry: 'note', base: 'notes', grammar: [locale(), slug()], mounted: false }),
+    };
+
+    const files = [
+      { collection: 'blog', sourcePath: 'cat/sub/a.mdx', related: ['pages:docs/setup', 'blog:cat/sub/b'] },
+      { collection: 'blog', sourcePath: 'cat/sub/b.mdx', related: ['pages:docs/setpu', 'docs/setup'] },
+      { collection: 'blog', sourcePath: 'cat/sub/c.mdx', related: ['page:docs/setup', 'notes:n', 'blog:cat/sub/c'] },
+      { collection: 'blog', sourcePath: 'cat/sub/en/a.mdx', related: ['pages:docs/setup'] },
+      { collection: 'pages', sourcePath: 'docs/setup.mdx' },
+      { collection: 'notes', sourcePath: 'n.mdx' },
+    ];
+
+    const assembly = assemble({
+      analysis: analyze({ locales, collections, sources: files }),
+      documents: files.map(({ collection, sourcePath, related }) => ({
+        collection,
+        sourcePath,
+        data: related === undefined ? {} : { related },
+        body: '',
+      })),
+      sourceDiagnostics: [],
+      collections,
+      taxonomies: { tags, authors },
+      environment: { drafts: 'include', testContent: 'include' },
+    });
+
+    const found = assembly.diagnostics
+      .filter(({ sourcePath }) => sourcePath !== null)
+      .map((d) => [
+        d.sourcePath,
+        d.code === 'unknown-related-entry' ? [d.data.key, d.data.reason] : d.code,
+        d.suggestions,
+      ]);
+
+    expect(found.filter(([path]) => path === 'cat/sub/a.mdx')).toEqual([]);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        ['cat/sub/b.mdx', ['pages:docs/setpu', 'unknown-entry'], ['pages:docs/setup']],
+        ['cat/sub/b.mdx', ['docs/setup', 'unknown-entry'], ['pages:docs/setup']],
+        ['cat/sub/c.mdx', ['page:docs/setup', 'unknown-collection'], ['pages:docs/setup']],
+        ['cat/sub/c.mdx', ['notes:n', 'unmounted'], []],
+        ['cat/sub/c.mdx', 'self-related-entry', []],
+        ['cat/sub/en/a.mdx', ['pages:docs/setup', 'untranslated'], []],
+      ]),
+    );
+    expect(found).toHaveLength(6);
   });
 
   it('leaves the field alone in auto mode and accepts an empty manual list', () => {

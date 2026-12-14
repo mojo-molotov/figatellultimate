@@ -91,7 +91,7 @@ describe('report', () => {
         ...base,
         code: 'unknown-related-entry',
         sourcePath: 'en/a.mdx',
-        data: { field: 'related', key: 'cat/sub/b', locale: 'en', known: true },
+        data: { field: 'related', key: 'cat/sub/b', locale: 'en', target: 'blog', reason: 'untranslated' },
       }),
     ).toEqual({
       message: 'related entry "cat/sub/b" has no "en" version in this build',

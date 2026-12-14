@@ -1,12 +1,14 @@
 /**
  * Each entry's related entries: those of its collection and language sharing the most of its terms, as the
- * collection weighs them (`related` in its declaration).
+ * collection weighs them (`related` in its declaration), or those its author lists, of any collection.
  *
  *     an entry ──> every other entry of its language ──> Σ weight × terms shared ──> the best `limit`, recent first
  *
  * Key design decisions:
  *     - `manual` keeps only the entry's explicit keys, in their written order; `override` uses that list when present,
- *       an empty list included, and the automatic score otherwise. Explicit keys resolve in the entry's own locale.
+ *       an empty list included, and the automatic score otherwise. Explicit keys resolve in the entry's own locale,
+ *       in its collection or the one they name (`pages:docs/setup`): an author's choice has no reason to stop at a
+ *       collection, a score does, since two collections share neither their fields nor their weights.
  *     - A score from the reference fields only, weighed as declared (`{ tags: 2, authors: 1 }`): taxonomies are what
  *       the content says it is about; its words are not compared (no text similarity to tune nor to explain).
  *     - Never a part of its own series (a term of an ordered taxonomy shared): the series' box and pager link it
@@ -27,10 +29,13 @@ import type { Taxonomy } from '../declarations/taxonomy.js';
 import { publishedTimeOf } from './published-time.js';
 import { compareText } from '../shared/diagnostics.js';
 import { explicitRelatedOf, type Entry } from './assemble.js';
+import { relatedTargetOf } from './related-key.js';
 
 /** What `relatedOf` reads: a collection's kept entries, its declaration, and the taxonomies its fields reference. */
 export interface RelatedInput {
   readonly entries: readonly Entry[];
+  /** The kept entries of every collection, which an explicit list may name; default `entries`. */
+  readonly all?: readonly Entry[] | undefined;
   readonly collection: Collection;
   readonly taxonomies: Readonly<Record<string, Taxonomy>>;
 }
@@ -65,7 +70,11 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
   const explicitByKey = new Map<string, Entry>();
 
   if (related.mode !== 'auto') {
-    for (const entry of entries) explicitByKey.set(`${entry.descriptor.locale}\u0000${entry.descriptor.key}`, entry);
+    for (const entry of input.all ?? entries) {
+      const { collection: name, locale, key } = entry.descriptor;
+
+      explicitByKey.set(`${locale}\u0000${name}\u0000${key}`, entry);
+    }
   }
 
   const explicitOf = (entry: Entry): readonly Entry[] | undefined => {
@@ -77,7 +86,8 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
       .flatMap((key) => {
         if (typeof key !== 'string') return [];
 
-        const other = explicitByKey.get(`${entry.descriptor.locale}\u0000${key}`);
+        const target = relatedTargetOf(key, entry.descriptor.collection);
+        const other = explicitByKey.get(`${entry.descriptor.locale}\u0000${target.collection}\u0000${target.key}`);
 
         return other === undefined ? [] : [other];
       })

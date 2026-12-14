@@ -8,8 +8,8 @@
  *     - Metadata fields are type-checked at build time (`invalid-metadata-field`): texts, a list of texts, robots
  *       directives, an absolute canonical, real dates (`parseContentDate`: `2026-02-31` is none), so that every page's
  *       dates read and sort as the moments they are.
- *     - Explicit related keys are checked against kept entries in the same collection and locale; invalid lists,
- *       duplicates, self references and unknown keys fail the build.
+ *     - Explicit related keys are checked against the kept entries of their locale, in the entry's collection or the
+ *       one they name (`related-key.ts`); invalid lists, duplicates, self references and unknown keys fail the build.
  *     - A page indexed in some of its languages only is a warning, not an error: it may be meant (a translation still
  *       to review), but a `noindex: false` forgotten in one version looks the same.
  *
@@ -18,6 +18,7 @@
  *     - A structural error still reported with an invalid frontmatter.
  */
 import { parseContentDate } from '../shared/dates.js';
+import { relatedTargetOf } from './related-key.js';
 import { entryIndexing, type EntryIndexing } from '../shared/robots.js';
 import type { Analysis, SourceInput } from '../paths/analyze.js';
 import { matchesReservation, type Collection } from '../declarations/collection.js';
@@ -299,7 +300,7 @@ const isRelatedKeyList = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every((key) => typeof key === 'string' && key !== '');
 
 /**
- * Checks explicit related-entry lists against the kept entries, in each entry's collection and locale.
+ * Checks explicit related-entry lists against the kept entries of each entry's locale.
  *
  * @param collections - The declared collections, whose related modes and field names apply.
  * @param entries - Lightweight kept entries and their explicit related field when present.
@@ -340,14 +341,20 @@ function relatedReferenceDiagnostics(
       continue;
     }
 
+    const own = descriptor.collection;
+
+    const keysIn = (collection: string): ReadonlySet<string> =>
+      keysByLocale.get(`${collection}\u0000${descriptor.locale}`) ?? new Set<string>();
+
     const seen = new Set<string>();
     const duplicated = new Set<string>();
-    const localized = keysByLocale.get(`${descriptor.collection}\u0000${descriptor.locale}`) ?? new Set<string>();
-    const known = keysByCollection.get(descriptor.collection) ?? new Set<string>();
 
     for (const key of value) {
-      if (seen.has(key)) {
-        if (!duplicated.has(key)) {
+      const target = relatedTargetOf(key, own);
+      const id = `${target.collection}:${target.key}`;
+
+      if (seen.has(id)) {
+        if (!duplicated.has(id)) {
           diagnostics.push(
             located(descriptor, {
               code: 'duplicate-related-entry',
@@ -356,29 +363,60 @@ function relatedReferenceDiagnostics(
               suggestions: [],
             }),
           );
-          duplicated.add(key);
+          duplicated.add(id);
         }
 
         continue;
       }
 
-      seen.add(key);
+      seen.add(id);
 
-      if (key === descriptor.key) {
+      if (target.collection === own && target.key === descriptor.key) {
         diagnostics.push(
           located(descriptor, { code: 'self-related-entry', severity: 'error', data: { field, key }, suggestions: [] }),
         );
         continue;
       }
 
-      if (localized.has(key)) continue;
+      const collection = Object.hasOwn(collections, target.collection) ? collections[target.collection] : undefined;
+      const found = keysIn(target.collection).has(target.key);
+
+      if (found && collection?.mounted === true) continue;
+
+      const reason =
+        collection === undefined
+          ? 'unknown-collection'
+          : !collection.mounted
+            ? 'unmounted'
+            : keysByCollection.get(target.collection)?.has(target.key) === true
+              ? 'untranslated'
+              : 'unknown-entry';
+
+      const prefix = target.collection === own ? '' : `${target.collection}:`;
+
+      // A key without a prefix that another collection holds as is: what its author meant, before any close name.
+      const elsewhere =
+        target.collection === own && reason === 'unknown-entry'
+          ? Object.entries(collections)
+              .filter(([name, { mounted }]) => name !== own && mounted && keysIn(name).has(target.key))
+              .map(([name]) => `${name}:${target.key}`)
+          : [];
+
+      const suggestions =
+        reason === 'unknown-collection'
+          ? suggest(target.collection, Object.keys(collections)).map((name) => `${name}:${target.key}`)
+          : reason === 'unmounted'
+            ? []
+            : elsewhere.length > 0
+              ? elsewhere
+              : suggest(target.key, [...keysIn(target.collection)]).map((name) => `${prefix}${name}`);
 
       diagnostics.push(
         located(descriptor, {
           code: 'unknown-related-entry',
           severity: 'error',
-          data: { field, key, locale: descriptor.locale, known: known.has(key) },
-          suggestions: suggest(key, [...localized]),
+          data: { field, key, locale: descriptor.locale, target: target.collection, reason },
+          suggestions,
         }),
       );
     }

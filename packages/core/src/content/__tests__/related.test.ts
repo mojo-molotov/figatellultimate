@@ -151,6 +151,25 @@ describe('relatedOf', () => {
     expect(keysOf(entries)['fr:a']).toEqual([]);
   });
 
+  it('keeps the listed entries of other collections, in the written order and the entry’s language', () => {
+    const manual = defineCollection({ ...collection, related: { mode: 'manual' } });
+    const own = [entry('a', {}, { related: ['pages:setup', 'setup'] }), entry('setup', {})];
+
+    const pages = ['fr', 'en'].map((lang): Entry => {
+      const page = entry('setup', {}, { locale: lang });
+
+      return { ...page, descriptor: { ...page.descriptor, collection: 'pages' } };
+    });
+
+    const related = relatedOf({ entries: own, all: [...pages, ...own], collection: manual, taxonomies });
+    const found = own.flatMap((one) => related.get(one) ?? []).map(({ descriptor }) => descriptor);
+
+    expect(found.map((one) => [one.collection, one.locale, one.key])).toEqual([
+      ['pages', 'fr', 'setup'],
+      ['blog', 'fr', 'setup'],
+    ]);
+  });
+
   it('relates nothing in a collection that declares nothing', () => {
     const plain = defineCollection({ ...collection, related: null });
     const entries = [entry('a', { tags: ['bot'] }), entry('b', { tags: ['bot'] })];
