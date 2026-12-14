@@ -311,7 +311,7 @@ const NO_SELECTION = '\uE000';
  *
  * // composed:
  * <SearchBox search={search} labels={labels} locale="fr" onNavigate={(url) => router.push(url)}>
- *   <SearchBoxField><SearchBoxInput /><SearchBoxSpinner /><SearchBoxSort /></SearchBoxField>
+ *   <SearchBoxField><SearchBoxInput /><SearchBoxSpinner /><SearchBoxFilter /><SearchBoxSort /></SearchBoxField>
  *   <SearchBoxCollections />
  *   <SearchBoxStatus />
  *   <SearchBoxResults /> // renders each result as <SearchBoxResult result={result} />
