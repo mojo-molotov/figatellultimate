@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { rehypeHighlight, shikiLanguages, UnlistedLanguageError, type RehypeHighlightOptions } from '../shiki.js';
 
@@ -62,6 +62,21 @@ describe('rehypeHighlight', () => {
       expect(isColored(everything)).toBe(true);
       expect(optimized.get(name), name).toBe(everything);
       expect(await colored(page, 'auto-optimized'), name).toBe(everything);
+    }
+  });
+
+  it('colors a page the same on a machine taking seconds per line @allure.label.severity:critical', async () => {
+    const page = pageOf(['ts', 'const a: number = 1;']);
+    const expected = await colored(page, 'auto-optimized');
+    let now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+
+    try {
+      // Precondition: Shiki's own limit, under this clock, gives other colors.
+      expect(await colored(page, 'auto-optimized', { tokenizeTimeLimit: 500 })).not.toBe(expected);
+      expect(await colored(page, 'auto-optimized')).toBe(expected);
+    } finally {
+      clock.mockRestore();
     }
   });
 

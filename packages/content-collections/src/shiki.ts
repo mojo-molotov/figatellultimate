@@ -13,11 +13,13 @@
  *       Shiki leaves out by default: a block has the same colors in every mode, whatever was loaded before it.
  *       Rejected: Shiki's own `lazy` option, which leaves embedded code uncolored until another page loads its
  *       language, so that a page's colors depend on the order of the compilation.
+ *     - No time limit per line: Shiki stops coloring one after 500 ms by default, so that a busy machine would build
+ *       a page with other colors than the next build.
  *     - A fixed list is a commitment: a block in a language it leaves out is an error, where Shiki would leave the
  *       block without colors and say nothing. A language Shiki does not know stays uncolored, as with `'auto'`.
  *
  * Invariants, checked by `shiki.test.ts`:
- *     - A page has the same colors whatever the mode, and whatever was compiled before it.
+ *     - A page has the same colors whatever the mode, whatever was compiled before it, and however slow the machine.
  *     - A fixed list names each language once, aliases included.
  */
 import type { MdxHighlightLanguages } from '@figatellultimate/core';
@@ -214,6 +216,6 @@ export function rehypeHighlight(options: RehypeHighlightOptions): (...page: Para
     // Everything is loaded before the page is colored, which is synchronous: no other page can come in between.
     if (missing.size > 0) await highlighter.loadLanguage(...missing);
 
-    await rehypeShikiFromHighlighter(highlighter, { ...shiki, lazy: false })(...page);
+    await rehypeShikiFromHighlighter(highlighter, { tokenizeTimeLimit: 0, ...shiki, lazy: false })(...page);
   };
 }
