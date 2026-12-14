@@ -9,8 +9,10 @@
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
  *
  * Key design decision: only whole paths are checked, those in inline code naming a file of a known folder. A pattern
- * (`*`, `<name>`) or a path of another project says nothing that could be looked up.
+ * (`*`, `<name>`) or a path of another project says nothing that could be looked up. A file git ignores counts as
+ * missing: a tool may have generated it here, a fresh clone has none.
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -33,6 +35,15 @@ const skills = readdirSync(SKILLS, { withFileTypes: true })
 
 /** A path to a file, whole: no pattern, no placeholder. */
 const FILE = /`((?:packages|tooling|examples|\.github)\/[\w./[\]-]+\.[a-z]+)`/g;
+
+/** The repository's files, tracked or about to be: none that git ignores. */
+const files = new Set(
+  execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  }).split('\0'),
+);
 
 describe('the repository’s skills', () => {
   it('are all listed in CLAUDE.md, which lists no other', () => {
@@ -63,7 +74,7 @@ describe('the repository’s skills', () => {
 
     const missing = [
       ...own.filter((path) => !skills.some((skill) => existsSync(join(SKILLS, skill.name, path)))),
-      ...repository.filter((path) => !existsSync(join(ROOT, path))),
+      ...repository.filter((path) => !files.has(path) || !existsSync(join(ROOT, path))),
     ];
 
     expect({ name, missing: [...new Set(missing)] }).toEqual({ name, missing: [] });

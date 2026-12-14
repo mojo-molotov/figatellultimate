@@ -53,7 +53,7 @@ With several `-m` arguments, check the joined message (`-m` paragraphs are separ
 3. Commit, and stop the chain if it fails: join the steps with `&&`, never with `;`, so that a refused commit leaves the next `git add` and `git commit` unrun.
 4. Next group.
 
-Never commit `examples/next/AGENTS.md`. Commit and push only when the user asks.
+Never commit the `AGENTS.md` that Next generates beside the example. Commit and push only when the user asks.
 
 ## When a commit is refused
 
