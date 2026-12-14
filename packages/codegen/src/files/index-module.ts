@@ -7,6 +7,7 @@ import {
   readingOf,
   relatedOf,
   type Entry,
+  type Reading,
   type Taxonomy,
   type UrlBuilder,
 } from '@figatellultimate/core';
@@ -19,14 +20,34 @@ import { indexedAccess, keysAtDepth, property, union } from './type-builders.js'
 
 const RECORD = 'Readonly<Record<string, unknown>>';
 
-/** One light index item, as an object literal; its data module is imported lazily. */
+/**
+ * Each entry's reading, by collection and file, with the body it was counted on: an edit of one entry counts one
+ * body again, where segmenting the words of every entry takes half a second at 6,500 entries.
+ */
+export type ReadingMemo = Map<string, { readonly body: string; readonly reading: Reading }>;
+
+function readingThrough(memo: ReadingMemo | undefined, { descriptor, body }: Entry): Reading {
+  const id = `${descriptor.collection}/${descriptor.sourcePath}`;
+  const known = memo?.get(id);
+
+  if (known?.body === body) return known.reading;
+
+  const reading = readingOf(body, descriptor.locale);
+
+  memo?.set(id, { body, reading });
+
+  return reading;
+}
+
+/** One light index item, as a JavaScript object: JSON, and the function importing its data module lazily. */
 function indexItem(
   model: CollectionModel,
   entry: Entry,
   urls: UrlBuilder,
   alternates: Readonly<Record<string, Readonly<Record<string, string>>>>,
   related: readonly Entry[],
-): (writer: CodeBlockWriter) => void {
+  readings: ReadingMemo | undefined,
+): string {
   const { descriptor } = entry;
   const fields = model.collection.metadata;
   const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
@@ -37,24 +58,25 @@ function indexItem(
     model.collection.indexed ? undefined : 'noindex',
   );
 
-  return Writers.object({
-    collection: literal(model.name),
-    key: literal(descriptor.key),
-    locale: literal(descriptor.locale),
-    route: literal(descriptor.route),
-    url: literal(urls.url(descriptor)),
-    alternates: literal(alternates[descriptor.key] ?? {}),
-    segments: literal(descriptor.segments),
-    slug: literal(descriptor.slug),
-    terms: literal(entry.terms),
-    reading: literal(readingOf(entry.body, descriptor.locale)),
-    related: literal(related.map((other) => urls.url(other.descriptor))),
-    draft: literal(entry.draft),
-    reserved: literal(descriptor.reserved),
-    indexed: literal(indexed),
-    query: literal(parameterValues(model.collection, entry)),
-    load: `() => import(${literal(`./${entryModule(entry)}.js`)})`,
+  const item = literal({
+    collection: model.name,
+    key: descriptor.key,
+    locale: descriptor.locale,
+    route: descriptor.route,
+    url: urls.url(descriptor),
+    alternates: alternates[descriptor.key] ?? {},
+    segments: descriptor.segments,
+    slug: descriptor.slug,
+    terms: entry.terms,
+    reading: readingThrough(readings, entry),
+    related: related.map((other) => urls.url(other.descriptor)),
+    draft: entry.draft,
+    reserved: descriptor.reserved,
+    indexed: indexed,
+    query: parameterValues(model.collection, entry),
   });
+
+  return `${item.slice(0, -1)},"load":() => import(${literal(`./${entryModule(entry)}.js`)})}`;
 }
 
 function addImports(file: ModuleBuilder, type: string): void {
@@ -104,6 +126,7 @@ function addLookup(
   urls: UrlBuilder,
   locales: readonly string[],
   taxonomies: Readonly<Record<string, Taxonomy>>,
+  readings: ReadingMemo | undefined,
 ): void {
   const { name, type, parameters, entries } = model;
   const alternates = alternatesOf(model, urls, locales);
@@ -128,16 +151,10 @@ function addLookup(
       {
         name: `${name}Index`,
         type: `readonly ${type}IndexItem[]`,
-        initializer: (writer) => {
-          writer.write('[').newLine();
-          writer.indent(() => {
-            for (const entry of entries) {
-              indexItem(model, entry, urls, alternates, related.get(entry) ?? [])(writer);
-              writer.write(',').newLine();
-            }
-          });
-          writer.write(']');
-        },
+        // An item per line: a change of one entry changes one line.
+        initializer: file.data(
+          `[\n${entries.map((entry) => `${indexItem(model, entry, urls, alternates, related.get(entry) ?? [], readings)},\n`).join('')}]`,
+        ),
       },
     ],
   });
@@ -300,7 +317,7 @@ function addFacets(file: ModuleBuilder, model: CollectionModel, urls: UrlBuilder
             property(literal(field), 'Readonly<Record<string, readonly string[]>>'),
           ),
         }),
-        initializer: literal(facets),
+        initializer: file.data(literal(facets)),
       },
     ],
   });
@@ -343,6 +360,7 @@ function addList(file: ModuleBuilder, model: CollectionModel): void {
  * @param folders - The collection's folder pages' data.
  * @param messageKeys - Whether label keys are typed by the generated `MessageKey`.
  * @param taxonomies - The declared taxonomies: what relates entries (`related`), a series' parts left out.
+ * @param readings - The readings a previous generation counted, completed by this one.
  * @returns The generated file(s), built in memory; nothing is written.
  */
 export function indexFile(
@@ -353,10 +371,11 @@ export function indexFile(
   folders: readonly FolderData[] = [],
   messageKeys = false,
   taxonomies: Readonly<Record<string, Taxonomy>> = {},
+  readings?: ReadingMemo,
 ): GeneratedFile[] {
   return render(project, `${model.name}/index.ts`, 'module', (file) => {
     addImports(file, model.type);
-    addLookup(file, model, urls, locales, taxonomies);
+    addLookup(file, model, urls, locales, taxonomies, readings);
     addGetters(file, model);
     addList(file, model);
     addFacets(file, model, urls);
@@ -464,11 +483,13 @@ function addFolders(
         name: 'folderData',
         type: 'ReadonlyMap<string, FolderData>',
         // Each folder's data once, its slices in folderSlices.
-        initializer: `new Map(${literal(
-          folders.map((folder) => [
-            folder.url,
-            Object.fromEntries(Object.entries(folder).filter(([field]) => field !== 'slices')),
-          ]),
+        initializer: `new Map(${file.data(
+          literal(
+            folders.map((folder) => [
+              folder.url,
+              Object.fromEntries(Object.entries(folder).filter(([field]) => field !== 'slices')),
+            ]),
+          ),
         )})`,
       },
     ],
@@ -479,12 +500,14 @@ function addFolders(
       {
         name: 'folderSlices',
         type: 'ReadonlyMap<string, { readonly first: string; readonly page: number; readonly alternates: Readonly<Partial<Record<Locale, string>>> }>',
-        initializer: `new Map(${literal(
-          folders.flatMap((folder) =>
-            folder.slices.map((slice) => [
-              slice.url,
-              { first: folder.url, page: slice.page, alternates: slice.alternates },
-            ]),
+        initializer: `new Map(${file.data(
+          literal(
+            folders.flatMap((folder) =>
+              folder.slices.map((slice) => [
+                slice.url,
+                { first: folder.url, page: slice.page, alternates: slice.alternates },
+              ]),
+            ),
           ),
         )})`,
       },

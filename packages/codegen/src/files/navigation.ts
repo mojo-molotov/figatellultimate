@@ -62,7 +62,7 @@ export function navigationFile(
         {
           name: 'navigation',
           type: 'Readonly<Record<Locale, readonly NavigationNode[]>>',
-          initializer: literal(trees),
+          initializer: file.data(literal(trees)),
         },
       ],
     });

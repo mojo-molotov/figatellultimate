@@ -50,6 +50,7 @@ import { createRequire } from 'node:module';
 import type { Writable } from 'node:stream';
 
 import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
+import type { ReadingMemo } from '@figatellultimate/codegen';
 
 import { addHelp, HELP, parseCli, type Command } from './input/args.js';
 import { loadConfig, type ConfigProblem, type LoadedConfig } from './input/load-config.js';
@@ -132,9 +133,11 @@ function reportConfigProblem(ui: Ui, problem: ConfigProblem): void {
   if (problem.hint !== undefined) ui.info(`${ui.style.cyan('→')} ${problem.hint}`);
 }
 
-/** What a watch remembers between runs: the warnings and infos the previous run reported, none before the first. */
+/** What a watch remembers between runs. */
 interface WatchMemory {
+  /** The warnings and infos the previous run reported, none before the first. */
   previous: ReadonlySet<string> | undefined;
+  readonly readings: ReadingMemo;
 }
 
 /**
@@ -162,6 +165,7 @@ async function runAndReport(
       signal,
       // The app's unused messages compile the app: build and check unless `--no-unused`, never each run of watch.
       unused: (command.name === 'build' || command.name === 'check') && command.unused !== false,
+      readings: memory?.readings,
     });
   } catch (error) {
     if (signal?.aborted === true) phase.cancel();
@@ -499,7 +503,7 @@ function runWatch(
   return withLoadedConfig(ui, command, cwd, false, async (initial) => {
     let loaded = initial;
     let reload = false;
-    const memory: WatchMemory = { previous: undefined };
+    const memory: WatchMemory = { previous: undefined, readings: new Map() };
     const stop = new AbortController();
     const isStopped = (): boolean => stop.signal.aborted;
     let stopSource: (() => Promise<void>) | undefined;

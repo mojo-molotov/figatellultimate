@@ -14,7 +14,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { emit } from '@figatellultimate/codegen';
+import { emit, type ReadingMemo } from '@figatellultimate/codegen';
 import {
   contentMessageTree,
   compareDiagnostics,
@@ -56,6 +56,8 @@ export interface RunInput {
   readonly signal?: AbortSignal | undefined;
   /** Whether to warn the app's messages no code uses (`build` and `check`; never `watch`: it compiles the app). */
   readonly unused?: boolean | undefined;
+  /** What a watch keeps from a run to the next one. */
+  readonly readings?: ReadingMemo | undefined;
 }
 
 /**
@@ -189,7 +191,7 @@ function unusedMessagesOf(
  *   valid state.
  */
 export async function runOnce(input: RunInput): Promise<RunResult> {
-  const { config, directory, mode, write, signal } = input;
+  const { config, directory, mode, write, signal, readings } = input;
   const started = performance.now();
   const directories = await config.source.directories();
 
@@ -227,7 +229,10 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
   if (!write || hasErrors) {
     // Nothing written: the app's types are the output on disk, read only when it is what this run would write.
     const unused = checksUnused
-      ? (await isWritten(outputDirectory, emit({ config, assembly, outputDirectory, messages: messages.model })))
+      ? (await isWritten(
+          outputDirectory,
+          emit({ config, assembly, outputDirectory, messages: messages.model, readings }),
+        ))
         ? unusedMessagesOf(config, directory, outputDirectory, messages.model)
         : { check: 'stale' as const, diagnostics: [] }
       : undefined;
@@ -247,7 +252,7 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
   signal?.throwIfAborted();
 
   const committed = await createNodeFileWriter(outputDirectory).commit(
-    emit({ config, assembly, outputDirectory, messages: messages?.model }),
+    emit({ config, assembly, outputDirectory, messages: messages?.model, readings }),
   );
 
   const unused =

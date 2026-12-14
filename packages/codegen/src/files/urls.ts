@@ -237,7 +237,7 @@ export function urlsFile(
         {
           name: 'entrySeo',
           type: 'ReadonlyMap<string, { readonly modified?: string; readonly indexed: boolean; readonly entryNoindex?: boolean }>',
-          initializer: `new Map(${literal(entrySeo)})`,
+          initializer: `new Map(${file.data(literal(entrySeo))})`,
         },
       ],
     });
@@ -249,11 +249,13 @@ export function urlsFile(
           type: 'ReadonlyMap<CollectionName, ReadonlyMap<Locale, ReadonlySet<string>>>',
           // The entries at the route `/` of their locale, by collection, locale and key: each locale's home, whatever
           // the collections' order (a folder's own page or a collection's root index has an empty key too).
-          initializer: entryLookupLiteral(
-            mounted.flatMap(({ name, entries }) =>
-              entries
-                .filter((entry) => entry.descriptor.route === '/' && !entry.descriptor.reserved)
-                .map((entry) => [name, entry.descriptor.locale, entry.descriptor.key] as const),
+          initializer: file.data(
+            entryLookupLiteral(
+              mounted.flatMap(({ name, entries }) =>
+                entries
+                  .filter((entry) => entry.descriptor.route === '/' && !entry.descriptor.reserved)
+                  .map((entry) => [name, entry.descriptor.locale, entry.descriptor.key] as const),
+              ),
             ),
           ),
         },
@@ -267,16 +269,18 @@ export function urlsFile(
           type: 'ReadonlyMap<CollectionName, ReadonlyMap<Locale, ReadonlySet<string>>>',
           // The entries exposed to LLMs, by collection, locale and key: matched by their collection's patterns, their
           // exclusion field not set.
-          initializer: entryLookupLiteral(
-            mounted.flatMap(({ name, entries }) => {
-              const collection = config.collections[name];
+          initializer: file.data(
+            entryLookupLiteral(
+              mounted.flatMap(({ name, entries }) => {
+                const collection = config.collections[name];
 
-              return collection === undefined
-                ? []
-                : entries
-                    .filter((entry) => exposedToLlms(collection, entry.descriptor.key, entry.data))
-                    .map((entry) => [name, entry.descriptor.locale, entry.descriptor.key] as const);
-            }),
+                return collection === undefined
+                  ? []
+                  : entries
+                      .filter((entry) => exposedToLlms(collection, entry.descriptor.key, entry.data))
+                      .map((entry) => [name, entry.descriptor.locale, entry.descriptor.key] as const);
+              }),
+            ),
           ),
         },
       ],
@@ -298,11 +302,13 @@ export function urlsFile(
               folders.length === 0
                 ? []
                 : [
-                    `...(${literal(folderItems(folders, seo, baseOf, config.urls?.page ?? 'page'))} as readonly UrlItem[])`,
+                    `...(${file.data(literal(folderItems(folders, seo, baseOf, config.urls?.page ?? 'page')))} as readonly UrlItem[])`,
                   ],
             )
             .concat(
-              terms.length === 0 ? [] : [`...(${literal(termItems(terms, seo, termBaseOf))} as readonly UrlItem[])`],
+              terms.length === 0
+                ? []
+                : [`...(${file.data(literal(termItems(terms, seo, termBaseOf)))} as readonly UrlItem[])`],
             )
             .join(', ')}]`,
         },
@@ -453,7 +459,7 @@ export function urlsFile(
 
 /**
  * Serializes `(collection, locale, key)` triples as a nested `Map<CollectionName, Map<Locale, Set<string>>>`
- * expression so there is no separator character or implicit key format between generator and generated code.
+ * JavaScript expression, so that no separator character nor key format is implied between generator and generated code.
  */
 function entryLookupLiteral(entries: readonly (readonly [string, string, string])[]): string {
   const byCollection = new Map<string, Map<string, Set<string>>>();
@@ -481,10 +487,10 @@ function entryLookupLiteral(entries: readonly (readonly [string, string, string]
   const collections = [...byCollection].map(([collection, byLocale]) => {
     const locales = [...byLocale].map(([locale, keys]) => `[${literal(locale)}, new Set(${literal([...keys])})]`);
 
-    return `[${literal(collection)}, new Map<Locale, ReadonlySet<string>>([${locales.join(', ')}])]`;
+    return `[${literal(collection)}, new Map([${locales.join(', ')}])]`;
   });
 
-  return `new Map<CollectionName, ReadonlyMap<Locale, ReadonlySet<string>>>([${collections.join(', ')}])`;
+  return `new Map([${collections.join(', ')}])`;
 }
 
 /** Folder pages as mounted URLs: their translations, and their key (the folder's values) for the switcher. */

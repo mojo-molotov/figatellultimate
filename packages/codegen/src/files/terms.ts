@@ -423,11 +423,13 @@ export function termsFile(
             name: `${name}TermData`,
             type: `ReadonlyMap<string, ${raw}>`,
             // Each term's data once, its further pages in the slices.
-            initializer: `new Map(${literal(
-              mineData.map((page) => [
-                page.url,
-                Object.fromEntries(Object.entries(page).filter(([field]) => field !== 'slices')),
-              ]),
+            initializer: `new Map(${file.data(
+              literal(
+                mineData.map((page) => [
+                  page.url,
+                  Object.fromEntries(Object.entries(page).filter(([field]) => field !== 'slices')),
+                ]),
+              ),
             )})`,
           },
         ],
@@ -438,12 +440,14 @@ export function termsFile(
           {
             name: `${name}TermSlices`,
             type: 'ReadonlyMap<string, { readonly first: string; readonly page: number; readonly alternates: Readonly<Partial<Record<Locale, string>>> }>',
-            initializer: `new Map(${literal(
-              mineData.flatMap((page) =>
-                page.slices.map((slice) => [
-                  slice.url,
-                  { first: page.url, page: slice.page, alternates: slice.alternates },
-                ]),
+            initializer: `new Map(${file.data(
+              literal(
+                mineData.flatMap((page) =>
+                  page.slices.map((slice) => [
+                    slice.url,
+                    { first: page.url, page: slice.page, alternates: slice.alternates },
+                  ]),
+                ),
               ),
             )})`,
           },

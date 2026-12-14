@@ -16,7 +16,7 @@ import {
 import { Project, ts } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 
-import { emit, type GeneratedFile } from '../index.js';
+import { emit, type GeneratedFile, type ReadingMemo } from '../index.js';
 
 const OUTPUT = '/project/.figatellultimate';
 
@@ -272,7 +272,7 @@ describe('emit', () => {
   it('emits the facet indexes of collections that reference taxonomies, keyed by entry URL @allure.label.severity:critical', () => {
     const generated = generate();
 
-    expect(file(generated, 'blog/index.js')).toContain('export const blogFacets = { "tags": { "cello": [');
+    expect(file(generated, 'blog/index.js')).toContain('export const blogFacets = {"tags":{"cello":[');
     expect(file(generated, 'blog/index.d.ts')).toContain('export declare const blogFacets');
     // pages references no taxonomy: no phony export.
     expect(file(generated, 'pages/index.js')).not.toContain('Facets');
@@ -471,5 +471,28 @@ export async function app(): Promise<void> {
     expect(files.get('urls/index.d.ts')).toContain("kind: 'folder'");
     expect(files.get('urls/index.js')).toContain('findBlogFolderByUrl');
     expect(files.get('blog/index.d.ts')).toContain('export declare function findBlogFolderByUrl');
+  });
+});
+
+describe('the readings kept between generations', () => {
+  const withBody = (body: string) => {
+    const loaded = assembly();
+
+    return { ...loaded, entries: loaded.entries.map((entry, index) => (index === 0 ? { ...entry, body } : entry)) };
+  };
+
+  const emitted = (body: string, readings?: ReadingMemo): GeneratedFile[] => [
+    ...emit({ config, assembly: withBody(body), outputDirectory: OUTPUT, readings }),
+  ];
+
+  it('count an edited body again, and change nothing to the output', () => {
+    const readings: ReadingMemo = new Map();
+    const long = 'word '.repeat(2000);
+    const before = emitted('short', readings);
+    const after = emitted(long, readings);
+
+    expect(after).not.toEqual(before);
+    expect(before).toEqual(emitted('short'));
+    expect(after).toEqual(emitted(long));
   });
 });

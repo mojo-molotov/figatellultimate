@@ -46,4 +46,5 @@
  *     - List functions are named after the collection's key (`listBlog`), never a guessed English plural.
  */
 export { emit, type EmitInput } from './emit.js';
+export type { ReadingMemo } from './files/index-module.js';
 export type { GeneratedFile } from './render.js';

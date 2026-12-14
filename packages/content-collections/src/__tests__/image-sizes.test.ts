@@ -65,6 +65,14 @@ describe('rehypeImageSizes', () => {
     ]);
   });
 
+  it('measures an image again once its file changed', async () => {
+    await put('public/covers/new.png', png(100, 60));
+    expect(measured(img({ src: '/covers/new.png' }))).toEqual([[100, 60]]);
+
+    await put('public/covers/new.png', png(200, 90));
+    expect(measured(img({ src: '/covers/new.png' }))).toEqual([[200, 90]]);
+  });
+
   it('measures a file whose name starts with two dots: inside the public folder, not out of it', () => {
     expect(measured(img({ src: '/..dots.png' }))).toEqual([[48, 24]]);
   });

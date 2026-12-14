@@ -23,7 +23,7 @@ import type { MessagesModel } from '@figatellultimate/messages';
 import { entryFile } from './files/entry.js';
 import { folderData } from './folders.js';
 import { pageSeo } from './seo.js';
-import { indexFile } from './files/index-module.js';
+import { indexFile, type ReadingMemo } from './files/index-module.js';
 import { localesFile } from './files/locales.js';
 import { mdxFiles } from './files/mdx.js';
 import { navigationFile } from './files/navigation.js';
@@ -47,6 +47,8 @@ export interface EmitInput {
   readonly outputDirectory: string;
   /** The analyzed messages: `messages/` is emitted when the config declares them and they are given. */
   readonly messages?: MessagesModel | undefined;
+  /** What a previous generation counted, kept by a watch: the output is the same without it. */
+  readonly readings?: ReadingMemo | undefined;
 }
 
 /**
@@ -96,6 +98,7 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
         folderData(name, collection, model.entries, folders, (entry) => urls.url(entry.descriptor)),
         messageKeys,
         config.taxonomies ?? {},
+        input.readings,
       ),
     );
 

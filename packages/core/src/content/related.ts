@@ -35,6 +35,12 @@ export interface RelatedInput {
   readonly taxonomies: Readonly<Record<string, Taxonomy>>;
 }
 
+/** The highest score first, then the place among equals. */
+const compareCandidates = (
+  a: { readonly score: number; readonly place: number },
+  b: { readonly score: number; readonly place: number },
+): number => b.score - a.score || a.place - b.place;
+
 /**
  * Each entry's related entries.
  *
@@ -85,25 +91,36 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
 
   const weightEntries = Object.entries(related.weights);
   const dateField = collection.metadata.publishedTime;
-  const dateInfo = new Map<Entry, { readonly raw: string; readonly time: number }>();
 
-  for (const entry of entries) {
+  const dated = entries.map((entry, index) => {
     const value = dateField === undefined ? undefined : entry.data[dateField];
-    const raw = typeof value === 'string' ? value : '';
 
-    dateInfo.set(entry, { raw, time: publishedTimeOf(entry, collection) });
-  }
+    return { index, entry, raw: typeof value === 'string' ? value : '', time: publishedTimeOf(entry, collection) };
+  });
+
+  // Each entry's place among equal scores, computed once: the comparison of two candidates is then one of numbers.
+  const places = new Uint32Array(entries.length);
+
+  [...dated]
+    .sort((a, b) =>
+      a.time !== b.time
+        ? b.time - a.time
+        : compareText(b.raw, a.raw) || compareText(a.entry.descriptor.key, b.entry.descriptor.key),
+    )
+    .forEach(({ index }, place) => {
+      places[index] = place;
+    });
 
   // Inverted index per locale: `(field, term) -> non-reserved entries` so scoring only visits entries sharing a term.
-  const byLocale = new Map<string, Map<string, Entry[]>>();
+  const byLocale = new Map<string, Map<string, number[]>>();
 
-  for (const entry of entries) {
+  for (const [index, entry] of entries.entries()) {
     if (entry.descriptor.reserved) continue;
 
     let localeIndex = byLocale.get(entry.descriptor.locale);
 
     if (localeIndex === undefined) {
-      localeIndex = new Map<string, Entry[]>();
+      localeIndex = new Map<string, number[]>();
       byLocale.set(entry.descriptor.locale, localeIndex);
     }
 
@@ -114,8 +131,8 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
         const key = `${field}\u0000${term}`;
         const bucket = localeIndex.get(key);
 
-        if (bucket === undefined) localeIndex.set(key, [entry]);
-        else bucket.push(entry);
+        if (bucket === undefined) localeIndex.set(key, [index]);
+        else bucket.push(index);
       }
     }
   }
@@ -133,7 +150,10 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
     return false;
   };
 
-  for (const entry of entries) {
+  // One score per entry, reused from an entry to the next: a large collection has millions of pairs to score.
+  const scores = new Float64Array(entries.length);
+
+  for (const [index, entry] of entries.entries()) {
     const explicit = explicitOf(entry);
 
     if (explicit !== undefined) {
@@ -153,65 +173,47 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
       continue;
     }
 
-    const scores = new Map<Entry, number>();
+    const visited: number[] = [];
 
     for (const [field, weight] of weightEntries) {
       for (const term of entry.terms[field] ?? []) {
-        const bucket = localeIndex.get(`${field}\u0000${term}`);
+        for (const other of localeIndex.get(`${field}\u0000${term}`) ?? []) {
+          const score = scores[other] ?? 0;
 
-        if (bucket === undefined) continue;
+          if (score === 0) visited.push(other);
 
-        for (const other of bucket) {
-          if (other === entry) continue;
-
-          scores.set(other, (scores.get(other) ?? 0) + weight);
+          scores[other] = score + weight;
         }
       }
     }
 
-    const scored: { readonly other: Entry; readonly score: number }[] = [];
+    const best: { readonly index: number; readonly score: number; readonly place: number }[] = [];
 
-    for (const [other, score] of scores) {
-      if (score > 0 && !sharesOrdered(entry, other)) scored.push({ other, score });
-    }
+    for (const other of visited) {
+      const candidate = { index: other, score: scores[other] ?? 0, place: places[other] ?? 0 };
+      const last = best.at(-1);
 
-    const compare = (
-      a: { readonly other: Entry; readonly score: number },
-      b: { readonly other: Entry; readonly score: number },
-    ): number => {
-      const diff = b.score - a.score;
+      scores[other] = 0;
 
-      if (diff !== 0) return diff;
+      if (other === index || candidate.score <= 0 || related.limit === 0) continue;
 
-      const aDate = dateInfo.get(a.other);
-      const bDate = dateInfo.get(b.other);
-      const aTime = aDate?.time ?? Number.NEGATIVE_INFINITY;
-      const bTime = bDate?.time ?? Number.NEGATIVE_INFINITY;
+      const full = best.length === related.limit;
 
-      if (aTime !== bTime) return bTime - aTime;
+      if (full && last !== undefined && compareCandidates(candidate, last) >= 0) continue;
 
-      return (
-        compareText(bDate?.raw ?? '', aDate?.raw ?? '') || compareText(a.other.descriptor.key, b.other.descriptor.key)
-      );
-    };
+      const otherEntry = entries[other];
 
-    const best: { readonly other: Entry; readonly score: number }[] = [];
+      if (otherEntry === undefined || sharesOrdered(entry, otherEntry)) continue;
 
-    for (const candidate of scored) {
-      if (related.limit === 0) break;
+      if (full) best.pop();
 
-      if (best.length < related.limit) {
-        best.push(candidate);
-        best.sort(compare);
-      } else if (compare(candidate, best.at(-1) ?? candidate) < 0) {
-        best[best.length - 1] = candidate;
-        best.sort(compare);
-      }
+      best.push(candidate);
+      best.sort(compareCandidates);
     }
 
     result.set(
       entry,
-      best.map(({ other }) => other),
+      best.flatMap((candidate) => entries[candidate.index] ?? []),
     );
   }
 

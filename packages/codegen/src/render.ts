@@ -3,11 +3,14 @@
  * JavaScript, declarations, or both; every file starts with the generated header (the writer only ever removes such
  * files).
  *
- * Key design decision: a module's declarations are recorded as ts-morph structures, then
- * printed and parsed once (`ModuleBuilder`), never added one by one to a source file. Each addition re-parses the
- * whole file: a collection's index of 10,000 entries, built by about twenty additions, took seconds, its data parsed
- * twenty times. Rejected: writing the big data as text outside ts-morph, faster still but without the parse that
- * catches a malformed module, and with two ways of generating code.
+ * Key design decisions:
+ *     - A module's declarations are recorded as ts-morph structures, then printed and parsed once (`ModuleBuilder`),
+ *       never added one by one to a source file: each addition parses the whole file again.
+ *     - Its data (the index of a collection, its folders, the SEO of its pages) goes around ts-morph and TypeScript
+ *       (`ModuleBuilder.data`): the declaration holds a name in its place, and the JSON replaces it in the JavaScript.
+ *       JSON is valid JavaScript already, and the largest part of a module by far: printed, parsed, transpiled and
+ *       printed again, the index of 6,500 entries took two seconds of every build. The declaration around it is still
+ *       parsed, and its type written out, since the declarations never see the data.
  *
  * Invariant: every generated module typechecks, its order and its documentation kept (`emit.test.ts`).
  */
@@ -99,15 +102,29 @@ export interface ModuleBuilder {
   addFunction(structure: OptionalKind<FunctionDeclarationStructure>): void;
   addVariableStatement(structure: OptionalKind<VariableStatementStructure>): void;
   addModule(structure: OptionalKind<ModuleDeclarationStructure>): void;
+  /**
+   * Data for an initializer: returns a name to write in its place, replaced by the expression in the JavaScript. The
+   * variable needs its type, as the declarations cannot read it from the data.
+   */
+  data(expression: string): string;
 }
 
+/** What names a piece of data in a module until its JavaScript is written, its index after it. */
+const DATA = '__figatellultimate_data_';
+
 /** A builder recording its statements, for one print and one parse. */
-function recorder(): { readonly builder: ModuleBuilder; readonly statements: StatementStructures[] } {
+function recorder(): {
+  readonly builder: ModuleBuilder;
+  readonly statements: StatementStructures[];
+  readonly data: readonly string[];
+} {
   const statements: StatementStructures[] = [];
+  const data: string[] = [];
   const imports = (): number => statements.filter((s) => s.kind === StructureKind.ImportDeclaration).length;
 
   return {
     statements,
+    data,
     builder: {
       addImportDeclaration: (s) => statements.splice(imports(), 0, { ...s, kind: StructureKind.ImportDeclaration }),
       insertImportDeclaration: (index, s) =>
@@ -118,6 +135,7 @@ function recorder(): { readonly builder: ModuleBuilder; readonly statements: Sta
       addFunction: (s) => statements.push({ ...s, kind: StructureKind.Function }),
       addVariableStatement: (s) => statements.push({ ...s, kind: StructureKind.VariableStatement }),
       addModule: (s) => statements.push({ ...s, kind: StructureKind.Module }),
+      data: (expression) => `${DATA}${String(data.push(expression) - 1)}__`,
     },
   };
 }
@@ -144,7 +162,7 @@ export function render(
   directive?: 'use client',
 ): GeneratedFile[] {
   const base = path.replace(/\.ts$/, '');
-  const { builder, statements } = recorder();
+  const { builder, statements, data } = recorder();
 
   build(builder);
 
@@ -158,14 +176,18 @@ export function render(
 
   project.removeSourceFile(file);
 
-  if (output === 'data') return [{ path: `${base}.js`, contents: `${HEADER}${text}` }];
+  // One pass over the module without its data, which is never searched: content can hold any text.
+  const withData = (js: string): string =>
+    js.replace(new RegExp(`${DATA}(\\d+)__`, 'g'), (_, index: string) => data[Number(index)] ?? 'undefined');
+
+  if (output === 'data') return [{ path: `${base}.js`, contents: `${HEADER}${withData(text)}` }];
 
   const files: GeneratedFile[] = [];
 
   if (output === 'module') {
     const js = ts.transpileModule(text, { compilerOptions: TRANSPILE, fileName: `${base}.ts` }).outputText;
 
-    files.push({ path: `${base}.js`, contents: `${HEADER}${js}` });
+    files.push({ path: `${base}.js`, contents: `${HEADER}${withData(js)}` });
   }
 
   const declaration = ts.transpileDeclaration(text, { compilerOptions: TRANSPILE, fileName: `${base}.ts` });
