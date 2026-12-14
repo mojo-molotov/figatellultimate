@@ -17,7 +17,7 @@
     "example:registry": "node scripts/registry.ts"
   },
   "dependencies": {
-    "@content-collections/core": "0.15.3",
+    "@content-collections/core": "0.15.5",
     "@content-collections/mdx": "0.2.2",
     "@figatellultimate/cli": "workspace:*",
     "@figatellultimate/content-collections": "workspace:*",
