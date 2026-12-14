@@ -340,6 +340,7 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
           body: body.trim(),
         })),
         diagnostics: summarize(assembly.diagnostics),
+        messages: assembly.diagnostics.flatMap(({ data }) => ('message' in data ? [data.message] : [])),
       };
     } finally {
       await site.cleanup();
@@ -374,6 +375,34 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
 
     expect(entries.map((entry) => entry.locale)).toEqual(['fr']);
     expect(diagnostics).toEqual([['en/a.mdx', 'missing-frontmatter-field', 'title']]);
+  });
+
+  it('tells why it failed on a file, the others still delivered @allure.label.severity:critical', async () => {
+    const { entries, diagnostics, messages } = await transformed(
+      `(post) => {
+        if (post._meta.filePath.startsWith('en')) throw new Error('no color for ' + import.meta.filename);
+        return post;
+      }`,
+      'title: Figatellu',
+      'title: Figatellu (en)',
+    );
+
+    expect(entries.map((entry) => entry.locale)).toEqual(['fr']);
+    expect(diagnostics).toEqual([['en/a.mdx', 'unreadable-source', null]]);
+    expect(messages).toEqual([expect.stringMatching(/^no color for /)]);
+  });
+
+  it('gives the compiler’s reason without the words esbuild wraps it in', async () => {
+    const { messages } = await transformed(
+      `() => {
+        const text = 'Cannot process MDX file with esbuild:\\n  1:1-1:4: Expected a closing tag for <b>';
+        throw Object.assign(new Error('Build failed with 1 error:\\n_entry.mdx:1:0: ERROR: ' + text), { errors: [{ text }] });
+      }`,
+      'title: Figatellu',
+      'title: Figatellu (en)',
+    );
+
+    expect(new Set(messages)).toEqual(new Set(['in its body, 1:1-1:4: Expected a closing tag for <b>']));
   });
 });
 

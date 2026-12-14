@@ -40,6 +40,8 @@
  *     - Builds are serialized in a process: two sources' documents never mix.
  *
  * Known behaviors of Content Collections 0.15.3:
+ *     - A file whose transform throws is dropped, its reason in an event without the file: `withFigatellultimate`
+ *       hands both to the adapter, reported as `unreadable-source`.
  *     - A file whose frontmatter cannot be parsed (e.g. unclosed YAML) is dropped silently; figatellultimate still
  *       reports it, as `missing-document`, since it lists paths itself.
  *     - Its validation messages render Standard Schema paths as `[object Object]`, hence the mapping of the issues.
@@ -80,6 +82,20 @@ const toPosix = (path: string): string => path.split(sep).join('/');
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
+
+/** A message without the project's absolute path, in either form of its separators. */
+function withoutRoot(projectRoot: string, message: string): string {
+  const nativeRoot = projectRoot.replace(/[\\/]+$/, '');
+  const posixRoot = toPosix(nativeRoot);
+
+  return nativeRoot === ''
+    ? message
+    : message
+        .replaceAll(`${nativeRoot}${sep}`, '')
+        .replaceAll(`${posixRoot}/`, '')
+        .replaceAll(nativeRoot, '.')
+        .replaceAll(posixRoot, '.');
+}
 
 const bodyId = (collection: string, sourcePath: string): string => `${collection}\0${sourcePath}`;
 
@@ -294,18 +310,6 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     // No `transformer:validation-error`: the schemas defer their verdict (`withFigatellultimate`), every file is
     // delivered with its frontmatter as written, and validated by `validate` once completed.
 
-    const nativeRoot = options.projectRoot.replace(/[\\/]+$/, '');
-    const posixRoot = toPosix(nativeRoot);
-
-    const sanitizeMessage = (message: string): string =>
-      nativeRoot === ''
-        ? message
-        : message
-            .replaceAll(`${nativeRoot}${sep}`, '')
-            .replaceAll(`${posixRoot}/`, '')
-            .replaceAll(nativeRoot, '.')
-            .replaceAll(posixRoot, '.');
-
     for (const event of ['collector:parse-error', 'collector:read-error'] as const) {
       created.on(event, ({ filePath, error }) => {
         const location = locate(filePath);
@@ -316,7 +320,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
           code: 'unreadable-source',
           severity: 'error',
           ...location,
-          data: { message: sanitizeMessage(error.message) },
+          data: { message: withoutRoot(options.projectRoot, error.message) },
           suggestions: [],
         });
       });
@@ -412,6 +416,18 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
         try {
           if (listed !== undefined) await reconcile(session, listed);
+
+          // From the build alone: reconciling runs the transforms of files it is still bringing up to date.
+          session.fail = (collection, sourcePath, message) => {
+            collected.diagnostics.push({
+              code: 'unreadable-source',
+              severity: 'error',
+              collection,
+              sourcePath,
+              data: { message: withoutRoot(options.projectRoot, message) },
+              suggestions: [],
+            });
+          };
 
           await builder?.build();
         } finally {

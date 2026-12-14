@@ -9,7 +9,8 @@
  *
  * A translation's frontmatter is completed from its other versions, then validated, before the user's transform, with
  * the function core hands the session: every file of the collection is parsed by then. A file the schema still rejects
- * never reaches the transform, which would fail on the missing field and hide the diagnostic.
+ * never reaches the transform, which would fail on the missing field and hide the diagnostic. A transform that fails
+ * anyway (MDX syntax, a code block's language) tells the adapter why: Content Collections drops the file silently.
  */
 import type { CompleteWritten } from '@figatellultimate/core';
 
@@ -23,6 +24,8 @@ export interface Session {
   /** Core's completion of a translation, and the frontmatter each collection's files write during a build. */
   complete: CompleteWritten | null;
   readonly written: Map<string, Promise<ReadonlyMap<string, WrittenFile>>>;
+  /** Tells the adapter why a file's transform failed: Content Collections drops the file, its reason with it. */
+  fail: ((collection: string, sourcePath: string, message: string) => void) | null;
 }
 
 /** What a file writes: its frontmatter and its raw body, and whether the schema accepts them as they are. */
@@ -88,6 +91,7 @@ function deferring(schema: StandardSchema): StandardSchema {
     },
   };
 }
+
 interface Channel {
   session: Session | null;
   /** Builds are serialized: a session belongs to one build at a time. */
@@ -136,6 +140,7 @@ export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T>
       prepareMdx: null,
       complete: null,
       written: new Map(),
+      fail: null,
     };
 
     shared.session = session;
@@ -248,6 +253,25 @@ async function completed<D>(
   return { document: next, valid: true };
 }
 
+/**
+ * Why a transform failed, in one line. The MDX compiler runs inside esbuild, which lists what went wrong in `errors`,
+ * wrapped in its own words; the positions it gives count from the body, not from the top of the file.
+ */
+function reasonOf(error: unknown): string {
+  const listed = isRecord(error) && Array.isArray(error['errors']) ? error['errors'] : [];
+  const texts = listed.flatMap((item) => (isRecord(item) && typeof item['text'] === 'string' ? [item['text']] : []));
+  const messages = texts.length > 0 ? texts : [error instanceof Error ? error.message : String(error)];
+
+  return messages
+    .map((message) =>
+      message
+        .replace(/^Cannot process MDX file with esbuild:\s*/, '')
+        .replace(/^\w*Error: /, '')
+        .replace(/^(?=\d+:\d+)/, 'in its body, '),
+    )
+    .join('; ');
+}
+
 interface WrappableCollection {
   readonly name: string;
   readonly directory: string;
@@ -292,7 +316,15 @@ export function withFigatellultimate<C extends WrappableCollection>(collection: 
 
       if (!whole.valid || prepared?.valid === false || userTransform === undefined) return input;
 
-      return userTransform(input, context);
+      try {
+        return await userTransform(input, context);
+      } catch (error) {
+        const sourcePath = pathOf(document);
+
+        if (sourcePath !== undefined) session.fail?.(collection.name, sourcePath, reasonOf(error));
+
+        throw error;
+      }
     },
     onSuccess: async (documents: never[]) => {
       const { session } = channel();
