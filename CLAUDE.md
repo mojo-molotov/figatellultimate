@@ -23,6 +23,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | Skill | Read it to |
 | --- | --- |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
+| `benchmark-analysis` | read the published benchmarks and their flame graphs, find what costs time or memory |
 | `ci-triage` | read, sort and fix a GitHub Actions run |
 | `code-comments` | write or clean up a module header, a JSDoc, a comment |
 | `commits` | write a commit message, split work into commits |
