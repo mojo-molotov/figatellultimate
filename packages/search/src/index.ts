@@ -201,7 +201,9 @@ function fragmentsOf(response: unknown): readonly Fragment[] | undefined {
   return results.map((result): Fragment => {
     const data = isObject(result) ? result['data'] : undefined;
 
-    return typeof data === 'function' ? () => Promise.resolve(data.call(result)) : () => Promise.resolve(undefined);
+    return typeof data === 'function'
+      ? () => Promise.resolve().then((): unknown => data.call(result))
+      : () => Promise.resolve(undefined);
   });
 }
 
@@ -471,7 +473,9 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
   let bundle: Promise<PagefindModule | undefined> | undefined;
 
   const pagefind = (): Promise<PagefindModule | undefined> => {
-    bundle ??= load(url)
+    // In a promise from the start: a loader or a fragment throwing at once is a failure like any other.
+    bundle ??= Promise.resolve()
+      .then(() => load(url))
       .then(async (loaded) => {
         const module = asPagefind(loaded);
 

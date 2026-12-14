@@ -171,6 +171,12 @@ describe('createSearch', () => {
 
   it.each([
     ['a missing bundle', () => Promise.reject(new Error('404'))],
+    [
+      'a loader throwing at once',
+      (): Promise<unknown> => {
+        throw new Error('blocked');
+      },
+    ],
     ['a module that is not Pagefind', () => Promise.resolve({ default: 42 })],
     ['a bundle whose search throws', () => Promise.resolve({ search: () => Promise.reject(new Error('broken')) })],
     ['a bundle returning garbage', () => Promise.resolve({ search: () => Promise.resolve('nope') })],
@@ -202,6 +208,11 @@ describe('createSearch', () => {
         Promise.resolve({
           results: [
             { data: () => Promise.resolve({ url: '/ok', excerpt: 'x', meta: {}, filters: { collection: ['blog'] } }) },
+            {
+              data: () => {
+                throw new Error('corrupt');
+              },
+            },
             {
               data: () =>
                 Promise.resolve({
