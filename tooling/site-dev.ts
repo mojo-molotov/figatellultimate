@@ -9,6 +9,8 @@
  * Key design decisions:
  *     - On a site `npm create figatellultimate` made, never on the example: the page edited is a disposable one.
  *     - Read over HTTP, without a browser: what is checked is the way from the file to the page, not React's refresh.
+ *     - The page edited is the one served at `/`: the default language's, read from the site's config, since the explicit
+ *       notation puts it in a folder.
  *     - An edit is written again until it is seen, as a writer saves again: a watch that has just started can miss the
  *       first change.
  */
@@ -20,11 +22,22 @@ import { setTimeout as wait } from 'node:timers/promises';
 
 const [site = '', manager = 'npm', port = '4390'] = process.argv.slice(2);
 const root = resolve(site);
-const page = join(root, 'content', 'pages', 'index.mdx');
+const pages = join(root, 'content', 'pages');
+
+/** The default language's home page: at the root of the pages, or in its folder in the explicit notation. */
+function homePage(): string | undefined {
+  const config = join(root, 'figatellultimate.config.ts');
+  const locale = existsSync(config) ? /\bdefault: '([^']+)'/.exec(readFileSync(config, 'utf8'))?.[1] : undefined;
+  const candidates = [join(pages, 'index.mdx'), ...(locale === undefined ? [] : [join(pages, locale, 'index.mdx')])];
+
+  return candidates.find((path) => existsSync(path));
+}
+
+const page = homePage();
 const LIMIT = 180_000;
 
-if (site === '' || !existsSync(page)) {
-  console.error(`Usage: node tooling/site-dev.ts <site> [npm|pnpm] [port]; no page at ${page}`);
+if (site === '' || page === undefined) {
+  console.error(`Usage: node tooling/site-dev.ts <site> [npm|pnpm] [port]; no home page in ${pages}`);
   process.exit(2);
 }
 
