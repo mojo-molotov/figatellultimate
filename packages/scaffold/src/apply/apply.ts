@@ -146,7 +146,15 @@ export async function applyPlan<Id extends string>(
   changed.sort();
 
   if (options.dryRun !== true) {
-    for (const path of [...created, ...changed].sort()) await files.write(path, next.get(path) ?? '');
+    const ordered = [...created, ...changed].sort();
+
+    // Write feature files before `package.json` so a mid-batch disk error never records an incomplete feature as installed.
+    const writes = [
+      ...ordered.filter((path) => path !== 'package.json'),
+      ...ordered.filter((path) => path === 'package.json'),
+    ];
+
+    for (const path of writes) await files.write(path, next.get(path) ?? '');
   }
 
   return ok({ created, changed, written: options.dryRun !== true });

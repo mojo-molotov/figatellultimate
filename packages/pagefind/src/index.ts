@@ -38,8 +38,9 @@
  *     - Every bundle is complete once `indexSite` returns, repeated against a timing race (`index-site.test.ts`).
  *     - Empty pages are reported without overwriting existing bundles (`index-site.test.ts`).
  */
+import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import * as pagefind from 'pagefind';
 
@@ -151,35 +152,57 @@ export function indexableText(html: string): string | undefined {
 }
 
 /**
- * Writes a bundle's files, each awaited: on disk, complete, before Pagefind is closed.
- *
- * @param directory - The locale's bundle folder.
- * @param files - Pagefind's in-memory files, their paths relative and POSIX.
- * @returns Once every file is written.
+ * Writes every locale's bundle into one sibling staging directory and swaps it into `outputDirectory` with backup and
+ * rollback so stale locales are removed and an I/O error never clobbers the last valid index.
  */
-async function writeBundle(
-  parentDirectory: string,
-  locale: string,
-  files: readonly { readonly path: string; readonly content: Uint8Array }[],
+async function writeBundles(
+  outputDirectory: string,
+  bundles: readonly {
+    readonly locale: string;
+    readonly files: readonly { readonly path: string; readonly content: Uint8Array }[];
+  }[],
 ): Promise<void> {
-  await mkdir(parentDirectory, { recursive: true });
-  const target = join(parentDirectory, locale);
-  const staging = await mkdtemp(join(parentDirectory, `.${locale}-`));
+  const target = resolve(outputDirectory);
+  const parent = dirname(target);
+
+  await mkdir(parent, { recursive: true });
+  const staging = await mkdtemp(join(parent, '.pagefind-stage-'));
+  let backup: string | undefined;
 
   try {
-    for (const file of files) {
-      const path = join(staging, ...file.path.split('/'));
+    for (const bundle of bundles) {
+      const localeDirectory = join(staging, bundle.locale);
 
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, file.content);
+      await mkdir(localeDirectory, { recursive: true });
+
+      for (const file of bundle.files) {
+        const path = join(localeDirectory, ...file.path.split('/'));
+
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, file.content);
+      }
     }
 
-    await rm(target, { recursive: true, force: true });
+    const candidate = join(parent, `.pagefind-prev-${randomUUID()}`);
+
+    try {
+      await rename(target, candidate);
+      backup = candidate;
+    } catch (error) {
+      if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') throw error;
+    }
+
     await rename(staging, target);
   } catch (error) {
+    if (backup !== undefined) {
+      await rename(backup, target).catch(() => undefined);
+    }
+
     await rm(staging, { recursive: true, force: true });
     throw error;
   }
+
+  if (backup !== undefined) await rm(backup, { recursive: true, force: true });
 }
 
 /**
@@ -258,7 +281,7 @@ export async function indexSite(input: {
     }
 
     if (problems.length === 0) {
-      for (const bundle of ready) await writeBundle(input.outputDirectory, bundle.locale, bundle.files);
+      await writeBundles(input.outputDirectory, ready);
     }
   } finally {
     await pagefind.close();

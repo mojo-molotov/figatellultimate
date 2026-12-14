@@ -215,6 +215,46 @@ export default { nav } as const;
     expect(files.contents).toEqual(before);
   });
 
+  it('writes feature files before package.json so a failed write does not mark the feature installed and can be replayed', async () => {
+    const files = memoryFiles({});
+
+    await applyPlan(planOf(['pages']), files);
+
+    const planWithLateFile = {
+      ...planOf(['pages', 'blog']),
+      files: [
+        ...planOf(['pages', 'blog']).files,
+        { path: 'src/blog-view.tsx', content: 'export const BlogView = () => null;\n', feature: 'blog' },
+      ],
+    };
+
+    let shouldFail = true;
+
+    const flakyFiles = {
+      read: (path: string) => files.read(path),
+      write: async (path: string, content: string) => {
+        if (shouldFail && path === 'src/blog-view.tsx') throw new Error('ENOSPC');
+
+        await files.write(path, content);
+      },
+    };
+
+    await expect(applyPlan(planWithLateFile, flakyFiles, { installed: ['base', 'pages'] })).rejects.toThrow('ENOSPC');
+    expect(JSON.parse(files.contents.get('package.json') ?? '')).toMatchObject({
+      figatellultimate: { features: ['base', 'pages'] },
+    });
+    expect(files.contents.has('src/blog-view.tsx')).toBe(false);
+
+    shouldFail = false;
+    const replay = await applyPlan(planWithLateFile, flakyFiles, { installed: ['base', 'pages'] });
+
+    expect(replay.ok).toBe(true);
+    expect(files.contents.get('src/blog-view.tsx')).toBe('export const BlogView = () => null;\n');
+    expect(JSON.parse(files.contents.get('package.json') ?? '')).toMatchObject({
+      figatellultimate: { features: ['base', 'pages', 'blog'] },
+    });
+  });
+
   it('writes nothing and lists every conflict, each with the code to add by hand', async () => {
     const files = memoryFiles({});
 

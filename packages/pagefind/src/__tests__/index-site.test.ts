@@ -129,6 +129,36 @@ describe('indexSite, with the real Pagefind', () => {
     expect(failed.problems).toHaveLength(1);
     expect(await folder.contents('preserve/fr/pagefind-entry.json')).toBe(before);
   });
+
+  it('removes stale locale bundles when a language or the entire site drops to zero indexable pages', async () => {
+    const out = join(folder.basePath, 'prune-locales');
+
+    const initial = await indexSite({
+      outputDirectory: out,
+      pages: [
+        page('/en/docs/setup', 'en', 'pages', 'Setup', 'English documentation content.'),
+        page('/docs/setup', 'fr', 'pages', 'Installation', 'Contenu de documentation en français.'),
+      ],
+    });
+
+    expect(initial.problems).toEqual([]);
+    expect(await folder.exists('prune-locales/en/pagefind.js')).toBe(true);
+    expect(await folder.exists('prune-locales/fr/pagefind.js')).toBe(true);
+
+    const englishOnly = await indexSite({
+      outputDirectory: out,
+      pages: [page('/en/docs/setup', 'en', 'pages', 'Setup', 'English documentation content.')],
+    });
+
+    expect(englishOnly.problems).toEqual([]);
+    expect(await folder.exists('prune-locales/en/pagefind.js')).toBe(true);
+    expect(await folder.exists('prune-locales/fr/pagefind.js')).toBe(false);
+
+    const empty = await indexSite({ outputDirectory: out, pages: [] });
+
+    expect(empty.problems).toEqual([]);
+    expect(await folder.exists('prune-locales/en/pagefind.js')).toBe(false);
+  });
 });
 
 describe('indexableText', () => {
