@@ -15,7 +15,7 @@ The prose of the site's documentation follows the docs-writing skill; comments i
 | --- | --- | --- |
 | A published package's | A developer on npm, deciding and then starting | Name, description, a short paragraph, Installation, Usage, Entries when several, License |
 | A private package's | A contributor | Name, description, why it is private, one example |
-| The root | A visitor of the repository | What the project does, a status, the first command, the packages, contributing, license |
+| The root | A visitor of the repository | Its logo and tagline, the documentation's link, the quality reports, license: concise, the site documents the rest |
 | The example app's | A contributor running it | What it shows, its commands, a map of its folders, its limitations |
 | `tooling/` | A contributor changing a check | What each folder checks, and where the rules are written |
 
@@ -42,9 +42,9 @@ The templates, with this repository's examples, are in `references/templates.md`
 
 **No reader address, no filler.** No "you", "your" (checked), no "simply", "easily", "powerful", "blazing". Plain present tense, the subject being the package or the thing described.
 
-**Status where it is true.** A project not yet published says so once, at the top of the root README. A package README describes the package as it will be read on npm, after publishing.
+**Status where it is true.** A package README describes the package as it will be read on npm, after publishing.
 
-**Badges, judiciously.** A badge earns its place by what it tells the typical reader. Repository-wide reports (tests, coverage) go in the root README's contributing section, not on every package page.
+**Badges, judiciously.** A badge earns its place by what it tells the typical reader. Repository-wide reports (tests, coverage, Lighthouse) go in the root README's Quality reports, not on every package page.
 
 ## Checks
 
@@ -58,7 +58,7 @@ node .claude/skills/readme-writing/scripts/readme-examples.mjs        # compile 
 - a README's title is not its package's name, or its first paragraph is not the manifest's `description`;
 - a published package's README lacks Installation, Usage, Entries (when several entries) or License, or License is not last;
 - an Entries table misses an entry of `exports`, or lists one that no longer exists;
-- the root README's table misses a package of the workspace, or lists one that is gone;
+- the root README loses its logo, its tagline or its sections (Documentation, Quality reports and their subheadings, License);
 - a README names a package, entry, export, generated module or command that does not exist (`namedApi`);
 - a README addresses the reader.
 

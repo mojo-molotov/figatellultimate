@@ -126,13 +126,28 @@ describe('the READMEs', () => {
     },
   );
 
-  it('the root README opens with its centered logo and ends with documentation, reports and its license', () => {
+  it('the root README opens with its centered logo and ends with documentation, quality reports and its license', () => {
     const root = readmes[0]?.text ?? '';
 
     expect(root.startsWith('<p align="center">\n  <img src="figatellultimate-logo.png"')).toBe(true);
     expect(root).toContain('<p align="center">The Next.js site generator approved by Napoleon</p>');
     expect(root).toContain('\n<hr />\n');
-    expect(headingsOf(root)).toEqual(['Documentation', 'Validation reports', 'License']);
+    expect(headingsOf(root)).toEqual(['Documentation', 'Quality reports', 'License']);
+    expect([...root.matchAll(/^### (.+)$/gm)].map(([, heading]) => heading)).toEqual([
+      'Tests',
+      'Generated sites',
+      'Performance',
+    ]);
+
+    // Every report a workflow publishes is linked, under its own path.
+    const families = readdirSync(join(ROOT, '.github', 'workflows')).flatMap((file) =>
+      [...readFileSync(join(ROOT, '.github', 'workflows', file), 'utf8').matchAll(/^\s+family: ([\w-]+)$/gm)].map(
+        ([, family]) => family ?? '',
+      ),
+    );
+
+    expect(families.length).toBeGreaterThan(0);
+    expect(families.filter((family) => !root.includes(`github.io/figatellultimate/${family}/)`))).toEqual([]);
     expect(root.trimEnd().endsWith('[MIT](LICENSE)')).toBe(true);
   });
 

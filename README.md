@@ -10,14 +10,28 @@
 
 For full documentation, visit [figatellultimate.vercel.app](https://figatellultimate.vercel.app/).
 
-## Validation reports
+## Quality reports
+
+### Tests
 
 - [tests](https://mojo-molotov.github.io/figatellultimate/ci/)
 - [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
+- [macOS](https://mojo-molotov.github.io/figatellultimate/macos/)
 - [real browsers](https://mojo-molotov.github.io/figatellultimate/browsers/)
 - [watch lab](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
+
+### Generated sites
+
+- [example app](https://mojo-molotov.github.io/figatellultimate/example/)
+- [scaffolding](https://mojo-molotov.github.io/figatellultimate/scaffolding/)
+
+### Performance
+
+- [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
 - [benchmarks](https://mojo-molotov.github.io/figatellultimate/benchmarks/)
-- [all reports](https://mojo-molotov.github.io/figatellultimate/)
+- [load test](https://mojo-molotov.github.io/figatellultimate/load/)
+
+[All reports](https://mojo-molotov.github.io/figatellultimate/)
 
 ## License
 

@@ -84,13 +84,12 @@ Title, description, then why it is private and where it ends up ("bundled into `
 
 ## Root README
 
-1. Title and a description of the project in one or two sentences: what it is, for which framework.
-2. Status, once, while it is true ("pre-release: no package is on npm yet").
-3. The first command (`npm create figatellultimate@latest`).
-4. "What it does": five bullets at most, each a bold claim and the fact behind it.
-5. "Packages": one table row per workspace package, linked, a few words each, starting with what a user installs first. Checked against the workspace.
-6. "Contributing": install and `pnpm check`, where the design is documented, the reports.
-7. "License".
+Concise: the documentation site holds the rest.
+
+1. The centered logo and the tagline, then a rule.
+2. "Documentation": the site's link.
+3. "Quality reports": a subheading per kind (Tests, Generated sites, Performance), a list of links under each, then the index of all reports. A report published by a workflow appears here.
+4. "License".
 
 ## Example app
 
