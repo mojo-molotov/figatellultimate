@@ -142,7 +142,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      # No registry-url here: it writes an _authToken that overrides OIDC.
+      # No npm token anywhere in this job: npm and pnpm fall back to it when the OIDC exchange fails.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -172,7 +172,7 @@ Notes:
 - `permissions: {}` at the top, then the minimum per job; `persist-credentials: false` on every checkout.
 - `id-token: write` only on `publish`, which installs with `--ignore-scripts` and builds nothing: no dependency code runs next to the token.
 - `publish` needs `verify`: tarballs that fail a check never reach the registry.
-- No `registry-url` on setup-node in `publish`, no `NPM_TOKEN`.
+- No `NPM_TOKEN` in `publish`: npm and pnpm try OIDC first and fall back to a token, which hides a trusted publisher that does not match. `registry-url` on setup-node is harmless without one, and needed only for another registry.
 
 ## 3. Adapting it
 

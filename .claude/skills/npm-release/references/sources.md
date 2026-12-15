@@ -14,7 +14,8 @@ The registry and the tools change fast. Before relying on a version number, a de
 | changesets CLI | https://changesets.dev/guide/cli | `pack`, `publish-plan`, `publish --stage`, `--from-pack-dir` |
 | changesets/action | https://github.com/changesets/action (and its `select-mode/`, `version/`, `pack/`, `publish/` READMEs, releases page) | inputs, outputs, permissions, v1→v2 changes |
 | changesets CLI changelog | https://github.com/changesets/changesets/blob/main/packages/cli/CHANGELOG.md | breaking changes, Node support |
-| pnpm publish | https://pnpm.io/cli/publish | provenance under trusted publishing, `--loglevel=debug` fallback reason |
+| pnpm publish | https://pnpm.io/cli/publish | provenance under trusted publishing |
+| OIDC before a token | `lib/utils/oidc.js` of the installed npm; `pnpm/crates/publish/src/publish_options.rs` of pnpm/pnpm | what happens when both are there |
 | pnpm workspaces | https://pnpm.io/workspaces | how `workspace:` ranges are rewritten |
 | pnpm package.json | https://pnpm.io/package_json | `publishConfig` overrides |
 | publint | https://publint.dev/ | manifest/exports rules |

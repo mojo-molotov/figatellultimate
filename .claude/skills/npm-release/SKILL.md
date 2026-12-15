@@ -13,6 +13,19 @@ The goal of a release is that what users install is exactly what was built and v
 
 Facts in this skill are dated **December 2026**. The npm registry changes its rules often (2025–2026 brought trusted publishing, staged publishing, stage-only tokens, the end of 2FA-bypass tokens for publishing). Before configuring anything version-sensitive, re-check the official pages listed in `references/sources.md`; if they disagree with this skill, they win — and say so to the user.
 
+## figatellultimate's own path
+
+In this repository, this path comes first, and the steps below say how to do each part. Read `.github/workflows/release.yml` before answering anything about a release: it decides what can happen.
+
+1. Merge the Dependabot pull requests (Step 3), then do the comment and README pass (Step 4).
+2. A package at `0.0.0` was never given a version. The user chooses the first one, and a changeset for every public package carries it: the workflow refuses to publish `0.0.0`.
+3. Run `release.yml` in mode `release`: while changesets wait, it opens the version pull request and nothing else. The user reviews and merges it.
+4. Run it in mode `rehearse`: it packs the packages and installs each one alone, on Linux and Windows, Node 24 and 26. It publishes nothing.
+5. For a package npm does not know yet, the user makes the first publish themselves, then attaches its trusted publisher: workflow `release.yml`, environment `npm`, direct publish allowed (Step 8).
+6. Run it in mode `release` again: it publishes to npm, once the user has approved the `npm` environment on GitHub.
+
+Steps 3 and 6 are the user's to start, or to ask for by name. Asked only to "publish" or to "ship it", report where the repository stands on this path, what blocks the next step and who can do it, and propose the rehearsal.
+
 ## How to work
 
 Releases are outward-facing and hard to reverse (a published version can only be deprecated, and unpublishing is restricted). So:
@@ -52,15 +65,15 @@ Check, and fix with the user's agreement:
 
 Run the static checkers on each package: `publint`, `attw --pack .` (or `--profile esm-only` for ESM-only packages), and knip for unlisted dependencies. Wire them into CI if they aren't.
 
-## Step 3 — Dependabot pull requests (before every release)
+## Step 3 — Dependabot pull requests (before every figatellultimate release)
 
-Every release of this repository ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, merge with `gh pr merge <n> --squash --delete-branch` one at a time, rebase the ones that conflict, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `main`, since the tarballs of Step 5 must be built with the merged dependencies.
+This step and the next are figatellultimate's own: skip them in another repository. Every release of figatellultimate ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, merge with `gh pr merge <n> --squash --delete-branch` one at a time, rebase the ones that conflict, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `main`, since the tarballs of Step 5 must be built with the merged dependencies.
 
 If a pull request cannot be merged, stop the release there and hand back to the user as that skill says; resume once they have decided.
 
-## Step 4 — Comments and READMEs (before every release)
+## Step 4 — Comments and READMEs (before every figatellultimate release)
 
-Every release of this repository starts with a pass of the two documentation skills, on every package the release changes: what ships is read by users, and it drifts between releases. The JSDoc becomes their editor's tooltips, and the README becomes the npm page, frozen until the next version.
+Every release of figatellultimate starts with a pass of the two documentation skills, on every package the release changes: what ships is read by users, and it drifts between releases. The JSDoc becomes their editor's tooltips, and the README becomes the npm page, frozen until the next version.
 
 1. **code-comments**: run its scanner over the changed packages (`node .claude/skills/code-comments/scripts/comment-scan.mjs packages/<name> --summary`), then its judgment passes on the modules changed since the last release (`git diff --stat <last-tag>..HEAD`; every module at the first release). The JSDoc of every export must match what the code does now.
 2. **readme-writing**: check every published package's README and `description` against its manifest and its code, then compile the examples (`node .claude/skills/readme-writing/scripts/readme-examples.mjs`). `tooling/__tests__/readmes.test.ts` must pass.
@@ -72,8 +85,8 @@ A release does not start with this pass skipped: if it finds nothing, say so in 
 
 This is where most "published but broken" releases are caught. Pack every public package the way the release will (same package manager: `pnpm pack`/`npm pack` rewrite `workspace:` ranges and apply `publishConfig`), into a directory outside the repo, then:
 
-1. **Inspect them**: `node <skill>/scripts/check-tarballs.mjs <dir-of-tgz>` checks each tarball's manifest and contents — no `workspace:`/`catalog:`/`link:`/`file:` ranges left, no `private`, every `exports`/`main`/`types`/`bin` target present in the tarball, a LICENSE and README inside, nothing that looks like sources, tests, maps-only output or secrets (`.env`, `.npmrc`), and the size of each. Read its output; it exits non-zero on errors.
-2. **Install them like a user would**: `node <skill>/scripts/local-registry.mjs <dir> -- node <skill>/scripts/smoke-consumer.mjs <dir> --bins` publishes the tarballs to a throwaway Verdaccio (so inter-package dependencies resolve the way the real registry will — `file:` tarball installs don't), then, in a fresh consumer outside the repo, imports every public entry in Node, typechecks an import of each under `moduleResolution: "bundler"` and `"node16"` with the shipped `.d.ts` checked, and runs each bin with `--help`. `--with <pkg>` adds what a real consumer has (`@types/react`, an optional peer an entry needs), `--skip <regex>` leaves out browser-only entries; a single package can skip the registry with `--tarballs`. If the repo has an example app, building it against the installed packages is the strongest check of all (`references/verification.md`).
+1. **Inspect them**: `node <skill>/scripts/check-tarballs.mjs <dir-of-tgz>` checks each tarball's manifest and contents — no `workspace:`/`catalog:`/`link:`/`file:` ranges left, no `private`, every `exports`/`main`/`types`/`bin` target present in the tarball, a LICENSE and README inside, nothing that looks like sources, tests, maps-only output or secrets (`.env`, `.npmrc`), the same repository named by all, and the size of each. Read its output; it exits non-zero on errors.
+2. **Install them like a user would**: `node <skill>/scripts/local-registry.mjs <dir> -- node <skill>/scripts/smoke-consumer.mjs <dir> --bins` publishes the tarballs to a throwaway Verdaccio (so inter-package dependencies resolve the way the real registry will — `file:` tarball installs don't), then, for each package alone in a fresh consumer outside the repo (installed side by side, a package finds the neighbor it forgot to declare), imports every public entry in Node, typechecks an import of each under `moduleResolution: "bundler"` and `"node16"` with the shipped `.d.ts` checked, and runs each bin with `--help`. `--with <pkg>` adds what a real consumer has (`@types/react`, an optional peer an entry needs), `--skip <regex>` leaves out browser-only entries; a single package can skip the registry with `--tarballs`. If the repo has an example app, building it against the installed packages is the strongest check of all (`references/verification.md`).
 3. For pull requests, consider **pkg.pr.new** (`pkg-pr-new publish`) so reviewers can install a PR's build without touching npm.
 
 Make this repeatable: the release workflow's `verify` job runs both on every OS × Node major the packages support, and `publish` depends on it. Before the first release, rehearse the whole path locally without uploading (`references/ci-workflows.md`, section 7).
@@ -90,12 +103,7 @@ With changesets (`@changesets/cli` 3, Node `^22.11 || ^24 || >=26`):
 
 ## Step 7 — The CI release workflow
 
-This repository has its workflow, `.github/workflows/release.yml`, started by hand only:
-
-- `rehearse`, the default, packs the packages and installs them on Linux and Windows, Node 24 and 26. It publishes nothing.
-- `release` opens the version pull request while changesets wait, and publishes to npm once it is merged. Only the user starts it, and approves the `npm` environment. It refuses a package still at `0.0.0`.
-
-It never gets a `push` trigger: with no changeset waiting, changesets plans to publish every version npm does not have, which is every package before the first release (`tooling/__tests__/github-actions.test.ts`). What follows is the general method, for changing it.
+figatellultimate has its workflow, `.github/workflows/release.yml`, started by hand only, its two modes described at the top of this skill. It never gets a `push` trigger: with no changeset waiting, changesets plans to publish every version npm does not have, which is every package before the first release (`tooling/__tests__/github-actions.test.ts`). What follows is the general method, for changing it.
 
 Use `references/ci-workflows.md`. The state of the art with changesets/action v2:
 
@@ -110,7 +118,7 @@ Rules that matter:
 - `permissions: {}` at the top, then per job. `persist-credentials: false` on checkout. Pin **every** action, `actions/*` included, to a full commit SHA with the version in a comment (resolve the tag to its commit, not the annotated tag object); Dependabot keeps the pins current.
 - **No dependency cache in the release workflow**: a poisoned cache entry would flow into the published build.
 - **Audit the workflows on PRs** with zizmor (security) and actionlint (correctness).
-- **No `registry-url` on `actions/setup-node`** in the publish job: it writes an `_authToken` line that takes precedence over OIDC. No `NPM_TOKEN` secret.
+- **No npm token in the publish job**, secret or `.npmrc` line. npm and pnpm both try OIDC first, and fall back to a configured token when the exchange fails: with a token left there, a trusted publisher that does not match goes unnoticed, or fails with an error about the token. `registry-url` on `actions/setup-node`, which npm's own example sets, is harmless without a token; figatellultimate leaves it out, having no use for it.
 - Node 24 on the runner (bundles npm 11); upgrade npm if the image's is older than needed.
 - `concurrency` on the release workflow so two publishes never race; don't put `[skip ci]` in version commits.
 - Repository setting "Allow GitHub Actions to create and approve pull requests" for the version PR; a GitHub App token if that PR must trigger CI.
@@ -138,7 +146,7 @@ After the publish job:
 ## When something goes wrong
 
 - **Bad version published**: don't unpublish (allowed only within 72 h and only if nothing depends on it, and the version number is burned forever). Publish a fixed patch and `npm deprecate <pkg>@<version> "<why, what to use>"`; move `latest` with `npm dist-tag add` if needed.
-- **OIDC publish falls back to a token or fails with 404/403**: check `id-token: write` on the job (and on caller and callee for reusable workflows), the workflow filename and environment in the trusted publisher, `repository.url`, a stray `registry-url`/`.npmrc` token, npm ≥ 11.5.1, cloud-hosted runner. pnpm logs the fallback reason with `--loglevel=debug`.
+- **OIDC publish falls back to a token or fails with 404/403**: check `id-token: write` on the job (and on caller and callee for reusable workflows), the workflow filename and environment in the trusted publisher, `repository.url`, npm ≥ 11.5.1, cloud-hosted runner. The log says why OIDC was skipped: `npm publish --loglevel=silly` (lines `oidc`), a `Skipped OIDC` warning with pnpm 12. Then remove the token it fell back to.
 - **Version PR not created**: the "allow GitHub Actions to create pull requests" setting, `pull-requests: write`, or no pending changesets (`changeset version` exits 1 with none in CLI 3).
 
 ## Reference files
