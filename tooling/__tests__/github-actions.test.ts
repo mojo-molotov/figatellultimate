@@ -256,4 +256,36 @@ describe('GitHub Actions', () => {
       /report:[\s\S]*?if:\s*[^\n]*github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/,
     );
   });
+
+  it('publishes to npm by hand only, what was verified, the right to publish given to one job', () => {
+    const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+    const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
+    const publish = jobs.find((job) => job.startsWith('  publish:')) ?? '';
+
+    // Precondition: the jobs were read.
+    expect(jobs.map((job) => job.trim().split(':')[0])).toEqual(['plan', 'version', 'pack', 'verify', 'publish']);
+
+    // A push would publish every package at 0.0.0: without a changeset, what npm does not have is to be published.
+    expect(head).toMatch(/^on:\n {2}workflow_dispatch:\n/m);
+    expect(head).not.toMatch(/^ {2}(?:push|pull_request|schedule|workflow_run|release):/m);
+    expect(head).toMatch(/default: rehearse/);
+    expect(head).toMatch(/^permissions: \{\}$/m);
+
+    // Skipped when a job it needs failed: `if` holds no status function, which would lift that.
+    expect(publish).toContain('needs: [pack, verify]');
+    expect(publish).toMatch(/^ {4}if: inputs\.mode == 'release'$/m);
+    expect(publish).toContain('environment: npm');
+    expect(publish).toContain('--ignore-scripts');
+
+    // npm's trusted publishing: one job holds the right, in one workflow, and no token or shared cache comes near it.
+    expect(
+      files
+        .filter((file) => /id-token: write/.test(readFileSync(file, 'utf8')))
+        .map((file) => relative(ROOT, file).replaceAll('\\', '/'))
+        .sort(),
+    ).toEqual(['.github/workflows/release.yml', '.github/workflows/reports-site.yml']);
+    expect(release.match(/id-token: write/g)).toHaveLength(1);
+    expect(publish).toContain('id-token: write');
+    expect(release).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN|registry-url:|cache: pnpm|actions\/cache/);
+  });
 });

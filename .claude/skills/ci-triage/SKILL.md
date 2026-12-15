@@ -20,6 +20,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mjs` |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
 | Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux; read its report with the benchmark-analysis skill |
+| Release | `release.yml` | dispatch only | the packages packed, then installed from a local registry on Linux and Windows; published to npm in `release` mode only, which the user starts | the npm-release skill, Step 5 |
 | Reports site | `reports-site.yml` | after each workflow above, dispatch | the reports' branches assembled and deployed to GitHub Pages | none: read its log |
 
 "Trigger everything" means `gh workflow run <file>` for each weekly workflow on the commit just pushed. CI runs from the push itself, and Reports site follows each of them. Benchmarks is long and runs only when it is asked for by name. Lighthouse audits the deployed site, so it says nothing of a commit Vercel has not deployed yet.

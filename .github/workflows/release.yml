@@ -1,0 +1,183 @@
+name: Release
+
+# The packages published to npm, started by hand, never by a push:
+#
+#     changesets waiting ── release ──> version: the "version packages" pull request, to read and merge
+#     none waiting ──> pack: the tarballs ──> verify: installed as a user does ── release ──> publish: npm, tags, releases
+#
+# A rehearsal, the default, stops before `version` and `publish`: it writes nothing, on npm or here. With changesets
+# waiting it has nothing to pack yet: rehearse once their pull request is merged.
+# By hand only: without a changeset, changesets takes every version npm does not have for one to publish, and the
+# packages are at 0.0.0 until the first release. A release refuses that version too.
+# npm trusts this file by its name, and the `npm` environment (trusted publishing): no token is kept anywhere.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: rehearse packs and verifies only; release opens the version pull request, or publishes to npm
+        type: choice
+        options: [rehearse, release]
+        default: rehearse
+
+permissions: {}
+
+# One release at a time, and none cut halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# No dependency cache in this workflow: an entry another workflow wrote would end up in what is published.
+jobs:
+  plan:
+    name: Plan
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+      publish-plan-artifact-id: ${{ steps.select.outputs.publish-plan-artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - id: select
+        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - name: Refuse to release a version nobody chose
+        if: inputs.mode == 'release' && steps.select.outputs.mode == 'publish'
+        run: |
+          if grep --line-number '"version": "0.0.0"' $(grep --files-without-match '"private": true' packages/*/package.json); then
+            echo '::error::These packages are still at 0.0.0: their first version comes from a changeset.'
+            exit 1
+          fi
+      - name: Say what comes next
+        env:
+          ASKED: ${{ inputs.mode }}
+          FOUND: ${{ steps.select.outputs.mode }}
+        run: |
+          case "$ASKED $FOUND" in
+            'rehearse version') next='Changesets are waiting: nothing to pack before their pull request is merged.' ;;
+            'release version') next='Changesets are waiting: the version pull request is opened or updated.' ;;
+            'rehearse publish') next='The packages are packed and verified, and nothing is published.' ;;
+            'release publish') next='The packages are packed, verified, then published to npm.' ;;
+            *) next='Nothing to release: npm has every version.' ;;
+          esac
+          echo "$next" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  version:
+    name: Open the version pull request
+    needs: plan
+    if: inputs.mode == 'release' && needs.plan.outputs.mode == 'version'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          commit-message: 'chore: version packages'
+          pr-title: 'chore: version packages'
+
+  pack:
+    name: Pack
+    needs: plan
+    if: needs.plan.outputs.mode == 'publish'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build every package
+        run: pnpm build
+      - id: pack
+        uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          publish-plan-artifact-id: ${{ needs.plan.outputs.publish-plan-artifact-id }}
+
+  # The very files `publish` uploads, on every environment the packages support.
+  verify:
+    name: Verify (${{ matrix.os }}, Node ${{ matrix.node }})
+    needs: pack
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [24, 26]
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.pack.outputs.pack-dir-artifact-id }}
+          path: ${{ runner.temp }}/pack
+      - name: Check each tarball's manifest and files
+        run: node .claude/skills/npm-release/scripts/check-tarballs.mjs "$RUNNER_TEMP/pack"
+      # From a throwaway registry, in a folder of its own: every entry imported and typed, every command run. What
+      # `--with` adds is what a user's project has: React's types, and the optional peers some entries need.
+      - name: Install the packages as a user does, and try them
+        run: >-
+          node .claude/skills/npm-release/scripts/local-registry.mjs "$RUNNER_TEMP/pack" --
+          node .claude/skills/npm-release/scripts/smoke-consumer.mjs "$RUNNER_TEMP/pack" --bins
+          --with @types/react@19 --with @types/react-dom@19 --with use-intl@4 --with icu-minify@4
+          --with shiki@4 --with @shikijs/rehype@4 --with @wrksz/themes@2
+
+  publish:
+    name: Publish to npm
+    needs: [pack, verify]
+    if: inputs.mode == 'release'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write # the tags and the GitHub releases
+      id-token: write # npm's trusted publishing, and the provenance: this job alone
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # Without `registry-url`, which writes a token line that npm would use instead of trusted publishing.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # No dependency's script runs beside the right to publish.
+      - name: Install dependencies, without their scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
+          create-github-releases: true
