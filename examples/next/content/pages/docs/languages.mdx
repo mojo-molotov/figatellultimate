@@ -218,8 +218,12 @@ export const routing = defineRouting({
 
 Les anciens liens continuent de marcher, car `/docs/setup` redirige vers `/fr/docs/setup`.
 
-> [!WARNING]
-> Changez toujours les deux fichiers ensemble. Avec `as-needed`, le site redirigerait `/fr/docs/setup` vers `/docs/setup`, alors que le sitemap annonce la première adresse.
+Changez toujours les deux fichiers ensemble. Avec `as-needed`, le site redirigerait `/fr/docs/setup` vers `/docs/setup`, alors que le sitemap annonce la première adresse. Le build s’arrête donc si l’un des deux est oublié&nbsp;:
+
+```text
+✖ defaultLocale is 'explicit' in figatellultimate.config.ts (`urls`) and localePrefix is 'as-needed' in i18n/routing.ts: the default language's pages would be redirected to another address.
+→ write localePrefix: 'always' in i18n/routing.ts, or urls: { defaultLocale: 'implicit' } in figatellultimate.config.ts
+```
 
 ### Langue du navigateur
 

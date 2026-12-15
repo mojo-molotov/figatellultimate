@@ -303,8 +303,6 @@ Ajoutez ensuite la route qui sert la page de chaque série&nbsp;:
 // app/[locale]/series/[...url]/page.tsx
 import { blog } from '@/lib/blog';
 
-export const dynamicParams = true;
-
 export const { generateStaticParams, generateMetadata } = blog.seriesRoute;
 export default blog.seriesRoute.Page;
 ```
@@ -364,8 +362,6 @@ Un site créé avec un blog sert déjà ce flux. Dans un autre projet, ajoutez s
 // app/[locale]/feed.xml/route.ts
 import { blogRoutes } from '@/lib/routes';
 
-export const dynamic = 'force-static';
-export const dynamicParams = false;
 export const { generateStaticParams, GET } = blogRoutes.feedRoute;
 ```
 
@@ -414,27 +410,27 @@ const nextConfig: NextConfig = {
 
 Toutes les options de `blogPreset` sont facultatives&nbsp;:
 
-| Option        | Rôle                                                                                    | Par défaut                          |
-| ------------- | --------------------------------------------------------------------------------------- | ----------------------------------- |
-| `base`        | Le début des adresses du blog.                                                          | `'blog'`                            |
-| `levels`      | Les niveaux de dossiers.                                                                | `['category', 'subcategory']`       |
-| `metadata`    | Les champs du frontmatter qui portent la description, l’image, les dates…               | `title` et `date`                   |
-| `draft`       | Le champ des brouillons, ou `null` pour s’en passer.                                    | `'draft'`                           |
-| `shared`      | Les champs que les traductions reprennent.                                              | aucun                               |
-| `strict`      | Chaque article exigé dans chaque langue, ou non.                                        | comme le site                       |
-| `pagination`  | Le nombre d’éléments par page, pour tout le blog ou par niveau.                         | une seule page                      |
-| `preview`     | Le nombre d’articles montrés sous chaque sous-catégorie.                                | `2`                                 |
-| `images`      | Les images des catégories.                                                              | celle du dernier article            |
-| `tags`        | La liste des tags.                                                                      | pas de tags                         |
-| `authors`     | Les auteurs (`terms`), leurs articles par page (`perPage`) et leur biographie (`bios`). | pas d’auteurs                       |
-| `series`      | Les séries (`terms`) et le champ de leur ordre (`orderField`).                          | pas de séries                       |
-| `related`     | Les points des articles liés, ou `false`.                                               | `tags`&nbsp;: 2, `authors`&nbsp;: 1 |
-| `navLabel`    | La clé du message qui nomme le blog dans le menu.                                       | absent du menu                      |
-| `folderPages` | `false` retire les pages des catégories.                                                | une page par catégorie              |
-| `indexed`     | `false` cache tout le blog aux moteurs de recherche.                                    | `true`                              |
-| `name`        | Le nom de la collection, et du module généré.                                           | `'blog'`                            |
-| `entry`       | Le nom d’un article dans le code généré, comme dans `getBlogPost`.                      | `'blogPost'`                        |
-| `index`       | Le début des adresses où les filtres lisent leurs listes.                               | `'listing'`                         |
+| Option        | Rôle                                                                                    | Par défaut                              |
+| ------------- | --------------------------------------------------------------------------------------- | --------------------------------------- |
+| `base`        | Le début des adresses du blog.                                                          | `'blog'`                                |
+| `levels`      | Les niveaux de dossiers.                                                                | `['category', 'subcategory']`           |
+| `metadata`    | Les champs du frontmatter qui portent la description, l’image, les dates…               | `title`, `description`, `image`, `date` |
+| `draft`       | Le champ des brouillons, ou `null` pour s’en passer.                                    | `'draft'`                               |
+| `shared`      | Les champs que les traductions reprennent.                                              | aucun                                   |
+| `strict`      | Chaque article exigé dans chaque langue, ou non.                                        | comme le site                           |
+| `pagination`  | Le nombre d’éléments par page, pour tout le blog ou par niveau.                         | une seule page                          |
+| `preview`     | Le nombre d’articles montrés sous chaque sous-catégorie.                                | `2`                                     |
+| `images`      | Les images des catégories.                                                              | celle du dernier article                |
+| `tags`        | La liste des tags.                                                                      | pas de tags                             |
+| `authors`     | Les auteurs (`terms`), leurs articles par page (`perPage`) et leur biographie (`bios`). | pas d’auteurs                           |
+| `series`      | Les séries (`terms`) et le champ de leur ordre (`orderField`).                          | pas de séries                           |
+| `related`     | Les points des articles liés, ou `false`.                                               | `tags`&nbsp;: 2, `authors`&nbsp;: 1     |
+| `navLabel`    | La clé du message qui nomme le blog dans le menu.                                       | absent du menu                          |
+| `folderPages` | `false` retire les pages des catégories.                                                | une page par catégorie                  |
+| `indexed`     | `false` cache tout le blog aux moteurs de recherche.                                    | `true`                                  |
+| `name`        | Le nom de la collection, et du module généré.                                           | `'blog'`                                |
+| `entry`       | Le nom d’un article dans le code généré, comme dans `getBlogPost`.                      | `'blogPost'`                            |
+| `index`       | Le début des adresses où les filtres lisent leurs listes.                               | `'listing'`                             |
 
 <Corsicamon who="fiadone" size="big" mood="grinning" caption="Fiadone vous félicite&nbsp;!">
   Votre blog a ses catégories, ses auteurs, ses séries et son flux, et il peut grandir autant que vous.

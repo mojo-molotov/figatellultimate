@@ -389,6 +389,15 @@ $ figatellultimate build
       → in figatellultimate.config.ts, write extensions: ['.mdx', '.md'], or remove .md from `include` in content-collections.ts
 ```
 
+With both extensions, a page exists in one format only. If `tailwind.md` and `tailwind.mdx` are in the same folder, they give the same URL, and the build asks you to choose:
+
+```text
+$ figatellultimate build
+  content/pages/docs/tailwind.md
+    ✖ this page is written twice, side by side: tailwind.md and tailwind.mdx  [key-collision]
+      → choose one of the two formats and remove the other file, or rename it if it is another page
+```
+
 ### Name length
 
 A file or folder name becomes a piece of a URL.  
@@ -584,6 +593,19 @@ updated: 2026-03-02
 
 > [!WARNING]
 > The values in `metadata` must exactly match the frontmatter field names. Here, `metadata.image` reads the `cover` field.
+
+With a preset, write only what changes.  
+`pagesCollection`, `blogPreset` and `landingPagesCollection` already read the `title`, `description` and `image` fields, and your settings add to them:
+
+```ts
+// figatellultimate.config.ts
+landingPages: landingPagesCollection({
+  metadata: { image: 'cover' }, // `title` and `description` are still read
+}),
+```
+
+`pagesCollection` also reads `order`, and `blogPreset` the publication date in `date`.  
+A collection written with `defineCollection` reads only the fields you name. Without `title`, the tab of its pages shows nothing but the site’s name.
 
 Here are all the keys that name a field:
 
@@ -1223,6 +1245,8 @@ Documentation
 ├── Changelog
 └── Glossary
 ```
+
+Two pages may have the same `order`: they are then sorted by title. Since titles are translated, their order may change from one language to another. To keep it everywhere, give them two different numbers.
 
 The menu of this documentation follows its pages’ `order`.
 

@@ -11,8 +11,6 @@ import { notFound } from 'next/navigation';
 import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false;
-
 export function generateStaticParams() {
   return mountedUrls.map((item) => ({ locale: item.locale, url: segmentsOf(item.url, item.locale) }));
 }
@@ -24,9 +22,19 @@ export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
 
   const found = await findByUrl(urlOf(locale, url));
 
-  if (found === undefined) notFound();
+  if (found === undefined) notFound(); // unknown URL, 404
   // found.kind: 'entry' (found.entry.data, found.entry.body), 'folder' or 'term'
 }
+```
+
+next-intl's `localePrefix` (`i18n/routing.ts`) must agree with `urls.defaultLocale` in `figatellultimate.config.ts`: `'as-needed'` with `'implicit'` (the default), `'always'` with `'explicit'`. `figatellultimate build`, run by `withFigatellultimateNext`, refuses two that disagree.
+
+Route files export no segment config: `dynamic`, `dynamicParams`, `revalidate` and `fetchCache` are not needed, and Next refuses them once `cacheComponents` is on. `generateStaticParams` beside `GET` or the page is what prerenders a route, with and without Cache Components.
+
+With `partialPrefetching: true`, which `create-next-app` sets beside `cacheComponents: true`, Next answers 200 to an unknown URL unless the page asks for static navigations. Add the line to every page figatellultimate serves, or to a layout above them; without it `figatellultimate build`, run by `withFigatellultimateNext`, stops and names the pages:
+
+```tsx
+export const ensureStatic = 'navigation'; // only with cacheComponents: Next refuses it otherwise
 ```
 
 `findByUrl` gives one of three kinds, each rendered by the app:

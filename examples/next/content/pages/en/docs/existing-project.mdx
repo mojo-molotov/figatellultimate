@@ -171,8 +171,6 @@ import { notFound } from 'next/navigation';
 
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false; // unknown URL, 404
-
 export function generateStaticParams() {
   return mountedUrls.map((item) => ({ url: segmentsOf(item.url, item.locale) }));
 }
@@ -181,7 +179,7 @@ async function entryOf({ params }: PageProps<'/[[...url]]'>) {
   const { url } = await params;
   const found = await findByUrl(urlOf('en', url));
 
-  if (found?.kind !== 'entry') notFound();
+  if (found?.kind !== 'entry') notFound(); // unknown URL, 404
 
   return found.entry;
 }
@@ -207,8 +205,6 @@ import { notFound } from 'next/navigation';
 
 import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false; // unknown URL, 404
-
 export function generateStaticParams() {
   return routeParamsOf('').map(({ url }) => ({ url }));
 }
@@ -217,7 +213,7 @@ async function entryOf({ params }: PageProps<'/[[...url]]'>) {
   const { url } = await params;
   const found = await pageAt(Promise.resolve({ locale: 'en', url }), '');
 
-  if (found?.kind !== 'entry') notFound();
+  if (found?.kind !== 'entry') notFound(); // unknown URL, 404
 
   return found.entry;
 }
@@ -235,16 +231,16 @@ export default async function Page(props: PageProps<'/[[...url]]'>) {
 }
 ```
 
-### Use it with Cache Components
+### Use it with partial prefetching
 
-`create-next-app` turns `cacheComponents` on in new projects. If your `next.config.ts` file has this option, Next refuses `dynamicParams` and stops the build. Replace that line of the route:
+`create-next-app` turns `cacheComponents` and `partialPrefetching` on in new projects. The first option asks for nothing. If your `next.config.ts` file has the second one too, add a line to the route:
 
 ```tsx
 // app/[[...url]]/page.tsx
 export const ensureStatic = 'navigation'; // unknown URL, 404
 ```
 
-Removing `dynamicParams` is not enough: an unknown URL would then answer 200 instead of 404.
+Without it, an unknown URL would answer 200 instead of 404, so the build stops and asks you for it.
 
 ## Create a page
 
@@ -299,8 +295,6 @@ import { notFound } from 'next/navigation';
 
 import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false; // unknown URL, 404
-
 export function generateStaticParams() {
   return routeParamsOf('blog').map(({ url }) => ({ url }));
 }
@@ -309,7 +303,7 @@ async function entryOf({ params }: PageProps<'/blog/[[...url]]'>) {
   const { url } = await params;
   const found = await pageAt(Promise.resolve({ locale: 'en', url }), 'blog');
 
-  if (found?.kind !== 'entry') notFound();
+  if (found?.kind !== 'entry') notFound(); // unknown URL, 404
 
   return found.entry;
 }

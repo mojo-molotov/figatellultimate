@@ -153,7 +153,6 @@ export const sections = createNextSections(siteKit, sectionBatches, { base: '' }
 // app/[locale]/[[...url]]/page.tsx
 import { sections } from '@/lib/sections';
 
-export const dynamicParams = true;
 export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
 export default sections.pagesRoute.Page;
 ```
@@ -164,8 +163,6 @@ Une longue section a aussi besoin de la route de ses lots&nbsp;:
 // app/[locale]/section-batches/[...slug]/route.ts : les lots, en JSON statique
 import { sectionBatches } from '@/lib/routes';
 
-export const dynamic = 'force-static';
-export const dynamicParams = false;
 export const { GET, generateStaticParams } = sectionBatches.sectionBatchesRoute;
 ```
 
@@ -314,8 +311,6 @@ import { notFound } from 'next/navigation';
 import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false;
-
 export function generateStaticParams() {
   return mountedUrls.map((item) => ({ locale: item.locale, url: segmentsOf(item.url, item.locale) }));
 }
@@ -345,8 +340,6 @@ import { metadataOf } from '@figatellultimate/site';
 
 import { metadataFields, pageAt, routeParamsOf } from '#figatellultimate/urls';
 import { site } from '@/site';
-
-export const dynamicParams = true;
 
 const route = contentPage({
   base: 'lp',
@@ -379,6 +372,46 @@ Ces fonctions construisent une route à la fois, si vous préférez composer les
 | `@figatellultimate/next16/pages`         | `contentPage`, `sectionPage` (avec `/page/2` et suivantes), `ownPage` (la page propre d’une entrée)                                                                 |
 | `@figatellultimate/next16/routes`        | `blogFeedRoute`, `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `localeTextRoute`, `createMarkdownProxy`, `createPageResolver` |
 | `@figatellultimate/next16/listing-index` | `blogListingRoute`, `sectionBatchesRoute`, `listingIndexRoute`                                                                                                      |
+
+## Cache Components
+
+<Corsicamon who="coppa" size="mini" mood="scared">
+  J’ai activé `cacheComponents`, est-ce que mes pages restent statiques&nbsp;?
+</Corsicamon>
+
+Oui. Les mêmes fichiers de route servent avec et sans cette option. Chaque page est écrite au build, la recherche trouve les mêmes résultats, et une URL inconnue répond toujours 404.
+
+La directive `'use cache'` n’apporte rien à ces pages, car leur contenu est déjà lu au build.  
+Gardez-la pour vos propres données, comme un prix ou un stock.
+
+### Préchargement partiel
+
+`create-next-app` active une seconde option dans les nouveaux projets, `partialPrefetching`. Next envoie le début d’une page avant de savoir si son URL existe. Une URL inconnue affiche alors votre page 404 avec un statut 200, et les outils qui cherchent les liens morts ne la repèrent plus.
+
+Pour garder de vraies 404, demandez une navigation statique dans chaque page servie par figatellultimate&nbsp;:
+
+```tsx
+// app/[locale]/[[...url]]/page.tsx
+import { sections } from '@/lib/sections';
+
+export const ensureStatic = 'navigation'; // URL inconnue, 404
+
+export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
+export default sections.pagesRoute.Page;
+```
+
+Si une page l’oublie, le build s’arrête et la nomme&nbsp;:
+
+```text
+$ next build
+✖ partialPrefetching is on in next.config.ts: an unknown URL would answer 200 instead of 404, from app/[locale]/[[...url]]/page.tsx.
+→ add `export const ensureStatic = 'navigation';` to this page, or turn partialPrefetching off
+```
+
+La ligne peut aussi s’écrire dans un `layout.tsx`, pour toutes les pages qu’il contient. Mais si l’une des vôtres lit des cookies ou des en-têtes, Next arrêtera le build&nbsp;: écrivez alors la ligne page par page.
+
+> [!WARNING]
+> Sans `cacheComponents`, Next refuse `ensureStatic`. Retirez la ligne si vous désactivez l’option.
 
 ## Page propre à une entrée
 

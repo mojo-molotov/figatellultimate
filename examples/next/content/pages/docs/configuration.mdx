@@ -390,6 +390,15 @@ $ figatellultimate build
       → in figatellultimate.config.ts, write extensions: ['.mdx', '.md'], or remove .md from `include` in content-collections.ts
 ```
 
+Avec les deux extensions, une page n’existe que dans un seul format. Si `tailwind.md` et `tailwind.mdx` sont dans le même dossier, ils donnent la même adresse, et le build vous demande de choisir&nbsp;:
+
+```text
+$ figatellultimate build
+  content/pages/docs/tailwind.md
+    ✖ this page is written twice, side by side: tailwind.md and tailwind.mdx  [key-collision]
+      → choose one of the two formats and remove the other file, or rename it if it is another page
+```
+
 ### Longueur des noms
 
 Un nom de fichier ou de dossier devient un morceau d’adresse.  
@@ -584,6 +593,19 @@ updated: 2026-03-02
 
 > [!WARNING]
 > Les valeurs de `metadata` doivent correspondre exactement aux noms des champs du frontmatter. Ici, `metadata.image` lit le champ `cover`.
+
+Avec un préréglage, n’écrivez que ce qui change.  
+`pagesCollection`, `blogPreset` et `landingPagesCollection` lisent déjà les champs `title`, `description` et `image`, et vos réglages s’y ajoutent&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+landingPages: landingPagesCollection({
+  metadata: { image: 'cover' }, // `title` et `description` restent lus
+}),
+```
+
+`pagesCollection` lit aussi `order`, et `blogPreset` la date de publication dans `date`.  
+Une collection écrite avec `defineCollection` ne lit que les champs que vous nommez. Sans `title`, l’onglet de ses pages n’affiche que le nom du site.
 
 Voici toutes les clés qui nomment un champ&nbsp;:
 
@@ -1222,6 +1244,8 @@ Documentation
 ├── Changements
 └── Glossaire
 ```
+
+Deux pages peuvent porter le même `order`&nbsp;: elles sont alors triées par titre. Comme les titres sont traduits, leur ordre peut changer d’une langue à l’autre. Pour le garder partout, donnez-leur deux nombres différents.
 
 Le menu de cette documentation suit les `order` de ses pages.
 

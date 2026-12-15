@@ -173,8 +173,6 @@ import { notFound } from 'next/navigation';
 
 import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false; // URL inconnue, 404
-
 export function generateStaticParams() {
   return mountedUrls.map((item) => ({ url: segmentsOf(item.url, item.locale) }));
 }
@@ -183,7 +181,7 @@ async function entryOf({ params }: PageProps<'/[[...url]]'>) {
   const { url } = await params;
   const found = await findByUrl(urlOf('fr', url));
 
-  if (found?.kind !== 'entry') notFound();
+  if (found?.kind !== 'entry') notFound(); // URL inconnue, 404
 
   return found.entry;
 }
@@ -209,8 +207,6 @@ import { notFound } from 'next/navigation';
 
 import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false; // URL inconnue, 404
-
 export function generateStaticParams() {
   return routeParamsOf('').map(({ url }) => ({ url }));
 }
@@ -219,7 +215,7 @@ async function entryOf({ params }: PageProps<'/[[...url]]'>) {
   const { url } = await params;
   const found = await pageAt(Promise.resolve({ locale: 'fr', url }), '');
 
-  if (found?.kind !== 'entry') notFound();
+  if (found?.kind !== 'entry') notFound(); // URL inconnue, 404
 
   return found.entry;
 }
@@ -237,16 +233,17 @@ export default async function Page(props: PageProps<'/[[...url]]'>) {
 }
 ```
 
-### Projet avec Cache Components
+### Projet avec préchargement partiel
 
-`create-next-app` active `cacheComponents` dans les nouveaux projets. Si votre fichier `next.config.ts` contient cette option, Next refuse `dynamicParams` et arrête le build. Remplacez cette ligne de la route&nbsp;:
+`create-next-app` active `cacheComponents` et `partialPrefetching` dans les nouveaux projets. La première option ne demande rien. Si votre fichier `next.config.ts` contient aussi la seconde, ajoutez une ligne à la route&nbsp;:
 
 ```tsx
 // app/[[...url]]/page.tsx
 export const ensureStatic = 'navigation'; // URL inconnue, 404
 ```
 
-Ne vous contentez pas de retirer `dynamicParams`&nbsp;: une URL inconnue répondrait alors 200 au lieu de 404.
+Sans elle, une URL inconnue répondrait 200 au lieu de 404.  
+Le build s’arrête donc pour vous la demander.
 
 ## Création d’une page
 
@@ -301,8 +298,6 @@ import { notFound } from 'next/navigation';
 
 import { pageAt, routeParamsOf } from '#figatellultimate/urls';
 
-export const dynamicParams = false; // URL inconnue, 404
-
 export function generateStaticParams() {
   return routeParamsOf('blog').map(({ url }) => ({ url }));
 }
@@ -311,7 +306,7 @@ async function entryOf({ params }: PageProps<'/blog/[[...url]]'>) {
   const { url } = await params;
   const found = await pageAt(Promise.resolve({ locale: 'fr', url }), 'blog');
 
-  if (found?.kind !== 'entry') notFound();
+  if (found?.kind !== 'entry') notFound(); // URL inconnue, 404
 
   return found.entry;
 }

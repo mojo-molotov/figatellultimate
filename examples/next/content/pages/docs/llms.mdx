@@ -183,9 +183,7 @@ export const siteCore = createNextSiteCore(siteManifest, {
 // app/.well-known/ard.json/route.ts
 import { siteCore } from '@/lib/routes';
 
-export const dynamic = 'force-static';
-
-export const { GET } = siteCore.ardRoutes.ard;
+export const { GET, generateStaticParams } = siteCore.ardRoutes.ard;
 ```
 
 Ce site y liste la skill qui apprend aux agents à l’utiliser, [use-figatellultimate](https://figatellultimate.vercel.app/skills/use-figatellultimate/SKILL.md).

@@ -301,8 +301,6 @@ Then add the route that serves each series’ page:
 // app/[locale]/series/[...url]/page.tsx
 import { blog } from '@/lib/blog';
 
-export const dynamicParams = true;
-
 export const { generateStaticParams, generateMetadata } = blog.seriesRoute;
 export default blog.seriesRoute.Page;
 ```
@@ -362,8 +360,6 @@ A site created with a blog already serves this feed. In another project, add its
 // app/[locale]/feed.xml/route.ts
 import { blogRoutes } from '@/lib/routes';
 
-export const dynamic = 'force-static';
-export const dynamicParams = false;
 export const { generateStaticParams, GET } = blogRoutes.feedRoute;
 ```
 
@@ -412,27 +408,27 @@ const nextConfig: NextConfig = {
 
 Every option of `blogPreset` is optional:
 
-| Option        | Role                                                                                  | Default                       |
-| ------------- | ------------------------------------------------------------------------------------- | ----------------------------- |
-| `base`        | The start of the blog’s addresses.                                                    | `'blog'`                      |
-| `levels`      | The levels of folders.                                                                | `['category', 'subcategory']` |
-| `metadata`    | The frontmatter fields holding the description, the image, the dates…                 | `title` and `date`            |
-| `draft`       | The field of the drafts, or `null` to do without.                                     | `'draft'`                     |
-| `shared`      | The fields translations inherit.                                                      | none                          |
-| `strict`      | Whether every post must exist in every language.                                      | as the site                   |
-| `pagination`  | The number of items per page, for the whole blog or per level.                        | a single page                 |
-| `preview`     | The number of posts shown under each subcategory.                                     | `2`                           |
-| `images`      | The images of the categories.                                                         | the newest post’s             |
-| `tags`        | The list of tags.                                                                     | no tags                       |
-| `authors`     | The authors (`terms`), their posts per page (`perPage`) and their biography (`bios`). | no authors                    |
-| `series`      | The series (`terms`) and the field of their order (`orderField`).                     | no series                     |
-| `related`     | The points of related posts, or `false`.                                              | `tags`: 2, `authors`: 1       |
-| `navLabel`    | The key of the message naming the blog in the menu.                                   | left out of the menu          |
-| `folderPages` | `false` removes the categories’ pages.                                                | one page per category         |
-| `indexed`     | `false` hides the whole blog from search engines.                                     | `true`                        |
-| `name`        | The name of the collection, and of the generated module.                              | `'blog'`                      |
-| `entry`       | The name of a post in the generated code, as in `getBlogPost`.                        | `'blogPost'`                  |
-| `index`       | The start of the addresses where the filters read their lists.                        | `'listing'`                   |
+| Option        | Role                                                                                  | Default                                 |
+| ------------- | ------------------------------------------------------------------------------------- | --------------------------------------- |
+| `base`        | The start of the blog’s addresses.                                                    | `'blog'`                                |
+| `levels`      | The levels of folders.                                                                | `['category', 'subcategory']`           |
+| `metadata`    | The frontmatter fields holding the description, the image, the dates…                 | `title`, `description`, `image`, `date` |
+| `draft`       | The field of the drafts, or `null` to do without.                                     | `'draft'`                               |
+| `shared`      | The fields translations inherit.                                                      | none                                    |
+| `strict`      | Whether every post must exist in every language.                                      | as the site                             |
+| `pagination`  | The number of items per page, for the whole blog or per level.                        | a single page                           |
+| `preview`     | The number of posts shown under each subcategory.                                     | `2`                                     |
+| `images`      | The images of the categories.                                                         | the newest post’s                       |
+| `tags`        | The list of tags.                                                                     | no tags                                 |
+| `authors`     | The authors (`terms`), their posts per page (`perPage`) and their biography (`bios`). | no authors                              |
+| `series`      | The series (`terms`) and the field of their order (`orderField`).                     | no series                               |
+| `related`     | The points of related posts, or `false`.                                              | `tags`: 2, `authors`: 1                 |
+| `navLabel`    | The key of the message naming the blog in the menu.                                   | left out of the menu                    |
+| `folderPages` | `false` removes the categories’ pages.                                                | one page per category                   |
+| `indexed`     | `false` hides the whole blog from search engines.                                     | `true`                                  |
+| `name`        | The name of the collection, and of the generated module.                              | `'blog'`                                |
+| `entry`       | The name of a post in the generated code, as in `getBlogPost`.                        | `'blogPost'`                            |
+| `index`       | The start of the addresses where the filters read their lists.                        | `'listing'`                             |
 
 <Corsicamon who="fiadone" size="big" mood="grinning" caption="Fiadone congratulates you!">
   Your blog has its categories, its authors, its series and its feed, and it can grow as much as you do.

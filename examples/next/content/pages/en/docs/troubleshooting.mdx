@@ -200,6 +200,19 @@ Disable it for this project, and you’re back to a single watch.
 
 ## Production
 
+### `dynamicParams` refused by Cache Components
+
+Next’s build stops on a route, with this message:
+
+```text
+Route segment config "dynamicParams" is not compatible with `nextConfig.cacheComponents`. Please remove it.
+```
+
+That route exports one of Next’s former settings, which `cacheComponents` replaces.  
+The same goes for `dynamic`, `revalidate` and `fetchCache`.
+
+Remove the line: figatellultimate’s routes are static without it, and an unknown URL answers 404 there.
+
 ### Page missing from the built site
 
 <Corsicamon who="casu-martzu" size="mini" mood="crying">
