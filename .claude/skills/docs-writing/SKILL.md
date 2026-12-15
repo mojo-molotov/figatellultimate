@@ -46,7 +46,7 @@ These are the faults found most often in generated documentation, this project's
 
 **No inflation.** No "powerful", "seamless", "robust", "blazing", « puissant », « fluide », « robuste », no "plays a key role", no "a testament to". Replace an adjective by the fact that would justify it: not "fast search" but "results appear as you type, from an index in the browser".
 
-**No announcements.** Cut "In this guide, we will...", "It's worth noting that...", "Note that", « Il est important de noter », « Dans cette section », and every closing line that restates the paragraph. Open on the substance; stop when it is said.
+**No announcements.** Cut "In this guide, we will...", "It's worth noting that...", "Note that", « Il est important de noter », « Dans cette section », and every closing line that restates the paragraph. Open on the substance; stop when it is said. A long page is the one place for a word about its path, in its opening and at its real turns, and each such sentence states a fact of its own (`references/structure.md`, « Long pages »).
 
 **No staged contrasts.** "Not X, but Y", "It's not just X, it's Y", "Y rather than X" argue against something nobody said. State Y.
 
@@ -172,7 +172,7 @@ The scanner stays primitive on purpose: a few patterns, no ambition to catch eve
 Read the whole page once for each, fixing as you go:
 
 1. **As the reader**, straight through, noting where you had to read a sentence twice. Those sentences are the ones to split.
-2. **Headings alone**, in order: they name subjects, one grammar per kind, no two alike.
+2. **Headings alone**, in order: they name subjects, one grammar per kind, no two alike, in an order whose reason can be said in one sentence (`references/structure.md`, « Long pages »).
 3. **First sentences** of each paragraph: no three in a row with the same shape or opening words.
 4. **Last sentences**: delete every summing-up line, slogan or epigram.
 5. **Claims**: every adjective of quality ("fast", "simple", "accessible") is either backed by a fact in the same sentence or removed.

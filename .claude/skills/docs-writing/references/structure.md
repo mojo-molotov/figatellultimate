@@ -7,7 +7,8 @@
 3. Openings
 4. Paragraphs, examples, lists and tables
 5. Two languages
-6. What well-known projects do
+6. Long pages
+7. What well-known projects do
 
 ## 1. Page types
 
@@ -79,7 +80,7 @@ Avoid the meta opening ("This page will guide you through...", which Next.js and
 
 A reader lands on any page from a search (Mark Baker's *Every Page is Page One*), so a page must make sense on its own. The h1, the meta description, the sidebar and the breadcrumb already give that context; the opening does not restate it, and a page may start on its first heading or snippet.
 
-The first paragraph, when there is one, is one to three sentences, each carrying a fact. Prerequisites, if any, come right after it as a bullet list, one requirement per item. The reader is never addressed (no « vous », no "you"): see `anti-slop.md`.
+The first paragraph, when there is one, is one to three sentences, each carrying a fact. A long page's may say the path it follows and what the reader may skip (see « Long pages »). Prerequisites, if any, come right after it as a bullet list, one requirement per item.
 
 ## 4. Paragraphs, examples, lists and tables
 
@@ -102,7 +103,44 @@ When a site has French and English pages for the same content:
 - Terms of the domain fixed once per language and used consistently (`collection` stays « collection »; a UI label is quoted as the UI writes it in that language).
 - French typography (no-break spaces, typographic apostrophes, « » quotes) in French text only; code, inline code and URLs keep their own syntax.
 
-## 6. What well-known projects do
+## 6. Long pages
+
+A long reference page is not a fault, and length alone is never a reason to split it: one page is searched, linked and read in one place. What makes it tiring is an order with no reason, the « fourre-tout ». The configuration page's 21 sections were each right, yet they mixed the site's settings with the collections' options, and drafts hid under a table of options.
+
+**Find the thread first.** Ask what the reader's thing goes through, and order the sections along it. For the configuration it is a document: where it is stored (locales, collections, files), its address (URLs, routes), what it holds (metadata, MDX, code, images), what ties it to the others (taxonomies, related entries, folder pages, navigation), what is published of it (drafts, deindexing, LLMs). An order by package, by date of addition or by the option's place in the types is the tool's, not the reader's.
+
+To test a thread, write beside each section the one question it answers along the path (« où ? », « à quelle adresse ? », « avec quoi dedans ? », « relié à quoi ? », « visible par qui ? »). A section answering two of them holds two subjects: the images' checks answer « avec quoi dedans ? », but the image a folder borrows from its newest post belongs to the folder pages. A section answering none is a leftover to place, never a « Divers » at the end. The groups stay in the writer's plan: no « Partie 2 » heading, no summary of the plan on the page.
+
+- **The shortest path comes first**: what is enough for most readers (the presets) opens the page, the details follow.
+- **Each subject sits where the reader looks for it**, not where its option is declared: the fields translations share go under the locales, though `shared` is an option of a collection.
+- **A subject someone looks for by name has a heading.** Read the table of contents alone, looking for five settings: each must be found without opening a section.
+- **A section holding several subjects gets subheadings**: the normal case, the exception, the mistake the build catches (« Extensions », « Longueur des noms », « Dossier généré »). One idea needs none.
+- **Two questions of a mascot in one section** mean two subjects: raise one to its own section.
+
+**Say the thread, lightly.** Moving sections is half of the work: a good order the reader cannot see still reads as a list. Two means, and no more:
+
+- an opening of one or two sentences, which says the path and what the reader may skip: « Cette page suit vos documents, de leur dossier à leur publication. Pour un site courant, avec des pages et un blog, les préréglages suffisent souvent, et vous lirez le reste le jour où vous voudrez changer un réglage. »
+- a passing sentence or two where the page changes subject, on a handful of sections, never on all. It starts from what the reader has just read and states a fact that holds without the transition: « Un dossier range chaque article à un seul endroit. Les taxonomies le rattachent aussi à des tags, à des auteurs ou à une série. »
+
+A passing sentence is a hinge: its first half stands on what is known, its second opens what comes. The hinges that worked, each from a real relation between the two subjects:
+
+| Relation | Passing sentence |
+|---|---|
+| what the last subject cannot do | « Un dossier range chaque article à un seul endroit. Les taxonomies le rattachent aussi à des tags… » |
+| the part, then the whole | « Une collection donne une adresse à chacun de ses documents… Quelques choix valent en revanche pour tout le site… » |
+| a state reached, then the next decision | « Une fois le document servi à son adresse, son frontmatter décide de ce qu’en montrent les onglets… » |
+| the place on the page or in the file | « Sous le frontmatter, le texte s’écrit en MDX… » |
+| the default, then the exception | « Par défaut, chaque document est publié… Vous pouvez en garder certains à l’écart… » |
+
+Vary the relation from one hinge to the next; that, more than the wording, keeps the page from sounding mechanical. Find the relation before the sentence: when none comes, the two sections may be in the wrong order, or simply need no hinge. Never invent a fact to make the link: « beaucoup de lecteurs passent par la liste d’une catégorie » was dropped before the folder pages, since nothing showed it. And read the hinge with the sentence that follows: « Le bloc `urls` règle… » twice in a row says one thing twice.
+
+The same movement serves inside a section: the definition, its example, then the mascot's question. A question placed before the definition (« Mes articles sont rangés par année… » before saying what a collection is) asks about a thing the reader has not met.
+
+The test of a passing sentence: remove it. If only the link is lost (« Voyons maintenant les taxonomies. », « Passons à la publication. », "Now that..., let's..."), it was an announcement: cut it. If each section opens on the same turn of phrase, the page reads as a robot's: keep the ones at the real turns. A section that opens on a mascot's question or on its own definition needs none.
+
+**Move, then reread.** Reorder with a script that checks that every line is there once, in both languages, and commit no rewriting hidden in the move. Then read the whole page in its new order for what the move broke: a term used before its definition, « cette option » whose option is now elsewhere, a fact said twice, links to a renamed heading (`git grep '<page>#'`).
+
+## 7. What well-known projects do
 
 Observed on the documentation and home pages of Astro (French and English), Vite, Tailwind CSS, React (French and English), Stripe (French), Svelte, Next.js and Rust (December 2026):
 
