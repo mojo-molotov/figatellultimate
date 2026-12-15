@@ -2989,6 +2989,28 @@ scenario('Navigation', 'Table-of-contents transitions', async (browser) => {
 
 // Scandola's docked table of contents on a wide desktop: under the attached bar at the page's top, then flush with
 // the screen's top once the bar floats aside, never an empty band above it (it once stayed in the header's row).
+// The contents' handle lies over the page's margin: never over the text, the breadcrumb first.
+scenario('Navigation', 'Table-of-contents handle beside the text', async (browser) => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+
+  for (const width of [1280, 1300, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
+
+    const { handle, text } = await page.evaluate(() => ({
+      handle: document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect().right ?? Infinity,
+      text: document.querySelector('main [data-slot="breadcrumb"]')?.getBoundingClientRect().left ?? -1,
+    }));
+
+    check(
+      handle <= text,
+      `/docs/installation at ${String(width)}px: the contents' handle (${String(handle)}) over the text (${String(text)})`,
+    );
+  }
+
+  await page.close();
+});
+
 scenario('Navigation', 'Docked table-of-contents position', async (browser) => {
   const docked = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 

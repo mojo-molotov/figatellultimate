@@ -190,6 +190,11 @@
   font-size: 0.875em;
 }
 
+/* A striped row has the code's own background: there, the page's sets the code apart. */
+[data-slot='mdx-tr']:nth-child(even) [data-slot='mdx-code'] {
+  background: var(--fig-bg);
+}
+
 /* The measured `height` only reserves the room; the image scales with the width. */
 [data-slot='mdx'] [data-slot='image-zoom-image'] {
   display: block;

@@ -29,12 +29,14 @@ main :is(h2, h3)[id] {
   --toc-handle-top: calc(var(--fig-navbar-height, 3.25rem) + 0.75rem);
 }
 
-/* The handle lies over the page and changes none of its margins, so that both gutters stay equal. */
+/* The handle lies over the page's margin. Both margins stay equal, and never narrower than the docked table of contents
+   (16rem), its handle (2rem) and a gap, the column's included: on the narrowest screens it docks at, the text gives the
+   width, and the handle never covers it. */
 
 @media (min-width: 80rem) {
   [data-layout='article'] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 46rem) minmax(0, 1fr);
+    grid-template-columns: minmax(15.5rem, 1fr) minmax(0, 46rem) minmax(15.5rem, 1fr);
     grid-template-rows: auto 1fr;
     column-gap: calc(var(--fig-space) * 6);
     min-height: 100vh;
