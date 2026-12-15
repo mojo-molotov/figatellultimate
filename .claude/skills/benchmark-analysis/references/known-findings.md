@@ -6,18 +6,19 @@ Each with its evidence, so that it can be checked again. Remove a finding once i
 
 | Finding | Evidence | Where |
 |---|---|---|
-| The watch keeps a copy of every message module at each run | about 110 KB of heap per edit over 80 edits, 70 % of it modules held by Node's loader: each run imports `messages/<locale>.ts` with a new query, unchanged files included | `packages/cli/src/input/load-messages.ts` |
-| `figatellultimate search` holds every page's HTML before indexing the first | 2.0 GB a run for 2,500 posts per locale; 310 MB of HTML on the example alone | `packages/cli/src/pipeline/search.ts` |
-| The last build's documents stay in memory twice | the queue of builds keeps the promise of the last one, with its result | `packages/content-collections/src/config.ts` |
-| Every MDX body is parsed once more before its compilation | `prepareStaticMdx`: 10.9 s of the 77 s of a cold build, repeated by a build that changes nothing | `packages/content-collections/src/static-mdx.ts` |
+| The scan of unused messages builds the app's whole TypeScript program at every `build`, the Next plugin's included, even when nothing changed | a warm no-op build of 2,500 posts per locale: 6.0 s with it, 3.3 s with `--no-unused`, and 250 to 550 MB more at its peak; 2.0 s on the example alone, so a fixed cost of every project | `packages/cli/src/pipeline/usage.ts` (`scanKeyUsage`), called by `unusedMessagesOf` in `run.ts` |
+| Every entry's reading time is computed again at each `build`: its memo only lives in a watch's process | `readingOf`: 0.5 s of a warm build of 2,500 posts per locale, its bodies unchanged | `packages/codegen/src/files/index-module.ts` (`readingThrough`) |
 
 ## Not ours
 
 - `next build`: 8.1 GB a run, 7.1 GB in the baseline. Turbopack's memory is native: no profile shows it.
 - `@tailwindcss/postcss`: nearly all of the CPU of Next's CSS worker.
+- `figatellultimate search`'s highest peak (1.7 GB, against 750 MB a run): Pagefind's index, in its native process; the pages' HTML is read one at a time.
+- `finalizeIssue` of Zod in a valid build (0.2 to 0.3 s): a union of Content Collections' own schemas, tried branch by branch.
 
 ## False leads
 
 - **`gray-matter` at the top of the heap profile** (two copies, 83 MB). Its module-level cache is only used when it is called without options. What is live is the posts' text: edited 80 times, a post leaves nothing behind in it.
 - **`cacheFn` of Content Collections**: compiled documents the build still needs, not a cache that grows; its entries are pruned file by file.
 - **A processor change between two runs**: every step moves the same way, by up to a third.
+- **The generated declarations as the type checker's load**: 17 files, 0.2 MB, at 2,500 posts per locale. What the unused-messages scan and the app's typecheck read is the app (227 files) and its libraries (1,349 files, 13 MB).
