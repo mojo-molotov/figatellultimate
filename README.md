@@ -14,22 +14,22 @@ For full documentation, visit [figatellultimate.vercel.app](https://figatellulti
 
 ### Tests
 
-- [tests](https://mojo-molotov.github.io/figatellultimate/ci/)
-- [coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
+- [Tests](https://mojo-molotov.github.io/figatellultimate/ci/)
+- [Coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
 - [macOS](https://mojo-molotov.github.io/figatellultimate/macos/)
-- [real browsers](https://mojo-molotov.github.io/figatellultimate/browsers/)
-- [watch lab](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
+- [Real browsers](https://mojo-molotov.github.io/figatellultimate/browsers/)
+- [Watch lab](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
 
 ### Generated sites
 
-- [example app](https://mojo-molotov.github.io/figatellultimate/example/)
-- [scaffolding](https://mojo-molotov.github.io/figatellultimate/scaffolding/)
+- [Example app](https://mojo-molotov.github.io/figatellultimate/example/)
+- [Scaffolding](https://mojo-molotov.github.io/figatellultimate/scaffolding/)
 
 ### Performance
 
 - [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
-- [benchmarks](https://mojo-molotov.github.io/figatellultimate/benchmarks/)
-- [load test](https://mojo-molotov.github.io/figatellultimate/load/)
+- [Benchmarks](https://mojo-molotov.github.io/figatellultimate/benchmarks/)
+- [Load test](https://mojo-molotov.github.io/figatellultimate/load/)
 
 [All reports](https://mojo-molotov.github.io/figatellultimate/)
 
