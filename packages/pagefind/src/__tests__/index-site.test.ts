@@ -59,7 +59,7 @@ describe('indexSite, with the real Pagefind', () => {
     expect(filters.length).toBeGreaterThan(0);
   });
 
-  it('reads a page given as a function only once the one before it is indexed', async () => {
+  it('reads the pages given as functions one at a time', async () => {
     const reading: string[] = [];
     let held = 0;
 
@@ -83,6 +83,41 @@ describe('indexSite, with the real Pagefind', () => {
     expect(result.problems).toEqual([]);
     expect(result.locales['fr']?.pages).toBe(3);
     expect(reading).toEqual(['/a with 1 being read', '/b with 1 being read', '/c with 1 being read']);
+  });
+
+  it('writes the same files from one build to the next, however long each page takes to read', async () => {
+    const filesWith = async (out: string, turnsOf: (n: number) => number): Promise<readonly string[]> => {
+      const pages = Array.from({ length: 12 }, (_, n): SearchPage => ({
+        ...page(`/${String(n)}`, 'fr', 'pages', 'Guide', ''),
+        html: async () => {
+          for (let turn = 0; turn < turnsOf(n); turn += 1) await setImmediate();
+
+          return `<html><body><main data-pagefind-body><p>${'Les chevaux galopent. '.repeat(n + 1)}</p></main></body></html>`;
+        },
+      }));
+
+      expect((await indexSite({ outputDirectory: join(folder.basePath, out), pages })).problems).toEqual([]);
+
+      return (await folder.readDir(`${out}/fr`)).map((entry) => entry.path).sort();
+    };
+
+    const quick = await filesWith('steady-quick', () => 0);
+
+    expect(quick.some((path) => path.includes('pf_index'))).toBe(true);
+    expect(await filesWith('steady-slow', (n) => (n % 4 === 0 ? 40 : 0))).toEqual(quick);
+  });
+
+  it('fails with the error of a page that cannot be read, those sent before it left to finish', async () => {
+    const pages = Array.from({ length: 6 }, (_, n) => page(`/${String(n)}`, 'fr', 'pages', 'Guide', 'Du contenu.'));
+
+    const unreadable: SearchPage = {
+      ...page('/broken', 'fr', 'pages', 'Guide', ''),
+      html: () => Promise.reject(new Error('EIO: broken page')),
+    };
+
+    await expect(
+      indexSite({ outputDirectory: join(folder.basePath, 'unreadable'), pages: [...pages, unreadable] }),
+    ).rejects.toThrow('EIO: broken page');
   });
 
   it('reports a page without data-pagefind-body instead of indexing its navigation (the safety net of static generation)', async () => {

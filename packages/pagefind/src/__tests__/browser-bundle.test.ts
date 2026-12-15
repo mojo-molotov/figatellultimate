@@ -69,6 +69,13 @@ beforeAll(async () => {
         '<table><thead><tr><th>Châtaigne</th></tr></thead><tbody><tr><td><code>maquisard</code>, <code>figatellu</code></td></tr></tbody></table>' +
           '<table><tbody><tr><td><code>storageKey</code></td><td>Où le sanglier est retenu</td></tr></tbody></table>',
       ),
+      // Scripts around the text, one named in a comment that never closes it, and a word React wrote in two parts.
+      built(
+        '/docs/scripts',
+        'fr',
+        'pages',
+        'Le mouton dort.<!-- <script> --> La brebis veille.<script>const berger = "</p>";</script> Le chien guette. Un trou<!-- -->peau.',
+      ),
       // A page with an h1 intro and a headed section: a passing mention under h1 must not beat the dedicated section.
       built(
         '/docs/sections',
@@ -110,6 +117,22 @@ describe('the written bundles, searched like a browser would', () => {
 
     expect(section?.anchor).toBe('elevage');
     expect(intro?.anchor).toBeUndefined();
+  });
+});
+
+describe('scripts, left out of the index', () => {
+  it.each(['mouton', 'brebis', 'chien'])('keeps the text around them: %s', async (word) => {
+    expect(urls(await searchIn('fr').query(word))).toEqual(['/docs/scripts']);
+  });
+
+  it('keeps whole a word React wrote in two parts', async () => {
+    const page = await searchIn('fr').query('troupeau');
+
+    expect(page?.results.find((result) => result.url === '/docs/scripts')?.excerpt).toContain('<mark>troupeau.</mark>');
+  });
+
+  it('finds nothing for a word in a script only', async () => {
+    expect(urls(await searchIn('fr').query('berger'))).toEqual([]);
   });
 });
 
