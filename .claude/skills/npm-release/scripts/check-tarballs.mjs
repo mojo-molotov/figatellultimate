@@ -102,7 +102,8 @@ function check(tarball) {
   const warnings = [];
 
   try {
-    execFileSync('tar', ['-xzf', tarball, '-C', dir], { stdio: 'pipe' });
+    // Through its input: Git Bash's tar takes the drive of a Windows path (`D:\…`) for a remote host.
+    execFileSync('tar', ['-xzf', '-'], { cwd: dir, input: readFileSync(tarball), stdio: 'pipe' });
     const root = join(dir, 'package');
 
     if (!existsSync(join(root, 'package.json')))

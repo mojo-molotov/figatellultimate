@@ -53,7 +53,10 @@ if (tarballs.length === 0) {
 }
 
 const manifests = tarballs.map((tarball) =>
-  JSON.parse(execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], { encoding: 'utf8' })),
+  // Through its input: Git Bash's tar takes the drive of a Windows path (`D:\…`) for a remote host.
+  JSON.parse(
+    execFileSync('tar', ['-xzOf', '-', 'package/package.json'], { encoding: 'utf8', input: readFileSync(tarball) }),
+  ),
 );
 
 /** Whether an exports value (or any nested condition) holds a target matching the test. */
