@@ -95,6 +95,7 @@ describe('figatellultimate add', () => {
   it.each([
     ['a feature the project has', ['pages'], 0, 'Already in the project: pages.'],
     ['a dry run', ['blog', '--dry-run'], 0, '+ lib/blog.ts'],
+    ['a locale’s dry run', ['locale', 'de', '--dry-run'], 0, 'Nothing was written.'],
     ['an unknown feature', ['blgo'], 2, 'Did you mean blog?'],
     ['no feature, outside a terminal', [], 2, 'Name what to add'],
   ])('writes nothing for %s', async (_, args, exit, message) => {
@@ -130,5 +131,6 @@ describe('figatellultimate add', () => {
     expect(code).toBe(0);
     expect(existsSync(join(project.basePath, 'messages', 'de.ts'))).toBe(true);
     expect(output).toContain('Translate messages/de.ts');
+    expect(output).toContain('Added de.');
   });
 });

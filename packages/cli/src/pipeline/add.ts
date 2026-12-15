@@ -88,6 +88,7 @@ export async function runAdd(
     ui.block('Next steps', [
       `Translate messages/${add.target.locale}.ts and the pages copied for ${add.target.locale}.`,
     ]);
+    ui.outro(add.dryRun ? 'Nothing was written.' : `Added ${add.target.locale}.`);
 
     return EXIT.ok;
   }
