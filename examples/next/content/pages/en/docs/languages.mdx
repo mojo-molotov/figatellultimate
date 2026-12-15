@@ -39,7 +39,7 @@ Since both files have the same name, they make a single entry, written in two la
 </Corsicamon>
 
 No. A translation only writes what changes.  
-The fields the collection lists in `shared`, here the date and the tags, come from the default language:
+The fields the collection lists in `shared`, here the date, the authors and the tags, come from the default language:
 
 ```mdx
 ---
@@ -47,6 +47,7 @@ The fields the collection lists in `shared`, here the date and the tags, come fr
 title: 'Lancement'
 metadescription: 'Ce qu’apporte la première version.'
 date: 2026-03-01
+authors: [editors]
 tags: [release]
 ---
 ```
@@ -203,8 +204,14 @@ defineConfig({
   /* … */
   urls: { defaultLocale: 'explicit' },
 });
+```
 
+```ts
 // i18n/routing.ts
+import { defineRouting } from 'next-intl/routing';
+
+import { defaultLocale, locales } from '#figatellultimate/locales';
+
 export const routing = defineRouting({
   locales,
   defaultLocale,
@@ -313,6 +320,7 @@ Give it to Next.js, which turns it into permanent redirects:
 import { readFile } from 'node:fs/promises';
 
 import { toNextRedirects } from '@figatellultimate/next16';
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   /* … */

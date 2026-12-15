@@ -100,6 +100,7 @@ Oui. Ajoutez son adresse à celles que le site accepte&nbsp;:
 ```ts
 // next.config.ts
 import { createSecurityHeaders } from '@figatellultimate/next16/config';
+import type { NextConfig } from 'next';
 
 const SECURITY_HEADERS = createSecurityHeaders({
   csp: {

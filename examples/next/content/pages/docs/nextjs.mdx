@@ -424,8 +424,8 @@ Next.js sert d’abord la route la plus précise, donc cette page passe avant la
 // app/[locale]/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass/page.tsx
 import { getBlogPost } from '#figatellultimate/blog';
 
-import { LazyCastagnaStroll } from '../../../../../../components/castagna-stroll-lazy';
-import { blog } from '../../../../../../lib/blog';
+import { LazyCastagnaStroll } from '@/components/castagna-stroll-lazy'; // votre composant
+import { blog } from '@/lib/blog';
 
 const own = blog.own(
   (locale) =>

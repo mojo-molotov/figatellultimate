@@ -121,11 +121,26 @@ export async function LatestPosts() {
 
 Chaque article connaît les adresses de ceux que le build lui a liés&nbsp;:
 
-```ts
-// lib/related.ts
-import { findByUrl } from '#figatellultimate/urls';
+```tsx
+// components/related-posts.tsx
+import { findBlogPostByUrl } from '#figatellultimate/blog';
 
-const related = await Promise.all(post.related.map((url) => findByUrl(url)));
+// affiché avec `<RelatedPosts urls={post.related} />`
+export async function RelatedPosts({ urls }: { urls: readonly string[] }) {
+  const posts = await Promise.all(urls.map((url) => findBlogPostByUrl(url)));
+
+  return (
+    <ul>
+      {posts.map((post) =>
+        post === undefined ? null : (
+          <li key={post.url}>
+            <a href={post.url}>{post.data.title}</a>
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
 ```
 
 ### Articles d’un auteur

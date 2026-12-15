@@ -423,8 +423,8 @@ Next.js serves the most specific route first, so that page wins over the shared 
 // app/[locale]/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass/page.tsx
 import { getBlogPost } from '#figatellultimate/blog';
 
-import { LazyCastagnaStroll } from '../../../../../../components/castagna-stroll-lazy';
-import { blog } from '../../../../../../lib/blog';
+import { LazyCastagnaStroll } from '@/components/castagna-stroll-lazy'; // your component
+import { blog } from '@/lib/blog';
 
 const own = blog.own(
   (locale) =>

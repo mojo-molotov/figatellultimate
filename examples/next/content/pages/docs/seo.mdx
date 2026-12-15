@@ -261,6 +261,10 @@ Ajoutez la balise qu’il vous donne à la mise en page, puis envoyez-lui l’ad
 
 ```tsx
 // app/[locale]/layout.tsx
+import type { ReactNode } from 'react';
+
+import { siteKit } from '@/lib/site';
+
 export default function LocaleLayout(props: LayoutProps<'/[locale]'>): Promise<ReactNode> {
   return siteKit.LocaleLayout({
     params: props.params,

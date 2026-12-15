@@ -41,7 +41,7 @@ Comme les deux fichiers portent le même nom, ils forment une seule entrée, éc
 </Corsicamon>
 
 Non. Une traduction n’écrit que ce qui change.  
-Les champs que la collection déclare dans `shared`, ici la date et les tags, viennent de la langue par défaut&nbsp;:
+Les champs que la collection déclare dans `shared`, ici la date, les auteurs et les tags, viennent de la langue par défaut&nbsp;:
 
 ```mdx
 ---
@@ -49,6 +49,7 @@ Les champs que la collection déclare dans `shared`, ici la date et les tags, vi
 title: 'Lancement'
 metadescription: 'Ce qu’apporte la première version.'
 date: 2026-03-01
+authors: [editors]
 tags: [release]
 ---
 ```
@@ -205,8 +206,14 @@ defineConfig({
   /* … */
   urls: { defaultLocale: 'explicit' },
 });
+```
 
+```ts
 // i18n/routing.ts
+import { defineRouting } from 'next-intl/routing';
+
+import { defaultLocale, locales } from '#figatellultimate/locales';
+
 export const routing = defineRouting({
   locales,
   defaultLocale,
@@ -314,6 +321,7 @@ Donnez-le à Next.js, qui en tire des redirections permanentes&nbsp;:
 import { readFile } from 'node:fs/promises';
 
 import { toNextRedirects } from '@figatellultimate/next16';
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   /* … */

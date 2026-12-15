@@ -98,6 +98,7 @@ Yes. Add its address to those the site accepts:
 ```ts
 // next.config.ts
 import { createSecurityHeaders } from '@figatellultimate/next16/config';
+import type { NextConfig } from 'next';
 
 const SECURITY_HEADERS = createSecurityHeaders({
   csp: {
