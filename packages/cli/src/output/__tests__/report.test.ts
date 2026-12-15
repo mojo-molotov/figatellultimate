@@ -67,6 +67,27 @@ describe('report', () => {
     );
   });
 
+  it.each([
+    [
+      'one page written in two formats, side by side: choose one',
+      'docs/tailwind.md',
+      ['docs/tailwind.mdx'],
+      'this page is written twice, side by side: tailwind.md and tailwind.mdx',
+      'choose one of the two formats and remove the other file, or rename it if it is another page',
+    ],
+    [
+      'a file and the index of the folder of its name: the same entry',
+      'docs/tailwind.md',
+      ['docs/tailwind/index.mdx'],
+      'this file and docs/tailwind/index.mdx are the same entry',
+      'rename or remove one of them',
+    ],
+  ])('explains two files giving one entry, %s', (_, sourcePath, others, message, hint) => {
+    expect(
+      explain({ ...base, code: 'key-collision', sourcePath, data: { key: 'docs/tailwind', locale: 'fr', others } }),
+    ).toEqual({ message, hint });
+  });
+
   it('explains a migration target that changes the entry’s identity', () => {
     expect(
       explain({

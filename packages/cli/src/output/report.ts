@@ -38,6 +38,11 @@ export interface Explanation {
 
 const quote = (value: unknown): string => `"${String(value)}"`;
 
+const fileNameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
+
+/** `docs/tailwind.md` and `docs/tailwind.mdx` are both `docs/tailwind`: one page in two formats. */
+const withoutExtension = (path: string): string => path.replace(/\.[a-z0-9]+$/, '');
+
 const didYouMean = (suggestions: readonly string[]): string | undefined =>
   suggestions.length === 0 ? undefined : `did you mean ${suggestions.map(quote).join(' or ')}?`;
 
@@ -94,6 +99,12 @@ export function explain(diagnostic: Diagnostic): Explanation {
         hint: `write ${d.data.expected}, or set \`strict: false\` on the collection`,
       };
     case 'key-collision':
+      if (d.data.others.every((other) => withoutExtension(other) === withoutExtension(d.sourcePath)))
+        return {
+          message: `this page is written twice, side by side: ${[d.sourcePath, ...d.data.others].map(fileNameOf).join(' and ')}`,
+          hint: 'choose one of the two formats and remove the other file, or rename it if it is another page',
+        };
+
       return {
         message: `this file and ${d.data.others.join(', ')} are the same entry`,
         hint: 'rename or remove one of them',
