@@ -270,13 +270,13 @@ if (import.meta.main) {
   const staticDir = join(import.meta.dirname, '..', '.next', 'static');
   const searchDir = join(import.meta.dirname, '..', 'public', 'pagefind');
   const manifest = object(JSON.parse(read(join(app, '..', '..', 'prerender-manifest.json')) || '{}'));
-  const routes = Object.entries(object(manifest['routes']));
+  const routes = Object.keys(object(manifest['routes']));
 
-  const other = routes.flatMap(([route, value]) => {
-    const mode = object(value)['renderingMode'];
-
-    return mode === undefined || mode === 'STATIC' ? [] : [`${route} (${String(mode)})`];
-  });
+  // What a route leaves to the request is its `postponed` state, beside its HTML (see `verify.ts`).
+  const other = routes.filter(
+    (route) =>
+      object(JSON.parse(read(join(app, `${route === '/' ? 'index' : route}.meta`)) || '{}'))['postponed'] !== undefined,
+  );
 
   const locales: LocaleMetric[] = [];
   let mounted: number | undefined;
@@ -311,7 +311,7 @@ if (import.meta.main) {
   });
 
   const input: ExampleReportInput = {
-    os: process.env['RUNNER_OS'] ?? process.platform,
+    os: `${process.env['RUNNER_OS'] ?? process.platform}${process.env['CACHE_COMPONENTS'] === '1' ? ', Cache Components' : ''}`,
     node: process.version,
     steps: [
       step('BUILD', 'Build the app', 'pnpm example:build'),

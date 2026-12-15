@@ -36,11 +36,18 @@ The load test requires [hyperfine](https://github.com/sharkdp/hyperfine) 2 on `P
 | `public/` | Post covers and author avatars |
 | `scripts/` | The checks above, the load test and the registry's generator |
 
-## Static generation, or Cache Components
+## Static generation, with or without Cache Components
 
 Every route is prerendered, and `example:verify` checks it. An unknown URL is a real 404, rendered on demand in its locale's layout (`app/[locale]/not-found.tsx`).
 
-Cache Components (the default in Next 17) stay off, because every page would become partially static: what reads the URL, such as a listing's controls and its pagination, leaves the prerendered HTML, and `example:verify` fails on it, its searches included. To try them, set `cacheComponents: true` and `partialPrefetching: true` in `next.config.ts`, remove the `dynamic` and `dynamicParams` exports, which they forbid, and export `ensureStatic = 'navigation'` from `app/[locale]/layout.tsx`: without it, an unknown URL answers 200.
+The same route files build in both modes of Next. The site is published without Cache Components; `CACHE_COMPONENTS=1` turns them on, for the build and for the checks that follow it:
+
+```sh
+CACHE_COMPONENTS=1 pnpm example:build
+CACHE_COMPONENTS=1 pnpm example:browse
+```
+
+Partial prefetching (`partialPrefetching: true`) asks each page for one line more, `export const ensureStatic = 'navigation';`, without which an unknown URL answers 200: `figatellultimate build` refuses such a page. The Scaffolding workflow checks it on every site it creates.
 
 ## Limitations
 

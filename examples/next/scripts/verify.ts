@@ -1,6 +1,7 @@
 // Acceptance on the real `next build`: every mounted URL is prerendered with its metadata, the draft is absent in
 // production, the sitemap lists every mounted URL.
-// Run after `pnpm example:build`: `pnpm example:verify` (plain Node).
+// Run after `pnpm example:build`: `pnpm example:verify` (plain Node). The checks hold in both modes of Next, with and
+// without Cache Components (`CACHE_COMPONENTS=1 pnpm example:build`): the page a reader gets is the same.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
@@ -71,17 +72,17 @@ const objectAt = (value: unknown, key: string): Readonly<Record<string, unknown>
   return isRecord(field) ? field : {};
 };
 
-// Classic static generation: every prerendered route is fully static.
+// Static generation: nothing of a prerendered route is left to the server. With Cache Components, Next names every page
+// `PARTIALLY_STATIC`, whole or not; what a page leaves to the request is its `postponed` state, beside its HTML.
 suite.group('Rendering', 'Static routes and prerender manifest');
 const manifest: unknown = JSON.parse(readFileSync(join(app, '..', '..', 'prerender-manifest.json'), 'utf8'));
 
-for (const [route, value] of Object.entries(objectAt(manifest, 'routes'))) {
-  const renderingMode: unknown = isRecord(value) ? value['renderingMode'] : undefined;
+for (const route of Object.keys(objectAt(manifest, 'routes'))) {
+  const meta = join(app, `${route === '/' ? 'index' : route}.meta`);
+  const state: unknown = existsSync(meta) ? JSON.parse(readFileSync(meta, 'utf8')) : undefined;
 
-  check(
-    renderingMode === undefined || renderingMode === 'STATIC',
-    `${route}: rendered as ${String(renderingMode)}, not static`,
-  );
+  check(isRecord(state), `${route}: prerendered without its metadata`);
+  check(!isRecord(state) || state['postponed'] === undefined, `${route}: a part of it is left to the server`);
 }
 
 check(mountedUrls.length >= 10, `expected every content route, found ${String(mountedUrls.length)} mounted URLs`);
@@ -102,9 +103,11 @@ for (const item of mountedUrls) {
 
   suite.group('Accessibility', 'Skip link and main landmark');
   // The keyboard's first stop, past the header (WCAG 2.4.1): the skip link first in <body> (after Next's own hidden
-  // element, which holds nothing to reach), to the one `#content`.
+  // element and React's comments, which hold nothing to reach), to the one `#content`.
   check(
-    /<body[^>]*>(?:<div hidden="">(?:<!--[^>]*-->)*<\/div>)?<a data-slot="skip-link" href="#content">/.test(html),
+    /<body[^>]*>(?:<div hidden="">(?:<!--[^>]*-->)*<\/div>|<!--[^>]*-->)*<a data-slot="skip-link" href="#content">/.test(
+      html,
+    ),
     `${item.url}: the skip link is not the body's first element`,
   );
   check(
@@ -1693,14 +1696,15 @@ suite.group('Listings', 'Documentation section batches');
   }
 
   // Every subcategory and author listing renders its cards directly inside `<main>` on first paint (never an empty
-  // `<template id="B:">` shell that would place the footer at the top of the viewport and cause mobile CLS).
+  // boundary, whose content would come last, which would place the footer at the top of the viewport and cause mobile
+  // CLS). With Cache Components, the boundary is there with its cards inside.
   for (const url of ['/blog/academy/linting', '/en/blog/academy/linting', '/authors/igor', '/en/authors/napoleon']) {
     const html = htmlOf(url) ?? '';
     const main = /<main\b[^>]*>[\s\S]*?<\/main>/.exec(html)?.[0] ?? '';
 
     check(
-      main.includes('data-slot="entry-card"') && !main.includes('<template id="B:'),
-      `${url}: cards must be rendered directly inside <main> without a deferred Suspense template`,
+      main.includes('data-slot="entry-card"') && !/<template id="B:[^"]*"><\/template><!--\/\$-->/.test(main),
+      `${url}: cards must be rendered directly inside <main>, never left to the end of the page`,
     );
   }
 

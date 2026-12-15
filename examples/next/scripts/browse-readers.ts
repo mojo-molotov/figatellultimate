@@ -289,7 +289,8 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
       check(place > 844, `/archive: the list is too short to lose its place (${String(place)})`);
       await link.click();
       await page.waitForURL((url) => url.pathname !== '/archive');
-      await page.locator('[data-slot="mdx-h1"]').waitFor();
+      // The list's own title may still be there, hidden (Cache Components).
+      await page.locator('[data-slot="mdx-h1"]').filter({ visible: true }).waitFor();
       await page.waitForFunction(() => window.scrollY === 0);
 
       await page.goBack();

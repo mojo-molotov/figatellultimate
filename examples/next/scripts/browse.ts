@@ -1,6 +1,8 @@
 // Behavior on the real `next build`, in a real browser: what only Chromium and Next's router show, never the static
 // HTML (`verify.ts`) nor the packages' own tests. Each check states the bug it guards against.
 // Run after `pnpm example:build`: `pnpm example:browse [--port N]` (plain Node, Chromium).
+// With Cache Components, Next keeps the pages left in the document, hidden, the current one first: after a navigation,
+// a locator asks for what is visible.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
@@ -311,6 +313,7 @@ scenario('Navigation', 'Repeated history traversal', async (_browser, open) => {
     await recordScroll(page);
     await page
       .locator('[data-slot="pager-link"][data-direction="next"]')
+      .filter({ visible: true })
       .evaluate((link) => (link as HTMLElement).click());
     await page.waitForURL((address) => address.pathname !== from);
     await page.waitForLoadState('networkidle');
@@ -392,7 +395,7 @@ scenario('Accessibility', 'Visible navbar focus ring', async (_browser, open) =>
 // closed, rather than keeping the first page's open state.
 scenario('Content', 'Series disclosure state per page', async (_browser, open) => {
   const page = await open('/docs/installation');
-  const details = page.locator('[data-slot="series-details"]');
+  const details = page.locator('[data-slot="series-details"]').filter({ visible: true });
 
   check((await details.getAttribute('open')) !== null, '/docs/installation: the section series should start open');
   await page.locator('[data-slot="series-link"][href="/docs/configuration"]').click();
@@ -911,6 +914,36 @@ scenario('Images', 'Zoom image preloads on hover', async (_browser, open) => {
       .join(' ')})`,
   );
   await zoomPage.close();
+});
+
+// A window left open by the browser's Back never waits for the reader: the page left for is free to scroll, and the
+// page comes back with it closed, whether Next unmounted it or kept it hidden (Cache Components).
+scenario('Images', 'Zoom left open, Back and Forward', async (_browser, open) => {
+  const article = '/blog/maquis/chestnut-grove/tree-of-thousand-git-branches';
+  const page = await open('/blog/maquis/chestnut-grove');
+  const overlay = page.locator('[data-slot="image-zoom-overlay"]').filter({ visible: true });
+
+  await page
+    .locator(`a[href="${article}"]`)
+    .first()
+    .evaluate((link) => (link as HTMLElement).click());
+  await page.waitForURL(`${base}${article}`);
+  await page.waitForLoadState('networkidle');
+  await page.locator('[data-slot="image-zoom-trigger"]').filter({ visible: true }).first().click();
+  await overlay.waitFor();
+  await page.goBack();
+  await page.waitForURL(`${base}/blog/maquis/chestnut-grove`);
+  await page.waitForLoadState('networkidle');
+  check((await overlay.count()) === 0, `${article}: its enlarged image covers the page Back returns to`);
+  check(
+    await page.evaluate(() => getComputedStyle(document.body).pointerEvents !== 'none'),
+    `${article}: its enlarged image, left open, still takes the pointer on the page Back returns to`,
+  );
+  await page.goForward();
+  await page.waitForURL(`${base}${article}`);
+  await page.waitForLoadState('networkidle');
+  check((await overlay.count()) === 0, `${article}: its enlarged image is open again as the page comes back`);
+  await page.close();
 });
 
 // The appearance picker: framed as the search dialog in every layout (its veil, its place, its width, its close

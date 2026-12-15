@@ -2,7 +2,8 @@ name: Scaffolding
 
 # `npm create figatellultimate` as a user runs it, weekly and on demand: the packages packed and published to a local
 # registry (Verdaccio), a site created from it with a combination of answers, installed, built and typechecked; then
-# `figatellultimate add` on that site, built again. The combinations cover each section, brick, notation, theme and
+# `figatellultimate add` on that site, built again, then once more with Cache Components and partial prefetching, as
+# `create-next-app` sets a new project. The combinations cover each section, brick, notation, theme and
 # palette, a locale without interface texts of its own, npm and pnpm, at least once (pairwise rather than every product):
 # checked by `packages/create-figatellultimate/src/__tests__/scaffold-workflow.test.ts`.
 # Linux only: the commands are the same on every OS, and the CLI's surface runs on Windows on each pull request.
@@ -115,6 +116,12 @@ jobs:
           time "$MANAGER" install 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
           time "$MANAGER" run build 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
           time "$MANAGER" run typecheck 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
+      - id: modes
+        name: Turn Cache Components and partial prefetching on
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -o pipefail
+          node "${{ github.workspace }}/tooling/site-modes.ts" site "$MANAGER" 2>&1 | tee "${{ runner.temp }}/scaffolding-report/modes.log"
       - name: Write the report
         if: always()
         working-directory: ${{ runner.temp }}
@@ -146,6 +153,11 @@ jobs:
             failure|cancelled) failed=$((failed + 1)); add_result='✖' ;;
             *) skipped=$((skipped + 1)); add_result='⏭' ;;
           esac
+          case "${{ steps.modes.outcome }}" in
+            success) passed=$((passed + 1)); modes_result='✓' ;;
+            failure|cancelled) failed=$((failed + 1)); modes_result='✖' ;;
+            *) skipped=$((skipped + 1)); modes_result='⏭' ;;
+          esac
           results="$passed passed"
           if [ "$failed" -gt 0 ]; then results="$results, $failed failed"; fi
           if [ "$skipped" -gt 0 ]; then results="$results, $skipped skipped"; fi
@@ -160,6 +172,7 @@ jobs:
             echo "| Build and typecheck | \`$MANAGER run build && $MANAGER run typecheck\` | $build_result |"
             echo "| Edit, break and repair a page while it runs | \`$MANAGER run dev\` | $dev_result |"
             echo "| Add, install, rebuild and typecheck | \`figatellultimate add ${{ matrix.add }} && $MANAGER install && $MANAGER run build && $MANAGER run typecheck\` | $add_result |"
+            echo "| Rebuild with Cache Components and partial prefetching | \`$MANAGER run build\` | $modes_result |"
           } > scaffolding-report/report.md
           printf '{"passed":%s,"failed":%s,"skipped":%s}\n' "$passed" "$failed" "$skipped" > scaffolding-report/results.json
           {
@@ -175,6 +188,9 @@ jobs:
             echo '</pre></details>'
             echo '<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>'
             print_log scaffolding-report/add.log
+            echo '</pre></details>'
+            echo '<details><summary>Console output — Cache Components and partial prefetching</summary><pre>'
+            print_log scaffolding-report/modes.log
             echo '</pre></details>'
             echo '<details><summary>Generated project tree</summary><pre>'
             if [ -d site ]; then

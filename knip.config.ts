@@ -10,7 +10,13 @@ const config: KnipConfig = {
     '.': {
       // `allurerc.mjs` is read by the Allure CLI (`allure generate`).
       // The agent skills' scripts are run by hand (`node .claude/skills/<skill>/scripts/<script>.mjs`).
-      entry: ['tooling/**/*.test.ts', 'tooling/site-dev.ts', 'allurerc.mjs', '.claude/skills/*/scripts/*.mjs'],
+      entry: [
+        'tooling/**/*.test.ts',
+        'tooling/site-dev.ts',
+        'tooling/site-modes.ts',
+        'allurerc.mjs',
+        '.claude/skills/*/scripts/*.mjs',
+      ],
     },
     'packages/*': {},
     'packages/content-collections': {
