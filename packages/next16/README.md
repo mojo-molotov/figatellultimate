@@ -37,13 +37,16 @@ export default siteCore.sitemap;
 Declare the client components available to MDX in `figatellultimate.config.ts`.
 
 ```ts
-mdx: {
+import type { MdxOptions } from '@figatellultimate/core';
+
+// The `mdx` option of `defineConfig`.
+export const mdx = {
   runtime: 'next',
   clientComponents: {
     Questions: './components/questions',
     Chart: { from: './components/chart', export: 'default' },
   },
-},
+} as const satisfies MdxOptions;
 ```
 
 The build exposes their `lazyMdxComponents` registry from `#figatellultimate/mdx`. Pass it to `createNextSite` as
