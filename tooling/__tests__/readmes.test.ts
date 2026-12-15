@@ -142,9 +142,10 @@ describe('the READMEs', () => {
     expect(root).toContain('\n<hr />\n');
     expect(headingsOf(root)).toEqual(['Documentation', 'Quality reports', 'License']);
     expect([...root.matchAll(/^### (.+)$/gm)].map(([, heading]) => heading)).toEqual([
-      'Tests',
-      'Generated sites',
+      'Unit, integration and functional',
+      'End-to-end and acceptance',
       'Performance',
+      'Conformance and interoperability',
     ]);
 
     // Every report a workflow publishes is linked, under its own path.

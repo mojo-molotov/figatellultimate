@@ -12,25 +12,28 @@ For full documentation, visit [figatellultimate.vercel.app](https://figatellulti
 
 ## Quality reports
 
-### Tests
+### Unit, integration and functional
 
-- [Tests](https://mojo-molotov.github.io/figatellultimate/ci/)
-- [Coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
+- [Linux and Windows](https://mojo-molotov.github.io/figatellultimate/ci/)
 - [macOS](https://mojo-molotov.github.io/figatellultimate/macos/)
 - [Real browsers](https://mojo-molotov.github.io/figatellultimate/browsers/)
-- [Watch lab](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
+- [Coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
 
-### Generated sites
+### End-to-end and acceptance
 
 - [Example app](https://mojo-molotov.github.io/figatellultimate/example/)
 - [Scaffolding](https://mojo-molotov.github.io/figatellultimate/scaffolding/)
-- [Conformance](https://mojo-molotov.github.io/figatellultimate/conformance/)
 
 ### Performance
 
-- [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
 - [Benchmarks](https://mojo-molotov.github.io/figatellultimate/benchmarks/)
-- [Load test](https://mojo-molotov.github.io/figatellultimate/load/)
+- [2,500 posts per language](https://mojo-molotov.github.io/figatellultimate/load/)
+- [Watch under bursts of changes](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
+
+### Conformance and interoperability
+
+- [Feed and sitemap](https://mojo-molotov.github.io/figatellultimate/conformance/)
+- [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
 
 [All reports](https://mojo-molotov.github.io/figatellultimate/)
 
