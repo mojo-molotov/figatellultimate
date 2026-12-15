@@ -2,7 +2,7 @@ import { devices, webkit } from 'playwright';
 
 import type { AcceptanceSuite } from './acceptance.ts';
 import type { RegisterBrowseScenario } from './browse-scenarios.ts';
-import { settled } from './browse-waits.ts';
+import { until } from './browse-waits.ts';
 
 /** One page of each kind: their layouts and their client code differ. */
 const KINDS = [
@@ -65,22 +65,20 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
 
         check(applied === layout, `${url}: laid out as ${applied}, not ${layout}`);
 
-        const wide: number[] = [];
+        let wide: number | undefined;
 
-        for (let width = 320; width <= 1920; width += 40) {
+        for (let width = 320; width <= 1920 && wide === undefined; width += 40) {
           await page.setViewportSize({ width, height: 900 });
 
-          // The navbar takes a few frames to measure its links and turn compact: only an overflow that stays counts.
+          // The navbar turns compact once its width is measured, many frames later on a slow machine, the overflow
+          // the same until then: only one that stays to the deadline counts, and the first is enough.
           const excess = (): Promise<number> =>
             page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-          const first = await excess();
-          const overflow = first > 0 ? await settled(page, excess) : first;
-
-          if (overflow > 0) wide.push(width);
+          if (!(await until(page, async () => (await excess()) <= 0))) wide = width;
         }
 
-        check(wide.length === 0, `${url} (${layout}) scrolls sideways at ${wide.join(', ')} pixels wide`);
+        check(wide === undefined, `${url} (${layout}) scrolls sideways at ${String(wide)} pixels wide`);
       }
     }
   });
