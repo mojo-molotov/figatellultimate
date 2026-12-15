@@ -10,6 +10,7 @@
  *       other on the page, so they cannot disagree.
  *     - An "Entries" table lists every entry of `exports` and nothing else: it is the one place a reader learns which
  *       import path holds what, and an entry added or removed would otherwise go unmentioned.
+ *     - An installation names every peer its package requires, and nothing the package brings (`tooling/installs.ts`).
  *     - The names a README gives of the API are checked by `namedApi` (`tooling/named-api.ts`), as for the
  *       documentation and the agent skills.
  *
@@ -21,6 +22,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { installFaults } from '../installs.ts';
 import { namedApi } from '../named-api.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -114,6 +116,12 @@ describe('the READMEs', () => {
       expect(pkg.readme.trimEnd().endsWith(pkg.license)).toBe(true);
     },
   );
+
+  it.each(published)('$folder: its installation names the peers it requires, and nothing it brings', (pkg) => {
+    const command = /^pnpm add .*$/m.exec(pkg.readme)?.[0] ?? '';
+
+    expect(installFaults(command)).toEqual({ brought: [], missing: [] });
+  });
 
   it.each(published.filter((pkg) => headingsOf(pkg.readme).includes('Entries')))(
     '$folder: its entries table lists every entry of its exports, and only those',

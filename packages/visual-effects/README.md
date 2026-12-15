@@ -7,7 +7,7 @@ Decorative effects for figatellultimate sites: a glow under the cursor, sparkles
 ## Installation
 
 ```sh
-pnpm add @figatellultimate/visual-effects react
+pnpm add @figatellultimate/visual-effects react react-dom
 ```
 
 Node.js 24 or later, ESM only.

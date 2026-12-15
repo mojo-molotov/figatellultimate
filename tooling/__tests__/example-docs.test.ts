@@ -13,6 +13,8 @@
  *     - Every command of a package manager is shown for npm, pnpm, Yarn and Bun, as tabs of the same command: npm's is
  *       the reference, the others are derived from it. What `npx` runs is a binary this project or Next.js installs:
  *       any other name would download a stranger's package.
+ *     - No installation names a package that figatellultimate's own bring. The peers they require may be left out: a
+ *       reader who adds a package to a Next.js project has them.
  *
  * Limitations: what the prose says of an option or a behavior is not checked; the names alone are.
  */
@@ -21,6 +23,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { installFaults } from '../installs.ts';
 import { namedApi } from '../named-api.ts';
 
 const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
@@ -154,6 +157,12 @@ describe("the example's documentation", () => {
         );
       }
     }
+  });
+
+  it.each(pages)('$path: installs nothing that a package it installs already brings', ({ text }) => {
+    const commands = blockRuns(text).flatMap((run) => run.flatMap(commandsOf));
+
+    expect(commands.flatMap((command) => installFaults(command).brought)).toEqual([]);
   });
 
   it.each(pages)('$path: links no other page of the documentation', ({ text }) => {

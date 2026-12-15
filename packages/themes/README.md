@@ -7,7 +7,7 @@ A layout sets the shapes and a palette the colors; any layout goes with any pale
 ## Installation
 
 ```sh
-pnpm add @figatellultimate/themes @figatellultimate/ui @figatellultimate/visual-effects
+pnpm add @figatellultimate/themes @figatellultimate/ui @figatellultimate/visual-effects react react-dom
 ```
 
 Node.js 24 or later, ESM only.
