@@ -1666,7 +1666,8 @@ scenario('Effects', 'Lazy confetti and dark-mode sunburst', async (_browser, ope
 
   const full = await opacity();
 
-  await until(home, async () => (await opacity()) < full);
+  // A quarter faded: room left both to see it rise again below its full opacity, and before it is gone.
+  await until(home, async () => (await opacity()) < full * 0.75);
   const fading = await opacity();
 
   await button.hover();
