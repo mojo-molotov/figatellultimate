@@ -15,6 +15,8 @@ import {
   type Result,
 } from '@figatellultimate/core';
 
+import { nextAppProblem, type NextSettings } from './next-app.js';
+
 /**
  * A loaded config, and where it lives.
  *
@@ -50,24 +52,6 @@ function loadingHint(error: unknown): string | undefined {
   if (code === 'ERR_MODULE_NOT_FOUND') return 'a module imported by the config is missing: is it installed?';
 
   return undefined;
-}
-
-/** The settings of the app's Next configuration that figatellultimate's own config must agree with. */
-export interface NextSettings {
-  readonly trailingSlash: boolean;
-}
-
-/** Why both configurations disagree, or `undefined`: links would go through a redirect on every page. */
-function nextMismatch(config: FigatellultimateConfig, next: NextSettings): ConfigProblem | undefined {
-  const own = config.urls?.trailingSlash === true;
-
-  if (own === next.trailingSlash) return undefined;
-
-  return {
-    code: 'invalid-config',
-    message: `trailingSlash is ${String(own)} in figatellultimate.config.ts (\`urls\`) and ${String(next.trailingSlash)} in next.config.ts: every link would be redirected.`,
-    hint: `write urls: { trailingSlash: ${String(next.trailingSlash)} } in figatellultimate.config.ts, or trailingSlash: ${String(own)} in next.config.ts`,
-  };
 }
 
 /** Fresh loads so far (see `loadConfig`). */
@@ -123,9 +107,12 @@ export async function loadConfig(
   try {
     // Checked even when the user called defineConfig: the default export is untrusted until then.
     const config = parseConfig(loaded);
-    const mismatch = next === undefined ? undefined : nextMismatch(config, next);
+    const directory = dirname(absolute);
+    const problem = next === undefined ? undefined : await nextAppProblem(config, next, directory);
 
-    return mismatch === undefined ? ok({ config, directory: dirname(absolute), path: absolute }) : err(mismatch);
+    return problem === undefined
+      ? ok({ config, directory, path: absolute })
+      : err({ code: 'invalid-config', ...problem });
   } catch (error) {
     if (!(error instanceof InvalidConfigError)) throw error;
 

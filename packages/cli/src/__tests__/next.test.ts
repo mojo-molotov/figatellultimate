@@ -55,6 +55,7 @@ describe('withFigatellultimateNext', () => {
 
     expect(cli.run).toHaveBeenCalledWith(['watch', '--config', 'site.config.ts'], expect.any(Function), {
       trailingSlash: true,
+      partialPrefetching: false,
     });
 
     cli.built(false);
@@ -80,7 +81,25 @@ describe('withFigatellultimateNext', () => {
     const cli = fakeCli();
 
     expect(await withFigatellultimateNext(config, { run: cli.run, env: {} })(BUILD)).toBe(config);
-    expect(cli.run).toHaveBeenCalledWith(['build'], expect.any(Function), { trailingSlash: true });
+    expect(cli.run).toHaveBeenCalledWith(['build'], expect.any(Function), {
+      trailingSlash: true,
+      partialPrefetching: false,
+    });
+  });
+
+  it.each([
+    [{ cacheComponents: true, partialPrefetching: true }, true],
+    [{ cacheComponents: true }, false],
+    [{ partialPrefetching: true }, false],
+  ])('next build: tells partial prefetching from Cache Components alone, %o', async (options, expected) => {
+    const cli = fakeCli();
+
+    await withFigatellultimateNext(options, { run: cli.run, env: {} })(BUILD);
+
+    expect(cli.run).toHaveBeenCalledWith(['build'], expect.any(Function), {
+      trailingSlash: false,
+      partialPrefetching: expected,
+    });
   });
 
   it('next build: fails when the content has errors, so that Next builds nothing', async () => {

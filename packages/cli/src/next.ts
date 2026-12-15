@@ -16,8 +16,9 @@
  *     - Once per `next dev` or `next build`: Next evaluates its config more than once, in processes that inherit the
  *       environment, so a mark in the environment says the content is handled. In the process running the command,
  *       an evaluation arriving meanwhile waits for it; after a failure, the next one runs the command again.
- *     - Without Next's types: the config is passed through as given, whatever the app's Next version. Only its
- *       `trailingSlash` is read: the command refuses a figatellultimate config that disagrees with it.
+ *     - Without Next's types: the config is passed through as given, whatever the app's Next version. Only the
+ *       settings the command answers to are read (`input/next-app.ts`): it refuses a figatellultimate config, or a
+ *       page, that disagrees with them.
  *     - The commands and the environment are injection seams for tests only, not an API to configure.
  *
  * Invariants, checked by `next.test.ts`:
@@ -31,7 +32,7 @@ import { join, relative } from 'node:path';
 
 import { copyIntoOutput, prerenderedSites } from '@figatellultimate/fs-node/next-build';
 
-import type { NextSettings } from './input/load-config.js';
+import type { NextSettings } from './input/next-app.js';
 import { main } from './main.js';
 
 /**
@@ -162,9 +163,15 @@ export function withFigatellultimateNext<C>(config: C, options: NextPluginOption
 }
 
 /** What figatellultimate's config must agree with, read from Next's: Next's own default when left out. */
-const settingsOf = (config: unknown): NextSettings => ({
-  trailingSlash: typeof config === 'object' && config !== null && Reflect.get(config, 'trailingSlash') === true,
-});
+function settingsOf(config: unknown): NextSettings {
+  const isOn = (name: string): boolean =>
+    typeof config === 'object' && config !== null && Reflect.get(config, name) === true;
+
+  return {
+    trailingSlash: isOn('trailingSlash'),
+    partialPrefetching: isOn('cacheComponents') && isOn('partialPrefetching'),
+  };
+}
 
 /** Runs the phase's command until the content is built: the whole build, or the watch's first valid run. */
 async function buildContent(phase: string, options: NextPluginOptions, next: NextSettings): Promise<void> {

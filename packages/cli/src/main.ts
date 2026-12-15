@@ -54,7 +54,8 @@ import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
 import type { ReadingMemo } from '@figatellultimate/codegen';
 
 import { addHelp, HELP, parseCli, type Command } from './input/args.js';
-import { loadConfig, type ConfigProblem, type LoadedConfig, type NextSettings } from './input/load-config.js';
+import { loadConfig, type ConfigProblem, type LoadedConfig } from './input/load-config.js';
+import type { NextSettings } from './input/next-app.js';
 import { countDiagnostics, fresh, reported, reportLines } from './output/report.js';
 import { IMPORTS_MAPPING, runOnce } from './pipeline/run.js';
 import { addableFeatures, runAdd, type AddSeams } from './pipeline/add.js';

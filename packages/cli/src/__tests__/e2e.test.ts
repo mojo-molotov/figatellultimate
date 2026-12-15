@@ -152,7 +152,7 @@ export async function rejected(): Promise<void> {
     { next: false, code: EXIT.ok, says: 'Done' },
     { next: true, code: EXIT.usage, says: 'urls: { trailingSlash: true } in figatellultimate.config.ts' },
   ])('agrees with Next’s trailingSlash, or says which file to change: $next', async ({ next, code, says }) => {
-    const built = await runWith({ next: { trailingSlash: next } }, 'build');
+    const built = await runWith({ next: { trailingSlash: next, partialPrefetching: false } }, 'build');
 
     expect(built.code).toBe(code);
     expect(built.output).toContain(says);
