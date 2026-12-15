@@ -33,6 +33,7 @@
  */
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { Node, Project, ts } from 'ts-morph';
 
@@ -41,7 +42,20 @@ export interface KeyUsage {
   readonly used: ReadonlySet<string>;
   /** Keys or groups kept by a marker, as dot paths. */
   readonly kept: readonly string[];
+  /** Every file the app's program read (its code, the generated declarations, the libraries'): what the result says. */
+  readonly read: readonly string[];
 }
+
+/** What the scan reads besides the app: the keys it looks for, the folders it skips, the schemas with markers. */
+export interface KeyUsageInput {
+  readonly directory: string;
+  readonly keys: readonly string[];
+  readonly skip: readonly string[];
+  readonly markers: readonly string[];
+}
+
+/** This module's own file: another version of the scan reads the same app otherwise. */
+export const SCANNER: string = fileURLToPath(import.meta.url);
 
 const KEEP = /figatellultimate-keep:\s*\S/;
 
@@ -215,17 +229,12 @@ const isMarked = (node: Node): boolean =>
  *
  * @param input - The app's root (its `tsconfig.json` there), every key of the reference, the folders whose files are
  *   not the app's code (the generated output, the messages), and the files that may hold markers (the schema).
- * @returns The used keys and the kept ones; `undefined` without a `tsconfig.json`, when the app cannot be typed.
+ * @returns The used keys, the kept ones and the files read; `undefined` without a `tsconfig.json`, when the app cannot be typed.
  *
  * @example
  * scanKeyUsage({ directory, keys: referenceKeys(model), skip: [output, messages], markers: [schema] });
  */
-export function scanKeyUsage(input: {
-  readonly directory: string;
-  readonly keys: readonly string[];
-  readonly skip: readonly string[];
-  readonly markers: readonly string[];
-}): KeyUsage | undefined {
+export function scanKeyUsage(input: KeyUsageInput): KeyUsage | undefined {
   const tsConfigFilePath = join(input.directory, 'tsconfig.json');
 
   if (!existsSync(tsConfigFilePath)) return undefined;
@@ -393,6 +402,12 @@ export function scanKeyUsage(input: {
     if (!file.isDeclarationFile() && isApp(file.getFilePath())) visit(file.compilerNode);
   }
 
+  // Read before a marker's file is added, which would build the program again; the markers count on their own.
+  const read = project
+    .getProgram()
+    .compilerObject.getSourceFiles()
+    .map((file) => file.fileName);
+
   const kept = input.markers.flatMap((path) => {
     if (!existsSync(path)) return [];
 
@@ -403,5 +418,5 @@ export function scanKeyUsage(input: {
     return file.getDescendants().flatMap((node) => (isMarked(node) ? [pathOf(node).join('.')] : []));
   });
 
-  return { used, kept };
+  return { used, kept, read };
 }

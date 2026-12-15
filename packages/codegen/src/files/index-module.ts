@@ -2,6 +2,8 @@
  * `<collection>/index`: the light index, the getters (`getX`, `findX`, `findXByUrl`, `listX`, `isXQuery`), the
  * facet indexes keyed by entry URL, and the folder pages.
  */
+import { createHash } from 'node:crypto';
+
 import {
   entryIndexing,
   readingOf,
@@ -21,20 +23,39 @@ import { indexedAccess, keysAtDepth, property, union } from './type-builders.js'
 const RECORD = 'Readonly<Record<string, unknown>>';
 
 /**
- * Each entry's reading, by collection and file, with the body it was counted on: an edit of one entry counts one
- * body again, where segmenting the words of every entry takes half a second at 6,500 entries.
+ * Each entry's reading, by collection and file, with the digest of the body and language it was counted on: an edit
+ * of one entry counts one body again, where segmenting the words of every entry takes half a second at 6,500 entries.
+ * A digest rather than the body, so that a memo can be kept on disk between builds without a copy of the content.
  */
-export type ReadingMemo = Map<string, { readonly body: string; readonly reading: Reading }>;
+export type ReadingMemo = Map<string, { readonly digest: string; readonly reading: Reading }>;
 
-function readingThrough(memo: ReadingMemo | undefined, { descriptor, body }: Entry): Reading {
-  const id = `${descriptor.collection}/${descriptor.sourcePath}`;
-  const known = memo?.get(id);
+/**
+ * The id under which a memo keeps an entry's reading.
+ *
+ * @param entry - The entry.
+ * @returns Its collection and source file.
+ *
+ * @example
+ * readingIdOf(entry); // 'blog/fr/maquis/first-post.mdx'
+ */
+export function readingIdOf({ descriptor }: Entry): string {
+  return `${descriptor.collection}/${descriptor.sourcePath}`;
+}
 
-  if (known?.body === body) return known.reading;
+function readingThrough(memo: ReadingMemo | undefined, entry: Entry): Reading {
+  const { descriptor, body } = entry;
+
+  if (memo === undefined) return readingOf(body, descriptor.locale);
+
+  const id = readingIdOf(entry);
+  const digest = createHash('sha256').update(`${descriptor.locale}\u0000${body}`).digest('base64url');
+  const known = memo.get(id);
+
+  if (known?.digest === digest) return known.reading;
 
   const reading = readingOf(body, descriptor.locale);
 
-  memo?.set(id, { body, reading });
+  memo.set(id, { digest, reading });
 
   return reading;
 }

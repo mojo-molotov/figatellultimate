@@ -52,7 +52,7 @@ export default withFigatellultimateNext({ reactStrictMode: true });
 
 Without it, `figatellultimate dev -- next dev` runs the watch and starts the command once the content is built; Ctrl+C stops both. `figatellultimate watch` alone rebuilds on every change. Both run in development mode and keep drafts.
 
-In continuous integration, run `figatellultimate check`: the same analysis, writing nothing, exiting non-zero on any error. A job that also typechecks or builds the app runs `figatellultimate build` instead (the app needs `.figatellultimate/`), then `tsc --noEmit`. `build` and `check` also warn about messages no code uses, by compiling the app, their longest step; `--no-unused` skips it.
+In continuous integration, run `figatellultimate check`: the same analysis, writing nothing, exiting non-zero on any error. A job that also typechecks or builds the app runs `figatellultimate build` instead (the app needs `.figatellultimate/`), then `tsc --noEmit`. `build` and `check` also warn about messages no code uses, by compiling the app, their longest step, its result kept in `node_modules/.cache/figatellultimate/` until the app or its messages change; `--no-unused` skips it.
 
 `build`, `check`, `watch` and `dev` compile the pages in worker threads by themselves from about 2,000 uncached pages (four at most). `--workers <n>` sets their number, `--no-workers` compiles on the main thread, for a machine short of memory; the output is the same.
 

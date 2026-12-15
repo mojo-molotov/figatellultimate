@@ -39,7 +39,8 @@ import type { Mode } from '../input/args.js';
 import { loadMessageModules } from '../input/load-messages.js';
 import { missingImages } from './images.js';
 import { missingMdxComponents } from './mdx.js';
-import { scanKeyUsage } from './usage.js';
+import { loadReadings, saveReadings } from './build-cache.js';
+import { cachedKeyUsage } from './usage-cache.js';
 
 /**
  * What one run needs: the config, its folder, the mode, whether to write, and an abort signal.
@@ -58,7 +59,10 @@ export interface RunInput {
   readonly unused?: boolean | undefined;
   /** Worker threads compiling the pages: a number, 0 for none; chosen by the content source when left out. */
   readonly workers?: number | undefined;
-  /** What a watch keeps from a run to the next one. */
+  /**
+   * What a watch keeps from a run to the next one, filled from the last build's on its first run. Left out (a single
+   * run), the readings are read from the last build's and kept for the next one.
+   */
   readonly readings?: ReadingMemo | undefined;
 }
 
@@ -169,7 +173,7 @@ function unusedMessagesOf(
   const messages = config.messages;
   const folder = join(directory, ...(messages?.directory ?? 'messages').split('/'));
   const markers = messages?.schema === undefined ? [] : [join(folder, ...messages.schema.split('/'))];
-  const usage = scanKeyUsage({ directory, keys: referenceKeys(model), skip: [outputDirectory, folder], markers });
+  const usage = cachedKeyUsage({ directory, keys: referenceKeys(model), skip: [outputDirectory, folder], markers });
 
   if (usage === undefined) return { check: 'no-tsconfig', diagnostics: [] };
 
@@ -193,7 +197,13 @@ function unusedMessagesOf(
  *   valid state.
  */
 export async function runOnce(input: RunInput): Promise<RunResult> {
-  const { config, directory, mode, write, signal, readings } = input;
+  const { config, directory, mode, write, signal } = input;
+  // A watch's memo, empty on its first run, starts from the last build's too.
+  const kept = input.readings === undefined || input.readings.size === 0 ? loadReadings(directory) : undefined;
+  const readings = input.readings ?? kept;
+
+  if (input.readings !== undefined && kept !== undefined) for (const [id, known] of kept) input.readings.set(id, known);
+
   const started = performance.now();
   const directories = await config.source.directories();
 
@@ -257,6 +267,10 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
   const committed = await createNodeFileWriter(outputDirectory).commit(
     emit({ config, assembly, outputDirectory, messages: messages?.model, readings }),
   );
+
+  // A single run keeps its readings for the next; a watch keeps them in its memory.
+  if (committed.ok && input.readings === undefined && readings !== undefined)
+    saveReadings(directory, readings, assembly.entries);
 
   const unused =
     checksUnused && committed.ok ? unusedMessagesOf(config, directory, outputDirectory, messages.model) : undefined;

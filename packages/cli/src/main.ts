@@ -32,8 +32,9 @@
  *     - `watch` tells `io.notify` after each run whether the content built: `withFigatellultimateNext` (`next.ts`)
  *       runs it in Next's process and waits for the first valid run before Next reads its config.
  *     - The unused messages are scanned by default in build and check, skipped by `--no-unused`: the scan compiles
- *       the app, about half a build, and a project may run it in CI only. Opt-out rather than opt-in, so that a dead
- *       message is warned unless the project chose otherwise.
+ *       the app, about half a build when it changed (its result is kept until then, `usage-cache.ts`), and a project
+ *       may run it in CI only. Opt-out rather than opt-in, so that a dead message is warned unless the project chose
+ *       otherwise.
  *
  * Invariants, checked by the test each one names:
  *     - The surface a user meets (help, usage errors, exit codes, each command's output, `watch` stopped by a signal,

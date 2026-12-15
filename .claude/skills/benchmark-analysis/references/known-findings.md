@@ -6,8 +6,8 @@ Each with its evidence, so that it can be checked again. Remove a finding once i
 
 | Finding | Evidence | Where |
 |---|---|---|
-| The scan of unused messages builds the app's whole TypeScript program at every `build`, the Next plugin's included, even when nothing changed | a warm no-op build of 2,500 posts per locale: 6.0 s with it, 3.3 s with `--no-unused`, and 250 to 550 MB more at its peak; 2.0 s on the example alone, so a fixed cost of every project | `packages/cli/src/pipeline/usage.ts` (`scanKeyUsage`), called by `unusedMessagesOf` in `run.ts` |
-| Every entry's reading time is computed again at each `build`: its memo only lives in a watch's process | `readingOf`: 0.5 s of a warm build of 2,500 posts per locale, its bodies unchanged | `packages/codegen/src/files/index-module.ts` (`readingThrough`) |
+| The scan of unused messages builds the app's whole TypeScript program at every `build`, the Next plugin's included, even when nothing changed | a warm no-op build of 2,500 posts per locale: 6.0 s with it, 3.3 s with `--no-unused`, and 250 to 550 MB more at its peak; 2.0 s on the example alone, so a fixed cost of every project | `packages/cli/src/pipeline/usage.ts` (`scanKeyUsage`); kept between builds by `usage-cache.ts` since, locally 6.0 s down to 2.8 s: to confirm on the next report |
+| Every entry's reading time is computed again at each `build`: its memo only lives in a watch's process | `readingOf`: 0.5 s of a warm build of 2,500 posts per locale, its bodies unchanged | `packages/codegen/src/files/index-module.ts` (`readingThrough`); kept between builds by `build-cache.ts` since: to confirm on the next report |
 
 ## Not ours
 

@@ -263,4 +263,31 @@ export async function rejected(): Promise<void> {
       expect(await project.contents(`.figatellultimate/${entry.path}`)).not.toContain(project.basePath);
     }
   });
+
+  it('keeps each reading for the next build, and counts an edited body again', async () => {
+    const cache = 'node_modules/.cache/figatellultimate/readings.json';
+    const index = '.figatellultimate/pages/index.js';
+    const kept = '"reading":{"words":4321,"minutes":19}';
+
+    expect(await run('build')).toMatchObject({ code: EXIT.ok });
+
+    // Every kept reading claims another count: a build reading its cache gives it back, one counting again would not.
+    const stored: unknown = JSON.parse(await project.contents(cache));
+    const stamp = typeof stored === 'object' && stored !== null && 'stamp' in stored ? stored.stamp : undefined;
+    const entries = typeof stored === 'object' && stored !== null && 'entries' in stored ? stored.entries : undefined;
+
+    const forged = (Array.isArray(entries) ? entries : []).map((entry: unknown) =>
+      Array.isArray(entry) ? [entry[0], entry[1], 4321, 19] : entry,
+    );
+
+    expect(forged.length).toBe(Object.keys(CONTENT).length);
+    await project.create(cache, JSON.stringify({ stamp, entries: forged }));
+    await run('build');
+    expect((await project.contents(index)).split(kept).length - 1).toBe(forged.length);
+
+    await project.create('content/pages/about.mdx', '---\ntitle: About\n---\nAbout us, at last.\n');
+    await run('build');
+    expect((await project.contents(index)).split(kept).length - 1).toBe(forged.length - 1);
+    expect(await project.contents(index)).toContain('"reading":{"words":4,"minutes":1}');
+  });
 });

@@ -87,7 +87,7 @@ ui: {
 },
 ```
 
-`check` reads the app’s types from the `.figatellultimate/` folder, so run `figatellultimate build` first. Both commands also need a `tsconfig.json` file next to the configuration. This check is the longest step of the build, and you can skip it with `--no-unused`.
+`check` reads the app’s types from the `.figatellultimate/` folder, so run `figatellultimate build` first. Both commands also need a `tsconfig.json` file next to the configuration. This check is the longest step of the build. Its result is kept in `node_modules/.cache/figatellultimate/` and reused as long as neither the app’s code nor its messages change. You can skip it with `--no-unused`.
 
 ## Precompiled messages
 
