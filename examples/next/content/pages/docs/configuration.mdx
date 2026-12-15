@@ -669,6 +669,69 @@ L’option `mdx` règle ce qu’il peut contenir&nbsp;:
 | `codeGroups`       | Les groupes de blocs de code affichés en onglets.                                   |
 | `highlight`        | Les langages chargés pour colorer le code.                                          |
 
+### Plugins remark et rehype
+
+<Corsicamon who="coppa" size="mini" mood="in-love">
+  J’écris sur les maths, est-ce que mes articles peuvent contenir des formules&nbsp;?
+</Corsicamon>
+
+Oui. Un plugin les met en forme, et la compilation accepte tous ceux de remark et de rehype.
+
+Pour des formules, il en faut deux&nbsp;:
+
+```sh npm
+npm install -D remark-math rehype-katex
+```
+
+```sh pnpm
+pnpm add -D remark-math rehype-katex
+```
+
+```sh yarn
+yarn add -D remark-math rehype-katex
+```
+
+```sh bun
+bun add -d remark-math rehype-katex
+```
+
+Ajoutez-les aux listes de `createMdxTransform`.  
+Ceux de remark lisent le Markdown, et ceux de rehype transforment le HTML&nbsp;:
+
+```ts
+// content-collections.ts
+import rehypeKatex from 'rehype-katex';
+import remarkMath from 'remark-math';
+
+const transform = createMdxTransform({
+  /* … */
+  remarkPlugins: [remarkGfm, remarkMath],
+  rehypePlugins: [
+    [rehypeKatex, { output: 'mathml' }], // lu par les navigateurs sans feuille de style
+    /* … */
+  ],
+});
+```
+
+```mdx
+{/* content/blog/guides/circles.mdx */}
+
+L’aire d’un disque vaut $\pi r^2$. {/* affiché πr² */}
+```
+
+`createMdxTransform` fait déjà une partie du travail, que `false` désactive&nbsp;:
+
+| Option          | Ce qu’elle prend en charge                                  |
+| --------------- | ----------------------------------------------------------- |
+| `callouts`      | Les encadrés, comme `[!NOTE]`.                              |
+| `figures`       | L’image seule dans son paragraphe, qui devient une figure.  |
+| `codeGroups`    | Les blocs de code en onglets.                               |
+| `externalLinks` | Le `nofollow` des liens vers d’autres sites.                |
+| `llmExclude`    | La balise `<llm-exclude>`, pour les passages cachés aux IA. |
+
+Un plugin qui modifie les titres va dans `rehypePluginsBefore`.  
+Il passe alors avant le calcul du sommaire et des ancres.
+
 ## Groupes de code en onglets
 
 ### Groupes
@@ -818,6 +881,8 @@ import { shikiLanguages } from '@figatellultimate/content-collections/shiki';
 
 highlight: { languages: shikiLanguages('ts', 'tsx', 'sh') },
 ```
+
+Si vos blocs portent un nom que Shiki ne connaît pas, reliez-le au bon avec l’option `langAlias` de `rehypeHighlight`, par exemple `{ env: 'dotenv' }`.
 
 Quand un bloc utilise un langage absent de la liste, le build nomme la page et le langage&nbsp;:
 

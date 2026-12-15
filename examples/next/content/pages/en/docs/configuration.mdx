@@ -669,6 +669,69 @@ The `mdx` option sets what it can hold:
 | `codeGroups`       | The groups of code blocks shown as tabs.                               |
 | `highlight`        | The languages loaded to highlight code.                                |
 
+### Remark and rehype plugins
+
+<Corsicamon who="coppa" size="mini" mood="in-love">
+  I write about maths, can my posts hold formulas?
+</Corsicamon>
+
+Yes. A plugin formats them, and the compilation takes any remark or rehype plugin.
+
+Formulas need two of them:
+
+```sh npm
+npm install -D remark-math rehype-katex
+```
+
+```sh pnpm
+pnpm add -D remark-math rehype-katex
+```
+
+```sh yarn
+yarn add -D remark-math rehype-katex
+```
+
+```sh bun
+bun add -d remark-math rehype-katex
+```
+
+Add them to the lists of `createMdxTransform`.  
+The remark ones read the Markdown, and the rehype ones transform the HTML:
+
+```ts
+// content-collections.ts
+import rehypeKatex from 'rehype-katex';
+import remarkMath from 'remark-math';
+
+const transform = createMdxTransform({
+  /* … */
+  remarkPlugins: [remarkGfm, remarkMath],
+  rehypePlugins: [
+    [rehypeKatex, { output: 'mathml' }], // read by browsers without a stylesheet
+    /* … */
+  ],
+});
+```
+
+```mdx
+{/* content/blog/guides/en/circles.mdx */}
+
+The area of a disk is $\pi r^2$. {/* shown as πr² */}
+```
+
+`createMdxTransform` already does part of the work, which `false` turns off:
+
+| Option          | What it handles                                          |
+| --------------- | -------------------------------------------------------- |
+| `callouts`      | Callouts, such as `[!NOTE]`.                             |
+| `figures`       | An image alone in its paragraph, which becomes a figure. |
+| `codeGroups`    | Code blocks shown as tabs.                               |
+| `externalLinks` | The `nofollow` of links to other sites.                  |
+| `llmExclude`    | The `<llm-exclude>` tag, for passages hidden from AI.    |
+
+A plugin that changes headings goes in `rehypePluginsBefore`.  
+It then runs before the table of contents and the anchors are computed.
+
 ## Code groups as tabs
 
 ### Groups
@@ -818,6 +881,8 @@ import { shikiLanguages } from '@figatellultimate/content-collections/shiki';
 
 highlight: { languages: shikiLanguages('ts', 'tsx', 'sh') },
 ```
+
+If your blocks carry a name Shiki does not know, link it to the right one with the `langAlias` option of `rehypeHighlight`, for example `{ env: 'dotenv' }`.
 
 When a block uses a language missing from the list, the build names the page and the language:
 
