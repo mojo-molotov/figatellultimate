@@ -50,7 +50,7 @@ import { err, ok, type Result } from '../shared/result.js';
 import { folderPagesOf } from '../paths/folders.js';
 import { routeShadowings } from './routes.js';
 import { termPageCollisions, termPagesOf } from './term-pages.js';
-import { extensionMismatches, fileExtension, isContentFile, unwrittenFields } from './declared.js';
+import { extensionMismatches, fileExtension, isContentFile, strippedFields, unwrittenFields } from './declared.js';
 import { completeFrontmatter, type WrittenVersion } from './inherit.js';
 
 /** Thrown when figatellultimate's collections and the delegated tool's do not match (invalid configuration). */
@@ -187,8 +187,10 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   const versionId = (collection: string, key: string, locale: string): string => `${collection}\0${key}\0${locale}`;
   // What term pages and ordered-taxonomy checks need of the kept entries: never their full data or body.
   const kept: OrderedEntry[] = [];
-  // The fields the files of each collection write, or their schema fills in: names only.
-  const fields = new Map(Object.keys(collections).map((name) => [name, new Set<string>()] as const));
+  // Per collection, the fields its files write or their schema fills in, those its valid files write, and those its
+  // documents have once the schema has read them: names only.
+  const namesOf = () => new Map(Object.keys(collections).map((name) => [name, new Set<string>()] as const));
+  const [fields, writtenFields, readFields] = [namesOf(), namesOf(), namesOf()];
 
   /** A join's outcome recorded: the entry kept (and returned), excluded, or its errors reported. */
   const settle = (outcome: ReturnType<typeof joinEntry>, document: SourceDocument): Entry | undefined => {
@@ -241,8 +243,16 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     const descriptor = descriptors.get(id);
     const collection = collections[document.collection];
 
-    for (const field of [...Object.keys(document.data), ...Object.keys(document.written?.frontmatter ?? {})])
+    for (const field of Object.keys(document.data)) {
       fields.get(document.collection)?.add(field);
+      readFields.get(document.collection)?.add(field);
+    }
+
+    for (const field of Object.keys(document.written?.frontmatter ?? {})) {
+      fields.get(document.collection)?.add(field);
+
+      if (document.written?.valid === true) writtenFields.get(document.collection)?.add(field);
+    }
 
     // A document without a valid structure is dropped: its structural diagnostics are already reported, and its
     // frontmatter's too when the schema rejects it as written (nothing to complete it from without a place).
@@ -325,6 +335,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   }
 
   diagnostics.push(...unwrittenFields(collections, taxonomies, fields));
+  diagnostics.push(...strippedFields(collections, taxonomies, writtenFields, readFields));
 
   diagnostics.push(...contentReferenceDiagnostics(collections, taxonomies, kept, analysis.entries));
   diagnostics.push(...pagesDiagnostics(input, taxonomies, kept));

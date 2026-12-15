@@ -235,6 +235,14 @@ export type UnwrittenFieldDiagnostic = DiagnosticOf<
   { readonly option: string; readonly field: string },
   null
 >;
+/** A frontmatter field an option names and files write, which the collection's schema leaves out: its values are lost. */
+export type StrippedFieldDiagnostic = DiagnosticOf<
+  'stripped-field',
+  'warning',
+  /** The option naming the field, e.g. `references`. */
+  { readonly option: string; readonly field: string },
+  null
+>;
 /** A reference to a term the taxonomy does not declare; the closest terms suggested. */
 export type UnknownTaxonomyTermDiagnostic = DiagnosticOf<
   'unknown-taxonomy-term',
@@ -438,6 +446,7 @@ export type WarningDiagnostic =
   | UnusedTestOnlyDiagnostic
   | UnusedFolderImageDiagnostic
   | UnwrittenFieldDiagnostic
+  | StrippedFieldDiagnostic
   | IndexingMismatchDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */

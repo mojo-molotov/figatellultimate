@@ -156,3 +156,44 @@ describe('a declared field no file writes', () => {
     expect((await declared({ files, collection, data })).filter(({ code }) => code === 'unwritten-field')).toEqual([]);
   });
 });
+
+describe('a declared field the schema leaves out', () => {
+  const series = defineTaxonomy(['intro'], { ordered: 'seriesOrder' });
+
+  const strippedOf = async (site: Omit<Site, 'files'>) => {
+    const found = await declared({
+      files: ['news/a.mdx', 'news/b.mdx'],
+      collection: defineCollection({
+        entry: 'post',
+        base: 'blog',
+        grammar,
+        draft: 'draft',
+        references: { series: 'series' },
+      }),
+      taxonomies: { series },
+      ...site,
+    });
+
+    return found.filter(({ code }) => code === 'stripped-field');
+  };
+
+  it('warns once per option that what the files write is lost @allure.label.severity:critical', async () => {
+    const written = { title: 'A', series: 'intro', seriesOrder: 1, mood: 'calm' };
+
+    // `mood`, which no option names, is the schema's own business.
+    expect(await strippedOf({ data: { title: 'A' }, written })).toEqual(
+      [
+        { option: 'ordered', field: 'seriesOrder' },
+        { option: 'references', field: 'series' },
+      ].map((data) => ({ code: 'stripped-field', severity: 'warning', sourcePath: null, data, suggestions: [] })),
+    );
+  });
+
+  it.each([
+    { title: 'the schema keeps it', data: { series: 'intro' }, written: { series: 'intro' } },
+    { title: 'no file writes it', data: {}, written: { title: 'A' } },
+    { title: 'the source delivers no frontmatter as written', data: {} },
+  ])('says nothing: $title', async (site) => {
+    expect(await strippedOf(site)).toEqual([]);
+  });
+});

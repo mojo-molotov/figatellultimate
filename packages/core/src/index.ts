@@ -118,6 +118,7 @@ export type {
   UnsupportedMdxPropDiagnostic,
   UnusedFolderImageDiagnostic,
   UnwrittenFieldDiagnostic,
+  StrippedFieldDiagnostic,
   FolderImageFallbackDiagnostic,
   CollectionNoindexDiagnostic,
   TaxonomyNoindexDiagnostic,

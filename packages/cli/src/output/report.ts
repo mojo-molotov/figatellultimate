@@ -220,6 +220,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `\`${d.data.option}\` names the field ${quote(d.data.field)}, which no file writes${d.data.option === 'draft' ? ': drafts are published' : ''}`,
         hint: didYouMean(d.suggestions),
       };
+    case 'stripped-field':
+      return {
+        message: `\`${d.data.option}\` names the field ${quote(d.data.field)}, which files write and the schema leaves out${d.data.option === 'draft' ? ': drafts are published' : ''}`,
+        hint: `declare ${quote(d.data.field)} in the collection's schema, in content-collections.ts`,
+      };
     case 'unknown-taxonomy-term':
       return {
         message: `${quote(d.data.term)} is not a known ${d.data.taxonomy} term (field ${quote(d.data.field)})`,

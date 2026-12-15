@@ -9,6 +9,8 @@
  *     - A field no file writes is only reported when a file writes a close name: a site without a draft yet is right,
  *       a site whose drafts write `isDraft` while `draft` names `draft` publishes them.
  *     - Fields are read before and after the schema: one that strips unknown fields would hide the misnamed one.
+ *     - A field files write and the schema strips is reported too, when an option names it: the files are right and the
+ *       option as well, yet a series loses its parts, or a draft is published, with nothing else to say so.
  *
  * Invariants, checked by `declared.test.ts`:
  *     - A file the source selects is never reported as an extension's mismatch when the config lists its extension.
@@ -181,4 +183,38 @@ export function unwrittenFields(
       ];
     });
   });
+}
+
+/**
+ * The fields an option names and files write, which no document has once its schema has read it.
+ *
+ * @param collections - The collections.
+ * @param taxonomies - The taxonomies they reference, whose `ordered` names a field too.
+ * @param written - The fields each collection's valid files write.
+ * @param read - The fields its documents have, after the schema.
+ * @returns One warning per option and field.
+ *
+ * @example
+ * strippedFields({ blog }, {}, new Map([['blog', new Set(['series'])]]), new Map([['blog', new Set(['title'])]]));
+ */
+export function strippedFields(
+  collections: Readonly<Record<string, Collection>>,
+  taxonomies: Readonly<Record<string, Taxonomy>>,
+  written: ReadonlyMap<string, ReadonlySet<string>>,
+  read: ReadonlyMap<string, ReadonlySet<string>>,
+): Diagnostic[] {
+  return Object.entries(collections).flatMap(([name, collection]) =>
+    declaredFields(collection, taxonomies)
+      .filter(([, field]) => written.get(name)?.has(field) === true && read.get(name)?.has(field) !== true)
+      .map(([option, field]) =>
+        diagnostic({
+          code: 'stripped-field',
+          severity: 'warning',
+          collection: name,
+          sourcePath: null,
+          data: { option, field },
+          suggestions: [],
+        }),
+      ),
+  );
 }

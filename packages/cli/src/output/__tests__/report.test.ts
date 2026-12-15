@@ -37,6 +37,19 @@ describe('report', () => {
     ).toBe('did you mean "cello"?');
   });
 
+  it.each([
+    ['series', 'references', '`references` names the field "series", which files write and the schema leaves out'],
+    [
+      'draft',
+      'draft',
+      '`draft` names the field "draft", which files write and the schema leaves out: drafts are published',
+    ],
+  ])('explains a field the schema leaves out, and where to declare it: %s', (field, option, message) => {
+    expect(
+      explain({ ...base, severity: 'warning', code: 'stripped-field', sourcePath: null, data: { option, field } }),
+    ).toEqual({ message, hint: `declare "${field}" in the collection's schema, in content-collections.ts` });
+  });
+
   it("explains a page another route's prefix takes: where it is served, by which route, and the two ways out", () => {
     const shadowed = explain({
       ...base,
