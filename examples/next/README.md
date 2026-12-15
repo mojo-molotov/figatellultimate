@@ -40,7 +40,7 @@ The load test requires [hyperfine](https://github.com/sharkdp/hyperfine) 2 on `P
 
 Every route is prerendered, and `example:verify` checks it. An unknown URL is a real 404, rendered on demand in its locale's layout (`app/[locale]/not-found.tsx`).
 
-To try Cache Components (the default in Next 17), set `cacheComponents: true` in `next.config.ts` and remove the `dynamicParams` exports, which Cache Components forbid. The pages stay complete at build time, but Next reports them as partial prerendering and serves unknown URLs with status 200 and `noindex`.
+Cache Components (the default in Next 17) stay off, because every page would become partially static: what reads the URL, such as a listing's controls and its pagination, leaves the prerendered HTML, and `example:verify` fails on it, its searches included. To try them, set `cacheComponents: true` and `partialPrefetching: true` in `next.config.ts`, remove the `dynamic` and `dynamicParams` exports, which they forbid, and export `ensureStatic = 'navigation'` from `app/[locale]/layout.tsx`: without it, an unknown URL answers 200.
 
 ## Limitations
 

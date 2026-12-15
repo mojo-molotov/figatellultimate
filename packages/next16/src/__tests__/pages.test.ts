@@ -53,6 +53,24 @@ describe('contentPage', () => {
       'NEXT_NOT_FOUND',
     );
   });
+
+  it('prerenders one address answering 404 when the route has no page yet', async () => {
+    const route = contentPage({
+      base: 'blog',
+      routeParamsOf: () => [],
+      pageAt: () => Promise.resolve(undefined),
+      match: (found) => found,
+      metadata: () => ({ title: 'Never' }),
+      render: () => 'Never',
+    });
+
+    const params = route.generateStaticParams();
+
+    expect(params).toHaveLength(1);
+    await expect(route.Page({ params: Promise.resolve({ locale: 'fr', url: params[0]?.url ?? [] }) })).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+  });
 });
 
 describe('sectionPage', () => {

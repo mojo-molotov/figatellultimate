@@ -32,8 +32,8 @@ const RESPONSE_HEADERS =
     : SECURITY_HEADERS;
 
 // Classic static generation: every route prerendered at build time; an unknown URL is a real 404, rendered on demand
-// in its locale's layout (`app/[locale]/not-found.tsx`). Cache Components (`cacheComponents: true`) are optional in
-// Next 16.4 and become the default in Next 17; see the README to enable them. next-intl routes by locale.
+// in its locale's layout (`app/[locale]/not-found.tsx`). Cache Components (`cacheComponents: true`) stay off: every page
+// would become partially static (see the README). next-intl routes by locale.
 const nextConfig: NextConfig = {
   headers: () => Promise.resolve([{ source: '/:path*', headers: RESPONSE_HEADERS }]),
   images: FIGATELLULTIMATE_IMAGES,

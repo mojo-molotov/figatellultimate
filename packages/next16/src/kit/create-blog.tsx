@@ -552,10 +552,17 @@ export function createNextBlog<
     },
   });
 
-  // A blog configured without series has no series page: the route prerenders nothing and answers 404.
+  // A blog configured without series has no series page: the route answers 404.
   const seriesRoute: AppPageRoute =
     series === undefined
-      ? { generateStaticParams: () => [], generateMetadata: () => Promise.resolve({}), Page: () => notFound() }
+      ? contentPage({
+          base: 'series',
+          routeParamsOf: () => [],
+          pageAt: () => Promise.resolve(undefined),
+          match: () => undefined,
+          metadata: () => ({}),
+          render: () => null,
+        })
       : contentPage<Base, SeriesPage>({
           base: series.base,
           routeParamsOf: urls.routeParamsOf,

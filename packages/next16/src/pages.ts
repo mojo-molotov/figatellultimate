@@ -10,8 +10,14 @@
  * by the content, and reads and checks the URL's locale through the kit. Rejected: generating such pages, which would
  * make the generated modules import the app's own kit.
  *
- * Invariants, checked by `kit-site.test.tsx`:
- *     - `ownPage` answers a locale outside the site's with a 404, before reading the entry.
+ * Key design decision: a route without any page yet (a blog whose posts are all drafts) prerenders one address, which
+ * answers 404. With Cache Components, which `create-next-app` turns on, Next refuses to build a route whose
+ * `generateStaticParams` returns nothing; without them, the extra address changes nothing: it is mounted nowhere, so
+ * neither the sitemap nor the search knows it.
+ *
+ * Invariants, checked by the test each one names:
+ *     - `ownPage` answers a locale outside the site's with a 404, before reading the entry (`kit-site.test.tsx`).
+ *     - A route without pages never prerenders nothing (`pages.test.ts`).
  */
 import { pagedHref } from '@figatellultimate/facets';
 import {
@@ -38,12 +44,25 @@ export interface ContentPageProps {
   readonly params: Promise<ContentRouteParams>;
 }
 
+/** The params of a prerendered page; without a `locale`, Next prerenders it in each of the layout's. */
+export interface PrerenderedParams {
+  readonly locale?: string;
+  readonly url: string[];
+}
+
 /** Handlers returned by `contentPage` and `sectionPage`. */
 export interface AppPageRoute {
-  readonly generateStaticParams: () => { locale: string; url: string[] }[];
+  /** Every page of the route; for a route without pages, one address answering 404. */
+  readonly generateStaticParams: () => PrerenderedParams[];
   readonly generateMetadata: (props: ContentPageProps) => Promise<Metadata>;
   readonly Page: (props: ContentPageProps) => Promise<ReactNode>;
 }
+
+/** The address a route without pages prerenders as a 404: no file name gives it. */
+const NO_PAGE = '__empty__';
+
+const atLeastOne = (params: PrerenderedParams[]): PrerenderedParams[] =>
+  params.length === 0 ? [{ url: [NO_PAGE] }] : params;
 
 /** Props Next.js gives an app's own `page.tsx` under `app/[locale]/`. */
 export interface OwnPageProps {
@@ -135,7 +154,7 @@ export function contentPage<Base extends string, Found, Matched = Found>(
   }
 
   return {
-    generateStaticParams: () => routeParamsOf(base),
+    generateStaticParams: () => atLeastOne(routeParamsOf(base)),
     generateMetadata: async (props) => {
       const matched = await resolve(props);
 
@@ -281,30 +300,31 @@ export function sectionPage<
   }
 
   return {
-    generateStaticParams: () => [
-      ...routeParamsOf(base),
-      ...sectionPageParamsOf({ locales, navigationOf, segmentsOf, batchSize, pageSegment }).flatMap(
-        ({ locale, url }) => {
-          const local = withoutBase(url);
+    generateStaticParams: () =>
+      atLeastOne([
+        ...routeParamsOf(base),
+        ...sectionPageParamsOf({ locales, navigationOf, segmentsOf, batchSize, pageSegment }).flatMap(
+          ({ locale, url }) => {
+            const local = withoutBase(url);
 
-          return local === undefined ? [] : [{ locale, url: local }];
-        },
-      ),
-      ...(extraPaged === undefined
-        ? []
-        : locales.flatMap((locale) =>
-            extraPaged(locale).flatMap(({ url, batches }) => {
-              const local = withoutBase(segmentsOf(url, locale));
+            return local === undefined ? [] : [{ locale, url: local }];
+          },
+        ),
+        ...(extraPaged === undefined
+          ? []
+          : locales.flatMap((locale) =>
+              extraPaged(locale).flatMap(({ url, batches }) => {
+                const local = withoutBase(segmentsOf(url, locale));
 
-              return local === undefined
-                ? []
-                : Array.from({ length: Math.max(0, batches - 1) }, (_, index) => ({
-                    locale,
-                    url: [...local, pageSegment, String(index + 2)],
-                  }));
-            }),
-          )),
-    ],
+                return local === undefined
+                  ? []
+                  : Array.from({ length: Math.max(0, batches - 1) }, (_, index) => ({
+                      locale,
+                      url: [...local, pageSegment, String(index + 2)],
+                    }));
+              }),
+            )),
+      ]),
     generateMetadata: async (props) => {
       const resolved = await resolve(props);
 
