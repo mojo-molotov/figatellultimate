@@ -7,6 +7,8 @@ order: 2
 
 # Configuration
 
+Cette page suit vos documents, de leur dossier à leur publication. Pour un site courant, avec des pages et un blog, les préréglages suffisent souvent, et vous lirez le reste le jour où vous voudrez changer un réglage.
+
 ## Préréglages
 
 <Corsicamon who="coppa" size="mini" mood="pleading">
@@ -379,6 +381,8 @@ Remplacez aussi `.figatellultimate` dans `tsconfig.json` et `.gitignore`.
 
 ## URL
 
+Une collection donne une adresse à chacun de ses documents, à partir de sa `base` et de sa grammaire. Quelques choix valent en revanche pour tout le site, comme le préfixe de la langue par défaut ou la barre oblique finale.
+
 ### Forme des URL
 
 Le bloc `urls` règle la forme des adresses du site&nbsp;:
@@ -471,6 +475,8 @@ Ce site utilise `splitRoutes: true`, avec une route pour ses pages, son [blog](/
 Une route unique ajouterait environ 10&nbsp;% de JavaScript à chacune de ses pages de documentation, et environ 15&nbsp;% à ses landing pages.
 
 ## Métadonnées
+
+Une fois le document servi à son adresse, son frontmatter décide de ce qu’en montrent les onglets, les moteurs de recherche et les aperçus de liens.
 
 ### Champs du frontmatter
 
@@ -581,6 +587,8 @@ export const site: Site = {
 Avec le modèle texte `'{title} | {name}'`, l’onglet affiche `Installation | Mon site`.
 
 ## Contenu MDX
+
+Sous le frontmatter, le texte s’écrit en MDX, c’est-à-dire en Markdown où vous placez aussi des composants React et des expressions JavaScript.
 
 ### Composants clients
 
@@ -822,6 +830,9 @@ export default defineConfig({ publicDirectory: 'static', locales, collections, s
 ```
 
 ## Taxonomies
+
+Un dossier range chaque article à un seul endroit.  
+Les taxonomies le rattachent aussi à des tags, à des auteurs ou à une série.
 
 ### Termes
 
@@ -1197,6 +1208,9 @@ Documentation
 Le menu de cette documentation suit les `order` de ses pages.
 
 ## Brouillons
+
+Par défaut, chaque document est publié et ouvert aux moteurs de recherche.  
+Vous pouvez en garder certains à l’écart, à commencer par ceux que vous n’avez pas finis.
 
 <Corsicamon who="coppa" size="mini" mood="shy">
   Est-ce que je peux écrire un article en avance sans qu’il paraisse sur le site&nbsp;?

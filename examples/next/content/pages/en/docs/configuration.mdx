@@ -5,6 +5,8 @@ metadescription: 'A site’s languages, sections and menu, declared in one check
 
 # Configuration
 
+This page follows your documents, from their folder to their publication. For a usual site, with pages and a blog, the presets are often enough, and you can read the rest the day you want to change a setting.
+
 ## Presets
 
 <Corsicamon who="coppa" size="mini" mood="pleading">
@@ -377,6 +379,8 @@ Replace `.figatellultimate` in `tsconfig.json` and `.gitignore` too.
 
 ## URLs
 
+A collection gives each of its documents an address, from its `base` and its grammar. A few choices apply to the whole site, though, such as the default language’s prefix or the trailing slash.
+
 ### URL shape
 
 The `urls` block sets the shape of the site’s addresses:
@@ -469,6 +473,8 @@ This site uses `splitRoutes: true`, with a route for its pages, its [blog](/en/b
 A single route would add about 10% of JavaScript to each of its documentation pages, and about 15% to its landing pages.
 
 ## Metadata
+
+Once the document is served at its address, its frontmatter decides what tabs, search engines and link previews show of it.
 
 ### Frontmatter fields
 
@@ -580,6 +586,8 @@ For a text template, write `'{title} | {name}'`.
 It gives the tab title `Installation | My site`.
 
 ## MDX content
+
+Under the frontmatter, the text is written in MDX: Markdown in which you also place React components and JavaScript expressions.
 
 ### Client components
 
@@ -821,6 +829,9 @@ export default defineConfig({ publicDirectory: 'static', locales, collections, s
 ```
 
 ## Taxonomies
+
+A folder keeps each post in a single place.  
+Taxonomies also link it to tags, authors or a series.
 
 ### Terms
 
@@ -1197,6 +1208,9 @@ Documentation
 The menu of this documentation follows its pages’ `order`.
 
 ## Drafts
+
+By default, every document is published and open to search engines.  
+You can hold some of them back, starting with the ones you have not finished.
 
 <Corsicamon who="coppa" size="mini" mood="shy">
   Can I write a post ahead of time without it appearing on the site?
