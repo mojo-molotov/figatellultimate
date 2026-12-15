@@ -90,6 +90,13 @@ With changesets (`@changesets/cli` 3, Node `^22.11 || ^24 || >=26`):
 
 ## Step 7 — The CI release workflow
 
+This repository has its workflow, `.github/workflows/release.yml`, started by hand only:
+
+- `rehearse`, the default, packs the packages and installs them on Linux and Windows, Node 24 and 26. It publishes nothing.
+- `release` opens the version pull request while changesets wait, and publishes to npm once it is merged. Only the user starts it, and approves the `npm` environment. It refuses a package still at `0.0.0`.
+
+It never gets a `push` trigger: with no changeset waiting, changesets plans to publish every version npm does not have, which is every package before the first release (`tooling/__tests__/github-actions.test.ts`). What follows is the general method, for changing it.
+
 Use `references/ci-workflows.md`. The state of the art with changesets/action v2:
 
 - `select-mode` decides between opening/updating the **Version Packages PR** and **publishing**;
