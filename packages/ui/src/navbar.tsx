@@ -75,7 +75,7 @@ function crampedWhenDetached(element: HTMLElement): boolean {
 
   element.toggleAttribute('data-scrolled', true);
   element.toggleAttribute('data-cramped', false);
-  const overflows = element.scrollWidth > element.clientWidth + 1;
+  const overflows = element.scrollWidth > element.clientWidth;
 
   element.toggleAttribute('data-scrolled', scrolled);
   element.toggleAttribute('data-cramped', cramped);
@@ -340,7 +340,7 @@ export function Navbar<K extends string>({
       // computes for `data-measuring` (read by `scrollWidth`) never becomes the start of a transition back.
       element.dataset['settling'] = '';
       element.dataset['measuring'] = '';
-      const overflows = element.scrollWidth > element.clientWidth + 1;
+      const overflows = element.scrollWidth > element.clientWidth;
 
       delete element.dataset['measuring'];
       element.toggleAttribute('data-compact', overflows);

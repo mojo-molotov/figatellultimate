@@ -56,7 +56,7 @@ export function tocScript(storageKey: string = TOC_STORAGE_KEY): string {
  * @example
  * <header><HeaderBar … /><script dangerouslySetInnerHTML={{ __html: navbarScript }} /></header>
  */
-export const navbarScript: string = `try{document.querySelectorAll('[data-slot="navbar"]').forEach(function(n){n.setAttribute('data-measuring','');var o=n.scrollWidth>n.clientWidth+1;n.removeAttribute('data-measuring');if(o)n.setAttribute('data-compact','');else n.removeAttribute('data-compact');document.documentElement.style.setProperty('--fig-navbar-height',n.offsetHeight+'px')})}catch(e){}`;
+export const navbarScript: string = `try{document.querySelectorAll('[data-slot="navbar"]').forEach(function(n){n.setAttribute('data-measuring','');var o=n.scrollWidth>n.clientWidth;n.removeAttribute('data-measuring');if(o)n.setAttribute('data-compact','');else n.removeAttribute('data-compact');document.documentElement.style.setProperty('--fig-navbar-height',n.offsetHeight+'px')})}catch(e){}`;
 
 /** Where `AppearancePicker` remembers the visitor's layout by default. */
 export const SITE_THEME_STORAGE_KEY = 'figatellultimate-site-theme';

@@ -104,6 +104,41 @@ describe('Navbar layout with styles.css', () => {
     });
   });
 
+  it.skipIf(!inBrowser)('never overflows by a pixel at the width where it turns compact', async () => {
+    const navbar = bar(pages(5), 1200);
+    const room = navbar.parentElement;
+
+    if (room === null) throw new Error('no room');
+
+    const overflow = (): number => (navbar.hasAttribute('data-compact') ? 0 : navbar.scrollWidth - navbar.clientWidth);
+    const wide: string[] = [];
+    let tip = 0;
+
+    // By its script, pixel by pixel, down to the first width where it is compact.
+    for (let width = 1200; width > 300 && tip === 0; width--) {
+      room.style.width = `${String(width)}px`;
+      // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- the inline script's own text, run as the page would.
+      new Function(navbarScript)();
+
+      if (overflow() > 0) wide.push(`script at ${String(width)}`);
+
+      if (navbar.hasAttribute('data-compact')) tip = width;
+    }
+
+    expect(tip).toBeGreaterThan(300);
+
+    // By the component, which measures as its room changes, around that width.
+    for (let width = tip + 4; width > tip - 4; width--) {
+      room.style.width = `${String(width)}px`;
+
+      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+
+      if (overflow() > 0) wide.push(`component at ${String(width)}`);
+    }
+
+    expect(wide).toEqual([]);
+  });
+
   it.skipIf(!inBrowser)('is made compact before hydration by its script, when its links do not fit', () => {
     const navbar = bar(pages(14), 1000);
 
