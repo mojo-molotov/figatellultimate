@@ -341,8 +341,8 @@ importers:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-intl:
-        specifier: 4.16.2
-        version: 4.16.2(@swc/helpers@0.5.23)(@types/react@19.3.0)(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: 4.17.2
+        version: 4.17.2(@swc/helpers@0.5.23)(@types/react@19.3.0)(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       radix-ui:
         specifier: 1.8.2
         version: 1.8.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1235,20 +1235,26 @@ packages:
   '@eloqnt/config@0.1.2':
     resolution: {integrity: sha512-0pdjiCFur3M1fxuoPIoLS/ElTNerOdmkjToiLi399ITOLE/HRvHxJ5OjuOPQqPIZcbYXr2+WAWu3dnXMjt/WZg==}
 
-  '@eloqnt/extractor@0.1.0':
-    resolution: {integrity: sha512-ZesGo0H7jCqGLvCE2e0vyUNhRPBnIRc3xuCtCMsrSXTc+DTtjhXfyF+BtCmDk2WVEgExL0e8Y3bJQygjmr3qdw==}
+  '@eloqnt/extractor@0.1.2':
+    resolution: {integrity: sha512-wbMqQx+fPk40cs06RG0lmg4oUfLxU+eeFuX4ArEKxFlnTzW7VwYm4e1hdixJF9WdFER4VyxgbB9lv/Moexor6Q==}
 
-  '@eloqnt/format-json@0.1.1':
-    resolution: {integrity: sha512-Pp8DZPMSWBZy8CydZ293LhXnopdiIVdKO0z//fWFA+Cq1CK9vk2DdoigEFxjWl4CqYfXrRQYPdaKEKTC/9e1CQ==}
+  '@eloqnt/format-json@0.1.2':
+    resolution: {integrity: sha512-hfXb0gYhS/JR5Byvw+Aqq+kGy1J2Kwje3BGfeqkl1CDHzsBPRrgOOmdz3gVVz+rWpuIySrzu53CJ38z+BK0J6w==}
 
-  '@eloqnt/format-po@0.1.2':
-    resolution: {integrity: sha512-bohkA1SmJ9rJQG+tNsY8gWrdSo+pJazdjI+dTW+Wt2eg+UuwejXuYOkZDVcWRBCt6MH1dhHo0UuDau0jUmu/+Q==}
+  '@eloqnt/format-po@0.1.3':
+    resolution: {integrity: sha512-Tus5Q55YbomwOi18HguD9mgSTaTkY2VkHif4BTvZ5Lc6bMPo93vCR1T/OoasPW//RnnqqIW6U/goMRrPwgaqkg==}
 
   '@eloqnt/icu-minify@4.16.1':
     resolution: {integrity: sha512-buRqfLzvEWAXT5FFiRqhXOICNzOSsbGk3Iz4yiy0Tb23aDbGjBbPe59/PArAlrC0avpQ4SBYIKyLyEMHwyw8bQ==}
 
   '@eloqnt/messages@0.1.0':
     resolution: {integrity: sha512-/YIr/bPaRCJmPGR5OrqVoado0j5ijcD7q95jZlkIzd0ipmEM4s+805c9PafoLUKCrudMEI4gqIUsZ24hZ0d2pQ==}
+
+  '@eloqnt/po-parser@2.2.1':
+    resolution: {integrity: sha512-4JF196v1gph1Buo5ukWJPDrj9zoe+6awUCIDrHhtPDqWWGEdcbO8742RgJbfuBfuTAmgUqmC8XYs0wuzQzO9Sg==}
+
+  '@eloqnt/swc-plugin-extractor@4.15.3':
+    resolution: {integrity: sha512-6/4B8mBiMWI0DVV9eMhatOibcJ/amYjWn/7XyjW1SrMwhjdxNb62Hv+MbKt3cPOUHXXysFmsh4TL2s6Ev4U9Eg==}
 
   '@emnapi/core@1.11.2':
     resolution: {integrity: sha512-TC8MkTuZUtcTSiFeuC0ksCh9QIJ5+F21MvZ4Wn4ORfYaFJ/0dsiudv5tVkejgwZlwQ39jL9WWDe2lz8x0WglOA==}
@@ -1566,6 +1572,9 @@ packages:
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
 
+  '@formatjs/fast-memoize@3.1.8':
+    resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
+
   '@formatjs/icu-messageformat-parser@3.5.18':
     resolution: {integrity: sha512-wX1efcL8d7K5QapOTRsP/OLTA/kpwe4LwqWyNxDNg5iRs8i9jJbCyxB5P8jc4KOW5oiLzz2DJr+BRY5xMV9+bA==}
 
@@ -1578,8 +1587,8 @@ packages:
   '@formatjs/icu-skeleton-parser@2.1.13':
     resolution: {integrity: sha512-IdAJ9NrHn7AF0zqncD9UpxQozTYyJtbwwrZnJMEKVxTcOOXtVkUb2XYTpNOGTAv58NCsk0rjRB9G+i2SvBmGAQ==}
 
-  '@formatjs/intl-localematcher@0.8.14':
-    resolution: {integrity: sha512-8O7V38QmbB11+ryJ3KM/znrzXtiqgpXzqNoqDsndHZZ5/zDKTTL+cf5F0mzXkQEwhx8IlWnqYvEovf2S5EwLTw==}
+  '@formatjs/intl-localematcher@0.10.4':
+    resolution: {integrity: sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A==}
 
   '@heroicons/react@2.2.0':
     resolution: {integrity: sha512-LMcepvRaS9LYHJGsF0zzmgKCUim/X3N/DQKc4jepAXJ7l8QxJ1PmxJzqplF2Z3FE4PqBAIGyJAQ/w4B5dsqbtQ==}
@@ -5851,11 +5860,8 @@ packages:
   neo-async@2.6.2:
     resolution: {integrity: sha512-Yd3UES5mWCSqR+qNT93S3UoYUkqAZ9lLg8a7g9rimsWmYGK8cVToA4/sF3RrshdyV3sAGMXVUmpMYOw+dLpOuw==}
 
-  next-intl-swc-plugin-extractor@4.15.1:
-    resolution: {integrity: sha512-n+CrfyQ3obIpZoaHtlHvtTLg6EuFcmSC3c71Yv0Kh4/5zenBJ8WeYP/xAnsiwQjZcaK9zie0SHwWeIG+5OJaBw==}
-
-  next-intl@4.16.2:
-    resolution: {integrity: sha512-UEvQdkU9TV/hIbJy9DPnZ66g7nhyQhRtO3om99KuB66e0X1i3ijEwLo2w1eR4bLmQLL29Coa28ZSJbpN+NlHZA==}
+  next-intl@4.17.2:
+    resolution: {integrity: sha512-afcNxHpD5AFctvCJiLH4C+rRCHSV40+qkq8r2TX4LDrwdh4SnYQ4BuZc/66gf79igsrZ7LsIyLN38WV98LJCYg==}
     peerDependencies:
       '@types/react': ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       next: ^12.0.0 || ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
@@ -6046,9 +6052,6 @@ packages:
   pngjs@7.0.0:
     resolution: {integrity: sha512-LKWqWJRhstyYo9pGvgor/ivk2w94eSjE3RGVuzLGlr3NmD8bf7RcYGze1mNdEHRP6TRP6rMuDHk5t44hnTRyow==}
     engines: {node: '>=14.19.0'}
-
-  po-parser@2.2.0:
-    resolution: {integrity: sha512-NdTrKgh0oO7+y+RFX8KKhOB438x/j94UGXEFzl/7pHH0JjWSn42iJ9tgmPksIO6n1JKDHmNDcejPJfKspljB9g==}
 
   postcss@8.5.23:
     resolution: {integrity: sha512-g50586zr4bZmwFiTlflMu8E0bDTb5I5gertgwAKmsdUlTQIhZtunzUlD1WSzwcVWPoAVpsrA6vlfCD7oXvRwgg==}
@@ -7743,22 +7746,22 @@ snapshots:
 
   '@eloqnt/config@0.1.2': {}
 
-  '@eloqnt/extractor@0.1.0(@swc/helpers@0.5.23)':
+  '@eloqnt/extractor@0.1.2(@swc/helpers@0.5.23)':
     dependencies:
       '@eloqnt/messages': 0.1.0
+      '@eloqnt/swc-plugin-extractor': 4.15.3
       '@swc/core': 1.16.22(@swc/helpers@0.5.23)
-      next-intl-swc-plugin-extractor: 4.15.1
     transitivePeerDependencies:
       - '@swc/helpers'
 
-  '@eloqnt/format-json@0.1.1':
+  '@eloqnt/format-json@0.1.2':
     dependencies:
       '@eloqnt/config': 0.1.2
 
-  '@eloqnt/format-po@0.1.2':
+  '@eloqnt/format-po@0.1.3':
     dependencies:
       '@eloqnt/config': 0.1.2
-      po-parser: 2.2.0
+      '@eloqnt/po-parser': 2.2.1
 
   '@eloqnt/icu-minify@4.16.1':
     dependencies:
@@ -7767,8 +7770,12 @@ snapshots:
   '@eloqnt/messages@0.1.0':
     dependencies:
       '@eloqnt/config': 0.1.2
-      '@eloqnt/format-json': 0.1.1
-      '@eloqnt/format-po': 0.1.2
+      '@eloqnt/format-json': 0.1.2
+      '@eloqnt/format-po': 0.1.3
+
+  '@eloqnt/po-parser@2.2.1': {}
+
+  '@eloqnt/swc-plugin-extractor@4.15.3': {}
 
   '@emnapi/core@1.11.2':
     dependencies:
@@ -8057,6 +8064,8 @@ snapshots:
 
   '@formatjs/fast-memoize@3.1.7': {}
 
+  '@formatjs/fast-memoize@3.1.8': {}
+
   '@formatjs/icu-messageformat-parser@3.5.18':
     dependencies:
       '@formatjs/icu-skeleton-parser': 2.1.11
@@ -8069,9 +8078,9 @@ snapshots:
 
   '@formatjs/icu-skeleton-parser@2.1.13': {}
 
-  '@formatjs/intl-localematcher@0.8.14':
+  '@formatjs/intl-localematcher@0.10.4':
     dependencies:
-      '@formatjs/fast-memoize': 3.1.7
+      '@formatjs/fast-memoize': 3.1.8
 
   '@heroicons/react@2.2.0(react@19.3.1)':
     dependencies:
@@ -12502,22 +12511,20 @@ snapshots:
 
   neo-async@2.6.2: {}
 
-  next-intl-swc-plugin-extractor@4.15.1: {}
-
-  next-intl@4.16.2(@swc/helpers@0.5.23)(@types/react@19.3.0)(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
+  next-intl@4.17.2(@swc/helpers@0.5.23)(@types/react@19.3.0)(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@eloqnt/config': 0.1.2
-      '@eloqnt/extractor': 0.1.0(@swc/helpers@0.5.23)
-      '@eloqnt/format-json': 0.1.1
-      '@eloqnt/format-po': 0.1.2
+      '@eloqnt/extractor': 0.1.2(@swc/helpers@0.5.23)
+      '@eloqnt/format-json': 0.1.2
+      '@eloqnt/format-po': 0.1.3
+      '@eloqnt/icu-minify': 4.16.1
       '@eloqnt/messages': 0.1.0
-      '@formatjs/intl-localematcher': 0.8.14
+      '@eloqnt/swc-plugin-extractor': 4.15.3
+      '@formatjs/intl-localematcher': 0.10.4
       '@parcel/watcher': 2.6.0
       '@swc/core': 1.16.22(@swc/helpers@0.5.23)
-      icu-minify: 4.15.3
       negotiator: 1.1.0
       next: 16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-intl-swc-plugin-extractor: 4.15.1
       react: 19.3.1
       use-intl: 4.16.2(@types/react@19.3.0)(react@19.3.1)
     optionalDependencies:
@@ -12744,8 +12751,6 @@ snapshots:
   pluralize@8.0.0: {}
 
   pngjs@7.0.0: {}
-
-  po-parser@2.2.0: {}
 
   postcss@8.5.23:
     dependencies:
