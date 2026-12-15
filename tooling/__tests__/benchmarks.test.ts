@@ -86,14 +86,26 @@ const measurement: BenchmarkMeasurement = {
 
 describe('benchmarkProcess', () => {
   it('measures duration and memory of a real process allocation directly', async () => {
-    const holdMs = process.platform === 'win32' ? 2500 : 350;
+    const allocate = (holdMs: number): ReturnType<typeof benchmarkProcess> =>
+      benchmarkProcess(
+        'Allocate',
+        process.execPath,
+        [
+          '-e',
+          `const values = Array(5000000).fill(1); setTimeout(() => console.log(values.length), ${String(holdMs)});`,
+        ],
+        { timing: 'direct' },
+      );
 
-    const result = await benchmarkProcess(
-      'Allocate',
-      process.execPath,
-      ['-e', `const values = Array(5000000).fill(1); setTimeout(() => console.log(values.length), ${String(holdMs)});`],
-      { timing: 'direct' },
-    );
+    let result = await allocate(process.platform === 'win32' ? 2500 : 350);
+
+    // Windows answers a memory query in seconds when the machine is loaded, after a short process has ended: no sample
+    // at all is a process to hold longer, a sample too small is a failure.
+    for (const holdMs of [10_000, 40_000]) {
+      if (result.peakRssBytes > 0) break;
+
+      result = await allocate(holdMs);
+    }
 
     expect(result.label).toBe('Allocate');
     expect(result.durationMs).toBeGreaterThan(200);
