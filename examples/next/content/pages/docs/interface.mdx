@@ -13,19 +13,19 @@ Leur apparence vient de tokens CSS, des variables que fixe un thème ou votre ap
 Les sites créés avec `npm create figatellultimate` ont déjà les trois. Dans un autre projet, installez ceux qu’il vous faut&nbsp;:
 
 ```sh npm
-npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
+npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react react-dom
 ```
 
 ```sh pnpm
-pnpm add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
+pnpm add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react react-dom
 ```
 
 ```sh yarn
-yarn add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
+yarn add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react react-dom
 ```
 
 ```sh bun
-bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
+bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react react-dom
 ```
 
 ## Couleurs et formes
@@ -135,6 +135,8 @@ import { EntryCard } from '@figatellultimate/ui';
 | `AppearancePicker`                       | Le choix de la mise en page, de la luminosité et de la palette, aussi au clavier avec les flèches gauche et droite. |
 | `Breadcrumb`                             | Le fil d’Ariane, d’après la navigation.                                                                             |
 | `TableOfContents`, `LazyTableOfContents` | Le sommaire. La version `Lazy` se charge à la demande.                                                              |
+| `Pager`                                  | Les pages précédente et suivante d’une section, avec la place du lecteur.                                           |
+| `SkipLink`, `BackToTop`                  | Le lien qui saute l’en-tête au clavier, et le bouton de retour en haut de la page.                                  |
 
 La barre de navigation se replie en menu dès que ses liens ne tiennent plus sur une ligne, quelle que soit la largeur de l’écran. Un site aux titres longs n’a donc rien à régler.
 
@@ -146,18 +148,20 @@ La barre de navigation se replie en menu dès que ses liens ne tiennent plus sur
 | `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un article, son pied (tags, auteurs, partage) et ses articles liés.          |
 | `Series`                                 | La place d’un article dans sa série et ses autres parties.                               |
 | `ShareButton`                            | Le partage d’une page.                                                                   |
+| `Archive`                                | Les articles rangés par année.                                                           |
 
 ### Contenu
 
 Ces composants rendent le MDX.  
 Vous écrivez du Markdown, et ils s’occupent de l’affichage&nbsp;:
 
-| Composant               | Rôle                                                               |
-| ----------------------- | ------------------------------------------------------------------ |
-| `Callout`               | Un encadré, écrit `> [!NOTE]` dans le MDX.                         |
-| `CodeBlock`, `CodeTabs` | Un bloc de code avec bouton de copie, et ses variantes en onglets. |
-| `ImageZoom`             | Une image agrandie dans une fenêtre.                               |
-| `ScrollRegion`          | Une zone qui défile seule, comme un tableau large.                 |
+| Composant                    | Rôle                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| `Callout`                    | Un encadré, écrit `> [!NOTE]` dans le MDX.                                              |
+| `CodeBlock`, `CodeTabs`      | Un bloc de code avec bouton de copie, et ses variantes en onglets.                      |
+| `ImageZoom`                  | Une image agrandie dans une fenêtre.                                                    |
+| `ScrollRegion`               | Une zone qui défile seule, comme un tableau large.                                      |
+| `Accordion`, `AccordionItem` | Des questions à déplier, dont la recherche et Google lisent aussi les réponses fermées. |
 
 ### Page entière
 
@@ -185,6 +189,9 @@ La première règle les formes et la disposition, la seconde les couleurs.
 | **scandola** | `scandola.css` | Éditoriale et panoramique, grilles pleine largeur.            |
 
 ### Palettes
+
+Une palette tient en deux jeux de couleurs, un clair et un sombre.  
+Le site montre la palette sombre quand le système du lecteur est en thème sombre, ou quand le lecteur la choisit.
 
 | Palette      | Fichier                | Couleurs                                                         |
 | ------------ | ---------------------- | ---------------------------------------------------------------- |
@@ -239,6 +246,9 @@ Ils restent aussi invisibles pour un lecteur d’écran, et ne prennent jamais u
 | `Effects`   | Une lueur sous le curseur et des étincelles dans les marges, sur ordinateur. | `--fig-glow-color`, `--fig-sparkles-column` |
 | `Collector` | Une carte éclairée sous la souris.                                           | `--fig-collector-color`                     |
 | `Reveal`    | Le pied de page dévoilé sous la page.                                        |                                             |
+| `Backdrop`  | Une image estompée derrière une section.                                     | `--fig-backdrop-opacity`                    |
+| `Confetti`  | Des confettis et des rayons autour d’un bouton.                              | `--fig-sunburst-color`                      |
+| `Hearts`    | Un cœur qui change de couleur, pour un pied de page.                         |                                             |
 
 Ajoutez-les à votre layout&nbsp;:
 

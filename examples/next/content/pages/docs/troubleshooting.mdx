@@ -61,6 +61,9 @@ Ajoutez ces choix au fichier `pnpm-workspace.yaml`, puis relancez l’installati
 allowBuilds:
   isolated-vm: true
   esbuild: false
+  # si le site utilise next-intl
+  '@parcel/watcher': false
+  '@swc/core': false
 ```
 
 Les sites créés avec `pnpm create figatellultimate` ont déjà ce fichier.
@@ -159,38 +162,6 @@ Donnez-en une seconde au thème sombre&nbsp;:
 }
 ```
 
-### `eval()` refusé par la Content-Security-Policy
-
-Si votre site déclare une Content-Security-Policy, la console du navigateur affiche ceci en développement&nbsp;:
-
-```text
-eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included.
-```
-
-React se sert d’`eval()` en développement pour reconstruire ses piles d’appels. Il ne s’en sert jamais en production. Ajoutez donc `'unsafe-eval'` en développement seulement&nbsp;:
-
-```ts
-// next.config.ts
-import type { NextConfig } from 'next';
-
-const development = process.env.NODE_ENV === 'development';
-
-export default {
-  headers: async () => [
-    {
-      source: '/:path*',
-      headers: [
-        {
-          key: 'Content-Security-Policy',
-          // eval() en développement seulement
-          value: `script-src 'self'${development ? " 'unsafe-eval'" : ''}`,
-        },
-      ],
-    },
-  ],
-} satisfies NextConfig;
-```
-
 ### Deux watch dans le terminal
 
 Chaque changement est reconstruit deux fois, et `Stopped watching` s’affiche deux fois à l’arrêt.
@@ -212,6 +183,29 @@ Cette route exporte un ancien réglage de Next, que `cacheComponents` remplace.
 Il en va de même pour `dynamic`, `revalidate` et `fetchCache`.
 
 Retirez la ligne&nbsp;: les routes de figatellultimate sont statiques sans elle, et une URL inconnue y répond 404.
+
+### Scripts bloqués par la Content-Security-Policy
+
+Si vous écrivez vous-même la Content-Security-Policy du site, le navigateur peut bloquer trois choses.  
+Sa console dit laquelle&nbsp;:
+
+| Message de la console                          | Ce qui ne marche plus                                                                               | À autoriser dans `script-src`               |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `Executing inline script violates…`            | Tout le site, car Next écrit ses scripts de démarrage dans la page.                                 | `'unsafe-inline'`                           |
+| `Failed to load the Pagefind WASM`             | La recherche, en production seulement.                                                              | `'wasm-unsafe-eval'`                        |
+| `eval() is not supported in this environment.` | Les piles d’appels que React reconstruit en développement. Il n’utilise pas `eval()` en production. | `'unsafe-eval'`, en développement seulement |
+
+`createSecurityHeaders` écrit une règle qui autorise les trois, chacune là où il la faut&nbsp;:
+
+```ts
+// next.config.ts
+import { createSecurityHeaders } from '@figatellultimate/next16/config';
+import type { NextConfig } from 'next';
+
+export default {
+  headers: async () => [{ source: '/:path*', headers: createSecurityHeaders() }],
+} satisfies NextConfig;
+```
 
 ### Page absente du site construit
 

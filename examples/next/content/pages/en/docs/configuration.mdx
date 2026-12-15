@@ -62,6 +62,22 @@ const blog = blogPreset({
 // content/blog/news/launch.mdx → /journal/news/launch
 ```
 
+Here is what the two other presets set:
+
+| Option        | `pagesCollection`                         | `landingPagesCollection`                               |
+| ------------- | ----------------------------------------- | ------------------------------------------------------ |
+| `base`        | `''`, the root of the site                | `'lp'`                                                 |
+| `entry`       | `'page'`, which gives `getPage`           | `'landingPage'`, which gives `getLandingPage`          |
+| `metadata`    | `title`, `description`, `image`, `order`  | `title`, `description`, `image`                        |
+| `draft`       | `'draft'`, or `null` to go without        | `'draft'`, or `null` to go without                     |
+| `searchable`  | `true`                                    | `false`                                                |
+| `messages`    | `{ path: ['title'] }`, a title per folder | none                                                   |
+| `llms`        | no page                                   | not applicable                                         |
+| `segmentName` | not applicable                            | `'category'`, the name given to the folder             |
+| `separator`   | not applicable                            | `'-'`, between the folder and the file: `launch-offer` |
+
+Both also take `shared`, `strict`, `reserved`, `testOnly` and `indexed`, like an ordinary collection.
+
 ## Locales
 
 ### Site languages

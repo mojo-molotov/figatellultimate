@@ -11,19 +11,19 @@ They get their look from CSS tokens, variables that a theme or your app sets.
 Sites created with `npm create figatellultimate` already have all three. In another project, install the ones you need:
 
 ```sh npm
-npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
+npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react react-dom
 ```
 
 ```sh pnpm
-pnpm add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
+pnpm add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react react-dom
 ```
 
 ```sh yarn
-yarn add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
+yarn add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react react-dom
 ```
 
 ```sh bun
-bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
+bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react react-dom
 ```
 
 ## Colors and shapes
@@ -126,13 +126,15 @@ import { EntryCard } from '@figatellultimate/ui';
 
 ### Navigation
 
-| Component                                | Role                                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------------------- |
-| `Navbar`                                 | The navigation drawn from the content, with its menus.                                 |
-| `LocaleSwitcher`                         | The page in its other languages.                                                       |
-| `AppearancePicker`                       | The choice of layout, brightness and palette, also with the Left and Right arrow keys. |
-| `Breadcrumb`                             | The breadcrumb, from the navigation.                                                   |
-| `TableOfContents`, `LazyTableOfContents` | The table of contents. The `Lazy` one loads on demand.                                 |
+| Component                                | Role                                                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `Navbar`                                 | The navigation drawn from the content, with its menus.                                        |
+| `LocaleSwitcher`                         | The page in its other languages.                                                              |
+| `AppearancePicker`                       | The choice of layout, brightness and palette, also with the Left and Right arrow keys.        |
+| `Breadcrumb`                             | The breadcrumb, from the navigation.                                                          |
+| `TableOfContents`, `LazyTableOfContents` | The table of contents. The `Lazy` one loads on demand.                                        |
+| `Pager`                                  | A section’s previous and next pages, with the reader’s place.                                 |
+| `SkipLink`, `BackToTop`                  | The link that skips the header from the keyboard, and the button back to the top of the page. |
 
 The navbar folds into a menu as soon as its links no longer fit on one line, whatever the screen’s width. A site with long titles therefore has nothing to adjust.
 
@@ -144,18 +146,20 @@ The navbar folds into a menu as soon as its links no longer fit on one line, wha
 | `PostMeta`, `PostFooter`, `RelatedPosts` | A post’s header, its footer (tags, authors, sharing) and its related posts. |
 | `Series`                                 | A post’s place in its series and its other parts.                           |
 | `ShareButton`                            | Sharing a page.                                                             |
+| `Archive`                                | The posts sorted by year.                                                   |
 
 ### Content
 
 These components render the MDX.  
 You write Markdown, and they take care of the display:
 
-| Component               | Role                                                       |
-| ----------------------- | ---------------------------------------------------------- |
-| `Callout`               | A callout, written `> [!NOTE]` in MDX.                     |
-| `CodeBlock`, `CodeTabs` | A code block with a copy button, and its variants in tabs. |
-| `ImageZoom`             | An image enlarged in a dialog.                             |
-| `ScrollRegion`          | An area that scrolls on its own, such as a wide table.     |
+| Component                    | Role                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `Callout`                    | A callout, written `> [!NOTE]` in MDX.                                                |
+| `CodeBlock`, `CodeTabs`      | A code block with a copy button, and its variants in tabs.                            |
+| `ImageZoom`                  | An image enlarged in a dialog.                                                        |
+| `ScrollRegion`               | An area that scrolls on its own, such as a wide table.                                |
+| `Accordion`, `AccordionItem` | Questions to unfold, whose closed answers are still read by the search and by Google. |
 
 ### Whole page
 
@@ -183,6 +187,9 @@ The first sets the shapes and the arrangement, the second the colors.
 | **scandola** | `scandola.css` | Editorial and panoramic, full-width grids.          |
 
 ### Palettes
+
+A palette holds two sets of colors, a light one and a dark one.  
+The site shows the dark palette when the reader’s system is in dark mode, or when the reader picks it.
 
 | Palette      | File                   | Colors                                                                   |
 | ------------ | ---------------------- | ------------------------------------------------------------------------ |
@@ -237,6 +244,9 @@ They are also hidden from screen readers, and never catch a click.
 | `Effects`   | A glow under the cursor and sparkles in the margins, on desktop. | `--fig-glow-color`, `--fig-sparkles-column` |
 | `Collector` | A card lit under the mouse.                                      | `--fig-collector-color`                     |
 | `Reveal`    | The footer revealed under the page.                              |                                             |
+| `Backdrop`  | A faded image behind a section.                                  | `--fig-backdrop-opacity`                    |
+| `Confetti`  | Confetti and rays around a button.                               | `--fig-sunburst-color`                      |
+| `Hearts`    | A heart that changes color, for a footer.                        |                                             |
 
 Add them to your layout:
 

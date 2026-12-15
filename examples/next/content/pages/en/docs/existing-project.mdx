@@ -86,6 +86,9 @@ export default withFigatellultimateNext(nextConfig);
 "build": "figatellultimate build && next build"
 ```
 
+The plugin expects Next’s configuration as an object.  
+If figatellultimate’s has another name, give it second: `withFigatellultimateNext(nextConfig, { config: 'config/site.ts' })`.
+
 With the dev command, the build can also be split across two scripts.  
 `prebuild` then builds the content, and `build` runs Next:
 

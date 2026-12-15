@@ -96,6 +96,9 @@ Les sites créés avec `npm create figatellultimate` ont déjà ce script.
 Il gère aussi les adaptateurs de déploiement, qui rangent les pages dans un dossier par route. L’index est alors copié dans leur sortie.  
 Pour un script à vous, `prerenderedSites` et `copyIntoOutput`, de `@figatellultimate/next16/build`, font ces deux étapes.
 
+> [!WARNING]
+> Le navigateur lit l’index avec WebAssembly. Si vous écrivez vous-même la Content-Security-Policy du site, autorisez `'wasm-unsafe-eval'` dans `script-src`, sinon la recherche est indisponible en production.
+
 ## Pages exclues
 
 <Corsicamon who="pietra" size="mini" mood="shy">
@@ -143,45 +146,66 @@ Elle s’utilise au clavier et avec un lecteur d’écran.
 Pour la poser vous-même, le serveur prépare ses textes dans la langue du lecteur&nbsp;:
 
 ```tsx
-// app/[locale]/layout.tsx : composant serveur
+// components/site-search.tsx : composant serveur
 import { searchLabelsFrom } from '@figatellultimate/search/react';
 import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
 import { getTranslations } from 'next-intl/server';
 
+import type { Locale } from '#figatellultimate/locales';
 import { loadMessages } from '#figatellultimate/messages';
+import { Search } from '@/components/search';
 
 const { compiledFor } = createPrecompiled(loadMessages);
 
-const labels = searchLabelsFrom({
-  t: await getTranslations({ locale }), // ui.search.* et ui.sort.*, dans la langue du lecteur
-  compile: await compiledFor(locale), // « 3 résultats », dont le nombre vient du navigateur
-  collections: { pages: 'Pages', blog: 'Blog' }, // le nom affiché de chaque collection
-});
+export async function SiteSearch({ locale }: { locale: Locale }) {
+  const labels = searchLabelsFrom({
+    t: await getTranslations({ locale }), // ui.search.* et ui.sort.*, dans la langue du lecteur
+    compile: await compiledFor(locale), // « 3 résultats », dont le nombre vient du navigateur
+    collections: { pages: 'Pages', blog: 'Blog' }, // le nom affiché de chaque collection
+  });
 
-<Search labels={labels} />;
+  return <Search locale={locale} labels={labels} />;
+}
 ```
 
 Le navigateur les complète ensuite avec le nombre de résultats&nbsp;:
 
 ```tsx
 // components/search.tsx : composant client
-import { formatSearchLabels, SearchDialog } from '@figatellultimate/search/react';
+'use client';
+
+import { createSearch } from '@figatellultimate/search';
+import { formatSearchLabels, SearchDialog, type SerializedSearchLabels } from '@figatellultimate/search/react';
+import type { Precompiled } from '@figatellultimate/use-intl';
 import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
+import { useRouter } from 'next/navigation';
+import { useMemo } from 'react';
 
-const { dialog, box, sort } = formatSearchLabels(labels, {
-  minLength: search.minLength,
-  format: createPrecompiledFormatter(locale),
-});
+type Labels = SerializedSearchLabels<Precompiled>;
 
-<SearchDialog
-  search={search}
-  labels={dialog}
-  boxLabels={box}
-  sort={sort}
-  locale="fr"
-  onNavigate={(url) => router.push(url)}
-/>;
+export function Search({ locale, labels }: { locale: string; labels: Labels }) {
+  const router = useRouter();
+  const search = useMemo(() => createSearch({ locale, collections: ['pages', 'blog'] }), [locale]);
+
+  const { dialog, box, sort } = formatSearchLabels(labels, {
+    minLength: search.minLength,
+    format: createPrecompiledFormatter(locale),
+  });
+
+  return (
+    <SearchDialog
+      search={search}
+      labels={dialog}
+      boxLabels={box}
+      sort={sort}
+      locale={locale}
+      onNavigate={(url) => router.push(url)}
+    />
+  );
+}
 ```
+
+Placez `<SiteSearch locale={locale} />` dans votre layout, et la fenêtre s’ouvre aussi au clavier sur toutes les pages.
 
 Si l’index manque, la fenêtre l’annonce avec le message `ui.search.unavailable`, et le reste du site fonctionne.
 
@@ -225,6 +249,8 @@ export default defineConfig({
   },
 });
 ```
+
+`exclude` retire des pages d’un filtre, avec les mêmes motifs, comme `exclude: ['docs/archive/*']`.
 
 La commande `search` range alors chaque page sous son filtre, et `scopes` choisit les boutons à montrer&nbsp;:
 
@@ -271,6 +297,7 @@ Un résultat contient de quoi écrire un lien et son extrait&nbsp;:
   collection: 'blog',
   meta: { title: 'Lancement', breadcrumb: 'Blog › Nouveautés' },
   date: '2026-11-04',
+  anchor: 'calendrier', // id du titre où se trouve le passage, à ajouter à l’URL
 }
 ```
 
@@ -282,8 +309,24 @@ Un résultat contient de quoi écrire un lien et son extrait&nbsp;:
 | `too-short`   | La requête a moins de lettres que `minLength`. |
 | `unavailable` | L’index est absent ou illisible.               |
 
-`sort` vaut `relevance` par défaut.  
-Les autres tris sont `title-asc`, `title-desc`, `date-desc` et `date-asc`.
+`createSearch` règle l’ensemble des recherches&nbsp;:
+
+| Option        | Rôle                                                                          | Par défaut    |
+| ------------- | ----------------------------------------------------------------------------- | ------------- |
+| `locale`      | La langue de l’index à interroger.                                            | obligatoire   |
+| `collections` | Les collections dont les résultats sont gardés.                               | obligatoire   |
+| `minLength`   | Le nombre de lettres à partir duquel la recherche a lieu.                     | `3`           |
+| `batch`       | Le nombre de résultats par lot.                                               | `5`           |
+| `debounce`    | L’attente après la dernière lettre tapée, en millisecondes.                   | `300`         |
+| `base`        | L’adresse de l’index, si `--out` l’écrit ailleurs que dans `public/pagefind`. | `'/pagefind'` |
+
+`query` prend les réglages d’une seule recherche&nbsp;:
+
+| Option                  | Rôle                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `collections`, `scopes` | Les collections ou les filtres où chercher. Tous par défaut.                   |
+| `sort`                  | `relevance` par défaut, ou `title-asc`, `title-desc`, `date-desc`, `date-asc`. |
+| `immediate`             | `true` cherche sans attendre, par exemple quand le lecteur change de tri.      |
 
 <Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra vous félicite&nbsp;!">
   Vos lecteurs cherchent maintenant dans tout le site, dans leur langue, depuis leur navigateur.

@@ -94,6 +94,9 @@ Sites created with `npm create figatellultimate` already have this script.
 It also handles deployment adapters, which put the pages in one folder per route. The index is then copied into their output.  
 For a script of your own, `prerenderedSites` and `copyIntoOutput`, from `@figatellultimate/next16/build`, do these two steps.
 
+> [!WARNING]
+> The browser reads the index with WebAssembly. If you write the site’s Content-Security-Policy yourself, allow `'wasm-unsafe-eval'` in `script-src`, or the search is unavailable in production.
+
 ## Excluded pages
 
 <Corsicamon who="pietra" size="mini" mood="shy">
@@ -141,45 +144,66 @@ It works with a keyboard and a screen reader.
 To place it yourself, the server prepares its texts in the reader’s language:
 
 ```tsx
-// app/[locale]/layout.tsx: server component
+// components/site-search.tsx: server component
 import { searchLabelsFrom } from '@figatellultimate/search/react';
 import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
 import { getTranslations } from 'next-intl/server';
 
+import type { Locale } from '#figatellultimate/locales';
 import { loadMessages } from '#figatellultimate/messages';
+import { Search } from '@/components/search';
 
 const { compiledFor } = createPrecompiled(loadMessages);
 
-const labels = searchLabelsFrom({
-  t: await getTranslations({ locale }), // ui.search.* and ui.sort.*, in the reader’s language
-  compile: await compiledFor(locale), // “3 results”, its number known in the browser
-  collections: { pages: 'Pages', blog: 'Blog' }, // each collection’s displayed name
-});
+export async function SiteSearch({ locale }: { locale: Locale }) {
+  const labels = searchLabelsFrom({
+    t: await getTranslations({ locale }), // ui.search.* and ui.sort.*, in the reader’s language
+    compile: await compiledFor(locale), // “3 results”, whose number comes from the browser
+    collections: { pages: 'Pages', blog: 'Blog' }, // the displayed name of each collection
+  });
 
-<Search labels={labels} />;
+  return <Search locale={locale} labels={labels} />;
+}
 ```
 
 The browser then completes them with the number of results:
 
 ```tsx
 // components/search.tsx: client component
-import { formatSearchLabels, SearchDialog } from '@figatellultimate/search/react';
+'use client';
+
+import { createSearch } from '@figatellultimate/search';
+import { formatSearchLabels, SearchDialog, type SerializedSearchLabels } from '@figatellultimate/search/react';
+import type { Precompiled } from '@figatellultimate/use-intl';
 import { createPrecompiledFormatter } from '@figatellultimate/use-intl/format';
+import { useRouter } from 'next/navigation';
+import { useMemo } from 'react';
 
-const { dialog, box, sort } = formatSearchLabels(labels, {
-  minLength: search.minLength,
-  format: createPrecompiledFormatter(locale),
-});
+type Labels = SerializedSearchLabels<Precompiled>;
 
-<SearchDialog
-  search={search}
-  labels={dialog}
-  boxLabels={box}
-  sort={sort}
-  locale="en"
-  onNavigate={(url) => router.push(url)}
-/>;
+export function Search({ locale, labels }: { locale: string; labels: Labels }) {
+  const router = useRouter();
+  const search = useMemo(() => createSearch({ locale, collections: ['pages', 'blog'] }), [locale]);
+
+  const { dialog, box, sort } = formatSearchLabels(labels, {
+    minLength: search.minLength,
+    format: createPrecompiledFormatter(locale),
+  });
+
+  return (
+    <SearchDialog
+      search={search}
+      labels={dialog}
+      boxLabels={box}
+      sort={sort}
+      locale={locale}
+      onNavigate={(url) => router.push(url)}
+    />
+  );
+}
 ```
+
+Put `<SiteSearch locale={locale} />` in your layout, and the dialog also opens from the keyboard on every page.
 
 If the index is missing, the dialog says so with the `ui.search.unavailable` message, and the rest of the site works.
 
@@ -223,6 +247,8 @@ export default defineConfig({
   },
 });
 ```
+
+`exclude` removes pages from a filter, with the same patterns, such as `exclude: ['docs/archive/*']`.
 
 The `search` command then files each page under its filter, and `scopes` picks the buttons to show:
 
@@ -269,6 +295,7 @@ A result holds what you need to write a link and its excerpt:
   collection: 'blog',
   meta: { title: 'Launch', breadcrumb: 'Blog › News' },
   date: '2026-11-04',
+  anchor: 'schedule', // id of the heading the passage sits under, to append to the URL
 }
 ```
 
@@ -280,8 +307,24 @@ A result holds what you need to write a link and its excerpt:
 | `too-short`   | The query has fewer letters than `minLength`. |
 | `unavailable` | The index is missing or unreadable.           |
 
-`sort` is `relevance` by default.  
-The other sorts are `title-asc`, `title-desc`, `date-desc` and `date-asc`.
+`createSearch` sets up every search:
+
+| Option        | Role                                                                   | Default       |
+| ------------- | ---------------------------------------------------------------------- | ------------- |
+| `locale`      | The language of the index to query.                                    | required      |
+| `collections` | The collections whose results are kept.                                | required      |
+| `minLength`   | The number of letters from which the search runs.                      | `3`           |
+| `batch`       | The number of results per batch.                                       | `5`           |
+| `debounce`    | The wait after the last letter typed, in milliseconds.                 | `300`         |
+| `base`        | The index’s address, when `--out` writes it outside `public/pagefind`. | `'/pagefind'` |
+
+`query` takes the settings of a single search:
+
+| Option                  | Role                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `collections`, `scopes` | The collections or the filters to search in. All of them by default.           |
+| `sort`                  | `relevance` by default, or `title-asc`, `title-desc`, `date-desc`, `date-asc`. |
+| `immediate`             | `true` searches without waiting, for example when the reader changes the sort. |
 
 <Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra congratulates you!">
   Your readers can now search the whole site, in their own language, right in their browser.

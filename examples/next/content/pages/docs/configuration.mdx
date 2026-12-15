@@ -64,6 +64,22 @@ const blog = blogPreset({
 // content/blog/news/launch.mdx → /journal/news/launch
 ```
 
+Voici ce que règlent les deux autres préréglages&nbsp;:
+
+| Option        | `pagesCollection`                           | `landingPagesCollection`                                    |
+| ------------- | ------------------------------------------- | ----------------------------------------------------------- |
+| `base`        | `''`, la racine du site                     | `'lp'`                                                      |
+| `entry`       | `'page'`, qui donne `getPage`               | `'landingPage'`, qui donne `getLandingPage`                 |
+| `metadata`    | `title`, `description`, `image`, `order`    | `title`, `description`, `image`                             |
+| `draft`       | `'draft'`, ou `null` pour s’en passer       | `'draft'`, ou `null` pour s’en passer                       |
+| `searchable`  | `true`                                      | `false`                                                     |
+| `messages`    | `{ path: ['title'] }`, un titre par dossier | aucun                                                       |
+| `llms`        | aucune page                                 | sans objet                                                  |
+| `segmentName` | sans objet                                  | `'category'`, le nom donné au dossier                       |
+| `separator`   | sans objet                                  | `'-'`, entre le dossier et le fichier&nbsp;: `launch-offer` |
+
+Tous deux prennent aussi `shared`, `strict`, `reserved`, `testOnly` et `indexed`, comme une collection ordinaire.
+
 ## Langues
 
 ### Langues du site

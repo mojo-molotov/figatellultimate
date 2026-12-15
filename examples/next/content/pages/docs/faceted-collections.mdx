@@ -15,19 +15,19 @@ Vous pouvez l’essayer sur ce site, avec [les articles des Corsicamons sur la c
 Cette page sert à construire la même chose pour une autre liste, comme des produits ou des événements.
 
 ```sh npm
-npm install @figatellultimate/facets react radix-ui cmdk
+npm install @figatellultimate/facets react react-dom
 ```
 
 ```sh pnpm
-pnpm add @figatellultimate/facets react radix-ui cmdk
+pnpm add @figatellultimate/facets react react-dom
 ```
 
 ```sh yarn
-yarn add @figatellultimate/facets react radix-ui cmdk
+yarn add @figatellultimate/facets react react-dom
 ```
 
 ```sh bun
-bun add @figatellultimate/facets react radix-ui cmdk
+bun add @figatellultimate/facets react react-dom
 ```
 
 ## Vues dans l’URL
@@ -60,7 +60,7 @@ Prenons un petit blog de quatre articles, à deux par page&nbsp;:
 // lib/blog-listing.ts
 import { defineFacetedCollection } from '@figatellultimate/facets';
 
-const posts = [
+export const posts = [
   { url: '/blog/brocciu', title: 'Brocciu', date: '2026-06-04', tags: ['recette', 'fromage'], authors: ['ada'] },
   { url: '/blog/pulenda', title: 'Pulenda', date: '2026-05-12', tags: ['recette'], authors: ['ada', 'leo'] },
   { url: '/blog/marche', title: 'Marché', date: '2026-04-30', tags: ['sortie'], authors: ['leo'] },
@@ -158,20 +158,93 @@ export const engine = defineFacetedCollection({
 
 ```tsx
 // components/blog-listing.tsx
+'use client';
+
+import type { UrlAdapter } from '@figatellultimate/facets';
 import { FacetOptions, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
-import { useNextUrl } from '@figatellultimate/next16/facets';
+import { NextUrlBoundary } from '@figatellultimate/next16/facets';
+import type { ReactNode } from 'react';
 
-// History API, sans requête serveur ; `useHistoryUrl` hors de Next
-const binding = useFacetedCollection(engine, useNextUrl());
+import { pages, sorts, tags } from '@/lib/blog-labels';
+import { engine } from '@/lib/blog-listing';
 
-<FacetOptions binding={binding} facet="tags" labels={labels.tags} locale="en" />
-<SortSelect binding={binding} labels={labels.sort} />
-{binding.view.keys.map((key) => cards[key])} // cartes rendues côté serveur, filtrées par clé
-<Pagination binding={binding} labels={labels.pagination} locale="en" />
+type Cards = Readonly<Record<string, ReactNode>>; // une carte par clé
+
+export function BlogListing({ cards }: { cards: Cards }) {
+  // le HTML contient la première page, puis l’URL du lecteur décide de la vue
+  return <NextUrlBoundary>{(url) => <Listing url={url} cards={cards} />}</NextUrlBoundary>;
+}
+
+function Listing({ url, cards }: { url: UrlAdapter; cards: Cards }) {
+  const binding = useFacetedCollection(engine, url);
+
+  return (
+    <>
+      <FacetOptions binding={binding} facet="tags" labels={tags} locale="fr" />
+      <SortSelect binding={binding} labels={sorts} />
+      {binding.view.keys.map((key) => cards[key])}
+      <Pagination binding={binding} labels={pages} locale="fr" />
+    </>
+  );
+}
 ```
 
-Les cartes sont rendues par le serveur, et le navigateur ne fait que choisir lesquelles montrer.  
-Hors de Next.js, remplacez `useNextUrl` par `useHistoryUrl`.
+La page rend une carte par article sur le serveur, et le navigateur ne fait que choisir lesquelles montrer&nbsp;:
+
+```tsx
+// app/blog/page.tsx
+import { BlogListing } from '@/components/blog-listing';
+import { posts } from '@/lib/blog-listing'; // la liste donnée au moteur, exportée
+
+export default function Page() {
+  const cards = Object.fromEntries(
+    posts.map((post) => [
+      post.url,
+      <a key={post.url} href={post.url}>
+        {post.title}
+      </a>,
+    ]),
+  );
+
+  return <BlogListing cards={cards} />;
+}
+```
+
+Les composants n’ont aucun texte à eux, donc vous leur donnez ceux de votre langue&nbsp;:
+
+```ts
+// lib/blog-labels.ts
+import type { FacetOptionsLabels, PaginationLabels, SortSelectLabels } from '@figatellultimate/facets/react';
+
+export const tags: FacetOptionsLabels = {
+  trigger: (selected) => (selected === 0 ? 'Tags' : `Tags (${selected})`),
+  filter: 'Chercher un tag',
+  list: 'Tags',
+  empty: 'Aucun tag',
+  term: (tag) => tag, // ou son nom traduit
+  clear: 'Tout décocher',
+  unavailable: 'Les filtres ne répondent pas.',
+};
+
+export const sorts: SortSelectLabels = {
+  trigger: 'Tri',
+  sort: (sort) => (sort === 'title-asc' ? 'Par titre' : 'Les plus récents'),
+};
+
+export const pages: PaginationLabels = {
+  nav: 'Pages',
+  previous: 'Précédent',
+  next: 'Suivant',
+  page: (page) => `Page ${page}`,
+  current: (page, count) => `Page ${page} sur ${count}`,
+  more: (hidden) => `Pages ${hidden.at(0)} à ${hidden.at(-1)}`,
+};
+```
+
+Dans une page qui a déjà sa frontière `Suspense`, `useNextUrl()` donne le même adaptateur, sans `NextUrlBoundary`.
+
+Un filtre coché ne demande rien au serveur, car l’URL change sans recharger la page.  
+Hors de Next.js, retirez `NextUrlBoundary` et donnez à la liste l’adaptateur `useHistoryUrl()`, de `@figatellultimate/facets/react`.
 
 | Composant        | Rôle                                                        |
 | ---------------- | ----------------------------------------------------------- |
@@ -180,6 +253,7 @@ Hors de Next.js, remplacez `useNextUrl` par `useHistoryUrl`.
 | `Pagination`     | Les liens de page.                                          |
 | `PageSelect`     | La pagination en liste déroulante, pour une barre d’outils. |
 | `ListingOptions` | Les facettes et le tri derrière un bouton.                  |
+| `FacetsReset`    | Le bouton qui retire tous les filtres, et garde le tri.     |
 
 ## Grandes listes
 

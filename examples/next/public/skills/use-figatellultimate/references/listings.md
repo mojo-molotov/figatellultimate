@@ -12,7 +12,7 @@
 ## Faceted listings
 
 - `defineFacetedCollection({ items, key, facets, sorts, perPage })` of `@figatellultimate/facets` is a pure engine (`read`, `view`, `transition`, `write`) whose whole state is in the URL.
-- `useFacetedCollection(engine, useNextUrl())` binds it; `useNextUrl`, `NextUrlBoundary` and `usePagedLocaleLinks` come from `@figatellultimate/next16/facets`.
+- `<NextUrlBoundary>{(url) => <Listing url={url} />}</NextUrlBoundary>` gives the URL's adapter in a static page, its first view prerendered, and `useFacetedCollection(engine, url)` binds it in `Listing`. `useNextUrl()` gives the same adapter inside a `<Suspense>` of your own. `NextUrlBoundary`, `useNextUrl` and `usePagedLocaleLinks` come from `@figatellultimate/next16/facets`.
 - `FacetOptions`, `SortSelect`, `Pagination`, `PageSelect` and `ListingOptions` of `@figatellultimate/facets/react` render it.
 - The query's page and sort are `page` and `sort` unless `params: { page, sort }` names them. With another page segment (`urls.page`, generated as `pageSegment` of `#figatellultimate/urls`) or page parameter, pass `segment` and `param` to `useNextUrl`, `NextUrlBoundary` and `usePagedLocaleLinks`.
 

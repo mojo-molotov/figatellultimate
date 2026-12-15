@@ -13,19 +13,19 @@ You can try it on this site, with [the Corsicamon posts about bagpipes](/en/blog
 This page is for building the same thing for another list, such as products or events.
 
 ```sh npm
-npm install @figatellultimate/facets react radix-ui cmdk
+npm install @figatellultimate/facets react react-dom
 ```
 
 ```sh pnpm
-pnpm add @figatellultimate/facets react radix-ui cmdk
+pnpm add @figatellultimate/facets react react-dom
 ```
 
 ```sh yarn
-yarn add @figatellultimate/facets react radix-ui cmdk
+yarn add @figatellultimate/facets react react-dom
 ```
 
 ```sh bun
-bun add @figatellultimate/facets react radix-ui cmdk
+bun add @figatellultimate/facets react react-dom
 ```
 
 ## Views in the URL
@@ -58,7 +58,7 @@ Take a small blog of four posts, two per page:
 // lib/blog-listing.ts
 import { defineFacetedCollection } from '@figatellultimate/facets';
 
-const posts = [
+export const posts = [
   { url: '/blog/brocciu', title: 'Brocciu', date: '2026-06-04', tags: ['recipe', 'cheese'], authors: ['ada'] },
   { url: '/blog/pulenda', title: 'Pulenda', date: '2026-05-12', tags: ['recipe'], authors: ['ada', 'leo'] },
   { url: '/blog/market', title: 'Market', date: '2026-04-30', tags: ['outing'], authors: ['leo'] },
@@ -156,28 +156,102 @@ export const engine = defineFacetedCollection({
 
 ```tsx
 // components/blog-listing.tsx
+'use client';
+
+import type { UrlAdapter } from '@figatellultimate/facets';
 import { FacetOptions, Pagination, SortSelect, useFacetedCollection } from '@figatellultimate/facets/react';
-import { useNextUrl } from '@figatellultimate/next16/facets';
+import { NextUrlBoundary } from '@figatellultimate/next16/facets';
+import type { ReactNode } from 'react';
 
-// History API, no server request; `useHistoryUrl` outside Next
-const binding = useFacetedCollection(engine, useNextUrl());
+import { pages, sorts, tags } from '@/lib/blog-labels';
+import { engine } from '@/lib/blog-listing';
 
-<FacetOptions binding={binding} facet="tags" labels={labels.tags} locale="en" />
-<SortSelect binding={binding} labels={labels.sort} />
-{binding.view.keys.map((key) => cards[key])} // cards rendered on the server, filtered by key
-<Pagination binding={binding} labels={labels.pagination} locale="en" />
+type Cards = Readonly<Record<string, ReactNode>>; // one card per key
+
+export function BlogListing({ cards }: { cards: Cards }) {
+  // the HTML holds the first page, then the reader’s URL decides the view
+  return <NextUrlBoundary>{(url) => <Listing url={url} cards={cards} />}</NextUrlBoundary>;
+}
+
+function Listing({ url, cards }: { url: UrlAdapter; cards: Cards }) {
+  const binding = useFacetedCollection(engine, url);
+
+  return (
+    <>
+      <FacetOptions binding={binding} facet="tags" labels={tags} locale="en" />
+      <SortSelect binding={binding} labels={sorts} />
+      {binding.view.keys.map((key) => cards[key])}
+      <Pagination binding={binding} labels={pages} locale="en" />
+    </>
+  );
+}
 ```
 
-The server renders the cards, and the browser only picks which ones to show.  
-Outside Next.js, replace `useNextUrl` with `useHistoryUrl`.
+The page renders one card per post on the server, and the browser only picks which ones to show:
 
-| Component        | Role                                          |
-| ---------------- | --------------------------------------------- |
-| `FacetOptions`   | A facet’s values to check, with their counts. |
-| `SortSelect`     | The sort picker.                              |
-| `Pagination`     | The page links.                               |
-| `PageSelect`     | The pagination as a dropdown, for a toolbar.  |
-| `ListingOptions` | The facets and the sort behind a button.      |
+```tsx
+// app/blog/page.tsx
+import { BlogListing } from '@/components/blog-listing';
+import { posts } from '@/lib/blog-listing'; // the list given to the engine, exported
+
+export default function Page() {
+  const cards = Object.fromEntries(
+    posts.map((post) => [
+      post.url,
+      <a key={post.url} href={post.url}>
+        {post.title}
+      </a>,
+    ]),
+  );
+
+  return <BlogListing cards={cards} />;
+}
+```
+
+The components have no text of their own, so you give them yours:
+
+```ts
+// lib/blog-labels.ts
+import type { FacetOptionsLabels, PaginationLabels, SortSelectLabels } from '@figatellultimate/facets/react';
+
+export const tags: FacetOptionsLabels = {
+  trigger: (selected) => (selected === 0 ? 'Tags' : `Tags (${selected})`),
+  filter: 'Search a tag',
+  list: 'Tags',
+  empty: 'No tag',
+  term: (tag) => tag, // or its translated name
+  clear: 'Clear all',
+  unavailable: 'The filters are not responding.',
+};
+
+export const sorts: SortSelectLabels = {
+  trigger: 'Sort',
+  sort: (sort) => (sort === 'title-asc' ? 'By title' : 'Latest first'),
+};
+
+export const pages: PaginationLabels = {
+  nav: 'Pages',
+  previous: 'Previous',
+  next: 'Next',
+  page: (page) => `Page ${page}`,
+  current: (page, count) => `Page ${page} of ${count}`,
+  more: (hidden) => `Pages ${hidden.at(0)} to ${hidden.at(-1)}`,
+};
+```
+
+In a page that already has its `Suspense` boundary, `useNextUrl()` gives the same adapter, without `NextUrlBoundary`.
+
+Checking a filter asks nothing of the server, since the URL changes without reloading the page.  
+Outside Next.js, drop `NextUrlBoundary` and give the listing the `useHistoryUrl()` adapter, from `@figatellultimate/facets/react`.
+
+| Component        | Role                                                      |
+| ---------------- | --------------------------------------------------------- |
+| `FacetOptions`   | A facet’s values to check, with their counts.             |
+| `SortSelect`     | The sort picker.                                          |
+| `Pagination`     | The page links.                                           |
+| `PageSelect`     | The pagination as a dropdown, for a toolbar.              |
+| `ListingOptions` | The facets and the sort behind a button.                  |
+| `FacetsReset`    | The button that removes every filter, and keeps the sort. |
 
 ## Large listings
 
