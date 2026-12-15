@@ -365,6 +365,17 @@ describe('base.css', () => {
       expect(rule.selector.startsWith("main[data-folder='category'] "), rule.selector).toBe(true);
   });
 
+  it('places and hides the page select the same before and after its menu loads', () => {
+    const select = "[data-slot='page-select-trigger']";
+    const naming = rules.filter((rule) => rule.selector.includes(select));
+
+    // Precondition: the listings and the archive place it.
+    expect(naming.length).toBeGreaterThan(3);
+
+    for (const { selector } of naming)
+      expect(selector.split("[data-slot='page-select-fallback']").length, selector).toBe(selector.split(select).length);
+  });
+
   it('hides the effects, for a theme to show them', () => {
     expect(rules.find((rule) => rule.selector === "[data-slot='sparkles'], [data-slot='cursor-glow']")?.body).toBe(
       'display: none;',

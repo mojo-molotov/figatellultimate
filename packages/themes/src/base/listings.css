@@ -273,7 +273,7 @@ main:has(> [data-slot='section-list'])
 /* The prerendered archive of a reader who last chose to see everything (`archiveViewScript`), until it hydrates. */
 :root[data-archive-view='all']
   [data-archive-view='remembered']
-  :is([data-slot='pagination'], [data-slot='page-select-trigger']) {
+  :is([data-slot='pagination'], [data-slot='page-select-trigger'], [data-slot='page-select-fallback']) {
   display: none;
 }
 

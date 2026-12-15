@@ -4699,7 +4699,8 @@ scenario('Listings', 'Archive batches, years and pagination', async (browser) =>
 
 // The archive's controls hold still from the first paint to the end of hydration: the menus' code arrives later, and
 // once left every control of the server's page blank meanwhile, or showed a remembered view late. The address of a page
-// opens on that page, paginated, whatever the reader chose last; the toggle still works from there.
+// opens on that page, paginated, whatever the reader chose last; the toggle still works from there. On a slowed-down
+// processor: a fast one hydrates before the first frame now and then, and hides what the prerendered page shows.
 scenario('Listings', 'Archive controls on arrival', async (browser) => {
   for (const [path, remembered, all] of [
     ['/archive', 'paginate', false],
@@ -4740,6 +4741,9 @@ scenario('Listings', 'Archive controls on arrival', async (browser) => {
     }, remembered);
 
     const page = await context.newPage();
+    const devtools = await context.newCDPSession(page);
+
+    await devtools.send('Emulation.setCPUThrottlingRate', { rate: 6 });
 
     await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
     const name = `${path} (last view: ${remembered})`;
