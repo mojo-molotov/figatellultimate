@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-250.jpeg
 title: 'Ligne de commande'
 metadescription: 'Bloquer une pull request qui casse un article, changer de langue par défaut sans perdre un lien, ajouter un blog à un site existant.'
-order: 14
+order: 18
 ---
 
 # Ligne de commande
@@ -80,7 +80,7 @@ La commande s’arrête avec un code d’erreur, et GitHub marque la pull reques
 
 Ajoutez-la à votre workflow&nbsp;:
 
-```yaml
+```yaml npm
 # .github/workflows/ci.yml
 name: CI
 on: [push, pull_request]
@@ -95,6 +95,59 @@ jobs:
       - run: npm ci
       - run: npx figatellultimate build
       - run: npx tsc --noEmit
+```
+
+```yaml pnpm
+# .github/workflows/ci.yml
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version lue dans « packageManager » de package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm figatellultimate build
+      - run: pnpm tsc --noEmit
+```
+
+```yaml yarn
+# .github/workflows/ci.yml
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: yarn install --frozen-lockfile
+      - run: yarn figatellultimate build
+      - run: yarn tsc --noEmit
+```
+
+```yaml bun
+# .github/workflows/ci.yml
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - run: bunx figatellultimate build
+      - run: bunx tsc --noEmit
 ```
 
 `build` vérifie le contenu et écrit le code généré, dont `tsc` a besoin pour vérifier l’application.  
@@ -118,19 +171,19 @@ Un avertissement laisse passer la pull request, car il ne casse rien.
 Oui. La commande affiche son plan, et vos fichiers restent en place tant que vous n’ajoutez pas `--write`.
 
 ```sh npm
-npx migrate default-locale en
+npx figatellultimate migrate default-locale en
 ```
 
 ```sh pnpm
-pnpm migrate default-locale en
+pnpm figatellultimate migrate default-locale en
 ```
 
 ```sh yarn
-yarn migrate default-locale en
+yarn figatellultimate migrate default-locale en
 ```
 
 ```sh bun
-bunx migrate default-locale en
+bunx figatellultimate migrate default-locale en
 ```
 
 | Commande                          | Ce qui change                                                                                     |

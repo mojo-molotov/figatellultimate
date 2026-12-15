@@ -1,6 +1,6 @@
 ---
 title: 'Configuration'
-metadescription: 'Decide once where posts live, which address they take and in which languages, in a single file checked at every build.'
+metadescription: 'Where your posts live, at which address and in which languages: one file decides, and every build checks it.'
 ---
 
 # Configuration
@@ -216,7 +216,29 @@ grammar: [segment('section'), locale(), rest('path'), slug()]; // locale() is no
 grammar: [locale(), locale(), slug()]; // two locale() parts
 ```
 
-### Entry keys
+### Options
+
+| Option                                        | Effect                                                                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `route`                                       | How the URL is built from the grammar.                                                                                           |
+| `reserved`                                    | Keys of entries served by a dedicated page only, taken out of the sitemap, the listings and search.                              |
+| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                                                                             |
+| `maxNameLength`                               | Maximum length of a file or folder name (80 by default).                                                                         |
+| `draft`                                       | Boolean field marking drafts, left out of production.                                                                            |
+| `testOnly`                                    | Keys of test entries, left out of production.                                                                                    |
+| `shared`                                      | Fields translations take from the default language.                                                                              |
+| `strict`                                      | Whether every entry must exist in every language (`true`) or not (`false`). Without it, the collection follows the locales.      |
+| `references`                                  | Fields pointing to a taxonomy.                                                                                                   |
+| `related`                                     | Automatic, manual or overridden related entries.                                                                                 |
+| `metadata`                                    | Fields for the title, description, image, dates, robots, boolean `noindex`, canonical URL and order.                             |
+| `indexed`                                     | `false`: marks the collection (and its folder pages) `noindex` and omits it from the sitemap and `llms.txt` (`true` by default). |
+| `llms`                                        | Pages published for LLMs.                                                                                                        |
+| `searchable`                                  | Whether the search feature indexes the collection (`true` by default).                                                           |
+| `folderPages`                                 | Folders with a page of their own.                                                                                                |
+| `mounted`                                     | `false`: no page, content read through the generated functions only.                                                             |
+| `messages`                                    | Fields each folder must have in the messages.                                                                                    |
+
+## Entry keys
 
 The `reserved`, `testOnly` and `llms` options point to entries by their key.  
 An entry’s key is its path in the collection, without the language folder or the extension:
@@ -273,7 +295,11 @@ A key of `testOnly` with no entry gives the same warning, under the `unused-test
 
 ### Reserved pages
 
-A contact page often has a layout of its own, with a form, while its text is better off translated with the others. Reserve its entry, then write its route:
+<Corsicamon who="coppa" size="mini" mood="smiling">
+  My contact page has a form, can its text stay translated with the others?
+</Corsicamon>
+
+Yes. Reserve its entry, then write its route:
 
 ```ts
 // figatellultimate.config.ts
@@ -290,28 +316,6 @@ const contact = await getPage({ locale, path: 'contact' });
 
 The site no longer serves it by itself, and leaves it out of the menu, the lists and the sitemap.  
 Your route reads its text through the generated function, as it would for any page.
-
-### Options
-
-| Option                                        | Effect                                                                                                                           |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `route`                                       | How the URL is built from the grammar.                                                                                           |
-| `reserved`                                    | Keys of entries served by a dedicated page only, taken out of the sitemap, the listings and search.                              |
-| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Where an `index.mdx` is not allowed.                                                                                             |
-| `maxNameLength`                               | Maximum length of a file or folder name (80 by default).                                                                         |
-| `draft`                                       | Boolean field marking drafts, left out of production.                                                                            |
-| `testOnly`                                    | Keys of test entries, left out of production.                                                                                    |
-| `shared`                                      | Fields translations take from the default language.                                                                              |
-| `strict`                                      | Whether every entry must exist in every language (`true`) or not (`false`). Without it, the collection follows the locales.      |
-| `references`                                  | Fields pointing to a taxonomy.                                                                                                   |
-| `related`                                     | Automatic, manual or overridden related entries.                                                                                 |
-| `metadata`                                    | Fields for the title, description, image, dates, robots, boolean `noindex`, canonical URL and order.                             |
-| `indexed`                                     | `false`: marks the collection (and its folder pages) `noindex` and omits it from the sitemap and `llms.txt` (`true` by default). |
-| `llms`                                        | Pages published for LLMs.                                                                                                        |
-| `searchable`                                  | Whether the search feature indexes the collection (`true` by default).                                                           |
-| `folderPages`                                 | Folders with a page of their own.                                                                                                |
-| `mounted`                                     | `false`: no page, content read through the generated functions only.                                                             |
-| `messages`                                    | Fields each folder must have in the messages.                                                                                    |
 
 ## Collections without pages
 
@@ -581,6 +585,22 @@ updated: 2026-03-02
 > [!WARNING]
 > The values in `metadata` must exactly match the frontmatter field names. Here, `metadata.image` reads the `cover` field.
 
+Here are all the keys that name a field:
+
+| Key             | What the field decides                                                                |
+| --------------- | ------------------------------------------------------------------------------------- |
+| `title`         | The page’s title in the menu, the breadcrumb and the tab.                             |
+| `metaTitle`     | A title for the tab and search results alone, shown as written.                       |
+| `description`   | The summary of search results and shared links.                                       |
+| `image`         | The image of shared links and of the blog’s cards.                                    |
+| `publishedTime` | The publication date, which sorts posts and feeds.                                    |
+| `modifiedTime`  | The modification date, for the sitemap and structured data.                           |
+| `tags`          | A post’s keywords, in the preview of a shared link.                                   |
+| `order`         | The page’s place among its neighbors.                                                 |
+| `robots`        | Directives for search engines, such as `noindex, nofollow`.                           |
+| `noindex`       | `true` hides the page from search engines, `false` shows it despite `indexed: false`. |
+| `canonical`     | The original’s address, when the page is a copy of it.                                |
+
 ### Page type
 
 `type` and `schema` describe the whole collection, and their value is not a frontmatter field:
@@ -598,139 +618,18 @@ blog: defineCollection({
 
 `blogPreset` picks `article` and `BlogPosting` for you.
 
-### Tab title
-
-<Corsicamon who="coppa" size="mini" mood="shy">
-  My page’s title in the menu is short, can Google show a more telling one?
-</Corsicamon>
-
-Yes. The menu keeps its short title, and the tab and search results can show a longer one.
-
-To write one, declare the field that holds it in the collection’s metadata:
-
-```ts
-// figatellultimate.config.ts
-metadata: { title: 'title', metaTitle: 'metaTitle' },
-```
-
-Without it, the tab shows the page’s `title` followed by the site’s name.  
-That name comes from the `site` object you pass to the kit:
-
-```ts
-// site.ts
-import type { Site } from '@figatellultimate/site';
-
-import { defaultLocale } from '#figatellultimate/locales';
-
-export const site: Site = {
-  origin: 'https://my-site.com',
-  name: 'My site', // added after every page’s title, in the tab
-  defaultLocale,
-};
-```
-
-With that name, here is what each frontmatter shows:
-
-| Frontmatter                                                                 | Browser tab                       | Menu and breadcrumb |
-| --------------------------------------------------------------------------- | --------------------------------- | ------------------- |
-| `title: 'Installation'`                                                     | `Installation · My site`          | `Installation`      |
-| `title: 'Installation'`<br />`metaTitle: 'Install My site in five minutes'` | `Install My site in five minutes` | `Installation`      |
-
-A `metaTitle` therefore replaces the whole tab title, the site’s name included.  
-Write one when the menu’s short title does not say enough about the page in a search result:
-
-```md
----
-# content/pages/docs/installation.mdx
-title: 'Installation' # menu and breadcrumb
-metaTitle: 'Install My site in five minutes' # tab, as written
----
-```
-
-A language’s home page is the exception. Its tab shows the site’s name alone, `My site`, unless it has a `metaTitle`.  
-This site’s [home page](/en) has one, so its tab shows “figatellultimate, like a static site generator, but with Next.js”.
-
-### Title template
-
-For another shape than `title · name`, give a function to `titleTemplate`. It receives the page’s title and the site’s name, and returns the full title. Braces are ordinary text there:
-
-```ts
-// site.ts
-export const site: Site = {
-  /* origin, defaultLocale… */
-  name: 'My site',
-  titleTemplate: ({ title, name }) => `${title} | ${name} · {{ documentation }}`,
-  // tab: "Installation | My site · {{ documentation }}"
-};
-```
-
-For a text template, write `'{title} | {name}'`.  
-It gives the tab title `Installation | My site`.
-
 ## MDX content
 
-Under the frontmatter, the text is written in MDX: Markdown in which you also place React components and JavaScript expressions.
+Under the frontmatter, the text is written in MDX, that is, Markdown in which you also place React components and JavaScript expressions.  
+The `mdx` option sets what it can hold:
 
-### Client components
-
-<Corsicamon who="coppa" size="mini" mood="suspicious">
-  If I add an interactive chart to a post, will my other pages get slower?
-</Corsicamon>
-
-No. Only the pages that use it load its code.
-
-`mdx` declares the client components that MDX uses as tags.
-
-```ts
-// figatellultimate.config.ts
-mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
-```
-
-### JavaScript expressions
-
-A page can also contain JavaScript expressions, to filter a list or compute a total for instance.  
-The build evaluates them once, and both the page and its Markdown version use the result:
-
-```mdx
-{/* content/blog/related-posts.mdx */}
-
-<RelatedPosts
-  posts={[
-    { title: 'First post', url: '/blog/first', featured: true },
-    { title: 'Second post', url: '/blog/second', featured: false },
-  ]
-    .filter((post) => post.featured)
-    .map((post) => ({ title: post.title, url: post.url }))}
-/>
-
-A three-day workshop at €450 a day costs €{3 \* 450}.
-```
-
-What you can write depends on the place:
-
-| Place              | Accepted values                                                              |
-| ------------------ | ---------------------------------------------------------------------------- |
-| In the text        | A string or a finite number. A boolean, `null` and `undefined` show nothing. |
-| A component’s prop | A JSON value, or `undefined` for the whole prop.                             |
-
-The build rejects `import`, `export` and spread props (`{...props}`).
-
-> [!WARNING]
-> `Math.random()` and `Date.now()` can change the published value on each build. Use fixed values when every build should produce the same content.
-
-### Computation limits
-
-An expression has 100 ms and 32 MiB of memory.  
-If a computation needs more, raise these limits with `mdx.evaluation`:
-
-```ts
-// figatellultimate.config.ts
-mdx: {
-  runtime: 'next',
-  clientComponents: { Questions: './components/content/questions' },
-  evaluation: { timeoutMs: 200, memoryLimitMb: 64 }, // whole numbers, at least 8 for the memory
-},
-```
+| Option             | Effect                                                                 |
+| ------------------ | ---------------------------------------------------------------------- |
+| `runtime`          | `'next'`, so that each page loads the code of its own components only. |
+| `clientComponents` | The React components the content uses as tags, each with its file.     |
+| `evaluation`       | The time and memory of an expression, 100 ms and 32 MiB by default.    |
+| `codeGroups`       | The groups of code blocks shown as tabs.                               |
+| `highlight`        | The languages loaded to highlight code.                                |
 
 ## Code groups as tabs
 
@@ -814,8 +713,20 @@ The site remembers the identifier of the chosen tab, not its label, so readers k
 Shiki colors the code blocks, and sites created with `npm create figatellultimate` already have it.  
 In an existing project, install it, then add it to the MDX compilation:
 
-```sh
+```sh npm
+npm install -D shiki @shikijs/rehype
+```
+
+```sh pnpm
 pnpm add -D shiki @shikijs/rehype
+```
+
+```sh yarn
+yarn add -D shiki @shikijs/rehype
+```
+
+```sh bun
+bun add -d shiki @shikijs/rehype
 ```
 
 ```ts
@@ -1353,180 +1264,6 @@ $ figatellultimate build
 ```
 
 This warning covers every option that names a field: `shared`, `metadata`, `llms.exclude`, `references`, `ordered` and `related.field`.
-
-## Canonical URL
-
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  My post first came out on another site, can I tell Google which one is the original?
-</Corsicamon>
-
-Yes. Declare the `canonical` field, then give the original’s address in the post:
-
-```ts
-// figatellultimate.config.ts
-metadata: { title: 'title', canonical: 'canonical' },
-```
-
-```md
----
-# content/blog/news/launch.mdx
-title: 'Launch'
-canonical: 'https://other-site.com/launch' # first published there
----
-```
-
-Without this field, each page has its own address as its reference.
-
-## Deindexing
-
-### Whole collection
-
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Can I keep Google from indexing a demo blog or an archive page while leaving them live on the site?
-</Corsicamon>
-
-Yes. For a whole blog, set `indexed: false` on its collection or its `blogPreset`. A taxonomy’s `pages` take the same option.
-
-```ts
-// figatellultimate.config.ts
-const metadata = {
-  title: 'title',
-  robots: 'robots', // free directives, e.g. 'noindex, nofollow'
-  noindex: 'noindex', // per-entry boolean (`true` excludes, `false` opts back in)
-} as const;
-
-const blog = blogPreset({
-  /* … */
-  metadata,
-  // Posts, folder pages, authors and series marked `noindex` and omitted from the sitemap
-  indexed: false,
-});
-
-pages: defineCollection({
-  /* … */
-  metadata,
-});
-```
-
-### Single page
-
-For a single page, mark it in its frontmatter, with the field named by `metadata.noindex`:
-
-```md
----
-# content/pages/archive.mdx
-title: 'Archive'
-noindex: true
----
-```
-
-A page marked this way also leaves local search and the RSS feeds, while a whole collection stays in them:
-
-| Scope                                            | `robots` meta | Sitemap & `llms.txt` | Local search & RSS feeds |
-| ------------------------------------------------ | ------------- | -------------------- | ------------------------ |
-| Collection / taxonomy (`indexed: false`)         | `noindex`     | Excluded             | Kept (`searchable`)      |
-| Entry (`noindex: true` or `robots: 'noindex'`)   | `noindex`     | Excluded             | Excluded                 |
-| Entry (`noindex: false` inside `indexed: false`) | None          | Opted back in        | Kept                     |
-
-If the page also writes its own directives in `robots`, they win over `noindex: false`.
-
-### Build checks
-
-The build reminds you of what you kept out of search engines:
-
-```text
-$ figatellultimate build
-  authors (taxonomy)
-    ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]
-  blog (collection)
-    ℹ "blog" has indexed: false: search engines are asked not to index 1479 of its entries, left out of the sitemap and llms.txt  [collection-noindex]
-      → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)
-```
-
-A translation can miss this field.  
-If a page is indexed in one language but not in another, the build warns you:
-
-```text
-content/pages/
-├── archive.mdx      # noindex: true
-└── en/
-    └── archive.mdx  # no noindex
-
-$ figatellultimate build
-  content/pages/archive.mdx
-    ▲ search engines may index this page in en, but not in fr  [indexing-mismatch]
-      → give every language the same noindex, or the same robots
-```
-
-## Pages for LLMs
-
-### Published pages
-
-`llms` publishes a collection’s pages for LLMs, following the [llms.txt](https://llmstxt.org) convention.  
-The site then serves one `llms.txt` per language, plus each page as Markdown, at its URL followed by `.md`.
-
-```ts
-// figatellultimate.config.ts
-pages: defineCollection({
-  entry: 'page',
-  base: '',
-  grammar: [locale(), rest('path'), slug()],
-  // keys as in `reserved`; `exclude` names the field that leaves a page out
-  llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
-}),
-```
-
-This site publishes its documentation this way.  
-The `/en/docs/installation` page has its Markdown version at [`/en/docs/installation.md`](https://figatellultimate.vercel.app/en/docs/installation.md), and [`/en/llms.txt`](https://figatellultimate.vercel.app/en/llms.txt) lists all these pages.
-
-### Excluded pages
-
-To leave out a whole page, set the field named by `llms.exclude` to `true`:
-
-```mdx
----
-# content/pages/notes.mdx
-title: 'Internal notes'
-llmExclude: true
----
-```
-
-> [!WARNING]
-> The value of `llms.exclude` must exactly match the boolean frontmatter field name, here `llmExclude`.
-
-### Hidden passages
-
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Can I hide a passage from AIs without hiding it from my readers?
-</Corsicamon>
-
-Yes. Wrap the passage in an `<llm-exclude>` tag, with a blank line on each side: the page still shows it, but its Markdown version drops it.
-
-```mdx
-{/* content/pages/docs/tailwind.mdx */}
-
-<llm-exclude>
-
-This passage stays on the page and leaves its Markdown version.
-
-</llm-exclude>
-```
-
-### Components in Markdown
-
-In Markdown, MDX comments disappear.  
-A component is reduced to its content, unless you give it a Markdown version of its own:
-
-```ts
-// lib/routes.ts
-export const siteCore = createNextSiteCore(siteManifest, {
-  /* site, i18n… */
-  toMarkdown: (body) =>
-    llmsMarkdownOf(body, {
-      components: { Callout: ({ type }, content) => `> **${String(type)}** ${content}` },
-    }),
-});
-```
 
 <Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa congratulates you!">
   You can now declare the languages, the collections as well as their taxonomies, and the build checks each of them.

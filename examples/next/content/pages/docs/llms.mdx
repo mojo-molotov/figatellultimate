@@ -1,0 +1,228 @@
+---
+featuredPictureUrl: /covers/placeholder-112.jpeg
+title: 'Assistants IA'
+metadescription: 'Une version Markdown de chaque page pour les assistants IA, sans menu ni décor, et des passages que seuls vos lecteurs voient.'
+order: 12
+---
+
+# Assistants IA
+
+Vos lecteurs posent aussi leurs questions à un assistant comme Claude ou ChatGPT.  
+Donnez-lui vos pages en Markdown, débarrassées du menu et de la mise en page.
+
+## Version Markdown
+
+<Corsicamon who="figatellu" size="mini" mood="surprised">
+  Est-ce qu’un assistant IA peut lire ma documentation sans se perdre dans la mise en page&nbsp;?
+</Corsicamon>
+
+Oui. Chaque page que vous publiez pour lui a une version Markdown, à la même adresse suivie de `.md`&nbsp;:
+
+```text
+https://figatellultimate.vercel.app/docs/tailwind      # la page
+https://figatellultimate.vercel.app/docs/tailwind.md   # sa version Markdown
+```
+
+L’assistant n’a pas à deviner cette adresse, car la page l’annonce dans son `<head>`&nbsp;:
+
+```html
+<!-- docs/tailwind.html -->
+<link rel="alternate" type="text/markdown" href="/docs/tailwind.md" />
+<link rel="describedby" href="/llms.txt" />
+```
+
+La version Markdown désigne à son tour la page comme son adresse canonique.  
+Les moteurs de recherche continuent donc de montrer la page.
+
+## Fichier llms.txt
+
+`llms.txt` est le sommaire de ces versions Markdown, selon la convention [llms.txt](https://llmstxt.org).  
+Chaque langue a le sien, à `/llms.txt` et `/en/llms.txt`&nbsp;:
+
+```md
+<!-- llms.txt -->
+
+# Mon site
+
+> Les pages de ce site, en Markdown.
+
+## Documentation
+
+- [Documentation](https://example.com/docs.md): La documentation du site.
+- [Premiers pas](https://example.com/docs/getting-started.md): Écrire sa première page.
+```
+
+Les titres et les descriptions viennent du frontmatter, dans l’ordre du menu.  
+Le résumé et le nom de la section s’écrivent dans les messages&nbsp;:
+
+```ts
+// messages/fr.ts
+llms: { summary: 'Les pages de ce site, en Markdown.', docs: 'Documentation' },
+```
+
+Pour un assistant qui veut tout lire d’un coup, `/llms-full.txt` réunit le contenu entier de ces pages.
+
+## Choix des pages
+
+L’option `llms` d’une collection liste les pages à publier, par leur clé&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+pages: pagesCollection({
+  /* … */
+  llms: {
+    include: ['docs', 'docs/*'], // la page `docs`, et toutes celles rangées sous `docs/`
+    exclude: 'llmExclude', // le champ qui écarte une page
+  },
+}),
+```
+
+Un site créé avec llms.txt publie ainsi sa documentation.  
+Pour une seule page à écarter, donnez la valeur `true` à ce champ&nbsp;:
+
+```mdx
+---
+# content/pages/docs/notes.mdx
+title: 'Notes de version'
+llmExclude: true
+---
+```
+
+Les brouillons et les pages en `noindex` n’y entrent pas non plus.
+
+## Passages masqués
+
+<Corsicamon who="figatellu" size="mini" mood="thinking">
+  Est-ce que je peux cacher un passage aux IA sans le cacher à mes lecteurs&nbsp;?
+</Corsicamon>
+
+Oui. Entourez-le de la balise `<llm-exclude>`, avec une ligne vide de chaque côté&nbsp;:
+
+```mdx
+{/* content/pages/docs/tarifs.mdx */}
+
+L’abonnement se règle au mois ou à l’année.
+
+<llm-exclude>
+
+Offre de rentrée jusqu’au 30 septembre, avec le code RENTREE.
+
+</llm-exclude>
+```
+
+Vos lecteurs voient les deux paragraphes, et la version Markdown s’arrête au premier.
+
+> [!WARNING]
+> Ce n’est pas une protection. Le passage reste dans la page HTML, que tout le monde peut lire, robots compris.
+
+## Composants en Markdown
+
+Dans la version Markdown, un composant se réduit à son contenu.  
+Une FAQ y garde donc ses réponses, mais un composant sans contenu, comme un graphique, disparaît.
+
+Pour qu’il y laisse une trace, écrivez sa version Markdown&nbsp;:
+
+```ts
+// lib/routes.ts
+export const siteCore = createNextSiteCore(siteManifest, {
+  /* site, i18n… */
+  toMarkdown: (body, options) =>
+    llmsMarkdownOf(body, {
+      ...options,
+      components: {
+        Price: ({ amount }) => `${String(amount)} €`, // <Price amount={12} /> → 12 €
+        Callout: ({ type }, content) => `> **${String(type)}** ${content}`,
+      },
+    }),
+});
+```
+
+Chaque fonction reçoit les props du composant, puis son contenu déjà converti.
+
+## Ressources pour les agents
+
+<Corsicamon who="figatellu" size="mini" mood="in-love">
+  Est-ce que je peux apprendre à un agent IA à se servir de mon produit&nbsp;?
+</Corsicamon>
+
+Oui. Écrivez une skill, un fichier d’instructions que l’agent charge avant de travailler, et publiez-la dans le dossier `public/`.  
+Pour qu’il la trouve, listez-la dans un catalogue&nbsp;:
+
+```ts
+// lib/agents.ts
+import { agentCatalogOf } from '@figatellultimate/site';
+
+import { site } from '@/site';
+
+export const agentCatalog = () =>
+  agentCatalogOf({
+    site,
+    resources: [
+      {
+        name: 'skills:recettes',
+        displayName: 'Cuisiner corse',
+        type: 'application/agent-skills+md',
+        url: '/skills/recettes/SKILL.md', // public/skills/recettes/SKILL.md
+        description: 'Choisir et réussir une recette corse.',
+      },
+    ],
+  });
+```
+
+Donnez ce catalogue au kit, puis servez-le à l’adresse que prévoit la convention [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/)&nbsp;:
+
+```ts
+// lib/routes.ts
+export const siteCore = createNextSiteCore(siteManifest, {
+  /* site, i18n, toMarkdown… */
+  agents: { catalog: agentCatalog },
+});
+```
+
+```ts
+// app/.well-known/ard.json/route.ts
+import { siteCore } from '@/lib/routes';
+
+export const dynamic = 'force-static';
+
+export const { GET } = siteCore.ardRoutes.ard;
+```
+
+Ce site y liste la skill qui apprend aux agents à l’utiliser, [use-figatellultimate](https://figatellultimate.vercel.app/skills/use-figatellultimate/SKILL.md).
+
+## Projet sans le kit
+
+Ces fonctions écrivent les mêmes fichiers dans vos propres routes&nbsp;:
+
+| Fonction            | Résultat                                                               |
+| ------------------- | ---------------------------------------------------------------------- |
+| `exposedPagesOf`    | Les pages publiées d’une langue, triées par `order` puis par titre.    |
+| `llmsTxtOf`         | Le fichier `llms.txt`.                                                 |
+| `llmsFullOf`        | Le fichier `llms-full.txt`.                                            |
+| `llmsMarkdownOf`    | Le Markdown d’une page (`@figatellultimate/content-collections/llms`). |
+| `markdownUrlOf`     | L’URL Markdown d’une page, la sienne suivie de `.md`.                  |
+| `pageUrlOfMarkdown` | La page d’une URL Markdown.                                            |
+
+La fonction `createMarkdownProxy` de `@figatellultimate/next16/routes` envoie ensuite `/docs/cli.md` vers la route `app/[locale]/llms/[[...url]]`&nbsp;:
+
+```ts
+// proxy.ts
+import { createMarkdownProxy } from '@figatellultimate/next16/routes';
+import createMiddleware from 'next-intl/middleware';
+
+import { routing } from './i18n/routing';
+
+export default createMarkdownProxy({
+  locales: routing.locales,
+  defaultLocale: routing.defaultLocale,
+  fallback: createMiddleware(routing), // toutes les autres adresses
+});
+
+export const config = {
+  matcher: ['/((?!_next|.*\\..*).*)', '/llms.txt', '/llms-full.txt', '/((?!_next|pagefind).*\\.md)'],
+};
+```
+
+<Corsicamon who="figatellu" size="big" mood="grinning" caption="Figatellu vous félicite&nbsp;!">
+  Les assistants lisent vos pages sans détour, et vous choisissez lesquelles.
+</Corsicamon>

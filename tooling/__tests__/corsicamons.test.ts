@@ -12,8 +12,8 @@
  *       the home page, which gives life to several; the questions of a `<Questions>` (`<Question>`, one mini each) and the
  *       closing recap aside;
  *     - a documentation page but its index asks at least one question, and shows one Corsicamon, the one who asks
- *       all its questions; two pages next to each other in reading order show different ones, and none shows on more
- *       than two pages;
+ *       all its questions; two pages next to each other in reading order show different ones, and the pages are
+ *       shared out evenly among the eight;
  *     - a documentation page whose minis ask questions ends on its recap: a big Corsicamon, last on the page, the one
  *       who asked, whose caption names it; no other page has one;
  *     - a mini asks one question, in one paragraph ending with "?";
@@ -245,7 +245,7 @@ describe("the example's Corsicamons", () => {
     },
   );
 
-  it('varies the Corsicamons from one documentation page to the next, none on more than two pages', () => {
+  it('varies the Corsicamons from one documentation page to the next, the pages shared out evenly', () => {
     const docs = pages
       .filter(({ path }) => /^pages\/docs\/(?!index\.mdx$)/.test(path))
       .map(({ path, text, placements }) => ({
@@ -262,10 +262,12 @@ describe("the example's Corsicamons", () => {
     });
 
     const worn = docs.map(({ who }) => who);
-    const overused = [...new Set(worn)].filter((who) => worn.filter((one) => one === who).length > 2);
+    const share = Math.ceil(docs.length / new Set(worn).size);
+    const overused = [...new Set(worn)].filter((who) => worn.filter((one) => one === who).length > share);
 
     // Precondition: every page has an order and a Corsicamon, so that an empty name cannot pass for a variety.
     expect(docs.length).toBeGreaterThan(8);
+    expect(new Set(worn).size).toBe(8);
     expect(docs.every(({ order, who }) => Number.isFinite(order) && who !== '')).toBe(true);
     expect(neighbors).toEqual([]);
     expect(overused).toEqual([]);

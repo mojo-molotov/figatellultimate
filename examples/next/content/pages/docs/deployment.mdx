@@ -1,0 +1,157 @@
+---
+featuredPictureUrl: /covers/placeholder-171.jpeg
+title: 'Mise en ligne'
+metadescription: 'Publier votre site chez un hébergeur ou sur votre serveur, sans oublier la recherche, et vérifier en une minute qu’il est complet.'
+order: 17
+---
+
+# Mise en ligne
+
+Votre site est un projet Next.js ordinaire, que publie tout hébergeur qui prend Next.js en charge.  
+Deux points lui sont propres&nbsp;: l’index de la recherche, et les pages construites à l’avance.
+
+## Hébergeur
+
+<Corsicamon who="prisuttu" size="mini" mood="bored">
+  Est-ce que je dois republier le site pour chaque nouvel article&nbsp;?
+</Corsicamon>
+
+Oui, mais votre hébergeur s’en charge.  
+Reliez-le à votre dépôt git, et chaque `git push` construit le site, puis le met en ligne.
+
+### Commande de build
+
+Réglez la commande de build de l’hébergeur sur le script `build`, et non sur `next build` seul.  
+Ce script construit les pages, puis l’index de la recherche&nbsp;:
+
+```json
+// package.json
+"scripts": {
+  "build": "next build && node scripts/search.ts"
+}
+```
+
+Vercel lance ce script de lui-même, sans réglage.  
+Si l’hébergeur ne lance que `next build`, le site s’affiche normalement, mais sa recherche reste indisponible.
+
+### Erreur dans le contenu
+
+Une erreur arrête le build avant Next.js, et l’hébergeur laisse en ligne la version précédente.  
+Son journal contient le même message que votre terminal&nbsp;:
+
+```text
+  content/blog/news/launch.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+```
+
+### Caches
+
+Entre deux builds, figatellultimate et Next.js gardent ce qui n’a pas changé.  
+Si votre service permet de choisir les dossiers à conserver, donnez-lui ceux-ci&nbsp;:
+
+| Dossier                                | Contenu                                            |
+| -------------------------------------- | -------------------------------------------------- |
+| `.content-collections/cache`           | Les pages MDX déjà compilées.                      |
+| `node_modules/.cache/figatellultimate` | Les contrôles déjà faits, dont celui des messages. |
+| `.next/cache`                          | Le code de l’application déjà compilé.             |
+
+Vous pouvez les supprimer sans risque, car le build suivant les recrée.
+
+## Votre propre serveur
+
+<Corsicamon who="prisuttu" size="mini" mood="thinking">
+  Est-ce qu’un simple espace de fichiers, sans Node.js, suffit pour héberger le site&nbsp;?
+</Corsicamon>
+
+Non. Les pages sont déjà construites, mais Next.js choisit la langue de chaque adresse et sert les versions Markdown.  
+L’export statique de Next.js (`output: 'export'`) ne convient donc pas.
+
+Sur un serveur avec Node.js ≥ 24, `next start` sert le site une fois construit.  
+Pour n’y copier que le nécessaire, demandez à Next.js un dossier autonome&nbsp;:
+
+```ts
+// next.config.ts
+const nextConfig: NextConfig = {
+  output: 'standalone',
+  /* … */
+};
+```
+
+Next.js n’y met ni les fichiers publics ni les styles.  
+Ajoutez-les après le build, quand l’index de la recherche est dans `public/`&nbsp;:
+
+```sh
+cp -r public .next/standalone/public
+cp -r .next/static .next/standalone/.next/static
+node .next/standalone/server.js
+```
+
+Le dossier `.next/standalone/` suffit alors à faire tourner le site, par exemple dans une image Docker.
+
+## En-têtes de sécurité
+
+<Corsicamon who="prisuttu" size="mini" mood="crying">
+  Le navigateur bloque mon outil de statistiques, est-ce que je peux l’autoriser&nbsp;?
+</Corsicamon>
+
+Oui. Ajoutez son adresse à celles que le site accepte&nbsp;:
+
+```ts
+// next.config.ts
+import { createSecurityHeaders } from '@figatellultimate/next16/config';
+
+const SECURITY_HEADERS = createSecurityHeaders({
+  csp: {
+    scriptSrc: ['https://stats.example.com'], // charger son script
+    connectSrc: ['https://stats.example.com'], // lui envoyer les visites
+  },
+});
+
+const nextConfig: NextConfig = {
+  headers: () => Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]),
+};
+```
+
+Sans ce réglage, le navigateur ne charge que ce qui vient de votre site.  
+Chaque type de ressource a sa clé&nbsp;:
+
+| Clé                       | Autorise                                          |
+| ------------------------- | ------------------------------------------------- |
+| `scriptSrc`, `connectSrc` | Des scripts, et les requêtes qu’ils envoient.     |
+| `imgSrc`, `mediaSrc`      | Des images, des vidéos et des sons.               |
+| `styleSrc`, `fontSrc`     | Des feuilles de style et des polices.             |
+| `frameSrc`                | Des pages intégrées, comme une vidéo YouTube.     |
+| `workerSrc`               | Des workers.                                      |
+| `formAction`              | L’envoi d’un formulaire vers un autre site.       |
+| `defaultSrc`              | Tout type de ressource qui n’a pas sa propre clé. |
+
+`createSecurityHeaders` règle aussi ces en-têtes, que vous pouvez remplacer&nbsp;:
+
+| Option                    | Par défaut                                            |
+| ------------------------- | ----------------------------------------------------- |
+| `strictTransportSecurity` | Deux ans de HTTPS obligatoire, sous-domaines compris. |
+| `permissionsPolicy`       | Caméra, micro, position, paiement et USB refusés.     |
+| `referrerPolicy`          | `strict-origin-when-cross-origin`                     |
+
+> [!WARNING]
+> Si un sous-domaine de votre site répond encore en HTTP, donnez à `strictTransportSecurity` une valeur sans `includeSubDomains`. Les navigateurs retiennent cette consigne pendant deux ans.
+
+## Vérification du site en ligne
+
+Quelques adresses suffisent pour voir si la publication est complète&nbsp;:
+
+| Adresse              | Ce que vous devez y voir                                                             |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `/sitemap.xml`       | Votre nom de domaine. Si vous lisez `https://example.com`, changez `site-origin.ts`. |
+| `/robots.txt`        | L’adresse de ce sitemap.                                                             |
+| `/docs/installation` | Une page ouverte directement, sans passer par l’accueil.                             |
+| `/en`                | L’accueil dans votre deuxième langue.                                                |
+| `/une-page-inventee` | La page 404 du site.                                                                 |
+
+Cherchez enfin un mot de votre dernier article.  
+S’il apparaît, l’index de la recherche est à jour.
+
+<Corsicamon who="prisuttu" size="big" mood="grinning" caption="Prisuttu vous félicite&nbsp;!">
+  Votre site est en ligne, et chaque `git push` le tient à jour.
+</Corsicamon>

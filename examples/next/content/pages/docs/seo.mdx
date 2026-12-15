@@ -1,0 +1,415 @@
+---
+featuredPictureUrl: /covers/placeholder-147.jpeg
+title: 'Référencement'
+metadescription: 'Ce que Google et les réseaux sociaux lisent de vos pages, et comment choisir celles qu’ils montrent.'
+order: 11
+---
+
+# Référencement
+
+Le kit écrit pour chaque page ce que lisent les moteurs de recherche et les réseaux sociaux.  
+Il vous reste à soigner les textes, et à choisir les pages à montrer.
+
+## Titre et description
+
+<Corsicamon who="pietra" size="mini" mood="shy">
+  Le titre de ma page dans le menu est court, est-ce que Google peut en afficher un plus parlant&nbsp;?
+</Corsicamon>
+
+Oui. Donnez un `metaTitle` à la page&nbsp;: le menu garde son titre court, et les résultats de recherche affichent le plus long.
+
+```mdx
+---
+# content/pages/docs/installation.mdx
+title: 'Installation' # menu et fil d’Ariane
+metaTitle: 'Installer Mon site en cinq minutes' # onglet et résultats de recherche
+metadescription: 'Créer le site, lancer le serveur et écrire une première page.'
+---
+```
+
+Sans `metaTitle`, l’onglet montre le `title` suivi du nom du site&nbsp;:
+
+| Page                   | Frontmatter                                       | Titre affiché                        |
+| ---------------------- | ------------------------------------------------- | ------------------------------------ |
+| Une page               | `title: 'Installation'`                           | `Installation · Mon site`            |
+| Une page               | `metaTitle: 'Installer Mon site en cinq minutes'` | `Installer Mon site en cinq minutes` |
+| L’accueil d’une langue | `title: 'Accueil'`                                | `Mon site`                           |
+
+Un `metaTitle` remplace donc tout le titre, nom du site compris.  
+L’onglet de la [page d’accueil](/) de ce site affiche le sien, «&nbsp;figatellultimate, comme un générateur de sites statiques, mais avec Next.js&nbsp;».
+
+Gardez la description sous 160 caractères, l’essentiel au début, car les moteurs de recherche coupent la suite.
+
+### Champs lus
+
+Les champs de cette page sont ceux que la collection déclare dans `metadata`.  
+Un site créé les a déjà tous. Ailleurs, ajoutez ceux que vous utilisez&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+metadata: {
+  title: 'title',
+  metaTitle: 'metaTitle',
+  description: 'metadescription',
+  image: 'featuredPictureUrl',
+  modifiedTime: 'updated',
+  robots: 'robots',
+  noindex: 'noindex',
+  canonical: 'canonical',
+},
+```
+
+### Nom du site
+
+Le nom ajouté aux titres vient de l’objet `site`, et `titleTemplate` change leur forme&nbsp;:
+
+```ts
+// site.ts
+export const site: Site = {
+  origin: SITE_ORIGIN,
+  name: 'Mon site',
+  titleTemplate: '{title} | {name}', // Installation | Mon site
+  defaultLocale,
+};
+```
+
+Pour un titre qui contient lui-même des accolades, donnez une fonction&nbsp;:
+
+```ts
+// site.ts
+titleTemplate: ({ title, name }) => `${title} | ${name} · {{ documentation }}`,
+```
+
+## Aperçu d’un lien partagé
+
+<Corsicamon who="pietra" size="mini" mood="smiling">
+  Quand je partage un article sur LinkedIn, est-ce que son image et son résumé s’affichent&nbsp;?
+</Corsicamon>
+
+Oui, si son frontmatter les donne.  
+Voici ce que reçoit LinkedIn pour un article de ce site&nbsp;:
+
+```html
+<!-- evolving-castagna-without-spilling-your-kvass.html -->
+<title>Faire évoluer Castagna sans renverser son kvas · Figatellultimate</title>
+<meta property="og:title" content="Faire évoluer Castagna sans renverser son kvas" />
+<meta
+  property="og:description"
+  content="Tout sur Castagna : son habitat dans le maquis, ses attaques, et le kvas qu’il préfère."
+/>
+<meta property="og:image" content="https://figatellultimate.vercel.app/covers/placeholder-8.jpeg" />
+<meta property="og:type" content="article" />
+```
+
+L’image est celle du champ `featuredPictureUrl`. Choisissez un fichier JPEG ou PNG, car un SVG ne s’affiche pas dans ces aperçus.  
+Sans image, le lien partagé se réduit à son titre et à sa description.
+
+Pour un article, Discord montre aussi les auteurs.  
+Il les lit à une adresse à part, que sert la route `app/[locale]/oembed/[...url]/route.ts`.
+
+## Article republié
+
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Mon article est d’abord paru sur un autre site, est-ce que je peux le republier chez moi&nbsp;?
+</Corsicamon>
+
+Oui. Donnez l’adresse de l’original dans l’article, puis choisissez ce que les moteurs de recherche font de votre copie.
+
+### Choix du traitement
+
+| Frontmatter de la copie        | Les moteurs de recherche                                                    |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `canonical`                    | Sont envoyés vers l’original. C’est une indication, qu’ils peuvent ignorer. |
+| `canonical` et `noindex: true` | N’affichent pas la copie.                                                   |
+
+```mdx
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+canonical: 'https://autre-site.fr/lancement' # d’abord paru là-bas
+noindex: true # à retirer pour signaler l’original au lieu de cacher la copie
+---
+```
+
+Les avis divergent sur le meilleur choix. [Google](https://developers.google.com/search/docs/crawling-indexing/canonicalization-troubleshooting) conseille aujourd’hui de cacher les copies publiées par des partenaires.  
+D’autres préfèrent l’adresse canonique, car l’original profite alors des liens reçus par la copie, quand Google suit l’indication.
+
+Pour changer d’avis sur toute une collection de reprises, ajoutez-lui `indexed: false`.  
+Chaque article garde l’adresse de son original, et `noindex` l’emporte&nbsp;: les deux consignes ne partent jamais ensemble.
+
+### Doublon dans le site
+
+Deux pages de votre site peuvent aussi se ressembler, comme les variantes d’une landing page.  
+Donnez alors le chemin de celle que les moteurs doivent garder&nbsp;:
+
+```mdx
+---
+# content/landing-pages/launch/summer.mdx
+title: 'Offre d’été'
+canonical: /lp/launch-welcome
+---
+```
+
+Le build vérifie que ce chemin mène à une page&nbsp;:
+
+```text
+$ figatellultimate build
+  content/blog/news/launch.mdx
+    ✖ field "canonical" names "/blog/news/frist-post" as the original, but no page of this site has this address  [unknown-canonical]
+      → did you mean "/blog/news/first-post"?
+```
+
+### Liste des copies
+
+À chaque build, vous retrouvez les pages dont l’original est ailleurs, avec le traitement de chacune&nbsp;:
+
+```text
+$ figatellultimate build
+  content/blog/news/guide.mdx
+    ℹ names another address as its original — hidden by noindex, so its canonical is not announced  [canonical-elsewhere]
+      → to send search engines to the original instead, remove noindex
+  content/blog/news/launch.mdx
+    ℹ names another address as its original — search engines are sent there, the sitemap leaves it out  [canonical-elsewhere]
+      → they may ignore this hint: to keep the page out of their results for certain, mark it noindex
+```
+
+## Désindexation
+
+<Corsicamon who="pietra" size="mini" mood="suspicious">
+  Est-ce que je peux cacher à Google un blog de démonstration tout en le gardant en ligne&nbsp;?
+</Corsicamon>
+
+Oui. Déclarez `indexed: false` sur sa collection ou son `blogPreset`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  metadata,
+  indexed: false, // articles, catégories, auteurs et séries
+});
+```
+
+Une taxonomie accepte la même option dans ses `pages`.  
+Pour désindexer une seule page, écrivez `noindex: true` dans son frontmatter. Elle quitte alors aussi la recherche du site et les flux RSS&nbsp;:
+
+| Réglage                                     | Google   | Sitemap et `llms.txt` | Recherche du site et flux RSS |
+| ------------------------------------------- | -------- | --------------------- | ----------------------------- |
+| `indexed: false` sur la collection          | Absente  | Absente               | Présente                      |
+| `noindex: true` sur la page                 | Absente  | Absente               | Absente                       |
+| `noindex: false` dans une collection exclue | Présente | Présente              | Présente                      |
+
+Pour d’autres consignes, comme `nofollow` ou `max-snippet`, écrivez-les dans le champ `robots` de la page.  
+Un `noindex` écrit là l’emporte sur `noindex: false`.
+
+### Vérifications du build
+
+Le build rappelle ce que vous avez écarté&nbsp;:
+
+```text
+$ figatellultimate build
+  authors (taxonomy)
+    ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]
+  blog (collection)
+    ℹ "blog" has indexed: false: search engines are asked not to index 1479 of its entries, left out of the sitemap and llms.txt  [collection-noindex]
+      → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)
+```
+
+Une traduction peut oublier ce champ.  
+Si une page est cachée dans une langue mais pas dans une autre, le build vous prévient&nbsp;:
+
+```text
+content/pages/
+├── archive.mdx      # noindex: true
+└── en/
+    └── archive.mdx  # sans noindex
+
+$ figatellultimate build
+  content/pages/archive.mdx
+    ▲ search engines may index this page in en, but not in fr  [indexing-mismatch]
+      → give every language the same noindex, or the same robots
+```
+
+## Sitemap et robots.txt
+
+<Corsicamon who="pietra" size="mini" mood="sleepy">
+  Est-ce que Google trouvera mes nouvelles pages sans que je les déclare une à une&nbsp;?
+</Corsicamon>
+
+Oui. Le sitemap publié après le prochain build lui donne leurs adresses et celles de leurs traductions&nbsp;:
+
+```xml
+<!-- sitemap.xml -->
+<url>
+  <loc>https://figatellultimate.vercel.app/docs</loc>
+  <xhtml:link rel="alternate" hreflang="fr" href="https://figatellultimate.vercel.app/docs" />
+  <xhtml:link rel="alternate" hreflang="en" href="https://figatellultimate.vercel.app/en/docs" />
+  <xhtml:link rel="alternate" hreflang="x-default" href="https://figatellultimate.vercel.app/docs" />
+</url>
+```
+
+La date de modification s’y ajoute quand le frontmatter la donne, dans `updated` ou dans `date`.  
+Les brouillons, les pages cachées et les copies n’y figurent pas.
+
+Chaque page annonce elle aussi ses traductions, avec les mêmes balises `hreflang`.  
+Seules les langues où elle existe y figurent, et `x-default` désigne la langue par défaut.
+
+### Inscription à la Search Console
+
+Google vous demande de prouver que le site est à vous.  
+Ajoutez la balise qu’il vous donne à la mise en page, puis envoyez-lui l’adresse `/sitemap.xml`&nbsp;:
+
+```tsx
+// app/[locale]/layout.tsx
+export default function LocaleLayout(props: LayoutProps<'/[locale]'>): Promise<ReactNode> {
+  return siteKit.LocaleLayout({
+    params: props.params,
+    head: <meta name="google-site-verification" content="votre-code" />,
+    children: props.children,
+  });
+}
+```
+
+### Chemins interdits aux robots
+
+Le fichier `robots.txt` autorise tout le site et donne l’adresse du sitemap.  
+Pour tenir les robots à l’écart d’un dossier, remplacez `app/robots.ts`&nbsp;:
+
+```ts
+// app/robots.ts
+import { toNextRobots } from '@figatellultimate/next16';
+
+import { site } from '@/site';
+
+export default function robots() {
+  return toNextRobots(site, { disallow: ['/api/'] });
+}
+```
+
+N’y mettez pas une page en `noindex`&nbsp;: un robot qui ne peut pas la lire ne voit pas cette consigne.
+
+## Données structurées
+
+<Corsicamon who="pietra" size="mini" mood="in-love">
+  Est-ce que l’auteur et la date de mes articles peuvent apparaître dans les résultats de recherche&nbsp;?
+</Corsicamon>
+
+Oui, si le moteur le décide.  
+Il les lit dans des données schema.org, que le kit écrit dans chaque page avec le fil d’Ariane&nbsp;:
+
+```json
+// evolving-castagna-without-spilling-your-kvass.html
+{
+  "@type": "BlogPosting",
+  "headline": "Faire évoluer Castagna sans renverser son kvas",
+  "datePublished": "2025-07-01",
+  "author": [
+    { "@type": "Person", "name": "Igor", "url": "https://figatellultimate.vercel.app/authors/igor" },
+    { "@type": "Person", "name": "Napoléon", "url": "https://figatellultimate.vercel.app/authors/napoleon" }
+  ],
+  "wordCount": 550,
+  "inLanguage": "fr"
+}
+```
+
+Le type vient de la collection. Les articles d’un `blogPreset` sont des `BlogPosting`, et les autres pages des `WebPage`.  
+Pour une documentation technique, choisissez-en un plus précis&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+metadata: { ...metadata, schema: 'TechArticle' }, // ou 'Article', 'NewsArticle'
+```
+
+## Liens vers d’autres sites
+
+Les liens du contenu vers d’autres sites portent `rel="nofollow"`, qui demande aux moteurs de ne pas les compter comme des recommandations.  
+L’option `externalLinks` change cette règle pour tout le site&nbsp;:
+
+```ts
+// content-collections.ts
+const transform = createMdxTransform({
+  compile: compileMDX,
+  origin: SITE_ORIGIN, // les liens vers votre propre site restent intacts
+  externalLinks: {
+    follow: ['partenaire.fr'], // domaines recommandés, sans `nofollow`
+    target: '_blank', // ouvre un nouvel onglet
+  },
+  /* … */
+});
+```
+
+| Option   | Effet                                                                            |
+| -------- | -------------------------------------------------------------------------------- |
+| `follow` | Domaines suivis, ou une fonction qui reçoit l’URL et répond `true`.              |
+| `rel`    | Valeurs ajoutées à chaque lien externe, `['nofollow']` par défaut.               |
+| `target` | Cible des liens qui n’en ont pas. Par défaut, ils s’ouvrent dans le même onglet. |
+
+Avec `externalLinks: false`, les liens restent tels que vous les écrivez.
+
+## Projet sans le kit
+
+Dans une route à vous, `toNextMetadata` prépare les balises d’une page&nbsp;:
+
+```ts
+// app/[locale]/[[...url]]/page.tsx
+import { toNextMetadata } from '@figatellultimate/next16';
+import { metadataOf } from '@figatellultimate/site';
+
+import { isLocale } from '#figatellultimate/locales';
+import { findByUrl, metadataFields, urlOf } from '#figatellultimate/urls';
+import { site } from '@/site';
+
+export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>) {
+  const { locale, url } = await props.params;
+
+  if (!isLocale(locale)) return {};
+
+  const found = await findByUrl(urlOf(locale, url));
+
+  // titre, description, image, canonique, hreflang, robots, Open Graph
+  return found?.kind === 'entry' ? toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site)) : {};
+}
+```
+
+`toNextPageMetadata` fait de même pour les pages de dossier et de terme.
+
+Le sitemap et `robots.txt` tiennent chacun en une fonction&nbsp;:
+
+```ts
+// app/sitemap.ts
+import { toNextSitemap } from '@figatellultimate/next16';
+import { sitemapOf } from '@figatellultimate/site';
+
+import { mountedUrls } from '#figatellultimate/urls';
+import { site } from '@/site';
+
+export default function sitemap() {
+  return toNextSitemap(sitemapOf(mountedUrls, site)); // pages indexables, traductions, dates
+}
+```
+
+```ts
+// app/robots.ts
+import { toNextRobots } from '@figatellultimate/next16';
+
+import { site } from '@/site';
+
+export default function robots() {
+  return toNextRobots(site);
+}
+```
+
+Pour les données structurées, le paquet `@figatellultimate/site` fournit&nbsp;:
+
+| Fonction                                         | Résultat                                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| `structuredDataOf`                               | Données schema.org d’une entrée (`BlogPosting`, `WebPage`).      |
+| `breadcrumbListOf`, `translatedBreadcrumbListOf` | Fil d’Ariane.                                                    |
+| `personOf`                                       | Données de la page d’un auteur.                                  |
+| `creativeWorkSeriesOf`                           | Données de la page d’une série.                                  |
+| `jsonLd`                                         | Contenu d’un `<script type="application/ld+json">`.              |
+| `oEmbedOf`                                       | Réponse oEmbed d’une entrée, avec ses auteurs (lus par Discord). |
+
+<Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra vous félicite&nbsp;!">
+  Vos pages se présentent bien dans les résultats, et vous décidez de celles qui y figurent.
+</Corsicamon>

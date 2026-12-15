@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-32.jpeg
 title: 'Dépannage'
 metadescription: 'Un module introuvable, une recherche muette, une page absente en production : partir du symptôme pour trouver la cause.'
-order: 15
+order: 19
 ---
 
 # Dépannage
@@ -29,8 +29,20 @@ Il manque seulement le code généré, que git ne versionne pas.
 
 Le premier build le crée&nbsp;:
 
-```sh
+```sh npm
 npx figatellultimate build
+```
+
+```sh pnpm
+pnpm figatellultimate build
+```
+
+```sh yarn
+yarn figatellultimate build
+```
+
+```sh bun
+bunx figatellultimate build
 ```
 
 Si l’erreur reste, votre éditeur a gardé l’ancien état.  
@@ -109,18 +121,30 @@ La fenêtre de recherche s’ouvre, puis annonce qu’elle est indisponible.
 Son index se construit à partir des pages du site terminé, et `next dev` n’en produit pas.  
 Construisez-le une fois&nbsp;:
 
-```sh
+```sh npm
 npm run build
+```
+
+```sh pnpm
+pnpm build
+```
+
+```sh yarn
+yarn build
+```
+
+```sh bun
+bun run build
 ```
 
 La recherche fonctionne ensuite en développement, avec le contenu de ce build.
 
-### Couleurs illisibles la nuit
+### Couleurs illisibles en thème sombre
 
 Vous avez changé `--fig-accent` dans votre feuille de style, et les liens se perdent sur le fond sombre.
 
-Votre valeur remplace celle du jour et celle de la nuit.  
-Donnez-en une seconde au mode sombre&nbsp;:
+Votre valeur remplace celle du thème clair et celle du thème sombre.  
+Donnez-en une seconde au thème sombre&nbsp;:
 
 ```css
 /* app/globals.css */

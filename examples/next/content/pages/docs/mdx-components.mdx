@@ -1,0 +1,289 @@
+---
+featuredPictureUrl: /covers/placeholder-203.jpeg
+title: 'Composants MDX'
+metadescription: 'Glisser une FAQ, un graphique ou une démonstration dans un article, sans alourdir les pages qui n’en ont pas.'
+order: 10
+---
+
+# Composants MDX
+
+Un article peut contenir plus que du texte.  
+Une FAQ, un graphique ou une démonstration sont des composants React, que vous placez dans le MDX comme des balises.
+
+## Composant interactif
+
+<Corsicamon who="casu-martzu" size="mini" mood="in-love">
+  Est-ce que je peux mettre une FAQ qui s’ouvre au clic dans un de mes articles&nbsp;?
+</Corsicamon>
+
+Oui. Vous écrivez le composant une fois, vous déclarez sa balise, puis vous l’utilisez dans n’importe quel article.
+
+### Écriture du composant
+
+```tsx
+// components/content/questions.tsx
+'use client';
+
+import { useState, type ReactNode } from 'react';
+
+export function Questions({ children }: { readonly children: ReactNode }): ReactNode {
+  return <div>{children}</div>;
+}
+
+export function Question({
+  question,
+  children,
+}: {
+  readonly question: string;
+  readonly children: ReactNode;
+}): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {question}
+      </button>
+      <div hidden={!open}>{children}</div>
+    </div>
+  );
+}
+```
+
+La réponse fermée reste dans la page, avec `hidden`.  
+Les moteurs de recherche et la recherche du site la lisent donc aussi.
+
+### Déclaration de la balise
+
+La clé est le nom de la balise, et le chemin part du dossier du fichier de configuration&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+export default defineConfig({
+  /* locales, collections, source… */
+  mdx: {
+    runtime: 'next',
+    clientComponents: {
+      Questions: './components/content/questions', // balise <Questions>, export `Questions`
+      Question: './components/content/questions', // balise <Question>, export `Question`
+      Chart: { from: './components/chart', export: 'default' }, // export par défaut
+    },
+  },
+});
+```
+
+Avec un chemin seul, le build importe l’export nommé comme la balise.  
+Pour un export par défaut, écrivez `export: 'default'`.
+
+### Utilisation
+
+```mdx
+{/* content/pages/aide.mdx */}
+
+<Questions>
+  <Question question="Le site est-il gratuit ?">Oui, sous licence MIT.</Question>
+</Questions>
+```
+
+## Poids des pages
+
+<Corsicamon who="casu-martzu" size="mini" mood="suspicious">
+  Si j’ajoute un graphique interactif dans un article, est-ce que mes autres pages seront plus lentes&nbsp;?
+</Corsicamon>
+
+Non. Le build note les balises de chaque page, et seules celles qui utilisent un composant chargent son code.
+
+## Composant sans interaction
+
+Un composant qui ne réagit à rien, comme un prix mis en forme, n’a pas besoin de code dans le navigateur. Importez-le dans `lib/site.tsx`, puis donnez-le au kit&nbsp;:
+
+```tsx
+// components/content/price.tsx
+import type { ReactNode } from 'react';
+
+export function Price({ amount }: { readonly amount: number }): ReactNode {
+  return <strong>{new Intl.NumberFormat('fr', { style: 'currency', currency: 'EUR' }).format(amount)}</strong>;
+}
+```
+
+```tsx
+// lib/site.tsx
+import { Price } from '@/components/content/price';
+
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  mdx: {
+    render: (code, components) => <MDXContent code={code} components={components} />,
+    components: { Price }, // composants fournis à chaque page
+    lazyComponents: lazyMdxComponents, // `mdx.clientComponents`, chargés à la demande
+  },
+});
+```
+
+```mdx
+{/* content/pages/tarifs.mdx */}
+
+L’abonnement coûte <Price amount={12} /> par mois.
+```
+
+### Remplacement d’un élément
+
+La même option remplace les éléments du Markdown.  
+Avec la clé `hr`, votre composant dessine chaque séparateur `---` du site&nbsp;:
+
+```tsx
+// lib/site.tsx
+components: { Price, hr: Separator },
+```
+
+## Composants réservés au navigateur
+
+Le HTML d’un composant est déjà dans la page quand elle arrive.
+
+Un composant qui mesure la fenêtre ou anime un canvas a besoin du navigateur.  
+Avec `ssr: false`, il n’apparaît qu’une fois la page chargée&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', ssr: false },
+```
+
+Sur ce site, la [page d’accueil](/) utilise les deux&nbsp;: sa FAQ est déjà dans le HTML, et sa parade de Corsicamons n’arrive que dans le navigateur.
+
+## Expressions JavaScript
+
+Une page peut aussi contenir des expressions, par exemple pour filtrer une liste ou calculer un montant.  
+Le build les évalue une fois, puis la page et sa version Markdown utilisent le même résultat&nbsp;:
+
+```mdx
+{/* content/blog/related-posts.mdx */}
+
+<RelatedPosts
+  posts={[
+    { title: 'Premier article', url: '/blog/first', featured: true },
+    { title: 'Second article', url: '/blog/second', featured: false },
+  ]
+    .filter((post) => post.featured)
+    .map((post) => ({ title: post.title, url: post.url }))}
+/>
+
+Un atelier de trois jours à 1350 € coûte {1350 / 3} € par jour.
+```
+
+Ce que vous pouvez écrire dépend de l’endroit&nbsp;:
+
+| Endroit             | Valeurs admises                                                                   |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Dans le texte       | Une chaîne ou un nombre fini. Un booléen, `null` et `undefined` n’affichent rien. |
+| Prop d’un composant | Une valeur JSON, ou `undefined` pour la prop entière.                             |
+
+> [!WARNING]
+> `Math.random()` et `Date.now()` peuvent changer la valeur publiée à chaque build. Utilisez des valeurs fixes si le contenu doit rester identique d’un build à l’autre.
+
+### Limites de calcul
+
+Une expression dispose de 100 ms et de 32 Mio de mémoire.  
+Si un calcul demande davantage, relevez ces limites avec `mdx.evaluation`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { /* … */ },
+  evaluation: { timeoutMs: 200, memoryLimitMb: 64 }, // entiers, au moins 8 pour la mémoire
+},
+```
+
+## Erreurs courantes
+
+<Corsicamon who="casu-martzu" size="mini" mood="crying">
+  Si je me trompe dans le nom d’un composant, est-ce que mes lecteurs verront une page cassée&nbsp;?
+</Corsicamon>
+
+Non, la mise en ligne s’arrête avant.  
+Selon l’erreur, le message vient de figatellultimate ou de Next.js.
+
+### Balise inconnue
+
+Une balise que rien ne déclare arrête `next build` sur la page qui l’utilise&nbsp;:
+
+```text
+$ next build
+Error occurred prerendering page "/fr/docs/setup".
+Error: Expected component `Price` to be defined: you likely forgot to import, pass, or provide it.
+```
+
+Déclarez-la dans `mdx.clientComponents`, ou ajoutez son composant à `mdx.components`.
+
+### Fichier introuvable
+
+Un chemin qui ne mène à aucun fichier arrête le build du contenu&nbsp;:
+
+```text
+$ figatellultimate build
+  ✖ MDX component "Question" points to missing module "./components/content/question"  [missing-mdx-component]
+    → create the module, or fix `mdx.clientComponents.Question` in figatellultimate.config.ts
+```
+
+### Écriture refusée
+
+Le contenu reste du texte et des données, sans code à exécuter chez le lecteur.  
+Le build refuse donc les `import`, les `export`, les props étalées (`{...props}`) et les fonctions passées en prop&nbsp;:
+
+```text
+$ figatellultimate build
+  content/pages/docs/setup.mdx
+    ✖ prop "question" of <Question> must evaluate to JSON data or undefined  [unsupported-mdx-prop]
+      → pass each prop by name and move values that require execution at render time into the component
+    ✖ MDX imports are not supported: content must stay static  [unsupported-mdx-esm]
+      → declare components in `mdx.clientComponents` and use their tags directly
+```
+
+## Projet sans le kit
+
+Un site créé avec `npm create figatellultimate` est déjà branché.  
+Si vous écrivez vous-même la compilation, remplacez `compileMDX` par `compileWithMdxMetadata`, qui note les balises de chaque page&nbsp;:
+
+```ts
+// content-collections.ts
+import { defineCollection, type Meta } from '@content-collections/core';
+import { compileMDX } from '@content-collections/mdx';
+import { compileWithMdxMetadata, withFigatellultimate } from '@figatellultimate/content-collections/config';
+import * as v from 'valibot';
+
+const transform = async <D extends { content: string; _meta: Meta }>(
+  document: D,
+  context: Parameters<typeof compileMDX>[0],
+) => ({
+  ...document,
+  ...(await compileWithMdxMetadata(
+    context,
+    document,
+    (cache, headings, components) => compileMDX(cache, document, { rehypePlugins: [headings, components] }), // le collecteur en dernier
+  )),
+});
+
+const pages = withFigatellultimate(
+  defineCollection({
+    name: 'pages',
+    directory: 'content/pages',
+    include: '**/*.mdx',
+    schema: v.object({ title: v.string(), content: v.string() }),
+    transform,
+  }),
+);
+```
+
+Gardez `components` en dernier dans `rehypePlugins`, car il lit le résultat des autres plugins.
+
+Le build génère le registre `lazyMdxComponents`, que vous importez de `#figatellultimate/mdx`.  
+Pour afficher un contenu dans une page à vous, passez à `siteKit.Body` la liste de ses balises&nbsp;:
+
+```tsx
+// app/[locale]/aide/page.tsx
+<siteKit.Body code={entry.data.mdx} componentNames={entry.data.mdxComponents} />
+```
+
+<Corsicamon who="casu-martzu" size="big" mood="grinning" caption="Casu Martzu vous félicite&nbsp;!">
+  Vos articles peuvent maintenant s’ouvrir, calculer et s’animer, et les autres pages restent légères.
+</Corsicamon>

@@ -953,8 +953,9 @@ const found = async (locale: string, term: string, collections?: readonly ('page
 const expectations: readonly [string, string, readonly string[], (readonly ('pages' | 'blog')[])?][] = [
   ['fr', 'gabarits', ['/']],
   ['en', 'gabarits', []],
-  ['en', 'annoyances', ['/en']],
-  ['fr', 'annoyances', []],
+  // No French word begins it: for an unknown word, Pagefind falls back to a shorter one it starts with.
+  ['en', 'claim', ['/en']],
+  ['fr', 'claim', []],
   ['fr', 'délimiter', ['/docs/search']],
   ['en', 'attached', ['/en/docs/search']],
 ];
@@ -975,13 +976,13 @@ const answers: readonly [string, string, string][] = [
   ['fr', 'installation', '/docs/installation'],
   ['fr', 'tailwind', '/docs/tailwind'],
   ['fr', 'facettes', '/docs/faceted-collections'],
-  ['fr', 'noindex', '/docs/content'],
-  ['fr', 'désindexation', '/docs/configuration'],
+  ['fr', 'noindex', '/docs/seo'],
+  ['fr', 'désindexation', '/docs/seo'],
   ['fr', 'palette sombre', '/docs/interface'],
   ['en', 'installation', '/en/docs/installation'],
   ['en', 'facets', '/en/docs/faceted-collections'],
-  ['en', 'noindex', '/en/docs/content'],
-  ['en', 'deindexing', '/en/docs/configuration'],
+  ['en', 'noindex', '/en/docs/seo'],
+  ['en', 'deindexing', '/en/docs/seo'],
 ];
 
 for (const [locale, term, expected] of answers) {
@@ -1360,16 +1361,18 @@ check(
 );
 check(htmlOf('/docs')?.includes('text/markdown') === false, '/docs: links a Markdown version it leaves out');
 
-// The pages documenting the tag show it, in code, never apply it: their Markdown keeps what follows its mentions.
-const configuration = readBody(join(app, 'fr', 'llms', 'docs', 'configuration.body'));
-const nextjs = readBody(join(app, 'en', 'llms', 'docs', 'nextjs.body'));
+// The page documenting the tag shows it, in code, never applies it: its Markdown keeps what follows its mentions.
+for (const [locale, after] of [
+  ['fr', '## Composants en Markdown'],
+  ['en', '## Components in Markdown'],
+] as const) {
+  const documented = readBody(join(app, locale, 'llms', 'docs', 'llms.body'));
 
-check(
-  configuration.includes('<llm-exclude>') &&
-    configuration.includes('## Taxonomies') &&
-    nextjs.includes('## Links and images'),
-  '/docs/configuration.md, /en/docs/nextjs.md: a tag in code applied, the page after it lost',
-);
+  check(
+    documented.includes('<llm-exclude>') && documented.includes(after),
+    `${locale}, /docs/llms.md: a tag in code applied, the page after it lost`,
+  );
+}
 
 // What the site offers AI agents (ARD): one manifest at ARD's well-known path and its predecessor's, the same
 // document, listing the agent skill with an identifier ARD's pattern accepts and a URL the site serves; the skill

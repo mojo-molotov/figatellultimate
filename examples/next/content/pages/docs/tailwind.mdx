@@ -1,8 +1,8 @@
 ---
 featuredPictureUrl: /covers/placeholder-258.jpeg
 title: 'Tailwind'
-metadescription: 'Écrire avec Tailwind des blocs qui changent avec le thème et le mode sombre choisis par le lecteur.'
-order: 13
+metadescription: 'Vos utilitaires Tailwind prennent les couleurs du thème, en clair comme en sombre, sans rien redéclarer.'
+order: 16
 ---
 
 # Tailwind
@@ -20,8 +20,8 @@ Changez l’apparence avec le bouton «&nbsp;Apparence&nbsp;» de la barre de na
 <TailwindDemo
   title="Un bloc en utilitaires"
   body="Son fond, son texte, sa bordure, son arrondi, son ombre, ses marges et sa largeur viennent tous des tokens du thème."
-  day="Jour"
-  night="Nuit"
+  day="Clair"
+  night="Sombre"
   page="bg-bg"
   accent="bg-accent"
   mark="bg-mark-bg"
@@ -89,7 +89,7 @@ Chaque token du design system a son utilitaire&nbsp;:
 | `rounded-fig`, `shadow-fig`                                                                                  | arrondi, ombre                              |
 | `p-4`, `gap-2`…                                                                                              | `--fig-space` (`p-4` vaut 1 rem par défaut) |
 | `max-w-narrow`                                                                                               | `--fig-narrow`                              |
-| `dark:`                                                                                                      | mode sombre, choisi ou du système           |
+| `dark:`                                                                                                      | thème sombre, choisi ou du système          |
 
 Un encart pour votre flux RSS s’écrit ainsi&nbsp;:
 
@@ -108,7 +108,7 @@ export function Newsletter() {
 }
 ```
 
-Il prend les couleurs et l’arrondi du thème choisi, et son mode sombre n’a rien à déclarer.
+Il prend les couleurs et l’arrondi du thème choisi, et vous n’avez rien à déclarer pour le thème sombre.
 
 Pour le reste, comme l’échelle typographique ou les points de rupture, vous gardez le thème de Tailwind.
 
@@ -120,7 +120,7 @@ Pour le reste, comme l’échelle typographique ou les points de rupture, vous g
 
 Non. Une couleur brute comme `bg-sky-500` reste la même sous toutes les palettes.
 
-| Vous écrivez                 | Palette maquis     | Palette scandola     | La nuit                       |
+| Vous écrivez                 | Palette maquis     | Palette scandola     | En thème sombre               |
 | ---------------------------- | ------------------ | -------------------- | ----------------------------- |
 | `bg-accent`                  | L’accent de maquis | L’accent de scandola | L’accent sombre de la palette |
 | `bg-sky-500`                 | Bleu ciel          | Bleu ciel            | Bleu ciel                     |
@@ -141,5 +141,5 @@ Vous pouvez donc en passer aux composants fournis, par exemple pour une carte au
 ```
 
 <Corsicamon who="figatellu" size="big" mood="grinning" caption="Figatellu vous félicite&nbsp;!">
-  Vous savez écrire un bloc aux couleurs du thème et retoucher un composant, de jour comme de nuit.
+  Vous savez écrire un bloc aux couleurs du thème et retoucher un composant, en thème clair comme en thème sombre.
 </Corsicamon>

@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-32.jpeg
 title: 'Troubleshooting'
 metadescription: 'A module not found, a silent search, a page missing in production: start from the symptom to find the cause.'
-order: 12
+order: 19
 ---
 
 # Troubleshooting
@@ -29,8 +29,20 @@ Only the generated code is missing, since git doesn’t track it.
 
 The first build creates it:
 
-```sh
+```sh npm
 npx figatellultimate build
+```
+
+```sh pnpm
+pnpm figatellultimate build
+```
+
+```sh yarn
+yarn figatellultimate build
+```
+
+```sh bun
+bunx figatellultimate build
 ```
 
 If the error stays, your editor has kept the old state.  
@@ -109,17 +121,29 @@ The search dialog opens, then says it is unavailable.
 Its index is built from the finished site’s pages, and `next dev` produces none.  
 Build it once:
 
-```sh
+```sh npm
 npm run build
+```
+
+```sh pnpm
+pnpm build
+```
+
+```sh yarn
+yarn build
+```
+
+```sh bun
+bun run build
 ```
 
 The search then works in development, with the content of that build.
 
-### Unreadable colors at night
+### Unreadable colors in dark mode
 
 You changed `--fig-accent` in your stylesheet, and links get lost on the dark background.
 
-Your value replaces both the day’s and the night’s.  
+Your value replaces the color of both light and dark mode.  
 Give dark mode a second one:
 
 ```css

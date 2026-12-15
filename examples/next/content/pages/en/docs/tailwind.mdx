@@ -1,6 +1,6 @@
 ---
 title: 'Tailwind'
-metadescription: 'Write Tailwind blocks that change with the theme and the dark mode the reader picks.'
+metadescription: 'Your Tailwind utilities take the theme’s colors, in light and dark mode, with nothing to declare again.'
 ---
 
 # Tailwind
@@ -18,8 +18,8 @@ Change the look with the “Appearance” button in the navigation bar, and the 
 <TailwindDemo
   title="A block of utilities"
   body="Its background, text, border, radius, shadow, padding and width all come from the theme’s tokens."
-  day="Day"
-  night="Night"
+  day="Light"
+  night="Dark"
   page="bg-bg"
   accent="bg-accent"
   mark="bg-mark-bg"
@@ -118,7 +118,7 @@ For everything else, such as the type scale or breakpoints, you keep Tailwind’
 
 No. A raw color such as `bg-sky-500` stays the same under every palette.
 
-| You write                    | Maquis palette  | Scandola palette  | At night                  |
+| You write                    | Maquis palette  | Scandola palette  | In dark mode              |
 | ---------------------------- | --------------- | ----------------- | ------------------------- |
 | `bg-accent`                  | Maquis’s accent | Scandola’s accent | The palette’s dark accent |
 | `bg-sky-500`                 | Sky blue        | Sky blue          | Sky blue                  |
@@ -139,5 +139,5 @@ You can therefore pass some to the provided components, for example for a card w
 ```
 
 <Corsicamon who="figatellu" size="big" mood="grinning" caption="Figatellu congratulates you!">
-  You can now write a block in the theme’s colors and adjust a component, day and night.
+  You can now write a block in the theme’s colors and adjust a component, in light and dark mode.
 </Corsicamon>

@@ -219,11 +219,13 @@ const taxonomies = {
   series: {
     'type-discipline': {
       title: 'Type discipline',
-      description: 'The Imperial Academy’s TypeScript course, from the first lesson to the final exam.',
+      description:
+        'The Imperial Academy teaches TypeScript in order: strict types, farewell to any, discriminated unions, then generics.',
     },
     'vigil-tales': {
       title: 'Vigil tales',
-      description: 'The stories told in the maquis, one night’s vigil after another.',
+      description:
+        'Developers’ worst scares, told by the fire: an invalidated cache, a Friday deploy, an eternal loader and a chaotic form.',
     },
   },
 } as const satisfies AppMessages['taxonomies'];

@@ -10,6 +10,9 @@
  *     - Every snippet of a file opens on a comment naming that file with its path (`// lib/site.ts`, `# content/…`
  *       under an MDX frontmatter's `---`): a reader copies it into the right file without guessing. Commands,
  *       terminal views and trees (`sh`, `text`) are no file and name none.
+ *     - Every command of a package manager is shown for npm, pnpm, Yarn and Bun, as tabs of the same command: npm's is
+ *       the reference, the others are derived from it. What `npx` runs is a binary this project or Next.js installs:
+ *       any other name would download a stranger's package.
  *
  * Limitations: what the prose says of an option or a behavior is not checked; the names alone are.
  */
@@ -38,6 +41,60 @@ const collections = [
 const pages = readdirSync(PAGES, { recursive: true, encoding: 'utf8' })
   .filter((path) => /(^|\/)docs\/[^/]+\.mdx$/.test(path.split('\\').join('/')))
   .map((path) => ({ path: path.split('\\').join('/'), text: readFileSync(join(PAGES, path), 'utf8') }));
+
+const MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'] as const;
+
+/** The binaries a reader's project has installed, the only ones `npx` may run. */
+const BINARIES = ['figatellultimate', 'next', 'tsc'];
+
+/** An npm command as another package manager writes it. */
+function commandFor(manager: (typeof MANAGERS)[number], command: string): string {
+  if (manager === 'npm') return command;
+
+  const run = manager === 'bun' ? 'bun run' : manager;
+  const execute = manager === 'bun' ? 'bunx' : manager;
+
+  return command
+    .replace(/^npx /, `${execute} `)
+    .replace(/^npm run /, `${run} `)
+    .replace(/^npm install -D /, `${manager} add ${manager === 'bun' ? '-d' : '-D'} `)
+    .replace(/^npm install /, `${manager} add `)
+    .replace(/^npm create (\S+)@latest (\S+)(?: --)?/, `${manager} create $1 $2`);
+}
+
+interface Block {
+  readonly language: string;
+  readonly marker: string;
+  readonly lines: readonly string[];
+}
+
+/** The page's code blocks, in runs: the blocks of a run follow each other with nothing between, as tabs do. */
+function blockRuns(text: string): readonly (readonly Block[])[] {
+  const runs: Block[][] = [];
+  let end = -1;
+
+  for (const match of text.matchAll(/^(`{3,})(\w*) ?(\S*)[^\n]*\n([\s\S]*?)^\1$/gm)) {
+    const [whole, , language = '', marker = '', body = ''] = match;
+    const block = { language, marker, lines: body.trimEnd().split('\n') };
+    const run = runs.at(-1);
+
+    if (run !== undefined && text.slice(end, match.index).trim() === '') run.push(block);
+    else runs.push([block]);
+
+    end = match.index + whole.length;
+  }
+
+  return runs;
+}
+
+/** The package manager commands of a block: a terminal's lines, or a workflow's `run:` steps. */
+function commandsOf({ language, lines }: Block): readonly string[] {
+  if (language !== 'sh' && language !== 'yaml') return [];
+
+  return lines
+    .map((line) => (language === 'yaml' ? (/^\s*- run: (.*)$/.exec(line)?.[1] ?? '') : line.trim()))
+    .filter((line) => /^(?:npm|npx|pnpm|pnpx|yarn|bun|bunx) /.test(line));
+}
 
 describe("the example's documentation", () => {
   it('has its pages in every language: the documentation read', () => {
@@ -70,6 +127,33 @@ describe("the example's documentation", () => {
     });
 
     expect(unnamed).toEqual([]);
+  });
+
+  it.each(pages)('$path: shows every command for the four package managers, in tabs', ({ text }) => {
+    // A block of commands may be followed by what it prints, which is no tab.
+    const commandRuns = blockRuns(text)
+      .map((run) => run.filter((block) => commandsOf(block).length > 0))
+      .filter((run) => run.length > 0);
+
+    for (const run of commandRuns) {
+      const reference = run[0] === undefined ? [] : commandsOf(run[0]);
+
+      expect(
+        run.map(({ marker }) => marker),
+        reference.join(' && '),
+      ).toEqual(MANAGERS);
+
+      const executed = reference.flatMap((command) => /^npx (\S+)/.exec(command)?.[1] ?? []);
+
+      expect(executed.filter((binary) => !BINARIES.includes(binary))).toEqual([]);
+
+      // A workflow installs from the lockfile, each package manager with its own command: its steps are not compared.
+      if (run[0]?.language === 'sh') {
+        expect(run.map((block) => commandsOf(block))).toEqual(
+          MANAGERS.map((manager) => reference.map((command) => commandFor(manager, command))),
+        );
+      }
+    }
   });
 
   it.each(pages)('$path: links no other page of the documentation', ({ text }) => {

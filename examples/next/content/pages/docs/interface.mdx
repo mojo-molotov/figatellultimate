@@ -1,8 +1,8 @@
 ---
 featuredPictureUrl: /covers/placeholder-101.jpeg
 title: 'Interface'
-metadescription: 'Mettre un site aux couleurs de sa marque, de jour comme de nuit, sans restyler chaque composant.'
-order: 12
+metadescription: 'Mettre un site aux couleurs de sa marque, en thème clair comme en thème sombre, sans restyliser chaque composant.'
+order: 15
 ---
 
 # Interface
@@ -31,7 +31,7 @@ bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/
 ## Couleurs et formes
 
 <Corsicamon who="fiadone" size="mini" mood="scheming">
-  Je veux la couleur de ma marque partout, il faut que je restyle chaque composant&nbsp;?
+  Je veux la couleur de ma marque partout, il faut que je restylise chaque composant&nbsp;?
 </Corsicamon>
 
 Non. Tous les composants lisent la même variable, et vous ne la changez qu’une fois.
@@ -48,9 +48,9 @@ Non. Tous les composants lisent la même variable, et vous ne la changez qu’un
 | `--fig-radius`, `--fig-space`, `--fig-shadow` | L’arrondi, l’espacement et l’ombre.                |
 | `--fig-narrow`                                | La largeur de la colonne de texte.                 |
 
-### Mode sombre
+### Thème sombre
 
-Une couleur que vous redéfinissez vaut le jour et la nuit.  
+Chaque palette a déjà sa version sombre. Une couleur que vous redéfinissez, elle, vaut en thème clair comme en thème sombre.  
 Un vert profond, lisible sur fond blanc, se perdrait sur fond noir.
 
 Donnez donc aussi sa valeur sombre à chaque couleur changée&nbsp;:
@@ -64,7 +64,7 @@ Donnez donc aussi sa valeur sombre à chaque couleur changée&nbsp;:
   --fig-radius: 4px;
 }
 
-/* le système du lecteur est en mode sombre */
+/* le système du lecteur est en thème sombre */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --fig-accent: #5eead4;
@@ -72,7 +72,7 @@ Donnez donc aussi sa valeur sombre à chaque couleur changée&nbsp;:
   }
 }
 
-/* le lecteur a choisi le mode sombre */
+/* le lecteur a choisi le thème sombre */
 :root[data-theme='dark'] {
   --fig-accent: #5eead4;
   --fig-accent-fg: #042f2e;
@@ -186,11 +186,11 @@ La première règle les formes et la disposition, la seconde les couleurs.
 
 ### Palettes
 
-| Palette      | Fichier                | Couleurs                                                      |
-| ------------ | ---------------------- | ------------------------------------------------------------- |
-| **maquis**   | `palette-maquis.css`   | Celles du design system, lueur et étincelles la nuit.         |
-| **scandola** | `palette-scandola.css` | Albâtre et terre cuite le jour, obsidienne et braise la nuit. |
-| **calanque** | `palette-calanque.css` | Bleu marine profond, fond clair au grain léger, sans effet.   |
+| Palette      | Fichier                | Couleurs                                                         |
+| ------------ | ---------------------- | ---------------------------------------------------------------- |
+| **maquis**   | `palette-maquis.css`   | Celles du design system, lueur et étincelles en thème sombre.    |
+| **scandola** | `palette-scandola.css` | Albâtre et terre cuite en clair, obsidienne et braise en sombre. |
+| **calanque** | `palette-calanque.css` | Bleu marine profond, fond clair au grain léger, sans effet.      |
 
 ### Thème fixe
 
@@ -267,5 +267,6 @@ Vos styles peuvent s’y appuyer, car en retirer un demande une version majeure.
 <StylingReference packageHeading="Paquet" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Paquets" />
 
 <Corsicamon who="fiadone" size="big" mood="grinning" caption="Fiadone vous félicite&nbsp;!">
-  Vous savez donner vos couleurs au site, de jour comme de nuit, retoucher un composant et proposer des thèmes.
+  Vous savez donner vos couleurs au site, en thème clair comme en thème sombre, retoucher un composant et proposer des
+  thèmes.
 </Corsicamon>

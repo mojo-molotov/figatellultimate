@@ -1,0 +1,155 @@
+---
+title: 'Deployment'
+metadescription: 'Publish your site with a host or on your own server, search included, and check in a minute that nothing is missing.'
+---
+
+# Deployment
+
+Your site is an ordinary Next.js project, which any host that supports Next.js can publish.  
+Two points are its own: the search index, and the pages built ahead of time.
+
+## Host
+
+<Corsicamon who="prisuttu" size="mini" mood="bored">
+  Do I have to publish the site again for each new post?
+</Corsicamon>
+
+Yes, but your host takes care of it.  
+Connect it to your git repository, and each `git push` builds the site, then puts it online.
+
+### Build command
+
+Set the host’s build command to the `build` script, and not to `next build` alone.  
+This script builds the pages, then the search index:
+
+```json
+// package.json
+"scripts": {
+  "build": "next build && node scripts/search.ts"
+}
+```
+
+Vercel runs this script by itself, with no setting.  
+If the host only runs `next build`, the site shows normally, but the search window says it is unavailable.
+
+### Content errors
+
+An error stops the build before Next.js, and the host leaves the previous version online.  
+Its log holds the same message as your terminal:
+
+```text
+  content/blog/news/en/launch.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+```
+
+### Caches
+
+Between two builds, figatellultimate and Next.js keep what has not changed.  
+If your service lets you choose the folders to preserve, give it these:
+
+| Folder                                 | Content                                              |
+| -------------------------------------- | ---------------------------------------------------- |
+| `.content-collections/cache`           | The MDX pages already compiled.                      |
+| `node_modules/.cache/figatellultimate` | The checks already made, the messages’ one included. |
+| `.next/cache`                          | The application’s code already compiled.             |
+
+You can delete them safely, because the next build creates them again.
+
+## Your own server
+
+<Corsicamon who="prisuttu" size="mini" mood="thinking">
+  Is plain file storage, without Node.js, enough to host the site?
+</Corsicamon>
+
+No. The pages are already built, but Next.js picks the language of each address and serves the Markdown versions.  
+Next.js’s static export (`output: 'export'`) is therefore no fit.
+
+On a server with Node.js ≥ 24, `next start` serves the site once built.  
+To copy only what it needs there, ask Next.js for a standalone folder:
+
+```ts
+// next.config.ts
+const nextConfig: NextConfig = {
+  output: 'standalone',
+  /* … */
+};
+```
+
+Next.js leaves the public files and the styles out of it.  
+Add them after the build, once the search index is in `public/`:
+
+```sh
+cp -r public .next/standalone/public
+cp -r .next/static .next/standalone/.next/static
+node .next/standalone/server.js
+```
+
+The `.next/standalone/` folder is then enough to run the site, in a Docker image for example.
+
+## Security headers
+
+<Corsicamon who="prisuttu" size="mini" mood="crying">
+  The browser blocks my analytics tool, can I allow it?
+</Corsicamon>
+
+Yes. Add its address to those the site accepts:
+
+```ts
+// next.config.ts
+import { createSecurityHeaders } from '@figatellultimate/next16/config';
+
+const SECURITY_HEADERS = createSecurityHeaders({
+  csp: {
+    scriptSrc: ['https://stats.example.com'], // load its script
+    connectSrc: ['https://stats.example.com'], // send it the visits
+  },
+});
+
+const nextConfig: NextConfig = {
+  headers: () => Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]),
+};
+```
+
+Without this setting, the browser only loads what comes from your site.  
+Each kind of resource has its key:
+
+| Key                       | Allows                                           |
+| ------------------------- | ------------------------------------------------ |
+| `scriptSrc`, `connectSrc` | Scripts, and the requests they send.             |
+| `imgSrc`, `mediaSrc`      | Images, videos and sounds.                       |
+| `styleSrc`, `fontSrc`     | Stylesheets and fonts.                           |
+| `frameSrc`                | Embedded pages, such as a YouTube video.         |
+| `workerSrc`               | Workers.                                         |
+| `formAction`              | Sending a form to another site.                  |
+| `defaultSrc`              | Any kind of resource that has no key of its own. |
+
+`createSecurityHeaders` also sets these headers, which you can replace:
+
+| Option                    | Default                                                |
+| ------------------------- | ------------------------------------------------------ |
+| `strictTransportSecurity` | Two years of mandatory HTTPS, subdomains included.     |
+| `permissionsPolicy`       | Camera, microphone, location, payment and USB refused. |
+| `referrerPolicy`          | `strict-origin-when-cross-origin`                      |
+
+> [!WARNING]
+> If a subdomain of your site still answers over HTTP, give `strictTransportSecurity` a value without `includeSubDomains`. Browsers remember this instruction for two years.
+
+## Check the live site
+
+A few addresses are enough to see whether everything was published:
+
+| Address              | What you should see there                                                     |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `/sitemap.xml`       | Your domain name. If you read `https://example.com`, change `site-origin.ts`. |
+| `/robots.txt`        | The address of that sitemap.                                                  |
+| `/docs/installation` | A page opened directly, without going through the home page.                  |
+| `/en`                | The home page in your second language.                                        |
+| `/a-made-up-page`    | The site’s 404 page.                                                          |
+
+Then search for a word of your latest post.  
+If it shows up, the search index is up to date.
+
+<Corsicamon who="prisuttu" size="big" mood="grinning" caption="Prisuttu congratulates you!">
+  Your site is online, and each `git push` keeps it up to date.
+</Corsicamon>

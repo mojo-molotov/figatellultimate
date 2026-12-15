@@ -78,7 +78,7 @@ The command stops with an error code, and GitHub marks the pull request in red.
 
 Add it to your workflow:
 
-```yaml
+```yaml npm
 # .github/workflows/ci.yml
 name: CI
 on: [push, pull_request]
@@ -93,6 +93,59 @@ jobs:
       - run: npm ci
       - run: npx figatellultimate build
       - run: npx tsc --noEmit
+```
+
+```yaml pnpm
+# .github/workflows/ci.yml
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version read from "packageManager" in package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm figatellultimate build
+      - run: pnpm tsc --noEmit
+```
+
+```yaml yarn
+# .github/workflows/ci.yml
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: yarn install --frozen-lockfile
+      - run: yarn figatellultimate build
+      - run: yarn tsc --noEmit
+```
+
+```yaml bun
+# .github/workflows/ci.yml
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - run: bunx figatellultimate build
+      - run: bunx tsc --noEmit
 ```
 
 `build` checks the content and writes the generated code, which `tsc` needs to check the app.  
@@ -116,19 +169,19 @@ A warning lets the pull request through, since it breaks nothing.
 Yes. The command prints its plan, and your files stay in place until you add `--write`.
 
 ```sh npm
-npx migrate default-locale en
+npx figatellultimate migrate default-locale en
 ```
 
 ```sh pnpm
-pnpm migrate default-locale en
+pnpm figatellultimate migrate default-locale en
 ```
 
 ```sh yarn
-yarn migrate default-locale en
+yarn figatellultimate migrate default-locale en
 ```
 
 ```sh bun
-bunx migrate default-locale en
+bunx figatellultimate migrate default-locale en
 ```
 
 | Command                           | What changes                                                                              |

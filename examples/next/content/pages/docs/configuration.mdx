@@ -1,7 +1,7 @@
 ---
 featuredPictureUrl: /covers/placeholder-154.jpeg
 title: 'Configuration'
-metadescription: 'Décider une fois où vivent les articles, quelle adresse ils prennent et dans quelles langues, dans un seul fichier vérifié à chaque build.'
+metadescription: 'Où vivent vos articles, à quelle adresse et dans quelles langues : un seul fichier en décide, et chaque build le vérifie.'
 order: 6
 ---
 
@@ -217,7 +217,29 @@ grammar: [segment('section'), locale(), rest('path'), slug()]; // locale() n’e
 grammar: [locale(), locale(), slug()]; // deux locale()
 ```
 
-### Clés des entrées
+### Options
+
+| Option                                        | Effet                                                                                                                                  |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `route`                                       | Composition de l’URL à partir de la grammaire.                                                                                         |
+| `reserved`                                    | Clés d’entrées servies par une page dédiée seulement, retirées du sitemap, des listes et de la recherche.                              |
+| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                                                        |
+| `maxNameLength`                               | Longueur maximale d’un nom de fichier ou de dossier (80 par défaut).                                                                   |
+| `draft`                                       | Champ booléen des brouillons, absents en production.                                                                                   |
+| `testOnly`                                    | Clés d’entrées de test, absentes en production.                                                                                        |
+| `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                                                         |
+| `strict`                                      | Chaque entrée exigée dans chaque langue (`true`) ou non (`false`). Sans cette option, la collection suit les langues.                  |
+| `references`                                  | Champs qui renvoient à une taxonomie.                                                                                                  |
+| `related`                                     | Entrées liées automatiques, manuelles ou avec override.                                                                                |
+| `metadata`                                    | Champs du titre, de la description, de l’image, des dates, des robots, du booléen `noindex`, de l’URL canonique et de l’ordre.         |
+| `indexed`                                     | `false`&nbsp;: marque la collection (ou ses pages de dossiers) `noindex` et la retire du sitemap et de `llms.txt` (`true` par défaut). |
+| `llms`                                        | Pages publiées pour les LLM.                                                                                                           |
+| `searchable`                                  | Indexation par la fonctionnalité de recherche (`true` par défaut).                                                                     |
+| `folderPages`                                 | Dossiers qui ont leur propre page.                                                                                                     |
+| `mounted`                                     | `false`&nbsp;: aucune page, contenu lu par les fonctions générées seulement.                                                           |
+| `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                                                |
+
+## Clés des entrées
 
 Les options `reserved`, `testOnly` et `llms` désignent des entrées par leur clé.  
 La clé d’une entrée est son chemin dans la collection, sans le dossier de langue ni l’extension&nbsp;:
@@ -274,7 +296,11 @@ Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `
 
 ### Pages réservées
 
-Une page de contact a souvent sa propre mise en page, avec un formulaire, alors que son texte gagne à rester traduit avec les autres. Réservez son entrée, puis écrivez sa route&nbsp;:
+<Corsicamon who="coppa" size="mini" mood="smiling">
+  Ma page de contact a un formulaire, est-ce que son texte peut rester traduit avec les autres&nbsp;?
+</Corsicamon>
+
+Oui. Réservez son entrée, puis écrivez sa route&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
@@ -291,28 +317,6 @@ const contact = await getPage({ locale, path: 'contact' });
 
 Le site ne la sert plus de lui-même et la retire du menu, des listes et du sitemap.  
 Votre route lit son texte par la fonction générée, comme celui de n’importe quelle page.
-
-### Options
-
-| Option                                        | Effet                                                                                                                                  |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `route`                                       | Composition de l’URL à partir de la grammaire.                                                                                         |
-| `reserved`                                    | Clés d’entrées servies par une page dédiée seulement, retirées du sitemap, des listes et de la recherche.                              |
-| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                                                        |
-| `maxNameLength`                               | Longueur maximale d’un nom de fichier ou de dossier (80 par défaut).                                                                   |
-| `draft`                                       | Champ booléen des brouillons, absents en production.                                                                                   |
-| `testOnly`                                    | Clés d’entrées de test, absentes en production.                                                                                        |
-| `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                                                         |
-| `strict`                                      | Chaque entrée exigée dans chaque langue (`true`) ou non (`false`). Sans cette option, la collection suit les langues.                  |
-| `references`                                  | Champs qui renvoient à une taxonomie.                                                                                                  |
-| `related`                                     | Entrées liées automatiques, manuelles ou avec override.                                                                                |
-| `metadata`                                    | Champs du titre, de la description, de l’image, des dates, des robots, du booléen `noindex`, de l’URL canonique et de l’ordre.         |
-| `indexed`                                     | `false`&nbsp;: marque la collection (ou ses pages de dossiers) `noindex` et la retire du sitemap et de `llms.txt` (`true` par défaut). |
-| `llms`                                        | Pages publiées pour les LLM.                                                                                                           |
-| `searchable`                                  | Indexation par la fonctionnalité de recherche (`true` par défaut).                                                                     |
-| `folderPages`                                 | Dossiers qui ont leur propre page.                                                                                                     |
-| `mounted`                                     | `false`&nbsp;: aucune page, contenu lu par les fonctions générées seulement.                                                           |
-| `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                                                |
 
 ## Collections sans pages
 
@@ -581,6 +585,22 @@ updated: 2026-03-02
 > [!WARNING]
 > Les valeurs de `metadata` doivent correspondre exactement aux noms des champs du frontmatter. Ici, `metadata.image` lit le champ `cover`.
 
+Voici toutes les clés qui nomment un champ&nbsp;:
+
+| Clé             | Ce que le champ décide                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `title`         | Le titre de la page dans le menu, le fil d’Ariane et l’onglet.                            |
+| `metaTitle`     | Un titre réservé à l’onglet et aux résultats de recherche, affiché tel quel.              |
+| `description`   | Le résumé des résultats de recherche et des liens partagés.                               |
+| `image`         | L’image des liens partagés et des cartes du blog.                                         |
+| `publishedTime` | La date de publication, qui trie les articles et les flux.                                |
+| `modifiedTime`  | La date de modification, pour le sitemap et les données structurées.                      |
+| `tags`          | Les mots-clés d’un article, dans l’aperçu d’un lien partagé.                              |
+| `order`         | La place de la page parmi ses voisines.                                                   |
+| `robots`        | Des consignes aux moteurs de recherche, comme `noindex, nofollow`.                        |
+| `noindex`       | `true` cache la page aux moteurs de recherche, `false` la montre malgré `indexed: false`. |
+| `canonical`     | L’adresse de l’original, quand la page en est une copie.                                  |
+
 ### Type de page
 
 `type` et `schema` décrivent toute la collection, et leur valeur n’est pas un champ du frontmatter&nbsp;:
@@ -598,137 +618,18 @@ blog: defineCollection({
 
 `blogPreset` choisit `article` et `BlogPosting` pour vous.
 
-### Titre d’onglet
-
-<Corsicamon who="coppa" size="mini" mood="shy">
-  Le titre de ma page dans le menu est court, est-ce que Google peut en afficher un plus parlant&nbsp;?
-</Corsicamon>
-
-Oui. Le menu garde son titre court, et l’onglet comme les résultats de recherche peuvent en afficher un plus long.
-
-Pour l’écrire, déclarez le champ qui le porte dans les métadonnées de la collection&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-metadata: { title: 'title', metaTitle: 'metaTitle' },
-```
-
-Sans lui, l’onglet montre le `title` de la page suivi du nom du site.  
-Ce nom vient de l’objet `site`, que vous passez au kit&nbsp;:
-
-```ts
-// site.ts
-import type { Site } from '@figatellultimate/site';
-
-import { defaultLocale } from '#figatellultimate/locales';
-
-export const site: Site = {
-  origin: 'https://mon-site.fr',
-  name: 'Mon site', // ajouté après le titre de chaque page, dans l’onglet
-  defaultLocale,
-};
-```
-
-Avec ce nom, voici ce qu’affiche chaque frontmatter&nbsp;:
-
-| Frontmatter                                                                    | Onglet du navigateur                 | Menu et fil d’Ariane |
-| ------------------------------------------------------------------------------ | ------------------------------------ | -------------------- |
-| `title: 'Installation'`                                                        | `Installation · Mon site`            | `Installation`       |
-| `title: 'Installation'`<br />`metaTitle: 'Installer Mon site en cinq minutes'` | `Installer Mon site en cinq minutes` | `Installation`       |
-
-Un `metaTitle` remplace donc tout le titre d’onglet, nom du site compris. Écrivez-en un quand le titre court du menu ne dit pas assez de quoi parle la page dans un résultat de recherche&nbsp;:
-
-```md
----
-# content/pages/docs/installation.mdx
-title: 'Installation' # menu et fil d’Ariane
-metaTitle: 'Installer Mon site en cinq minutes' # onglet, tel quel
----
-```
-
-La page d’accueil d’une langue fait exception. Son onglet affiche le nom du site seul, `Mon site`, sauf si elle a un `metaTitle`.  
-Ainsi, l’onglet de la [page d’accueil](/) de ce site affiche son `metaTitle`, «&nbsp;figatellultimate, comme un générateur de sites statiques, mais avec Next.js&nbsp;».
-
-### Modèle de titre
-
-Pour une autre forme que `titre · nom`, donnez une fonction à `titleTemplate`. Elle reçoit le titre de la page et le nom du site, et retourne le titre complet. Les accolades y sont du texte ordinaire&nbsp;:
-
-```ts
-// site.ts
-export const site: Site = {
-  /* origin, defaultLocale… */
-  name: 'Mon site',
-  titleTemplate: ({ title, name }) => `${title} | ${name} · {{ documentation }}`,
-  // onglet : « Installation | Mon site · {{ documentation }} »
-};
-```
-
-Avec le modèle texte `'{title} | {name}'`, l’onglet affiche `Installation | Mon site`.
-
 ## Contenu MDX
 
-Sous le frontmatter, le texte s’écrit en MDX, c’est-à-dire en Markdown où vous placez aussi des composants React et des expressions JavaScript.
+Sous le frontmatter, le texte s’écrit en MDX, c’est-à-dire en Markdown où vous placez aussi des composants React et des expressions JavaScript.  
+L’option `mdx` règle ce qu’il peut contenir&nbsp;:
 
-### Composants clients
-
-<Corsicamon who="coppa" size="mini" mood="suspicious">
-  Si j’ajoute un graphique interactif dans un article, est-ce que mes autres pages seront plus lentes&nbsp;?
-</Corsicamon>
-
-Non. Seules les pages qui l’utilisent chargent son code.
-
-`mdx` déclare les composants clients que le MDX utilise comme balises.
-
-```ts
-// figatellultimate.config.ts
-mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
-```
-
-### Expressions JavaScript
-
-Une page peut aussi contenir des expressions JavaScript, par exemple pour filtrer une liste ou calculer un total.  
-Le build les évalue une fois, puis la page et sa version Markdown utilisent le même résultat&nbsp;:
-
-```mdx
-{/* content/blog/related-posts.mdx */}
-
-<RelatedPosts
-  posts={[
-    { title: 'Premier article', url: '/blog/first', featured: true },
-    { title: 'Second article', url: '/blog/second', featured: false },
-  ]
-    .filter((post) => post.featured)
-    .map((post) => ({ title: post.title, url: post.url }))}
-/>
-
-Un atelier de trois jours à 450 € par jour coûte {3 \* 450} €.
-```
-
-Ce que vous pouvez écrire dépend de l’endroit&nbsp;:
-
-| Endroit             | Valeurs admises                                                                   |
-| ------------------- | --------------------------------------------------------------------------------- |
-| Dans le texte       | Une chaîne ou un nombre fini. Un booléen, `null` et `undefined` n’affichent rien. |
-| Prop d’un composant | Une valeur JSON, ou `undefined` pour la prop entière.                             |
-
-Le build refuse les `import`, les `export` et les props étalées (`{...props}`).
-
-> [!WARNING]
-> `Math.random()` et `Date.now()` peuvent changer la valeur publiée à chaque build. Utilisez des valeurs fixes si le contenu doit rester identique d’un build à l’autre.
-
-### Limites de calcul
-
-Une expression dispose de 100 ms et de 32 Mio de mémoire.  
-Si un calcul demande davantage, relevez ces limites avec `mdx.evaluation`&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-mdx: {
-  runtime: 'next',
-  clientComponents: { Questions: './components/content/questions' },
-  evaluation: { timeoutMs: 200, memoryLimitMb: 64 }, // entiers, au moins 8 pour la mémoire
-},
-```
+| Option             | Effet                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `runtime`          | `'next'`, pour que chaque page charge seulement le code de ses composants.          |
+| `clientComponents` | Les composants React que le contenu utilise comme balises, chacun avec son fichier. |
+| `evaluation`       | Le temps et la mémoire d’une expression, 100 ms et 32 Mio par défaut.               |
+| `codeGroups`       | Les groupes de blocs de code affichés en onglets.                                   |
+| `highlight`        | Les langages chargés pour colorer le code.                                          |
 
 ## Groupes de code en onglets
 
@@ -812,8 +713,20 @@ Le lecteur retrouve donc son choix quand il change de langue.
 Shiki colore les blocs de code, et les sites créés avec `npm create figatellultimate` l’ont déjà.  
 Dans un projet existant, installez-le, puis ajoutez-le à la compilation du MDX&nbsp;:
 
-```sh
+```sh npm
+npm install -D shiki @shikijs/rehype
+```
+
+```sh pnpm
 pnpm add -D shiki @shikijs/rehype
+```
+
+```sh yarn
+yarn add -D shiki @shikijs/rehype
+```
+
+```sh bun
+bun add -d shiki @shikijs/rehype
 ```
 
 ```ts
@@ -1350,181 +1263,6 @@ $ figatellultimate build
 ```
 
 Cet avertissement vaut pour toutes les options qui nomment un champ&nbsp;: `shared`, `metadata`, `llms.exclude`, `references`, `ordered` et `related.field`.
-
-## Adresse canonique
-
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Mon article est d’abord paru sur un autre site, est-ce que je peux dire à Google lequel est l’original&nbsp;?
-</Corsicamon>
-
-Oui. Déclarez le champ `canonical`, puis donnez l’adresse de l’original dans l’article&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-metadata: { title: 'title', canonical: 'canonical' },
-```
-
-```md
----
-# content/blog/news/launch.mdx
-title: 'Lancement'
-canonical: 'https://autre-site.fr/lancement' # d’abord paru là-bas
----
-```
-
-Sans ce champ, chaque page a sa propre adresse pour référence.
-
-## Désindexation
-
-### Collection entière
-
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Est-ce que je peux empêcher Google d’indexer un blog de démonstration ou une page d’archive tout en les gardant en
-  ligne&nbsp;?
-</Corsicamon>
-
-Oui. Pour tout un blog, déclarez `indexed: false` sur sa collection ou son `blogPreset`. Les pages d’une taxonomie acceptent la même option.
-
-```ts
-// figatellultimate.config.ts
-const metadata = {
-  title: 'title',
-  robots: 'robots', // directives libres, p. ex. 'noindex, nofollow'
-  noindex: 'noindex', // booléen par entrée (`true` exclut, `false` réintègre)
-} as const;
-
-const blog = blogPreset({
-  /* … */
-  metadata,
-  // Articles, pages de dossiers, auteurs et séries marqués `noindex` et retirés du sitemap
-  indexed: false,
-});
-
-pages: defineCollection({
-  /* … */
-  metadata,
-});
-```
-
-### Page seule
-
-Pour une seule page, marquez-la dans son frontmatter, avec le champ nommé par `metadata.noindex`&nbsp;:
-
-```md
----
-# content/pages/archive.mdx
-title: 'Archives'
-noindex: true
----
-```
-
-Une page marquée ainsi quitte aussi la recherche locale et les flux RSS, alors qu’une collection entière y reste&nbsp;:
-
-| Portée                                          | Balise `robots` | Sitemap & `llms.txt` | Recherche locale & flux RSS |
-| ----------------------------------------------- | --------------- | -------------------- | --------------------------- |
-| Collection / taxonomie (`indexed: false`)       | `noindex`       | Exclue               | Conservée (`searchable`)    |
-| Entrée (`noindex: true` ou `robots: 'noindex'`) | `noindex`       | Exclue               | Exclue                      |
-| Entrée (`noindex: false` dans `indexed: false`) | Aucune          | Réintégrée           | Conservée                   |
-
-Si la page écrit aussi ses propres directives dans `robots`, elles l’emportent sur `noindex: false`.
-
-### Vérifications du build
-
-Le build rappelle ce que vous avez écarté de l’indexation&nbsp;:
-
-```text
-$ figatellultimate build
-  authors (taxonomy)
-    ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]
-  blog (collection)
-    ℹ "blog" has indexed: false: search engines are asked not to index 1479 of its entries, left out of the sitemap and llms.txt  [collection-noindex]
-      → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)
-```
-
-Une traduction peut oublier ce champ.  
-Si une page est indexée dans une langue mais pas dans une autre, le build vous prévient&nbsp;:
-
-```text
-content/pages/
-├── archive.mdx      # noindex: true
-└── en/
-    └── archive.mdx  # sans noindex
-
-$ figatellultimate build
-  content/pages/archive.mdx
-    ▲ search engines may index this page in en, but not in fr  [indexing-mismatch]
-      → give every language the same noindex, or the same robots
-```
-
-## Pages pour les LLM
-
-### Pages publiées
-
-`llms` publie les pages d’une collection pour les LLM, selon la convention [llms.txt](https://llmstxt.org).  
-Le site sert alors un `llms.txt` par langue, ainsi que chaque page en Markdown, à son URL suivie de `.md`.
-
-```ts
-// figatellultimate.config.ts
-pages: defineCollection({
-  entry: 'page',
-  base: '',
-  grammar: [locale(), rest('path'), slug()],
-  // clés comme `reserved` ; `exclude` nomme le champ qui écarte une page
-  llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
-}),
-```
-
-Ce site publie ainsi sa documentation.  
-La page `/docs/installation` a sa version Markdown à [`/docs/installation.md`](https://figatellultimate.vercel.app/docs/installation.md), et [`/llms.txt`](https://figatellultimate.vercel.app/llms.txt) liste toutes ces pages.
-
-### Pages écartées
-
-Pour écarter une page entière, donnez la valeur `true` au champ nommé par `llms.exclude`&nbsp;:
-
-```mdx
----
-# content/pages/notes.mdx
-title: 'Notes internes'
-llmExclude: true
----
-```
-
-> [!WARNING]
-> La valeur de `llms.exclude` doit correspondre exactement au nom du champ booléen du frontmatter, ici `llmExclude`.
-
-### Passages masqués
-
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Est-ce que je peux cacher un passage aux IA sans le cacher à mes lecteurs&nbsp;?
-</Corsicamon>
-
-Oui. Entourez ce passage de la balise `<llm-exclude>`, avec une ligne vide de chaque côté&nbsp;: la page l’affiche toujours, mais sa version Markdown l’omet.
-
-```mdx
-{/* content/pages/docs/tailwind.mdx */}
-
-<llm-exclude>
-
-Ce passage reste sur la page et sort de sa version Markdown.
-
-</llm-exclude>
-```
-
-### Composants en Markdown
-
-En Markdown, les commentaires MDX disparaissent.  
-Un composant s’y réduit à son contenu, sauf si vous lui donnez sa propre version Markdown&nbsp;:
-
-```ts
-// lib/routes.ts
-export const siteCore = createNextSiteCore(siteManifest, {
-  /* site, i18n… */
-  toMarkdown: (body) =>
-    llmsMarkdownOf(body, {
-      components: { Callout: ({ type }, content) => `> **${String(type)}** ${content}` },
-    }),
-});
-```
 
 <Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa vous félicite&nbsp;!">
   Vous savez déclarer les langues, les collections ainsi que leurs taxonomies, et le build vérifie chacune de ces

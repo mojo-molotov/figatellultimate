@@ -1,0 +1,288 @@
+---
+title: 'MDX components'
+metadescription: 'Slip a FAQ, a chart or a demo into a post, and leave the pages that have none as light as before.'
+---
+
+# MDX components
+
+A post can hold more than text.  
+A FAQ, a chart or a demo is a React component, which you place in the MDX as a tag.
+
+## Interactive component
+
+<Corsicamon who="casu-martzu" size="mini" mood="in-love">
+  Can I put a FAQ that opens on click in one of my posts?
+</Corsicamon>
+
+Yes. You write the component once, declare its tag, then use it in any post.
+
+### Write the component
+
+```tsx
+// components/content/questions.tsx
+'use client';
+
+import { useState, type ReactNode } from 'react';
+
+export function Questions({ children }: { readonly children: ReactNode }): ReactNode {
+  return <div>{children}</div>;
+}
+
+export function Question({
+  question,
+  children,
+}: {
+  readonly question: string;
+  readonly children: ReactNode;
+}): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {question}
+      </button>
+      <div hidden={!open}>{children}</div>
+    </div>
+  );
+}
+```
+
+A closed answer stays in the page, with `hidden`.  
+Search engines and the site’s search therefore read it too.
+
+### Declare the tag
+
+The key is the tag’s name, and the path starts from the configuration file’s folder:
+
+```ts
+// figatellultimate.config.ts
+export default defineConfig({
+  /* locales, collections, source… */
+  mdx: {
+    runtime: 'next',
+    clientComponents: {
+      Questions: './components/content/questions', // <Questions> tag, `Questions` export
+      Question: './components/content/questions', // <Question> tag, `Question` export
+      Chart: { from: './components/chart', export: 'default' }, // default export
+    },
+  },
+});
+```
+
+With a path alone, the build imports the export named after the tag.  
+For a default export, write `export: 'default'`.
+
+### Use the component
+
+```mdx
+{/* content/pages/en/help.mdx */}
+
+<Questions>
+  <Question question="Is the site free?">Yes, under the MIT license.</Question>
+</Questions>
+```
+
+## Page weight
+
+<Corsicamon who="casu-martzu" size="mini" mood="suspicious">
+  If I add an interactive chart to a post, will my other pages be slower?
+</Corsicamon>
+
+No. The build notes each page’s tags, and only the pages that use a component load its code.
+
+## Component without interaction
+
+A component that reacts to nothing, such as a formatted price, needs no code in the browser.  
+Import it in `lib/site.tsx`, then give it to the kit:
+
+```tsx
+// components/content/price.tsx
+import type { ReactNode } from 'react';
+
+export function Price({ amount }: { readonly amount: number }): ReactNode {
+  return <strong>{new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(amount)}</strong>;
+}
+```
+
+```tsx
+// lib/site.tsx
+import { Price } from '@/components/content/price';
+
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  mdx: {
+    render: (code, components) => <MDXContent code={code} components={components} />,
+    components: { Price }, // components given to every page
+    lazyComponents: lazyMdxComponents, // `mdx.clientComponents`, loaded on demand
+  },
+});
+```
+
+```mdx
+{/* content/pages/en/pricing.mdx */}
+
+The subscription costs <Price amount={12} /> a month.
+```
+
+### Replace an element
+
+The same option replaces Markdown’s own elements.  
+With the `hr` key, your component draws every `---` separator of the site:
+
+```tsx
+// lib/site.tsx
+components: { Price, hr: Separator },
+```
+
+## Browser-only components
+
+A component’s HTML is already in the page when it arrives.
+
+A component that measures the window or animates a canvas needs the browser.  
+With `ssr: false`, it only appears once the page has loaded:
+
+```ts
+// figatellultimate.config.ts
+CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', ssr: false },
+```
+
+On this site, the [home page](/en) uses both: its FAQ is already in the HTML, and its parade of Corsicamons only arrives in the browser.
+
+## JavaScript expressions
+
+A page can also hold expressions, for instance to filter a list or work out an amount.  
+The build evaluates them once, then the page and its Markdown version use the same result:
+
+```mdx
+{/* content/blog/en/related-posts.mdx */}
+
+<RelatedPosts
+  posts={[
+    { title: 'First post', url: '/en/blog/first', featured: true },
+    { title: 'Second post', url: '/en/blog/second', featured: false },
+  ]
+    .filter((post) => post.featured)
+    .map((post) => ({ title: post.title, url: post.url }))}
+/>
+
+A three-day workshop at €1350 costs €{1350 / 3} a day.
+```
+
+What you can write depends on the place:
+
+| Place            | Accepted values                                                              |
+| ---------------- | ---------------------------------------------------------------------------- |
+| In the text      | A string or a finite number. A boolean, `null` and `undefined` show nothing. |
+| Component’s prop | A JSON value, or `undefined` for the whole prop.                             |
+
+> [!WARNING]
+> `Math.random()` and `Date.now()` can change the published value at each build. Use fixed values if the content must stay the same from one build to the next.
+
+### Computation limits
+
+An expression has 100 ms and 32 MiB of memory.  
+If a computation needs more, raise these limits with `mdx.evaluation`:
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { /* … */ },
+  evaluation: { timeoutMs: 200, memoryLimitMb: 64 }, // integers, at least 8 for the memory
+},
+```
+
+## Common errors
+
+<Corsicamon who="casu-martzu" size="mini" mood="crying">
+  If I get a component’s name wrong, will my readers see a broken page?
+</Corsicamon>
+
+No, the build stops before anything goes live.  
+Depending on the mistake, the message comes from figatellultimate or from Next.js.
+
+### Unknown tag
+
+A tag nothing declares stops `next build` on the page that uses it:
+
+```text
+$ next build
+Error occurred prerendering page "/en/docs/setup".
+Error: Expected component `Price` to be defined: you likely forgot to import, pass, or provide it.
+```
+
+Declare it in `mdx.clientComponents`, or add its component to `mdx.components`.
+
+### Missing file
+
+A path that leads to no file stops the content’s build:
+
+```text
+$ figatellultimate build
+  ✖ MDX component "Question" points to missing module "./components/content/question"  [missing-mdx-component]
+    → create the module, or fix `mdx.clientComponents.Question` in figatellultimate.config.ts
+```
+
+### Refused syntax
+
+Content stays text and data, with no code to run on the reader’s side.  
+The build therefore refuses `import`, `export`, spread props (`{...props}`) and functions passed as props:
+
+```text
+$ figatellultimate build
+  content/pages/en/docs/setup.mdx
+    ✖ prop "question" of <Question> must evaluate to JSON data or undefined  [unsupported-mdx-prop]
+      → pass each prop by name and move values that require execution at render time into the component
+    ✖ MDX imports are not supported: content must stay static  [unsupported-mdx-esm]
+      → declare components in `mdx.clientComponents` and use their tags directly
+```
+
+## Project without the kit
+
+A site created with `npm create figatellultimate` is already wired.  
+If you write the compilation yourself, replace `compileMDX` with `compileWithMdxMetadata`, which notes each page’s tags:
+
+```ts
+// content-collections.ts
+import { defineCollection, type Meta } from '@content-collections/core';
+import { compileMDX } from '@content-collections/mdx';
+import { compileWithMdxMetadata, withFigatellultimate } from '@figatellultimate/content-collections/config';
+import * as v from 'valibot';
+
+const transform = async <D extends { content: string; _meta: Meta }>(
+  document: D,
+  context: Parameters<typeof compileMDX>[0],
+) => ({
+  ...document,
+  ...(await compileWithMdxMetadata(
+    context,
+    document,
+    (cache, headings, components) => compileMDX(cache, document, { rehypePlugins: [headings, components] }), // the collector last
+  )),
+});
+
+const pages = withFigatellultimate(
+  defineCollection({
+    name: 'pages',
+    directory: 'content/pages',
+    include: '**/*.mdx',
+    schema: v.object({ title: v.string(), content: v.string() }),
+    transform,
+  }),
+);
+```
+
+Keep `components` last in `rehypePlugins`, because it reads the result of the other plugins.
+
+The build generates the `lazyMdxComponents` registry, which you import from `#figatellultimate/mdx`.  
+To show some content in a page of your own, give `siteKit.Body` the list of its tags:
+
+```tsx
+// app/[locale]/help/page.tsx
+<siteKit.Body code={entry.data.mdx} componentNames={entry.data.mdxComponents} />
+```
+
+<Corsicamon who="casu-martzu" size="big" mood="grinning" caption="Casu Martzu congratulates you!">
+  Your posts can now open, compute and move, and the other pages stay light.
+</Corsicamon>

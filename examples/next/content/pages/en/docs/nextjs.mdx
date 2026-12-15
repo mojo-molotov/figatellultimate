@@ -1,11 +1,11 @@
 ---
 title: 'Next.js'
-metadescription: 'From the route to the search result: what Next.js publishes of your content, and how to change one page without touching the others.'
+metadescription: 'Change the footer, the 404 page or a single post without rewriting the rest: where each part of the site is set.'
 ---
 
 # Next.js
 
-`@figatellultimate/next16` serves your content with the Next.js App Router: the pages, their metadata, the sitemap, the RSS feeds and llms.txt.
+`@figatellultimate/next16` serves your content with the Next.js App Router: the pages, the header, the footer, the blog’s listings and the RSS feeds.
 
 A site created with `npm create figatellultimate` already holds every file on this page.  
 You will find here what each one does, and how to change it.
@@ -61,11 +61,19 @@ lib/
 app/
 ├── sitemap.ts
 ├── robots.ts
+├── global-error.tsx             a failure of the layout itself
 └── [locale]/
     ├── layout.tsx
+    ├── error.tsx                a page's failure
+    ├── not-found.tsx            404 page
     ├── [[...url]]/page.tsx      the site's pages
     ├── blog/[[...url]]/page.tsx
     └── feed.xml/route.ts
+i18n/
+├── routing.ts                   languages and shape of the addresses, for next-intl
+├── request.ts                   messages of the requested language
+└── precompiled.ts               messages prepared once, on the server
+proxy.ts                         each address's language, Markdown versions
 ```
 
 ### Routes without a page
@@ -241,6 +249,35 @@ export const siteKit = createNextSite(siteCore, {
 });
 ```
 
+## Error pages
+
+<Corsicamon who="coppa" size="mini" mood="crying">
+  When a link is broken, does my visitor land on a blank page?
+</Corsicamon>
+
+No. The kit shows a 404 page with the site’s menu and search, in the language of the address.
+
+Three files cover the cases where a page is missing or fails:
+
+| File                         | When it shows                                                      |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `app/[locale]/not-found.tsx` | The address leads to no page.                                      |
+| `app/[locale]/error.tsx`     | A page fails. The reader can try again.                            |
+| `app/global-error.tsx`       | The layout itself fails. This page has neither theme nor messages. |
+
+Their texts are in the site’s messages, under `ui.notFound` and `ui.error`. Those of `global-error.tsx` are written in the file, because it shows without the messages.
+
+The 404 page also takes a background image:
+
+```tsx
+// app/[locale]/not-found.tsx
+import { siteKit } from '@/lib/site';
+
+export default function NotFound() {
+  return siteKit.NotFound({ backdrop: '/covers/maquis.jpeg' }); // public/covers/maquis.jpeg
+}
+```
+
 ## Route layout
 
 <Corsicamon who="coppa" size="mini" mood="confused">
@@ -392,343 +429,19 @@ No. It still appears everywhere, from the listings to the search.
 
 The configuration’s `reserved` option does the opposite: it takes the entry out of the sitemap, the listings, the language switcher, the search and llms.txt. Choose it for an entry that only its dedicated route should serve.
 
-## Interactive MDX components
+## Feeds, series and archives
 
-<Corsicamon who="coppa" size="mini" mood="in-love">
-  Can I add an expandable FAQ to one of my posts?
-</Corsicamon>
-
-Yes. You write the component once, declare its tag, then use it in any post.
-
-### Write the component
-
-```tsx
-// components/content/questions.tsx
-'use client';
-
-import { useState, type ReactNode } from 'react';
-
-export function Questions({ children }: { readonly children: ReactNode }): ReactNode {
-  return <div>{children}</div>;
-}
-
-export function Question({
-  question,
-  children,
-}: {
-  readonly question: string;
-  readonly children: ReactNode;
-}): ReactNode {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {question}
-      </button>
-      {open && <div>{children}</div>}
-    </div>
-  );
-}
-```
-
-### Declare the tag
-
-The key is the tag’s name, and the path starts from the configuration file’s folder:
-
-```ts
-// figatellultimate.config.ts
-export default defineConfig({
-  /* locales, collections, source… */
-  mdx: {
-    runtime: 'next',
-    clientComponents: {
-      Questions: './components/content/questions', // <Questions> tag, `Questions` export
-      Question: './components/content/questions', // <Question> tag, `Question` export
-      Chart: { from: './components/chart', export: 'default' }, // default export
-    },
-  },
-});
-```
-
-With a path alone, the build imports the export named like the tag.  
-For a default export, write `export: 'default'`.
-
-### Compile the MDX
-
-In Content Collections, compile the pages with `compileWithMdxMetadata`.  
-This function notes the tags of each page, and a page without an FAQ won’t load its code:
-
-```ts
-// content-collections.ts
-import { defineCollection, type Meta } from '@content-collections/core';
-import { compileMDX } from '@content-collections/mdx';
-import { compileWithMdxMetadata, withFigatellultimate } from '@figatellultimate/content-collections/config';
-import * as v from 'valibot';
-
-const transform = async <D extends { content: string; _meta: Meta }>(
-  document: D,
-  context: Parameters<typeof compileMDX>[0],
-) => ({
-  ...document,
-  ...(await compileWithMdxMetadata(
-    context,
-    document,
-    (cache, headings, components) => compileMDX(cache, document, { rehypePlugins: [headings, components] }), // the collector last
-  )),
-});
-
-const pages = withFigatellultimate(
-  defineCollection({
-    name: 'pages',
-    directory: 'content/pages',
-    include: '**/*.mdx',
-    schema: v.object({ title: v.string(), content: v.string() }),
-    transform,
-  }),
-);
-```
-
-Keep `components` last in `rehypePlugins`, since it reads the result of the other plugins.
-
-### Add the components to the kit
-
-The build generates the `lazyMdxComponents` registry, which the kit receives as `mdx.lazyComponents`:
-
-```tsx
-// lib/site.tsx
-import { MDXContent } from '@content-collections/mdx/react';
-import { createNextSite } from '@figatellultimate/next16/kit';
-
-import { lazyMdxComponents } from '#figatellultimate/mdx';
-import { siteCore } from '@/lib/routes';
-
-export const siteKit = createNextSite(siteCore, {
-  mdx: {
-    render: (code, components) => <MDXContent code={code} components={components} />,
-    components: {}, // the components you import yourself, given to every page
-    lazyComponents: lazyMdxComponents, // `mdx.clientComponents`, loaded on demand
-  },
-});
-```
-
-`mdx.components` holds the components you import yourself, such as a server component with no client code.
-
-### Use the tag
-
-Finally, write the FAQ in a page:
-
-```mdx
-{/* content/pages/help.mdx */}
-
-<Questions>
-  <Question question="Is the site free?">Yes, under the MIT license.</Question>
-</Questions>
-```
-
-If you call `siteKit.Body` yourself, pass it the page’s list of tags:
-
-```tsx
-// app/[locale]/help/page.tsx
-<siteKit.Body code={entry.data.mdx} componentNames={entry.data.mdxComponents} />
-```
-
-### Keep a component in the browser
-
-A component’s HTML is already in the page when it arrives.
-
-A component that measures the window or animates a canvas needs the browser.  
-With `ssr: false`, it only appears once the page has loaded:
-
-```ts
-// figatellultimate.config.ts
-CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', ssr: false },
-```
-
-On this site, the [home page](/en) uses both: its FAQ is already in the HTML, and its Corsicamon parade only comes in the browser.
-
-## Metadata
-
-<Corsicamon who="coppa" size="mini" mood="smiling">
-  When I share a post on LinkedIn, do its image and summary show?
-</Corsicamon>
-
-Yes, if its frontmatter gives them in the fields the collection maps to `metadata.image` and `metadata.description`.
-
-Here is what LinkedIn receives for a post of this site:
-
-```html
-<!-- evolving-castagna-without-spilling-your-kvass.html -->
-<title>Evolving Castagna without spilling your kvass · Figatellultimate</title>
-<meta property="og:title" content="Evolving Castagna without spilling your kvass" />
-<meta
-  property="og:description"
-  content="All about Castagna: its habitat in the maquis, its moves, and the kvass it prefers."
-/>
-<meta property="og:image" content="https://figatellultimate.vercel.app/covers/placeholder-8.jpeg" />
-<meta property="og:type" content="article" />
-```
-
-The kit writes these tags for every page.  
-In a route of your own, `toNextMetadata` prepares them:
-
-```ts
-// app/[locale]/[[...url]]/page.tsx
-import { toNextMetadata } from '@figatellultimate/next16';
-import { metadataOf } from '@figatellultimate/site';
-
-import { isLocale } from '#figatellultimate/locales';
-import { findByUrl, metadataFields, urlOf } from '#figatellultimate/urls';
-import { site } from '@/site';
-
-export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>) {
-  const { locale, url } = await props.params;
-
-  if (!isLocale(locale)) return {};
-
-  const found = await findByUrl(urlOf(locale, url));
-
-  // title, description, image, canonical, hreflang, robots, Open Graph
-  return found?.kind === 'entry' ? toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site)) : {};
-}
-```
-
-`toNextPageMetadata` does the same for folder and term pages.  
-On each language’s home page, the title is the site’s name alone.
-
-## Sitemap and robots
-
-<Corsicamon who="coppa" size="mini" mood="sleepy">
-  Will Google find my new pages without my listing them one by one?
-</Corsicamon>
-
-Yes. The sitemap published after the next build gives it their addresses and those of their translations:
-
-```xml
-<!-- sitemap.xml -->
-<url>
-  <loc>https://figatellultimate.vercel.app/en/docs</loc>
-  <xhtml:link rel="alternate" hreflang="fr" href="https://figatellultimate.vercel.app/docs" />
-  <xhtml:link rel="alternate" hreflang="en" href="https://figatellultimate.vercel.app/en/docs" />
-  <xhtml:link rel="alternate" hreflang="x-default" href="https://figatellultimate.vercel.app/docs" />
-</url>
-```
-
-The modification date is added when the frontmatter gives it.  
-Drafts and `noindex` pages are left out.
-
-Without the kit, write the two routes this way:
-
-```ts
-// app/sitemap.ts
-import { toNextSitemap } from '@figatellultimate/next16';
-import { sitemapOf } from '@figatellultimate/site';
-
-import { mountedUrls } from '#figatellultimate/urls';
-import { site } from '@/site';
-
-export default function sitemap() {
-  return toNextSitemap(sitemapOf(mountedUrls, site)); // indexable pages, translations, dates
-}
-```
-
-```ts
-// app/robots.ts
-import { toNextRobots } from '@figatellultimate/next16';
-
-import { site } from '@/site';
-
-export default function robots() {
-  return toNextRobots(site);
-}
-```
-
-## Structured data
-
-A search engine can show a post’s author, date or breadcrumb in its results.  
-It reads them in schema.org data, which the kit writes in every page.
-
+The kit already writes the blog’s RSS feed and the navigation of its series.  
 For a page of your own, these functions prepare the same data:
 
-| Function                                         | Result                                                          |
-| ------------------------------------------------ | --------------------------------------------------------------- |
-| `structuredDataOf`                               | An entry’s schema.org data (`BlogPosting`, `WebPage`).          |
-| `breadcrumbListOf`, `translatedBreadcrumbListOf` | Breadcrumb.                                                     |
-| `creativeWorkSeriesOf`                           | A series page’s data.                                           |
-| `jsonLd`                                         | The content of a `<script type="application/ld+json">`.         |
-| `rssOf`, `blogRssOf`                             | A collection’s RSS feed, per language.                          |
-| `oEmbedOf`                                       | An entry’s oEmbed response, with its authors (read by Discord). |
-| `seriesOf`, `blogSeriesOf`                       | A post’s place in its series, for `Series` and `Pager`.         |
-| `formatDate`                                     | A frontmatter date, formatted for a language and read as UTC.   |
-| `archiveOf`, `blogArchiveOf`                     | Entries grouped by year, for an archive page.                   |
+| Function                     | Result                                                        |
+| ---------------------------- | ------------------------------------------------------------- |
+| `rssOf`, `blogRssOf`         | A collection’s RSS feed, per language.                        |
+| `seriesOf`, `blogSeriesOf`   | A post’s place in its series, for `Series` and `Pager`.       |
+| `archiveOf`, `blogArchiveOf` | Entries grouped by year, for an archive page.                 |
+| `formatDate`                 | A frontmatter date, formatted for a language and read as UTC. |
 
 Import the `blog…` functions from `@figatellultimate/site/blog`, and the others from `@figatellultimate/site`.
-
-## llms.txt
-
-<Corsicamon who="coppa" size="mini" mood="surprised">
-  Can an AI assistant read my documentation without getting lost in the layout?
-</Corsicamon>
-
-Yes. Each page the configuration exposes to LLMs also has a Markdown version, at the same address followed by `.md`.
-
-`llms.txt` lists these pages with their description:
-
-```md
-<!-- llms.txt -->
-
-# My site
-
-> The site's summary, in one sentence.
-
-## Documentation
-
-- [Installation](https://example.com/docs/installation.md): Create a site with one command.
-- [Configuration](https://example.com/docs/configuration.md): The languages and sections of the site.
-```
-
-`llms-full.txt` gathers the whole content of these pages, for an assistant that wants to read everything at once.  
-Each exposed page also links to its Markdown version and its language’s `llms.txt` through `<link>` tags.
-
-`createMarkdownProxy` sends `/docs/cli.md` to the `app/[locale]/llms/[[...url]]` route.  
-Without the kit, these functions write the three files:
-
-| Function            | Result                                                            |
-| ------------------- | ----------------------------------------------------------------- |
-| `llmsTxtOf`         | The `llms.txt` file.                                              |
-| `llmsFullOf`        | The `llms-full.txt` file.                                         |
-| `llmsMarkdownOf`    | A page’s Markdown (`@figatellultimate/content-collections/llms`). |
-| `markdownUrlOf`     | A page’s Markdown URL, its own followed by `.md`.                 |
-| `pageUrlOfMarkdown` | The page of a Markdown URL.                                       |
-| `exposedPagesOf`    | A language’s published pages, sorted by `order`, then by title.   |
-
-## Agents (ARD)
-
-A site can offer AI agents more than pages, such as a skill or an API.  
-The [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/) convention lists them in an `ard.json` file, which `agentCatalogOf` writes:
-
-```ts
-// lib/agents.ts
-import { agentCatalogOf } from '@figatellultimate/site';
-
-import { site } from '@/site';
-
-export const agentCatalog = () =>
-  agentCatalogOf({
-    site,
-    resources: [
-      {
-        name: 'skills:recipes',
-        displayName: 'Corsican cooking',
-        type: 'application/agent-skills+md',
-        url: '/skills/recipes/SKILL.md',
-        description: 'Pick a Corsican recipe and get it right.',
-      },
-    ],
-  });
-```
-
-This site lists its skill there, [use-figatellultimate](/skills/use-figatellultimate/SKILL.md).
 
 ## Links and images
 
@@ -769,5 +482,5 @@ A reader who keeps the site’s theme has no reason to download the others.
 `themeStylesheetRoute`, from `@figatellultimate/next16/themes`, serves each of them in its own stylesheet, `/themes/<name>.css`. The browser only loads it when the reader picks that theme. Pass `stylesheetBase` to `siteAppearanceScript` and `AppearancePicker` to tell them where these stylesheets live.
 
 <Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa congratulates you!">
-  You can now serve your content with Next.js, enrich a page and let search engines find you.
+  You know where each part of the site is set, and how to change one page without touching the others.
 </Corsicamon>
