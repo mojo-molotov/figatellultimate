@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import type { CodeGroupProps } from '@figatellultimate/ui';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { ThemeProvider } from '@wrksz/themes';
 import { isValidElement, Suspense, type ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation.js', () => ({
@@ -444,7 +446,7 @@ describe('@figatellultimate/next16/kit: site', () => {
     expect(translator).not.toHaveBeenCalledWith('codeGroups.package-manager.label');
   });
 
-  describe('heading links', () => {
+  describe('what the options of createNextSite turn on', () => {
     const translator = (key: string): string => key;
 
     const entryAt = (url: string) => ({
@@ -459,7 +461,14 @@ describe('@figatellultimate/next16/kit: site', () => {
       },
     });
 
-    const kitWith = (headingLinks?: readonly (2 | 3 | 4)[] | false) =>
+    const kitWith = ({
+      headingLinks,
+      ...options
+    }: {
+      readonly headingLinks?: readonly (2 | 3 | 4)[] | false;
+      readonly search?: { readonly collections: () => { readonly pages: string } };
+      readonly head?: { readonly feedSegment: string };
+    } = {}) =>
       createNextSite(
         createNextSiteCore(
           {
@@ -497,7 +506,7 @@ describe('@figatellultimate/next16/kit: site', () => {
             ),
             ...(headingLinks === undefined ? {} : { headingLinks }),
           },
-          search: { collections: () => ({ pages: 'Pages' }) },
+          ...options,
         },
       );
 
@@ -526,9 +535,48 @@ describe('@figatellultimate/next16/kit: site', () => {
       ['the levels given', [2] as const, ['#part', null]],
       ['false', false as const, [null, null]],
     ])("links the site's headings at %s", (_, headingLinks, expected) => {
-      const { Body } = kitWith(headingLinks);
+      const { Body } = kitWith({ headingLinks });
 
       expect(linksIn(<Body code="code" />)).toEqual(expected);
+    });
+
+    it.each([
+      ['the button, the dialog and its shortcut', { search: { collections: () => ({ pages: 'Pages' }) } }, 1],
+      ['none of them without one', {}, 0],
+    ])('gives the header of a site with a search %s', async (_, options, expected) => {
+      const header = await kitWith(options).SiteHeader({ locale: 'en', url: '/docs' });
+
+      const page = (
+        <ThemeProvider>
+          <NextUiProvider>{header}</NextUiProvider>
+        </ThemeProvider>
+      );
+
+      // Rendered on the server then hydrated, as Next does: React runs no script it creates in the browser.
+      const container = document.body.appendChild(document.createElement('div'));
+
+      container.innerHTML = renderToString(page);
+      render(page, { container, hydrate: true });
+
+      expect(screen.getAllByRole('button', { name: 'ui.appearance.trigger' })).toHaveLength(1);
+      expect(screen.queryAllByRole('button', { name: /ui\.search\.trigger/ })).toHaveLength(expected);
+      expect(container.querySelectorAll('header > script')).toHaveLength(1 + expected);
+
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+
+      expect(screen.queryAllByRole('dialog')).toHaveLength(expected);
+    });
+
+    it.each([
+      ['the feed it names', { head: { feedSegment: 'news.xml' } }, '/news.xml'],
+      ['no feed when it names none', {}, undefined],
+    ])('announces %s', async (_, options, expected) => {
+      const layout = await kitWith(options).LocaleLayout({
+        params: Promise.resolve({ locale: 'en' }),
+        children: null,
+      });
+
+      expect(isValidElement<{ readonly feedUrl?: string }>(layout) ? layout.props.feedUrl : 'no layout').toBe(expected);
     });
   });
 

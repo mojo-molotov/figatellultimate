@@ -15,8 +15,10 @@
  *       nothing made it twice as slow. The first pages tell (`ENOUGH_MISSES`, `MISS_RATIO`), never the files'
  *       modification times, which a checkout changes.
  *     - Measured, not assumed: under `WORTH_PAGES` pages left, starting the threads (each imports the user's config)
- *       costs what they bring. Four threads at most by default, one core left to the main thread, which keeps the
- *       cache, the structure and the code generation: more of them wait for it, and hold 200 MB each.
+ *       costs what they bring. A thread a core by default, four at most: more of them wait for the main thread, which
+ *       keeps the cache, the structure and the code generation, and hold 200 MB each. No core is set aside for the
+ *       main thread: on two cores, two workers save a tenth of a large site's build, where one saves nothing. On three
+ *       and four, the last worker gains or loses a twentieth depending on the pages: the plain rule stays.
  *     - One pool a build, its workers kept until the build ends: each one costs half a second to start.
  *     - A worker never decides a build's outcome. It gives a result or nothing, and a page without one is compiled on
  *       the main thread, which reports its errors: the output and the diagnostics are the same with or without
@@ -103,11 +105,11 @@ const MISS_RATIO = 0.5;
 /** Pages sent to a worker at once. */
 const BATCH = 16;
 
-/** One core for the main thread; a single worker brings nothing, it only takes the work away from it. */
+/** A worker a core, up to `MOST_WORKERS`; none on a single core, which the main thread needs. */
 function defaultWorkers(): number {
-  const spare = availableParallelism() - 1;
+  const cores = availableParallelism();
 
-  return spare < 2 ? 0 : Math.min(spare, MOST_WORKERS);
+  return cores < 2 ? 0 : Math.min(cores, MOST_WORKERS);
 }
 
 interface Ahead {

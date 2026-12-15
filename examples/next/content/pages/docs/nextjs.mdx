@@ -206,7 +206,7 @@ import { siteCore } from '@/lib/routes';
 export const siteKit = createNextSite(siteCore, {
   appearance: THEME_APPEARANCE, // mises en page et palettes du bouton « Apparence »
   mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
-  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // filtres de la fonctionnalité de recherche
+  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // fonctionnalité de recherche, à omettre sans index
 });
 ```
 
@@ -371,7 +371,7 @@ const pages = withFigatellultimate(
 );
 ```
 
-`figatellultimate build` génère alors le registre `lazyMdxComponents` dans `#figatellultimate/mdx`. Passez-le au kit sous `mdx.lazyComponents`. `mdx.components` reste là pour les composants que vous importez vous-même, comme un composant serveur sans code client&nbsp;:
+`figatellultimate build` génère alors le registre `lazyMdxComponents` dans `#figatellultimate/mdx`. Passez-le au kit sous `mdx.lazyComponents`, comme le font déjà les sites créés avec `npm create figatellultimate`. `mdx.components` reste là pour les composants que vous importez vous-même, comme un composant serveur sans code client&nbsp;:
 
 ```tsx
 // lib/site-kit.tsx
@@ -501,7 +501,7 @@ Importez les fonctions `blog…` de `@figatellultimate/site/blog`, et les autres
   Est-ce que mes lecteurs pourront suivre mon blog dans leur lecteur de flux&nbsp;?
 </Corsicamon>
 
-Oui. Dans le fichier `app/[locale]/feed.xml/route.ts`, exportez `generateStaticParams` et `GET` depuis `blogRoutes.feedRoute`. Par défaut, le flux liste les 20 articles indexables les plus récents de chaque langue, avec leur lien et leur description si elle est renseignée. Le kit annonce le flux dans le `<head>` des pages.
+Oui. Dans le fichier `app/[locale]/feed.xml/route.ts`, exportez `generateStaticParams` et `GET` depuis `blogRoutes.feedRoute`. Par défaut, le flux liste les 20 articles indexables les plus récents de chaque langue, avec leur lien et leur description si elle est renseignée. Pour l’annoncer dans le `<head>` des pages, donnez son nom au kit avec `head: { feedSegment: 'feed.xml' }`.
 
 ## llms.txt
 

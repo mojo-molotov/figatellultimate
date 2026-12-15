@@ -73,6 +73,17 @@ describe('figatellultimate add', () => {
     expect(output).toContain('npm install');
   });
 
+  it.each([[['blog', 'search']], [['search', 'blog']]])(
+    'names the blog in the search whichever comes last (%j)',
+    async (features) => {
+      for (const feature of features) expect((await add(feature)).code).toBe(0);
+
+      expect(readFileSync(join(project.basePath, 'lib', 'site.tsx'), 'utf8')).toContain(
+        "collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') })",
+      );
+    },
+  );
+
   it('says where the search runs and Tailwind’s lines, which it leaves to the user', async () => {
     const { code, output } = await add('search', 'tailwind');
 

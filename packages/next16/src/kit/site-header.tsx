@@ -136,7 +136,7 @@ export function NextSiteHeader<
         scandolaSearchCovers={scandolaSearchCovers}
         searchFilter={searchFilter}
       />
-      <script dangerouslySetInnerHTML={{ __html: searchShortcutScript }} />
+      {labels.search === undefined ? null : <script dangerouslySetInnerHTML={{ __html: searchShortcutScript }} />}
       <script dangerouslySetInnerHTML={{ __html: navbarScript }} />
       {breadcrumb ? (
         <Breadcrumb crumbs={breadcrumbOf(navigation, crumbs, title)} t={translate} labels={{ nav: breadcrumbLabel }} />

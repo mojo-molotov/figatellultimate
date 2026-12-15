@@ -42,7 +42,7 @@ Your site keeps running while you fix the error.
 
 ## Compilation threads
 
-From about 2,000 pages to compile, the command shares the work between up to four threads and keeps one core free. A smaller site, or a build that finds its pages in the cache, runs on a single thread, because starting the others would take longer than they save.
+From about 2,000 pages to compile, the command shares the work between one thread per processor core, up to four. A smaller site, or a build that finds its pages in the cache, runs on a single thread, because starting the others would take longer than they save.
 
 To choose the number yourself, pass `--workers`:
 

@@ -49,8 +49,8 @@ const LAYOUT_PREVIEWS = layoutPreviewsOf(LAYOUT_PREVIEW_SPECS);
 export interface NextHeaderLabels<MTooShort = unknown, MFound = MTooShort> {
   /** Navbar navigation landmark and mobile menu button labels. */
   readonly navbar: { readonly nav: string; readonly menu: string };
-  /** Serializable search labels produced by `searchLabelsFrom`. */
-  readonly search: SerializedSearchLabels<MTooShort, MFound>;
+  /** Serializable search labels produced by `searchLabelsFrom`; left out, the header has no search. */
+  readonly search?: SerializedSearchLabels<MTooShort, MFound> | undefined;
   /** Locale switcher accessible label. */
   readonly language: string;
   /** Appearance picker labels (`appearanceLabelsFrom`) and theme/palette option names. */
@@ -138,25 +138,7 @@ export function NextHeaderBar<
   searchFilter,
 }: NextHeaderBarProps<KTooShort, KFound>): ReactNode {
   const links = usePagedLocaleLinks(serverLinks, { locale, listing, segment });
-  const router = useRouter();
   const { theme, setTheme } = useTheme();
-  const wideSearch = useMedia(SCANDOLA_SEARCH_COVER_MEDIA);
-  const siteTheme = useSiteTheme();
-  const showSearchCovers = scandolaSearchCovers && wideSearch && siteTheme === 'scandola';
-
-  const search = useMemo(
-    () => createSearch({ locale, collections: searchable, batch: searchBatch }),
-    [locale, searchable, searchBatch],
-  );
-
-  const formattedSearch = useMemo(
-    () =>
-      formatSearchLabels(labels.search, {
-        minLength: search.minLength,
-        format: createPrecompiledFormatter(locale),
-      }),
-    [labels.search, search.minLength, locale],
-  );
 
   return (
     <Navbar
@@ -168,34 +150,18 @@ export function NextHeaderBar<
       menuDepth={menuDepth}
       menuEnd={menuEnd}
     >
-      <SearchDialog
-        search={search}
-        {...(searchFilter === undefined ? {} : { filter: searchFilter })}
-        {...(dir === undefined ? {} : { dir })}
-        trail={(result) => parseTrail(result.meta['breadcrumb'])}
-        media={
-          showSearchCovers
-            ? (result) => {
-                const cover = result.meta['cover'];
-
-                return cover === undefined ? undefined : (
-                  <NextImage src={cover} alt="" width={400} height={250} sizes={SCANDOLA_SEARCH_COVER_SIZES} />
-                );
-              }
-            : undefined
-        }
-        current={url}
-        locale={locale}
-        sort={formattedSearch.sort}
-        labels={formattedSearch.dialog}
-        boxLabels={formattedSearch.box}
-        onNavigate={(target) => {
-          router.push(target);
-        }}
-        onHighlight={(target) => {
-          router.prefetch(target);
-        }}
-      />
+      {labels.search === undefined ? null : (
+        <HeaderSearch
+          locale={locale}
+          dir={dir}
+          url={url}
+          labels={labels.search}
+          searchable={searchable}
+          batch={searchBatch}
+          covers={scandolaSearchCovers}
+          filter={searchFilter}
+        />
+      )}
       <LocaleSwitcher
         links={links}
         locale={locale}
@@ -216,5 +182,73 @@ export function NextHeaderBar<
         onBrightnessChange={setTheme}
       />
     </Navbar>
+  );
+}
+
+/** The header's search: its dialog, the Pagefind index of the locale and, on wide Scandola viewports, the covers. */
+function HeaderSearch<KTooShort extends keyof RegisteredTable, KFound extends keyof RegisteredTable>({
+  locale,
+  dir,
+  url,
+  labels,
+  searchable,
+  batch,
+  covers,
+  filter,
+}: {
+  readonly locale: string;
+  readonly dir: 'ltr' | 'rtl' | undefined;
+  readonly url: string;
+  readonly labels: SerializedSearchLabels<Precompiled<KTooShort>, Precompiled<KFound>>;
+  readonly searchable: readonly string[];
+  readonly batch: number;
+  readonly covers: boolean;
+  readonly filter: SearchBoxFilter<string> | undefined;
+}): ReactNode {
+  const router = useRouter();
+  const wideSearch = useMedia(SCANDOLA_SEARCH_COVER_MEDIA);
+  const siteTheme = useSiteTheme();
+  const showSearchCovers = covers && wideSearch && siteTheme === 'scandola';
+
+  const search = useMemo(() => createSearch({ locale, collections: searchable, batch }), [locale, searchable, batch]);
+
+  const formattedSearch = useMemo(
+    () =>
+      formatSearchLabels(labels, {
+        minLength: search.minLength,
+        format: createPrecompiledFormatter(locale),
+      }),
+    [labels, search.minLength, locale],
+  );
+
+  return (
+    <SearchDialog
+      search={search}
+      {...(filter === undefined ? {} : { filter })}
+      {...(dir === undefined ? {} : { dir })}
+      trail={(result) => parseTrail(result.meta['breadcrumb'])}
+      media={
+        showSearchCovers
+          ? (result) => {
+              const cover = result.meta['cover'];
+
+              return cover === undefined ? undefined : (
+                <NextImage src={cover} alt="" width={400} height={250} sizes={SCANDOLA_SEARCH_COVER_SIZES} />
+              );
+            }
+          : undefined
+      }
+      current={url}
+      locale={locale}
+      sort={formattedSearch.sort}
+      labels={formattedSearch.dialog}
+      boxLabels={formattedSearch.box}
+      onNavigate={(target) => {
+        router.push(target);
+      }}
+      onHighlight={(target) => {
+        router.prefetch(target);
+      }}
+    />
   );
 }

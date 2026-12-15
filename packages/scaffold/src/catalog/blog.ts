@@ -10,7 +10,9 @@
  *       and the same on every site, where names in the default locale's language would vary with it.
  *     - Each text the blog shows is added to the messages beside the base's (`messages.ts`), and the folder and term
  *       labels its content asks for, so a scaffolded blog builds at once.
- *     - The feed is served at `/feed.xml` for the default locale: the blog adds it to the proxy's matcher.
+ *     - The feed is served at `/feed.xml` for the default locale: the blog adds it to the proxy's matcher, and
+ *       announces it in every page's `<head>`.
+ *     - Each post's oEmbed response has its route: the kit announces it in the post's `<head>`.
  *
  * Invariants, checked by `catalog.test.ts`:
  *     - The plan of every selection applies without conflict to an empty folder.
@@ -19,6 +21,7 @@ import { defineFeature, type Feature, type PlannedFile, type Selection } from '.
 
 import { localeFolder } from './locales.js';
 import { interfaceEdits, messageEdits, type Texts } from './messages.js';
+import { BLOG_SEARCH_LABEL } from './search.js';
 import { blogTexts, isFrench } from './texts.js';
 
 const CONFIG = 'figatellultimate.config.ts';
@@ -52,10 +55,11 @@ export const blog: Feature<'blog'> = defineFeature({
       content: staticRoute('authorListingRoute', 'GET, generateStaticParams'),
     },
     { path: 'app/[locale]/feed.xml/route.ts', content: staticRoute('feedRoute', 'generateStaticParams, GET') },
+    { path: 'app/[locale]/oembed/[...url]/route.ts', content: staticRoute('oembedRoute', 'GET, generateStaticParams') },
     { path: `public/authors/${AUTHOR}.svg`, content: AVATAR },
     ...posts(selection),
   ],
-  edits: ({ selection }) => [
+  edits: ({ selection, has }) => [
     { kind: 'import', file: CONFIG, from: '@figatellultimate/core', names: ['blogPreset'] },
     { kind: 'statement', file: CONFIG, code: PRESET },
     {
@@ -85,10 +89,11 @@ export const blog: Feature<'blog'> = defineFeature({
       kind: 'entry',
       file: 'lib/site.tsx',
       root: { kind: 'const', name: 'siteKit' },
-      path: ['search', 'collections'],
-      key: 'blog',
-      value: "t('ui.collections.blog')",
+      path: ['head'],
+      key: 'feedSegment',
+      value: "'feed.xml'",
     },
+    ...(has('search') ? [BLOG_SEARCH_LABEL] : []),
     {
       kind: 'item',
       file: 'proxy.ts',

@@ -44,7 +44,7 @@ Votre site continue donc de tourner pendant que vous corrigez.
 
 ## Threads de compilation
 
-À partir d’environ 2&nbsp;000 pages à compiler, la commande répartit le travail entre quatre threads au plus et garde un cœur libre. Un site plus petit, ou un build qui retrouve ses pages dans le cache, reste sur un seul thread, car démarrer les autres prendrait plus de temps qu’ils n’en font gagner.
+À partir d’environ 2&nbsp;000 pages à compiler, la commande répartit le travail entre autant de threads que le processeur a de cœurs, quatre au plus. Un site plus petit, ou un build qui retrouve ses pages dans le cache, reste sur un seul thread, car démarrer les autres prendrait plus de temps qu’ils n’en font gagner.
 
 Pour choisir vous-même leur nombre, passez l’option `--workers`&nbsp;:
 

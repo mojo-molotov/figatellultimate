@@ -39,7 +39,7 @@ export const llms: Feature<'llms'> = defineFeature({
 
 ## A choice of `npm create`
 
-A brick a user turns on or off is a boolean flag with its negation (`--no-search`) in `create-figatellultimate/src/args.ts`, a line of `BRICKS` or `SECTIONS` in `questions.ts`, its default the example's, and a line of the help. Essentials are always asked (folder, sections, locales, default locale); the rest sits under "Customize the rest?". Outside a terminal, a missing essential flag is a usage error, never a prompt. A theme or a palette is a value of `THEMES` or `PALETTES` in `plan/selection.ts`, which `@figatellultimate/themes` must ship.
+A brick a user turns on or off is a boolean flag with its negation (`--no-search`) in `create-figatellultimate/src/args.ts`, a line of `ADDONS` or `SECTIONS` in `questions.ts`, its default the example's, and a line of the help. Essentials are always asked (folder, sections, locales, default locale); the rest sits under "Customize the rest?". Outside a terminal, a missing essential flag is a usage error, never a prompt. A theme or a palette is a value of `THEMES` or `PALETTES` in `plan/selection.ts`, which `@figatellultimate/themes` must ship.
 
 ## Tests
 

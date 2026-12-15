@@ -23,6 +23,10 @@
  *     - The chosen theme and palette are imported upfront and listed first in the site's appearance; the others stay
  *       offered by the appearance menu, served lazily (`app/themes`).
  *     - The site's name comes from the project's (`my-site` → `My site`), to be rewritten in `site.ts`.
+ *     - Every option of the configuration is read from the start (`mdx.clientComponents`, `mdx.highlight`): one that
+ *       nothing read would fail in silence the day its user writes it.
+ *     - The header's search and the feed's link come with the bricks serving them: no button without an index, no link
+ *       to a missing feed.
  *     - No analytics, no formatter, no linter: a project starts with what figatellultimate needs, and its owner adds
  *       their own tools.
  *
@@ -54,6 +58,7 @@ export const base: Feature<'base'> = defineFeature({
     '@figatellultimate/ui',
     '@figatellultimate/use-intl',
     '@figatellultimate/visual-effects',
+    '@shikijs/rehype',
     '@wrksz/themes',
     'icu-minify',
     'next',
@@ -61,6 +66,7 @@ export const base: Feature<'base'> = defineFeature({
     'react',
     'react-dom',
     'remark-gfm',
+    'shiki',
     'valibot',
   ],
   devDependencies: ['@types/node', '@types/react', '@types/react-dom', 'typescript'],
@@ -167,6 +173,8 @@ export default defineConfig({
   taxonomies: {},
   navigation: [],
   messages: { directory: 'messages', schema: 'schema.ts', runtime: 'use-intl' },
+  // Your own MDX tags go in \`clientComponents\`; code blocks load only the languages the pages use.
+  mdx: { runtime: 'next', clientComponents: {}, highlight: { languages: 'auto-optimized' } },
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),
     projectRoot: import.meta.dirname,
@@ -386,6 +394,7 @@ import { defineCollection, defineConfig } from '@content-collections/core';
 import { compileMDX } from '@content-collections/mdx';
 import { createMdxTransform, withFigatellultimate } from '@figatellultimate/content-collections/config';
 import { rehypeImageSizes } from '@figatellultimate/content-collections/images';
+import { rehypeHighlight } from '@figatellultimate/content-collections/shiki';
 import remarkGfm from 'remark-gfm';
 import * as v from 'valibot';
 
@@ -408,14 +417,24 @@ const common = {
   content: v.string(),
 };
 
-// MDX compiled with its headings (for the table of contents) and figatellultimate's plugins.
+// MDX compiled with its headings (for the table of contents), its code colored and its images measured.
 const transform = createMdxTransform({
   compile: compileMDX,
   origin: SITE_ORIGIN,
   codeGroups: config.mdx?.codeGroups,
   evaluation: config.mdx?.evaluation,
   remarkPlugins: [remarkGfm],
-  rehypePlugins: [[rehypeImageSizes, { publicDirectory: resolve('public') }]],
+  rehypePlugins: [
+    [rehypeImageSizes, { publicDirectory: resolve('public') }],
+    [
+      rehypeHighlight,
+      {
+        languages: config.mdx?.highlight?.languages,
+        themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
+        defaultColor: false,
+      },
+    ],
+  ],
 });
 
 export default defineConfig({ content: [] });
@@ -474,14 +493,18 @@ export const siteCore = createNextSiteCore(siteManifest, {
 const SITE_KIT = `import { MDXContent } from '@content-collections/mdx/react';
 import { createNextSite } from '@figatellultimate/next16/kit';
 
+import { lazyMdxComponents } from '#figatellultimate/mdx';
+
 import { APPEARANCE } from '../site';
 import { siteCore } from './routes';
 
 // The site's layout, pages and components, from the kit.
 export const siteKit = createNextSite(siteCore, {
   appearance: APPEARANCE,
-  mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
-  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) },
+  mdx: {
+    render: (code, components) => <MDXContent code={code} components={components} />,
+    lazyComponents: lazyMdxComponents,
+  },
 });
 `;
 

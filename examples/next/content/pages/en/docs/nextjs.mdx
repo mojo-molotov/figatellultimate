@@ -204,7 +204,7 @@ import { siteCore } from '@/lib/routes';
 export const siteKit = createNextSite(siteCore, {
   appearance: THEME_APPEARANCE, // layouts and palettes of the “Appearance” button
   mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
-  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // filters of the search feature
+  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // search feature, left out without an index
 });
 ```
 
@@ -369,7 +369,7 @@ const pages = withFigatellultimate(
 );
 ```
 
-`figatellultimate build` then generates the `lazyMdxComponents` registry in `#figatellultimate/mdx`. Pass it to the kit as `mdx.lazyComponents`. `mdx.components` stays for the components you import yourself, such as a server component with no client code:
+`figatellultimate build` then generates the `lazyMdxComponents` registry in `#figatellultimate/mdx`. Pass it to the kit as `mdx.lazyComponents`, as sites created with `npm create figatellultimate` already do. `mdx.components` stays for the components you import yourself, such as a server component with no client code:
 
 ```tsx
 // lib/site-kit.tsx
@@ -499,7 +499,7 @@ Import the `blog…` functions from `@figatellultimate/site/blog`, and the other
   Will my readers be able to follow my blog in their feed reader?
 </Corsicamon>
 
-Yes. In the `app/[locale]/feed.xml/route.ts` file, export `generateStaticParams` and `GET` from `blogRoutes.feedRoute`. Each language’s feed lists its 20 newest indexable posts by default, with a link and a description when one is set. The kit advertises the feed in the pages’ `<head>`.
+Yes. In the `app/[locale]/feed.xml/route.ts` file, export `generateStaticParams` and `GET` from `blogRoutes.feedRoute`. Each language’s feed lists its 20 newest indexable posts by default, with a link and a description when one is set. To advertise the feed in the pages’ `<head>`, pass the kit its name with `head: { feedSegment: 'feed.xml' }`.
 
 ## llms.txt
 

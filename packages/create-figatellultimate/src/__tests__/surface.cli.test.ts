@@ -86,7 +86,7 @@ describe('npm create figatellultimate', () => {
     expect(manifest).toMatchObject({
       name: 'my-site',
       dependencies: { next },
-      figatellultimate: { features: ['base', 'pages', 'blog', 'search', 'llms', 'tailwind'] },
+      figatellultimate: { features: ['base', 'pages', 'search', 'blog', 'llms', 'tailwind'] },
     });
   });
 });

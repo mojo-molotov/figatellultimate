@@ -20,7 +20,7 @@ const PAGES = 120;
 
 /** A user's config. `compile` is the body of its compiler, `setup` runs when the config is imported. */
 const config = ({ compile = 'return content.toUpperCase();', setup = '' }): string => `
-import { isMainThread } from 'node:worker_threads';
+import { isMainThread, threadId } from 'node:worker_threads';
 import { defineCollection, defineConfig } from '@content-collections/core';
 import * as v from 'valibot';
 import { createMdxTransform, withFigatellultimate } from '@figatellultimate/content-collections/config';
@@ -144,10 +144,13 @@ describe('when workers start', () => {
     expect(threads(await build())).toEqual(['main']);
   });
 
-  it('starts them by itself for a large site, where the machine has cores to spare', async () => {
-    await write(2100, { compile: SAYS_WHERE });
+  it('starts one a core by itself for a large site, four at most and none on a single core', async () => {
+    await write(2100, { compile: 'return String(threadId);' });
 
-    expect(threads(await build())).toEqual(availableParallelism() > 2 ? ['main', 'worker'] : ['main']);
+    const cores = availableParallelism();
+
+    // The main thread, which compiles the first pages, then each worker.
+    expect(threads(await build())).toHaveLength(1 + (cores < 2 ? 0 : Math.min(cores, 4)));
   });
 
   it('starts none when the cache has most pages: a few edited ones are compiled here', async () => {

@@ -13,6 +13,9 @@
  *     - An app's own `page.tsx` at an entry's URL is served by Next before the catch-all route, with nothing to
  *       declare: the entry stays mounted (sitemap, search, locale switcher, llms.txt), and `own` renders it as the
  *       route does, with the page's own additions. Rejected: `reserved`, which would unmount it from all of these.
+ *     - The search and the feed show only when the app declares them (`search`, `head.feedSegment`): the kit cannot
+ *       know whether an index is built or a feed served, and a button that finds nothing, or a link to a missing feed,
+ *       is worse than none.
  */
 import { translatedCodeGroupLabel, type CodeGroupMessageKey } from '@figatellultimate/core';
 
@@ -151,7 +154,8 @@ export interface CreateNextSiteOptions<L extends string, T> {
      */
     readonly headingLinks?: readonly MdxHeadingLevel[] | false | undefined;
   };
-  readonly search: {
+  /** The search dialog of the header, for a site whose build indexes its pages; none when left out. */
+  readonly search?: {
     /** Localized collection names shown on search results (e.g. `(t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') })`). */
     readonly collections: (t: T) => Readonly<Partial<Record<string, string>>>;
     /** Optional filter toggles inside the search dialog (omitted by default). */
@@ -171,8 +175,8 @@ export interface CreateNextSiteOptions<L extends string, T> {
   readonly head?: {
     /** ARD manifest URL announced in `<head>` (defaults to `'/.well-known/ard.json'` when `agents` is configured on `siteCore`). */
     readonly ardUrl?: string | undefined;
-    /** RSS feed segment announced in `<head>` (defaults to `'feed.xml'`; pass `false` to omit the feed link). */
-    readonly feedSegment?: string | false | undefined;
+    /** Segment of the RSS feed announced in `<head>`, e.g. `'feed.xml'`; no feed is announced when left out. */
+    readonly feedSegment?: string | undefined;
   };
   /**
    * Optional back-to-top buttons: mounts the floating button coordinated with the revealed footer and the inline
@@ -369,7 +373,7 @@ export function createNextSite<
     const [t, compile] = await Promise.all([i18n.getTranslations(locale), i18n.compileFor(locale)]);
 
     const searchFilter: SearchBoxFilter<string> | undefined =
-      search.filter === undefined
+      search?.filter === undefined
         ? undefined
         : 'scopes' in search.filter
           ? { label: search.filter.label(t), scopes: search.filter.scopes(t) }
@@ -389,7 +393,8 @@ export function createNextSite<
         localeNames={localeNames}
         labels={{
           navbar: { nav: t('ui.navbar.nav'), menu: t('ui.navbar.menu') },
-          search: searchLabelsFrom({ t, compile, collections: search.collections(t) }),
+          search:
+            search === undefined ? undefined : searchLabelsFrom({ t, compile, collections: search.collections(t) }),
           language: t('ui.locales.language'),
           appearance: {
             labels: appearanceLabelsFrom(t),
@@ -452,8 +457,7 @@ export function createNextSite<
     if (locale === undefined) notFound();
 
     const t = await i18n.getTranslations(locale);
-    const feedSegment = head?.feedSegment ?? 'feed.xml';
-    const feedUrl = feedSegment === false ? undefined : urls.urlOf(locale, [feedSegment]);
+    const feedUrl = head?.feedSegment === undefined ? undefined : urls.urlOf(locale, [head.feedSegment]);
     const ardUrl = head?.ardUrl ?? (hasAgents ? '/.well-known/ard.json' : undefined);
 
     return (

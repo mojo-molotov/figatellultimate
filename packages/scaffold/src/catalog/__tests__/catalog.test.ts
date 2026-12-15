@@ -127,7 +127,7 @@ describe('the catalog', () => {
     expect(manifest).toMatchObject({ scripts: { build, ...(search === undefined ? {} : { search }) } });
   });
 
-  it('compiles MDX with the code groups and the evaluation limits its configuration declares', async () => {
+  it('reads every MDX option its configuration may declare', async () => {
     const plan = resolve(catalog, { name: 'site', features: ['pages'], locales: ['en'] }, VERSIONS);
 
     if (!plan.ok) throw new Error('Precondition: the plan resolves.');
@@ -141,6 +141,30 @@ describe('the catalog', () => {
     expect(content).toContain("import config from './figatellultimate.config.ts';");
     expect(content).toMatch(/createMdxTransform\(\{[^]*codeGroups: config\.mdx\?\.codeGroups,/);
     expect(content).toMatch(/createMdxTransform\(\{[^]*evaluation: config\.mdx\?\.evaluation,/);
+    expect(content).toMatch(/rehypeHighlight,[^]*languages: config\.mdx\?\.highlight\?\.languages,/);
+    expect(files.contents.get('lib/site.tsx')).toContain('lazyComponents: lazyMdxComponents,');
+  });
+
+  it.each([
+    [['pages'], undefined, false],
+    [['pages', 'search'], "(t) => ({ pages: t('ui.collections.pages') })", false],
+    [['blog'], undefined, true],
+    [['blog', 'search'], "(t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') })", true],
+  ])('gives the site a search and a feed only with the bricks serving them (%j)', async (features, search, blog) => {
+    const plan = resolve(catalog, { name: 'site', features, locales: ['en'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    const site = files.contents.get('lib/site.tsx') ?? '';
+
+    expect(/^ {2}search: \{\s+collections: (.*),$/m.exec(site)?.[1]).toBe(search);
+    expect(site.includes("feedSegment: 'feed.xml'")).toBe(blog);
+    expect(files.contents.has('app/[locale]/feed.xml/route.ts')).toBe(blog);
+    expect(files.contents.has('app/[locale]/oembed/[...url]/route.ts')).toBe(blog);
   });
 
   it('wires the Markdown exclusion flag declared by the base schema', async () => {
