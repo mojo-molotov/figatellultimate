@@ -170,6 +170,25 @@ Most shallow sections stop at 2. Point 3 is the one to add first: a tree or an o
 
 **Facts are run, not remembered.** Copy the example into a git-ignored folder (`.tmp/`), make the mistake, and paste what the build prints. The message you expect is often not the one printed: one folder too many answers `unknown-locale`, not a depth error. Read the function that returns a value before saying how many things it returns: « trois préréglages, chacun avec ses taxonomies » was true of one.
 
+**Open on the reader's event, not on the tool's file.** « Messages » began with how keys are derived, then the schema; nobody arrives with that question. It now begins with « J'ajoute un dossier à mon blog, il faut aussi que je touche aux messages ? »: the tree with the new folder, the build's refusal, the lines to add. The schema comes after, once the reader has a reason to want it. For each page, write the event that brings someone there (a folder added, a file renamed, a site just created, a brand's color to set) before writing its first heading.
+
+**One small set of data, carried through the page.** Four posts with their tags and authors are enough to show a filter, its counts, two values checked together and an empty intersection; the reader checks each result by eye. Run them through the real function and paste what it returns: the counts next to a filter turned out to announce the size of the list *if* that value were checked too, which no reading of the types said.
+
+**Try the example at its edges before publishing it.** Examples copied from page to page were wrong exactly there:
+
+| Edge | What the page now says |
+|---|---|
+| zero and a million | in French, zero takes the singular (`one`) and a million its own form (`many`) |
+| the night | a color set on `:root` replaces the dark value too: the snippet gives both |
+| both languages | an address the two languages use is not redirected by a migration: it changes language |
+| an option that replaces | `metadata: { noindex }` would drop the preset's other fields: « ajoutez … aux `metadata` » |
+
+**Use the names the reader has on disk.** A snippet about a created site names the files the scaffolder writes (`site.ts`, `lib/site.tsx`), and says first that they are already there. Create a site in `.tmp/` and compare.
+
+**A table groups what is looked up together.** Fifteen components in one table are fifteen rows to read; under « Navigation », « Articles », « Contenu », the reader opens one. A table that only lists (options, slots, factories) goes after the uses, at the end of its section or of the page. A table that decides (« développement / en ligne / moteurs ») replaces three paragraphs and goes first.
+
+**A breakdown is told in the order it is lived**: what is on the screen, word for word when it is a message, then the cause in one sentence, then the gesture. The title is the symptom (« Couleurs illisibles la nuit »), never the cause, which the reader does not know yet.
+
 **What to cut while deepening:** a fact said before the example, in the example, then after it. Keep the example and one sentence. A warning repeated from one section to the next stays when it names that section's own field, and goes when it is word for word the same.
 
 **Vary the question.** Read the mascots' questions alone, in a row. Twenty « …, est-ce que je peux… ? » make twenty good questions sound like one: turn some into « Faut-il que… », « Et si… », a plain statement with a question mark, as people speak.
