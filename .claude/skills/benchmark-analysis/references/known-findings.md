@@ -4,10 +4,9 @@ Each with its evidence, so that it can be checked again. Remove a finding once i
 
 ## Ours
 
-| Finding | Evidence | Where |
-|---|---|---|
-| The scan of unused messages builds the app's whole TypeScript program at every `build`, the Next plugin's included, even when nothing changed | a warm no-op build of 2,500 posts per locale: 6.0 s with it, 3.3 s with `--no-unused`, and 250 to 550 MB more at its peak; 2.0 s on the example alone, so a fixed cost of every project | `packages/cli/src/pipeline/usage.ts` (`scanKeyUsage`); kept between builds by `usage-cache.ts` since, locally 6.0 s down to 2.8 s: to confirm on the next report |
-| Every entry's reading time is computed again at each `build`: its memo only lives in a watch's process | `readingOf`: 0.5 s of a warm build of 2,500 posts per locale, its bodies unchanged | `packages/codegen/src/files/index-module.ts` (`readingThrough`); kept between builds by `build-cache.ts` since: to confirm on the next report |
+None open. Weighed, and left as it is:
+
+- **An edited component makes the scan of unused messages run in full** (about 1.3 s of a 3.3 s warm build, 200 posts per locale, locally). Most of it is the TypeScript program's fixed cost: results kept file by file would save about 0.7 s, and could miss a key whose use changed through a type in another file. The exact cache stays. To open again if the report's « One component of the app edited » exceeds « Nothing changed » by more than 5 s.
 
 ## Measures to read with care
 
