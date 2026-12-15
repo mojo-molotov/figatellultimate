@@ -225,7 +225,7 @@ describe('unused messages, end to end', () => {
   it('keeps its scan when a post is added, and scans again when the app changes', async () => {
     const cache = 'node_modules/.cache/figatellultimate/unused-messages.json';
 
-    await project.create('posts.ts', "export { listBlogPosts } from '#figatellultimate/blog';\n");
+    await project.create('posts.ts', "export { listBlog } from '#figatellultimate/blog';\n");
     await run('build');
 
     // The kept scan claims the app uses the dead key: a build giving it back warns nothing, one scanning again does.
@@ -238,7 +238,7 @@ describe('unused messages, end to end', () => {
     expect(unusedIn((await run('build')).output)).toEqual([]);
     expect(await project.contents('.figatellultimate/blog/types.d.ts')).toContain('"second"');
 
-    await project.create('posts.ts', "export { listBlogPosts as posts } from '#figatellultimate/blog';\n");
+    await project.create('posts.ts', "export { listBlog as posts } from '#figatellultimate/blog';\n");
     expect(unusedIn((await run('build')).output)).toEqual(['ui.dead']);
 
     await project.remove('posts.ts');
