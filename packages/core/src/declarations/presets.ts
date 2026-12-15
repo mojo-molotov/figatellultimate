@@ -6,7 +6,9 @@
  *     - Pure sugar over the low-level primitives: every preset compiles to the exact same validated, frozen
  *       `Collection` and `Taxonomy` structures, so every downstream stage (analysis, diagnostics, codegen, site) stays
  *       completely generic and collection-agnostic.
- *     - Field names stay driven by `metadata`: no frontmatter key is hardcoded when the user declares their own fields.
+ *     - Field names stay driven by `metadata`, the same defaults for every preset (`METADATA`), completed by the fields
+ *       given rather than replaced: naming one field never loses the page's title, which would show the site's name in
+ *       the browser's tab without a word.
  *     - Every default is overrideable, and the low-level `defineCollection` / `defineTaxonomy` APIs remain available
  *       alongside presets in the same config.
  *     - What a preset is given is passed on, never dropped: a blog's listing index named without a paginated leaf
@@ -22,6 +24,9 @@ import {
 } from './collection.js';
 import { join, locale, rest, segment, slug } from './grammar.js';
 import { defineTaxonomy, type Taxonomy } from './taxonomy.js';
+
+/** The frontmatter fields every preset reads unless `metadata` names others. */
+const METADATA = { title: 'title', description: 'description', image: 'image' } as const satisfies MetadataFields;
 
 const isTermList = (
   value: readonly string[] | Readonly<Record<string, Readonly<Record<string, unknown>>>>,
@@ -44,7 +49,7 @@ export interface PagesCollectionOptions {
   readonly base?: string | undefined;
   /** Boolean frontmatter field marking drafts (`null` to disable); default `'draft'`. */
   readonly draft?: string | null | undefined;
-  /** Frontmatter metadata field mapping; defaults to `{ title: 'title', description: 'description', image: 'image', order: 'order' }`. */
+  /** Frontmatter metadata fields, completing the defaults: `title`, `description`, `image` and `order`, each its own name. */
   readonly metadata?: MetadataFields | undefined;
   /** Fields inherited from the default locale by translations. */
   readonly shared?: readonly string[] | undefined;
@@ -80,7 +85,7 @@ export function pagesCollection(options: PagesCollectionOptions = {}): Collectio
     grammar: [locale(), rest('path'), slug()],
     messages: options.messages ?? { path: ['title'] },
     draft: options.draft === undefined ? 'draft' : options.draft,
-    metadata: options.metadata ?? { title: 'title', description: 'description', image: 'image', order: 'order' },
+    metadata: { ...METADATA, order: 'order', ...options.metadata },
     ...(options.shared === undefined ? {} : { shared: options.shared }),
     ...(options.reserved === undefined ? {} : { reserved: options.reserved }),
     ...(options.testOnly === undefined ? {} : { testOnly: options.testOnly }),
@@ -103,6 +108,7 @@ export interface LandingPagesCollectionOptions {
   readonly separator?: string | undefined;
   /** Boolean frontmatter field marking drafts (`null` to disable); default `'draft'`. */
   readonly draft?: string | null | undefined;
+  /** Frontmatter metadata fields, completing the defaults: `title`, `description` and `image`, each its own name. */
   readonly metadata?: MetadataFields | undefined;
   /** Fields inherited from the default locale by translations. */
   readonly shared?: readonly string[] | undefined;
@@ -141,7 +147,7 @@ export function landingPagesCollection(options: LandingPagesCollectionOptions = 
     searchable: options.searchable ?? false,
     ...(options.indexed === undefined ? {} : { indexed: options.indexed }),
     draft: options.draft === undefined ? 'draft' : options.draft,
-    ...(options.metadata === undefined ? {} : { metadata: options.metadata }),
+    metadata: { ...METADATA, ...options.metadata },
     ...(options.shared === undefined ? {} : { shared: options.shared }),
     ...(options.reserved === undefined ? {} : { reserved: options.reserved }),
     ...(options.testOnly === undefined ? {} : { testOnly: options.testOnly }),
@@ -204,7 +210,10 @@ export interface BlogPresetOptions {
   readonly base?: string | undefined;
   /** Folder hierarchy levels before the optional locale and slug; default `['category', 'subcategory']`. */
   readonly levels?: readonly string[] | undefined;
-  /** Frontmatter metadata fields; merged with blog defaults (`publishedTime: 'date'`, `type: 'article'`, `schema: 'BlogPosting'`). */
+  /**
+   * Frontmatter metadata fields, completing the defaults: `title`, `description` and `image`, each its own name,
+   * `publishedTime: 'date'`, `type: 'article'`, `schema: 'BlogPosting'`.
+   */
   readonly metadata?: MetadataFields | undefined;
   /** Boolean frontmatter field marking drafts (`null` to disable); default `'draft'`. */
   readonly draft?: string | null | undefined;
@@ -286,7 +295,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
   if (options.series !== undefined) references[seriesField] = 'series';
 
   const metadata: MetadataFields = {
-    title: 'title',
+    ...METADATA,
     ...options.metadata,
     publishedTime: options.metadata?.publishedTime ?? 'date',
     ...(tagsConfig === undefined ? {} : { tags: options.metadata?.tags ?? tagsField }),

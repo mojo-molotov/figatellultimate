@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { defineConfig } from '../../config.js';
+import type { MetadataFields } from '../collection.js';
 import { defineLocales } from '../locales.js';
 import { blogPreset, landingPagesCollection, pagesCollection } from '../presets.js';
 
@@ -20,6 +21,20 @@ describe('presets', () => {
     expect(declare(false)?.strict).toBe(false);
     expect(declare(true)?.strict).toBe(true);
     expect(pagesCollection().strict).toBeNull();
+  });
+
+  it.each([
+    ['pagesCollection', (metadata?: MetadataFields) => pagesCollection({ metadata }).metadata],
+    ['landingPagesCollection', (metadata?: MetadataFields) => landingPagesCollection({ metadata }).metadata],
+    ['blogPreset', (metadata?: MetadataFields) => blogPreset({ metadata }).collections['blog']?.metadata],
+  ])('%s reads a page’s title, description and image by default, the fields given completing them', (_, fieldsOf) => {
+    expect(fieldsOf()).toMatchObject({ title: 'title', description: 'description', image: 'image' });
+    expect(fieldsOf({ image: 'cover', canonical: 'original' })).toMatchObject({
+      title: 'title',
+      description: 'description',
+      image: 'cover',
+      canonical: 'original',
+    });
   });
 
   it('builds a complete blog preset with collections, taxonomies, authorBios and navigation', () => {
