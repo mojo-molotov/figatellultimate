@@ -1,0 +1,441 @@
+---
+featuredPictureUrl: /covers/placeholder-71.jpeg
+title: 'Blog'
+metadescription: 'Ouvrir une catégorie, présenter ses auteurs, découper un long sujet en série : faire grandir un blog sans en perdre le fil.'
+order: 5
+---
+
+# Blog
+
+Un blog commence avec un dossier et un article, puis il lui faut des catégories, des tags, des auteurs, une série. Cette page les ajoute un par un, et le build vous dit ce qui manque à chaque étape.
+
+## Mise en place
+
+Si vous avez choisi le blog à la création du site, il est déjà prêt.  
+Sinon, une commande l’ajoute&nbsp;:
+
+```sh npm
+npx figatellultimate add blog
+```
+
+```sh pnpm
+pnpm figatellultimate add blog
+```
+
+```sh yarn
+yarn figatellultimate add blog
+```
+
+```sh bun
+bunx figatellultimate add blog
+```
+
+Tout le blog tient ensuite dans un appel à `blogPreset`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  metadata,
+  shared: ['featuredPictureUrl', 'date', 'authors', 'tags', 'updated'], // repris par les traductions
+  levels: ['category'], // un niveau de dossiers
+  pagination: 10, // articles par page
+  tags: ['announcement', 'guide'],
+  authors: { terms: { editors: { avatar: '/authors/editors.svg' } } },
+  navLabel: 'nav.blog', // son nom dans le menu
+});
+
+export default defineConfig({
+  /* … */
+  collections: { /* … */ ...blog.collections },
+  taxonomies: { ...blog.taxonomies },
+  navigation: [/* … */ ...blog.navigation],
+});
+```
+
+## Catégories
+
+<Corsicamon who="fiadone" size="mini" mood="thinking">
+  Pour ouvrir une nouvelle catégorie, est-ce que je dois la déclarer quelque part&nbsp;?
+</Corsicamon>
+
+Non. Créez un dossier, rangez-y un premier article, et la catégorie existe&nbsp;:
+
+```text
+content/blog/
+├── news/
+│   └── launch.mdx   # /blog/news/launch
+└── guides/          # la nouvelle catégorie, /blog/guides
+    └── setup.mdx    # /blog/guides/setup
+```
+
+Il ne lui manque qu’un nom à afficher, et le build vous le réclame dans chaque langue&nbsp;:
+
+```text
+$ figatellultimate build
+  messages/fr.ts
+    ✖ "content.blog.guides" is missing (a group of messages)  [missing-message]
+      → the content requires it in every locale: translate the folder or term
+```
+
+Écrivez son titre et sa description dans les messages&nbsp;:
+
+```ts
+// messages/fr.ts
+content: {
+  blog: {
+    /* … */
+    guides: { $: { title: 'Guides', description: 'Des pas-à-pas, du plus court au plus complet.' } },
+  },
+},
+```
+
+Le menu, le fil d’Ariane et la page `/blog/guides` affichent aussitôt ce titre.  
+Le jour où vous supprimez le dossier, le build vous demande de retirer aussi ses messages.
+
+### Sous-catégories
+
+Pour ranger les articles sur deux niveaux, nommez le second dans `levels`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  levels: ['category', 'subcategory'],
+});
+
+// content/blog/guides/install/setup.mdx → /blog/guides/install/setup
+```
+
+Chaque article vit alors à deux dossiers de profondeur, et le build nomme ceux qu’il reste à déplacer&nbsp;:
+
+```text
+$ figatellultimate build
+  ✖ 2 files: this file is not where the collection expects it (1 folders)  [unexpected-depth]
+      → expected shape: <category>/<subcategory>/[<locale>/]<slug>.mdx
+      · content/blog/guides/setup.mdx
+      · content/blog/news/launch.mdx
+```
+
+### Images des catégories
+
+Une catégorie montre l’image de son article le plus récent.  
+Pour lui en donner une à elle, déclarez-la avec le chemin du dossier&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  images: { guides: '/covers/guides.jpeg' }, // ou 'guides/install' pour une sous-catégorie
+});
+```
+
+### Pagination
+
+Un nombre seul vaut pour toutes les listes du blog.  
+Vous pouvez aussi régler chaque niveau à part&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  pagination: {
+    root: 6, // catégories par page, sur /blog
+    category: 10, // articles par page, sur /blog/guides
+  },
+});
+
+// /blog/guides, puis /blog/guides/page/2
+```
+
+## Tags
+
+<Corsicamon who="fiadone" size="mini" mood="confused">
+  Est-ce que je peux inventer un tag en écrivant mon article&nbsp;?
+</Corsicamon>
+
+Non, et c’est ce qui vous évite d’avoir `guide` sur un article et `guides` sur un autre.  
+Les tags forment une liste, que vous complétez quand il le faut&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  tags: ['announcement', 'guide', 'tutorial'],
+});
+```
+
+```ts
+// messages/fr.ts
+taxonomies: {
+  tags: {
+    /* … */
+    tutorial: { label: 'Tutoriel' },
+  },
+},
+```
+
+Les lecteurs peuvent ensuite filtrer les articles d’une catégorie ou d’un auteur par tag.
+
+## Auteurs
+
+Chaque auteur a sa page, avec son portrait, sa présentation et ses articles.  
+Déclarez-le avec une clé, puis écrivez son nom et sa présentation dans les messages&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  authors: {
+    terms: {
+      editors: { avatar: '/authors/editors.svg' },
+      ada: { avatar: '/authors/ada.jpeg' }, // /authors/ada
+    },
+  },
+});
+```
+
+```ts
+// messages/fr.ts
+taxonomies: {
+  authors: {
+    /* … */
+    ada: { name: 'Ada', bio: 'Écrit des guides, et les essaie avant de les publier.' },
+  },
+},
+```
+
+Un article peut avoir plusieurs auteurs&nbsp;:
+
+```md
+---
+# content/blog/guides/setup.mdx
+title: 'Bien démarrer'
+authors: [ada, editors]
+---
+```
+
+### Biographie longue
+
+Quand deux phrases ne suffisent plus, écrivez la biographie dans un fichier MDX, avec des liens et des images.  
+Activez d’abord `bios`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+authors: {
+  /* … */
+  bios: true,
+},
+```
+
+Déclarez ensuite son dossier à côté des autres collections&nbsp;:
+
+```ts
+// content-collections.ts
+const authorBios = withFigatellultimate(
+  defineCollection({
+    name: 'authorBios',
+    directory: 'content/authors',
+    include: '**/*.mdx',
+    schema: v.object({ content: v.string() }),
+    transform,
+  }),
+);
+
+export default defineConfig({ content: [pages, blog, landingPages, authorBios] });
+```
+
+```text
+content/authors/
+├── ada.mdx       # affichée sur /authors/ada
+└── en/
+    └── ada.mdx   # affichée sur /en/authors/ada
+```
+
+Ces fichiers n’ont pas besoin de frontmatter.  
+La page de [Napoléon](/authors/napoleon), sur ce site, affiche ainsi une longue biographie sous sa présentation.
+
+## Séries
+
+<Corsicamon who="fiadone" size="mini" mood="scheming">
+  Mon guide est trop long pour un seul article, est-ce que je peux le publier en plusieurs parties&nbsp;?
+</Corsicamon>
+
+Oui, avec une série.  
+Chaque partie affiche alors sa place et un lien vers la suivante, et la série a sa propre page.
+
+Déclarez d’abord la série et les deux champs que ses articles vont écrire&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  series: { terms: ['first-steps'] },
+});
+```
+
+```ts
+// content-collections.ts
+const blog = withFigatellultimate(
+  defineCollection({
+    /* … */
+    schema: v.object({
+      /* … */
+      series: v.optional(v.string()),
+      seriesOrder: v.optional(v.number()),
+    }),
+  }),
+);
+```
+
+```ts
+// messages/fr.ts
+taxonomies: {
+  /* … */
+  series: {
+    'first-steps': { title: 'Premiers pas', description: 'Du premier fichier au site en ligne.' },
+  },
+},
+```
+
+Ajoutez ensuite la route qui sert la page de chaque série&nbsp;:
+
+```tsx
+// app/[locale]/series/[...url]/page.tsx
+import { blog } from '@/lib/blog';
+
+export const dynamicParams = true;
+
+export const { generateStaticParams, generateMetadata } = blog.seriesRoute;
+export default blog.seriesRoute.Page;
+```
+
+Il ne reste plus qu’à numéroter les articles&nbsp;:
+
+```md
+---
+# content/blog/guides/setup.mdx
+title: 'Bien démarrer'
+series: first-steps
+seriesOrder: 1 # première partie
+---
+```
+
+Sur ce site, la série [Contes de veillée](/series/vigil-tales) réunit ses parties dans l’ordre de lecture.
+
+> [!WARNING]
+> Si le schéma oublie `series` ou `seriesOrder`, les articles perdent leur place dans la série. Le build vous en avertit avec `stripped-field`.
+
+## Articles liés
+
+Sous chaque article, le blog en propose jusqu’à trois autres qui lui ressemblent.  
+Un tag en commun compte deux points, un auteur en commun en compte un, et les meilleurs scores s’affichent.
+
+Pour donner plus de poids aux auteurs, changez les points&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  related: { weights: { tags: 1, authors: 3 } }, // `false` pour ne rien proposer
+});
+```
+
+## Flux RSS
+
+<Corsicamon who="fiadone" size="mini" mood="smug">
+  Est-ce que mes lecteurs pourront suivre le blog dans leur lecteur de flux&nbsp;?
+</Corsicamon>
+
+Oui. Chaque langue a son flux, `/feed.xml` et `/en/feed.xml`, avec ses 20 articles les plus récents.
+
+Chaque article y porte son titre, son lien, sa date, ses auteurs et ses tags, avec sa description si elle est renseignée. Le nom du flux s’écrit dans les messages&nbsp;:
+
+```ts
+// messages/fr.ts
+const ui = {
+  /* … */
+  feed: { title: 'Le blog', description: 'Les derniers billets.' },
+};
+```
+
+Un site créé avec un blog sert déjà ce flux. Dans un autre projet, ajoutez sa route, puis donnez son nom au kit pour que les navigateurs le trouvent depuis n’importe quelle page&nbsp;:
+
+```ts
+// app/[locale]/feed.xml/route.ts
+import { blogRoutes } from '@/lib/routes';
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+export const { generateStaticParams, GET } = blogRoutes.feedRoute;
+```
+
+```tsx
+// lib/site.tsx
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  head: { feedSegment: 'feed.xml' }, // <link rel="alternate" type="application/rss+xml">
+});
+```
+
+## Adresse du blog
+
+Un blog peut s’appeler autrement, par exemple `/journal`.  
+Changez sa `base`, puis renommez le dossier de sa route pour qu’il porte le même nom&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  base: 'journal', // content/blog/news/launch.mdx → /journal/news/launch
+});
+```
+
+```text
+app/[locale]/
+└── journal/            # anciennement blog/
+    └── [[...url]]/
+        └── page.tsx
+```
+
+Les articles restent dans le dossier `content/blog/`.  
+Leurs anciennes adresses ont en revanche besoin d’une redirection, si le blog est déjà en ligne&nbsp;:
+
+```ts
+// next.config.ts
+const nextConfig: NextConfig = {
+  redirects: async () => [
+    { source: '/blog/:path*', destination: '/journal/:path*', permanent: true },
+    { source: '/en/blog/:path*', destination: '/en/journal/:path*', permanent: true },
+  ],
+};
+```
+
+## Options
+
+Toutes les options de `blogPreset` sont facultatives&nbsp;:
+
+| Option        | Rôle                                                                                    | Par défaut                          |
+| ------------- | --------------------------------------------------------------------------------------- | ----------------------------------- |
+| `base`        | Le début des adresses du blog.                                                          | `'blog'`                            |
+| `levels`      | Les niveaux de dossiers.                                                                | `['category', 'subcategory']`       |
+| `metadata`    | Les champs du frontmatter qui portent la description, l’image, les dates…               | `title` et `date`                   |
+| `draft`       | Le champ des brouillons, ou `null` pour s’en passer.                                    | `'draft'`                           |
+| `shared`      | Les champs que les traductions reprennent.                                              | aucun                               |
+| `strict`      | Chaque article exigé dans chaque langue, ou non.                                        | comme le site                       |
+| `pagination`  | Le nombre d’éléments par page, pour tout le blog ou par niveau.                         | une seule page                      |
+| `preview`     | Le nombre d’articles montrés sous chaque sous-catégorie.                                | `2`                                 |
+| `images`      | Les images des catégories.                                                              | celle du dernier article            |
+| `tags`        | La liste des tags.                                                                      | pas de tags                         |
+| `authors`     | Les auteurs (`terms`), leurs articles par page (`perPage`) et leur biographie (`bios`). | pas d’auteurs                       |
+| `series`      | Les séries (`terms`) et le champ de leur ordre (`orderField`).                          | pas de séries                       |
+| `related`     | Les points des articles liés, ou `false`.                                               | `tags`&nbsp;: 2, `authors`&nbsp;: 1 |
+| `navLabel`    | La clé du message qui nomme le blog dans le menu.                                       | absent du menu                      |
+| `folderPages` | `false` retire les pages des catégories.                                                | une page par catégorie              |
+| `indexed`     | `false` cache tout le blog aux moteurs de recherche.                                    | `true`                              |
+| `name`        | Le nom de la collection, et du module généré.                                           | `'blog'`                            |
+| `entry`       | Le nom d’un article dans le code généré, comme dans `getBlogPost`.                      | `'blogPost'`                        |
+| `index`       | Le début des adresses où les filtres lisent leurs listes.                               | `'listing'`                         |
+
+<Corsicamon who="fiadone" size="big" mood="grinning" caption="Fiadone vous félicite&nbsp;!">
+  Votre blog a ses catégories, ses auteurs, ses séries et son flux, et il peut grandir autant que vous.
+</Corsicamon>

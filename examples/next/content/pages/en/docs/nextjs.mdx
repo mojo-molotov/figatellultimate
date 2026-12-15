@@ -643,35 +643,6 @@ export default function robots() {
 }
 ```
 
-## RSS feeds
-
-<Corsicamon who="coppa" size="mini" mood="smug">
-  Will my readers be able to follow my blog in their feed reader?
-</Corsicamon>
-
-Yes. Each language has its feed, with its 20 newest posts:
-
-```ts
-// app/[locale]/feed.xml/route.ts
-import { blogRoutes } from '@/lib/routes';
-
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-export const { generateStaticParams, GET } = blogRoutes.feedRoute;
-```
-
-To let browsers and feed readers find it from any page, give its name to the kit:
-
-```tsx
-// lib/site.tsx
-export const siteKit = createNextSite(siteCore, {
-  /* … */
-  head: { feedSegment: 'feed.xml' }, // <link rel="alternate" type="application/rss+xml">
-});
-```
-
-Each post in the feed carries its title, link, date, authors and tags, with its description when one is set.
-
 ## Structured data
 
 A search engine can show a post’s author, date or breadcrumb in its results.  
@@ -758,37 +729,6 @@ export const agentCatalog = () =>
 ```
 
 This site lists its skill there, [use-figatellultimate](/skills/use-figatellultimate/SKILL.md).
-
-## Redirects
-
-<Corsicamon who="coppa" size="mini" mood="scared">
-  If I change the default language, will my old links break?
-</Corsicamon>
-
-No, they all lead to a page.  
-The migration notes in `redirects.json` each address that goes away, with the new one:
-
-```jsonc
-// redirects.json
-[{ "from": "/en/blog/news/launch", "to": "/blog/news/launch" }]
-```
-
-When a post exists in both languages, its old address stays in use, by the other language.  
-If English becomes the default language, `/blog/news/launch` thus shows the English text, and the language switcher leads to the French one.
-
-Next.js turns them into permanent redirects:
-
-```ts
-// next.config.ts
-import { readFile } from 'node:fs/promises';
-
-import { toNextRedirects } from '@figatellultimate/next16';
-
-export default {
-  // permanent redirects
-  redirects: async () => toNextRedirects(JSON.parse(await readFile('redirects.json', 'utf8'))),
-};
-```
 
 ## Links and images
 

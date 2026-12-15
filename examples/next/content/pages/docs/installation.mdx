@@ -1,23 +1,20 @@
 ---
 title: 'Installation'
-metadescription: 'Un site prêt à écrire en une commande, ou figatellultimate ajouté au projet Next.js que vous avez déjà.'
+metadescription: 'Une commande, quelques questions, et votre site est prêt à écrire. Ce qu’elle crée, ce qu’il reste à changer avant de publier.'
 featuredPictureUrl: /covers/placeholder-77.jpeg
 order: 1
 ---
 
 # Installation
 
-Une commande crée un site complet, prêt à écrire.  
-Si vous avez déjà un projet Next.js, vous lui ajoutez figatellultimate en quelques fichiers.
+Une commande crée un site Next.js complet, avec ses pages, son blog et ses langues.  
+Il ne vous reste qu’à l’écrire.
 
 ## Prérequis
 
 - Node.js ≥ 24
-- Projet existant en ESM (`"type": "module"`)
 
-## Nouveau site
-
-### Création
+## Création du site
 
 ```sh npm
 npm create figatellultimate@latest mon-site
@@ -35,7 +32,7 @@ yarn create figatellultimate mon-site
 bun create figatellultimate mon-site
 ```
 
-La commande vous demande d’abord les sections du site, comme le blog ou les landing pages, puis ses langues et son thème. Elle vous demande aussi si le site inclut Tailwind CSS, la fonctionnalité de recherche et llms.txt. Elle crée ensuite le dossier `mon-site`, où elle installe les paquets.
+La commande vous demande les sections du site, comme le blog ou les landing pages, puis ses langues. Elle vous propose ensuite de choisir le reste&nbsp;: l’adresse, le thème, Tailwind CSS, la fonctionnalité de recherche et llms.txt. Si vous refusez, elle garde les choix par défaut, puis crée le dossier `mon-site` et y installe les paquets.
 
 ### Dossiers créés
 
@@ -103,10 +100,10 @@ The site's address is a placeholder (https://example.com): set yours in site-ori
 | `--theme <nom>`           | `maquis` ou `scandola` (`maquis` par défaut).                                                              |
 | `--palette <nom>`         | `maquis`, `calanque` ou `scandola` (celle du thème par défaut).                                            |
 | `--notation <nom>`        | `implicit`, langue par défaut à la racine, ou `explicit`, dans son propre dossier (`implicit` par défaut). |
-| `--[no-]tailwind`         | Tailwind CSS v4 sur les tokens du design system.                                                           |
-| `--[no-]search`           | Fonctionnalité de recherche locale, avec Pagefind.                                                         |
-| `--[no-]llms`             | llms.txt et chaque page en Markdown.                                                                       |
-| `--[no-]install`          | Installation des paquets.                                                                                  |
+| `--[no-]tailwind`         | Tailwind CSS v4 sur les tokens du design system (inclus par défaut).                                       |
+| `--[no-]search`           | Fonctionnalité de recherche locale, avec Pagefind (incluse par défaut).                                    |
+| `--[no-]llms`             | llms.txt et chaque page en Markdown (inclus par défaut).                                                   |
+| `--[no-]install`          | Installation des paquets (faite par défaut).                                                               |
 | `--package-manager <pm>`  | `npm`, `pnpm`, `yarn` ou `bun` (celui qui lance la commande par défaut).                                   |
 | `-y`, `--yes`             | Choix par défaut pour chaque question restante.                                                            |
 
@@ -115,6 +112,30 @@ The site's address is a placeholder (https://example.com): set yours in site-ori
 </Corsicamon>
 
 Oui. Tout ce que vous n’avez pas choisi s’ajoute plus tard avec `figatellultimate add`.
+
+## Serveur de développement
+
+<Corsicamon who="castagna" size="mini" mood="thinking">
+  Est-ce que je dois relancer une commande chaque fois que je modifie une page&nbsp;?
+</Corsicamon>
+
+Non. Lancez une fois le serveur de développement&nbsp;: ensuite, le site se met à jour à chaque enregistrement d’une page, de la configuration ou des messages.
+
+```sh npm
+npm run dev
+```
+
+```sh pnpm
+pnpm dev
+```
+
+```sh yarn
+yarn dev
+```
+
+```sh bun
+bun run dev
+```
 
 ## Premiers changements
 
@@ -140,246 +161,7 @@ Commencez par l’adresse, car une adresse oubliée ne se voit pas à l’écran
 export const SITE_ORIGIN = 'https://mon-blog.fr';
 ```
 
-## Projet Next.js existant
-
-### Installation des paquets
-
-```sh npm
-npm install -D @figatellultimate/cli @figatellultimate/core
-npm install -D @figatellultimate/content-collections @content-collections/core
-npm install @content-collections/mdx valibot
-```
-
-```sh pnpm
-pnpm add -D @figatellultimate/cli @figatellultimate/core
-pnpm add -D @figatellultimate/content-collections @content-collections/core
-pnpm add @content-collections/mdx valibot
-```
-
-```sh yarn
-yarn add -D @figatellultimate/cli @figatellultimate/core
-yarn add -D @figatellultimate/content-collections @content-collections/core
-yarn add @content-collections/mdx valibot
-```
-
-```sh bun
-bun add -d @figatellultimate/cli @figatellultimate/core
-bun add -d @figatellultimate/content-collections @content-collections/core
-bun add @content-collections/mdx valibot
-```
-
-### Configuration du projet
-
-L’application lit le contenu dans du code généré, que le build range dans le dossier `.figatellultimate/`. Ajoutez au fichier `package.json` un alias pour importer ce code. Comme chaque build réécrit ce dossier, laissez-le hors de git.
-
-```json
-// package.json
-{
-  "type": "module",
-  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" },
-  "scripts": { "start": "next start" }
-}
-```
-
-```sh
-# .gitignore
-.figatellultimate/
-```
-
-Il reste à régénérer ce code à chaque `next dev` et à chaque `next build`. Le plugin Next s’en charge dans le fichier `next.config.ts`. Si vous préférez vous en passer, deux scripts de `package.json` lancent figatellultimate avant Next&nbsp;:
-
-```ts next-plugin
-// next.config.ts
-import { withFigatellultimateNext } from '@figatellultimate/cli/next';
-import type { NextConfig } from 'next';
-
-const nextConfig: NextConfig = {};
-
-// next dev lance aussi figatellultimate watch, et next build construit le contenu avant
-export default withFigatellultimateNext(nextConfig);
-
-// package.json
-"dev": "next dev",
-"build": "next build"
-```
-
-```json dev-command
-// package.json
-// figatellultimate watch, puis next dev une fois le contenu construit
-"dev": "figatellultimate dev -- next dev",
-"build": "figatellultimate build && next build"
-```
-
-Avec la commande dev, le build peut aussi se répartir sur deux scripts.  
-`prebuild` construit alors le contenu, puis `build` lance Next&nbsp;:
-
-```json single-build
-// package.json
-"build": "figatellultimate build && next build"
-```
-
-```json with-prebuild
-// package.json
-// lancé avant `build`, qui ne démarre pas s’il échoue
-"prebuild": "figatellultimate build",
-"build": "next build"
-```
-
-npm, Bun et pnpm, depuis sa version 8, lancent `prebuild` avant `build` sans réglage. Avec une version plus ancienne de pnpm, ajoutez `enable-pre-post-scripts=true` au fichier `.npmrc`. Yarn, à partir de sa version 2, ne lance plus les scripts `pre`&nbsp;: gardez-y le script unique.
-
-### Définition du contenu
-
-Deux fichiers décrivent le contenu. `content-collections.ts` dit où trouver les fichiers MDX et comment les compiler. `figatellultimate.config.ts` déclare les langues du site et le sens de chaque dossier.
-
-```ts
-// content-collections.ts
-import { defineCollection, defineConfig } from '@content-collections/core';
-import { compileMDX } from '@content-collections/mdx';
-import { withFigatellultimate } from '@figatellultimate/content-collections/config';
-import * as v from 'valibot';
-
-const pages = withFigatellultimate(
-  defineCollection({
-    name: 'pages',
-    directory: 'content/pages',
-    include: '**/*.mdx',
-    schema: v.object({ title: v.string(), content: v.string() }), // frontmatter
-    transform: async (document, context) => ({ ...document, mdx: await compileMDX(context, document) }),
-  }),
-);
-
-export default defineConfig({ content: [pages] });
-```
-
-<Corsicamon who="castagna" size="mini" mood="confused">
-  Mes articles sont déjà en MDX dans un autre dossier, est-ce que je dois les déplacer&nbsp;?
-</Corsicamon>
-
-Non. Dans le fichier `content-collections.ts`, indiquez leur dossier avec l’option `directory`. Le chemin part du dossier de ce fichier et doit rester dans le projet.
-
-```ts
-// figatellultimate.config.ts
-import { join } from 'node:path';
-
-import { createContentCollectionsSource } from '@figatellultimate/content-collections';
-import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
-
-export default defineConfig({
-  locales: defineLocales({ list: ['fr'], default: 'fr' }),
-  collections: {
-    pages: defineCollection({
-      entry: 'page',
-      base: '',
-      grammar: [locale(), rest('path'), slug()], // sens des dossiers
-      metadata: { title: 'title' },
-    }),
-  },
-  splitRoutes: false, // une seule route pour toutes les pages
-  source: createContentCollectionsSource({
-    configPath: join(import.meta.dirname, 'content-collections.ts'),
-    projectRoot: import.meta.dirname,
-  }),
-});
-```
-
-### Rendu des pages
-
-Une seule route peut servir toutes les pages du site.  
-Pour séparer les sections, l’onglet «&nbsp;Une route par base&nbsp;» montre la variante avec `splitRoutes: true`.
-
-```tsx one-route
-// app/[[...url]]/page.tsx (remplace app/page.tsx)
-import { MDXContent } from '@content-collections/mdx/react';
-import { notFound } from 'next/navigation';
-
-import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
-
-export const dynamicParams = false; // URL inconnue, 404
-
-export function generateStaticParams() {
-  return mountedUrls.map((item) => ({ url: segmentsOf(item.url, item.locale) }));
-}
-
-export default async function Page(props: PageProps<'/[[...url]]'>) {
-  const { url } = await props.params;
-  const found = await findByUrl(urlOf('fr', url));
-
-  if (found?.kind !== 'entry') notFound();
-
-  return <MDXContent code={found.entry.data.mdx} />;
-}
-```
-
-```tsx route-per-base
-// app/[[...url]]/page.tsx, avec `splitRoutes: true` dans figatellultimate.config.ts
-import { MDXContent } from '@content-collections/mdx/react';
-import { notFound } from 'next/navigation';
-
-import { pageAt, routeParamsOf } from '#figatellultimate/urls';
-
-const base = ''; // la base de la collection ; celle de `blog` serait app/blog/[[...url]]/page.tsx
-
-export const dynamicParams = false; // URL inconnue, 404
-
-export function generateStaticParams() {
-  return routeParamsOf(base).map(({ url }) => ({ url }));
-}
-
-export default async function Page(props: PageProps<'/[[...url]]'>) {
-  const { url } = await props.params;
-  const found = await pageAt(Promise.resolve({ locale: 'fr', url }), base);
-
-  if (found?.kind !== 'entry') notFound();
-
-  return <MDXContent code={found.entry.data.mdx} />;
-}
-```
-
-### Création d’une page
-
-```mdx
----
-# content/pages/index.mdx
-title: 'Bonjour'
----
-
-# Bonjour
-
-Ma première page, écrite en MDX.
-```
-
-Chaque fichier de `content/pages` devient une page, à l’URL de son chemin&nbsp;:
-
-- `content/pages/index.mdx` → `/`
-- `content/pages/guide/setup.mdx` → `/guide/setup`
-
-## Lancement
-
-### Développement
-
-<Corsicamon who="castagna" size="mini" mood="thinking">
-  Est-ce que je dois relancer une commande chaque fois que je modifie une page&nbsp;?
-</Corsicamon>
-
-Non. Lancez une fois le serveur de développement&nbsp;: ensuite, le site se met à jour à chaque enregistrement d’une page, de la configuration ou des messages.
-
-```sh npm
-npm run dev
-```
-
-```sh pnpm
-pnpm dev
-```
-
-```sh yarn
-yarn dev
-```
-
-```sh bun
-bun run dev
-```
-
-### Production
+## Build de production
 
 `build` vérifie tout le contenu, puis construit le site, que `start` sert ensuite&nbsp;:
 
@@ -415,6 +197,5 @@ Le message nomme le fichier et dit comment le corriger&nbsp;:
 ```
 
 <Corsicamon who="castagna" size="big" mood="grinning" caption="Castagna vous félicite&nbsp;!">
-  Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la
-  production.
+  Vous savez créer un site, l’ouvrir en développement, le mettre à votre nom et le construire pour la production.
 </Corsicamon>

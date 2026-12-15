@@ -1365,7 +1365,9 @@ const configuration = readBody(join(app, 'fr', 'llms', 'docs', 'configuration.bo
 const nextjs = readBody(join(app, 'en', 'llms', 'docs', 'nextjs.body'));
 
 check(
-  configuration.includes('<llm-exclude>') && configuration.includes('## Taxonomies') && nextjs.includes('## Redirects'),
+  configuration.includes('<llm-exclude>') &&
+    configuration.includes('## Taxonomies') &&
+    nextjs.includes('## Links and images'),
   '/docs/configuration.md, /en/docs/nextjs.md: a tag in code applied, the page after it lost',
 );
 
@@ -1451,7 +1453,7 @@ suite.group('Content', 'Documentation order, pager and section box');
   const order = hrefsOf(htmlOf('/docs') ?? '', 'entry-card-link');
 
   check(
-    order.slice(0, 4).join() === '/docs/installation,/docs/configuration,/docs/content,/docs/generated-code',
+    order.slice(0, 4).join() === '/docs/installation,/docs/existing-project,/docs/content,/docs/languages',
     `/docs: not in its reading order [${order.join(', ')}]`,
   );
 
@@ -1460,7 +1462,7 @@ suite.group('Content', 'Documentation order, pager and section box');
     ['/en', (total: number) => `Page 2 of ${String(total)}`],
   ] as const) {
     const first = htmlOf(`${prefix}/docs/installation`) ?? '';
-    const url = `${prefix}/docs/configuration`;
+    const url = `${prefix}/docs/existing-project`;
     const html = htmlOf(url) ?? '';
     const pager = html.match(/<nav[^>]*data-slot="pager".*?<\/nav>/s)?.[0] ?? '';
 

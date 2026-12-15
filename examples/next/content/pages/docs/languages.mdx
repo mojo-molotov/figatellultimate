@@ -1,0 +1,348 @@
+---
+featuredPictureUrl: /covers/placeholder-45.jpeg
+title: 'Langues'
+metadescription: 'Traduire une page quand elle est prête, ajouter une langue, changer celle par défaut : vos lecteurs et vos anciens liens suivent.'
+order: 4
+---
+
+# Langues
+
+Chaque traduction est un fichier à part, rangé dans le dossier de sa langue.  
+Vous pouvez donc traduire le site page par page, et publier chaque traduction dès qu’elle est prête.
+
+## Traduction d’une page
+
+Copiez le fichier dans le dossier de la langue, sous le même nom, puis traduisez-le&nbsp;:
+
+```text
+content/
+├── pages/
+│   ├── docs/
+│   │   └── setup.mdx       # /docs/setup
+│   └── en/
+│       └── docs/
+│           └── setup.mdx   # /en/docs/setup
+└── blog/
+    └── news/
+        ├── launch.mdx      # /blog/news/launch
+        └── en/
+            └── launch.mdx  # /en/blog/news/launch
+```
+
+La place du dossier `en/` dépend de la collection.  
+Les pages le gardent à la racine, et le blog dans chaque catégorie, à côté des articles d’origine.
+
+Comme les deux fichiers portent le même nom, ils forment une seule entrée, écrite en deux langues. Le sélecteur de langue passe de l’une à l’autre. Le sitemap et les balises `hreflang` les relient aussi, pour les moteurs de recherche.
+
+### Champs repris
+
+<Corsicamon who="pietra" size="mini" mood="bored">
+  Il faut que je recopie tout le frontmatter dans chaque traduction&nbsp;?
+</Corsicamon>
+
+Non. Une traduction n’écrit que ce qui change.  
+Les champs que la collection déclare dans `shared`, ici la date et les tags, viennent de la langue par défaut&nbsp;:
+
+```mdx
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+metadescription: 'Ce qu’apporte la première version.'
+date: 2026-03-01
+tags: [release]
+---
+```
+
+```mdx
+---
+# content/blog/news/en/launch.mdx
+title: 'Launch'
+metadescription: 'What the first version brings.'
+---
+```
+
+Pour reprendre tous les champs omis, partagés ou non, ajoutez `inherit: fr` au frontmatter de la traduction. Le frontmatter ainsi complété passe à son tour par le schéma. S’il manque encore un champ obligatoire, le build s’arrête sur la traduction&nbsp;:
+
+```text
+$ figatellultimate build
+  content/blog/news/en/launch.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+```
+
+## Traductions manquantes
+
+<Corsicamon who="pietra" size="mini" mood="confused">
+  Est-ce que chaque page doit exister dans toutes mes langues&nbsp;?
+</Corsicamon>
+
+Non. Une page écrite seulement en français n’est publiée qu’en français, et sa traduction la rejoint le jour où vous l’ajoutez.
+
+D’ici là, le sélecteur de langue conduit le lecteur à la page traduite la plus proche&nbsp;:
+
+```text
+content/pages/
+├── contact.mdx         # « English » mène à /en
+├── docs/
+│   ├── index.mdx       # « English » mène à /en/docs
+│   └── setup.mdx       # « English » mène à /en/docs
+└── en/
+    ├── index.mdx
+    └── docs/
+        └── index.mdx
+```
+
+### Mode strict
+
+Si chaque page doit exister dans chaque langue, activez le mode strict dans la déclaration des langues&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+locales: defineLocales({
+  list: { fr: { label: 'Français' }, en: { label: 'English' } },
+  default: 'fr',
+  strict: true, // chaque page dans chaque langue
+}),
+```
+
+Une seule traduction absente arrête alors le build, qui nomme le fichier à écrire&nbsp;:
+
+```text valid
+content/blog/news/
+├── launch.mdx       # version française
+└── en/
+    └── launch.mdx   # version anglaise : le build passe
+```
+
+```text invalid
+content/blog/news/
+└── launch.mdx       # aucune version anglaise
+
+# figatellultimate build
+#   content/blog/news/launch.mdx
+#     ✖ this entry has no "en" version, and translations are strict  [missing-translation]
+#       → write news/en/launch.mdx, or set `strict: false` on the collection
+```
+
+### Exception pour une collection
+
+Une collection peut suivre une autre règle que le site, avec sa propre option `strict`.  
+C’est utile pour un blog dont certains articles restent en français&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  strict: false, // certains articles restent en français
+}),
+```
+
+Votre code ne peut pas oublier ces exceptions, car une page absente d’une langue y devient une erreur de type&nbsp;:
+
+```ts
+// lib/posts.ts
+import { getBlogPost } from '#figatellultimate/blog';
+
+// ne compile que si l’article existe en anglais
+const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' });
+```
+
+## Ajout d’une langue
+
+<Corsicamon who="pietra" size="mini" mood="scared">
+  Si j’ajoute l’allemand, est-ce que je dois tout traduire avant de remettre le site en ligne&nbsp;?
+</Corsicamon>
+
+Non. Une commande prépare le strict nécessaire, et le site se construit aussitôt.
+
+```sh npm
+npx figatellultimate add locale de
+```
+
+```sh pnpm
+pnpm figatellultimate add locale de
+```
+
+```sh yarn
+yarn figatellultimate add locale de
+```
+
+```sh bun
+bunx figatellultimate add locale de
+```
+
+```text
+figatellultimate add
+
+Written
+  + content/pages/de/index.mdx
+  + messages/de.ts
+  ~ figatellultimate.config.ts
+
+Next steps
+  Translate messages/de.ts and the pages copied for de.
+```
+
+La page d’accueil allemande est une copie de l’originale, à traduire.  
+Le fichier `messages/de.ts` contient les textes de l’interface, d’abord en anglais.
+
+Les autres pages suivent à votre rythme. Une adresse comme `/de/docs` répond 404 tant que son fichier n’existe pas. En mode strict, en revanche, le build réclame toutes les traductions avant de passer.
+
+## Adresses
+
+La langue par défaut occupe la racine du site, et chaque autre langue commence par son code&nbsp;:
+
+- `content/pages/docs/setup.mdx` → `/docs/setup`
+- `content/pages/en/docs/setup.mdx` → `/en/docs/setup`
+
+### Préfixe de la langue par défaut
+
+Pour que le français ait lui aussi son préfixe, `/fr/docs/setup`, changez deux fichiers&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+defineConfig({
+  /* … */
+  urls: { defaultLocale: 'explicit' },
+});
+
+// i18n/routing.ts
+export const routing = defineRouting({
+  locales,
+  defaultLocale,
+  localePrefix: 'always', // `as-needed` quand la langue par défaut est à la racine
+  localeDetection: false,
+});
+```
+
+Les anciens liens continuent de marcher, car `/docs/setup` redirige vers `/fr/docs/setup`.
+
+> [!WARNING]
+> Changez toujours les deux fichiers ensemble. Avec `as-needed`, le site redirigerait `/fr/docs/setup` vers `/docs/setup`, alors que le sitemap annonce la première adresse.
+
+### Langue du navigateur
+
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Est-ce qu’un lecteur anglais peut arriver directement sur la version anglaise&nbsp;?
+</Corsicamon>
+
+Oui, si vous le décidez. Par défaut, une adresse montre la même page à tout le monde, et le lecteur change de langue avec le sélecteur.
+
+Pour suivre plutôt la langue de son navigateur, activez la détection&nbsp;:
+
+```ts
+// i18n/routing.ts
+export const routing = defineRouting({
+  locales,
+  defaultLocale,
+  localePrefix: 'as-needed',
+  localeDetection: true, // navigateur en anglais : /docs → /en/docs
+});
+```
+
+> [!WARNING]
+> La redirection a lieu même si la page n’est pas traduite, et le lecteur tombe alors sur une erreur 404. Réservez ce réglage à un site en mode strict.
+
+## Changement de langue par défaut
+
+<Corsicamon who="pietra" size="mini" mood="suspicious">
+  Si l’anglais devient la langue par défaut, est-ce que mes anciens liens vont casser&nbsp;?
+</Corsicamon>
+
+Non, ils mènent tous à une page.  
+Une commande déplace les fichiers et note les adresses à rediriger.
+
+```sh npm
+npx figatellultimate migrate default-locale en
+```
+
+```sh pnpm
+pnpm figatellultimate migrate default-locale en
+```
+
+```sh yarn
+yarn figatellultimate migrate default-locale en
+```
+
+```sh bun
+bunx figatellultimate migrate default-locale en
+```
+
+Elle affiche d’abord son plan, sans toucher à vos fichiers&nbsp;:
+
+```text
+figatellultimate migrate
+✓ 12 files to move · 8 URLs to redirect
+
+Moves
+  content/blog/news/en/first-post.mdx → content/blog/news/first-post.mdx
+  content/blog/news/first-post.mdx → content/blog/news/fr/first-post.mdx
+  …
+Config: defineLocales default → 'en'
+
+URLs that change (redirected)
+  /en/blog/news/first-post → /blog/news/first-post
+  …
+Old URLs now used by another entry (not redirected)
+  /blog/news/first-post
+  …
+Plan only: run again with --write to apply it (all or nothing).
+```
+
+Relisez-le, puis relancez la commande avec `--write`. Elle déplace les fichiers, modifie la configuration et écrit `redirects.json`.  
+Elle applique tout le plan, ou rien du tout.
+
+### Redirections
+
+Le fichier `redirects.json` associe chaque adresse qui disparaît à la nouvelle&nbsp;:
+
+```jsonc
+// redirects.json
+[{ "from": "/en/blog/news/launch", "to": "/blog/news/launch" }]
+```
+
+Donnez-le à Next.js, qui en tire des redirections permanentes&nbsp;:
+
+```ts
+// next.config.ts
+import { readFile } from 'node:fs/promises';
+
+import { toNextRedirects } from '@figatellultimate/next16';
+
+const nextConfig: NextConfig = {
+  /* … */
+  redirects: async () => toNextRedirects(JSON.parse(await readFile('redirects.json', 'utf8'))),
+};
+```
+
+Quand un article existe dans les deux langues, son ancienne adresse reste utilisée, par l’autre langue.  
+Ici, `/blog/news/launch` montre maintenant le texte anglais, et le sélecteur de langue mène au français.
+
+Vous pourrez changer encore d’avis&nbsp;: après plusieurs migrations, un ancien lien mène toujours à sa page en une seule redirection.
+
+### Dossier de la langue par défaut
+
+Les fichiers de la langue par défaut n’ont pas de dossier à eux.  
+Si vous préférez ranger aussi le français dans un dossier `fr/`, changez de notation&nbsp;:
+
+```sh npm
+npx figatellultimate migrate notation explicit --write
+```
+
+```sh pnpm
+pnpm figatellultimate migrate notation explicit --write
+```
+
+```sh yarn
+yarn figatellultimate migrate notation explicit --write
+```
+
+```sh bun
+bunx figatellultimate migrate notation explicit --write
+```
+
+Les fichiers changent de place, et les adresses restent les mêmes.
+
+<Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra vous félicite&nbsp;!">
+  Votre site parle maintenant plusieurs langues, et le sélecteur mène toujours à une page qui existe.
+</Corsicamon>

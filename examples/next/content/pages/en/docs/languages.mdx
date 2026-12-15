@@ -1,0 +1,347 @@
+---
+title: 'Languages'
+metadescription: 'Translate a page when it is ready, add a language, change the default one: your readers and your old links follow.'
+---
+
+# Languages
+
+Each translation is a file of its own, kept in its language’s folder.  
+You can therefore translate the site page by page, and publish each translation as soon as it is ready.
+
+## Translate a page
+
+Copy the file into the language’s folder, under the same name, then translate it:
+
+```text
+content/
+├── pages/
+│   ├── docs/
+│   │   └── setup.mdx       # /docs/setup
+│   └── en/
+│       └── docs/
+│           └── setup.mdx   # /en/docs/setup
+└── blog/
+    └── news/
+        ├── launch.mdx      # /blog/news/launch
+        └── en/
+            └── launch.mdx  # /en/blog/news/launch
+```
+
+Where the `en/` folder goes depends on the collection.  
+The pages keep it at their root, and the blog in each category, next to the original posts.
+
+Since both files have the same name, they make a single entry, written in two languages. The language switcher goes from one to the other. The sitemap and the `hreflang` tags link them too, for search engines.
+
+### Inherited fields
+
+<Corsicamon who="pietra" size="mini" mood="bored">
+  Must I copy the whole frontmatter into every translation?
+</Corsicamon>
+
+No. A translation only writes what changes.  
+The fields the collection lists in `shared`, here the date and the tags, come from the default language:
+
+```mdx
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+metadescription: 'Ce qu’apporte la première version.'
+date: 2026-03-01
+tags: [release]
+---
+```
+
+```mdx
+---
+# content/blog/news/en/launch.mdx
+title: 'Launch'
+metadescription: 'What the first version brings.'
+---
+```
+
+To take every omitted field from the French version, shared or not, add `inherit: fr` to the translation’s frontmatter. The completed frontmatter then goes through the schema in turn. If a required field is still missing, the build stops on the translation:
+
+```text
+$ figatellultimate build
+  content/blog/news/en/launch.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+```
+
+## Missing translations
+
+<Corsicamon who="pietra" size="mini" mood="confused">
+  Does every page have to exist in all my languages?
+</Corsicamon>
+
+No. A page written only in French is published only in French, and its translation joins it the day you add it.
+
+Until then, the language switcher takes the reader to the nearest translated page:
+
+```text
+content/pages/
+├── contact.mdx         # “English” leads to /en
+├── docs/
+│   ├── index.mdx       # “English” leads to /en/docs
+│   └── setup.mdx       # “English” leads to /en/docs
+└── en/
+    ├── index.mdx
+    └── docs/
+        └── index.mdx
+```
+
+### Strict mode
+
+If every page must exist in every language, turn on strict mode in the locales’ declaration:
+
+```ts
+// figatellultimate.config.ts
+locales: defineLocales({
+  list: { fr: { label: 'Français' }, en: { label: 'English' } },
+  default: 'fr',
+  strict: true, // every page in every language
+}),
+```
+
+A single missing translation then stops the build, which names the file to write:
+
+```text valid
+content/blog/news/
+├── launch.mdx       # French version
+└── en/
+    └── launch.mdx   # English version: the build passes
+```
+
+```text invalid
+content/blog/news/
+└── launch.mdx       # no English version
+
+# figatellultimate build
+#   content/blog/news/launch.mdx
+#     ✖ this entry has no "en" version, and translations are strict  [missing-translation]
+#       → write news/en/launch.mdx, or set `strict: false` on the collection
+```
+
+### Exception for one collection
+
+A collection can follow another rule than the site, with its own `strict` option.  
+That suits a blog where some posts stay in French:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  strict: false, // some posts stay in French
+}),
+```
+
+Your code cannot forget these exceptions, because a page missing from a language becomes a type error there:
+
+```ts
+// lib/posts.ts
+import { getBlogPost } from '#figatellultimate/blog';
+
+// only compiles if the post exists in English
+const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' });
+```
+
+## Add a language
+
+<Corsicamon who="pietra" size="mini" mood="scared">
+  If I add German, do I have to translate everything before the site goes live again?
+</Corsicamon>
+
+No. One command prepares the bare minimum, and the site builds right away.
+
+```sh npm
+npx figatellultimate add locale de
+```
+
+```sh pnpm
+pnpm figatellultimate add locale de
+```
+
+```sh yarn
+yarn figatellultimate add locale de
+```
+
+```sh bun
+bunx figatellultimate add locale de
+```
+
+```text
+figatellultimate add
+
+Written
+  + content/pages/de/index.mdx
+  + messages/de.ts
+  ~ figatellultimate.config.ts
+
+Next steps
+  Translate messages/de.ts and the pages copied for de.
+```
+
+The German home page is a copy of the original, for you to translate.  
+The `messages/de.ts` file holds the interface’s texts, in English at first.
+
+The other pages follow at your pace. An address such as `/de/docs` answers 404 until its file exists. In strict mode, however, the build asks for every translation before it passes.
+
+## Addresses
+
+The default language sits at the root of the site, and every other language starts with its code:
+
+- `content/pages/docs/setup.mdx` → `/docs/setup`
+- `content/pages/en/docs/setup.mdx` → `/en/docs/setup`
+
+### Prefix of the default language
+
+To give French its own prefix too, `/fr/docs/setup`, change two files:
+
+```ts
+// figatellultimate.config.ts
+defineConfig({
+  /* … */
+  urls: { defaultLocale: 'explicit' },
+});
+
+// i18n/routing.ts
+export const routing = defineRouting({
+  locales,
+  defaultLocale,
+  localePrefix: 'always', // `as-needed` when the default language is at the root
+  localeDetection: false,
+});
+```
+
+Old links keep working, because `/docs/setup` redirects to `/fr/docs/setup`.
+
+> [!WARNING]
+> Always change the two files together. With `as-needed`, the site would redirect `/fr/docs/setup` to `/docs/setup`, while the sitemap announces the first address.
+
+### Browser language
+
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Can an English reader land directly on the English version?
+</Corsicamon>
+
+Yes, if you decide so.  
+By default, an address shows everyone the same page, and the reader changes language with the switcher.
+
+To follow the language of their browser instead, turn on detection:
+
+```ts
+// i18n/routing.ts
+export const routing = defineRouting({
+  locales,
+  defaultLocale,
+  localePrefix: 'as-needed',
+  localeDetection: true, // browser in English: /docs → /en/docs
+});
+```
+
+> [!WARNING]
+> The redirect happens even if the page is not translated, and the reader then meets a 404 error. Keep this setting for a site in strict mode.
+
+## Change the default language
+
+<Corsicamon who="pietra" size="mini" mood="suspicious">
+  If English becomes the default language, will my old links break?
+</Corsicamon>
+
+No, they all lead to a page.  
+One command moves the files and notes the addresses to redirect.
+
+```sh npm
+npx figatellultimate migrate default-locale en
+```
+
+```sh pnpm
+pnpm figatellultimate migrate default-locale en
+```
+
+```sh yarn
+yarn figatellultimate migrate default-locale en
+```
+
+```sh bun
+bunx figatellultimate migrate default-locale en
+```
+
+It prints its plan first, and leaves your files alone:
+
+```text
+figatellultimate migrate
+✓ 12 files to move · 8 URLs to redirect
+
+Moves
+  content/blog/news/en/first-post.mdx → content/blog/news/first-post.mdx
+  content/blog/news/first-post.mdx → content/blog/news/fr/first-post.mdx
+  …
+Config: defineLocales default → 'en'
+
+URLs that change (redirected)
+  /en/blog/news/first-post → /blog/news/first-post
+  …
+Old URLs now used by another entry (not redirected)
+  /blog/news/first-post
+  …
+Plan only: run again with --write to apply it (all or nothing).
+```
+
+Read it, then run the command again with `--write`. It moves the files, updates the configuration and writes `redirects.json`.  
+It applies the whole plan, or nothing at all.
+
+### Redirects
+
+The `redirects.json` file pairs each address that goes away with the new one:
+
+```jsonc
+// redirects.json
+[{ "from": "/en/blog/news/launch", "to": "/blog/news/launch" }]
+```
+
+Give it to Next.js, which turns it into permanent redirects:
+
+```ts
+// next.config.ts
+import { readFile } from 'node:fs/promises';
+
+import { toNextRedirects } from '@figatellultimate/next16';
+
+const nextConfig: NextConfig = {
+  /* … */
+  redirects: async () => toNextRedirects(JSON.parse(await readFile('redirects.json', 'utf8'))),
+};
+```
+
+When a post exists in both languages, its old address stays in use, by the other language.  
+Here, `/blog/news/launch` now shows the English text, and the language switcher leads to the French one.
+
+You can still change your mind: after several migrations, an old link always reaches its page in a single redirect.
+
+### Folder of the default language
+
+The default language’s files have no folder of their own.  
+If you would rather keep French in a `fr/` folder too, change the notation:
+
+```sh npm
+npx figatellultimate migrate notation explicit --write
+```
+
+```sh pnpm
+pnpm figatellultimate migrate notation explicit --write
+```
+
+```sh yarn
+yarn figatellultimate migrate notation explicit --write
+```
+
+```sh bun
+bunx figatellultimate migrate notation explicit --write
+```
+
+The files move, and the addresses stay the same.
+
+<Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra congratulates you!">
+  Your site now speaks several languages, and the language switcher always leads to a page that exists.
+</Corsicamon>

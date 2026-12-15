@@ -1,7 +1,7 @@
 ---
 featuredPictureUrl: /covers/placeholder-196.jpeg
 title: 'Rédaction du contenu'
-metadescription: 'Écrire les pages d’un site, les traduire, en garder une en brouillon, et comprendre le message quand le build refuse un article.'
+metadescription: 'Écrire un article, l’illustrer, le garder en brouillon jusqu’au bon jour, et comprendre le message quand le build le refuse.'
 order: 3
 ---
 
@@ -20,7 +20,7 @@ content/blog/news/
 
 ## Fichiers et URL
 
-Chaque dossier du chemin a un sens, que fixe la grammaire de la collection. Dans ce blog, `news` est une catégorie et `en` une langue. Les deux fichiers `launch.mdx` forment donc une seule entrée, écrite en deux langues. Le sélecteur de langue passe de l’une à l’autre. Le sitemap et les balises `hreflang` les relient aussi, pour les moteurs de recherche.
+Chaque dossier du chemin a un sens, que fixe la grammaire de la collection. Dans ce blog, `news` est une catégorie et `en` une langue. Les deux fichiers `launch.mdx` forment donc une seule entrée, écrite en deux langues.
 
 Pour désigner une entrée, la configuration utilise sa clé, c’est-à-dire son chemin sans langue ni extension.  
 Ici, la clé est `news/launch`.
@@ -57,64 +57,6 @@ const nextConfig: NextConfig = {
 };
 ```
 
-## Langues
-
-### Dossiers de langue
-
-Un fichier rangé hors de tout dossier de langue est écrit dans la langue par défaut. C’est la notation implicite. En notation explicite, chaque langue a son propre dossier, même la langue par défaut.
-
-### Traductions manquantes
-
-<Corsicamon who="figatellu" size="mini" mood="confused">
-  Est-ce que chaque page doit exister dans toutes mes langues&nbsp;?
-</Corsicamon>
-
-Non. Une page écrite seulement en français n’est publiée qu’en français. Sur cette page, le lien «&nbsp;English&nbsp;» mène à la rubrique parente si elle existe en anglais, sinon à l’accueil en anglais.
-
-### Mode strict
-
-Pour exiger chaque page dans chaque langue, activez le mode strict dans la déclaration des langues&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-locales: defineLocales({
-  list: ['fr', 'en'],
-  default: 'fr',
-  strict: true, // chaque page dans chaque langue
-}),
-```
-
-Chaque traduction manquante arrête alors le build.  
-Le message nomme le fichier à écrire&nbsp;:
-
-```text
-$ figatellultimate build
-  content/blog/news/launch.mdx
-    ✖ this entry has no "en" version, and translations are strict  [missing-translation]
-      → write news/en/launch.mdx, or set `strict: false` on the collection
-```
-
-Une collection peut échapper au mode strict.  
-C’est utile pour un blog dont certains articles restent en français&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-blog: defineCollection({
-  /* … */
-  strict: false, // certains articles restent en français
-}),
-```
-
-Dans le code de l’application, une page absente d’une langue devient une erreur de type&nbsp;:
-
-```ts
-// lib/posts.ts
-import { getBlogPost } from '#figatellultimate/blog';
-
-// ne compile que si l’article existe en anglais
-const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' });
-```
-
 ## Frontmatter
 
 ### Champs vérifiés
@@ -126,39 +68,111 @@ Vous l’écrivez avec valibot, zod ou toute autre bibliothèque compatible Stan
 ---
 # content/blog/news/launch.mdx
 title: 'Lancement'
-description: 'Ce qu’apporte la première version.'
+metadescription: 'Ce qu’apporte la première version.'
 date: 2026-03-01
+authors: [editors]
 tags: [release]
 ---
 
 # Lancement
 ```
 
-### Champs des traductions
+### Champs d’un site créé
 
-<Corsicamon who="figatellu" size="mini" mood="bored">
-  Il faut que je recopie tout le frontmatter dans chaque traduction&nbsp;?
-</Corsicamon>
+Un site créé avec `npm create figatellultimate` comprend déjà ces champs&nbsp;:
 
-Non. Une traduction n’écrit que ce qui change.  
-Les champs que la collection déclare partagés, ici la date et les tags, viennent de la langue par défaut&nbsp;:
+| Champ                | Rôle                                                                              |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `title`              | Le titre de la page, dans l’onglet, les menus et les listes. Obligatoire.         |
+| `metadescription`    | La description que montrent Google et les aperçus de liens. Obligatoire.          |
+| `featuredPictureUrl` | L’image de la carte et des aperçus de liens, comme `/covers/launch.jpeg`.         |
+| `metaTitle`          | Un titre d’onglet différent du titre de la page.                                  |
+| `order`              | La place de la page parmi ses voisines, dans la collection des pages.             |
+| `updated`            | La date de la dernière modification, pour le sitemap et les moteurs de recherche. |
+| `draft`              | `true` garde la page en brouillon.                                                |
+| `noindex`            | `true` cache la page aux moteurs de recherche.                                    |
+| `canonical`          | L’adresse d’origine d’un texte publié ailleurs.                                   |
+| `robots`             | Une consigne précise aux moteurs de recherche, comme `nosnippet`.                 |
+| `llmExclude`         | `true` retire la page de `llms.txt`.                                              |
+
+Un article de blog a trois champs de plus, tous obligatoires&nbsp;: `date`, `authors` et `tags`.
+
+Pour ajouter un champ, déclarez-le dans le schéma, dans `content-collections.ts`.
+
+## Mise en forme
+
+Le texte s’écrit en Markdown, avec les tableaux et les listes de tâches de GitHub.  
+Les titres `##` et `###` forment le sommaire de la page, et chacun reçoit une ancre à partager.
+
+### Liens
+
+Un lien interne s’écrit avec l’adresse de la page, et non avec le chemin du fichier&nbsp;:
 
 ```mdx
----
-# content/blog/news/en/launch.mdx
-title: 'Launch'
-description: 'What the first version brings.'
----
+{/* content/blog/news/launch.mdx */}
+
+Lisez [l’annonce précédente](/blog/news/beta) ou [son annexe](/blog/news/beta#annexe).
 ```
 
-Pour reprendre tous les champs omis, partagés ou non, ajoutez `inherit: fr` au frontmatter de la traduction. Le frontmatter ainsi complété passe à son tour par le schéma. S’il manque encore un champ obligatoire, le build s’arrête sur la traduction&nbsp;:
+Le build vérifie les images, mais pas les liens.  
+Après avoir renommé une page, cherchez donc son ancienne adresse dans le dossier `content/`.
 
-```text
-$ figatellultimate build
-  content/blog/news/en/launch.mdx
-    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
-      → add `title:` to the frontmatter
+Un lien vers un autre site reçoit `rel="nofollow"`, qui demande aux moteurs de recherche de ne pas en tenir compte.  
+Pour recommander une adresse, écrivez le lien avec `rel="follow"`&nbsp;:
+
+```mdx
+{/* content/blog/news/launch.mdx */}
+
+Merci à <a href="https://example.org" rel="follow">notre partenaire</a>.
 ```
+
+### Images
+
+Rangez l’image dans le dossier `public/`, puis donnez son chemin depuis ce dossier.  
+Une image seule dans son paragraphe devient une figure, et son titre, écrit entre guillemets, lui sert de légende&nbsp;:
+
+```mdx
+{/* content/pages/docs/content.mdx */}
+
+![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')
+```
+
+![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')
+
+### Encadrés
+
+Un encadré met à part une mise en garde ou un conseil. Il s’écrit avec la syntaxe de GitHub&nbsp;: une citation devient un encadré quand sa première ligne donne un type, `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`. Un titre facultatif peut suivre le type&nbsp;:
+
+```mdx
+{/* content/pages/docs/migration.mdx */}
+
+> [!WARNING] Avant de migrer
+> Sauvegardez le contenu, puis lancez `figatellultimate build` pour voir tous les diagnostics.
+```
+
+> [!WARNING] Avant de migrer
+> Sauvegardez le contenu, puis lancez `figatellultimate build` pour voir tous les diagnostics.
+
+Sans titre, l’encadré affiche le nom de son type, dans la langue du lecteur&nbsp;:
+
+> [!TIP]
+> Un encadré se lit d’un coup d’œil, alors gardez-le court.
+
+#### Encadrés repliables
+
+Un détail que peu de lecteurs cherchent peut rester replié, avec `-` après le type&nbsp;:
+
+```mdx
+{/* content/pages/docs/migration.mdx */}
+
+> [!NOTE]- Depuis une ancienne version
+> Mettez d’abord la version à jour, puis suivez les mêmes étapes.
+```
+
+> [!NOTE]- Depuis une ancienne version
+> Mettez d’abord la version à jour, puis suivez les mêmes étapes.
+
+Avec `+`, l’encadré s’affiche ouvert, et le lecteur peut le replier.
 
 ## Brouillons et pages discrètes
 
@@ -225,54 +239,6 @@ Le bilan distingue trois niveaux&nbsp;:
 - un avertissement, marqué ▲, laisse le build aller au bout, par exemple sur une réservation qui ne correspond à aucune entrée&nbsp;;
 - une information, marquée ℹ, explique un choix du build, comme ici pour le dossier `news`&nbsp;: faute d’image déclarée, il montre celle de son article le plus récent.
 
-## Encadrés
-
-Un encadré met à part une mise en garde ou un conseil. Il s’écrit avec la syntaxe de GitHub&nbsp;: une citation devient un encadré quand sa première ligne donne un type, `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` ou `[!CAUTION]`. Un titre facultatif peut suivre le type&nbsp;:
-
-```mdx
-{/* content/pages/docs/migration.mdx */}
-
-> [!WARNING] Avant de migrer
-> Sauvegardez le contenu, puis lancez `figatellultimate build` pour voir tous les diagnostics.
-```
-
-> [!WARNING] Avant de migrer
-> Sauvegardez le contenu, puis lancez `figatellultimate build` pour voir tous les diagnostics.
-
-Sans titre, l’encadré affiche le nom de son type, dans la langue du lecteur&nbsp;:
-
-> [!TIP]
-> Un encadré se lit d’un coup d’œil, alors gardez-le court.
-
-### Encadrés repliables
-
-Un détail que peu de lecteurs cherchent peut rester replié, avec `-` après le type&nbsp;:
-
-```mdx
-{/* content/pages/docs/migration.mdx */}
-
-> [!NOTE]- Depuis une ancienne version
-> Mettez d’abord la version à jour, puis suivez les mêmes étapes.
-```
-
-> [!NOTE]- Depuis une ancienne version
-> Mettez d’abord la version à jour, puis suivez les mêmes étapes.
-
-Avec `+`, l’encadré s’affiche ouvert, et le lecteur peut le replier.
-
-## Figures
-
-Une image seule dans son paragraphe devient une figure.  
-Son titre, écrit entre guillemets après le chemin, lui sert de légende&nbsp;:
-
-```mdx
-{/* content/pages/docs/content.mdx */}
-
-![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')
-```
-
-![Une couverture d’exemple](/covers/placeholder-1.jpeg 'Une légende sous l’image')
-
 <Corsicamon who="figatellu" size="big" mood="grinning" caption="Figatellu vous félicite&nbsp;!">
-  Vous savez où ranger une page, la traduire, la garder en brouillon et lire le bilan du build.
+  Vous savez où ranger une page, la mettre en forme, la garder en brouillon et lire le bilan du build.
 </Corsicamon>

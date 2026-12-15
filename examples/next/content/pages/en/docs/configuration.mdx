@@ -79,14 +79,20 @@ defineConfig({
     },
     default: 'en',
     notation: 'implicit', // no folder for the default language (`explicit` to give it one)
-    strict: true, // every entry in every language (`false` by default)
+    strict: true, // a missing translation stops the build (`false` by default)
   }),
 });
 ```
 
 ### Default language folder
 
-The `notation` decides whether the default language has a folder of its own, in every collection at once:
+<Corsicamon who="coppa" size="mini" mood="confused">
+  If I give every language a folder, even English, do my addresses change?
+</Corsicamon>
+
+No. The `notation` arranges the files, and the addresses stay the same.
+
+It applies to every collection at once:
 
 ```text
 # notation: 'implicit'
@@ -103,53 +109,7 @@ content/blog/news/
     └── launch.mdx
 ```
 
-Addresses stay the same from one notation to the other.  
-Their language prefix is set separately, with `urls.defaultLocale`.
-
-### Missing translations
-
-<Corsicamon who="coppa" size="mini" mood="confused">
-  My site is in English and Arabic, can I publish a post before its translation?
-</Corsicamon>
-
-Yes, by default.  
-The post appears in the languages you wrote it in, and its translation joins it the day you add it.
-
-With `strict: true`, on the other hand, every entry must exist in every language.  
-A single missing translation stops the build on that file:
-
-```text valid
-content/blog/news/releases/
-├── first.mdx        # English version, the default language
-└── ar/
-    └── first.mdx    # Arabic version: the build passes
-```
-
-```text invalid
-content/blog/news/releases/
-└── first.mdx        # no Arabic version
-
-# figatellultimate build
-#   content/blog/news/releases/first.mdx
-#     ✖ this entry has no "ar" version, and translations are strict  [missing-translation]
-#       → write news/releases/ar/first.mdx, or set `strict: false` on the collection
-```
-
-### Exception for one collection
-
-A collection can follow another rule than the locales with its own `strict` option.  
-Here, the site requires every translation, except for the blog:
-
-```ts
-// figatellultimate.config.ts
-defineConfig({
-  locales: defineLocales({ list: { en, ar }, default: 'en', strict: true }),
-  collections: {
-    pages: defineCollection({/* … */}), // every page in `en` and in `ar`
-    blog: defineCollection({ /* … */ strict: false }), // a post may exist in English only
-  },
-});
-```
+The addresses’ language prefix is set separately, with `urls.defaultLocale`.
 
 ### Shared fields
 

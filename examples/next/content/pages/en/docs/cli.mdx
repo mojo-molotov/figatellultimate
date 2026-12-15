@@ -115,75 +115,30 @@ A warning lets the pull request through, since it breaks nothing.
 
 Yes. The command prints its plan, and your files stay in place until you add `--write`.
 
-### Default language
-
-A site born in French finds most of its readers in English?  
-English can take the addresses without a prefix.
-
 ```sh npm
-npx figatellultimate migrate default-locale en
+npx migrate default-locale en
 ```
 
 ```sh pnpm
-pnpm figatellultimate migrate default-locale en
+pnpm migrate default-locale en
 ```
 
 ```sh yarn
-yarn figatellultimate migrate default-locale en
+yarn migrate default-locale en
 ```
 
 ```sh bun
-bunx figatellultimate migrate default-locale en
+bunx migrate default-locale en
 ```
 
-Here is the plan for this site:
+| Command                           | What changes                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `migrate default-locale <locale>` | The default language, where the files are and their addresses, noted in `redirects.json`. |
+| `migrate notation explicit`       | The default language gets a folder of its own. The addresses stay the same.               |
+| `migrate notation implicit`       | The opposite: the default language’s files leave their folder.                            |
 
-```text
-figatellultimate migrate
-✓ 1516 files to move · 920 URLs to redirect
-
-Moves
-  content/pages/en/docs/configuration.mdx → content/pages/docs/configuration.mdx
-  content/pages/docs/configuration.mdx → content/pages/fr/docs/configuration.mdx
-  …
-Config: defineLocales default → 'en'
-
-URLs that change (redirected)
-  /en/docs/configuration → /docs/configuration
-  …
-Old URLs now used by another entry (not redirected)
-  /docs/configuration
-  …
-Plan only: run again with --write to apply it (all or nothing).
-```
-
-Read it, then add `--write`. The command moves the files, updates the configuration and writes `redirects.json`.  
-It applies the whole plan or nothing at all.
-
-After several migrations, an old link still reaches its page in a single redirect.
-
-### Folder notation
-
-The default language has no folder of its own.  
-If you would rather give it one, such as `en/`, change the notation:
-
-```sh npm
-npx figatellultimate migrate notation explicit --write
-```
-
-```sh pnpm
-pnpm figatellultimate migrate notation explicit --write
-```
-
-```sh yarn
-yarn figatellultimate migrate notation explicit --write
-```
-
-```sh bun
-bunx figatellultimate migrate notation explicit --write
-```
-
-The files move, and the addresses stay the same.
+A migration applies as a whole, or not at all.  
+If two files were to end in the same place, the command names them and moves neither.
 
 ## Additions
 
@@ -195,14 +150,14 @@ No. The command reads your files first, and stops before writing if one of them 
 
 ### Section or feature
 
-| Argument        | Adds                                         |
-| --------------- | -------------------------------------------- |
-| `blog`          | A blog, its listings and its RSS feed.       |
-| `landing`       | Landing pages, under a base of their own.    |
-| `search`        | The search and the script of its index.      |
-| `llms`          | `llms.txt` and the pages in Markdown.        |
-| `tailwind`      | Tailwind CSS and its PostCSS file.           |
-| `locale <code>` | A language, with its messages and its pages. |
+| Argument        | Adds                                             |
+| --------------- | ------------------------------------------------ |
+| `blog`          | A blog, its listings and its RSS feed.           |
+| `landing`       | Landing pages, under a base of their own.        |
+| `search`        | The search and the script of its index.          |
+| `llms`          | `llms.txt` and the pages in Markdown.            |
+| `tailwind`      | Tailwind CSS and its PostCSS file.               |
+| `locale <code>` | A language, with its messages and its home page. |
 
 You can ask for several at once.  
 Without an argument, the command offers you whatever is still missing:
@@ -226,7 +181,7 @@ bunx figatellultimate add blog search
 It writes the files, the configuration, the messages, the scripts and the dependencies in `package.json`.  
 It then prints what is left for you to do, such as installing the packages.
 
-### Language
+### Dry run
 
 Before adding German, see what the command would change:
 

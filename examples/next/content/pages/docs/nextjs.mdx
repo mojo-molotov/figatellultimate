@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-82.jpeg
 title: 'Next.js'
 metadescription: 'De la route au résultat de recherche : ce que Next.js publie de votre contenu, et comment changer une page sans toucher aux autres.'
-order: 6
+order: 9
 ---
 
 # Next.js
@@ -644,35 +644,6 @@ export default function robots() {
 }
 ```
 
-## Flux RSS
-
-<Corsicamon who="coppa" size="mini" mood="smug">
-  Est-ce que mes lecteurs pourront suivre mon blog dans leur lecteur de flux&nbsp;?
-</Corsicamon>
-
-Oui. Chaque langue a son flux, avec ses 20 articles les plus récents&nbsp;:
-
-```ts
-// app/[locale]/feed.xml/route.ts
-import { blogRoutes } from '@/lib/routes';
-
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-export const { generateStaticParams, GET } = blogRoutes.feedRoute;
-```
-
-Pour que les navigateurs et les lecteurs de flux le trouvent depuis n’importe quelle page, donnez son nom au kit&nbsp;:
-
-```tsx
-// lib/site.tsx
-export const siteKit = createNextSite(siteCore, {
-  /* … */
-  head: { feedSegment: 'feed.xml' }, // <link rel="alternate" type="application/rss+xml">
-});
-```
-
-Chaque article du flux porte son titre, son lien, sa date, ses auteurs et ses tags, avec sa description si elle est renseignée.
-
 ## Données structurées
 
 Un moteur de recherche peut afficher l’auteur, la date ou le fil d’Ariane d’un article dans ses résultats.  
@@ -759,37 +730,6 @@ export const agentCatalog = () =>
 ```
 
 Ce site y liste sa skill, [use-figatellultimate](/skills/use-figatellultimate/SKILL.md).
-
-## Redirections
-
-<Corsicamon who="coppa" size="mini" mood="scared">
-  Si je change la langue par défaut, est-ce que mes anciens liens vont casser&nbsp;?
-</Corsicamon>
-
-Non, ils mènent tous à une page.  
-La migration note dans `redirects.json` chaque adresse qui disparaît, avec la nouvelle&nbsp;:
-
-```jsonc
-// redirects.json
-[{ "from": "/en/blog/news/launch", "to": "/blog/news/launch" }]
-```
-
-Quand un article existe dans les deux langues, son ancienne adresse reste utilisée, par l’autre langue.  
-Si l’anglais devient la langue par défaut, `/blog/news/launch` montre ainsi le texte anglais, et le sélecteur de langue mène au français.
-
-Next.js en tire ses redirections permanentes&nbsp;:
-
-```ts
-// next.config.ts
-import { readFile } from 'node:fs/promises';
-
-import { toNextRedirects } from '@figatellultimate/next16';
-
-export default {
-  // redirections permanentes
-  redirects: async () => toNextRedirects(JSON.parse(await readFile('redirects.json', 'utf8'))),
-};
-```
 
 ## Liens et images
 

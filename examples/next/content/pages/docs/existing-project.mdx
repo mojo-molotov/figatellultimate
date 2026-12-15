@@ -1,0 +1,348 @@
+---
+featuredPictureUrl: /covers/placeholder-118.jpeg
+title: 'Projet existant'
+metadescription: 'Votre site Next.js garde ses pages. Quelques fichiers lui ajoutent un blog ou une documentation en MDX, vérifiés à chaque build.'
+order: 2
+---
+
+# Projet existant
+
+Vous avez déjà un site Next.js, et vous voulez y écrire des pages en MDX.  
+figatellultimate peut prendre en charge toutes les URL du site, ou seulement une partie, comme un blog sous `/blog`.
+
+## Prérequis
+
+- Node.js ≥ 24
+- Next.js ≥ 16.4, avec l’App Router
+- ESM (`"type": "module"` dans le fichier `package.json`)
+
+## Installation des paquets
+
+```sh npm
+npm install -D @figatellultimate/cli @figatellultimate/core
+npm install -D @figatellultimate/content-collections @content-collections/core
+npm install @content-collections/mdx valibot
+```
+
+```sh pnpm
+pnpm add -D @figatellultimate/cli @figatellultimate/core
+pnpm add -D @figatellultimate/content-collections @content-collections/core
+pnpm add @content-collections/mdx valibot
+```
+
+```sh yarn
+yarn add -D @figatellultimate/cli @figatellultimate/core
+yarn add -D @figatellultimate/content-collections @content-collections/core
+yarn add @content-collections/mdx valibot
+```
+
+```sh bun
+bun add -d @figatellultimate/cli @figatellultimate/core
+bun add -d @figatellultimate/content-collections @content-collections/core
+bun add @content-collections/mdx valibot
+```
+
+## Configuration du projet
+
+### Alias du code généré
+
+L’application lit le contenu dans du code généré, que le build range dans le dossier `.figatellultimate/`.  
+Ajoutez au fichier `package.json` un alias pour importer ce code&nbsp;:
+
+```json
+// package.json
+{
+  "type": "module",
+  "imports": { "#figatellultimate/*": "./.figatellultimate/*/index.js" }
+}
+```
+
+Chaque build réécrit ce dossier, comme celui de Content Collections.  
+Laissez les deux hors de git&nbsp;:
+
+```sh
+# .gitignore
+.figatellultimate/
+.content-collections/
+```
+
+### Lancement avec Next
+
+Le code généré doit suivre le contenu, à chaque `next dev` comme à chaque `next build`. Le plugin Next s’en charge, et vos scripts ne changent pas. Si vous préférez vous en passer, deux scripts lancent figatellultimate avant Next&nbsp;:
+
+```ts next-plugin
+// next.config.ts
+import { withFigatellultimateNext } from '@figatellultimate/cli/next';
+import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {};
+
+// next dev lance aussi figatellultimate watch, et next build construit le contenu avant
+export default withFigatellultimateNext(nextConfig);
+```
+
+```json dev-command
+// package.json
+// figatellultimate watch, puis next dev une fois le contenu construit
+"dev": "figatellultimate dev -- next dev",
+"build": "figatellultimate build && next build"
+```
+
+Avec la commande dev, le build peut aussi se répartir sur deux scripts.  
+`prebuild` construit alors le contenu, puis `build` lance Next&nbsp;:
+
+```json single-build
+// package.json
+"build": "figatellultimate build && next build"
+```
+
+```json with-prebuild
+// package.json
+// lancé avant `build`, qui ne démarre pas s’il échoue
+"prebuild": "figatellultimate build",
+"build": "next build"
+```
+
+npm, Bun et pnpm, depuis sa version 8, lancent `prebuild` avant `build` sans réglage. Avec une version plus ancienne de pnpm, ajoutez `enable-pre-post-scripts=true` au fichier `.npmrc`. Yarn, à partir de sa version 2, ne lance plus les scripts `pre`&nbsp;: gardez-y le script unique.
+
+## Définition du contenu
+
+Deux fichiers décrivent le contenu. `content-collections.ts` dit où trouver les fichiers MDX et comment les compiler. `figatellultimate.config.ts` déclare les langues du site et le sens de chaque dossier.
+
+```ts
+// content-collections.ts
+import { defineCollection, defineConfig } from '@content-collections/core';
+import { compileMDX } from '@content-collections/mdx';
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
+import * as v from 'valibot';
+
+const pages = withFigatellultimate(
+  defineCollection({
+    name: 'pages',
+    directory: 'content/pages',
+    include: '**/*.mdx',
+    schema: v.object({ title: v.string(), content: v.string() }), // frontmatter
+    transform: async (document, context) => ({ ...document, mdx: await compileMDX(context, document) }),
+  }),
+);
+
+export default defineConfig({ content: [pages] });
+```
+
+<Corsicamon who="donkey-sausage" size="mini" mood="confused">
+  Mes articles sont déjà en MDX dans un autre dossier, est-ce que je dois les déplacer&nbsp;?
+</Corsicamon>
+
+Non. Dans le fichier `content-collections.ts`, indiquez leur dossier avec l’option `directory`. Le chemin part du dossier de ce fichier et doit rester dans le projet.
+
+```ts
+// figatellultimate.config.ts
+import { join } from 'node:path';
+
+import { createContentCollectionsSource } from '@figatellultimate/content-collections';
+import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
+
+export default defineConfig({
+  locales: defineLocales({ list: ['fr'], default: 'fr' }),
+  collections: {
+    pages: defineCollection({
+      entry: 'page',
+      base: '',
+      grammar: [locale(), rest('path'), slug()], // sens des dossiers
+      metadata: { title: 'title' },
+    }),
+  },
+  splitRoutes: false, // une seule route pour toutes les pages
+  source: createContentCollectionsSource({
+    configPath: join(import.meta.dirname, 'content-collections.ts'),
+    projectRoot: import.meta.dirname,
+  }),
+});
+```
+
+## Rendu des pages
+
+Une seule route peut servir toutes les pages du site. Elle les construit à l’avance et donne à chacune le titre de son frontmatter.  
+Pour séparer les sections, l’onglet «&nbsp;Une route par base&nbsp;» montre la variante avec `splitRoutes: true`.
+
+```tsx one-route
+// app/[[...url]]/page.tsx (remplace app/page.tsx)
+import { MDXContent } from '@content-collections/mdx/react';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+
+import { findByUrl, mountedUrls, segmentsOf, urlOf } from '#figatellultimate/urls';
+
+export const dynamicParams = false; // URL inconnue, 404
+
+export function generateStaticParams() {
+  return mountedUrls.map((item) => ({ url: segmentsOf(item.url, item.locale) }));
+}
+
+async function entryOf({ params }: PageProps<'/[[...url]]'>) {
+  const { url } = await params;
+  const found = await findByUrl(urlOf('fr', url));
+
+  if (found?.kind !== 'entry') notFound();
+
+  return found.entry;
+}
+
+export async function generateMetadata(props: PageProps<'/[[...url]]'>): Promise<Metadata> {
+  const { data } = await entryOf(props);
+
+  return { title: data.title };
+}
+
+export default async function Page(props: PageProps<'/[[...url]]'>) {
+  const { data } = await entryOf(props);
+
+  return <MDXContent code={data.mdx} />;
+}
+```
+
+```tsx route-per-base
+// app/[[...url]]/page.tsx, avec `splitRoutes: true` dans figatellultimate.config.ts
+import { MDXContent } from '@content-collections/mdx/react';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+
+import { pageAt, routeParamsOf } from '#figatellultimate/urls';
+
+export const dynamicParams = false; // URL inconnue, 404
+
+export function generateStaticParams() {
+  return routeParamsOf('').map(({ url }) => ({ url }));
+}
+
+async function entryOf({ params }: PageProps<'/[[...url]]'>) {
+  const { url } = await params;
+  const found = await pageAt(Promise.resolve({ locale: 'fr', url }), '');
+
+  if (found?.kind !== 'entry') notFound();
+
+  return found.entry;
+}
+
+export async function generateMetadata(props: PageProps<'/[[...url]]'>): Promise<Metadata> {
+  const { data } = await entryOf(props);
+
+  return { title: data.title };
+}
+
+export default async function Page(props: PageProps<'/[[...url]]'>) {
+  const { data } = await entryOf(props);
+
+  return <MDXContent code={data.mdx} />;
+}
+```
+
+### Projet avec Cache Components
+
+`create-next-app` active `cacheComponents` dans les nouveaux projets. Si votre fichier `next.config.ts` contient cette option, Next refuse `dynamicParams` et arrête le build. Remplacez cette ligne de la route&nbsp;:
+
+```tsx
+// app/[[...url]]/page.tsx
+export const ensureStatic = 'navigation'; // URL inconnue, 404
+```
+
+Ne vous contentez pas de retirer `dynamicParams`&nbsp;: une URL inconnue répondrait alors 200 au lieu de 404.
+
+## Création d’une page
+
+```mdx
+---
+# content/pages/index.mdx
+title: 'Bonjour'
+---
+
+# Bonjour
+
+Ma première page, écrite en MDX.
+```
+
+Chaque fichier de `content/pages` devient une page, à l’URL de son chemin&nbsp;:
+
+- `content/pages/index.mdx` → `/`
+- `content/pages/guide/setup.mdx` → `/guide/setup`
+
+Vos scripts habituels suffisent pour la voir&nbsp;: `dev` met le site à jour à chaque enregistrement, et `build` vérifie tout le contenu avant de construire le site.
+
+## Ajout d’un blog seul
+
+<Corsicamon who="donkey-sausage" size="mini" mood="scared">
+  Et si je veux garder mes pages actuelles et ajouter seulement un blog&nbsp;?
+</Corsicamon>
+
+Oui, c’est possible.  
+Donnez une `base` à la collection&nbsp;: ses pages vivent toutes sous ce préfixe, et votre fichier `app/page.tsx` reste en place.
+
+```ts
+// figatellultimate.config.ts
+collections: {
+  blog: defineCollection({
+    entry: 'post',
+    base: 'blog', // toutes ses URL commencent par /blog
+    grammar: [locale(), rest('path'), slug()],
+    metadata: { title: 'title' },
+  }),
+},
+splitRoutes: true,
+```
+
+Dans le fichier `content-collections.ts`, la collection prend le même nom, `blog`, et son `directory` devient `content/blog`.  
+La route passe dans le dossier de la base&nbsp;:
+
+```tsx
+// app/blog/[[...url]]/page.tsx
+import { MDXContent } from '@content-collections/mdx/react';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+
+import { pageAt, routeParamsOf } from '#figatellultimate/urls';
+
+export const dynamicParams = false; // URL inconnue, 404
+
+export function generateStaticParams() {
+  return routeParamsOf('blog').map(({ url }) => ({ url }));
+}
+
+async function entryOf({ params }: PageProps<'/blog/[[...url]]'>) {
+  const { url } = await params;
+  const found = await pageAt(Promise.resolve({ locale: 'fr', url }), 'blog');
+
+  if (found?.kind !== 'entry') notFound();
+
+  return found.entry;
+}
+
+export async function generateMetadata(props: PageProps<'/blog/[[...url]]'>): Promise<Metadata> {
+  const { data } = await entryOf(props);
+
+  return { title: data.title };
+}
+
+export default async function Page(props: PageProps<'/blog/[[...url]]'>) {
+  const { data } = await entryOf(props);
+
+  return <MDXContent code={data.mdx} />;
+}
+```
+
+Vos pages et celles du blog vivent alors côte à côte&nbsp;:
+
+```text
+app/
+├── page.tsx                  # votre page d’accueil, inchangée
+└── blog/[[...url]]/page.tsx
+content/
+└── blog/
+    ├── index.mdx             # /blog
+    └── news/
+        └── launch.mdx        # /blog/news/launch
+```
+
+<Corsicamon who="donkey-sausage" size="big" mood="grinning" caption="Donkey Sausage vous félicite&nbsp;!">
+  Votre projet Next.js sait maintenant lire, vérifier et afficher du contenu en MDX, sur tout le site ou sous une seule
+  adresse.
+</Corsicamon>

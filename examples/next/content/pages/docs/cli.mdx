@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-250.jpeg
 title: 'Ligne de commande'
 metadescription: 'Bloquer une pull request qui casse un article, changer de langue par défaut sans perdre un lien, ajouter un blog à un site existant.'
-order: 11
+order: 14
 ---
 
 # Ligne de commande
@@ -117,75 +117,30 @@ Un avertissement laisse passer la pull request, car il ne casse rien.
 
 Oui. La commande affiche son plan, et vos fichiers restent en place tant que vous n’ajoutez pas `--write`.
 
-### Langue par défaut
-
-Un site né en français trouve surtout ses lecteurs en anglais&nbsp;?  
-L’anglais peut prendre les adresses sans préfixe.
-
 ```sh npm
-npx figatellultimate migrate default-locale en
+npx migrate default-locale en
 ```
 
 ```sh pnpm
-pnpm figatellultimate migrate default-locale en
+pnpm migrate default-locale en
 ```
 
 ```sh yarn
-yarn figatellultimate migrate default-locale en
+yarn migrate default-locale en
 ```
 
 ```sh bun
-bunx figatellultimate migrate default-locale en
+bunx migrate default-locale en
 ```
 
-Voici le plan pour ce site&nbsp;:
+| Commande                          | Ce qui change                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `migrate default-locale <langue>` | La langue par défaut, l’emplacement des fichiers et leurs adresses, notées dans `redirects.json`. |
+| `migrate notation explicit`       | La langue par défaut reçoit son propre dossier. Les adresses restent les mêmes.                   |
+| `migrate notation implicit`       | Le contraire&nbsp;: les fichiers de la langue par défaut quittent leur dossier.                   |
 
-```text
-figatellultimate migrate
-✓ 1516 files to move · 920 URLs to redirect
-
-Moves
-  content/pages/en/docs/configuration.mdx → content/pages/docs/configuration.mdx
-  content/pages/docs/configuration.mdx → content/pages/fr/docs/configuration.mdx
-  …
-Config: defineLocales default → 'en'
-
-URLs that change (redirected)
-  /en/docs/configuration → /docs/configuration
-  …
-Old URLs now used by another entry (not redirected)
-  /docs/configuration
-  …
-Plan only: run again with --write to apply it (all or nothing).
-```
-
-Relisez-le, puis ajoutez `--write`. La commande déplace les fichiers, modifie la configuration et écrit `redirects.json`.  
-Elle applique tout le plan, ou rien du tout.
-
-Après plusieurs migrations, un ancien lien mène toujours à sa page en une seule redirection.
-
-### Notation des dossiers
-
-La langue par défaut n’a pas de dossier à elle.  
-Si vous préférez que le français ait aussi son dossier `fr/`, changez de notation&nbsp;:
-
-```sh npm
-npx figatellultimate migrate notation explicit --write
-```
-
-```sh pnpm
-pnpm figatellultimate migrate notation explicit --write
-```
-
-```sh yarn
-yarn figatellultimate migrate notation explicit --write
-```
-
-```sh bun
-bunx figatellultimate migrate notation explicit --write
-```
-
-Les fichiers changent de place, et les adresses restent les mêmes.
+Une migration s’applique en entier, ou pas du tout.  
+Si deux fichiers devaient finir à la même place, la commande les nomme et n’en déplace aucun.
 
 ## Ajouts
 
@@ -197,14 +152,14 @@ Non. La commande lit d’abord vos fichiers, et s’arrête avant d’écrire si
 
 ### Section ou fonctionnalité
 
-| Argument        | Ajoute                                      |
-| --------------- | ------------------------------------------- |
-| `blog`          | Un blog, ses listes et son flux RSS.        |
-| `landing`       | Des landing pages, sous leur propre base.   |
-| `search`        | La recherche et le script de son index.     |
-| `llms`          | `llms.txt` et les pages en Markdown.        |
-| `tailwind`      | Tailwind CSS et son fichier de PostCSS.     |
-| `locale <code>` | Une langue, avec ses messages et ses pages. |
+| Argument        | Ajoute                                              |
+| --------------- | --------------------------------------------------- |
+| `blog`          | Un blog, ses listes et son flux RSS.                |
+| `landing`       | Des landing pages, sous leur propre base.           |
+| `search`        | La recherche et le script de son index.             |
+| `llms`          | `llms.txt` et les pages en Markdown.                |
+| `tailwind`      | Tailwind CSS et son fichier de PostCSS.             |
+| `locale <code>` | Une langue, avec ses messages et sa page d’accueil. |
 
 Vous pouvez en demander plusieurs à la fois.  
 Sans argument, la commande vous propose ce qui manque encore&nbsp;:
@@ -228,7 +183,7 @@ bunx figatellultimate add blog search
 Elle écrit les fichiers, la configuration, les messages, les scripts et les dépendances de `package.json`.  
 Elle affiche ensuite ce qui vous reste à faire, comme installer les paquets.
 
-### Langue
+### Essai à blanc
 
 Avant d’ajouter l’allemand, regardez ce que la commande changerait&nbsp;:
 

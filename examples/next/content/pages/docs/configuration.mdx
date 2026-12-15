@@ -2,7 +2,7 @@
 featuredPictureUrl: /covers/placeholder-154.jpeg
 title: 'Configuration'
 metadescription: 'Décider une fois où vivent les articles, quelle adresse ils prennent et dans quelles langues, dans un seul fichier vérifié à chaque build.'
-order: 2
+order: 6
 ---
 
 # Configuration
@@ -81,14 +81,20 @@ defineConfig({
     },
     default: 'fr',
     notation: 'implicit', // langue par défaut sans dossier (`explicit` pour l’y faire figurer)
-    strict: true, // chaque entrée dans chaque langue (`false` par défaut)
+    strict: true, // une traduction absente arrête le build (`false` par défaut)
   }),
 });
 ```
 
 ### Dossier de la langue par défaut
 
-La `notation` décide si la langue par défaut a son propre dossier, dans toutes les collections à la fois&nbsp;:
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Si je donne un dossier à chaque langue, même au français, est-ce que mes adresses changent&nbsp;?
+</Corsicamon>
+
+Non. La `notation` range les fichiers, et les adresses restent les mêmes.
+
+Elle vaut pour toutes les collections à la fois&nbsp;:
 
 ```text
 # notation: 'implicit'
@@ -105,53 +111,7 @@ content/blog/news/
     └── launch.mdx
 ```
 
-Les adresses ne changent pas d’une notation à l’autre.  
-Leur préfixe de langue se règle à part, avec `urls.defaultLocale`.
-
-### Traductions manquantes
-
-<Corsicamon who="coppa" size="mini" mood="confused">
-  Mon site est en français et en arabe, est-ce que je peux publier un article avant sa traduction&nbsp;?
-</Corsicamon>
-
-Oui, par défaut.  
-L’article paraît dans les langues où vous l’avez écrit, et sa traduction le rejoint le jour où vous l’ajoutez.
-
-Avec `strict: true`, au contraire, chaque entrée doit exister dans chaque langue.  
-Une seule traduction absente arrête le build sur ce fichier&nbsp;:
-
-```text valid
-content/blog/news/releases/
-├── first.mdx        # version française, la langue par défaut
-└── ar/
-    └── first.mdx    # version arabe : le build passe
-```
-
-```text invalid
-content/blog/news/releases/
-└── first.mdx        # aucune version arabe
-
-# figatellultimate build
-#   content/blog/news/releases/first.mdx
-#     ✖ this entry has no "ar" version, and translations are strict  [missing-translation]
-#       → write news/releases/ar/first.mdx, or set `strict: false` on the collection
-```
-
-### Exception pour une collection
-
-Une collection peut suivre une autre règle que les langues avec sa propre option `strict`.  
-Ici, le site exige chaque traduction, sauf pour le blog&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-defineConfig({
-  locales: defineLocales({ list: { fr, ar }, default: 'fr', strict: true }),
-  collections: {
-    pages: defineCollection({/* … */}), // chaque page en `fr` et en `ar`
-    blog: defineCollection({ /* … */ strict: false }), // un article peut n’exister qu’en français
-  },
-});
-```
+Le préfixe de langue des adresses se règle à part, avec `urls.defaultLocale`.
 
 ### Champs partagés
 
