@@ -14,7 +14,20 @@ Your app reads the content through them.
 
 Yes. Your app no longer compiles, and your editor underlines the line that asks for that page.
 
+A typo in a name shows the same way, and TypeScript suggests the right one:
+
+```text
+lib/posts.ts(3,27): error TS2769: No overload matches this call.
+  …
+  Type '"generics-exams"' is not assignable to type '"generics-exam" | "diploma-of-banned-any" | …'.
+  Did you mean '"generics-exam"'?
+```
+
 ## Collections
+
+### A collection’s functions
+
+Each collection has its module, whose functions carry its name and that of its entries:
 
 ```ts
 // lib/posts.ts
@@ -38,10 +51,25 @@ post.data.title; // typed by the collection's schema
 | `findBlogPost(query)`      | An entry for an unchecked query, or `undefined`.                                                       |
 | `findBlogPostByUrl(url)`   | The entry at a URL.                                                                                    |
 | `blogIndex`                | Each entry: URL, language, translations, terms, reading time (`reading`), related entries (`related`). |
-| `listBlog(filter)`         | The entries of a language, a category, a subcategory.                                                  |
-| `findBlogFolderByUrl(url)` | A folder page, with `folderPages`.                                                                     |
+| `listBlog(filter)`         | The entries of a language, a category, a subcategory, in the order of their paths.                     |
+| `findBlogFolderByUrl(url)` | A folder page, with `folderPages`, its posts from newest to oldest.                                    |
 
-An entry’s data and body only load when you read it.
+### Received addresses
+
+`getBlogPost` is for the pages you name in your code. An address from elsewhere, such as a form or a database, can be wrong. Read it with `findBlogPostByUrl`, and TypeScript makes you handle the case where the post doesn’t exist:
+
+```ts
+// lib/read-later.ts
+import { findBlogPostByUrl } from '#figatellultimate/blog';
+
+export async function titleOf(url: string): Promise<string | undefined> {
+  const post = await findBlogPostByUrl(url);
+
+  return post?.data.title; // `undefined` if the post has been deleted since
+}
+```
+
+### Data loading
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
   With a thousand posts, will my site keep up?
@@ -49,7 +77,71 @@ An entry’s data and body only load when you read it.
 
 Yes. A listing of a thousand posts loads only what its cards show. Each post, in turn, loads only its own content.
 
+`blogIndex` and the lists therefore hold each post’s address, tags and reading time, but not its title or its text.  
+`load()` fetches those for the posts you show.
+
+## Common lists
+
+<Corsicamon who="prisuttu" size="mini" mood="scheming">
+  To show my three latest posts on the home page, must I pick them by hand?
+</Corsicamon>
+
+No. Each folder gives its posts from newest to oldest, and you take the first ones.
+
+### Latest posts of a folder
+
+```tsx
+// components/latest-posts.tsx
+import { findBlogFolderByUrl } from '#figatellultimate/blog';
+import { urlOf } from '#figatellultimate/urls';
+
+export async function LatestPosts() {
+  const folder = findBlogFolderByUrl(urlOf('en', ['blog', 'news']));
+  const latest = folder?.entries.slice(0, 3) ?? [];
+
+  const posts = await Promise.all(
+    latest.map(async (item) => ({ url: item.url, title: (await item.load()).data.title })),
+  );
+
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li key={post.url}>
+          <a href={post.url}>{post.title}</a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+### Related posts
+
+Each post knows the addresses of those the build related to it:
+
+```ts
+// lib/related.ts
+import { findByUrl } from '#figatellultimate/urls';
+
+const related = await Promise.all(post.related.map((url) => findByUrl(url)));
+```
+
+### An author’s posts
+
+```ts
+// lib/author.ts
+import { authorsTermUrl, findAuthorsTermByUrl } from '#figatellultimate/terms';
+
+const url = authorsTermUrl('ada', 'en'); // `undefined` if Ada wrote nothing in English
+const author = url === undefined ? undefined : findAuthorsTermByUrl(url);
+
+author?.entries.length; // number of posts
+author?.content; // their biography, if it is written
+```
+
 ## URLs
+
+The `#figatellultimate/urls` module gathers the addresses of every collection, folder and author pages included:
 
 ```ts
 // lib/pages.ts
@@ -66,6 +158,23 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 | `pageAt(params, base)` | The page for a route’s Next.js params, language checked.                                  |
 | `urlOf`, `segmentsOf`  | Writing and reading URLs.                                                                 |
 
+Each address in `mountedUrls` knows its translations.  
+Here is this page’s:
+
+```ts
+// .figatellultimate/urls/index.js
+{
+  kind: 'entry',
+  collection: 'pages',
+  key: 'docs/generated-code',
+  url: '/en/docs/generated-code',
+  locale: 'en',
+  alternates: { fr: '/docs/generated-code', en: '/en/docs/generated-code' },
+  indexed: true, // open to search engines
+  /* … */
+}
+```
+
 ## Other modules
 
 | Module                         | Result                                                                                  |
@@ -80,5 +189,5 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 The Next.js guide shows how to pass this registry to the kit.
 
 <Corsicamon who="prisuttu" size="big" mood="grinning" caption="Prisuttu congratulates you!">
-  You can now read your content through the generated code, which won’t compile a page that doesn’t exist.
+  You can now read a page, list the latest posts and let TypeScript spot the pages that are gone.
 </Corsicamon>

@@ -23,6 +23,8 @@ Each folder in the path means something, as set by the collection’s grammar. I
 Whenever the configuration needs to point to an entry, it uses the entry’s key, which is its path without the language or the extension.  
 Here, the key is `news/launch`.
 
+### File names
+
 Name your files with lowercase letters, plus digits and dashes if needed.  
 Any other name stops the build with an error that suggests a fix:
 
@@ -33,15 +35,41 @@ $ figatellultimate build
       → rename it to "bad-name"
 ```
 
+### Name change
+
+<Corsicamon who="figatellu" size="mini" mood="scared">
+  If I rename a file, do the old links to its page keep working?
+</Corsicamon>
+
+No. The address follows the file’s name, and the old one then leads to a page that isn’t there.
+
+To keep the links already shared, add a redirect to the Next.js configuration:
+
+```ts
+// next.config.ts
+const nextConfig: NextConfig = {
+  redirects: async () => [
+    // launch.mdx, renamed to first-version.mdx
+    { source: '/en/blog/news/launch', destination: '/en/blog/news/first-version', permanent: true },
+  ],
+};
+```
+
 ## Languages
 
+### Language folders
+
 A file outside any language folder is written in the default language. This is the implicit notation. In the explicit notation, every language gets its own folder, even the default one.
+
+### Missing translations
 
 <Corsicamon who="figatellu" size="mini" mood="confused">
   Does every page have to exist in all my languages?
 </Corsicamon>
 
 No. A page written only in French is published only in French. On that page, the “English” link leads to the parent section if it exists in English, and to the English home page otherwise.
+
+### Strict mode
 
 If you want every page in every language, turn on strict mode in the locales’ declaration:
 
@@ -87,6 +115,8 @@ const post = await getBlogPost({ locale: 'en', category: 'news', slug: 'launch' 
 
 ## Frontmatter
 
+### Checked fields
+
 The collection’s schema checks every page’s frontmatter.  
 You write that schema with valibot, zod or any other library that supports Standard Schema.
 
@@ -102,8 +132,10 @@ tags: [release]
 # Lancement
 ```
 
-<Corsicamon who="figatellu" size="mini" mood="thinking">
-  Do I have to copy the whole frontmatter into every translation?
+### Translated fields
+
+<Corsicamon who="figatellu" size="mini" mood="bored">
+  Must I copy the whole frontmatter into every translation?
 </Corsicamon>
 
 No. A translation only writes what changes.  
@@ -126,10 +158,22 @@ $ figatellultimate build
       → add `title:` to the frontmatter
 ```
 
-To keep a page out of production, add `draft: true` to its frontmatter.  
-It still shows up in development.
+## Drafts and unlisted pages
 
-To publish a page while keeping it out of search engines, add `noindex: true` (or explicit directives such as `robots: 'noindex, nofollow'`) to its frontmatter:
+<Corsicamon who="figatellu" size="mini" mood="shy">
+  My post isn’t finished, could it go live anyway?
+</Corsicamon>
+
+No. Mark it as a draft: you see it while you write, and the published site ignores it.
+
+Two fields decide what others see of a page:
+
+| Frontmatter     | In development | On the published site | Google, sitemap, site search |
+| --------------- | -------------- | --------------------- | ---------------------------- |
+| `draft: true`   | Visible        | Absent                | Absent                       |
+| `noindex: true` | Visible        | Visible               | Absent                       |
+
+`noindex` suits a page you hand out by its link, such as an archive or a form’s thank-you page:
 
 ```mdx
 ---
@@ -139,10 +183,21 @@ noindex: true
 ---
 ```
 
-A page marked this way stays reachable at its URL, emits `<meta name="robots" content="noindex">`, and is automatically omitted from the XML sitemap, `llms.txt`, RSS feeds and local search.  
-Inside a collection configured with `indexed: false`, writing `noindex: false` on a specific entry opts it back into indexing instead.
+The page then gets the `<meta name="robots" content="noindex">` tag.  
+It also leaves `llms.txt` and the RSS feeds.
+
+Sites created with `npm create figatellultimate` already read both fields.  
+In another project, add `noindex: 'noindex'` to the collection’s `metadata`, and `draft: 'draft'` if it is written without a preset.
 
 ## Diagnostics
+
+<Corsicamon who="figatellu" size="mini" mood="crying">
+  If I make a mistake in a post, does my live site go down?
+</Corsicamon>
+
+No. The build stops before replacing anything, and the version already published stays online.
+
+### Build report
 
 The build ends with a report of what it found, file by file:
 
@@ -160,6 +215,8 @@ $ figatellultimate build
 ▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
 ```
 
+### Levels
+
 The report has three levels:
 
 - an error, marked ✖, stops the build before anything is written, and the generated code keeps its last valid state;
@@ -168,7 +225,7 @@ The report has three levels:
 
 ## Callouts
 
-Callouts use GitHub’s syntax. A quote becomes a callout when its first line gives a type: `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`. An optional title can follow the type:
+A callout sets a warning or a tip apart. It uses GitHub’s syntax: a quote becomes a callout when its first line gives a type, `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`. An optional title can follow the type:
 
 ```mdx
 {/* content/pages/en/docs/migration.mdx */}
@@ -185,8 +242,21 @@ Without a title, a callout shows its type’s name, in the reader’s language:
 > [!TIP]
 > A callout is read at a glance, so keep it short.
 
-For a long, secondary callout, add `-` after the type to show it folded.  
-With `+`, it can still fold but starts open.
+### Folding callouts
+
+A detail few readers look for can stay folded, with `-` after the type:
+
+```mdx
+{/* content/pages/en/docs/migration.mdx */}
+
+> [!NOTE]- From an older version
+> Update the version first, then follow the same steps.
+```
+
+> [!NOTE]- From an older version
+> Update the version first, then follow the same steps.
+
+With `+`, the callout starts open, and the reader can fold it.
 
 ## Figures
 
@@ -202,5 +272,5 @@ Its title, in quotes after the path, becomes the caption:
 ![A sample cover](/covers/placeholder-1.jpeg 'A caption under the image')
 
 <Corsicamon who="figatellu" size="big" mood="grinning" caption="Figatellu congratulates you!">
-  You now know where to put a page, how to translate it, fill in its frontmatter and read the build’s report.
+  You can now put a page in its place, translate it, keep it as a draft and read the build’s report.
 </Corsicamon>

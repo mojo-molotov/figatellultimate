@@ -16,7 +16,20 @@ Votre application lit le contenu à travers eux.
 
 Oui. Votre application ne compile plus, et votre éditeur souligne la ligne qui demande cette page.
 
+Une faute de frappe dans un nom se voit de la même façon, et TypeScript propose le bon&nbsp;:
+
+```text
+lib/posts.ts(3,27): error TS2769: No overload matches this call.
+  …
+  Type '"generics-exams"' is not assignable to type '"generics-exam" | "diploma-of-banned-any" | …'.
+  Did you mean '"generics-exam"'?
+```
+
 ## Collections
+
+### Fonctions d’une collection
+
+Chaque collection a son module, dont les fonctions portent son nom et celui de ses entrées&nbsp;:
 
 ```ts
 // lib/posts.ts
@@ -40,10 +53,25 @@ post.data.title; // typé par le schéma de la collection
 | `findBlogPost(query)`      | Une entrée pour une requête non vérifiée, ou `undefined`.                                                       |
 | `findBlogPostByUrl(url)`   | L’entrée à une URL.                                                                                             |
 | `blogIndex`                | Chaque entrée&nbsp;: URL, langue, traductions, termes, temps de lecture (`reading`), entrées liées (`related`). |
-| `listBlog(filter)`         | Les entrées d’une langue, d’une catégorie, d’une sous-catégorie.                                                |
-| `findBlogFolderByUrl(url)` | Une page de dossier, avec `folderPages`.                                                                        |
+| `listBlog(filter)`         | Les entrées d’une langue, d’une catégorie, d’une sous-catégorie, dans l’ordre de leurs chemins.                 |
+| `findBlogFolderByUrl(url)` | Une page de dossier, avec `folderPages`, ses articles du plus récent au plus ancien.                            |
 
-Les données et le corps d’une entrée ne se chargent qu’au moment où vous la lisez.
+### Adresses reçues
+
+`getBlogPost` sert aux pages que vous nommez dans votre code. Une adresse venue d’ailleurs, comme un formulaire ou une base de données, peut être fausse. Lisez-la avec `findBlogPostByUrl`, et TypeScript vous fait traiter le cas où l’article n’existe pas&nbsp;:
+
+```ts
+// lib/read-later.ts
+import { findBlogPostByUrl } from '#figatellultimate/blog';
+
+export async function titleOf(url: string): Promise<string | undefined> {
+  const post = await findBlogPostByUrl(url);
+
+  return post?.data.title; // `undefined` si l’article a été supprimé depuis
+}
+```
+
+### Chargement
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
   Avec mille articles, est-ce que mon site tiendra la charge&nbsp;?
@@ -51,7 +79,71 @@ Les données et le corps d’une entrée ne se chargent qu’au moment où vous 
 
 Oui. Une liste de mille articles ne charge que ce que ses cartes affichent. Chaque article, lui, ne charge que son propre contenu.
 
+`blogIndex` et les listes contiennent donc l’adresse, les tags et le temps de lecture de chaque article, mais pas son titre ni son texte.  
+`load()` va les chercher pour les articles que vous montrez.
+
+## Listes courantes
+
+<Corsicamon who="prisuttu" size="mini" mood="scheming">
+  Pour montrer mes trois derniers articles sur l’accueil, il faut que je les choisisse à la main&nbsp;?
+</Corsicamon>
+
+Non. Chaque dossier donne ses articles du plus récent au plus ancien, et vous prenez les premiers.
+
+### Derniers articles d’un dossier
+
+```tsx
+// components/latest-posts.tsx
+import { findBlogFolderByUrl } from '#figatellultimate/blog';
+import { urlOf } from '#figatellultimate/urls';
+
+export async function LatestPosts() {
+  const folder = findBlogFolderByUrl(urlOf('fr', ['blog', 'news']));
+  const latest = folder?.entries.slice(0, 3) ?? [];
+
+  const posts = await Promise.all(
+    latest.map(async (item) => ({ url: item.url, title: (await item.load()).data.title })),
+  );
+
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li key={post.url}>
+          <a href={post.url}>{post.title}</a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+### Articles liés
+
+Chaque article connaît les adresses de ceux que le build lui a liés&nbsp;:
+
+```ts
+// lib/related.ts
+import { findByUrl } from '#figatellultimate/urls';
+
+const related = await Promise.all(post.related.map((url) => findByUrl(url)));
+```
+
+### Articles d’un auteur
+
+```ts
+// lib/author.ts
+import { authorsTermUrl, findAuthorsTermByUrl } from '#figatellultimate/terms';
+
+const url = authorsTermUrl('ada', 'fr'); // `undefined` si Ada n’a rien écrit en français
+const author = url === undefined ? undefined : findAuthorsTermByUrl(url);
+
+author?.entries.length; // nombre d’articles
+author?.content; // sa biographie, si elle est écrite
+```
+
 ## URL
+
+Le module `#figatellultimate/urls` réunit les adresses de toutes les collections, pages de dossier et d’auteur comprises&nbsp;:
 
 ```ts
 // lib/pages.ts
@@ -68,6 +160,23 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 | `pageAt(params, base)` | La page des paramètres Next.js d’une route, langue vérifiée.                                                              |
 | `urlOf`, `segmentsOf`  | L’écriture et la lecture des URL.                                                                                         |
 
+Chaque adresse de `mountedUrls` connaît ses traductions.  
+Voici celle de cette page&nbsp;:
+
+```ts
+// .figatellultimate/urls/index.js
+{
+  kind: 'entry',
+  collection: 'pages',
+  key: 'docs/generated-code',
+  url: '/docs/generated-code',
+  locale: 'fr',
+  alternates: { fr: '/docs/generated-code', en: '/en/docs/generated-code' },
+  indexed: true, // ouverte aux moteurs de recherche
+  /* … */
+}
+```
+
 ## Autres modules
 
 | Module                         | Résultat                                                                                         |
@@ -82,5 +191,5 @@ const found = await findByUrl(urlOf('en', ['blog', 'news', 'launch']));
 Le guide Next.js montre comment passer ce registre au kit.
 
 <Corsicamon who="prisuttu" size="big" mood="grinning" caption="Prisuttu vous félicite&nbsp;!">
-  Vous savez lire votre contenu par le code généré, qui refuse de compiler une page qui n’existe pas.
+  Vous savez lire une page, lister les derniers articles et laisser TypeScript repérer les pages disparues.
 </Corsicamon>

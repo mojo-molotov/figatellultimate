@@ -7,12 +7,17 @@ order: 1
 
 # Installation
 
+Une commande crée un site complet, prêt à écrire.  
+Si vous avez déjà un projet Next.js, vous lui ajoutez figatellultimate en quelques fichiers.
+
 ## Prérequis
 
 - Node.js ≥ 24
 - Projet existant en ESM (`"type": "module"`)
 
 ## Nouveau site
+
+### Création
 
 ```sh npm
 npm create figatellultimate@latest mon-site
@@ -31,6 +36,8 @@ bun create figatellultimate mon-site
 ```
 
 La commande vous demande d’abord les sections du site, comme le blog ou les landing pages, puis ses langues et son thème. Elle vous demande aussi si le site inclut Tailwind CSS, la fonctionnalité de recherche et llms.txt. Elle crée ensuite le dossier `mon-site`, où elle installe les paquets.
+
+### Dossiers créés
 
 ```text
 mon-site/
@@ -53,8 +60,39 @@ mon-site/
 └── site-origin.ts              # adresse publique, à remplacer avant publication
 ```
 
-Chaque question a aussi son option, pour installer sans répondre à rien.  
-Avec `--yes`, la commande garde les choix par défaut, soit un site complet en français et en anglais.
+### Options
+
+Chaque question a aussi son option, et la commande ne pose plus celles dont vous avez donné la réponse.  
+Avec `--yes`, elle garde les choix par défaut pour toutes les autres.
+
+Voici par exemple un blog en français, sans landing pages ni Tailwind CSS&nbsp;:
+
+```sh npm
+npm create figatellultimate@latest mon-blog -- --sections blog --locales fr --no-tailwind --yes
+```
+
+```sh pnpm
+pnpm create figatellultimate mon-blog --sections blog --locales fr --no-tailwind --yes
+```
+
+```sh yarn
+yarn create figatellultimate mon-blog --sections blog --locales fr --no-tailwind --yes
+```
+
+```sh bun
+bun create figatellultimate mon-blog --sections blog --locales fr --no-tailwind --yes
+```
+
+```text
+Created 45 files in mon-blog.
+…
+Next steps:
+  cd mon-blog
+  npm run dev
+The site's address is a placeholder (https://example.com): set yours in site-origin.ts before publishing.
+```
+
+`--yes` seul crée un site complet, en français et en anglais.
 
 | Option                    | Effet                                                                                                      |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -77,6 +115,30 @@ Avec `--yes`, la commande garde les choix par défaut, soit un site complet en f
 </Corsicamon>
 
 Oui. Tout ce que vous n’avez pas choisi s’ajoute plus tard avec `figatellultimate add`.
+
+## Premiers changements
+
+<Corsicamon who="castagna" size="mini" mood="scheming">
+  Mon site est créé, je peux le publier tout de suite&nbsp;?
+</Corsicamon>
+
+Non, pas encore.  
+Son adresse est provisoire, et ses textes sont des exemples à remplacer par les vôtres.
+
+| Fichier                   | À reprendre                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `site-origin.ts`          | L’adresse publique, que reprennent le sitemap, les aperçus de liens et les flux RSS. |
+| `site.ts`                 | Le nom du site, affiché dans les onglets du navigateur.                              |
+| `content/pages/index.mdx` | La page d’accueil.                                                                   |
+| `content/blog/news/`      | Deux articles d’exemple. Le nom du dossier est votre première catégorie.             |
+| `messages/fr.ts`          | Les textes de l’interface et les noms des dossiers, un fichier par langue.           |
+
+Commencez par l’adresse, car une adresse oubliée ne se voit pas à l’écran&nbsp;:
+
+```ts
+// site-origin.ts
+export const SITE_ORIGIN = 'https://mon-blog.fr';
+```
 
 ## Projet Next.js existant
 
@@ -319,7 +381,7 @@ bun run dev
 
 ### Production
 
-`build` vérifie tout le contenu avant de construire le site. S’il trouve une erreur, il s’arrête sans rien publier. Chaque erreur est alors listée avec son fichier.
+`build` vérifie tout le contenu, puis construit le site, que `start` sert ensuite&nbsp;:
 
 ```sh npm
 npm run build
@@ -339,6 +401,17 @@ yarn start
 ```sh bun
 bun run build
 bun run start
+```
+
+S’il trouve une erreur, le build s’arrête avant de construire quoi que ce soit.  
+Le message nomme le fichier et dit comment le corriger&nbsp;:
+
+```text
+  content/pages/guide/setup.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+
+▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
 ```
 
 <Corsicamon who="castagna" size="big" mood="grinning" caption="Castagna vous félicite&nbsp;!">
