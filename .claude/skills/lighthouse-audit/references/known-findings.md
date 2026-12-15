@@ -11,8 +11,8 @@
 
 ## 2. Zero CLS on lazy pagination (`LazyBatchPagination`)
 
-- **Symptom:** Desktop `/docs` and `/archive` shifted vertically when lazy-loaded Radix `PageSelect` / `Pagination` hydrated.
-- **Fix:** Geometry-preserving `[data-slot='page-select-fallback']` and `[data-slot='pagination-fallback']` in `packages/facets/src/react/components/lazy-batch-pagination.tsx`, styled identically across `packages/themes/src/base/listings.css` and `packages/themes/src/scandola/cards.css`.
+- **Symptom:** Desktop `/docs` and `/archive` shifted, then flickered, while the lazy-loaded Radix menus of the pagination arrived: React draws the listing again under `useSearchParams`, and holds what it reveals for 300 ms.
+- **Fix:** `packages/facets/src/react/components/lazy-batch-pagination.tsx` draws the links at once and loads only the menus; the page select (`[data-slot='page-select-fallback']`) and the ellipses look the same until then. An empty or hidden placeholder keeps the CLS at zero and still makes every button vanish: Lighthouse does not see it, the example's `browse.ts` does ("Archive controls on arrival").
 - **Expected:** `CLS = 0.0000` on all desktop and mobile routes.
 
 ## 3. Interaction with `load-test.ts` HTML gzip budgets

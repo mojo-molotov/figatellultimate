@@ -8,16 +8,23 @@
  * Key design decisions:
  *     - The desktop's "Show all" or "Paginate" choice is remembered (`localStorage`, `storageKey`), as the table of
  *       contents remembers its own: back on the archive, a reader who chose to see everything sees everything again.
- *       The prerendered page is the paginated one, the whole archive fetched once hydrated: its batches are static
- *       files, nothing a script before the first paint could show. Storage never throws: blocked, the choice lasts
- *       the page.
+ *       The prerendered page holds the first page's posts, the others fetched once hydrated. Storage never throws:
+ *       blocked, the choice lasts the page.
+ *     - A page's own address (`/archive/page/16`) is always paginated: it names a page, which wins over a remembered
+ *       choice. The toggle works there as anywhere: "Show all" moves the address to the archive's own, where coming
+ *       back (from an article, after a reload) shows everything again.
+ *     - The controls change once, as the reader chooses, never as the posts arrive. On arrival they are right from the
+ *       first paint: the prerendered first page is marked `data-archive-view="remembered"`, `archiveViewScript` says
+ *       before it shows which view that is, and the toggle holds both labels, the stylesheet showing the right one.
  *     - On a phone, an article opened from deep in the scroll-loaded list opens at its top, and back to the list its
  *       batches and the reader's place are given back (`useResponsiveBatches`): its links are the entries' own URLs.
  *
  * Invariants, checked by `kit-sections.test.tsx`:
  *     - The whole archive fetched a few batches at a time, aborted once unmounted.
  *     - The reader's choice restored on the next visit, nothing fetched for a paginated one.
+ *     - The address of a page opens paginated whatever was remembered; showing everything leaves that address.
  */
+import type { UrlAdapter } from '@figatellultimate/facets';
 import {
   BatchFailure,
   BatchStatus,
@@ -28,6 +35,7 @@ import {
   type ResponsiveBatchListLabels,
 } from '@figatellultimate/facets/react';
 import { groupArchiveItems, type ArchiveBatchItem } from '@figatellultimate/site';
+import { ARCHIVE_VIEW_STORAGE_KEY } from '@figatellultimate/ui/scripts';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
@@ -38,9 +46,6 @@ import { loadArchiveBatch } from './section-loaders.js';
 
 /** Maximum concurrent batch fetches when expanding the full archive on desktop. */
 const LOAD_ALL_CONCURRENCY = 4;
-
-/** Where the desktop's "Show all" or "Paginate" choice is remembered, by default. */
-export const ARCHIVE_VIEW_STORAGE_KEY = 'figatellultimate-archive-view';
 
 /** Whether the reader last chose to show the whole archive; `false` where storage is not allowed. */
 function rememberedAll(key: string): boolean {
@@ -178,16 +183,19 @@ export function NextArchiveList<
   // batches they come from, so that new batches (a locale) load it again rather than show the old one.
   const [choice, setChoice] = useState<boolean | undefined>(undefined);
 
+  // Unknown in the prerendered page, which the stylesheet draws from `archiveViewScript`'s mark meanwhile.
   const remembered = useSyncExternalStore(
     noSubscription,
     () => rememberedAll(storageKey),
-    () => false,
+    () => undefined,
   );
 
   const [all, setAll] = useState<{ readonly of: string; readonly items: readonly ArchiveBatchItem[] } | undefined>();
   const [failedOf, setFailedOf] = useState<string | undefined>(undefined);
   const archiveRef = useRef<HTMLDivElement>(null);
-  const wantsAll = !scrollMode && (choice ?? remembered);
+  // A page's own address asks for that page.
+  const initialView = page === 1 ? remembered : false;
+  const wantsAll = !scrollMode && (choice ?? initialView ?? false);
   const allItems = all?.of === batchIdentity ? all.items : undefined;
   const allFailed = wantsAll && failedOf === batchIdentity;
   const loadingAll = wantsAll && allItems === undefined && !allFailed;
@@ -236,10 +244,13 @@ export function NextArchiveList<
     setFailedOf(undefined);
   };
 
-  const onToggleAll = (): void => {
+  const onToggleAll = (url: UrlAdapter): void => {
     remember(storageKey, !wantsAll);
     setChoice(!wantsAll);
     setFailedOf(undefined);
+
+    // Everything is shown at the archive's own address, whichever page the reader was on.
+    if (!wantsAll && url.search !== '') url.navigate('', { mode: 'replace', local: true });
   };
 
   const showingAll = wantsAll && allItems !== undefined;
@@ -297,15 +308,24 @@ export function NextArchiveList<
     </div>
   );
 
-  const toggleButton = (
+  // Both labels, the one that does not apply hidden: the stylesheet can swap them before hydration, and give the button
+  // the longer one's width.
+  const toggleButton = (url: UrlAdapter): ReactNode => (
     <button
       type="button"
       data-slot="archive-toggle"
-      aria-pressed={showingAll}
+      aria-pressed={wantsAll}
       aria-busy={loadingAll || undefined}
-      onClick={onToggleAll}
+      onClick={() => {
+        onToggleAll(url);
+      }}
     >
-      {showingAll ? toggleLabels.paginate : toggleLabels.showAll}
+      <span data-label="show-all" hidden={wantsAll}>
+        {toggleLabels.showAll}
+      </span>
+      <span data-label="paginate" hidden={!wantsAll}>
+        {toggleLabels.paginate}
+      </span>
     </button>
   );
 
@@ -314,6 +334,7 @@ export function NextArchiveList<
       data-slot="section-list"
       data-scroll-batches={page === 1 && batchUrls.length > 0 ? '' : undefined}
       data-batch-mode={mediaResolved ? (scrollMode ? 'scroll' : 'paged') : undefined}
+      data-archive-view={initialView === undefined ? 'remembered' : wantsAll ? 'all' : 'paginate'}
     >
       {scrollMode ? (
         list
@@ -322,8 +343,7 @@ export function NextArchiveList<
           {(url) => (
             <>
               <div data-slot="archive-controls">
-                {toggleButton}
-                {showingAll ? null : (
+                {wantsAll ? null : (
                   <NextPagination
                     totalItems={totalItems}
                     batchSize={batchSize}
@@ -338,9 +358,10 @@ export function NextArchiveList<
                     part="select"
                   />
                 )}
+                {toggleButton(url)}
               </div>
               {list}
-              {showingAll ? null : (
+              {wantsAll ? null : (
                 <NextPagination
                   totalItems={totalItems}
                   batchSize={batchSize}

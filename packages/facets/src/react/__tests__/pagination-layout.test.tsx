@@ -4,8 +4,8 @@
 import { defineFacetedCollection } from '../../index.js';
 import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState, type ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { useEffect, useState, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Pagination, useFacetedCollection, type PaginationLabels } from '../index.js';
 
@@ -100,5 +100,63 @@ describe('Pagination on a page change that changes the page height', () => {
     expect(Math.abs(nav().getBoundingClientRect().top - before)).toBeLessThan(1);
     // Focus on the new current page, the activated link may be gone.
     expect(document.activeElement?.getAttribute('aria-current')).toBe('page');
+  });
+});
+
+/** A footer that gains a line once the page is taller than the screen, a moment after the page's change. */
+function GrowingFooter(): ReactNode {
+  const [tall, setTall] = useState(false);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      setTall(document.documentElement.scrollHeight > window.innerHeight * 1.5);
+    });
+
+    observer.observe(document.body);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  return <footer data-testid="footer" style={{ height: tall ? '260px' : '200px' }} />;
+}
+
+describe('Pagination on a page change that ends at the bottom of the page', () => {
+  it.skipIf(!inBrowser)('the footer shows in full, what it gains on a long page included', async () => {
+    function Listing(): ReactNode {
+      const [search, setSearch] = useState('?page=3');
+      const binding = useFacetedCollection(engine, { search, navigate: setSearch });
+
+      return (
+        <main style={{ overflowAnchor: 'none' }}>
+          {binding.view.keys.map((key) => (
+            <article key={key} style={{ height: '300px' }} />
+          ))}
+          <Pagination binding={binding} labels={LABELS} locale="fr" />
+          <GrowingFooter />
+        </main>
+      );
+    }
+
+    render(<Listing />);
+    const user = userEvent.setup();
+
+    await frame();
+    // Precondition: the last page fits the screen, its footer at its short height.
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight);
+    expect(screen.getByTestId('footer').getBoundingClientRect().height).toBe(200);
+
+    await user.click(screen.getByRole('link', { name: '«précédent»' }));
+
+    await vi.waitFor(
+      () => {
+        const footer = screen.getByTestId('footer').getBoundingClientRect();
+
+        expect(footer.height).toBe(260);
+        expect(footer.bottom).toBeLessThanOrEqual(window.innerHeight + 1);
+      },
+      { timeout: 30_000 },
+    );
   });
 });

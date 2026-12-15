@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { CODE_TABS_STORAGE_KEY } from '../code-tabs.js';
 import {
+  archiveViewScript,
   SITE_PALETTE_STORAGE_KEY,
   SITE_THEME_STORAGE_KEY,
   siteAppearanceScript,
@@ -25,6 +26,7 @@ const root = document.documentElement;
 
 afterEach(() => {
   delete root.dataset['toc'];
+  delete root.dataset['archiveView'];
   delete root.dataset['siteTheme'];
   delete root.dataset['sitePalette'];
   localStorage.clear();
@@ -40,6 +42,15 @@ describe('inline scripts', () => {
       },
       () => root.dataset['toc'],
       'closed',
+    ],
+    [
+      'archiveViewScript',
+      () => archiveViewScript(HOSTILE),
+      () => {
+        localStorage.setItem(HOSTILE, 'all');
+      },
+      () => root.dataset['archiveView'],
+      'all',
     ],
     [
       'siteAppearanceScript',

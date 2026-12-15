@@ -21,6 +21,9 @@ export const THEME_STORAGE_KEY = 'figatellultimate-theme';
 /** Where `TableOfContents` remembers the visitor's choice by default. */
 export const TOC_STORAGE_KEY = 'figatellultimate-toc';
 
+/** Where an archive remembers the visitor's "Show all" or "Paginate" choice by default. */
+export const ARCHIVE_VIEW_STORAGE_KEY = 'figatellultimate-archive-view';
+
 /**
  * The inline script that applies the remembered theme before the first paint, so that a dark choice never flashes
  * light; without a stored choice, it does nothing (the stylesheet follows the system).
@@ -42,6 +45,20 @@ export const themeScript: string = `try{var t=localStorage.getItem('${THEME_STOR
  */
 export function tocScript(storageKey: string = TOC_STORAGE_KEY): string {
   return `try{if(localStorage.getItem(${literal(storageKey)})==='closed')document.documentElement.dataset.toc='closed'}catch(e){}`;
+}
+
+/**
+ * The inline script that marks the page before the first paint when the reader last chose to see a whole archive rather
+ * than its pages, so that the archive's controls never show the paginated view first.
+ *
+ * @param storageKey - Where the archive remembers the choice; the same as its `storageKey`.
+ * @returns The script's text, for a `<script>` in the `<head>`: it marks `<html data-archive-view="all">`.
+ *
+ * @example
+ * <script dangerouslySetInnerHTML={{ __html: archiveViewScript() }} />
+ */
+export function archiveViewScript(storageKey: string = ARCHIVE_VIEW_STORAGE_KEY): string {
+  return `try{if(localStorage.getItem(${literal(storageKey)})==='all')document.documentElement.dataset.archiveView='all'}catch(e){}`;
 }
 
 /**

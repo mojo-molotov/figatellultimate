@@ -191,7 +191,6 @@
     "pagination-ellipsis": ["@figatellultimate/facets"],
     "pagination-ellipsis-content": ["@figatellultimate/facets"],
     "pagination-ellipsis-item": ["@figatellultimate/facets"],
-    "pagination-fallback": ["@figatellultimate/facets"],
     "pagination-item": ["@figatellultimate/facets"],
     "pagination-link": ["@figatellultimate/facets"],
     "pagination-next": ["@figatellultimate/facets"],

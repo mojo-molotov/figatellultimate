@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const address = vi.hoisted(() => ({ pathname: '/archive' }));
+
 vi.mock('next/navigation.js', () => ({
-  usePathname: () => '/archive',
+  usePathname: () => address.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
   notFound: () => {
@@ -14,12 +17,13 @@ vi.mock('next/navigation.js', () => ({
 import { paginationLabelsFrom } from '../blog.js';
 import { NextUiProvider } from '../index.js';
 import { createNextArchiveBatches, createNextSiteCore } from '../routes.js';
-import { NextArchiveList, NextArchivePages, NextSectionList } from '../sections.js';
+import { ARCHIVE_VIEW_STORAGE_KEY, NextArchiveList, NextArchivePages, NextSectionList } from '../sections.js';
 import { testCompiler, testTranslator } from './kit-i18n.js';
 
 describe('@figatellultimate/next16/kit: sections', () => {
   afterEach(() => {
     cleanup();
+    address.pathname = '/archive';
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -210,6 +214,8 @@ describe('@figatellultimate/next16/kit: sections', () => {
       </NextUiProvider>,
     );
 
+    // The pagination's menus loaded first: they are not what this test follows.
+    await screen.findByRole('combobox');
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
     await Promise.resolve();
 
@@ -290,5 +296,83 @@ describe('@figatellultimate/next16/kit: sections', () => {
     });
     expect(screen.getByRole('button', { name: 'Show all' })).toBeTruthy();
     expect(fetchedUrls).toEqual([]);
+  });
+
+  describe('the archive’s view against its address', () => {
+    const archive = (page: number) => (
+      <NextUiProvider>
+        <NextArchiveList
+          first="/archive"
+          page={page}
+          pageSegment="page"
+          initial={[{ year: 2026, url: '/blog/0', title: 'Post 0', date: '2026-05-01', formattedDate: 'May 1' }]}
+          firstBatchUrl="/archive-batches/view-0"
+          batchUrls={['/archive-batches/view-1']}
+          totalItems={2}
+          batchSize={1}
+          locale="en"
+          paginationLabels={paginationLabelsFrom({ t: testTranslator, compile: testCompiler })}
+          batchLabels={{ unavailable: 'Unavailable', retry: 'Retry', more: 'More' }}
+          toggleLabels={{ showAll: 'Show all', paginate: 'Paginate' }}
+        />
+      </NextUiProvider>
+    );
+
+    const stubBatches = (): void => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            new Response(
+              JSON.stringify([{ year: 2025, url: '/blog/1', title: 'Post 1', date: '2025-01-01', formattedDate: 'J' }]),
+              { status: 200 },
+            ),
+          ),
+        ),
+      );
+    };
+
+    it('opens the address of a page paginated, whatever the reader last chose', async () => {
+      stubBatches();
+      localStorage.setItem(ARCHIVE_VIEW_STORAGE_KEY, 'all');
+      address.pathname = '/archive/page/2';
+      render(archive(2));
+
+      expect(await screen.findByRole('combobox')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Show all' }).getAttribute('aria-pressed')).toBe('false');
+      expect(screen.getByRole('navigation')).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'Post 1' })).toBeNull();
+    });
+
+    it('shows everything from a page at the archive’s own address, so that coming back shows it again', async () => {
+      stubBatches();
+      localStorage.clear();
+      address.pathname = '/archive/page/2';
+      const replaced = vi.spyOn(window.history, 'replaceState');
+
+      render(archive(2));
+      fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+
+      expect(await screen.findByRole('link', { name: 'Post 1' })).toBeTruthy();
+      expect(replaced).toHaveBeenCalledWith(null, '', '/archive');
+    });
+
+    it('changes its controls once, as the reader asks for everything, not when the posts arrive', () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => new Promise<Response>(() => undefined)),
+      );
+      localStorage.clear();
+      render(archive(1));
+      fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+
+      expect(screen.getByRole('button', { name: 'Paginate' }).getAttribute('aria-pressed')).toBe('true');
+      expect(screen.queryByRole('navigation')).toBeNull();
+    });
+
+    it('prerenders a first page whose controls wait for the remembered view, and any other page paginated', () => {
+      expect(renderToString(archive(1))).toContain('data-archive-view="remembered"');
+      expect(renderToString(archive(2))).toContain('data-archive-view="paginate"');
+    });
   });
 });

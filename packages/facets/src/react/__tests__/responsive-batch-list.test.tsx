@@ -407,48 +407,51 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     });
   });
 
-  it('LazyBatchPagination reserves fallback slots while loading and loads BatchPagination asynchronously', async () => {
-    const url: UrlAdapter = { search: '', navigate: () => undefined };
+  it('LazyBatchPagination draws its links at once, and the menus as they load', async () => {
+    const navigate = vi.fn();
+    const url: UrlAdapter = { search: '', navigate, href: (search) => `/list${search}` };
+
+    const props = {
+      batchSize: 2,
+      url,
+      locale: 'en',
+      onPageChange: () => undefined,
+      onPrefetchPage: () => undefined,
+      selectLabels: SELECT_LABELS,
+      paginationLabels: PAGINATION_LABELS,
+    } as const;
 
     const { container } = render(
       <>
         <BatchPaginationPreload skipMedia={null} fallbackDelay={10} />
         <div data-testid="single">
-          <LazyBatchPagination
-            totalItems={2}
-            batchSize={2}
-            url={url}
-            locale="en"
-            onPageChange={() => undefined}
-            onPrefetchPage={() => undefined}
-            selectLabels={SELECT_LABELS}
-            paginationLabels={PAGINATION_LABELS}
-            part="pagination"
-          />
+          <LazyBatchPagination {...props} totalItems={2} />
         </div>
-        <div data-testid="multi">
-          <LazyBatchPagination
-            totalItems={5}
-            batchSize={2}
-            url={url}
-            locale="en"
-            onPageChange={() => undefined}
-            onPrefetchPage={() => undefined}
-            selectLabels={SELECT_LABELS}
-            paginationLabels={PAGINATION_LABELS}
-          />
-        </div>
+        <LazyBatchPagination {...props} totalItems={20} />
       </>,
     );
 
-    // Single-page lists reserve no fallback; multi-page lists reserve both select and pagination slots until resolved.
-    expect(screen.getByTestId('single').querySelector('[data-slot="pagination-fallback"]')).toBeNull();
-    expect(container.querySelector('[data-slot="page-select-fallback"]')?.textContent).toBe('1 / 3');
-    expect(container.querySelector('[data-slot="pagination-fallback"]')).not.toBeNull();
+    // Before any menu: the select and the ellipsis are looks, the links are the real ones.
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(container.querySelector('[data-slot="page-select-fallback"]')?.textContent).toBe('1 / 10');
+    expect(container.querySelector('span[data-slot="pagination-ellipsis"]')?.textContent).toBe('…');
+    expect(screen.getByRole('link', { name: 'Next' }).getAttribute('href')).toBe('/list?page=2');
+    expect(screen.getByTestId('single').childElementCount).toBe(0);
 
-    expect(await screen.findByRole('navigation', { name: 'Pagination' })).toBeDefined();
-    expect(screen.getByRole('combobox', { name: 'Go to page' })).toBeDefined();
-    expect(container.querySelector('[data-slot="pagination-fallback"]')).toBeNull();
+    const nav = screen.getByRole('navigation', { name: 'Pagination' });
+
+    await userEvent.click(screen.getByRole('link', { name: 'Next' }));
+    expect(navigate).toHaveBeenCalledWith('?page=2', { mode: 'push', local: true });
+
+    expect(await screen.findByRole('combobox', { name: 'Go to page' })).toBeDefined();
+    await waitFor(() => {
+      expect(container.querySelectorAll('button[data-slot="pagination-ellipsis"]').length).toBeGreaterThan(0);
+    });
+    expect(
+      container.querySelector('[data-slot="page-select-fallback"], span[data-slot="pagination-ellipsis"]'),
+    ).toBeNull();
+    // The same pagination all along, never drawn again.
+    expect(screen.getByRole('navigation', { name: 'Pagination' }) === nav).toBe(true);
   });
 
   it('waits until the newly fetched batch renders before restoring pagination scroll position', async () => {

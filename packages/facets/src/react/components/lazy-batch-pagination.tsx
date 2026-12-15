@@ -1,75 +1,98 @@
 'use client';
 
 /**
- * A code-split wrapper around `BatchPagination` and its desktop-only idle preloader. It keeps Radix Select and
- * Pagination out of the initial client chunks, lets a desktop warm the chunk when idle, and reserves the pagination's
- * room while the chunk loads, so that hydration shifts no layout. A chunk that fails to load is survived.
+ * `BatchPagination` with its menus loaded on demand, and their desktop-only idle preloader: Radix Select and
+ * DropdownMenu stay out of a page's first script, which a phone never needs.
+ *
+ *     LazyBatchPagination
+ *       ├─ the links             drawn at once, working before any menu arrives
+ *       ├─ the page select       its look at once (`page-select-fallback`) ──> `PageSelect`
+ *       └─ each ellipsis         its look at once ──────────────────────────> `PaginationEllipsis`
+ *
+ * Key design decisions:
+ *     - What stands for a menu while it loads is visible and looks the same: a framework may draw the controls again in
+ *       the browser (Next does, under `useSearchParams`), and an empty place there would make every control of the
+ *       server's page vanish, then come back. Rejected: an invisible placeholder keeping the room, which did just that.
+ *     - Only the menus are loaded later, not the links: a chunk that fails to load costs the page select and the hidden
+ *       pages' menu, never the pagination.
+ *
+ * Invariants, checked by `responsive-batch-list.test.tsx`:
+ *     - The links are drawn, and work, while the menus load.
+ *     - A menu that loads replaces what stood for it; a single page draws nothing.
  */
-import { readPage } from '../../index.js';
 import { Suspense, type ReactNode } from 'react';
 
 import { lazyResilient } from '../lazy-resilient.js';
 import { useIdlePreload, type IdlePreloadOptions } from '../use-idle-preload.js';
-import type { BatchPaginationProps } from './batch-pagination.js';
+import { BatchPaginationLayout, type BatchPaginationProps } from './batch-pagination-layout.js';
+import type { PageSelectProps } from './page-select.js';
+import type { PaginationEllipsisPages } from './pagination-links.js';
 
-const loadBatchPagination = () => import('./batch-pagination.js');
+const loadMenus = () => import('./pagination-menus.js');
 
-const Lazy = lazyResilient(
-  loadBatchPagination,
-  (module) => module.BatchPagination,
-  ({ part, children }) => (part === undefined ? (children ?? null) : null),
+const LoadedSelect = lazyResilient(loadMenus, (module) => module.PageSelect);
+
+const LoadedEllipsis = lazyResilient(
+  loadMenus,
+  (module) => module.PaginationEllipsis,
+  () => <EllipsisLook />,
 );
 
-function selectFallback(props: BatchPaginationProps, pages: number): ReactNode {
-  const page = Math.min(Math.max(1, readPage(props.url.search, props.param)), pages);
-
+/** An ellipsis without its menu: decorative, since it opens nothing yet. */
+function EllipsisLook(): ReactNode {
   return (
-    <span data-slot="page-select-fallback" aria-hidden>
-      {props.selectLabels.current(page, pages)}
-      <span data-slot="page-select-icon" />
+    <span data-slot="pagination-ellipsis" aria-hidden>
+      …
     </span>
   );
 }
 
-function paginationFallback(props: BatchPaginationProps): ReactNode {
-  const pages = props.batchSize > 0 ? Math.ceil(props.totalItems / props.batchSize) : 0;
-
-  if (pages <= 1) return props.part === undefined ? (props.children ?? null) : null;
-
-  if (props.part === 'select') return selectFallback(props, pages);
-
-  if (props.part === 'pagination') return <div data-slot="pagination-fallback" aria-hidden />;
-
+function LazyEllipsis(props: PaginationEllipsisPages): ReactNode {
   return (
-    <>
-      {selectFallback(props, pages)}
-      {props.children}
-      <div data-slot="pagination-fallback" aria-hidden />
-    </>
+    <Suspense fallback={<EllipsisLook />}>
+      <LoadedEllipsis {...props} />
+    </Suspense>
   );
 }
 
+function LazyPageSelect(props: PageSelectProps): ReactNode {
+  const { binding, labels } = props;
+  const { pages } = binding.view;
+
+  if (pages <= 1) return null;
+
+  return (
+    <Suspense
+      fallback={
+        <span data-slot="page-select-fallback" aria-hidden>
+          <span>{labels.current(binding.state.page, pages)}</span>
+          <span data-slot="page-select-icon" />
+        </span>
+      }
+    >
+      <LoadedSelect {...props} />
+    </Suspense>
+  );
+}
+
+const MENUS = { select: LazyPageSelect, ellipsis: LazyEllipsis } as const;
+
 /**
- * Code-split, failure-resilient wrapper around `BatchPagination`: downloads `PageSelect` and `Pagination` on demand,
- * reserves their layout space while loading to prevent hydration layout shifts, and degrades to rendering nothing if
- * the chunk fails to load.
+ * `BatchPagination`, its links drawn at once and its menus (the page select's, the ellipses') loaded on demand, each
+ * drawn the same until then.
  *
  * @param props - Forwarded `BatchPaginationProps`.
- * @returns `BatchPagination` wrapped in `<Suspense>` with geometry-preserving fallback slots when `totalItems > batchSize`.
+ * @returns The controls; nothing when there is only one page.
  *
  * @example
  * <LazyBatchPagination totalItems={total} batchSize={4} url={url} locale="en" onPageChange={selectPage} onPrefetchPage={prefetchPage} selectLabels={pageSelect} paginationLabels={pagination} part="pagination" />
  */
 export function LazyBatchPagination(props: BatchPaginationProps): ReactNode {
-  return (
-    <Suspense fallback={paginationFallback(props)}>
-      <Lazy {...props} />
-    </Suspense>
-  );
+  return <BatchPaginationLayout {...props} menus={MENUS} />;
 }
 
 /**
- * Renderless component that preloads the `BatchPagination` chunk once the browser is idle on non-phone viewports.
+ * Renderless component that preloads the pagination's menus once the browser is idle on non-phone viewports.
  *
  * @param props - Optional `skipMedia` and `fallbackDelay` overrides (`IdlePreloadOptions`).
  * @returns `null`.
@@ -78,7 +101,7 @@ export function LazyBatchPagination(props: BatchPaginationProps): ReactNode {
  * <BatchPaginationPreload />
  */
 export function BatchPaginationPreload(props: IdlePreloadOptions = {}): null {
-  useIdlePreload(loadBatchPagination, props);
+  useIdlePreload(loadMenus, props);
 
   return null;
 }

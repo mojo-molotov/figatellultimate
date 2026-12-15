@@ -268,9 +268,7 @@ scenario('Navigation', 'Archive scroll during client navigation', async (_browse
   const page = await open('/archive');
 
   await page.locator('[data-slot="archive-toggle"]').click();
-  await page.waitForFunction(
-    () => document.querySelector('[data-slot="archive-toggle"]')?.getAttribute('aria-pressed') === 'true',
-  );
+  await page.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length > 100);
   const last = page.locator('[data-slot="archive-link"]').last();
 
   await last.scrollIntoViewIfNeeded();
@@ -2445,9 +2443,7 @@ scenario('Listings', 'Responsive controls follow the effective batch mode', asyn
   await initialResponsive.goto(`${base}/docs`);
   check(
     await initialResponsive
-      .locator(
-        '[data-slot="page-select-trigger"], [data-slot="page-select-fallback"], [data-slot="pagination"], [data-slot="pagination-fallback"]',
-      )
+      .locator('[data-slot="page-select-trigger"], [data-slot="page-select-fallback"], [data-slot="pagination"]')
       .first()
       .evaluate((element) => getComputedStyle(element).display === 'none'),
     '/docs without hydration at the default phone width: pagination stays hidden',
@@ -4666,6 +4662,126 @@ scenario('Listings', 'Archive batches, years and pagination', async (browser) =>
     '/archive/page/2 on a desktop: direct visit did not prerender page 2 posts',
   );
   await desktop.close();
+});
+
+// The archive's controls hold still from the first paint to the end of hydration: the menus' code arrives later, and
+// once left every control of the server's page blank meanwhile, or showed a remembered view late. The address of a page
+// opens on that page, paginated, whatever the reader chose last; the toggle still works from there.
+scenario('Listings', 'Archive controls on arrival', async (browser) => {
+  for (const [path, remembered, all] of [
+    ['/archive', 'paginate', false],
+    ['/archive', 'all', true],
+    ['/archive/page/16', 'all', false],
+  ] as const) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+
+    await context.addInitScript((view) => {
+      if (localStorage.getItem('figatellultimate-archive-view') === null)
+        localStorage.setItem('figatellultimate-archive-view', view);
+
+      // What a reader sees of the controls at each frame, from the parsed page on.
+      const seen: string[] = [];
+
+      const record = (): void => {
+        const controls = [...document.querySelectorAll('[data-slot="archive-controls"] > *')]
+          .filter((control) => getComputedStyle(control).display !== 'none' && control.tagName !== 'SELECT')
+          .map((control) => {
+            const box = control.getBoundingClientRect();
+            const label = (control as HTMLElement).innerText.split('\n')[0]?.trim() ?? '';
+
+            return `${label}@${String(Math.round(box.x))},${String(Math.round(box.y))}`;
+          });
+
+        const now = `${controls.join(' ')} ${getComputedStyle(controlsOf()).visibility}`;
+
+        if (document.readyState !== 'loading' && seen.at(-1) !== now) seen.push(now);
+
+        requestAnimationFrame(record);
+      };
+
+      const controlsOf = (): Element =>
+        document.querySelector('[data-slot="archive-controls"]') ?? document.documentElement;
+
+      Object.assign(window, { __archiveControls: seen });
+      requestAnimationFrame(record);
+    }, remembered);
+
+    const page = await context.newPage();
+
+    await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+    const name = `${path} (last view: ${remembered})`;
+    const toggle = page.locator('[data-slot="archive-toggle"]');
+
+    await page.waitForFunction(
+      (shown) =>
+        shown
+          ? document.querySelectorAll('[data-slot="archive-post"]').length > 100
+          : document.querySelector('[data-slot="page-select-trigger"]') !== null,
+      all,
+    );
+    const seen = await page.evaluate(() => (window as unknown as { __archiveControls: string[] }).__archiveControls);
+
+    check(seen.length === 1, `${name}: the controls changed on arrival (${JSON.stringify(seen)})`);
+    check((await toggle.getAttribute('aria-pressed')) === String(all), `${name}: the wrong view on arrival`);
+    check(new URL(page.url()).pathname === path, `${name}: the address changed on arrival, to ${page.url()}`);
+
+    if (path !== '/archive') {
+      await toggle.click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length > 100);
+      check(new URL(page.url()).pathname === '/archive', `${name}: everything shown at ${page.url()}`);
+      await toggle.click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length === 50);
+      check(
+        (await page.locator('[data-slot="archive-controls"]').innerText()).includes('1 / 16') &&
+          new URL(page.url()).pathname === '/archive',
+        `${name}: paginating again did not give the first page (${page.url()})`,
+      );
+      await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+
+      // From a last page shorter than the screen: the footer gains a button once the page is long, and shows in full.
+      await page.locator('[data-slot="pagination-previous"]').click();
+      await page.waitForURL(`${base}/archive/page/15`);
+      await page.waitForFunction(() => document.querySelectorAll('[data-slot="archive-post"]').length === 50);
+
+      const footer = await settled(page, () =>
+        page.locator('[data-slot="site-footer"]').evaluate((element) => {
+          const box = element.getBoundingClientRect();
+
+          return { bottom: Math.round(box.bottom), height: Math.round(box.height), screen: window.innerHeight };
+        }),
+      );
+
+      check(
+        footer.bottom <= footer.screen + 1,
+        `${name}: the footer is cut after Previous (${JSON.stringify(footer)})`,
+      );
+    }
+
+    await context.close();
+  }
+});
+
+// A full-width listing shorter than the screen starts at the top, as any page: centered, its heading moved from one page
+// of the same list to the next.
+scenario('Layout', 'Short listings at the top in full width', async (browser) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+
+  await context.addInitScript(() => {
+    localStorage.setItem('figatellultimate-site-theme', 'scandola');
+  });
+  const page = await context.newPage();
+  const tops: number[] = [];
+
+  for (const path of ['/archive', '/archive/page/16']) {
+    await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+    tops.push(await page.locator('main h1').evaluate((heading) => Math.round(heading.getBoundingClientRect().top)));
+  }
+
+  check(
+    tops[0] === tops[1],
+    `/archive/page/16 in full width: its heading at ${String(tops[1])}, at ${String(tops[0])} on the first page`,
+  );
+  await context.close();
 });
 
 // Navbar keyboard navigation: on a wide bar, ArrowRight/ArrowLeft traverse every top-level control including extras

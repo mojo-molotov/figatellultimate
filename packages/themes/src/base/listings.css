@@ -19,11 +19,7 @@ main:has([data-slot='section-list']) {
   margin: 0;
 }
 
-[data-slot='listing-toolbar'] > [data-slot='page-select-trigger'] {
-  margin-inline-start: auto;
-}
-
-[data-slot='listing-toolbar'] > [data-slot='page-select-fallback'] {
+[data-slot='listing-toolbar'] > :is([data-slot='page-select-trigger'], [data-slot='page-select-fallback']) {
   margin-inline-start: auto;
 }
 
@@ -87,12 +83,7 @@ header > [data-slot='breadcrumb'] {
   overflow-wrap: anywhere;
 }
 
-[data-slot='folder-heading'] > [data-slot='page-select-trigger'] {
-  flex: none;
-  margin-inline-start: auto;
-}
-
-[data-slot='folder-heading'] > [data-slot='page-select-fallback'] {
+[data-slot='folder-heading'] > :is([data-slot='page-select-trigger'], [data-slot='page-select-fallback']) {
   flex: none;
   margin-inline-start: auto;
 }
@@ -106,11 +97,9 @@ header > [data-slot='breadcrumb'] {
   font-size: 1em;
 }
 
-[data-slot='folder-section'] > [data-slot='folder-heading'] > [data-slot='page-select-trigger'] {
-  font-size: 1rem;
-}
-
-[data-slot='folder-section'] > [data-slot='folder-heading'] > [data-slot='page-select-fallback'] {
+[data-slot='folder-section']
+  > [data-slot='folder-heading']
+  > :is([data-slot='page-select-trigger'], [data-slot='page-select-fallback']) {
   font-size: 1rem;
 }
 
@@ -127,16 +116,8 @@ header > [data-slot='breadcrumb'] {
   margin-inline-start: auto;
 }
 
-[data-slot='folder-end'] > [data-slot='pagination-fallback'] {
-  margin-inline-start: auto;
-}
-
 @media (max-width: 36rem) {
   [data-slot='folder-end'] > [data-slot='pagination'] {
-    flex-basis: 100%;
-  }
-
-  [data-slot='folder-end'] > [data-slot='pagination-fallback'] {
     flex-basis: 100%;
   }
 
@@ -145,8 +126,7 @@ header > [data-slot='breadcrumb'] {
   }
 }
 
-:is([data-slot='folder-list'], [data-slot='folder-section'])
-  ~ :is([data-slot='pagination'], [data-slot='pagination-fallback']) {
+:is([data-slot='folder-list'], [data-slot='folder-section']) ~ [data-slot='pagination'] {
   margin-block-start: calc(var(--fig-space) * 2);
 }
 
@@ -275,6 +255,36 @@ main:has(> [data-slot='section-list'])
   gap: var(--fig-space);
 }
 
+/* Both labels in one place, the longer one's width: the button stays under the pointer as it changes. */
+[data-slot='archive-toggle'] {
+  display: inline-grid;
+  justify-items: center;
+}
+
+[data-slot='archive-toggle'] > [data-label] {
+  grid-area: 1 / 1;
+}
+
+[data-slot='archive-toggle'] > [data-label][hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* The prerendered archive of a reader who last chose to see everything (`archiveViewScript`), until it hydrates. */
+:root[data-archive-view='all']
+  [data-archive-view='remembered']
+  :is([data-slot='pagination'], [data-slot='page-select-trigger']) {
+  display: none;
+}
+
+:root[data-archive-view='all'] [data-archive-view='remembered'] [data-label='show-all'] {
+  visibility: hidden;
+}
+
+:root[data-archive-view='all'] [data-archive-view='remembered'] [data-label='paginate'][hidden] {
+  visibility: visible;
+}
+
 main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot='folder-list'] {
   margin-block-start: calc(var(--fig-space) * 2);
 }
@@ -285,16 +295,14 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
       [data-slot='page-select-trigger'],
       [data-slot='page-select-fallback'],
       [data-slot='archive-controls'],
-      [data-slot='pagination'],
-      [data-slot='pagination-fallback']
+      [data-slot='pagination']
     ),
   main[data-scroll-batches]:not([data-batch-mode='paged'])
     :is(
       [data-slot='page-select-trigger'],
       [data-slot='page-select-fallback'],
       [data-slot='archive-controls'],
-      [data-slot='pagination'],
-      [data-slot='pagination-fallback']
+      [data-slot='pagination']
     ) {
     display: none;
   }
@@ -570,7 +578,7 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   line-height: 1.4;
 }
 
-[data-slot='archive'] ~ :is([data-slot='pagination'], [data-slot='pagination-fallback']) {
+[data-slot='archive'] ~ [data-slot='pagination'] {
   margin-block-start: calc(var(--fig-space) * 4);
 }
 

@@ -883,7 +883,6 @@ summary[data-slot='callout-title']::after {
   [data-slot='code-block-copy'],
   [data-slot='code-tabs-list'],
   [data-slot='pagination'],
-  [data-slot='pagination-fallback'],
   [data-slot='pager'],
   [data-slot='series'],
   [data-slot='share-button'],

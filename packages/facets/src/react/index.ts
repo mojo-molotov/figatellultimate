@@ -24,6 +24,7 @@ export * from './media.js';
 export * from './menu-navigation.js';
 export * from './pagination-labels.js';
 export * from './batch-scroll-context.js';
+export * from './use-batch-pagination.js';
 export * from './use-faceted-collection.js';
 export * from './use-idle-preload.js';
 export * from './use-index-chunks.js';

@@ -3,12 +3,8 @@
  * and archive grid components (`NextSectionPages`, `NextSectionList`, `NextArchivePages`, `NextArchiveList`), and
  * static batch loaders (`loadSectionBatch`, `loadArchiveBatch`).
  */
-export {
-  ARCHIVE_VIEW_STORAGE_KEY,
-  NextArchiveList,
-  type ArchiveToggleLabels,
-  type NextArchiveListProps,
-} from './archive-list.js';
+export { ARCHIVE_VIEW_STORAGE_KEY } from '@figatellultimate/ui/scripts';
+export { NextArchiveList, type ArchiveToggleLabels, type NextArchiveListProps } from './archive-list.js';
 export { NextArchivePages, type NextArchivePagesProps } from './archive-pages.js';
 export {
   createNextSections,

@@ -50,6 +50,7 @@
 
 [data-slot='facet-options-trigger'],
 [data-slot='page-select-trigger'],
+[data-slot='page-select-fallback'],
 [data-slot='archive-toggle'],
 [data-slot='sort-select-trigger'] {
   border-color: var(--fig-border);
@@ -130,16 +131,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Placeholders of the same size while the pagination hydrates, so that nothing shifts. */
+/* The select's look while its menu loads: the same, so that the control is there from the first paint. */
 [data-slot='page-select-fallback'] {
   font-variant-numeric: tabular-nums;
-  visibility: hidden;
-  pointer-events: none;
   cursor: default;
-}
-
-[data-slot='pagination-fallback'] {
-  min-height: 2.25rem;
 }
 
 [data-slot='sort-select-content'] {
