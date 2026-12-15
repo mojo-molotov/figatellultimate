@@ -14,7 +14,8 @@
  *     - Only the lines that look like an error are printed, timestamps and colors stripped, capped (`--lines`): a
  *       log's tail is its cleanup steps, never its error.
  *     - A job is infra when its annotations say no runner took it, or when it was cancelled before any step ran:
- *       re-running it is the fix, never a code change.
+ *       re-running it is the fix, never a code change. A job with a failed step ran, whatever its annotations say:
+ *       GitHub also writes its notice on macOS queue times on jobs that started.
  *     - `--wait` polls each minute until every run has completed, so a single command replaces a hand-written loop.
  *
  * Limitations: the error patterns are vitest's, npm's, pnpm's and GitHub's own; a tool printing errors otherwise
@@ -30,7 +31,7 @@ const ERROR =
   /##\[error\]|\bFAIL\b|AssertionError|\bError:|npm error|ERR_|ELIFECYCLE|✗|×|Unhandled|exit code [1-9]|Timed out/;
 // Stack frames, passing tests that merely print a ×, and blank lines.
 const NOISE = /^(npm error)?\s+at |node_modules\/\.pnpm|✓|^\s*$/;
-const INFRA = /not acquired by Runner|capacity constraints|runner.*(lost|shutdown)|The operation was canceled/i;
+const INFRA = /not acquired by Runner|runner.*(lost|shutdown)|The operation was canceled/i;
 
 const { values } = parseArgs({
   options: {
@@ -139,7 +140,8 @@ for (const id of ids) {
   for (const job of bad) {
     const notes = annotations(job.databaseId);
     const neverRan = job.conclusion === 'cancelled' && (job.steps ?? []).every((step) => step.conclusion !== 'success');
-    const infra = neverRan || notes.some((note) => INFRA.test(note));
+    const ran = (job.steps ?? []).some((step) => step.conclusion === 'failure');
+    const infra = neverRan || (!ran && notes.some((note) => INFRA.test(note)));
 
     if (!infra) failed = true;
 

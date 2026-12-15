@@ -14,6 +14,8 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 
 **The appearance dialog can expose a stale navbar height.** On `/docs/tailwind`, switching to the full layout can make the navbar 7 px taller at the same width. When the scrollbar returns, the header catches up and the browser adjusts `scrollY` by the same amount. Observe the navbar's own height so the header follows the layout change. Test the distance from the page end after the transition and again after focus returns and the browser lays out the page.
 
+**A limit in milliseconds judges the machine.** `evaluates 2 + 2` received `UNKNOWN` on macOS: V8's timeout counts the time that passes, and a loaded runner kept the thread waiting past 100 ms. It was a fault of the product, since a user's build could refuse a valid page the same way. Judge the work by the thread's own time (`process.threadCpuUsage()`), never by raising the limit in the test.
+
 ## Workflow
 
 **`ECONNREFUSED http://localhost:4873/pnpm/-/pnpm-….tgz` in pnpm's setup.** `npm_config_registry` pointed at the local registry for the whole job, so `pnpm/action-setup` fetched pnpm from a registry not yet started. Set a registry variable on the steps that use it, after the step that starts it.
