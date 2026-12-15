@@ -54,7 +54,7 @@ import {
   type RefObject,
 } from 'react';
 
-import { useTapToClose } from '@figatellultimate/dismiss/react';
+import { usePopupState, useTapToClose } from '@figatellultimate/dismiss/react';
 import { useSearch, type SearchBinding } from './use-search.js';
 
 /** Every text of the search box, visible or for assistive technologies: no default, no English. */
@@ -774,6 +774,7 @@ const DESKTOP_FILTER_MEDIA = '(min-width: 40rem)';
 export function SearchBoxFilter(props: ComponentProps<typeof DropdownMenu.Trigger>): ReactNode {
   const { filter, collectionLabel, only, setOnly, dir } = use('SearchBoxFilter');
   const { trigger, closesOnTrigger, swallowsReopen } = useTapToClose();
+  const popup = usePopupState();
 
   if (filter === undefined) return null;
 
@@ -788,7 +789,7 @@ export function SearchBoxFilter(props: ComponentProps<typeof DropdownMenu.Trigge
   const single = selected.length === 1 ? selected[0] : undefined;
 
   return (
-    <DropdownMenu.Root modal={false} {...(dir === undefined ? {} : { dir })}>
+    <DropdownMenu.Root modal={false} {...(dir === undefined ? {} : { dir })} {...popup}>
       <DropdownMenu.Trigger
         ref={trigger}
         onClick={swallowsReopen}
@@ -858,6 +859,7 @@ export function SearchBoxFilter(props: ComponentProps<typeof DropdownMenu.Trigge
 export function SearchBoxSort(props: ComponentProps<typeof Select.Trigger>): ReactNode {
   const { sortBy, sort, setSort, dir } = use('SearchBoxSort');
   const { trigger, closesOnTrigger, swallowsReopen } = useTapToClose();
+  const popup = usePopupState();
 
   if (sortBy === undefined) return null;
 
@@ -870,6 +872,7 @@ export function SearchBoxSort(props: ComponentProps<typeof Select.Trigger>): Rea
         if (chosen !== undefined) setSort(chosen);
       }}
       {...(dir === undefined ? {} : { dir })}
+      {...popup}
     >
       <Select.Trigger
         ref={trigger}

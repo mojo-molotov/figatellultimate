@@ -20,7 +20,7 @@
 import { Select, VisuallyHidden } from 'radix-ui';
 import { useMemo, type ComponentProps, type ReactNode } from 'react';
 
-import { useTapToClose } from '@figatellultimate/dismiss/react';
+import { usePopupState, useTapToClose } from '@figatellultimate/dismiss/react';
 
 import type { FacetedCollectionBinding } from '../use-faceted-collection.js';
 import { numberFormat } from './context.js';
@@ -66,6 +66,7 @@ export interface PageSelectProps extends Omit<
 export function PageSelect({ binding, labels, locale, ...props }: PageSelectProps): ReactNode {
   const format = useMemo(() => numberFormat(locale), [locale]);
   const { trigger, closesOnTrigger, swallowsReopen } = useTapToClose();
+  const popup = usePopupState(props);
   const { page } = binding.state;
   const { pages } = binding.view;
 
@@ -78,6 +79,7 @@ export function PageSelect({ binding, labels, locale, ...props }: PageSelectProp
         binding.dispatch({ type: 'page', page: Number(value) });
       }}
       {...props}
+      {...popup}
     >
       <Select.Trigger
         ref={trigger}

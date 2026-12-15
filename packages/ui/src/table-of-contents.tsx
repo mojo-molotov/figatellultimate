@@ -45,6 +45,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -341,6 +342,15 @@ export function TableOfContents({
 
   // The reader's choice in this mode: wide screens start from the remembered one, narrow screens closed.
   const [chosen, setChosen] = useState<{ readonly wide: boolean; readonly open: boolean } | null>(null);
+
+  // A page kept hidden (`<Activity>`) comes back as a new one would: the drawer closed over it, not left open.
+  useLayoutEffect(
+    () => () => {
+      setChosen(null);
+    },
+    [],
+  );
+
   const [indicator, setIndicator] = useState<CSSProperties | undefined>(undefined);
   // A heading the reader asked for (a click, the hash): held while it is in the zone.
   const target = useRef<number | undefined>(undefined);

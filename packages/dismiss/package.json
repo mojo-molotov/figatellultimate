@@ -2,7 +2,7 @@
   "name": "@figatellultimate/dismiss",
   "version": "0.0.0",
   "private": true,
-  "description": "Keeps a popup closed after a tap on its own trigger. Internal, bundled into @figatellultimate/facets and @figatellultimate/search.",
+  "description": "Keeps a popup closed: after a tap on its own trigger, and once its page is left. Internal, bundled into @figatellultimate/facets, @figatellultimate/search and @figatellultimate/ui.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

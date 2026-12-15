@@ -11,6 +11,7 @@
  *     - Real links in their own language, the current one marked, axe, the keyboard, right-to-left.
  *     - With codes, the current one's in the trigger, its name kept.
  */
+import { usePopupState } from '@figatellultimate/dismiss/react';
 import { revealNextMenuItem } from '@figatellultimate/facets/react';
 import { Direction, DropdownMenu, VisuallyHidden } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
@@ -70,8 +71,10 @@ export function LocaleSwitcher({
 }: LocaleSwitcherProps): ReactNode {
   const current = links.find((link) => link.current)?.locale ?? locale ?? links[0]?.locale ?? '';
 
+  const popup = usePopupState(props);
+
   const menu = (
-    <DropdownMenu.Root {...(dir === undefined ? {} : { dir })} {...props}>
+    <DropdownMenu.Root {...(dir === undefined ? {} : { dir })} {...props} {...popup}>
       <DropdownMenu.Trigger data-slot="locale-switcher" className={className}>
         {/* "Language Français": the visible name is part of the accessible one (WCAG 2.5.3). */}
         <VisuallyHidden.Root>{labels.language} </VisuallyHidden.Root>

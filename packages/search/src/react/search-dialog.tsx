@@ -23,6 +23,7 @@
  *     - The shortcut shows the reader's own keys from the first paint, and stays out of the button's name.
  *     - A box that fails to load is reported in the dialog, never left as an unhandled rejection.
  */
+import { usePopupState } from '@figatellultimate/dismiss/react';
 import { Dialog, VisuallyHidden } from 'radix-ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -89,7 +90,7 @@ export function SearchDialog<C extends string>({
   onNavigate,
   ...props
 }: SearchDialogProps<C>): ReactNode {
-  const [open, setOpen] = useState(false);
+  const { open, onOpenChange: setOpen } = usePopupState();
   const [box, setBox] = useState<BoxModule | undefined>(loaded);
   // The opening whose fetch failed: a later one tries again.
   const [failed, setFailed] = useState(false);
@@ -147,7 +148,7 @@ export function SearchDialog<C extends string>({
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [hotkey]);
+  }, [hotkey, setOpen]);
 
   const navigate =
     onNavigate ??

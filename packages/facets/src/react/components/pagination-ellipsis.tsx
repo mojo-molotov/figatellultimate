@@ -10,6 +10,7 @@
  * Invariants, checked by `components.test.tsx`:
  *     - Its menu lists the hidden pages, and on a narrow screen the siblings hidden beside it too.
  */
+import { usePopupState } from '@figatellultimate/dismiss/react';
 import { DropdownMenu } from 'radix-ui';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
@@ -77,6 +78,12 @@ export function PaginationEllipsis({
       setNarrow(getComputedStyle(trigger.current).getPropertyValue(LAYOUT_PROPERTY).trim() === 'narrow');
   };
 
+  const popup = usePopupState({
+    onOpenChange: (open) => {
+      if (open) syncNarrow();
+    },
+  });
+
   useEffect(() => {
     syncNarrow();
     window.addEventListener('resize', syncNarrow);
@@ -87,11 +94,7 @@ export function PaginationEllipsis({
   }, []);
 
   return (
-    <DropdownMenu.Root
-      onOpenChange={(open) => {
-        if (open) syncNarrow();
-      }}
-    >
+    <DropdownMenu.Root {...popup}>
       <DropdownMenu.Trigger
         ref={setTrigger}
         data-slot="pagination-ellipsis"

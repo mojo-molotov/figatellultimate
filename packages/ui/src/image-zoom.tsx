@@ -32,6 +32,7 @@
  * Invariants, checked by `image-zoom.test.tsx` and, in real browsers, `image-zoom-layout.test.tsx`:
  *     - The behaviors listed in their titles.
  */
+import { usePopupState } from '@figatellultimate/dismiss/react';
 import { Dialog, VisuallyHidden } from 'radix-ui';
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from 'react';
 
@@ -106,6 +107,7 @@ export function ImageZoom({ labels, media = IMAGE_ZOOM_MEDIA, ...props }: ImageZ
   const alt = props.alt?.trim() ?? '';
   // Wanted once the pointer comes over the image, or the keyboard to it: the enlarged one then preloads.
   const [warm, setWarm] = useState(false);
+  const popup = usePopupState();
 
   const want = (): void => {
     setWarm(true);
@@ -114,7 +116,7 @@ export function ImageZoom({ labels, media = IMAGE_ZOOM_MEDIA, ...props }: ImageZ
   if (!desktop || alt === '') return image;
 
   return (
-    <Dialog.Root>
+    <Dialog.Root {...popup}>
       <Dialog.Trigger
         ref={trigger}
         data-slot="image-zoom-trigger"

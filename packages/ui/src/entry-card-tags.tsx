@@ -23,6 +23,7 @@
  *     - Only whole tags show, as many as fit beside the pill; every tag is listed before measuring.
  *     - The popover opens on a mouse's hover, never on a touch.
  */
+import { usePopupState } from '@figatellultimate/dismiss/react';
 import { Popover, VisuallyHidden } from 'radix-ui';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
@@ -156,7 +157,7 @@ function MoreTags({
   readonly count: string;
   readonly tags: readonly EntryTag[];
 }): ReactNode {
-  const [open, setOpen] = useState(false);
+  const { open, onOpenChange: setOpen } = usePopupState();
   // How it opened: a hover keeps the focus and closes as the pointer leaves; a press stays until dismissed.
   const via = useRef<'hover' | 'press'>('press');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

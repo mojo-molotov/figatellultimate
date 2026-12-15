@@ -8,8 +8,9 @@
  * Invariants, checked by `entry-card.test.tsx`:
  *     - The author preview on hover and focus, axe.
  */
+import { usePopupState } from '@figatellultimate/dismiss/react';
 import { HoverCard, Popover } from 'radix-ui';
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 
 import { Image } from './image.js';
 import { Link } from './link.js';
@@ -32,7 +33,7 @@ export interface EntryAuthor {
  * touch readers can reach the bio without a link target (WCAG 2.1.1 / 1.4.13).
  */
 function AuthorBioPopover({ author, avatar }: { readonly author: EntryAuthor; readonly avatar: ReactNode }): ReactNode {
-  const [open, setOpen] = useState(false);
+  const { open, onOpenChange: setOpen } = usePopupState();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const via = useRef<'hover' | 'press'>('press');
   const returningFocus = useRef(false);
@@ -190,6 +191,8 @@ function AuthorBioPopover({ author, avatar }: { readonly author: EntryAuthor; re
  * <EntryCardAuthor author={{ key: 'gustave', name: 'Gustave', href: '/authors/gustave' }} />
  */
 export function EntryCardAuthor({ author }: { readonly author: EntryAuthor }): ReactNode {
+  const popup = usePopupState();
+
   const avatar =
     author.avatar === undefined ? null : (
       <Image data-slot="entry-card-avatar" src={author.avatar} alt="" width={24} height={24} />
@@ -216,7 +219,7 @@ export function EntryCardAuthor({ author }: { readonly author: EntryAuthor }): R
   if (author.bio === undefined) return link;
 
   return (
-    <HoverCard.Root openDelay={OPEN_DELAY} closeDelay={CLOSE_DELAY}>
+    <HoverCard.Root openDelay={OPEN_DELAY} closeDelay={CLOSE_DELAY} {...popup}>
       <HoverCard.Trigger asChild>{link}</HoverCard.Trigger>
       <HoverCard.Portal>
         <HoverCard.Content data-slot="entry-card-author-card" sideOffset={6}>

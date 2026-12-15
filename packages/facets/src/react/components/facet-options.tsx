@@ -20,6 +20,7 @@
  *     - Enter opens the popover with focus in the filter; Escape closes it, focus back on the trigger.
  *     - A chunk that fails is reported in the popover, never left as an unhandled rejection.
  */
+import { usePopupState } from '@figatellultimate/dismiss/react';
 import { Direction, Popover } from 'radix-ui';
 import { useEffect, useId, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 
@@ -146,22 +147,15 @@ export function FacetOptions({
 }: FacetOptionsProps): ReactNode {
   const triggerId = useId();
   const format = useMemo(() => numberFormat(locale), [locale]);
-  const [uncontrolled, setUncontrolled] = useState(props.defaultOpen ?? false);
-  const open = props.open ?? uncontrolled;
+  const popup = usePopupState(props);
 
   const root = (
     <Context value={{ binding, facet, labels, triggerId, format }}>
-      <Popover.Root
-        {...props}
-        onOpenChange={(next) => {
-          setUncontrolled(next);
-          props.onOpenChange?.(next);
-        }}
-      >
+      <Popover.Root {...props} {...popup}>
         {children ?? (
           <>
             <FacetOptionsTrigger />
-            <DefaultContent open={open} />
+            <DefaultContent open={popup.open} />
           </>
         )}
       </Popover.Root>

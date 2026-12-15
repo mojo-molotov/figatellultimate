@@ -32,6 +32,7 @@
  *     - A widget's own list opened inside never closes the panel, and keeps its own keys.
  *     - Escape closes the panel and gives focus back to the gear.
  */
+import { usePopupState } from '@figatellultimate/dismiss/react';
 import { Direction, Popover } from 'radix-ui';
 import {
   Children,
@@ -93,6 +94,7 @@ export function ListingOptions({
   const selected = Object.values(binding.state.facets).reduce((sum, values) => sum + values.length, 0);
   const content = useRef<HTMLDivElement>(null);
   const format = useMemo(() => numberFormat(locale), [locale]);
+  const popup = usePopupState(props);
 
   // Nothing to filter when every item already fits on a single page and no filter is active.
   if (binding.view.pages <= 1 && selected === 0) return null;
@@ -136,7 +138,7 @@ export function ListingOptions({
   };
 
   const panel = (
-    <Popover.Root {...props}>
+    <Popover.Root {...props} {...popup}>
       <Popover.Trigger data-slot="listing-options-trigger" aria-label={labels.trigger(selected)}>
         {icon === undefined ? null : (
           <span data-slot="listing-options-icon" aria-hidden>

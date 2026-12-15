@@ -61,6 +61,7 @@
  *     - Left and Right move the focus within a group, looping, and choose nothing; Up and Down leave it in place.
  */
 import { ComputerDesktopIcon, MoonIcon, SunIcon, SwatchIcon } from '@heroicons/react/24/outline';
+import { usePopupState } from '@figatellultimate/dismiss/react';
 import { Dialog } from 'radix-ui';
 import {
   useEffect,
@@ -271,6 +272,7 @@ export function AppearancePicker<L extends string, P extends string>({
   const paletteKey = storageKeys.palette ?? SITE_PALETTE_STORAGE_KEY;
   // Shared external store: multiple pickers (desktop + mobile) and tabs stay in sync without local state drift.
   const own = useSyncExternalStore(subscribeBrightness, ownBrightness, (): Brightness => 'system');
+  const popup = usePopupState();
   const trigger = useRef<HTMLButtonElement>(null);
   const paletteOptions = useRef<HTMLSpanElement>(null);
   // The page's appearance, read once mounted (the server cannot know the visitor's), followed as it changes.
@@ -533,7 +535,7 @@ export function AppearancePicker<L extends string, P extends string>({
   );
 
   return (
-    <Dialog.Root>
+    <Dialog.Root {...popup}>
       <Dialog.Trigger ref={trigger} data-slot="appearance-trigger" aria-label={labels.trigger}>
         <SwatchIcon data-slot="appearance-trigger-icon" aria-hidden />
       </Dialog.Trigger>

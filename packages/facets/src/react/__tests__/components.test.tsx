@@ -3,7 +3,7 @@ import { defineFacetedCollection, type Engine } from '../../index.js';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
-import { useState, type ReactNode } from 'react';
+import { Activity, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -191,6 +191,10 @@ function texts(): string[] {
 const allowed = (text: string): boolean => /^«[^«»]*»$/.test(text) || /^\d+$/.test(text) || text === '…';
 
 const focused = (): Element | null => document.activeElement;
+
+/** The button or the select of this name, among those the page shows. */
+const popupTrigger = (name: string): HTMLElement =>
+  screen.queryByRole('combobox', { name }) ?? screen.getByRole('button', { name });
 
 afterEach(() => {
   cleanup();
@@ -1011,6 +1015,54 @@ describe('listing options', () => {
 });
 
 describe('conventions', () => {
+  it.each<[string, string, (binding: FacetedCollectionBinding) => ReactNode]>([
+    ['the page select', '«aller à la page»', (binding) => <PageSelect binding={binding} labels={JUMP} locale="fr" />],
+    ['the sort select', '«trier»', (binding) => <SortSelect binding={binding} labels={SORT} />],
+    [
+      'a facet’s options',
+      '«déclencheur 0»',
+      (binding) => <FacetOptions binding={binding} facet="tags" labels={FACET} locale="fr" />,
+    ],
+    [
+      'the listing options',
+      '«options 0»',
+      (binding) => (
+        <ListingOptions binding={binding} labels={OPTIONS} locale="fr">
+          <FacetOptions binding={binding} facet="tags" labels={FACET} locale="fr" />
+          <FacetOptions binding={binding} facet="kind" labels={KIND} locale="fr" />
+        </ListingOptions>
+      ),
+    ],
+    ['an ellipsis menu', '«pages 2,3»', (binding) => <Pagination binding={binding} labels={PAGES} locale="fr" />],
+  ])('comes back closed with its page, kept hidden meanwhile and left open: %s', async (_, name, part) => {
+    let show: (mode: 'visible' | 'hidden') => void = () => undefined;
+
+    function Page({ children }: { readonly children: ReactNode }): ReactNode {
+      const [mode, setMode] = useState<'visible' | 'hidden'>('visible');
+
+      show = setMode;
+
+      return <Activity mode={mode}>{children}</Activity>;
+    }
+
+    const { user } = renderListing('?page=5', (binding) => <Page>{part(binding)}</Page>);
+    const trigger = popupTrigger(name);
+
+    await user.click(trigger);
+    await waitFor(() => {
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    });
+    act(() => {
+      show('hidden');
+    });
+    act(() => {
+      show('visible');
+    });
+    await waitFor(() => {
+      expect(popupTrigger(name).getAttribute('aria-expanded')).toBe('false');
+    });
+  });
+
   it('renders no text of its own: every text and aria attribute comes from the labels', async () => {
     const { user } = renderListing('?tags=bot&page=2');
     const seen = new Set<string>();

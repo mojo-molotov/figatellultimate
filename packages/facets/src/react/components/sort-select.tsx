@@ -18,7 +18,7 @@
  *     - Escape closes the list without changing the sort.
  *     - The current sort's name is in the first render, so that the trigger never resizes.
  */
-import { useTapToClose } from '@figatellultimate/dismiss/react';
+import { usePopupState, useTapToClose } from '@figatellultimate/dismiss/react';
 import { Select, VisuallyHidden } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -92,6 +92,7 @@ export interface SortSelectProps extends Omit<
  */
 export function SortSelect({ binding, labels, children, ...props }: SortSelectProps): ReactNode {
   const { trigger: triggerRef, closesOnTrigger, swallowsReopen } = useTapToClose();
+  const popup = usePopupState(props);
 
   return (
     <Context value={{ binding, labels, triggerRef, closesOnTrigger, swallowsReopen }}>
@@ -101,6 +102,7 @@ export function SortSelect({ binding, labels, children, ...props }: SortSelectPr
           binding.dispatch({ type: 'sort', sort });
         }}
         {...props}
+        {...popup}
       >
         {children ?? (
           <>
