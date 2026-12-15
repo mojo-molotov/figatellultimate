@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import type { BenchmarkMeasurement } from '../benchmarks.ts';
 import { REPORT_THEME_CSS } from '../reports-index.ts';
+import { cacheRows, cacheWorth, STEPS, type BenchmarkCacheSize } from './caches.ts';
 import { copySpeedscope, type BenchmarkProfile } from './profiles.ts';
 
 export interface BenchmarkEnvironment {
@@ -26,18 +27,24 @@ export interface BenchmarkReport {
   readonly profiles?: readonly BenchmarkMeasurement['profiles'][number][] | undefined;
   readonly environments?: Readonly<Record<string, BenchmarkEnvironment>> | undefined;
   readonly workload?: BenchmarkWorkload | undefined;
+  readonly caches?: readonly BenchmarkCacheSize[] | undefined;
   readonly missingShards?: readonly string[] | undefined;
   readonly previous?: BenchmarkReport | undefined;
 }
 
 const CANONICAL_STEP_ORDER: readonly string[] = [
-  'figatellultimate build',
-  'figatellultimate build (warm, no-op)',
-  'figatellultimate build (warm, 1-file edit)',
+  STEPS.cold,
+  STEPS.unchanged,
+  STEPS.post,
+  STEPS.app,
+  STEPS.restored,
+  STEPS.withoutPages,
+  STEPS.withoutBuildCache,
   'next typegen',
-  'typecheck (tsc)',
-  'typecheck (tsc, incremental)',
-  'next build',
+  STEPS.typecheckCold,
+  STEPS.typecheckWarm,
+  STEPS.nextCold,
+  STEPS.nextWarm,
   'figatellultimate search',
 ];
 
@@ -302,6 +309,17 @@ function readWorkload(value: unknown): BenchmarkWorkload | undefined {
   };
 }
 
+function isCacheSize(value: unknown): value is BenchmarkCacheSize {
+  if (typeof value !== 'object' || value === null) return false;
+
+  return (
+    typeof Reflect.get(value, 'name') === 'string' &&
+    typeof Reflect.get(value, 'path') === 'string' &&
+    typeof Reflect.get(value, 'bytes') === 'number' &&
+    typeof Reflect.get(value, 'files') === 'number'
+  );
+}
+
 /** Loads a prior or shard `benchmark.json`; returns `undefined` if missing or unreadable. */
 export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined {
   if (!existsSync(path)) return undefined;
@@ -317,6 +335,7 @@ export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined
     const rawProfiles: unknown = Reflect.get(parsed, 'profiles');
     const rawEnvironments: unknown = Reflect.get(parsed, 'environments');
     const rawWorkload: unknown = Reflect.get(parsed, 'workload');
+    const rawCaches: unknown = Reflect.get(parsed, 'caches');
     const rawMissingShards: unknown = Reflect.get(parsed, 'missingShards');
 
     if (typeof title !== 'string' || !Array.isArray(rawMeasurements)) return undefined;
@@ -325,6 +344,7 @@ export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined
     const profiles = Array.isArray(rawProfiles) ? rawProfiles.filter(isBenchmarkProfile) : undefined;
     const environments = readEnvironments(rawEnvironments);
     const workload = readWorkload(rawWorkload);
+    const caches = Array.isArray(rawCaches) ? rawCaches.filter(isCacheSize) : [];
 
     const missingShards = Array.isArray(rawMissingShards)
       ? rawMissingShards.filter((item): item is string => typeof item === 'string' && item !== '')
@@ -337,6 +357,7 @@ export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined
       ...(profiles !== undefined && profiles.length > 0 ? { profiles } : {}),
       ...(environments === undefined ? {} : { environments }),
       ...(workload === undefined ? {} : { workload }),
+      ...(caches.length === 0 ? {} : { caches }),
       ...(missingShards !== undefined && missingShards.length > 0 ? { missingShards } : {}),
     };
   } catch {
@@ -368,11 +389,14 @@ export function mergeBenchmarkReports(
   const measurements = indexed.map((entry) => entry.measurement);
   let baseline: BenchmarkMeasurement | undefined;
   let workload: BenchmarkWorkload | undefined;
+  let caches: readonly BenchmarkCacheSize[] | undefined;
   const profiles: BenchmarkProfile[] = [];
   const environments: Record<string, BenchmarkEnvironment> = {};
 
   for (const part of parts) {
     if (part.baseline !== undefined) baseline = part.baseline;
+
+    if (part.caches !== undefined) caches = part.caches;
 
     if (part.workload !== undefined) {
       if (workload !== undefined && workload.posts !== part.workload.posts) {
@@ -403,6 +427,7 @@ export function mergeBenchmarkReports(
     ...(profiles.length === 0 ? {} : { profiles }),
     ...(Object.keys(environments).length === 0 ? {} : { environments }),
     ...(workload === undefined ? {} : { workload }),
+    ...(caches === undefined ? {} : { caches }),
     ...(options.missingShards !== undefined && options.missingShards.length > 0
       ? { missingShards: [...options.missingShards] }
       : {}),
@@ -517,6 +542,58 @@ function memoryMethodLines(measurements: readonly BenchmarkMeasurement[]): reado
   ];
 }
 
+const CACHES_METHOD =
+  'A cold build starts without any cache; every other row keeps them all but what it names. Medians, each row against the cold step of the same machine.';
+
+/** The caches' two tables, as cells: what a warm build saves, then what each cache weighs and is worth. */
+function cacheTables(report: BenchmarkReport): {
+  readonly scenarios: readonly (readonly string[])[];
+  readonly sizes: readonly (readonly string[])[];
+} {
+  const worth = cacheWorth(report.measurements);
+
+  return {
+    scenarios: cacheRows(report.measurements).map((row) => [
+      row.situation,
+      seconds(row.coldMs),
+      seconds(row.warmMs),
+      signedSeconds(row.warmMs - row.coldMs),
+      `${row.speedup.toFixed(1)}×`,
+      `${mib(preferredMemory(row.cold).bytes)} → ${mib(preferredMemory(row.warm).bytes)}`,
+    ]),
+    sizes: (report.caches ?? []).map((cache) => {
+      const saved = worth.get(cache.path);
+
+      return [
+        cache.name,
+        `\`${cache.path}\``,
+        mib(cache.bytes),
+        String(cache.files),
+        saved === undefined ? '—' : seconds(Math.max(0, saved)),
+      ];
+    }),
+  };
+}
+
+const SCENARIO_HEADERS = ['Situation', 'Cold', 'With the caches', 'Difference', 'Speedup', 'Peak memory'] as const;
+const SIZE_HEADERS = ['Cache', 'Folder', 'Size', 'Files', 'Time it saves alone'] as const;
+
+const markdownTable = (headers: readonly string[], rows: readonly (readonly string[])[]): readonly string[] => [
+  `| ${headers.join(' | ')} |`,
+  `| ${headers.map((_, index) => (index === 0 ? '---' : '---:')).join(' | ')} |`,
+  ...rows.map((row) => `| ${row.join(' | ')} |`),
+];
+
+const htmlCell = (text: string): string => escape(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+const htmlTable = (headers: readonly string[], rows: readonly (readonly string[])[]): string =>
+  `<div class="table-scroll"><table><thead><tr>${headers.map((header) => `<th>${escape(header)}</th>`).join('')}</tr></thead><tbody>${rows
+    .map(
+      (row) =>
+        `<tr>${row.map((cell, index) => (index === 0 ? `<td class="col-step">${htmlCell(cell)}</td>` : `<td>${htmlCell(cell)}</td>`)).join('')}</tr>`,
+    )
+    .join('')}</tbody></table></div>`;
+
 function renderBenchmarkMarkdown(
   report: BenchmarkReport,
   options: { readonly includeRelativeLinks?: boolean | undefined } = {},
@@ -534,6 +611,21 @@ function renderBenchmarkMarkdown(
   const environmentMarkdownLines = environmentEntries.map((entry) =>
     entry.shard === undefined ? `- **Runner**: ${entry.spec}` : `- **Runner (${entry.shard})**: ${entry.spec}`,
   );
+
+  const caches = cacheTables(report);
+
+  const cacheLines =
+    caches.scenarios.length === 0
+      ? []
+      : [
+          '',
+          '## What the caches save',
+          '',
+          CACHES_METHOD,
+          '',
+          ...markdownTable(SCENARIO_HEADERS, caches.scenarios),
+          ...(caches.sizes.length === 0 ? [] : ['', ...markdownTable(SIZE_HEADERS, caches.sizes)]),
+        ];
 
   const attributionLines =
     comparison === undefined
@@ -609,6 +701,7 @@ function renderBenchmarkMarkdown(
           ...memoryMethodLines(report.measurements),
         ]
       : []),
+    ...cacheLines,
     ...attributionLines,
     ...trendLines,
     '',
@@ -664,6 +757,13 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
                 `<span class="runner-line">${entry.shard === undefined ? '' : `<strong class="runner-shard">${escape(entry.shard)}:</strong> `}<span>${escape(entry.spec)}</span></span>`,
             )
             .join('')}</dd></div>`;
+
+  const caches = cacheTables(report);
+
+  const cachesHtml =
+    caches.scenarios.length === 0
+      ? ''
+      : `<section class="section"><h2>What the caches save</h2><p class="method">${escape(CACHES_METHOD)}</p>${htmlTable(SCENARIO_HEADERS, caches.scenarios)}${caches.sizes.length === 0 ? '' : htmlTable(SIZE_HEADERS, caches.sizes)}</section>`;
 
   const comparisonHtml =
     comparison === undefined
@@ -1460,6 +1560,7 @@ ${incompleteNote === undefined ? '' : `<p class="callout">${escape(incompleteNot
   ${runnerSummaryHtml}
 </dl>
 ${interactiveChartHtml}
+${cachesHtml}
 ${comparisonHtml}
 ${trendHtml}
 <section class="section">
@@ -1510,6 +1611,7 @@ export function writeBenchmarkArtifacts(
     ...(report.profiles === undefined ? {} : { profiles: report.profiles }),
     ...(report.environments === undefined ? {} : { environments: report.environments }),
     ...(report.workload === undefined ? {} : { workload: report.workload }),
+    ...(report.caches === undefined ? {} : { caches: report.caches }),
     ...(report.missingShards !== undefined && report.missingShards.length > 0
       ? { missingShards: report.missingShards }
       : {}),

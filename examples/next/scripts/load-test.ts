@@ -28,6 +28,7 @@ import {
   writeBenchmarkArtifacts,
   type BenchmarkMeasurement,
 } from '../../../tooling/benchmarks.ts';
+import { CACHES, cacheSizesOf, STEPS } from '../../../tooling/benchmarks/caches.ts';
 
 type Suite = 'all' | 'pipeline' | 'next-attribution' | 'profiles';
 
@@ -193,13 +194,17 @@ function cleanCommand(...paths: readonly string[]): string {
   return `${quoteShellArg(process.execPath)} -e ${quoteShellArg(script)}`;
 }
 
-/** Cross-platform `--prepare` command toggling a marker in one MDX file to benchmark 1-file incremental rebuilds. */
-function touchOneFileCommand(file: string): string {
+/** Everything a build of the content leaves behind: erased, the next one starts cold. */
+const OUTPUT = '.figatellultimate';
+const CONTENT_STATE = [OUTPUT, ...CACHES.map((cache) => cache.path)];
+
+/** Cross-platform `--prepare` command toggling a marker at the end of one file, to time a build after one edit. */
+function touchOneFileCommand(file: string, comment: readonly [open: string, close: string]): string {
   const script = [
     `const fs=require('node:fs');`,
     `const f=${JSON.stringify(file)};`,
     `const s=fs.readFileSync(f,'utf8');`,
-    `const next=s.includes('bench-tick-a')?s.replace('bench-tick-a','bench-tick-b'):s.includes('bench-tick-b')?s.replace('bench-tick-b','bench-tick-a'):s+'\\n{/* bench-tick-a */}\\n';`,
+    `const next=s.includes('bench-tick-a')?s.replace('bench-tick-a','bench-tick-b'):s.includes('bench-tick-b')?s.replace('bench-tick-b','bench-tick-a'):s+${JSON.stringify(`\n${comment[0]} bench-tick-a ${comment[1]}\n`)};`,
     `fs.writeFileSync(f,next);`,
   ].join('');
 
@@ -210,13 +215,17 @@ async function run(
   label: string,
   command: string,
   args: readonly string[],
-  options: { readonly prepare?: string | undefined; readonly warmup?: number | undefined } = {},
+  options: {
+    readonly prepare?: string | undefined;
+    readonly warmup?: number | undefined;
+    readonly runs?: number | undefined;
+  } = {},
 ): Promise<void> {
   const measurement = await benchmarkProcess(label, command, args, {
     cwd: target,
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
     shell: process.platform === 'win32',
-    runs,
+    runs: options.runs ?? runs,
     prepare: options.prepare,
     warmup: options.warmup,
   });
@@ -228,35 +237,44 @@ async function run(
 }
 
 if (suite === 'all' || suite === 'pipeline') {
-  await run('figatellultimate build', bin('figatellultimate'), ['build'], {
-    prepare: cleanCommand('.figatellultimate', '.content-collections'),
-  });
+  await run(STEPS.cold, bin('figatellultimate'), ['build'], { prepare: cleanCommand(...CONTENT_STATE) });
 
   if (values.warm) {
-    await run('figatellultimate build (warm, no-op)', bin('figatellultimate'), ['build'], { warmup: 1 });
+    await run(STEPS.unchanged, bin('figatellultimate'), ['build'], { warmup: 1 });
 
-    const samplePostRelative = join('content', 'blog', SUBCATEGORIES[0] ?? '', 'load-00000.mdx');
-    const samplePostAbsolute = join(target, samplePostRelative);
+    for (const [label, file, comment] of [
+      [STEPS.post, join('content', 'blog', SUBCATEGORIES[0] ?? '', 'load-00000.mdx'), ['{/*', '*/}']],
+      [STEPS.app, join('components', 'layout', 'github-icon.tsx'), ['/*', '*/']],
+    ] as const) {
+      const path = join(target, file);
 
-    if (posts > 0 && existsSync(samplePostAbsolute)) {
-      const originalPost = readFileSync(samplePostAbsolute, 'utf8');
+      if (!existsSync(path)) continue;
+
+      const original = readFileSync(path, 'utf8');
 
       try {
-        await run('figatellultimate build (warm, 1-file edit)', bin('figatellultimate'), ['build'], {
-          prepare: touchOneFileCommand(samplePostRelative),
+        await run(label, bin('figatellultimate'), ['build'], {
+          prepare: touchOneFileCommand(file, comment),
           warmup: 1,
         });
       } finally {
-        writeFileSync(samplePostAbsolute, originalPost);
+        writeFileSync(path, original);
       }
     }
+
+    // The warm-up run settles the caches the edits above left, then each run misses only what its step erases.
+    for (const [label, missing] of [
+      [STEPS.restored, OUTPUT],
+      ...CACHES.map(({ path, without }) => [without, path] as const),
+    ] as const)
+      await run(label, bin('figatellultimate'), ['build'], { prepare: cleanCommand(missing), warmup: 1 });
   }
 
   // Next generates the route types (`PageProps`, `LayoutProps`) the app's typecheck reads.
   await run('next typegen', bin('next'), ['typegen'], { prepare: cleanCommand('.next/types') });
-  await run('typecheck (tsc)', bin('tsc'), ['--noEmit'], { prepare: cleanCommand('tsconfig.tsbuildinfo') });
+  await run(STEPS.typecheckCold, bin('tsc'), ['--noEmit'], { prepare: cleanCommand('tsconfig.tsbuildinfo') });
 
-  if (values.warm) await run('typecheck (tsc, incremental)', bin('tsc'), ['--noEmit'], { warmup: 1 });
+  if (values.warm) await run(STEPS.typecheckWarm, bin('tsc'), ['--noEmit'], { warmup: 1 });
 }
 
 if (suite === 'next-attribution') {
@@ -270,7 +288,11 @@ if (suite === 'next-attribution') {
 }
 
 if (suite === 'all' || suite === 'next-attribution') {
-  await run('next build', bin('next'), ['build'], { prepare: cleanCommand('.next') });
+  await run(STEPS.nextCold, bin('next'), ['build'], { prepare: cleanCommand('.next') });
+
+  // The cold build just left its cache: no warm-up. Three runs at most, each as long as a build.
+  if (values.warm) await run(STEPS.nextWarm, bin('next'), ['build'], { runs: Math.min(runs, 3) });
+
   await run(
     'figatellultimate search',
     bin('figatellultimate'),
@@ -296,13 +318,17 @@ if ((suite === 'all' && values.baseline) || suite === 'next-attribution') {
 const profiles: BenchmarkMeasurement['profiles'][number][] = [];
 
 if ((suite === 'all' && values.profile) || suite === 'profiles') {
-  for (const [label, command, args, cleanPaths] of [
-    ['figatellultimate build', bin('figatellultimate'), ['build'], ['.figatellultimate', '.content-collections']],
-    ['next build', bin('next'), ['build'], ['.next']],
+  for (const [label, command, args, cleanPaths, folder] of [
+    [STEPS.cold, bin('figatellultimate'), ['build'], CONTENT_STATE, 'figatellultimate-build'],
+    // Right after the cold build, whose caches it finds: what is left to make faster once they are warm.
+    ...(values.warm
+      ? [[STEPS.unchanged, bin('figatellultimate'), ['build'], [], 'figatellultimate-build-warm'] as const]
+      : []),
+    [STEPS.nextCold, bin('next'), ['build'], ['.next'], 'next-build'],
   ] as const) {
     for (const path of cleanPaths) rmSync(join(target, path), { recursive: true, force: true });
 
-    const directory = join(target, 'profiles', label.replaceAll(' ', '-'));
+    const directory = join(target, 'profiles', folder);
 
     const measurement = await benchmarkProcess(`profile: ${label}`, command, args, {
       cwd: target,
@@ -325,6 +351,7 @@ writeBenchmarkArtifacts(target, {
   profiles,
   environments: { [suite]: currentEnvironment() },
   workload: { posts, warm: values.warm },
+  ...(suite === 'all' || suite === 'pipeline' ? { caches: cacheSizesOf(target) } : {}),
   previous,
 });
 

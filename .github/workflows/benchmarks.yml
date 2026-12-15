@@ -1,6 +1,6 @@
 name: Benchmarks
 
-# Real process benchmarks: hyperfine 2 cold & warm timings, cgroup/PSS memory, trend vs previous run, and V8 CPU/heap
+# Real process benchmarks: hyperfine 2 cold & warm timings, what each cache saves, cgroup/PSS memory, trend vs previous run, and V8 CPU/heap
 # profiles for the example's build steps. Sharded across 3 parallel runners (`pipeline`, `next-attribution`,
 # `profiles`) so Next build and its baseline still share the exact same VM for valid attribution. On demand only.
 on:
@@ -99,10 +99,10 @@ jobs:
               args=(--posts "$POSTS" --runs "$PIPELINE_RUNS" --suite pipeline --warm --skip-navigation)
               ;;
             next-attribution)
-              args=(--posts "$POSTS" --runs "$NEXT_RUNS" --suite next-attribution --skip-navigation)
+              args=(--posts "$POSTS" --runs "$NEXT_RUNS" --suite next-attribution --warm --skip-navigation)
               ;;
             profiles)
-              args=(--posts "$POSTS" --runs 1 --suite profiles --skip-navigation)
+              args=(--posts "$POSTS" --runs 1 --suite profiles --warm --skip-navigation)
               ;;
             *)
               echo "::error::Unknown suite: $SUITE"

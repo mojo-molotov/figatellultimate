@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 
 import { FileSystem } from '@japa/file-system';
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { cacheFileOf } from '../../packages/cli/src/pipeline/build-cache.ts';
 import {
   benchmarkProcess,
   currentEnvironment,
@@ -17,6 +18,7 @@ import {
   type BenchmarkMeasurement,
   type BenchmarkReport,
 } from '../benchmarks.ts';
+import { CACHES, cacheSizesOf, STEPS } from '../benchmarks/caches.ts';
 import { mergeBenchmarkDirectories } from '../benchmarks/merge.ts';
 import {
   hyperfineArguments,
@@ -364,6 +366,56 @@ describe('benchmark reports', () => {
     expect(html).toContain('Trend vs previous run');
     expect(html).toContain('🔴 slower');
     expect(html).toContain('🟢 faster');
+  });
+
+  it('says what the caches save, and what each is worth, through a merge and a reload', async () => {
+    const step = (label: string, medianMs: number): BenchmarkMeasurement => ({
+      ...measurement,
+      label,
+      timing: { ...measurement.timing, medianMs },
+    });
+
+    const pipeline: BenchmarkReport = {
+      title: 'Pipeline',
+      measurements: [
+        step(STEPS.withoutBuildCache, 14_000),
+        step(STEPS.withoutPages, 38_000),
+        step(STEPS.unchanged, 8000),
+        step(STEPS.cold, 48_000),
+      ],
+      caches: CACHES.map(({ name, path }) => ({ name, path, bytes: 3 * 1024 * 1024, files: 2 })),
+    };
+
+    const merged = mergeBenchmarkReports([pipeline, { title: 'Next', measurements: [step(STEPS.nextCold, 100_000)] }], {
+      title: 'Merged',
+    });
+
+    const paths = writeBenchmarkArtifacts(join(project.basePath, 'caches'), merged);
+    const markdown = await project.contents('caches/benchmark-report.md');
+
+    expect(markdown).toContain('| Nothing changed | 48.00 s | 8.00 s | −40.00 s | 6.0× |');
+    expect(markdown).toContain('| Compiled pages | `.content-collections` | 3.0 MiB | 2 | 30.00 s |');
+    expect(markdown).toContain('| `node_modules/.cache/figatellultimate` | 3.0 MiB | 2 | 6.00 s |');
+    // A step measured only cold has nothing to be compared with.
+    expect(markdown).not.toContain('| Next build, nothing changed |');
+    expect(renderBenchmarkHtml(merged)).toContain('<h2>What the caches save</h2>');
+    expect(loadPreviousBenchmark(paths.json)?.caches).toEqual(pipeline.caches);
+  });
+
+  it('weighs each cache with its nested files, an absent one at nothing', async () => {
+    await project.create('sizes/.content-collections/cache/page', 'abc');
+    await project.create('sizes/.content-collections/index.js', 'ab');
+
+    expect(cacheSizesOf(join(project.basePath, 'sizes')).map(({ bytes, files }) => [bytes, files])).toEqual([
+      [5, 2],
+      [0, 0],
+    ]);
+  });
+
+  it('erases every cache the command line keeps before a cold build', () => {
+    const kept = dirname(cacheFileOf('', 'any.json')).split(sep).join('/');
+
+    expect(CACHES.map((cache) => cache.path)).toContain(kept);
   });
 
   it('computes distribution statistics and reads hyperfine wall-clock + memory_peak_resident measurements', () => {

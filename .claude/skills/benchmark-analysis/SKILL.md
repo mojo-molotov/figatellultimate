@@ -14,9 +14,12 @@ The question is never "what is slow" but "what can figatellultimate change". A b
 | Data | Says | Does not say |
 |---|---|---|
 | `benchmark.json`, steps | median time, spread, peak memory of the whole process tree | which code |
+| "What the caches save" | each warm build beside the cold one (nothing changed, a post or a component edited, caches restored in a CI), what each cache weighs and saves alone | why a cache missed |
 | `next build` and its baseline | the baseline builds without figatellultimate's Next plugin: the difference is ours | what Next spends on its own |
 | `*.cpuprofile` | where JavaScript spent its time, one file per process | native code's inside (Turbopack, esbuild) |
 | `*.heapprofile` | what JavaScript allocated and still held when the process ended | the peak, native memory, what grows in a long process |
+
+A cold step erases every cache listed in `tooling/benchmarks/caches.ts`. A cache added to the command line is added there too, with a step that takes it away alone; its folder is checked by `benchmarks.test.ts`. Read the runs one by one when a cold step looks fast: a first run slower than the four others means a cache survived.
 
 It takes over 40 minutes and runs on demand only. Read the last one; trigger another only when the user asks, or once at the end of a series of fixes.
 
@@ -56,6 +59,7 @@ It takes over 40 minutes and runs on demand only. Read the last one; trigger ano
    |---|---|---|
    | Ours: grows without limit | the heap follows edits, navigations or runs | fix first, whatever its size |
    | Ours: all at once | memory follows the number of pages; every file read or compiled before the first is used | stream it, or bound how many run together |
+   | Ours: a cache that misses too much | a warm row close to the cold one, or the same speed with the cache taken away | narrow what invalidates it; remove it when it saves nothing |
    | Ours: done twice | the same parser or compiler reached through two of our functions; a warm run nearly as long as a cold one | share the result, or cache it by content |
    | A dependency, called by us | large under "Through figatellultimate" | call it less: earlier exit, cache, smaller input. Never patch it |
    | A dependency's new release | a package's share jumped between two reports, its version changed with it | the section below |
