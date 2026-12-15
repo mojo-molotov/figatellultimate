@@ -13,14 +13,14 @@ None open. Weighed, and left as it is:
 
 ## Measures to read with care
 
+- **`next build` up to the thirteenth benchmark**: 8 to 17 s of it were Tailwind reading 181,000 files, the packages included, in the baseline too. The copy sat in `.tmp/`, which git ignores, and Tailwind gives up every exclusion there. A site reads its own files only (0.1 s for the example). The copy is now a repository of its own: expect both builds to be shorter, and the CSS 240 kB down to 155 kB.
 - **`next build` against its baseline**: in the twelfth, the baseline came out 15 s slower, though it does less. The two were measured half an hour apart on a shared machine. The baseline now runs right before, and the report says when the difference means nothing.
-- **`figatellultimate search` up to the twelfth benchmark** (29 to 36 s): Pagefind received every page's scripts, three quarters of its HTML, one page at a time. Fixed in `packages/pagefind/src/index.ts`, 11.4 s down to 6.9 s locally with the same files: to confirm on the next report.
+- **`figatellultimate search` up to the twelfth benchmark** (29 to 36 s): Pagefind received every page's scripts, three quarters of its HTML, one page at a time. Fixed in `packages/pagefind/src/index.ts`, confirmed by the thirteenth: 29.2 s down to 16.9 s on the same processor, with the same files.
 - **The eleventh benchmark's cold build** (39.4 s): only its first run was cold (47.6 s, then 36 to 38 s). The step did not erase `node_modules/.cache/figatellultimate`, where the caches added since the tenth live. It does now; the cold build itself did not change between the two (48.9 s and 47.6 s for the first run).
 
 ## Not ours
 
 - `next build`: 8.1 GB a run, 7.1 GB in the baseline. Turbopack's memory is native: no profile shows it.
-- `@tailwindcss/postcss`: nearly all of the CPU of Next's CSS worker.
 - `figatellultimate search`'s highest peak (1.7 GB, against 750 MB a run): Pagefind's index, in its native process; the pages' HTML is read one at a time.
 - `finalizeIssue` of Zod in a valid build (0.2 to 0.3 s): a union of Content Collections' own schemas, tried branch by branch.
 
