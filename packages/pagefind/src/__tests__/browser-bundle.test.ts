@@ -76,6 +76,12 @@ beforeAll(async () => {
         'pages',
         'Le mouton dort.<!-- <script> --> La brebis veille.<script>const berger = "</p>";</script> Le chien guette. Un trou<!-- -->peau.',
       ),
+      // A page as Next writes it with Cache Components: closed once its content is there, then again after its scripts.
+      {
+        ...built('/docs/flux', 'fr', 'pages', ''),
+        html: '<html><head><title>Flux</title></head><body><main data-pagefind-body><p>Un olivier centenaire.</p></main></body></html><script>self.__next_f.push([1,"0:C"])</script></body></html>',
+        sort: { title: 'Flux', date: '2026-01-05' },
+      },
       // A page with an h1 intro and a headed section: a passing mention under h1 must not beat the dedicated section.
       built(
         '/docs/sections',
@@ -109,6 +115,14 @@ describe('the written bundles, searched like a browser would', () => {
     const page = await searchIn('fr').query('cheval', { collections: ['pages'] });
 
     expect(page?.results).toEqual([expect.objectContaining({ url: '/docs/cheval', collection: 'pages' })]);
+  });
+
+  it('gives its collection and its date to a page closed twice, as Next writes it with Cache Components @allure.label.severity:critical', async () => {
+    const page = await searchIn('fr').query('olivier', { collections: ['pages'] });
+
+    expect(page?.results).toEqual([
+      expect.objectContaining({ url: '/docs/flux', collection: 'pages', date: '2026-01-05' }),
+    ]);
   });
 
   it('gives the matching heading anchor id when the match sits under a headed section, and none above it', async () => {

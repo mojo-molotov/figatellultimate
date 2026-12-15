@@ -37,6 +37,28 @@ describe('withMarkers', () => {
     expect(html.endsWith('</span></body></html>')).toBe(true);
   });
 
+  it.each([
+    [
+      'closed twice, its scripts after the first',
+      '<html><body><main>Texte</main>|</body></html><script>1</script></body></html>',
+    ],
+    [
+      'naming the tag in a script',
+      '<html><body><script>const end = "</body>";</script><main>Texte</main>|</body></html>',
+    ],
+    ['naming the tag in a comment', '<html><body><!-- </body> --><main>Texte</main>|</body></html>'],
+    ['without the tag', '<main>Texte</main>|'],
+  ])("ends the body's own content with the markers, in a page %s", (_, page) => {
+    const [before = '', after = ''] = page.split('|');
+
+    const html = withMarkers({ url: '/a', locale: 'fr', collection: 'blog', html: `${before}${after}` });
+
+    expect(html.startsWith(`${before}<span hidden data-pagefind-ignore data-pagefind-filter="collection:blog">`)).toBe(
+      true,
+    );
+    expect(html.endsWith(`</span>${after}`)).toBe(true);
+  });
+
   it('emits data-pagefind-filter="scope:<name>" markers for each declared search scope', () => {
     const html = withMarkers({
       url: '/docs/search',

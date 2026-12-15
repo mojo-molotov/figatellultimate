@@ -2,8 +2,14 @@
  * A page's search markers, out of its indexed text: its collection as a Pagefind filter, its date as a meta, its sort
  * keys (its title without case or accents, its date), inserted before `</body>`. Internal to the package.
  *
- * Invariant (`markers.test.ts`): every value as written, escaped, whatever it holds (`$&`, `$$`: a replacement
- * string would read them as patterns).
+ * Key design decision: before the first `</body>` the page closes with, not the last. With Cache Components, Next
+ * closes a page as soon as its content is there, sends its scripts, then closes it again, and Pagefind reads nothing
+ * past the first `</html>`: a marker there leaves the page without a collection, and the search drops it.
+ *
+ * Invariants, checked by `markers.test.ts`:
+ *     - Every value as written, escaped, whatever it holds (`$&`, `$$`: a replacement string would read them as
+ *       patterns).
+ *     - The markers end the body's own content: a `</body>` named in a script, a style or a comment closes nothing.
  */
 import {
   PAGEFIND_COLLECTION_FILTER,
@@ -45,6 +51,18 @@ const titleKey = (title: string): string =>
     .toLocaleLowerCase('en')
     .trim();
 
+/** What closes the body, its tag captured last, after what may only name it: a comment, a script, a style. */
+const BODY_END = /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1\s*>|(<\/body\s*>)/gi;
+
+/** Where the body's content ends: at its first closing tag, or at the end of a page without one. */
+function bodyEndOf(html: string): number {
+  for (const match of html.matchAll(BODY_END)) {
+    if (match[2] !== undefined) return match.index;
+  }
+
+  return html.length;
+}
+
 const attribute = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -52,7 +70,7 @@ const attribute = (value: string): string =>
  * The page with its collection as a Pagefind filter, its sort keys and its date, out of the indexed text.
  *
  * @param page - The page: its HTML, its collection, its title and date to sort by.
- * @returns Its HTML, the hidden markers before `</body>` (at the end without one).
+ * @returns Its HTML, the hidden markers before its first `</body>` (at the end without one).
  *
  * @example
  * withMarkers({ url: '/a', locale: 'fr', collection: 'blog', html, sort: { title: 'Écrire', date: '2026-01-01' } });
@@ -82,11 +100,7 @@ export function withMarkers(page: SearchPage & { readonly html: string }): strin
     ),
   ].join('');
 
-  let closeIndex = -1;
+  const end = bodyEndOf(page.html);
 
-  for (const match of page.html.matchAll(/<\/body>/gi)) closeIndex = match.index;
-
-  return closeIndex === -1
-    ? `${page.html}${marker}`
-    : `${page.html.slice(0, closeIndex)}${marker}${page.html.slice(closeIndex)}`;
+  return `${page.html.slice(0, end)}${marker}${page.html.slice(end)}`;
 }
