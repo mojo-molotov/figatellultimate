@@ -141,6 +141,8 @@ for (let i = 0; i < posts; i++) {
 // Every generated post read through `getBlogPost`, its query literal: the type that checks it (`BlogPostTree`, a leaf
 // per post and its locales) grows with the content, so the timed typecheck measures it at this size. Wrong queries
 // under `@ts-expect-error`: a type accepting anything would fail the typecheck, never pass it for nothing.
+// There for the typecheck only: no app holds thousands of such calls, and the scan of unused messages would read
+// them in every other build timed.
 const typedCalls: string[] = [];
 
 for (let i = 0; i < posts; i++) {
@@ -153,10 +155,14 @@ for (let i = 0; i < posts; i++) {
     );
 }
 
-if (posts > 0) {
+const typedGetters = join(target, 'lib', 'load-typed-getters.ts');
+
+function writeTypedGetters(): void {
+  if (posts === 0) return;
+
   mkdirSync(join(target, 'lib'), { recursive: true });
   writeFileSync(
-    join(target, 'lib', 'load-typed-getters.ts'),
+    typedGetters,
     [
       '// Written by the load test: every generated post through its strictly typed getter, checked by the typecheck.',
       "import { getBlogPost } from '#figatellultimate/blog';",
@@ -290,9 +296,12 @@ if (suite === 'all' || suite === 'pipeline') {
 
   // Next generates the route types (`PageProps`, `LayoutProps`) the app's typecheck reads.
   await run('next typegen', bin('next'), ['typegen'], { prepare: cleanCommand('.next/types') });
+  writeTypedGetters();
   await run(STEPS.typecheckCold, bin('tsc'), ['--noEmit'], { prepare: cleanCommand('tsconfig.tsbuildinfo') });
 
   if (values.warm) await run(STEPS.typecheckWarm, bin('tsc'), ['--noEmit'], { warmup: 1 });
+
+  rmSync(typedGetters, { force: true });
 }
 
 if (suite === 'next-attribution') {
@@ -303,6 +312,21 @@ if (suite === 'next-attribution') {
     shell: process.platform === 'win32',
     timing: 'direct',
   });
+}
+
+// Right before the build it is compared with: a shared machine changes speed within the half hour the steps take.
+let baseline: BenchmarkMeasurement | undefined;
+
+if ((suite === 'all' && values.baseline) || suite === 'next-attribution') {
+  baseline = await benchmarkProcess('next build (baseline)', bin('next'), ['build'], {
+    cwd: target,
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', FIGATELLULTIMATE_SKIP_NEXT_PLUGIN: '1' },
+    shell: process.platform === 'win32',
+    runs,
+    prepare: cleanCommand('.next'),
+  });
+  timings[baseline.label] = baseline.durationMs / 1000;
+  console.log(`✓ ${baseline.label}: ${(baseline.durationMs / 1000).toFixed(1)} s`);
 }
 
 if (suite === 'all' || suite === 'next-attribution') {
@@ -317,20 +341,6 @@ if (suite === 'all' || suite === 'next-attribution') {
     ['search', '--site', '.next/server/app', '--out', 'public/pagefind', '--locale-folders'],
     { prepare: cleanCommand('public/pagefind') },
   );
-}
-
-let baseline: BenchmarkMeasurement | undefined;
-
-if ((suite === 'all' && values.baseline) || suite === 'next-attribution') {
-  baseline = await benchmarkProcess('next build (baseline)', bin('next'), ['build'], {
-    cwd: target,
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', FIGATELLULTIMATE_SKIP_NEXT_PLUGIN: '1' },
-    shell: process.platform === 'win32',
-    runs,
-    prepare: cleanCommand('.next'),
-  });
-  timings[baseline.label] = baseline.durationMs / 1000;
-  console.log(`✓ ${baseline.label}: ${(baseline.durationMs / 1000).toFixed(1)} s`);
 }
 
 const profiles: BenchmarkMeasurement['profiles'][number][] = [];

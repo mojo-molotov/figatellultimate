@@ -127,6 +127,21 @@ const signedSeconds = (milliseconds: number): string =>
 
 const signedMib = (bytes: number): string => `${bytes >= 0 ? '+' : '−'}${mib(Math.abs(bytes))}`;
 
+/** Why the difference between the two Next builds says nothing of figatellultimate's share, when it does not. */
+function attributionNote(next: BenchmarkMeasurement, baseline: BenchmarkMeasurement): string | undefined {
+  const difference = next.timing.medianMs - baseline.timing.medianMs;
+  const spread = (next.timing.stddevMs ?? 0) + (baseline.timing.stddevMs ?? 0);
+
+  if (difference > spread) return undefined;
+
+  const reason =
+    difference < -spread
+      ? 'the build doing more work came out faster, so the machine changed speed between the two'
+      : `the difference is no larger than the two builds’ spread (± ${seconds(spread)})`;
+
+  return `This run does not tell figatellultimate’s share: ${reason}.`;
+}
+
 const signedPercent = (ratio: number): string => `${ratio >= 0 ? '+' : '−'}${Math.abs(ratio).toFixed(1)}%`;
 
 function formatStddev(measurement: BenchmarkMeasurement): string {
@@ -649,6 +664,10 @@ function renderBenchmarkMarkdown(
           `| Next build peak memory | ${mib(preferredMemory(comparison.next).bytes)} | ${mib(preferredMemory(comparison.baseline).bytes)} | ${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)} |`,
         ];
 
+  const note = comparison === undefined ? undefined : attributionNote(comparison.next, comparison.baseline);
+
+  if (note !== undefined) attributionLines.push('', `> ${note}`);
+
   const trendLines =
     mismatchNote !== undefined
       ? ['', '## Trend vs previous run', '', `> ${mismatchNote}`]
@@ -769,7 +788,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   const comparisonHtml =
     comparison === undefined
       ? ''
-      : `<section class="section"><h2>Attribution to figatellultimate</h2><p class="method">Both builds start from a clean <code>.next/</code> per run over the same prebuilt <code>.figatellultimate/</code>.</p><div class="table-scroll"><table><thead><tr><th>Measurement</th><th>With figatellultimate</th><th>Baseline</th><th>Difference</th></tr></thead><tbody><tr><td class="col-step">Next build duration (median)</td><td>${seconds(comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td><strong>${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</strong></td></tr><tr><td class="col-step">Next build duration (mean)</td><td>${seconds(comparison.next.durationMs)}</td><td>${seconds(comparison.baseline.durationMs)}</td><td><strong>${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)}</strong></td></tr><tr><td class="col-step">Next build peak memory</td><td>${mib(preferredMemory(comparison.next).bytes)}</td><td>${mib(preferredMemory(comparison.baseline).bytes)}</td><td><strong>${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)}</strong></td></tr>${comparison.standalone === undefined ? '' : `<tr><td class="col-step">Standalone build plus wrapper duration (median)</td><td>${seconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td><strong>${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</strong></td></tr>`}</tbody></table></div></section>`;
+      : `<section class="section"><h2>Attribution to figatellultimate</h2><p class="method">Both builds start from a clean <code>.next/</code> per run over the same prebuilt <code>.figatellultimate/</code>.${escape([attributionNote(comparison.next, comparison.baseline)].flatMap((note) => (note === undefined ? [] : [` ${note}`])).join(''))}</p><div class="table-scroll"><table><thead><tr><th>Measurement</th><th>With figatellultimate</th><th>Baseline</th><th>Difference</th></tr></thead><tbody><tr><td class="col-step">Next build duration (median)</td><td>${seconds(comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td><strong>${signedSeconds(comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</strong></td></tr><tr><td class="col-step">Next build duration (mean)</td><td>${seconds(comparison.next.durationMs)}</td><td>${seconds(comparison.baseline.durationMs)}</td><td><strong>${signedSeconds(comparison.next.durationMs - comparison.baseline.durationMs)}</strong></td></tr><tr><td class="col-step">Next build peak memory</td><td>${mib(preferredMemory(comparison.next).bytes)}</td><td>${mib(preferredMemory(comparison.baseline).bytes)}</td><td><strong>${signedMib(preferredMemory(comparison.next).bytes - preferredMemory(comparison.baseline).bytes)}</strong></td></tr>${comparison.standalone === undefined ? '' : `<tr><td class="col-step">Standalone build plus wrapper duration (median)</td><td>${seconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs)}</td><td>${seconds(comparison.baseline.timing.medianMs)}</td><td><strong>${signedSeconds(comparison.standalone.timing.medianMs + comparison.next.timing.medianMs - comparison.baseline.timing.medianMs)}</strong></td></tr>`}</tbody></table></div></section>`;
 
   const trendHtml =
     mismatchNote !== undefined

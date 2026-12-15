@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 
 import { FileSystem } from '@japa/file-system';
@@ -651,6 +651,37 @@ describe('benchmark reports', () => {
     expect(() =>
       mergeBenchmarkDirectories({ directories: [join(base, 'missing')], out: mergedOut, title: 'Fail' }),
     ).toThrow(/Missing or unreadable benchmark shard/);
+  });
+
+  it.each([
+    ['slower than both spreads: a share', 12_000, 10_000, 500, undefined],
+    ['within the spreads', 10_800, 10_000, 500, 'no larger than the two builds’ spread (± 1.00 s)'],
+    ['faster, which more work cannot be', 8000, 10_000, 500, 'the machine changed speed between the two'],
+  ])('says whether the difference with the baseline means something: %s', (name, next, base, stddevMs, note) => {
+    const timed = (label: string, medianMs: number): BenchmarkMeasurement => ({
+      ...measurement,
+      label,
+      durationMs: medianMs,
+      timing: { ...measurement.timing, medianMs, stddevMs },
+    });
+
+    const out = join(project.basePath, `attribution-${name.replace(/\W+/g, '-')}`);
+
+    writeBenchmarkArtifacts(out, {
+      title: 'Benchmark',
+      measurements: [timed('next build', next)],
+      baseline: timed('next build (baseline)', base),
+      environments: {},
+    });
+
+    for (const file of ['benchmark-report.md', 'benchmark-report.html']) {
+      const report = readFileSync(join(out, file), 'utf8');
+
+      expect(report).toContain('Attribution to figatellultimate');
+      expect(report.includes('This run does not tell figatellultimate’s share')).toBe(note !== undefined);
+
+      if (note !== undefined) expect(report).toContain(note);
+    }
   });
 
   it('skips trend deltas when workload post counts differ and reports missing shards with non-broken summary links', async () => {
