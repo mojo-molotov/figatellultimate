@@ -6,10 +6,15 @@ Each with its evidence, so that it can be checked again. Remove a finding once i
 
 None open. Weighed, and left as it is:
 
-- **An edited component makes the scan of unused messages run in full** (about 1.3 s of a 3.3 s warm build, 200 posts per locale, locally). Most of it is the TypeScript program's fixed cost: results kept file by file would save about 0.7 s, and could miss a key whose use changed through a type in another file. The exact cache stays. To open again if the report's « One component of the app edited » exceeds « Nothing changed » by more than 5 s.
+- **An edited component makes the scan of unused messages run in full** (12.9 s against 6.1 s for a warm build in the twelfth benchmark, 2,500 posts per locale). About a third of those 6.8 s came from the benchmark itself, whose 5,000 typed calls the scan read too; they are now there for the typecheck only. The rest is the TypeScript program's fixed cost: results kept file by file would save about 0.7 s locally, and could miss a key whose use changed through a type in another file. The exact cache stays. To open again if the report's « One component of the app edited » exceeds « Nothing changed » by more than 5 s.
+
+- **The warm build's own work** (2.8 s locally, 6,500 entries): content read and validated, then every generated file rendered and compared with the one on disk (about 0.9 s). A stamp of the inputs would skip that second half, at the price of a cache that can be wrong: not worth it while `next build` takes minutes.
+- **`relatedOf`** (0.3 s at 2,500 posts per locale): indexed by term already. It grows with the pairs of posts sharing a term, so look at it again for sites of 10,000 posts.
 
 ## Measures to read with care
 
+- **`next build` against its baseline**: in the twelfth, the baseline came out 15 s slower, though it does less. The two were measured half an hour apart on a shared machine. The baseline now runs right before, and the report says when the difference means nothing.
+- **`figatellultimate search` up to the twelfth benchmark** (29 to 36 s): Pagefind received every page's scripts, three quarters of its HTML, one page at a time. Fixed in `packages/pagefind/src/index.ts`, 11.4 s down to 6.9 s locally with the same files: to confirm on the next report.
 - **The eleventh benchmark's cold build** (39.4 s): only its first run was cold (47.6 s, then 36 to 38 s). The step did not erase `node_modules/.cache/figatellultimate`, where the caches added since the tenth live. It does now; the cold build itself did not change between the two (48.9 s and 47.6 s for the first run).
 
 ## Not ours
@@ -21,6 +26,7 @@ None open. Weighed, and left as it is:
 
 ## False leads
 
+- **A larger young generation for the compiling workers** (10 to 20 % of their time is garbage collection): 13.4 s at any size from 16 to 128 MB, for up to 1 GB more memory.
 - **`gray-matter` at the top of the heap profile** (two copies, 83 MB). Its module-level cache is only used when it is called without options. What is live is the posts' text: edited 80 times, a post leaves nothing behind in it.
 - **`cacheFn` of Content Collections**: compiled documents the build still needs, not a cache that grows; its entries are pruned file by file.
 - **A processor change between two runs**: every step moves the same way, by up to a third.
