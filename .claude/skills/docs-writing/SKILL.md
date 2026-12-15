@@ -105,11 +105,19 @@ What stays is what changes what the reader types or decides. An index page such 
 
 **Every fact is checked in the code or by running it.** Before writing a behavior, read the code that implements it: a key of `reserved` that matches nothing is a warning, not an error; `perPage` counts folders on a page listing folders. A tool's behavior is tried (whether npm and pnpm run `prebuild` before `build`) or read in its own documentation (Bun), never assumed; what cannot be checked is not written.
 
+**A page is compared with the code whole, not only where it changed.** Reading six finished pages beside their code found faults no reread of the prose had: an example whose first line was right and whose call broke the build, two installations naming packages the library already brings, options that existed in a type and on no page. For each page, in this order: its snippets are built as written (`scripts/extract-snippets.mjs`), its commands are run and their output compared with the one shown, each table is read beside the type it describes (a missing row is a missing option), and each number is recomputed.
+
+**A setting is tried where it hurts.** What differs between development and production (a Content-Security-Policy, a cache, a prefetch, an index) is tried on the built site: a policy with `'unsafe-eval'` in development hid that the search stopped in production. When the library has a helper for it (`createSecurityHeaders`), the page shows the helper first, and the hand-written values after it.
+
 **Prose names only what the snippets show.** A function or module named in a sentence of a tutorial or guide appears in a snippet on the page, imported, where the reader meets it naturally. An optional extra that no snippet uses (« `compileWithHeadings` extrait aussi les titres ») is cut from a tutorial; it belongs on the reference page that shows it in code. Internal plumbing stays out of user documentation altogether.
 
 **Tutorials follow the reader's order and end running.** Configuration comes right after installation, before content. The last step shows how to run the result, with a subsection each for development (the watch mode) and production (build, then serve).
 
-**Every snippet is checked against the code.** Before publishing a snippet, compare it with the real API (the generated types, the package's exports) and with what the scaffold the page starts from creates: a `create-next-app` project ships an `app/page.tsx` that a root catch-all route conflicts with, so the route's snippet says it replaces it, on its first line.
+**Every snippet is checked against the code.** Before publishing a snippet, compare it with the real API (the generated types, the package's exports) and with what the scaffold the page starts from creates: a `create-next-app` project ships an `app/page.tsx` that a root catch-all route conflicts with, so the route's snippet says it replaces it, on its first line. A component read by the server and the browser shows both sides: what the page gives it, and what it does with it. `scripts/extract-snippets.mjs` writes a page's whole snippets into a disposable site, where `tsc` and `next build` judge them:
+
+```sh
+node .claude/skills/docs-writing/scripts/extract-snippets.mjs page.mdx <site> --map "app/blog/page.tsx=app/[locale]/x/page.tsx"
+```
 
 **Lists where the reader scans.** Prerequisites, supported versions and requirements are a short bullet list, never a paragraph. A version is written as a constraint, « Node.js ≥ 24 », never « Node 24 ou plus récent ». Only what could stop the reader is listed: a hard constraint they may not meet (« ESM uniquement (`"type": "module"`) »), never the obvious (« npm, pnpm, Yarn ou Bun »).
 
