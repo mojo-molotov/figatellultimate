@@ -27,6 +27,8 @@
  *       nothing read would fail in silence the day its user writes it.
  *     - The header's search and the feed's link come with the bricks serving them: no button without an index, no link
  *       to a missing feed.
+ *     - The project's own modules also answer to `@/` (`@/lib/blog`), the alias `create-next-app` writes: an example of
+ *       the documentation pastes into any file, whatever its folder.
  *     - No analytics, no formatter, no linter: a project starts with what figatellultimate needs, and its owner adds
  *       their own tools.
  *
@@ -258,6 +260,7 @@ const TSCONFIG = `${JSON.stringify(
       allowImportingTsExtensions: true,
       jsx: 'react-jsx',
       incremental: true,
+      paths: { '@/*': ['./*'] },
       plugins: [{ name: 'next' }],
     },
     include: [

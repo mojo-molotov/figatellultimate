@@ -127,6 +127,20 @@ describe('the catalog', () => {
     expect(manifest).toMatchObject({ scripts: { build, ...(search === undefined ? {} : { search }) } });
   });
 
+  it('gives the project’s own modules the `@/` alias the documentation writes', async () => {
+    const plan = resolve(catalog, { name: 'site', features: ['pages'], locales: ['en'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    expect(JSON.parse(files.contents.get('tsconfig.json') ?? '{}')).toMatchObject({
+      compilerOptions: { paths: { '@/*': ['./*'] } },
+    });
+  });
+
   it('reads every MDX option its configuration may declare', async () => {
     const plan = resolve(catalog, { name: 'site', features: ['pages'], locales: ['en'] }, VERSIONS);
 
