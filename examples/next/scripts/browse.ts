@@ -19,6 +19,7 @@ import { checkDiscovery } from './browse-discovery.ts';
 import { checkFooter } from './browse-footer.ts';
 import { checkReaders } from './browse-readers.ts';
 import { createBrowseScenarios } from './browse-scenarios.ts';
+import { frames, settled, until } from './browse-waits.ts';
 
 declare global {
   // axe-core, injected into a page for its contrast check.
@@ -191,8 +192,7 @@ scenario('Navigation', 'Pagination keeps the controls in place', async (_browser
     await page.evaluate((offset) => {
       window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - offset);
     }, fromBottom);
-    await page.waitForTimeout(300);
-    const before = await placeOf(page, slot);
+    const before = await settled(page, () => placeOf(page, slot));
     const button = await page.locator(`[data-slot="${slot}"]`).first().boundingBox();
 
     // Precondition: the button is on the screen, clicked where it stands (no scroll into view).
@@ -201,8 +201,7 @@ scenario('Navigation', 'Pagination keeps the controls in place', async (_browser
     if (button !== null) {
       await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
       await page.waitForURL((next) => next.pathname !== new URL(`${base}${url}`).pathname);
-      await page.waitForTimeout(800);
-      const after = await placeOf(page, slot);
+      const after = await settled(page, () => placeOf(page, slot));
 
       // The button's place on the screen: the scroll itself changes when the new page is taller or shorter. Within a
       // pixel: heights are fractional, the browser's furthest scroll is rounded.
@@ -308,8 +307,7 @@ scenario('Navigation', 'Repeated history traversal', async (_browser, open) => {
     const from = visited.at(-1) ?? start;
 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await page.waitForTimeout(100);
-    leftAt.set(from, await page.evaluate(() => Math.round(window.scrollY)));
+    leftAt.set(from, await settled(page, () => page.evaluate(() => Math.round(window.scrollY))));
     await recordScroll(page);
     await page
       .locator('[data-slot="pager-link"][data-direction="next"]')
@@ -351,7 +349,8 @@ scenario('Navigation', 'In-page anchors', async (_browser, open) => {
   const hash = await link.getAttribute('href');
 
   await link.click();
-  await page.waitForTimeout(500);
+  await until(page, () => decodeURIComponent(new URL(page.url()).hash) === hash);
+  await settled(page, () => page.evaluate(() => window.scrollY));
 
   check(
     hash?.startsWith('#') === true && decodeURIComponent(new URL(page.url()).hash) === hash,
@@ -439,7 +438,10 @@ scenario('Listings', 'Filters applied before the index loads', async (_browser, 
   const filtered = await open(`${LISTING}?tags=harp`);
 
   check(harp > 0 && harp <= perPage, `${LISTING}: ${String(harp)} posts with harp, the check needs 1 to a page`);
-  await filtered.waitForTimeout(500);
+  await until(
+    filtered,
+    async () => (await filtered.locator('[data-slot="listing-cards"] [data-key]').count()) === harp,
+  );
   check(
     (await filtered.locator('[data-slot="listing-cards"] [data-key]').count()) === harp,
     `${LISTING}?tags=harp: not the ${String(harp)} posts with harp`,
@@ -591,7 +593,7 @@ scenario('Listings', 'Listing batch navigation and Back', async (browser) => {
   check(english === `/en${LISTING}/page/2`, `${LISTING}/page/2: the switcher leads to ${english}, not English page 2`);
   await paging.goBack();
   await paging.waitForURL(`**${LISTING}`);
-  await paging.waitForTimeout(300);
+  await until(paging, async () => JSON.stringify(await shown()) === JSON.stringify(cardsOn(htmlOf(LISTING) ?? '')));
   check(
     JSON.stringify(await shown()) === JSON.stringify(cardsOn(htmlOf(LISTING) ?? '')),
     `${LISTING}: Back did not bring page 1's cards back`,
@@ -672,10 +674,23 @@ scenario('Listings', 'Prefetched navigation from a category', async (browser) =>
     await new Promise((resolve) => setTimeout(resolve, 300));
     await route.continue();
   });
+  // The requests under way, and the paths Next's router prefetched.
+  const pending = new Set<unknown>();
+  const prefetched: string[] = [];
+
+  arrival.on('request', (request) => pending.add(request));
+  arrival.on('requestfailed', (request) => pending.delete(request));
+  arrival.on('requestfinished', (request) => {
+    pending.delete(request);
+
+    if (request.headers()['next-router-prefetch'] !== undefined) prefetched.push(new URL(request.url()).pathname);
+  });
   await arrival.goto(`${base}/blog/maquis`, { waitUntil: 'networkidle' });
-  await arrival.waitForTimeout(1000);
   const link = arrival.locator('a[data-slot="folder-more"]').first();
   const target = (await link.getAttribute('href')) ?? '';
+
+  // Idle: the listing prefetched, and every script it asked for arrived.
+  await until(arrival, () => prefetched.some((path) => path.startsWith(target)) && pending.size === 0);
 
   // Every frame from the click: the address, and whether the main shows anything.
   await arrival.evaluate(() => {
@@ -686,6 +701,7 @@ scenario('Listings', 'Prefetched navigation from a category', async (browser) =>
       frames.push([location.pathname, (document.querySelector('main')?.textContent ?? '').trim() !== '']);
 
       if (performance.now() - start < 2000) requestAnimationFrame(sample);
+      else Reflect.set(window, '__framesDone', true);
     };
 
     Reflect.set(window, '__frames', frames);
@@ -693,7 +709,7 @@ scenario('Listings', 'Prefetched navigation from a category', async (browser) =>
   });
   await link.click();
   await arrival.waitForURL(`**${target}`);
-  await arrival.waitForTimeout(2100);
+  await arrival.waitForFunction(() => Reflect.get(window, '__framesDone') === true);
   const frames: unknown = await arrival.evaluate(() => Reflect.get(window, '__frames'));
   const shown = Array.isArray(frames) ? frames.filter((frame) => Array.isArray(frame) && frame[0] === target) : [];
 
@@ -754,36 +770,36 @@ scenario('Accessibility', 'Keyboard stops in code and tables', async (browser) =
   );
   await keyboard.goto(`${base}/docs/configuration`, { waitUntil: 'networkidle' });
 
-  const stops = (): Promise<(string | null)[]> =>
+  // Overflowing as the region measures it: either way, `overflow-x: auto` scrolling the other axis too.
+  const regions = (): Promise<{ overflows: boolean; stop: string | null; size: string }[]> =>
     keyboard.evaluate(() =>
-      [...document.querySelectorAll('[data-slot="mdx-table"], [data-slot="code-block-pre"]')].map((region) =>
-        region.scrollWidth > region.clientWidth + 1
-          ? (region.getAttribute('tabindex') ?? 'none')
-          : region.getAttribute('tabindex'),
-      ),
+      [...document.querySelectorAll('[data-slot="mdx-table"], [data-slot="code-block-pre"]')].map((region) => ({
+        overflows: region.scrollWidth > region.clientWidth + 1 || region.scrollHeight > region.clientHeight + 1,
+        stop: region.getAttribute('tabindex'),
+        size: `${String(region.scrollWidth)}×${String(region.scrollHeight)} in ${String(region.clientWidth)}×${String(region.clientHeight)}`,
+      })),
     );
 
-  const overflowing = (): Promise<boolean[]> =>
-    keyboard.evaluate(() =>
-      [...document.querySelectorAll('[data-slot="mdx-table"], [data-slot="code-block-pre"]')].map(
-        (region) => region.scrollWidth > region.clientWidth + 1,
-      ),
-    );
+  const wrong = async (): Promise<string[]> =>
+    (await regions())
+      .filter(({ overflows, stop }) => (overflows ? stop !== '0' : stop !== null))
+      .map(({ stop, size }) => `${size}, tabindex ${String(stop)}`);
 
-  const consistent = async (): Promise<boolean> => {
-    const [regions, wide] = [await stops(), await overflowing()];
-
-    return regions.every((stop, index) => (wide[index] === true ? stop === '0' : stop === null));
-  };
+  const consistent = async (): Promise<boolean> => (await wrong()).length === 0;
 
   check(
-    await consistent(),
-    '/docs/configuration: a region takes a Tab stop without overflowing, or lacks one overflowing',
+    await until(keyboard, consistent),
+    `/docs/configuration: a region takes a Tab stop without overflowing, or lacks one overflowing (${(await wrong()).join('; ')})`,
   );
   await keyboard.setViewportSize({ width: 390, height: 844 });
-  await keyboard.waitForTimeout(300);
-  check((await overflowing()).some(Boolean), '/docs/configuration: nothing overflows on a phone');
-  check(await consistent(), '/docs/configuration on a phone: an overflowing region without its Tab stop');
+  check(
+    await until(keyboard, async () => (await regions()).some(({ overflows }) => overflows)),
+    '/docs/configuration: nothing overflows on a phone',
+  );
+  check(
+    await until(keyboard, consistent),
+    `/docs/configuration on a phone: an overflowing region without its Tab stop (${(await wrong()).join('; ')})`,
+  );
   await keyboard.close();
 });
 
@@ -1645,11 +1661,13 @@ scenario('Effects', 'Lazy confetti and dark-mode sunburst', async (_browser, ope
     '/: the sunburst disappears immediately on mouse leave instead of fading at full size',
   );
 
-  await home.waitForTimeout(100);
+  const opacity = (): Promise<number> =>
+    home.locator('[data-slot="sunburst"]').evaluate((element) => Number.parseFloat(element.style.opacity));
 
-  const fading = await home
-    .locator('[data-slot="sunburst"]')
-    .evaluate((element) => Number.parseFloat(element.style.opacity));
+  const full = await opacity();
+
+  await until(home, async () => (await opacity()) < full);
+  const fading = await opacity();
 
   await button.hover();
   await home.waitForFunction((before) => {
@@ -1821,9 +1839,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       [390, 844],
     ] as const) {
       await home.setViewportSize({ width, height });
-      await home.waitForTimeout(300);
 
-      const bottom = await home.locator('[data-slot="call-to-action"]').first().boundingBox();
+      const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
 
       check(
         bottom !== null && bottom.y + bottom.height <= height,
@@ -1906,7 +1923,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   // A zoom out during a crossing widens the screen: the crossing, once drawn in pixels from the width it started at,
   // stopped in the middle of the screen, and a walker vanished in view or set off from inside it.
   await moving.setViewportSize({ width: 2400, height: 900 });
-  await moving.waitForTimeout(100);
+  await frames(moving, 6);
 
   const crossing = await moving.evaluate(() => {
     const walker = document.querySelector('[data-slot="corsicamon-walk"]')?.firstElementChild;
@@ -1974,12 +1991,12 @@ scenario('Effects', 'Walkers stay in view while the window changes size', async 
         crossing.currentTime = Number(crossing.effect?.getComputedTiming().duration ?? 0) / 2;
         crossing.updatePlaybackRate(0.01);
       });
-      await page.waitForTimeout(300);
+      await frames(page, 10);
 
       const wrong: string[] = [];
 
       const look = async (): Promise<void> => {
-        await page.waitForTimeout(150);
+        await frames(page, 10);
         const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
         const box = await walker.evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
         const image = (await page.screenshot()).toString('base64');
@@ -2015,8 +2032,7 @@ scenario('Effects', 'Walkers stay in view while the window changes size', async 
       check(wrong.length === 0, `${url} (scrolled by ${String(part)}): a walker left the screen: ${wrong.join('; ')}`);
 
       // The reader scrolling on, the layout settled: the walker stays in the page, as its text does.
-      await page.waitForTimeout(400);
-      const before = await walker.evaluate((element) => element.getBoundingClientRect().top);
+      const before = await settled(page, () => walker.evaluate((element) => element.getBoundingClientRect().top));
 
       const moved = await page.evaluate(() => {
         const from = window.scrollY;
@@ -2026,7 +2042,7 @@ scenario('Effects', 'Walkers stay in view while the window changes size', async 
         return window.scrollY - from;
       });
 
-      await page.waitForTimeout(100);
+      await frames(page);
       const after = await walker.evaluate((element) => element.getBoundingClientRect().top);
 
       check(
@@ -2328,7 +2344,7 @@ scenario('Navigation', 'Appearance changes preserve reading position', async (br
           Math.round(document.querySelector('[data-slot="toc"]')?.getBoundingClientRect().top ?? Number.NaN),
         ),
       );
-      await page.waitForTimeout(100);
+      await frames(page, 6);
     }
 
     await page.getByRole('dialog').getByRole('button', { name: option, exact: true, pressed: true }).waitFor();
@@ -2697,7 +2713,13 @@ scenario('Appearance', 'Locale navigation preserves appearance', async (_browser
   await switched.locator('[data-slot="locale-switcher"]').first().click();
   await switched.locator('a[hreflang="en"]').first().click();
   await switched.waitForURL('**/en/docs');
-  await switched.waitForTimeout(300);
+  await until(switched, () =>
+    switched.evaluate(
+      () =>
+        document.documentElement.dataset['siteTheme'] === 'maquis' &&
+        document.documentElement.dataset['sitePalette'] === 'calanque',
+    ),
+  );
   const after = await switched.evaluate(() => ({ ...document.documentElement.dataset }));
 
   check(
@@ -2725,12 +2747,16 @@ scenario('Appearance', 'Appearance prefetch and first paint', async (browser) =>
 
   await stable.locator('header [data-slot="appearance-trigger"]').click();
   await scandola.hover();
-  await stable.waitForTimeout(300);
 
-  const afterHover = await stable.evaluate(() => ({
-    siteTheme: document.documentElement.dataset['siteTheme'] ?? null,
-    accent: getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
-  }));
+  // Its stylesheet loaded ahead: what a hover could have applied is applied by then.
+  await stable.waitForLoadState('networkidle');
+
+  const afterHover = await settled(stable, () =>
+    stable.evaluate(() => ({
+      siteTheme: document.documentElement.dataset['siteTheme'] ?? null,
+      accent: getComputedStyle(document.documentElement).getPropertyValue('--fig-accent').trim(),
+    })),
+  );
 
   check(
     afterHover.siteTheme === 'maquis' && afterHover.accent === accentBeforeHover,
@@ -2753,7 +2779,7 @@ scenario('Appearance', 'Appearance prefetch and first paint', async (browser) =>
     });
   });
   await stable.reload({ waitUntil: 'networkidle' });
-  await stable.waitForTimeout(100);
+  await stable.waitForFunction(() => Reflect.get(window, '__firstPaintAccent') !== undefined);
   const firstPaintAccent: unknown = await stable.evaluate(() => Reflect.get(window, '__firstPaintAccent'));
 
   const settledAccent = await stable.evaluate(() =>
@@ -3586,20 +3612,21 @@ scenario('Search', 'Search accessible label and input', async (browser) => {
   await dialog.waitForFunction(
     () => document.querySelector('[data-slot="toc"]')?.getAttribute('data-open') === 'false',
   );
-  await dialog.waitForTimeout(300);
 
-  const scandolaArticleClosed = await dialog.evaluate(() => {
-    const main = document.querySelector('[data-layout="article"] > main')?.getBoundingClientRect();
-    const toggle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
+  const scandolaArticleClosed = await settled(dialog, () =>
+    dialog.evaluate(() => {
+      const main = document.querySelector('[data-layout="article"] > main')?.getBoundingClientRect();
+      const toggle = document.querySelector('[data-slot="toc-toggle"]')?.getBoundingClientRect();
 
-    if (main === undefined || toggle === undefined) return undefined;
+      if (main === undefined || toggle === undefined) return undefined;
 
-    return {
-      mainWidth: Math.round(main.width),
-      toggleAtRightEdge: Math.abs(toggle.right - window.innerWidth) <= 2,
-      noSideScroll: document.documentElement.scrollWidth <= window.innerWidth,
-    };
-  });
+      return {
+        mainWidth: Math.round(main.width),
+        toggleAtRightEdge: Math.abs(toggle.right - window.innerWidth) <= 2,
+        noSideScroll: document.documentElement.scrollWidth <= window.innerWidth,
+      };
+    }),
+  );
 
   check(
     scandolaArticleOpen !== undefined &&
@@ -3618,8 +3645,7 @@ scenario('Search', 'Search accessible label and input', async (browser) => {
 
   await scandolaInput.waitFor();
   await scandolaInput.fill('figatellu');
-  await dialog.locator('[data-slot="search-box-result"]').first().waitFor();
-  await dialog.waitForTimeout(200);
+  await dialog.locator('[data-slot="search-box-result"][aria-selected="true"]').first().waitFor();
 
   const activeIndex = (): Promise<number> =>
     dialog.evaluate(() =>
@@ -3972,15 +3998,13 @@ scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => 
       await steps.evaluate((nav) => {
         window.scrollBy(0, nav.getBoundingClientRect().top - window.innerHeight * 0.6);
       });
-      await phone.waitForTimeout(300);
 
       for (const page of [7, 8]) {
-        const before = await steps.evaluate((nav) => nav.getBoundingClientRect().top);
+        const before = await settled(phone, () => steps.evaluate((nav) => nav.getBoundingClientRect().top));
 
         await phone.locator('[data-slot="pagination-next"]').first().tap();
         await phone.waitForURL((next) => next.pathname.endsWith(`/page/${String(page)}`));
-        await phone.waitForTimeout(800);
-        const after = await steps.evaluate((nav) => nav.getBoundingClientRect().top);
+        const after = await settled(phone, () => steps.evaluate((nav) => nav.getBoundingClientRect().top));
 
         check(
           Math.abs(after - before) <= 1,
@@ -4029,12 +4053,13 @@ scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => 
     // A card's hover effects with a mouse only: on a phone, a tap (a hover) zooms no image and lights no rim.
     await phone.goto(`${base}/blog`, { waitUntil: 'networkidle' });
     await phone.locator('[data-slot="entry-card-media"]').first().hover();
-    await phone.waitForTimeout(500);
 
-    const [zoom, rim] = await phone.evaluate(() => [
-      getComputedStyle(document.querySelector('[data-slot="entry-card-image"]') ?? document.body).transform,
-      getComputedStyle(document.querySelector('[data-slot="collector"]') ?? document.body, '::after').opacity,
-    ]);
+    const [zoom, rim] = await settled(phone, () =>
+      phone.evaluate(() => [
+        getComputedStyle(document.querySelector('[data-slot="entry-card-image"]') ?? document.body).transform,
+        getComputedStyle(document.querySelector('[data-slot="collector"]') ?? document.body, '::after').opacity,
+      ]),
+    );
 
     check(
       (zoom !== 'none') === revealed && (rim !== '0') === revealed,
@@ -4116,8 +4141,7 @@ scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => 
       const closed = await lineAngle();
 
       await phone.locator('[data-slot="navbar-toggle"]').tap();
-      await phone.waitForTimeout(400);
-      const open = await lineAngle();
+      const open = await settled(phone, lineAngle);
 
       await phone.locator('[data-slot="navbar-toggle"]').tap();
       check(
@@ -4331,7 +4355,7 @@ scenario('Listings', 'Documentation batches and pagination', async (browser) => 
   );
   await desktop.goBack();
   await desktop.waitForURL((next) => next.pathname === '/docs' && !next.searchParams.has('page'));
-  await desktop.waitForTimeout(300);
+  await until(desktop, async () => JSON.stringify(await titles()) === JSON.stringify(page1));
   check(
     JSON.stringify(await titles()) === JSON.stringify(page1),
     '/docs on a desktop: Back did not restore page 1 cards',
@@ -4368,30 +4392,31 @@ scenario('Listings', 'Documentation batches and pagination', async (browser) => 
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
     window.dispatchEvent(new Event('scroll'));
   });
-  await desktop.waitForTimeout(300);
 
-  const tocAboveFooter = await desktop.evaluate(() => {
-    const panel = document.querySelector<HTMLElement>('[data-slot="toc-panel"]');
-    const reveal = document.querySelector<HTMLElement>('[data-slot="reveal"]');
-    const links = [...document.querySelectorAll<HTMLElement>('[data-slot="toc-link"]')];
-    const last = links.at(-1);
+  const tocAboveFooter = await settled(desktop, () =>
+    desktop.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>('[data-slot="toc-panel"]');
+      const reveal = document.querySelector<HTMLElement>('[data-slot="reveal"]');
+      const links = [...document.querySelectorAll<HTMLElement>('[data-slot="toc-link"]')];
+      const last = links.at(-1);
 
-    if (panel === null || reveal === null || last === undefined) return { ok: false, reason: 'missing elements' };
+      if (panel === null || reveal === null || last === undefined) return { ok: false, reason: 'missing elements' };
 
-    panel.scrollTop = panel.scrollHeight;
-    const panelRect = panel.getBoundingClientRect();
-    const revealRect = reveal.getBoundingClientRect();
-    const lastRect = last.getBoundingClientRect();
-    const hit = document.elementFromPoint(lastRect.left + 8, lastRect.top + lastRect.height / 2);
+      panel.scrollTop = panel.scrollHeight;
+      const panelRect = panel.getBoundingClientRect();
+      const revealRect = reveal.getBoundingClientRect();
+      const lastRect = last.getBoundingClientRect();
+      const hit = document.elementFromPoint(lastRect.left + 8, lastRect.top + lastRect.height / 2);
 
-    return {
-      ok: panelRect.bottom <= revealRect.top + 1 && lastRect.bottom <= revealRect.top + 1 && hit === last,
-      panelBottom: Math.round(panelRect.bottom),
-      revealTop: Math.round(revealRect.top),
-      lastBottom: Math.round(lastRect.bottom),
-      hitSlot: hit?.closest('[data-slot]')?.getAttribute('data-slot') ?? hit?.tagName ?? null,
-    };
-  });
+      return {
+        ok: panelRect.bottom <= revealRect.top + 1 && lastRect.bottom <= revealRect.top + 1 && hit === last,
+        panelBottom: Math.round(panelRect.bottom),
+        revealTop: Math.round(revealRect.top),
+        lastBottom: Math.round(lastRect.bottom),
+        hitSlot: hit?.closest('[data-slot]')?.getAttribute('data-slot') ?? hit?.tagName ?? null,
+      };
+    }),
+  );
 
   check(
     tocAboveFooter.ok,
@@ -4582,8 +4607,7 @@ scenario('Listings', 'Archive batches, years and pagination', async (browser) =>
   await desktop.evaluate(() => {
     window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - 120);
   });
-  await desktop.waitForTimeout(200);
-  const beforeArchiveNext = await placeOf(desktop, 'pagination-next');
+  const beforeArchiveNext = await settled(desktop, () => placeOf(desktop, 'pagination-next'));
 
   await desktop.locator('[data-slot="section-list"] [data-slot="pagination-next"]').click();
   await desktop.waitForURL((next) => next.pathname === '/archive/page/2');
@@ -4591,8 +4615,7 @@ scenario('Listings', 'Archive batches, years and pagination', async (browser) =>
     (firstHref) => document.querySelector('[data-slot="archive-link"]')?.getAttribute('href') !== firstHref,
     firstPageLinks[0] ?? '',
   );
-  await desktop.waitForTimeout(300);
-  const afterArchiveNext = await placeOf(desktop, 'pagination-next');
+  const afterArchiveNext = await settled(desktop, () => placeOf(desktop, 'pagination-next'));
 
   check(
     Math.abs(afterArchiveNext.top - beforeArchiveNext.top) <= 1,

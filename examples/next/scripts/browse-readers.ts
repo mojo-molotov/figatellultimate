@@ -2,6 +2,7 @@ import { devices, webkit } from 'playwright';
 
 import type { AcceptanceSuite } from './acceptance.ts';
 import type { RegisterBrowseScenario } from './browse-scenarios.ts';
+import { settled } from './browse-waits.ts';
 
 /** One page of each kind: their layouts and their client code differ. */
 const KINDS = [
@@ -70,14 +71,11 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
           await page.setViewportSize({ width, height: 900 });
 
           // The navbar takes a few frames to measure its links and turn compact: only an overflow that stays counts.
-          const overflow = await page.evaluate(async () => {
-            const excess = (): number => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          const excess = (): Promise<number> =>
+            page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-            for (let frame = 0; frame < 30 && (frame === 0 || excess() > 0); frame += 1)
-              await new Promise((resolve) => requestAnimationFrame(resolve));
-
-            return excess();
-          });
+          const first = await excess();
+          const overflow = first > 0 ? await settled(page, excess) : first;
 
           if (overflow > 0) wide.push(width);
         }
