@@ -43,6 +43,8 @@ export interface SiteEntry {
   readonly modified?: string | undefined;
   /** `false` when its robots directives forbid indexing (generated): left out of the sitemap. */
   readonly indexed?: boolean | undefined;
+  /** The original's address its frontmatter declares (generated), absolute or a path: left out of the sitemap too. */
+  readonly canonical?: string | undefined;
 }
 
 /** A mounted URL, as `#figatellultimate/urls` lists them (`mountedUrls`): what the locale switcher reads. */
@@ -96,7 +98,7 @@ export interface SeriesRef {
 export interface EntryMetadata {
   readonly title?: string;
   readonly description?: string;
-  /** Unprefixed for the default locale, or the entry's declared canonical. */
+  /** Unprefixed for the default locale, or the entry's declared canonical unless it is `noindex`. */
   readonly canonical: string;
   /** The entry's robots directives, e.g. `'noindex'`. */
   readonly robots?: string;
@@ -104,7 +106,7 @@ export interface EntryMetadata {
   readonly authors?: readonly Person[];
   /** Additional meta tags (e.g. WordPress-style `twitter:label1` / `twitter:data1` author preview labels). */
   readonly other?: Readonly<Record<string, string>>;
-  /** Existing translations only, absolute URL by locale. */
+  /** Existing translations only, absolute URL by locale; none when the canonical is another page. */
   readonly alternates: Readonly<Record<string, string>>;
   /** The default locale's URL, only when that translation exists. */
   readonly xDefault?: string;

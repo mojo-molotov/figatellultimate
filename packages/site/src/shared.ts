@@ -1,9 +1,9 @@
 /**
- * What the site's helpers share: absolute URLs on the site's origin, translations as absolute URLs, frontmatter text
- * reading and dates. Internal to the package.
+ * What the site's helpers share: absolute URLs on the site's origin, an entry's canonical and indexing, translations as
+ * absolute URLs, frontmatter text reading and dates. Internal to the package.
  */
-import { parseContentDate } from '@figatellultimate/core';
-import type { Site, SiteEntry } from './types.js';
+import { entryIndexing, parseContentDate, type EntryIndexing } from '@figatellultimate/core';
+import type { MetadataFields, Site, SiteEntry, SiteEntryWithData } from './types.js';
 
 /**
  * An absolute URL on the site: the origin, then the path as the build produced it. Only `http://` and `https://` URLs
@@ -34,6 +34,57 @@ export const absoluteOn =
  * absoluteUrl({ origin: 'https://example.com/', defaultLocale: 'en' }, '/docs'); // 'https://example.com/docs'
  */
 export const absoluteUrl = (site: Site, path: string): string => absoluteOn(site)(path);
+
+/**
+ * Whether an address is another page than the one given: a trailing slash makes no difference.
+ *
+ * @param address - The address to compare, absolute.
+ * @param own - The page's own address, absolute.
+ * @returns `true` when they name two pages.
+ */
+export const isElsewhere = (address: string, own: string): boolean =>
+  address.replace(/\/+$/, '') !== own.replace(/\/+$/, '');
+
+/**
+ * The address search engines should keep for an entry: the original its frontmatter names, or its own. A page hidden
+ * from them is always its own canonical, so that it never sends two contradictory signals.
+ *
+ * @param entry - A generated entry: its URL and frontmatter data.
+ * @param fields - The frontmatter fields its collection declares.
+ * @param site - The site's origin.
+ * @param indexed - Whether search engines may index the page.
+ * @returns The absolute address, and whether it is another page's.
+ */
+export function canonicalOf(
+  entry: SiteEntryWithData,
+  fields: MetadataFields,
+  site: Site,
+  indexed: boolean,
+): { readonly url: string; readonly elsewhere: boolean } {
+  const own = absoluteUrl(site, entry.url);
+  const declared = fields.canonical === undefined || !indexed ? undefined : text(entry.data[fields.canonical]);
+  const url = declared === undefined ? own : absoluteUrl(site, declared);
+
+  return isElsewhere(url, own) ? { url, elsewhere: true } : { url: own, elsewhere: false };
+}
+
+/**
+ * An entry's robots directives and whether search engines may index it, from its frontmatter and the page's default.
+ *
+ * @param entry - A generated entry, with its frontmatter data.
+ * @param fields - The frontmatter fields its collection declares, and its indexing default.
+ * @param robots - The page's default directives; by default, those of the collection and of the generated entry.
+ * @returns The effective directives, and the indexing they give.
+ */
+export function indexingOf(
+  entry: SiteEntryWithData,
+  fields: MetadataFields,
+  robots: string | undefined = entry.indexed === false || fields.indexed === false ? 'noindex' : undefined,
+): EntryIndexing {
+  const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
+
+  return entryIndexing(read(fields.robots), read(fields.noindex), robots);
+}
 
 /**
  * No-break spaces (U+00A0, the narrow U+202F, the figure U+2007) as plain spaces: for the descriptions machines read

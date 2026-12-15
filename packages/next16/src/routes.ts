@@ -2,6 +2,9 @@
  * `@figatellultimate/next16/routes`: reusable Next.js 16 route handler factories, content page resolver, and Markdown
  * rewrite proxy built over `@figatellultimate/site`.
  *
+ * A page's Markdown doubles the page at another address: its response names the page as its canonical, in a `Link`
+ * header, the form search engines read for a file that is not HTML (`routes.test.ts`).
+ *
  * Segment config exports (`export const dynamic = 'force-static'`, `export const dynamicParams = false`) and
  * `proxy.ts`'s `export const config = { matcher: [...] }` stay as literals in each app file, as Next.js requires.
  */
@@ -89,6 +92,8 @@ export function localeTextRoute<L extends string>(options: LocaleTextRouteOption
 
 /** Options of `llmsMarkdownRoute`. */
 export interface LlmsMarkdownRouteOptions<L extends string> {
+  /** The site's origin: each Markdown file names its page as its canonical, by its absolute URL. */
+  readonly site: Site;
   readonly locales: readonly L[];
   /** Every mounted URL (generated `mountedUrls`). */
   readonly urls: readonly MountedUrl[];
@@ -109,18 +114,24 @@ export interface LlmsMarkdownRoute<L extends string> {
   ) => Promise<Response>;
 }
 
+/** A `Link` header naming a canonical address: a header holds ASCII only, and `<` and `>` delimit the address. */
+const canonicalLink = (address: string): string =>
+  `<${address.replaceAll(/[^!-~]|[<>]/gu, encodeURIComponent)}>; rel="canonical"`;
+
 /**
  * Static catch-all route serving every LLM-exposed page's Markdown (`app/[locale]/llms/[[...url]]/route.ts`).
  *
- * @param options - Locales, mounted URLs, generated segment helpers, and Markdown reader.
+ * @param options - Site, locales, mounted URLs, generated segment helpers, and Markdown reader.
  * @returns `generateStaticParams` and `GET` handlers.
  *
  * @example
- * export const { generateStaticParams, GET } = llmsMarkdownRoute({ locales, urls: mountedUrls, segmentsOf, urlOf, read });
+ * export const { generateStaticParams, GET } = llmsMarkdownRoute({ site, locales, urls: mountedUrls, segmentsOf, urlOf, read });
  */
 export function llmsMarkdownRoute<L extends string>(options: LlmsMarkdownRouteOptions<L>): LlmsMarkdownRoute<L> {
-  const { locales, urls, segmentsOf, urlOf, read } = options;
+  const { site, locales, urls, segmentsOf, urlOf, read } = options;
   const knownLocale = (value: string): L | undefined => locales.find((candidate) => candidate === value);
+  // The pages naming their original: their Markdown names it too, never the page that is itself a copy.
+  const originals = new Map(urls.flatMap(({ url, canonical }) => (canonical === undefined ? [] : [[url, canonical]])));
 
   return {
     generateStaticParams: () =>
@@ -137,11 +148,17 @@ export function llmsMarkdownRoute<L extends string>(options: LlmsMarkdownRouteOp
 
       if (valid === undefined) return new Response(null, { status: 404 });
 
-      const markdown = await read(urlOf(valid, url));
+      const page = urlOf(valid, url);
+      const markdown = await read(page);
 
       return markdown === undefined
         ? new Response(null, { status: 404 })
-        : new Response(markdown, { headers: { 'content-type': CONTENT_TYPES.markdown } });
+        : new Response(markdown, {
+            headers: {
+              'content-type': CONTENT_TYPES.markdown,
+              link: canonicalLink(absoluteUrl(site, originals.get(page) ?? page)),
+            },
+          });
     },
   };
 }

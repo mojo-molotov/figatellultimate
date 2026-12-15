@@ -71,7 +71,7 @@ export interface MetadataFields {
    * `false` opts an entry back in when its collection defaults to `indexed: false`.
    */
   readonly noindex?: string;
-  /** An absolute URL replacing the computed canonical. */
+  /** The original's address, an absolute URL or a path of this site, replacing the computed canonical. */
   readonly canonical?: string;
   /**
    * A number placing an entry among its siblings in the navigation, the section's list of pages and the previous and

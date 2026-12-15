@@ -6,8 +6,9 @@
  *       references (checked here, with suggestions) are valid, and the injected environment keeps it.
  *     - Structural diagnostics never depend on the frontmatter's validity.
  *     - Metadata fields are type-checked at build time (`invalid-metadata-field`): texts, a list of texts, robots
- *       directives, an absolute canonical, real dates (`parseContentDate`: `2026-02-31` is none), so that every page's
- *       dates read and sort as the moments they are.
+ *       directives, a canonical (an absolute URL or a path of the site, checked against its pages in `canonical.ts`),
+ *       real dates (`parseContentDate`: `2026-02-31` is none), so that every page's dates read and sort as the moments
+ *       they are.
  *     - Explicit related keys are checked against the kept entries of their locale, in the entry's collection or the
  *       one they name (`related-key.ts`); invalid lists, duplicates, self references and unknown keys fail the build.
  *     - A page indexed in some of its languages only is a warning, not an error: it may be meant (a translation still
@@ -107,7 +108,9 @@ const isRobotsDirectives = (value: string): boolean =>
 declare const URL: { canParse(url: string): boolean };
 
 /** An http(s) URL as written (`https://…`, no space) and as the platform parses it: `https://a:99999` is none. */
-const isAbsoluteUrl = (value: string): boolean => /^https?:\/\/\S+$/i.test(value) && URL.canParse(value);
+/** An absolute URL, or a path from the site's root (never `//host`). No fragment: search engines ignore them. */
+const isCanonical = (value: string): boolean =>
+  !value.includes('#') && (/^\/(?!\/)\S*$/.test(value) || (/^https?:\/\/\S+$/i.test(value) && URL.canParse(value)));
 
 type MetadataExpectation = Extract<FileErrorDiagnostic, { code: 'invalid-metadata-field' }>['data']['expected'];
 
@@ -126,7 +129,7 @@ function metadataProblem(kind: MetadataExpectation, value: unknown): MetadataExp
 
   if (kind === 'robots directives') return isRobotsDirectives(value) ? undefined : kind;
 
-  if (kind === 'absolute URL') return isAbsoluteUrl(value) ? undefined : kind;
+  if (kind === 'canonical URL') return isCanonical(value) ? undefined : kind;
 
   if (kind === 'date') return parseContentDate(value) === undefined ? kind : undefined;
 
@@ -148,7 +151,7 @@ function checkMetadata(entry: EntryDescriptor, collection: Collection, data: Sou
     [tags, 'list of texts'],
     [robots, 'robots directives'],
     [noindex, 'boolean'],
-    [canonical, 'absolute URL'],
+    [canonical, 'canonical URL'],
     [order, 'number'],
   ];
 
@@ -280,6 +283,8 @@ export interface OrderedEntry {
   readonly indexing: EntryIndexing;
   /** The explicit related field when the collection reads one, kept apart from the full frontmatter. */
   readonly related?: { readonly field: string; readonly value: unknown } | undefined;
+  /** The original's address the entry declares, and the field it is written in. */
+  readonly canonical?: { readonly field: string; readonly url: string } | undefined;
 }
 
 /**
@@ -705,7 +710,7 @@ export function compareExcluded(a: { readonly entry: SourceInput }, b: { readonl
  * @param entry - The kept entry.
  * @param collections - Declared collections.
  * @param taxonomies - Declared taxonomies.
- * @returns The entry's descriptor, terms, orders and explicit related field.
+ * @returns The entry's descriptor, terms, orders, indexing, explicit related field and declared canonical.
  */
 export function orderedEntryOf(
   entry: Entry,
@@ -723,12 +728,17 @@ export function orderedEntryOf(
     collection?.indexed === false ? 'noindex' : undefined,
   );
 
+  const canonical = read(fields?.canonical);
+
   return {
     descriptor: entry.descriptor,
     terms: entry.terms,
     orders: collection === undefined ? {} : orderedValuesOf(collection, taxonomies, entry.data),
     indexing,
     ...(explicit === undefined ? {} : { related: explicit }),
+    ...(fields?.canonical === undefined || typeof canonical !== 'string'
+      ? {}
+      : { canonical: { field: fields.canonical, url: canonical } }),
   };
 }
 

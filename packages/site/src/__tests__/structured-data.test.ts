@@ -90,6 +90,10 @@ describe('structuredDataOf', () => {
 
     expect(result['dateModified']).toBe('2026-11-01');
     expect(result['url']).toBe(canonical);
+    // Hidden from search engines, the page speaks for itself, as its metadata does.
+    expect(structuredDataOf({ ...post, data }, { ...fields, indexed: false }, site)['url']).toBe(
+      structuredDataOf(post, fields, site)['url'],
+    );
   });
 
   it('is frozen and leaves the entry untouched', () => {

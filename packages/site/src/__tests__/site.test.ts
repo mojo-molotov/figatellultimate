@@ -228,7 +228,7 @@ describe('metadataOf: robots and canonical overrides', () => {
 
     const entry = {
       ...english,
-      data: { ...english.data, robots: 'noindex', canonical: elsewhere, updated: '2026-11-15' },
+      data: { ...english.data, robots: 'max-snippet:50', canonical: elsewhere, updated: '2026-11-15' },
     };
 
     const computed = metadataOf(english, seoFields, site);
@@ -238,11 +238,57 @@ describe('metadataOf: robots and canonical overrides', () => {
     expect(computed.canonical).not.toBe(elsewhere);
     expect(result.canonical).toBe(elsewhere);
     expect(result.openGraph.url).toBe(elsewhere);
-    expect(result.robots).toBe('noindex');
+    expect(result.robots).toBe('max-snippet:50');
     expect(result.openGraph.modifiedTime).toBe('2026-11-15');
-    // Translations and x-default stay the build's.
-    expect(result.alternates).toEqual(computed.alternates);
-    expect(result.xDefault).toBe(computed.xDefault);
+  });
+
+  it('announces no translation from a page whose canonical is another one @allure.label.severity:critical', () => {
+    const at = (canonical: string) => metadataOf({ ...english, data: { ...english.data, canonical } }, seoFields, site);
+
+    const computed = metadataOf(english, seoFields, site);
+
+    // Precondition: without a declared canonical, the page announces its translations.
+    expect(Object.keys(computed.alternates)).toEqual(['fr', 'en']);
+    expect(computed.xDefault).toBeDefined();
+
+    for (const other of ['https://other.example.org/the-original', '/en/blog/patch-notes/bot/post-01']) {
+      const result = at(other);
+
+      expect(result.alternates).toEqual({});
+      expect(result.xDefault).toBeUndefined();
+      expect(result.openGraph.alternateLocales).toEqual([]);
+    }
+
+    // Its own address, written by hand: nothing changes.
+    for (const own of [english.url, computed.canonical, `${computed.canonical}/`])
+      expect(at(own).alternates).toEqual(computed.alternates);
+  });
+
+  it('never sends both signals: a page hidden by noindex is its own canonical @allure.label.severity:critical', () => {
+    const copy = { ...english, data: { ...english.data, canonical: 'https://other.example.org/the-original' } };
+    const own = metadataOf(english, seoFields, site).canonical;
+
+    // Precondition: shown to search engines, the copy gives its original.
+    expect(metadataOf(copy, seoFields, site).canonical).not.toBe(own);
+
+    const hidden = [
+      metadataOf({ ...copy, data: { ...copy.data, robots: 'noindex' } }, seoFields, site),
+      metadataOf(copy, { ...seoFields, indexed: false }, site),
+    ];
+
+    for (const result of hidden) {
+      expect(result.robots).toBe('noindex');
+      expect(result.canonical).toBe(own);
+      expect(result.openGraph.url).toBe(own);
+    }
+  });
+
+  it('reads a canonical written as a path on the site’s origin', () => {
+    const path = '/en/blog/patch-notes/bot/post-01';
+    const result = metadataOf({ ...english, data: { ...english.data, canonical: path } }, seoFields, site);
+
+    expect(result.canonical).toBe(`https://example.com${path}`);
+    expect(result.openGraph.url).toBe(`https://example.com${path}`);
   });
 
   it('adds nothing when the entry declares nothing', () => {
@@ -364,6 +410,25 @@ describe('sitemapOf: lastmod and noindex', () => {
 
     expect(sitemapOf(urls, site)).toEqual([
       { url: 'https://example.com/en/guide', alternates: { en: 'https://example.com/en/guide' } },
+    ]);
+  });
+
+  it('lists canonical pages only, and no translation whose canonical is elsewhere @allure.label.severity:critical', () => {
+    const alternates = { fr: '/guide', en: '/en/guide' };
+
+    const urls = [
+      { url: '/guide', locale: 'fr', alternates, canonical: 'https://other.example.org/guide' },
+      { url: '/en/guide', locale: 'en', alternates, canonical: 'https://example.com/en/guide' },
+      { url: '/promo-b', locale: 'fr', alternates: { fr: '/promo-b' }, canonical: '/promo-a' },
+      { url: '/promo-a', locale: 'fr', alternates: { fr: '/promo-a' } },
+    ];
+
+    expect(sitemapOf(urls, site)).toEqual([
+      { url: 'https://example.com/en/guide', alternates: { en: 'https://example.com/en/guide' } },
+      {
+        url: 'https://example.com/promo-a',
+        alternates: { fr: 'https://example.com/promo-a', 'x-default': 'https://example.com/promo-a' },
+      },
     ]);
   });
 

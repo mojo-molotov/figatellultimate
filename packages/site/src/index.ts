@@ -23,6 +23,8 @@
  *       shared singleton, no slugger at module level).
  *     - `x-default` is the default locale's URL, and only when that translation exists; alternates list existing
  *       translations only (never `x-default` looked up in the current locale).
+ *     - A page naming its original elsewhere (`canonical`) is out of the sitemap and announces no translation: search
+ *       engines expect one address per page, never one in the sitemap and another in its tags. `noindex` wins over it.
  *     - Frontmatter fields are read through the names a collection declares, never hard-coded per collection.
  *     - The descriptions machines read have plain spaces: the meta description, Open Graph's and the structured
  *       data's. No-break spaces are the page's typography (French spacing, written in the content and shown in its
@@ -52,7 +54,6 @@
  *     - A home page is recognized by its URL, `/` or `/<locale>`: a site mounting its home elsewhere gets the
  *       ordinary `title · name`.
  */
-import { entryIndexing } from '@figatellultimate/core';
 import { pageNumberOf } from '@figatellultimate/facets';
 
 import type {
@@ -67,7 +68,17 @@ import type {
   SitemapEntry,
   StructuredData,
 } from './types.js';
-import { absoluteAlternates, absoluteOn, plainSpaces, text, texts, w3cDate } from './shared.js';
+import {
+  absoluteAlternates,
+  absoluteOn,
+  canonicalOf,
+  indexingOf,
+  isElsewhere,
+  plainSpaces,
+  text,
+  texts,
+  w3cDate,
+} from './shared.js';
 import { breadcrumbListOf } from './structured-data.js';
 
 export {
@@ -216,13 +227,11 @@ export function metadataOf(
   const publishedTime = text(read(fields.publishedTime));
   const modifiedTime = text(read(fields.modifiedTime));
   const tags = texts(read(fields.tags));
-  const defaultRobots = extra.robots ?? (entry.indexed === false || fields.indexed === false ? 'noindex' : undefined);
-  const { robots } = entryIndexing(read(fields.robots), read(fields.noindex), defaultRobots);
-
-  const alternates = absoluteAlternates(entry, absolute);
+  const { robots, indexed } = indexingOf(entry, fields, extra.robots);
+  const { url: canonical, elsewhere } = canonicalOf(entry, fields, site, indexed);
+  // Search engines relate translations between canonical pages: a page giving its original elsewhere names none.
+  const alternates = elsewhere ? {} : absoluteAlternates(entry, absolute);
   const xDefault = alternates[site.defaultLocale];
-  // A declared canonical replaces the computed one. Translations and x-default still come from the build.
-  const canonical = text(read(fields.canonical)) ?? absolute(entry.url);
   const type = fields.type ?? 'website';
 
   const authors = (extra.authors ?? []).map((author) =>
@@ -326,18 +335,23 @@ export function pageMetadataOf(page: PageMetadataInput, site: Site): EntryMetada
  * @param urls - Every mounted URL (generated `mountedUrls`): URL, locale, translations, date, indexing.
  * @param site - The site's origin and default locale.
  * @returns Every indexed URL, absolute, sorted, with its indexed translations, including `x-default` when available,
- *   and `lastModified` (a W3C date) when it has a date; URLs whose robots forbid indexing are left out. Frozen.
+ *   and `lastModified` (a W3C date) when it has a date; URLs whose robots forbid indexing, or whose canonical is
+ *   another page, are left out. Frozen.
  *
  * @example
  * export default function sitemap() { return toNextSitemap(sitemapOf(mountedUrls, site)); }
  */
 export function sitemapOf(urls: readonly SiteEntry[], site: Site): readonly SitemapEntry[] {
   const absolute = absoluteOn(site);
-  const excluded = new Set(urls.filter(({ indexed }) => indexed === false).map(({ url }) => absolute(url)));
+
+  const listed = ({ url, indexed, canonical }: SiteEntry): boolean =>
+    indexed !== false && (canonical === undefined || !isElsewhere(absolute(canonical), absolute(url)));
+
+  const excluded = new Set(urls.filter((item) => !listed(item)).map(({ url }) => absolute(url)));
 
   return Object.freeze(
     urls
-      .filter((item) => item.indexed !== false)
+      .filter(listed)
       .sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))
       .map((item) => {
         const alternates = Object.fromEntries(

@@ -1,9 +1,10 @@
 /**
- * Each mounted page's date and indexing. An entry is dated by its modification date, else its publication date, and
- * indexed unless its robots say otherwise. A folder or term page is dated by its newest indexed entry, compared as a
- * moment (`parseContentDate`) and not as text, which would put `2026-01-15 01:00+09:00` after `2026-01-15`. `noindex`
- * pages stay mounted but leave the sitemap. An explicit frontmatter exclusion also removes the entry from feeds
- * and local search.
+ * Each mounted page's date, indexing and declared canonical. An entry is dated by its modification date, else its
+ * publication date, and indexed unless its robots say otherwise. A folder or term page is dated by its newest indexed
+ * entry, compared as a moment (`parseContentDate`) and not as text, which would put `2026-01-15 01:00+09:00` after
+ * `2026-01-15`. `noindex` pages stay mounted but leave the sitemap. An explicit frontmatter exclusion also removes the
+ * entry from feeds and local search. An indexed entry whose frontmatter names its original carries that address as
+ * written, so that the sitemap lists originals only; under `noindex` it is not announced, and not carried.
  */
 import {
   entryIndexing,
@@ -15,7 +16,7 @@ import {
 
 import type { TermData } from './files/terms.js';
 
-/** A mounted page's date and indexing. */
+/** A mounted page's date, indexing and declared canonical. */
 export interface PageSeo {
   /** Its modification date, else its publication date; a folder or term page's newest indexed entry's. */
   readonly modified?: string;
@@ -23,6 +24,8 @@ export interface PageSeo {
   readonly indexed: boolean;
   /** `true` when the entry's own frontmatter robots forbid indexing (also excluded from local search). */
   readonly entryNoindex?: boolean;
+  /** The address of its original an indexed entry declares, as written: an absolute URL or a path of the site. */
+  readonly canonical?: string;
 }
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
@@ -46,7 +49,7 @@ const newest = (dates: readonly (string | undefined)[]): string | undefined =>
  * @param folders - The folder pages.
  * @param terms - The term pages' data.
  * @param url - An entry's URL.
- * @returns By URL, the pages with a date or not indexed.
+ * @returns By URL, the pages with a date, not indexed or with a declared canonical.
  */
 export function pageSeo(
   config: FigatellultimateConfig,
@@ -82,10 +85,13 @@ export function pageSeo(
       collection?.indexed === false ? 'noindex' : undefined,
     );
 
+    const canonical = indexed ? text(read(fields.canonical)) : undefined;
+
     const seo: PageSeo = {
       ...(modified === undefined ? {} : { modified }),
       indexed,
       ...(entryNoindex ? { entryNoindex: true } : {}),
+      ...(canonical === undefined ? {} : { canonical }),
     };
 
     byUrl.set(url(entry), seo);
@@ -106,7 +112,8 @@ export function pageSeo(
 
   const pages = new Map<string, PageSeo>();
 
-  for (const [key, seo] of byUrl) if (seo.modified !== undefined || !seo.indexed) pages.set(key, seo);
+  for (const [key, seo] of byUrl)
+    if (seo.modified !== undefined || !seo.indexed || seo.canonical !== undefined) pages.set(key, seo);
 
   for (const folder of folders) {
     const collection = config.collections[folder.collection];

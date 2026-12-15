@@ -33,7 +33,7 @@ import { property, union } from './type-builders.js';
  * @param models - The collections' models.
  * @param folders - The folder pages, mounted like entries.
  * @param terms - The term pages, mounted like entries.
- * @param seo - Each mounted page's date and indexing (`pageSeo`).
+ * @param seo - Each mounted page's date, indexing and declared canonical (`pageSeo`).
  * @returns The generated file(s), built in memory; nothing is written. It also holds `urlOf` and `segmentsOf`, the
  *   project's URL strategy written once.
  */
@@ -165,6 +165,10 @@ export function urlsFile(
         property('modified', 'string', true),
         property('indexed', 'boolean'),
         {
+          ...property('canonical', 'string', true),
+          docs: ['The address of its original, as its frontmatter declares it: the sitemap lists originals only.'],
+        },
+        {
           ...property('home', 'true', true),
           docs: [
             "The locale's home, its route `/`: where a locale switcher leads from a page with nowhere else to go.",
@@ -232,11 +236,11 @@ export function urlsFile(
 
     file.addVariableStatement({
       declarationKind: VariableDeclarationKind.Const,
-      docs: ["Entries' dates and indexing: the ones that are dated or not indexed."],
+      docs: ["Entries' dates, indexing and canonicals: the ones that are dated, not indexed or declare a canonical."],
       declarations: [
         {
           name: 'entrySeo',
-          type: 'ReadonlyMap<string, { readonly modified?: string; readonly indexed: boolean; readonly entryNoindex?: boolean }>',
+          type: 'ReadonlyMap<string, { readonly modified?: string; readonly indexed: boolean; readonly entryNoindex?: boolean; readonly canonical?: string }>',
           initializer: `new Map(${file.data(literal(entrySeo))})`,
         },
       ],
@@ -296,7 +300,7 @@ export function urlsFile(
           initializer: `[${mounted
             .map(
               ({ name }) =>
-                `...${name}Index.filter((item) => !item.reserved).map((item): UrlItem => { const seo = entrySeo.get(item.url) ?? { indexed: true }; return { kind: 'entry', collection: ${literal(name)}, url: item.url, locale: item.locale, alternates: item.alternates, searchable: ${String(config.collections[name]?.searchable ?? true)} && seo.entryNoindex !== true, llms: llms.get(${literal(name)})?.get(item.locale)?.has(item.key) === true && seo.indexed, key: item.key, routeBase: ${literal(baseOf(name))}, ...(seo.modified === undefined ? {} : { modified: seo.modified }), indexed: seo.indexed, ...(homes.get(${literal(name)})?.get(item.locale)?.has(item.key) === true ? { home: true as const } : {}) }; })`,
+                `...${name}Index.filter((item) => !item.reserved).map((item): UrlItem => { const seo = entrySeo.get(item.url) ?? { indexed: true }; return { kind: 'entry', collection: ${literal(name)}, url: item.url, locale: item.locale, alternates: item.alternates, searchable: ${String(config.collections[name]?.searchable ?? true)} && seo.entryNoindex !== true, llms: llms.get(${literal(name)})?.get(item.locale)?.has(item.key) === true && seo.indexed, key: item.key, routeBase: ${literal(baseOf(name))}, ...(seo.modified === undefined ? {} : { modified: seo.modified }), indexed: seo.indexed, ...(seo.canonical === undefined ? {} : { canonical: seo.canonical }), ...(homes.get(${literal(name)})?.get(item.locale)?.has(item.key) === true ? { home: true as const } : {}) }; })`,
             )
             .concat(
               folders.length === 0

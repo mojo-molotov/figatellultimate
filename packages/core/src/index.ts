@@ -125,6 +125,8 @@ export type {
   EntryNoindexDiagnostic,
   ExtensionMismatchDiagnostic,
   IndexingMismatchDiagnostic,
+  UnknownCanonicalDiagnostic,
+  CanonicalElsewhereDiagnostic,
   InfoDiagnostic,
   UnusedReservationDiagnostic,
   UnusedTestOnlyDiagnostic,

@@ -174,7 +174,7 @@ describe('assemble', () => {
     ]);
   });
 
-  it('checks the SEO fields: a real date, robots directives, a boolean noindex and an absolute canonical @allure.label.severity:critical', () => {
+  it('checks the SEO fields: a real date, robots directives, a boolean noindex and a canonical @allure.label.severity:critical', () => {
     const withSeo = {
       blog: defineCollection({
         ...blogWithContent,
@@ -190,7 +190,7 @@ describe('assemble', () => {
         hidden: false,
         canonical: 'https://example.com/elsewhere',
       }),
-      post('cat/sub/bad.mdx', { updated: 20261112, robots: 'hide', hidden: 'true', canonical: '/elsewhere' }),
+      post('cat/sub/bad.mdx', { updated: 20261112, robots: 'hide', hidden: 'true', canonical: 'elsewhere' }),
       // A day past its month's end, which `Date` would roll over to March; a port no URL can have.
       post('cat/sub/rolled.mdx', { updated: '2026-02-31', canonical: 'https://example.com:99999/page' }),
     ];
@@ -201,12 +201,12 @@ describe('assemble', () => {
 
     expect(result.entries.map((e) => e.descriptor.slug)).toEqual(['ok']);
     expect(result.diagnostics.map((d) => [d.sourcePath, d.severity, d.data])).toEqual([
-      ['cat/sub/bad.mdx', 'error', { field: 'canonical', expected: 'absolute URL' }],
+      ['cat/sub/bad.mdx', 'error', { field: 'canonical', expected: 'canonical URL' }],
       ['cat/sub/bad.mdx', 'error', { field: 'hidden', expected: 'boolean' }],
       ['cat/sub/bad.mdx', 'error', { field: 'robots', expected: 'robots directives' }],
       ['cat/sub/bad.mdx', 'error', { field: 'updated', expected: 'date' }],
       ['cat/sub/ok.mdx', 'info', { directives: 'noindex, max-image-preview:large, max-snippet:-1' }],
-      ['cat/sub/rolled.mdx', 'error', { field: 'canonical', expected: 'absolute URL' }],
+      ['cat/sub/rolled.mdx', 'error', { field: 'canonical', expected: 'canonical URL' }],
       ['cat/sub/rolled.mdx', 'error', { field: 'updated', expected: 'date' }],
     ]);
   });

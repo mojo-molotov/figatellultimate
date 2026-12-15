@@ -50,19 +50,30 @@ describe('llmsMarkdownRoute', () => {
     const urls = [
       { url: '/docs/cli', locale: 'fr', collection: 'pages', key: 'docs/cli', alternates: {}, llms: true },
       { url: '/about', locale: 'fr', collection: 'pages', key: 'about', alternates: {}, llms: false },
+      {
+        url: '/docs/copy',
+        locale: 'fr',
+        collection: 'pages',
+        key: 'docs/copy',
+        alternates: {},
+        llms: true,
+        canonical: 'https://other.example.org/original',
+      },
       { url: '/en/docs/cli', locale: 'en', collection: 'pages', key: 'docs/cli', alternates: {}, llms: true },
     ];
 
     const route = llmsMarkdownRoute({
+      site: { origin: 'https://example.dev', defaultLocale: 'fr' },
       locales: ['fr', 'en'] as const,
       urls,
       segmentsOf: (url, locale) => url.split('/').filter((part) => part !== '' && part !== locale),
       urlOf: (locale, segments) => (locale === 'fr' ? `/${segments.join('/')}` : `/${locale}/${segments.join('/')}`),
-      read: (url) => (url === '/docs/cli' ? '# CLI\n' : undefined),
+      read: (url) => (url === '/docs/cli' || url === '/docs/copy' ? '# CLI\n' : undefined),
     });
 
     expect(route.generateStaticParams()).toEqual([
       { locale: 'fr', url: ['docs', 'cli'] },
+      { locale: 'fr', url: ['docs', 'copy'] },
       { locale: 'en', url: ['docs', 'cli'] },
     ]);
 
@@ -72,7 +83,15 @@ describe('llmsMarkdownRoute', () => {
 
     expect(ok.status).toBe(200);
     expect(ok.headers.get('content-type')).toBe('text/markdown; charset=utf-8');
+    // The Markdown says which page it doubles, or the page that one gives as its original.
+    expect(ok.headers.get('link')).toBe('<https://example.dev/docs/cli>; rel="canonical"');
     expect(await ok.text()).toBe('# CLI\n');
+
+    const copy = await route.GET(new Request('https://example.dev/fr/llms/docs/copy'), {
+      params: Promise.resolve({ locale: 'fr', url: ['docs', 'copy'] }),
+    });
+
+    expect(copy.headers.get('link')).toBe('<https://other.example.org/original>; rel="canonical"');
 
     const unknownLocale = await route.GET(new Request('https://example.dev/de/llms/docs/cli'), {
       params: Promise.resolve({ locale: 'de', url: ['docs', 'cli'] }),

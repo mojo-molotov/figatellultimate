@@ -161,6 +161,21 @@ export type IndexingMismatchDiagnostic = DiagnosticOf<
   /** The page's locales, by whether search engines may index them; neither list is empty. */
   { readonly indexed: readonly string[]; readonly noindex: readonly string[] }
 >;
+/** A canonical written as a path no page of the site has; the closest pages suggested. */
+export type UnknownCanonicalDiagnostic = DiagnosticOf<
+  'unknown-canonical',
+  'error',
+  { readonly field: string; readonly url: string }
+>;
+/**
+ * A page naming another address as its original, and what search engines are told: that address (`canonical`), or
+ * nothing but to leave the page out (`noindex`, which wins when both are written).
+ */
+export type CanonicalElsewhereDiagnostic = DiagnosticOf<
+  'canonical-elsewhere',
+  'info',
+  { readonly treatment: 'canonical' | 'noindex' }
+>;
 /** A `reserved` pattern matching no entry: a typo, or a route that no longer needs it. */
 export type UnusedReservationDiagnostic = DiagnosticOf<
   'unused-reservation',
@@ -300,7 +315,7 @@ export type InvalidMetadataFieldDiagnostic = DiagnosticOf<
   /** A frontmatter field declared as metadata, and what it must hold. */
   {
     readonly field: string;
-    readonly expected: 'text' | 'list of texts' | 'robots directives' | 'absolute URL' | 'number' | 'date' | 'boolean';
+    readonly expected: 'text' | 'list of texts' | 'robots directives' | 'canonical URL' | 'number' | 'date' | 'boolean';
   }
 >;
 /** An explicit related-entry field holding something other than a list of entry keys. */
@@ -428,6 +443,7 @@ export type ErrorDiagnostic =
   | UnknownTermContentDiagnostic
   | InvalidDraftFlagDiagnostic
   | InvalidMetadataFieldDiagnostic
+  | UnknownCanonicalDiagnostic
   | InvalidRelatedFieldDiagnostic
   | DuplicateRelatedEntryDiagnostic
   | SelfRelatedEntryDiagnostic
@@ -451,7 +467,11 @@ export type WarningDiagnostic =
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */
 export type InfoDiagnostic =
-  FolderImageFallbackDiagnostic | CollectionNoindexDiagnostic | TaxonomyNoindexDiagnostic | EntryNoindexDiagnostic;
+  | FolderImageFallbackDiagnostic
+  | CollectionNoindexDiagnostic
+  | TaxonomyNoindexDiagnostic
+  | EntryNoindexDiagnostic
+  | CanonicalElsewhereDiagnostic;
 
 /** Every diagnostic, discriminated by `code`. Severities are fixed per code. */
 export type Diagnostic = ErrorDiagnostic | WarningDiagnostic | InfoDiagnostic;

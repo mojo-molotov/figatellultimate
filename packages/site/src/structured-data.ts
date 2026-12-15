@@ -9,10 +9,10 @@
  *     - Escaping belongs to `jsonLd`: no value can close the script it is written in.
  *
  * Invariants, checked by `structured-data.test.ts`:
- *     - Each type is built with its missing fields left out and the declared canonical.
+ *     - Each type is built with its missing fields left out and the canonical of the page's metadata.
  *     - The escaping holds, and its text reads back as the data.
  */
-import { absoluteOn, plainSpaces, text, w3cDate } from './shared.js';
+import { absoluteOn, canonicalOf, indexingOf, plainSpaces, text, w3cDate } from './shared.js';
 import type { MetadataFields, Person, SeriesRef, Site, SiteEntryWithData, StructuredData } from './types.js';
 
 export type { Person, SeriesRef } from './types.js';
@@ -31,8 +31,8 @@ const defined = (properties: Readonly<Record<string, unknown>>): Record<string, 
  * @param site - The site's origin and name (an article's publisher).
  * @param extra - Its authors' names (translated by the app) and pages.
  * @returns A frozen object with `headline` for an article type or `name` for a page, the description, the image, the
- *   dates as W3C dates (`dateModified` falls back to the publication), the authors, the URL (the declared canonical
- *   when there is one) and the language. An entry that carries its reading adds its length (`wordCount`, and
+ *   dates as W3C dates (`dateModified` falls back to the publication), the authors, the URL (the canonical its
+ *   metadata gives) and the language. An entry that carries its reading adds its length (`wordCount`, and
  *   `timeRequired` as an ISO 8601 duration). Empty properties are left out.
  *
  * @example
@@ -58,7 +58,7 @@ export function structuredDataOf(
   const image = read(fields.image);
   const published = read(fields.publishedTime);
   const modified = read(fields.modifiedTime) ?? published;
-  const url = absolute(read(fields.canonical) ?? entry.url);
+  const { url } = canonicalOf(entry, fields, site, indexingOf(entry, fields).indexed);
   const authors = extra.authors ?? [];
   const { series } = extra;
 

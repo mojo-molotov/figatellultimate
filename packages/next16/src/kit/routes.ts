@@ -318,6 +318,7 @@ export function createNextSiteCore<
       },
     }),
     markdown: llmsMarkdownRoute({
+      site,
       locales: locales.list,
       urls: urls.mounted,
       segmentsOf: urls.segmentsOf,

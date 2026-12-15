@@ -350,6 +350,22 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `search engines may index this page in ${d.data.indexed.join(', ')}, but not in ${d.data.noindex.join(', ')}`,
         hint: 'give every language the same noindex, or the same robots',
       };
+    case 'unknown-canonical':
+      return {
+        message: `field ${quote(d.data.field)} names ${quote(d.data.url)} as the original, but no page of this site has this address`,
+        hint: didYouMean(d.suggestions) ?? 'write the path of a page as its readers see it, its language included',
+      };
+    case 'canonical-elsewhere':
+      return {
+        canonical: {
+          message: 'names another address as its original — search engines are sent there, the sitemap leaves it out',
+          hint: 'they may ignore this hint: to keep the page out of their results for certain, mark it noindex',
+        },
+        noindex: {
+          message: 'names another address as its original — hidden by noindex, so its canonical is not announced',
+          hint: 'to send search engines to the original instead, remove noindex',
+        },
+      }[d.data.treatment];
     case 'entry-noindex':
       return {
         message: `marked ${quote(d.data.directives)} — omitted from sitemap, llms.txt, feeds and local search`,
@@ -451,7 +467,8 @@ const METADATA_EXPECTATIONS = {
   number: 'a number, e.g. 2',
   date: 'a real date, e.g. "2026-11-04" or "2026-11-04 21:00"',
   'robots directives': 'robots directives, e.g. "noindex" or "noindex, nofollow"',
-  'absolute URL': 'an absolute URL, e.g. "https://example.com/page"',
+  'canonical URL':
+    'an absolute URL or a path of this site, without "#", e.g. "https://example.com/page" or "/blog/news/launch"',
 } as const;
 
 function locationOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string {

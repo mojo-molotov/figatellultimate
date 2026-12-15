@@ -275,6 +275,32 @@ describe('report: messages', () => {
     expect(countDiagnostics(diagnostics)).toEqual({ errors: 0, warnings: 1, infos: 3, files: 4 });
   });
 
+  it('says which of two treatments a page with its original elsewhere gets, and how to choose the other', () => {
+    const at = { collection: 'blog', sourcePath: 'news/launch.mdx', suggestions: [] };
+
+    const diagnostics: readonly Diagnostic[] = [
+      { ...at, code: 'canonical-elsewhere', severity: 'info', data: { treatment: 'canonical' } },
+      { ...at, code: 'canonical-elsewhere', severity: 'info', data: { treatment: 'noindex' } },
+      {
+        ...at,
+        code: 'unknown-canonical',
+        severity: 'error',
+        data: { field: 'canonical', url: '/blog/news/lanch' },
+        suggestions: ['/blog/news/launch'],
+      },
+    ];
+
+    expect(reportLines(diagnostics, { blog: 'content/blog' })).toEqual([
+      'content/blog/news/launch.mdx',
+      '  ℹ names another address as its original — search engines are sent there, the sitemap leaves it out  [canonical-elsewhere]',
+      '    → they may ignore this hint: to keep the page out of their results for certain, mark it noindex',
+      '  ℹ names another address as its original — hidden by noindex, so its canonical is not announced  [canonical-elsewhere]',
+      '    → to send search engines to the original instead, remove noindex',
+      '  ✖ field "canonical" names "/blog/news/lanch" as the original, but no page of this site has this address  [unknown-canonical]',
+      '    → did you mean "/blog/news/launch"?',
+    ]);
+  });
+
   it('explains message diagnostics, with content-specific advice', () => {
     expect(explainMessage(missing('en.ts'))).toEqual({
       message: '"content.blog.patch-notes.dashboard" is missing (a group of messages)',

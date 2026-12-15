@@ -41,6 +41,7 @@ const config = defineConfig({
         publishedTime: 'date',
         modifiedTime: 'updated',
         robots: 'robots',
+        canonical: 'canonical',
         schema: 'BlogPosting',
       },
       references: { authors: 'authors' },
@@ -54,13 +55,14 @@ const config = defineConfig({
 
 /**
  * a: published then updated; b: newer, but `noindex`; c: in another category, published only; d: beside c, written
- * after it as text but earlier as a moment (01:00 in Tokyo is the day before in UTC).
+ * after it as text but earlier as a moment (01:00 in Tokyo is the day before in UTC); e: undated, the same text as a.
  */
 const DOCUMENTS = [
   { sourcePath: 'news/a.mdx', data: { date: '2026-01-01', updated: '2026-02-01' } },
   { sourcePath: 'news/b.mdx', data: { date: '2026-03-01', robots: 'noindex, nofollow' } },
   { sourcePath: 'guides/c.mdx', data: { date: '2026-01-15' } },
   { sourcePath: 'guides/d.mdx', data: { date: '2026-01-15 01:00+09:00' } },
+  { sourcePath: 'reprints/e.mdx', data: { canonical: '/blog/news/a' } },
 ] as const;
 
 const Item = v.looseObject({
@@ -68,6 +70,7 @@ const Item = v.looseObject({
   modified: v.optional(v.string()),
   indexed: v.boolean(),
   searchable: v.boolean(),
+  canonical: v.optional(v.string()),
 });
 
 const UrlsModule = v.looseObject({ mountedUrls: v.array(Item), metadataFields: v.record(v.string(), v.unknown()) });
@@ -111,6 +114,13 @@ describe('generated lastmod and noindex', () => {
 
   it('keeps a noindex entry mounted, but neither indexed nor searchable @allure.label.severity:critical', () => {
     expect(item('/blog/news/b')).toMatchObject({ modified: '2026-03-01', indexed: false, searchable: false });
+  });
+
+  it('carries a declared canonical, on its own page only', () => {
+    expect(item('/blog/reprints/e')).toMatchObject({ canonical: '/blog/news/a', indexed: true, searchable: true });
+    expect(urls.mountedUrls.filter((mounted) => 'canonical' in mounted).map(({ url }) => url)).toEqual([
+      '/blog/reprints/e',
+    ]);
   });
 
   it('dates a folder or a term page by its newest indexed entry, newest as a moment, never as a text', () => {

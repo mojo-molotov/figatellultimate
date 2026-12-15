@@ -72,6 +72,8 @@ A collection gathers documents sharing a path shape. `entry` names its generated
 | `messages`                                    | Fields each folder must have in every language's messages (`$root` for the collection's own). |
 | `related` | Related entries: `{ weights, limit }` for automatic scoring, `{ mode: 'manual', field, limit }` for explicit frontmatter keys, or `{ mode: 'override', weights, field, limit }` to let an explicit list replace the scoring. An explicit key names an entry of the same collection (`news/launch`) or of another one, prefixed by its name (`pages:docs/setup`), in the entry's own language. |
 
+A page republished from elsewhere names its original in the field `metadata.canonical` declares: an absolute URL, or the path of a page of the site (`/blog/news/launch`, checked by the build: `unknown-canonical`), never with a `#fragment`. Search engines are then sent to the original, and the page leaves the sitemap. With `noindex` (or the collection's `indexed: false`) the copy is hidden instead and its canonical is not announced: `noindex` wins when both are written. The build lists every such page with its treatment (`canonical-elsewhere`, an information).
+
 Key patterns (`reserved`, `testOnly`, `llms.include`, a navigation item's `exclude`) are an exact key, or `prefix/*` for the prefix's descendants only. A folder page has no frontmatter: its meta description is a field of the folder's messages (`folderPages.metadata.description`), which each paginated level must then declare in `messages`.
 
 ## Locales, taxonomies, navigation, images

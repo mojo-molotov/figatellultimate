@@ -69,7 +69,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 ## What `@figatellultimate/site` computes and `@figatellultimate/next16` maps to Next
 
 - **Metadata**: `toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site))` for an entry, `toNextPageMetadata` (over `pageMetadataOf`) for a folder or term page, with `site = { origin, name, defaultLocale }`.
-- **Sitemap and robots**: `toNextSitemap(sitemapOf(mountedUrls, site))`, `toNextRobots(site)`; `noindex` pages are left out.
+- **Sitemap and robots**: `toNextSitemap(sitemapOf(mountedUrls, site))`, `toNextRobots(site)`; `noindex` pages and pages whose `canonical` is another address are left out.
 - **Languages**: each page's own `hreflang` tags name the translations that exist. Keep `alternateLinks: false` in next-intl's `defineRouting`: its `Link` header would announce every locale at every URL, missing translations included.
 - **Structured data and feeds**: `structuredDataOf`, `breadcrumbListOf`, `translatedBreadcrumbListOf`, `jsonLd`, `rssOf`, and `blogRssOf`, `blogSeriesOf` of `@figatellultimate/site/blog`.
 - **oEmbed**: `oEmbedOf` gives an entry's oEmbed response (Discord shows its authors from it, never from Open Graph), served by `oembedRoute` and announced by `<link rel="alternate" type="application/json+oembed">` (`oembedUrlOf`).

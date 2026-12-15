@@ -1,6 +1,6 @@
 /**
  * Loading the content through the ports: list, analyze, join, then the checks that need every entry (term page
- * collisions, and the routes when the app splits them).
+ * collisions, canonicals, and the routes when the app splits them).
  *
  * Architecture:
  *     PathLister.list ──> paths ──> analyze (structure, in memory)
@@ -48,6 +48,7 @@ import { createUrlBuilder, type UrlBuilder } from '../paths/url.js';
 import { INHERIT_FIELD } from '../shared/inherit-field.js';
 import { err, ok, type Result } from '../shared/result.js';
 import { folderPagesOf } from '../paths/folders.js';
+import { canonicalDiagnostics } from './canonical.js';
 import { routeShadowings } from './routes.js';
 import { termPageCollisions, termPagesOf } from './term-pages.js';
 import { extensionMismatches, fileExtension, isContentFile, strippedFields, unwrittenFields } from './declared.js';
@@ -383,8 +384,8 @@ export async function loadContent(input: LoadContentInput): Promise<Assembly> {
 }
 
 /**
- * The checks of every mounted page, among the kept entries: term pages colliding with an entry or a folder page, and,
- * when the app splits its routes, a page another route's prefix takes.
+ * The checks of every mounted page, among the kept entries: term pages colliding with an entry or a folder page,
+ * canonicals naming a page, and, when the app splits its routes, a page another route's prefix takes.
  */
 function pagesDiagnostics(
   input: LoadContentInput,
@@ -396,13 +397,14 @@ function pagesDiagnostics(
   const terms = termPagesOf({ locales, collections, taxonomies, urls, entries: kept });
   const split = input.splitRoutes === true;
 
-  if (terms.length === 0 && !split) return [];
+  if (terms.length === 0 && !split && kept.every((entry) => entry.canonical === undefined)) return [];
 
   const entries = kept.map((entry) => entry.descriptor);
   const folders = folderPagesOf({ locales, collections, urls, entries });
 
   return [
     ...termPageCollisions(terms, kept, folders, urls),
+    ...canonicalDiagnostics({ collections, entries: kept, folders, terms, urls }),
     ...(split ? routeShadowings({ collections, taxonomies, entries, folders, terms, urls }) : []),
   ];
 }
