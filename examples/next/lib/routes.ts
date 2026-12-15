@@ -1,7 +1,7 @@
 /**
  * Pure server site core and protocol routes (`siteCore`, `sectionBatches`, `archiveBatches`, `blogRoutes`) built from
  * the generated `siteManifest` (`#figatellultimate/site`). Contains zero React, `next/link`, `next/image` or client
- * code so every Next.js 16 Route Handler (`route.ts`, `sitemap.ts`, `robots.ts`) can import it safely.
+ * code so every Next.js 16 Route Handler (`route.ts`, `robots.ts`) can import it safely.
  */
 import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
 import {

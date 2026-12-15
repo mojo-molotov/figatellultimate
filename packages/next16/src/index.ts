@@ -14,7 +14,7 @@
  *     - Next's own types are returned, `x-default` included in the languages.
  *     - A redirect matches its own URL only.
  */
-import { absoluteUrl, pageMetadataOf, type EntryMetadata, type Site, type SitemapEntry } from '@figatellultimate/site';
+import { absoluteUrl, pageMetadataOf, type EntryMetadata, type Site } from '@figatellultimate/site';
 import type { Metadata, MetadataRoute, NextConfig } from 'next';
 
 /**
@@ -141,23 +141,6 @@ export function toNextPageMetadata<D extends string = string>(
       site,
     ),
   );
-}
-
-/**
- * Next 16's sitemap (`app/sitemap.ts`) from figatellultimate's.
- *
- * @param entries - `sitemapOf`'s result.
- * @returns Each URL with its translations and its last modification date.
- *
- * @example
- * export default function sitemap() { return toNextSitemap(sitemapOf(mountedUrls, site)); }
- */
-export function toNextSitemap(entries: readonly SitemapEntry[]): MetadataRoute.Sitemap {
-  return entries.map((entry) => ({
-    url: entry.url,
-    ...(entry.lastModified === undefined ? {} : { lastModified: entry.lastModified }),
-    alternates: { languages: { ...entry.alternates } },
-  }));
 }
 
 /**

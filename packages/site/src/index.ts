@@ -5,16 +5,17 @@
  *
  * Architecture:
  *     generated modules (#figatellultimate/urls, …/navigation) ──> these helpers ──> neutral, frozen data
- *                                                                                    └─> toNextMetadata, toNextSitemap…
+ *                                                                                    └─> toNextMetadata, sitemapRoute…
  *
  *     index.ts            metadataOf, pageMetadataOf, sitemapOf, catchAllParamsOf, localeLinksOf, sectionOf,
  *                         splitSectionBatches, pagedSectionsOf, breadcrumbOf, formatTrail, parseTrail,
  *                         neighborsOf, sectionPagesOf, seriesOf
  *     structured-data.ts  structuredDataOf, breadcrumbListOf, personOf, jsonLd
  *     feed.ts             rssOf
+ *     sitemap.ts          sitemapXmlOf
  *     llms.ts             llmsTxtOf, llmsFullOf, markdownUrlOf, pageUrlOfMarkdown, isLlmsExposed, exposedPagesOf
  *     agents.ts           agentCatalogOf (ARD, AI Catalog)
- *     shared.ts           absolute URLs, dates, robots, cssString
+ *     shared.ts           absolute URLs, dates, robots, XML text, cssString
  *
  * Key design decisions:
  *     - One URL rule: every URL comes from the build (the generated modules); none is parsed or rebuilt here.
@@ -91,6 +92,7 @@ export {
   type SeriesRef,
 } from './structured-data.js';
 export { rssOf, type FeedChannel, type FeedInput } from './feed.js';
+export { sitemapXmlOf } from './sitemap.js';
 export {
   archiveOf,
   groupArchiveItems,
@@ -339,7 +341,7 @@ export function pageMetadataOf(page: PageMetadataInput, site: Site): EntryMetada
  *   another page, are left out. Frozen.
  *
  * @example
- * export default function sitemap() { return toNextSitemap(sitemapOf(mountedUrls, site)); }
+ * const xml = sitemapXmlOf(sitemapOf(mountedUrls, site));
  */
 export function sitemapOf(urls: readonly SiteEntry[], site: Site): readonly SitemapEntry[] {
   const absolute = absoluteOn(site);

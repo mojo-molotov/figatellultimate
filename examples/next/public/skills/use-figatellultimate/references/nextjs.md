@@ -77,7 +77,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 ## What `@figatellultimate/site` computes and `@figatellultimate/next16` maps to Next
 
 - **Metadata**: `toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site))` for an entry, `toNextPageMetadata` (over `pageMetadataOf`) for a folder or term page, with `site = { origin, name, defaultLocale }`.
-- **Sitemap and robots**: `toNextSitemap(sitemapOf(mountedUrls, site))`, `toNextRobots(site)`; `noindex` pages and pages whose `canonical` is another address are left out.
+- **Sitemap and robots**: `sitemapRoute({ urls: mountedUrls, site })` of `@figatellultimate/next16/routes` in `app/sitemap.xml/route.ts` (the kit's `siteCore.sitemapRoute`), `toNextRobots(site)` in `app/robots.ts`; `noindex` pages and pages whose `canonical` is another address are left out.
 - **Languages**: each page's own `hreflang` tags name the translations that exist. Keep `alternateLinks: false` in next-intl's `defineRouting`: its `Link` header would announce every locale at every URL, missing translations included.
 - **Structured data and feeds**: `structuredDataOf`, `breadcrumbListOf`, `translatedBreadcrumbListOf`, `jsonLd`, `rssOf`, and `blogRssOf`, `blogSeriesOf` of `@figatellultimate/site/blog`.
 - **oEmbed**: `oEmbedOf` gives an entry's oEmbed response (Discord shows its authors from it, never from Open Graph), served by `oembedRoute` and announced by `<link rel="alternate" type="application/json+oembed">` (`oembedUrlOf`).
@@ -121,7 +121,7 @@ The entry stays mounted everywhere: sitemap, listings, language switcher, search
 
 `@figatellultimate/next16/kit` reduces every App Router file to a few lines, for sites with `splitRoutes: true`.
 
-- **Route handlers**, pure and free of React, safe in `route.ts`, `sitemap.ts` and `robots.ts`: `createNextSiteCore`, `createNextSectionBatches`, `createNextArchiveBatches` and `createNextBlogRoutes` of `@figatellultimate/next16/kit/routes`.
+- **Route handlers**, pure and free of React, safe in `route.ts` and `robots.ts`: `createNextSiteCore`, `createNextSectionBatches`, `createNextArchiveBatches` and `createNextBlogRoutes` of `@figatellultimate/next16/kit/routes`.
 - **Composition roots**: `createNextSite` (`@figatellultimate/next16/kit`), `createNextSections` (`@figatellultimate/next16/kit/sections`) and `createNextBlog` (`@figatellultimate/next16/kit/blog`).
 - **The layout**: wrap it in `NextLocaleDocument` or `NextUiProvider` (or `UiProvider` of `@figatellultimate/ui` directly).
 - **The header**: `NextSiteHeader` and `NextHeaderBar` of `@figatellultimate/next16/kit/header`.

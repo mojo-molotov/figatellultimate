@@ -1,11 +1,11 @@
 /**
  * `@figatellultimate/next16/kit/routes`: pure server route-handler composition roots (`createNextSiteCore`,
  * `createNextSectionBatches`, `createNextBlogRoutes`) with zero React, `next/link`, `next/image` or client imports so
- * Next.js 16 App Route Handlers (`route.ts`, `sitemap.ts`, `robots.ts`) never pull React or router client modules into
- * the `app-route` module layer.
+ * Next.js 16 App Route Handlers (`route.ts`, `robots.ts`) never pull React or router client modules into the
+ * `app-route` module layer.
  */
 import { batchItems } from '@figatellultimate/facets';
-import { toNextRobots, toNextSitemap } from '../index.js';
+import { toNextRobots } from '../index.js';
 import {
   blogListingRoute as createBlogListingRoute,
   listingIndexRoute,
@@ -20,6 +20,7 @@ import {
   llmsMarkdownRoute,
   llmsTxtRoute,
   oembedRoute as createOembedRoute,
+  sitemapRoute,
   type ContentRouteParams,
   type LlmsMarkdownRoute,
   type LocaleTextRoute,
@@ -29,7 +30,6 @@ import type { RequiredMessages } from './required-messages.js';
 import {
   createLlms,
   createSectionBatches,
-  sitemapOf,
   splitArchiveBatches,
   type AgentCatalog,
   type ArchiveBatchItem,
@@ -182,7 +182,7 @@ export interface CreateNextSiteCoreOptions<L extends string, T, Compiler> {
 }
 
 /**
- * Pure server core returned by `createNextSiteCore` (safe in App Route Handlers, `sitemap.ts`, `robots.ts`). `A` is
+ * Pure server core returned by `createNextSiteCore` (safe in App Route Handlers and `robots.ts`). `A` is
  * whether the app gave `agents`: its ARD routes are then there, by type, and never a value a route must check.
  */
 export interface NextSiteCore<
@@ -222,8 +222,8 @@ export interface NextSiteCore<
   };
   /** Ready-to-export static ARD and AI Catalog routes: there when `agents` is given, by type; `undefined` otherwise. */
   readonly ardRoutes: A extends NextSiteAgents ? NextArdRoutes : undefined;
-  /** Ready-to-export `app/sitemap.ts` default function. */
-  readonly sitemap: () => MetadataRoute.Sitemap;
+  /** Ready-to-export static sitemap route (`app/sitemap.xml/route.ts`). */
+  readonly sitemapRoute: StaticGetRoute;
   /** Ready-to-export `app/robots.ts` default function. */
   readonly robots: () => MetadataRoute.Robots;
 }
@@ -231,7 +231,7 @@ export interface NextSiteCore<
 /**
  * Creates the pure server core of a Next.js 16 site from `#figatellultimate/site`'s generated `siteManifest` plus the
  * app's `site`, i18n hooks, Markdown converter and optional ARD catalog, with zero React or UI imports so Route
- * Handlers (`route.ts`, `sitemap.ts`, `robots.ts`) can import it directly.
+ * Handlers (`route.ts`, `robots.ts`) can import it directly.
  *
  * @param manifest - Generated `siteManifest` from `#figatellultimate/site`.
  * @param options - Site descriptor, i18n hooks, Markdown converter and optional ARD catalog.
@@ -347,7 +347,7 @@ export function createNextSiteCore<
     isEntry,
     llmsRoutes,
     ardRoutes,
-    sitemap: () => toNextSitemap(sitemapOf(urls.mounted, site)),
+    sitemapRoute: sitemapRoute({ urls: urls.mounted, site }),
     robots: () => toNextRobots(site),
   };
 }

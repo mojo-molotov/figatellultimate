@@ -101,6 +101,17 @@ describe('rssOf', () => {
     ]);
   });
 
+  it('escapes a description as the HTML a feed reader takes it for: a tag it names stays text @allure.label.severity:critical', () => {
+    const xml = rssOf({
+      channel,
+      entries: [entry('a', { title: 'a', description: 'Use <Suspense> & wait', date: '2026-01-01' })],
+      fields,
+      site,
+    });
+
+    expect(values(xml, 'description')).toContain('Use &amp;lt;Suspense&amp;gt; &amp;amp; wait');
+  });
+
   it('keeps only the characters XML 1.0 allows, so that a pasted control character never breaks the feed', () => {
     // A character outside XML 1.0's `Char`: a C0 control but tab, newline and carriage return, a lone surrogate, U+FFFE
     // or U+FFFF. Pasted from a PDF or a word processor, one made the whole feed invalid for its readers.

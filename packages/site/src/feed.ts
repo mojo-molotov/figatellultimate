@@ -4,6 +4,9 @@
  * Key design decisions:
  *     - RSS 2.0, the most widely read format; the description of each entry, not its full content, its French
  *       spacing kept: a feed reader shows it to a reader, as the page's previews (`feed.test.ts`).
+ *     - A description is HTML for a feed reader, RSS's rule: its text is escaped as HTML, then as XML. Escaped once,
+ *       `<Suspense>` reads as an unknown tag, which the reader drops with no validator complaining. A title is plain
+ *       text, escaped once.
  *     - Deterministic: no clock, a stable order; a build always writes the same feed for the same content.
  *     - Entries with an explicit frontmatter indexing exclusion are left out, as from local search. A collection
  *       with a search-engine indexing default can still publish its feed.
@@ -13,11 +16,12 @@
  *
  * Invariants, checked by `feed.test.ts`:
  *     - The order, the limit and `noindex` are kept, the output deterministic.
+ *     - A description's text is whole for a reader that takes it as HTML.
  *     - The text is escaped, and holds only XML 1.0's characters (a property).
  */
 import { entryIndexing } from '@figatellultimate/core';
 
-import { absoluteOn, parseDate, text, texts } from './shared.js';
+import { absoluteOn, parseDate, text, texts, xmlText } from './shared.js';
 import type { MetadataFields, Site, SiteEntryWithData } from './types.js';
 
 /** A feed's own description: its title, description, page and locale, and where the feed itself is served. */
@@ -47,26 +51,12 @@ export interface FeedInput {
   readonly limit?: number | undefined;
 }
 
-/**
- * What XML 1.0 forbids (outside its `Char`), whatever the escaping: the C0 controls but tab, newline and carriage
- * return, U+FFFE and U+FFFF, and a surrogate without its pair. One makes the whole feed invalid for its readers.
- */
-const FORBIDDEN =
-  // eslint-disable-next-line no-control-regex -- the control characters XML forbids are exactly what it matches.
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
-
-/** A text for the feed: what XML forbids dropped (a control character pasted from a PDF), then escaped. */
-const escape = (value: string): string =>
-  value
-    .replace(FORBIDDEN, '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+/** A text as the HTML a feed reader shows it from. */
+const html = (value: string | undefined): string | undefined =>
+  value?.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 const element = (name: string, value: string | undefined): string[] =>
-  value === undefined ? [] : [`<${name}>${escape(value)}</${name}>`];
+  value === undefined ? [] : [`<${name}>${xmlText(value)}</${name}>`];
 
 /** An entry retained for a feed, with its parsed publication date. */
 export interface FeedSelection<T extends SiteEntryWithData = SiteEntryWithData> {
@@ -149,8 +139,8 @@ export function rssOfSelection(input: FeedInput, dated: readonly FeedSelection[]
       '<item>',
       ...element('title', text(read(entry, fields.title))),
       ...element('link', link),
-      `<guid isPermaLink="true">${escape(link)}</guid>`,
-      ...element('description', text(read(entry, fields.description))),
+      `<guid isPermaLink="true">${xmlText(link)}</guid>`,
+      ...element('description', html(text(read(entry, fields.description)))),
       ...element('pubDate', date?.toUTCString()),
       ...(input.authors?.(entry) ?? []).flatMap((name) => element('dc:creator', name)),
       ...(input.categories?.(entry) ?? texts(read(entry, fields.tags)) ?? []).flatMap((tag) =>
@@ -172,7 +162,7 @@ export function rssOfSelection(input: FeedInput, dated: readonly FeedSelection[]
     ...element('language', channel.locale),
     ...(channel.feed === undefined
       ? []
-      : [`<atom:link href="${escape(absolute(channel.feed))}" rel="self" type="application/rss+xml"/>`]),
+      : [`<atom:link href="${xmlText(absolute(channel.feed))}" rel="self" type="application/rss+xml"/>`]),
     ...element('lastBuildDate', newest?.toUTCString()),
     ...items,
     '</channel>',

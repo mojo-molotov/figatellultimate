@@ -240,9 +240,9 @@ Yes. The sitemap published after the next build gives it their addresses and tho
 <!-- sitemap.xml -->
 <url>
   <loc>https://figatellultimate.vercel.app/en/docs</loc>
-  <xhtml:link rel="alternate" hreflang="fr" href="https://figatellultimate.vercel.app/docs" />
-  <xhtml:link rel="alternate" hreflang="en" href="https://figatellultimate.vercel.app/en/docs" />
-  <xhtml:link rel="alternate" hreflang="x-default" href="https://figatellultimate.vercel.app/docs" />
+  <xhtml:link rel="alternate" hreflang="fr" href="https://figatellultimate.vercel.app/docs"/>
+  <xhtml:link rel="alternate" hreflang="en" href="https://figatellultimate.vercel.app/en/docs"/>
+  <xhtml:link rel="alternate" hreflang="x-default" href="https://figatellultimate.vercel.app/docs"/>
 </url>
 ```
 
@@ -378,16 +378,13 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 The sitemap and `robots.txt` each take one function:
 
 ```ts
-// app/sitemap.ts
-import { toNextSitemap } from '@figatellultimate/next16';
-import { sitemapOf } from '@figatellultimate/site';
+// app/sitemap.xml/route.ts
+import { sitemapRoute } from '@figatellultimate/next16/routes';
 
 import { mountedUrls } from '#figatellultimate/urls';
 import { site } from '@/site';
 
-export default function sitemap() {
-  return toNextSitemap(sitemapOf(mountedUrls, site)); // indexable pages, translations, dates
-}
+export const { GET, generateStaticParams } = sitemapRoute({ urls: mountedUrls, site }); // indexable pages, translations, dates
 ```
 
 ```ts

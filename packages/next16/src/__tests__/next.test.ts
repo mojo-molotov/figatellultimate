@@ -1,8 +1,8 @@
-import { metadataOf, sitemapOf } from '@figatellultimate/site';
+import { metadataOf } from '@figatellultimate/site';
 import type { Metadata, MetadataRoute, NextConfig } from 'next';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { toNextMetadata, toNextRedirects, toNextRobots, toNextSitemap } from '../index.js';
+import { toNextMetadata, toNextRedirects, toNextRobots } from '../index.js';
 
 const site = { origin: 'https://example.com', name: 'RTM', defaultLocale: 'fr' };
 
@@ -97,34 +97,6 @@ describe('toNextRobots', () => {
       rules: [{ userAgent: '*', allow: '/', disallow: ['/drafts'] }],
       sitemap: 'https://example.com/maps/site.xml',
     });
-  });
-});
-
-describe('toNextSitemap', () => {
-  it('maps the modification date', () => {
-    const [entry] = toNextSitemap(
-      sitemapOf([{ url: '/a', locale: 'fr', alternates: { fr: '/a' }, modified: '2026-11-12' }], site),
-    );
-
-    expect(entry?.lastModified).toBe('2026-11-12');
-  });
-
-  it('maps every URL with its translations', () => {
-    const sitemap = toNextSitemap(sitemapOf([post], site));
-
-    expectTypeOf(sitemap).toEqualTypeOf<MetadataRoute.Sitemap>();
-    expect(sitemap).toEqual([
-      {
-        url: 'https://example.com/en/blog/patch-notes/bot/post-02',
-        alternates: {
-          languages: {
-            fr: 'https://example.com/blog/patch-notes/bot/post-02',
-            en: 'https://example.com/en/blog/patch-notes/bot/post-02',
-            'x-default': 'https://example.com/blog/patch-notes/bot/post-02',
-          },
-        },
-      },
-    ]);
   });
 });
 

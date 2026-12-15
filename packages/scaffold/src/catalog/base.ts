@@ -98,8 +98,9 @@ export const base: Feature<'base'> = defineFeature({
       content: "import { siteCore } from '../lib/routes';\n\nexport default siteCore.robots;\n",
     },
     {
-      path: 'app/sitemap.ts',
-      content: "import { siteCore } from '../lib/routes';\n\nexport default siteCore.sitemap;\n",
+      path: 'app/sitemap.xml/route.ts',
+      content:
+        "import { siteCore } from '../../lib/routes';\n\nexport const { GET, generateStaticParams } = siteCore.sitemapRoute;\n",
     },
     { path: 'app/themes/[name]/route.ts', content: THEMES_ROUTE },
     { path: 'messages/schema.ts', content: MESSAGES_SCHEMA },

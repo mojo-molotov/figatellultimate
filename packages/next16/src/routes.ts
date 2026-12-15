@@ -29,11 +29,14 @@ import {
   markdownUrlOf,
   oEmbedOf,
   pageUrlOfMarkdown,
+  sitemapOf,
+  sitemapXmlOf,
   type AgentCatalog,
   type ExposedPage,
   type MetadataFields,
   type MountedUrl,
   type Site,
+  type SiteEntry,
 } from '@figatellultimate/site';
 import { blogRssOf, type BlogFeedIndexItem, type BlogTermFields } from '@figatellultimate/site/blog';
 // With its extension: `next` declares no `exports`, and an ES module resolved as `nodenext` needs the real file.
@@ -44,6 +47,7 @@ export const CONTENT_TYPES: {
   readonly text: string;
   readonly markdown: string;
   readonly rss: string;
+  readonly xml: string;
   readonly aiCatalog: string;
   readonly json: string;
   readonly css: string;
@@ -51,6 +55,7 @@ export const CONTENT_TYPES: {
   text: 'text/plain; charset=utf-8',
   markdown: 'text/markdown; charset=utf-8',
   rss: 'application/rss+xml; charset=utf-8',
+  xml: 'application/xml; charset=utf-8',
   aiCatalog: 'application/ai-catalog+json; charset=utf-8',
   json: 'application/json; charset=utf-8',
   css: 'text/css; charset=utf-8',
@@ -563,7 +568,7 @@ export function blogFeedRoute<L extends string, FLabel extends string = string>(
   });
 }
 
-/** The handlers of a route without parameters, returned by `ardRoute` and `aiCatalogRoute`. */
+/** The handlers of a route without parameters, returned by `sitemapRoute`, `ardRoute` and `aiCatalogRoute`. */
 export interface StaticGetRoute {
   /** One empty set of parameters: exported beside `GET`, it has Next prerender the route in both of its modes. */
   readonly generateStaticParams: () => Record<string, never>[];
@@ -571,6 +576,34 @@ export interface StaticGetRoute {
 }
 
 const withoutParams = (): Record<string, never>[] => [{}];
+
+/** Options of `sitemapRoute`. */
+export interface SitemapRouteOptions {
+  /** Every mounted URL (generated `mountedUrls`). */
+  readonly urls: readonly SiteEntry[];
+  readonly site: Site;
+}
+
+/**
+ * Static sitemap route (`app/sitemap.xml/route.ts`), in the place of Next's `app/sitemap.ts`, which writes a page's
+ * date where the official schema refuses it.
+ *
+ * @param options - The site and its mounted URLs.
+ * @returns `generateStaticParams`, and a static `GET` handler returning the pages search engines may index, with their
+ *   dates and translations.
+ *
+ * @example
+ * export const { GET, generateStaticParams } = sitemapRoute({ urls: mountedUrls, site });
+ */
+export function sitemapRoute(options: SitemapRouteOptions): StaticGetRoute {
+  return {
+    generateStaticParams: withoutParams,
+    GET: () =>
+      new Response(sitemapXmlOf(sitemapOf(options.urls, options.site)), {
+        headers: { 'content-type': CONTENT_TYPES.xml },
+      }),
+  };
+}
 
 /**
  * Static Agentic Resource Discovery (ARD) JSON route (`app/.well-known/ard.json/route.ts`).

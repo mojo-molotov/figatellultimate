@@ -13,6 +13,7 @@ import {
   llmsTxtRoute,
   localeTextRoute,
   oembedUrlOf,
+  sitemapRoute,
 } from '../routes.js';
 
 describe('localeTextRoute', () => {
@@ -213,6 +214,24 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(oembedUrlOf(site, urlOf, segmentsOf, { url: '/blog/news/hello', locale: 'fr' })).toBe(
       'https://example.dev/oembed/blog/news/hello',
     );
+  });
+
+  it('sitemapRoute serves the indexed pages as XML, prerendered @allure.label.severity:critical', async () => {
+    const route = sitemapRoute({
+      site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'fr' },
+      urls: [
+        { url: '/guide', locale: 'fr', alternates: { fr: '/guide' }, modified: '2026-11-12' },
+        { url: '/hidden', locale: 'fr', alternates: { fr: '/hidden' }, indexed: false },
+      ],
+    });
+
+    const response = route.GET();
+    const xml = await response.text();
+
+    expect(route.generateStaticParams()).toEqual([{}]);
+    expect(response.headers.get('content-type')).toBe('application/xml; charset=utf-8');
+    expect(xml).toContain('<loc>https://example.com/guide</loc>\n<lastmod>2026-11-12</lastmod>');
+    expect(xml).not.toContain('/hidden');
   });
 
   it('ardRoute and aiCatalogRoute serve the agent catalog, prerendered, with their respective content types', async () => {

@@ -1,6 +1,6 @@
 /**
  * What the site's helpers share: absolute URLs on the site's origin, an entry's canonical and indexing, translations as
- * absolute URLs, frontmatter text reading and dates. Internal to the package.
+ * absolute URLs, frontmatter text reading, dates and XML text. Internal to the package.
  */
 import { entryIndexing, parseContentDate, type EntryIndexing } from '@figatellultimate/core';
 import type { MetadataFields, Site, SiteEntry, SiteEntryWithData } from './types.js';
@@ -162,6 +162,30 @@ export function w3cDate(value: string): string | undefined {
 
   return parseDate(value)?.toISOString();
 }
+
+/**
+ * What XML 1.0 forbids (outside its `Char`), whatever the escaping: the C0 controls but tab, newline and carriage
+ * return, U+FFFE and U+FFFF, and a surrogate without its pair. One makes a whole file invalid for its readers.
+ */
+const FORBIDDEN_IN_XML =
+  // eslint-disable-next-line no-control-regex -- the control characters XML forbids are exactly what it matches.
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/**
+ * A text for an XML file, in an element or an attribute: what XML forbids dropped (a control character pasted from a
+ * PDF), then escaped.
+ *
+ * @param value - Any text.
+ * @returns The text, safe between two tags and between two quotes.
+ */
+export const xmlText = (value: string): string =>
+  value
+    .replace(FORBIDDEN_IN_XML, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 
 /**
  * A value as a CSS string, safe inside a `<style>`: quotes and backslashes escaped, line breaks as a space, and `<`

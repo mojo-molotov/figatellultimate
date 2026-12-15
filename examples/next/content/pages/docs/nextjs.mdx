@@ -61,7 +61,7 @@ lib/
 ├── sections.ts                  pages et sections
 └── blog.ts                      articles, catégories, auteurs, séries
 app/
-├── sitemap.ts
+├── sitemap.xml/route.ts
 ├── robots.ts
 ├── global-error.tsx             panne de la mise en page elle-même
 └── [locale]/
@@ -84,7 +84,7 @@ proxy.ts                         langue de chaque adresse, versions Markdown
 Il ne charge pas React, et ces routes restent légères&nbsp;:
 
 ```ts
-// lib/routes.ts : sans React, importable par `route.ts`, `sitemap.ts` et `robots.ts`
+// lib/routes.ts : sans React, importable par `route.ts` et `robots.ts`
 import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
 import { createNextSectionBatches, createNextSiteCore } from '@figatellultimate/next16/kit/routes';
 import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
@@ -112,10 +112,10 @@ Les suivantes arrivent par lots de la même taille, quand le lecteur descend.
 Chaque fichier de `app/` reprend ensuite la route qui le concerne&nbsp;:
 
 ```ts
-// app/sitemap.ts (de même `robots.ts`, `llms.txt`…)
+// app/sitemap.xml/route.ts (de même `robots.ts`, `llms.txt`…)
 import { siteCore } from '@/lib/routes';
 
-export default siteCore.sitemap;
+export const { GET, generateStaticParams } = siteCore.sitemapRoute;
 ```
 
 ### Pages du site

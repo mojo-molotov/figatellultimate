@@ -378,7 +378,7 @@ describe('@figatellultimate/next16/kit: site', () => {
     expect(siteCore.isEntry(entry)).toBe(true);
     expect(siteCore.isEntry({ kind: 'folder' })).toBe(false);
     expect(siteCore.robots().sitemap).toBe('https://example.com/sitemap.xml');
-    expect(siteCore.sitemap()).toHaveLength(1);
+    expect(await siteCore.sitemapRoute.GET().text()).toContain('<loc>https://example.com');
     expect(siteKit.entryRoute('lp').generateStaticParams()).toEqual([{ locale: 'en', url: ['launch'] }]);
     expect(sectionBatches.batches.batchUrl('en', '/docs', 1)).toBe('/section-batches/docs/1');
     expect(sectionBatches.sectionBatchesRoute.generateStaticParams()).toEqual([

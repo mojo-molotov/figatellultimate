@@ -28,8 +28,8 @@ export const siteCore = createNextSiteCore(siteManifest, {
   toMarkdown: llmsMarkdownOf,
 });
 
-// app/sitemap.ts
-export default siteCore.sitemap;
+// app/sitemap.xml/route.ts
+export const { GET, generateStaticParams } = siteCore.sitemapRoute;
 ```
 
 ### Interactive MDX components
