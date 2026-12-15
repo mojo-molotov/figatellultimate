@@ -73,7 +73,8 @@ const folder = (folders: readonly string[]): Folder => ({ folders, entries: [], 
  * The navigation of every locale: for each declared collection in order, the entries of that locale
  * (reserved ones left out) at the levels the depth reaches, and one section per folder holding any of them,
  * labelled by its content message. Siblings by their declared order (`metadata.order`, lower first, the unordered
- * after), then by title; sections by their own page's order, then by folder name. Pure and deterministic.
+ * after), then by title, so that equal ones may sit differently in two locales; sections by their own page's order,
+ * then by folder name. Pure and deterministic.
  *
  * @param input - The navigation declaration, the locales, the entries and the folder pages.
  * @returns One tree per locale; a section links its folder page when it has one.

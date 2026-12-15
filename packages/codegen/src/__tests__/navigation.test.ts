@@ -250,7 +250,7 @@ describe('navigationTrees', () => {
     expect(fr.map((node) => node.kind === 'entry' && node.title)).toEqual(['FR index', 'FR about', 'FR zoo']);
   });
 
-  it('orders siblings by their declared order, the unordered after by title, the folder index first', () => {
+  it('orders siblings by their declared order, equal ones and the unordered after by title, the folder index first', () => {
     const ordered = {
       pages: defineCollection({
         entry: 'page',
@@ -260,10 +260,12 @@ describe('navigationTrees', () => {
       }),
     };
 
-    // The declared order contradicts the titles' alphabetical one: a sort by title alone would fail.
+    // The declared order contradicts the titles' alphabetical one: a sort by title alone would fail. Of the two pages
+    // of order 2, the titles contradict the file names: keeping the files' order would fail too.
     const files: readonly (readonly [string, string, number?])[] = [
       ['index.mdx', 'Home'],
       ['zeta.mdx', 'Zeta', 1],
+      ['a-file.mdx', 'Theta', 2],
       ['alpha.mdx', 'Alpha', 2],
       ['gamma.mdx', 'Gamma'],
       ['beta.mdx', 'Beta'],
@@ -297,6 +299,7 @@ describe('navigationTrees', () => {
       'Home',
       'Zeta',
       'Alpha',
+      'Theta',
       'Beta',
       'Gamma',
     ]);
