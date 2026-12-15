@@ -289,20 +289,20 @@ async function pagesAhead(collection: object, name: string): Promise<PoolPage[]>
 /** A remark or rehype plugin entry passed to the MDX compiler (plain plugin or `[plugin, options]` tuple). */
 export type MdxPlugin = Pluggable;
 
-/** The compiler passed to `createMdxTransform` (e.g. `compileMDX` from `@content-collections/mdx`). */
-export type MdxCompiler<DocBase extends { readonly content: string; readonly _meta: unknown }, R> = (
+/**
+ * The compiler passed to `createMdxTransform` (e.g. `compileMDX` from `@content-collections/mdx`): given a page's
+ * `content` and `_meta` (of type `Meta`) only, all its cache depends on and all a worker thread receives.
+ */
+export type MdxCompiler<Meta, R> = (
   context: { readonly cache: CacheFn },
-  document: DocBase,
+  document: { readonly content: string; readonly _meta: Meta },
   options: { remarkPlugins: MdxPlugin[]; rehypePlugins: MdxPlugin[] },
 ) => Promise<R>;
 
 /** Options for `createMdxTransform`: the MDX compiler, figatellultimate's built-in passes, and extra plugins. */
-export interface MdxTransformOptions<DocBase extends { readonly content: string; readonly _meta: unknown }, R> {
-  /**
-   * The MDX compiler (e.g. `compileMDX` from `@content-collections/mdx`). It reads the document's `content` and
-   * `_meta` only: its cache depends on nothing else, and a worker thread receives nothing else.
-   */
-  readonly compile: MdxCompiler<DocBase, R>;
+export interface MdxTransformOptions<Meta, R> {
+  /** The MDX compiler (e.g. `compileMDX` from `@content-collections/mdx`), given a page's `content` and `_meta` only. */
+  readonly compile: MdxCompiler<Meta, R>;
   /** The site's own origin (e.g. `SITE_ORIGIN`), passed to `rehypeExternalLinks` so same-origin links stay untouched. */
   readonly origin?: string | undefined;
   /** Code groups from `figatellultimate.config.ts` (`config.mdx?.codeGroups`), or `false` to disable `rehypeCodeGroups`. */
@@ -329,9 +329,7 @@ export interface MdxTransformOptions<DocBase extends { readonly content: string;
 }
 
 /** A Content Collections `transform` function returned by `createMdxTransform`. */
-export type MdxTransform<DocBase extends { readonly content: string; readonly _meta: unknown }, R> = <
-  D extends DocBase,
->(
+export type MdxTransform<Meta, R> = <D extends { readonly content: string; readonly _meta: Meta }>(
   document: D,
   context: { readonly cache: CacheFn },
 ) => Promise<D & { readonly mdx: R; readonly headings: MdxHeading[]; readonly mdxComponents?: string[] }>;
@@ -393,14 +391,12 @@ function buildBeforePlugins(options: {
  *   rehypePlugins: [[rehypeImageSizes, { publicDirectory: resolve('public') }]],
  * });
  */
-export function createMdxTransform<DocBase extends { readonly content: string; readonly _meta: unknown }, R>(
-  options: MdxTransformOptions<DocBase, R>,
-): MdxTransform<DocBase, R> {
+export function createMdxTransform<Meta, R>(options: MdxTransformOptions<Meta, R>): MdxTransform<Meta, R> {
   const before = buildBeforePlugins(options);
   const remarkPlugins = options.remarkPlugins === undefined ? [] : [...options.remarkPlugins];
   const after = options.rehypePlugins === undefined ? [] : [...options.rehypePlugins];
 
-  const compiling = (document: DocBase): Compile<CodeAndComponents<R>> =>
+  const compiling = (document: { readonly content: string; readonly _meta: Meta }): Compile<CodeAndComponents<R>> =>
     collecting(
       (cache, headings, components) =>
         options.compile(cache, document, {
@@ -413,12 +409,14 @@ export function createMdxTransform<DocBase extends { readonly content: string; r
   // In a worker, what `mdx-worker.ts` calls; here, only its place in the list, which the worker finds it by.
   const compiler =
     channel().compilers.push((page) =>
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a compiler reads the two fields its cache depends on (`MdxTransformOptions.compile`).
-      compileOnce(compiling(page as DocBase)),
+      compileOnce(
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the `_meta` this side sent, cloned.
+        compiling({ content: page.content, _meta: page._meta as Meta }),
+      ),
     ) - 1;
 
   /** The build's pool asked to compile a page the cache does not have. */
-  const pooled = (document: DocBase, context: object) => {
+  const pooled = (document: { readonly content: string; readonly _meta: Meta }, context: object) => {
     const { session } = channel();
     const collection = field(context, 'collection');
     const name = field(collection, 'name');
@@ -457,7 +455,10 @@ export function createMdxTransform<DocBase extends { readonly content: string; r
     };
   };
 
-  return async <D extends DocBase>(document: D, context: { readonly cache: CacheFn }) => ({
+  return async <D extends { readonly content: string; readonly _meta: Meta }>(
+    document: D,
+    context: { readonly cache: CacheFn },
+  ) => ({
     ...document,
     ...withMetadata(
       await compileCached(
