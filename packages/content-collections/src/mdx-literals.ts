@@ -1,13 +1,52 @@
 /**
  * MDX expressions evaluated by V8 in an isolated context, shared by the static-content validator and the Markdown
  * conversion for LLMs. No host API or reference crosses the boundary; results are cloned, or `UNKNOWN` when they fail.
+ *
+ * Key design decisions:
+ *     - The time limit judges the expression, not the machine. V8's timeout counts the time that passes, so on a
+ *       loaded machine `2 + 2` could miss it and fail a valid build. A run stopped before its thread computed for half
+ *       of the limit was kept waiting: it runs again with twice the time, a few times at most. An endless loop
+ *       computes all along, and stops at the first limit.
+ *     - The thread's own CPU time is read from Node: the isolate's `cpuTime` counts the time that passes too.
+ *
+ * Invariants, checked by `mdx-literals.test.ts`:
+ *     - An expression the machine kept waiting still gives its value.
+ *     - An expression that computes or waits without end is stopped.
  */
+import process from 'node:process';
+
 import ivm from 'isolated-vm';
 
 import { DEFAULT_MDX_EVALUATION, type MdxEvaluation } from '@figatellultimate/core';
 
 /** A value that cannot be computed and cloned from the MDX source alone. */
 export const UNKNOWN: unique symbol = Symbol('unknown');
+
+/** How many times an expression the machine kept waiting runs, each with twice the time of the one before. */
+const ATTEMPTS = 5;
+
+/** isolated-vm gives its timeout no class nor code: only this message. */
+const TIMED_OUT = 'Script execution timed out.';
+
+/** One run in its own isolate: its cloned result, or why there is none. */
+function evaluate(source: string, timeout: number, memoryLimit: number): { value: unknown } | { starved: boolean } {
+  const before = process.threadCpuUsage();
+  let isolate: ivm.Isolate | undefined;
+
+  try {
+    isolate = new ivm.Isolate({ memoryLimit });
+
+    return { value: isolate.createContextSync().evalSync(`(${source})`, { timeout, copy: true }) };
+  } catch (error) {
+    const { user, system } = process.threadCpuUsage(before);
+
+    return {
+      starved: error instanceof Error && error.message === TIMED_OUT && (user + system) / 1000 < timeout / 2,
+    };
+  } finally {
+    isolate?.dispose();
+  }
+}
 
 /**
  * Evaluates JavaScript in a fresh V8 context, without `process`, `require`, filesystem, network or host objects.
@@ -19,21 +58,18 @@ export const UNKNOWN: unique symbol = Symbol('unknown');
 export function mdxLiteral(source: unknown, evaluation: MdxEvaluation = DEFAULT_MDX_EVALUATION): unknown {
   if (typeof source !== 'string') return UNKNOWN;
 
-  let isolate: ivm.Isolate | undefined;
+  const timeout = evaluation.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs;
+  const memoryLimit = evaluation.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb;
 
-  try {
-    isolate = new ivm.Isolate({ memoryLimit: evaluation.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb });
-    const context = isolate.createContextSync();
+  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    const result = evaluate(source, timeout * 2 ** attempt, memoryLimit);
 
-    return context.evalSync(`(${source})`, {
-      timeout: evaluation.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs,
-      copy: true,
-    });
-  } catch {
-    return UNKNOWN;
-  } finally {
-    isolate?.dispose();
+    if ('value' in result) return result.value;
+
+    if (!result.starved) return UNKNOWN;
   }
+
+  return UNKNOWN;
 }
 
 function isJson(value: unknown, ancestors: Set<object>): boolean {

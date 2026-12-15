@@ -98,7 +98,7 @@ export interface TypeSource {
 
 /** Limits applied to each isolated JavaScript expression evaluated from MDX. */
 export interface MdxEvaluation {
-  /** Maximum execution time per expression, in milliseconds. Default: 100. */
+  /** Maximum execution time per expression, in milliseconds, extended when a loaded machine kept it waiting. Default: 100. */
   readonly timeoutMs?: number | undefined;
   /** Maximum memory used by an isolate, in MiB. Default: 32; V8 minimum: 8. */
   readonly memoryLimitMb?: number | undefined;

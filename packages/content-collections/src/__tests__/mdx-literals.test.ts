@@ -55,6 +55,18 @@ describe('MDX expressions evaluated in an isolate', () => {
     expect(mdxLiteral('(() => { while (true) {} })()')).toBe(UNKNOWN);
   });
 
+  // A loaded machine, reproduced: the expression spends its time waiting, not computing.
+  const waiting = (ms: number): string =>
+    `(() => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(ms)}); return 4 })()`;
+
+  it('gives more time to an expression the machine kept waiting, its computing time not spent', () => {
+    expect(mdxLiteral(waiting(300), { timeoutMs: 100 })).toBe(4);
+  });
+
+  it('stops an expression that waits without end', () => {
+    expect(mdxLiteral(waiting(1e9), { timeoutMs: 10 })).toBe(UNKNOWN);
+  });
+
   it('honors a custom timeout', () => {
     expect(mdxLiteral('(() => { while (true) {} })()', { timeoutMs: 1 })).toBe(UNKNOWN);
   });
