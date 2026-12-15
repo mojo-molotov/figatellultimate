@@ -1,11 +1,16 @@
 ---
 title: 'Next.js'
-metadescription: 'Publish your site with Next.js, with SEO metadata and RSS feeds built in.'
+metadescription: 'From the route to the search result: what Next.js publishes of your content, and how to change one page without touching the others.'
 ---
 
 # Next.js
 
-`@figatellultimate/next16` connects the generated code to the Next.js App Router, for routes, metadata, the sitemap, RSS feeds and llms.txt. With its kit, a route is often a single export, such as `export default siteCore.sitemap`. If you’d rather write a route yourself, such as the sitemap, its functions also work one by one.
+`@figatellultimate/next16` serves your content with the Next.js App Router: the pages, their metadata, the sitemap, the RSS feeds and llms.txt.
+
+A site created with `npm create figatellultimate` already holds every file on this page.  
+You will find here what each one does, and how to change it.
+
+In an existing project, add two packages first:
 
 ```sh npm
 npm install @figatellultimate/next16 @figatellultimate/site
@@ -29,19 +34,240 @@ A new major version of Next will get its own package.
 Every route shares one description of the site, written once:
 
 ```ts
-// lib/site.ts
+// site.ts
 // name added after every title: `Blog · My site` (`titleTemplate: '{title} | {name}'` for another shape)
 export const site = { origin: 'https://example.com', name: 'My site', defaultLocale: 'en' };
 ```
 
-## Routes
+## Kit
 
-The configuration’s `splitRoutes` option spreads the pages across routes.  
-With `false`, one route serves them all, and with `true`, each base gets its own.
+<Corsicamon who="coppa" size="mini" mood="bored">
+  Must I write every route of my site myself?
+</Corsicamon>
+
+No. The kit builds them from the content, and each route file comes down to an export.
+
+### Kit files
+
+The files in `lib/` configure the site.  
+Those in `app/` give Next.js the routes they build:
+
+```text
+lib/
+├── routes.ts                    sitemap, robots, RSS feeds, llms.txt
+├── site.tsx                     layout, header, footer, 404
+├── sections.ts                  pages and sections
+└── blog.ts                      posts, categories, authors, series
+app/
+├── sitemap.ts
+├── robots.ts
+└── [locale]/
+    ├── layout.tsx
+    ├── [[...url]]/page.tsx      the site's pages
+    ├── blog/[[...url]]/page.tsx
+    └── feed.xml/route.ts
+```
+
+### Routes without a page
+
+`lib/routes.ts` prepares what is read without a page, such as the sitemap.  
+It doesn’t load React, and these routes stay light:
+
+```ts
+// lib/routes.ts: no React, importable by `route.ts`, `sitemap.ts` and `robots.ts`
+import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
+import { createNextSectionBatches, createNextSiteCore } from '@figatellultimate/next16/kit/routes';
+import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
+import { getLocale, getTranslations } from 'next-intl/server';
+
+import { loadMessages } from '#figatellultimate/messages';
+import { siteManifest } from '#figatellultimate/site';
+import { site } from '@/site';
+
+const { compiledFor } = createPrecompiled(loadMessages);
+
+export const siteCore = createNextSiteCore(siteManifest, {
+  site,
+  i18n: { getTranslations: (locale) => getTranslations({ locale }), getLocale, compileFor: compiledFor },
+  toMarkdown: llmsMarkdownOf, // pages' Markdown version for LLMs
+});
+
+// section cards, in batches of 4
+export const sectionBatches = createNextSectionBatches(siteCore, siteManifest.collections.pages, { batchSize: 4 });
+```
+
+`batchSize` is the number of cards a section shows first.  
+The next ones arrive in batches of the same size, as the reader scrolls down.
+
+Each file in `app/` then takes the route it serves:
+
+```ts
+// app/sitemap.ts (likewise `robots.ts`, `llms.txt`…)
+import { siteCore } from '@/lib/routes';
+
+export default siteCore.sitemap;
+```
+
+### Site pages
+
+`lib/site.tsx` configures the layout, the MDX rendering and the search:
+
+```tsx
+// lib/site.tsx
+import { MDXContent } from '@content-collections/mdx/react';
+import { createNextSite } from '@figatellultimate/next16/kit';
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
+
+import { siteCore } from '@/lib/routes';
+
+export const siteKit = createNextSite(siteCore, {
+  appearance: THEME_APPEARANCE, // layouts and palettes of the “Appearance” button
+  mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
+  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // search feature, left out without an index
+});
+```
+
+`lib/sections.ts` draws the pages and the sections from it:
+
+```ts
+// lib/sections.ts
+import { createNextSections } from '@figatellultimate/next16/kit/sections';
+
+import { sectionBatches } from '@/lib/routes';
+import { siteKit } from '@/lib/site';
+
+export const sections = createNextSections(siteKit, sectionBatches, { base: '' });
+```
+
+```tsx
+// app/[locale]/[[...url]]/page.tsx
+import { sections } from '@/lib/sections';
+
+export const dynamicParams = true;
+export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
+export default sections.pagesRoute.Page;
+```
+
+A long section also needs the route of its batches:
+
+```ts
+// app/[locale]/section-batches/[...slug]/route.ts: the batches, as static JSON
+import { sectionBatches } from '@/lib/routes';
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+export const { GET, generateStaticParams } = sectionBatches.sectionBatchesRoute;
+```
+
+### Kit factories
+
+| Factory                                                                  | Module         | Serves                                                  |
+| ------------------------------------------------------------------------ | -------------- | ------------------------------------------------------- |
+| `createNextSiteCore`, `createNextSectionBatches`, `createNextBlogRoutes` | `kit/routes`   | llms.txt, ARD, sitemap, robots, RSS, oEmbed, JSON lists |
+| `createNextSite`                                                         | `kit`          | layout, 404, header, footer, entries                    |
+| `createNextSections`                                                     | `kit/sections` | paginated sections                                      |
+| `createNextBlog`                                                         | `kit/blog`     | blog, authors, series                                   |
+
+## Layout
+
+<Corsicamon who="coppa" size="mini" mood="suspicious">
+  I only want to change the footer, do I have to rewrite the whole layout?
+</Corsicamon>
+
+No. The `footer` option gives it links in each language and a final element:
+
+```tsx
+// lib/site.tsx
+import { findPageByUrl } from '#figatellultimate/pages';
+import { urlOf } from '#figatellultimate/urls';
+
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  footer: {
+    // a link to the archive page, if it exists in this language
+    extraLinks: async (locale) => {
+      const archive = await findPageByUrl(urlOf(locale, ['archive']));
+
+      return archive === undefined ? [] : [{ url: archive.url, label: archive.data.title }];
+    },
+    end: <a href="https://github.com/my-account">GitHub</a>,
+  },
+});
+```
+
+For a footer entirely your own, write the language’s layout with `NextLocaleDocument` and pass your component to its `footer` prop.  
+The header, the pages and the search stay the kit’s.
+
+The other parts also exist as components, such as `NextSiteShell`, `NextEntryPage` or `NextSiteHeader`.
+
+### Heading links
+
+On every page, `h2` to `h4` headings link to themselves.  
+A reader can thus copy the address of a section.
+
+A language’s home page has neither these links nor a table of contents, since it isn’t read as an article.
+
+To link other levels, pass them to `mdx.headingLinks`:
+
+```tsx
+// lib/site.tsx
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  mdx: {
+    render: (code, components) => <MDXContent code={code} components={components} />,
+    headingLinks: [2, 3], // `false`: no heading linked
+  },
+});
+```
+
+In a route you write yourself, `siteKit.EntryPage` takes `headingLinks` too.  
+With `true` or `false`, it forces the choice on that page, home pages included:
+
+```tsx
+// app/[locale]/lp/[slug]/page.tsx
+<siteKit.EntryPage found={found} headingLinks={false} />
+```
+
+### Table of contents depth
+
+The table of contents shows `h2` and `h3` headings.  
+In a reference documentation, where each `h4` describes an option, show one more level:
+
+```tsx
+// lib/site.tsx
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  toc: { maxDepth: 4 }, // `minDepth` picks the first level shown
+});
+```
+
+## Route layout
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  My site has a documentation and a blog, can a single route serve both?
+</Corsicamon>
+
+Yes. Each page then carries the code of the others, and that is what decides between the two layouts.
+
+The configuration’s `splitRoutes` option makes this choice:
+
+| `splitRoutes` | Routes                  | Where pages go                 | Code a page loads                |
+| ------------- | ----------------------- | ------------------------------ | -------------------------------- |
+| `false`       | One for the whole site. | Anywhere in the content.       | Its own and that of other pages. |
+| `true`        | One per base.           | Each base keeps its addresses. | Its own only.                    |
+
+If your pages look alike, keep a single route: splitting them would save next to nothing.  
+If a heavy section, such as a faceted blog, sits beside light pages, choose one route per base.
+
+This site mixes a documentation, a faceted blog and landing pages, and the gap can be measured here.  
+With a single route, a documentation page would load about 10% more JavaScript, and a landing page about 15%.
+
+Interactive MDX components don’t count here, since each page only loads its own.
 
 ### One route for every page
 
-With several languages, this route also catches the language in the URL:
+Without the kit, write it this way.  
+With several languages, it also catches the language in the URL:
 
 ```tsx
 // app/[locale]/[[...url]]/page.tsx
@@ -68,9 +294,9 @@ export default async function Page(props: PageProps<'/[locale]/[[...url]]'>) {
 }
 ```
 
-One file serves the whole site, so a page can live anywhere in the content. The downside is that every page also loads the client code of the other page types. A documentation page, for example, also loads the blog’s faceted listings, which it doesn’t need.
-
 ### One route per base
+
+Here, the landing pages’ `lp` base has its route:
 
 ```tsx
 // app/[locale]/lp/[...url]/page.tsx
@@ -80,7 +306,7 @@ import { contentPage } from '@figatellultimate/next16/pages';
 import { metadataOf } from '@figatellultimate/site';
 
 import { metadataFields, pageAt, routeParamsOf } from '#figatellultimate/urls';
-import { site } from '@/lib/site';
+import { site } from '@/site';
 
 export const dynamicParams = true;
 
@@ -97,19 +323,31 @@ export const { generateStaticParams, generateMetadata } = route;
 export default route.Page;
 ```
 
-With one route per base, each page loads only its own client code.
+A page can then no longer sit under another route’s base.  
+`content/pages/blog/about.mdx` would be served at `/blog/about`, where the blog’s route doesn’t know it, and the build warns you:
 
-The downside is that a page can’t live under another route’s base. For example, `content/pages/blog/about.mdx` would answer 404 at `/blog/about`, because the blog’s route serves that address. The build reports these pages with `route-shadowed`.
+```text
+  content/pages/blog/about.mdx
+    ✖ this file is served at /blog/about, under the prefix of the "blog" route: that route answers it, and does not know it (a 404)  [route-shadowed]
+      → move this file out of "/blog", or give its collection another base; with one route serving every page, set `splitRoutes: false`
+```
 
-### Choice of layout
+### Route factories
 
-If your site’s pages look alike, keep one route. If a heavy section, such as a faceted blog, sits beside light pages, pick one route per base. The light pages then stop loading that section’s code.
+These functions build one route at a time, if you would rather compose your own:
 
-This site mixes documentation, a faceted blog and landing pages, and the gap shows there. With a single route, a documentation page would load about 10% more JavaScript, and a landing page about 15% more: the code of the blog’s listings, which neither shows. Interactive MDX components are not part of this, since they load on demand, page by page, whatever the layout. A site whose pages look alike therefore gains almost nothing.
+| Module                                   | Factories                                                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@figatellultimate/next16/pages`         | `contentPage`, `sectionPage` (with `/page/2` onward), `ownPage` (an entry’s own page)                                                                               |
+| `@figatellultimate/next16/routes`        | `blogFeedRoute`, `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `localeTextRoute`, `createMarkdownProxy`, `createPageResolver` |
+| `@figatellultimate/next16/listing-index` | `blogListingRoute`, `sectionBatchesRoute`, `listingIndexRoute`                                                                                                      |
 
-### An entry’s own page
+## An entry’s own page
 
-Every file in the `content/` folder has a URL. To give a single entry a page of its own, put a `page.tsx` file at the same path in the `app/` folder. Next.js serves the most specific route first, so that page wins over the shared route. There is nothing to declare in figatellultimate.
+Some posts deserve more than text: a game, a map, a demonstration.
+
+Put a `page.tsx` file at the same path in `app/`.  
+Next.js serves the most specific route first, so that page wins over the shared route:
 
 ```tsx
 // app/[locale]/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass/page.tsx
@@ -133,154 +371,26 @@ export const { generateMetadata } = own;
 export default own.Page;
 ```
 
-The function passed to `own` receives the URL’s language and returns the entry, usually through its generated getter. That getter types the entry: a misspelled segment, or a language the entry isn’t written in, won’t compile. The page renders the entry as the shared route does, then adds the children passed to `own` at the end. A language the site doesn’t know answers 404.
+The page renders the post as the shared route does, then adds the children passed to `own` at the end.  
+You can see it on this site, with [Evolving Castagna without spilling your kvass](/en/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass), where Castagna strolls by if the reader allows motion.
 
-Each kit has its own `own`:
+The function receives the URL’s language and returns the entry.  
+The generated getter types it: a misspelled name, or a language the post isn’t written in, won’t compile.
 
-- `blog.own`, for a post;
-- `sections.own`, for a page, such as a documentation page or a section’s first page;
-- `siteKit.own`, for an entry route, such as the landing pages’ one.
-
-If you write your own kit, `ownPage`, from `@figatellultimate/next16/pages`, does the same job.
+| Function       | For                                                                     |
+| -------------- | ----------------------------------------------------------------------- |
+| `blog.own`     | A post.                                                                 |
+| `sections.own` | A documentation page, or a section’s first page.                        |
+| `siteKit.own`  | An entry of another collection, such as a landing page.                 |
+| `ownPage`      | A route written without the kit, from `@figatellultimate/next16/pages`. |
 
 <Corsicamon who="coppa" size="mini" mood="thinking">
   If a post has a page of its own, does it leave the listings and the sitemap?
 </Corsicamon>
 
-No. The entry still appears everywhere: in the sitemap, the listings, the language switcher, the search feature and llms.txt. That is the difference with the `reserved` option, which takes it out of all of these. Pick `own` to enrich an entry that keeps its place in the site, and `reserved` for an entry that only its dedicated route should serve.
+No. It still appears everywhere, from the listings to the search.
 
-The `page.tsx` file for [Evolving Castagna without spilling your kvass](/en/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass) adds Castagna’s stroll for readers who allow motion.
-
-### Factories
-
-| Module                                   | Factories                                                                                                                                                           |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@figatellultimate/next16/pages`         | `contentPage`, `sectionPage` (with `/page/2` onward), `ownPage` (an entry’s own page)                                                                               |
-| `@figatellultimate/next16/routes`        | `blogFeedRoute`, `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `localeTextRoute`, `createMarkdownProxy`, `createPageResolver` |
-| `@figatellultimate/next16/listing-index` | `blogListingRoute`, `sectionBatchesRoute`, `listingIndexRoute`                                                                                                      |
-
-## Next.js 16 kit
-
-`@figatellultimate/next16/kit` builds every route of a site from `siteManifest`, which the build generates in `#figatellultimate/site`.
-
-| Factory                                                                  | Module         | Serves                                                  |
-| ------------------------------------------------------------------------ | -------------- | ------------------------------------------------------- |
-| `createNextSiteCore`, `createNextSectionBatches`, `createNextBlogRoutes` | `kit/routes`   | llms.txt, ARD, sitemap, robots, RSS, oEmbed, JSON lists |
-| `createNextSite`                                                         | `kit`          | layout, 404, header, footer, entries                    |
-| `createNextSections`                                                     | `kit/sections` | paginated sections                                      |
-| `createNextBlog`                                                         | `kit/blog`     | blog, authors, series                                   |
-
-```ts
-// lib/routes.ts: no React, importable by `route.ts`, `sitemap.ts` and `robots.ts`
-import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
-import { createNextSectionBatches, createNextSiteCore } from '@figatellultimate/next16/kit/routes';
-import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
-import { getLocale, getTranslations } from 'next-intl/server';
-
-import { loadMessages } from '#figatellultimate/messages';
-import { siteManifest } from '#figatellultimate/site';
-import { site } from '@/lib/site';
-
-const { compiledFor } = createPrecompiled(loadMessages);
-
-export const siteCore = createNextSiteCore(siteManifest, {
-  site,
-  i18n: { getTranslations: (locale) => getTranslations({ locale }), getLocale, compileFor: compiledFor },
-  toMarkdown: llmsMarkdownOf, // pages' Markdown version for LLMs
-});
-
-// section cards, in batches of 4
-export const sectionBatches = createNextSectionBatches(siteCore, siteManifest.collections.pages, { batchSize: 4 });
-```
-
-```tsx
-// lib/site-kit.tsx
-import { MDXContent } from '@content-collections/mdx/react';
-import { createNextSite } from '@figatellultimate/next16/kit';
-import { THEME_APPEARANCE } from '@figatellultimate/themes';
-
-import { siteCore } from '@/lib/routes';
-
-export const siteKit = createNextSite(siteCore, {
-  appearance: THEME_APPEARANCE, // layouts and palettes of the “Appearance” button
-  mdx: { render: (code, components) => <MDXContent code={code} components={components} /> },
-  search: { collections: (t) => ({ pages: t('ui.collections.pages') }) }, // search feature, left out without an index
-});
-```
-
-```ts
-// lib/sections.ts
-import { createNextSections } from '@figatellultimate/next16/kit/sections';
-
-import { sectionBatches } from '@/lib/routes';
-import { siteKit } from '@/lib/site-kit';
-
-export const sections = createNextSections(siteKit, sectionBatches, { base: '' });
-```
-
-```tsx
-// app/[locale]/[[...url]]/page.tsx
-import { sections } from '@/lib/sections';
-
-export const dynamicParams = true;
-export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
-export default sections.pagesRoute.Page;
-```
-
-```ts
-// app/[locale]/section-batches/[...slug]/route.ts: the batches, as static JSON
-import { sectionBatches } from '@/lib/routes';
-
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-export const { GET, generateStaticParams } = sectionBatches.sectionBatchesRoute;
-```
-
-```ts
-// app/sitemap.ts (likewise `robots.ts`, `llms.txt`…)
-import { siteCore } from '@/lib/routes';
-
-export default siteCore.sitemap;
-```
-
-Each part of the layout also exists as a component, such as `NextSiteShell`, `NextEntryPage` or `NextSiteHeader`.  
-You can replace one of them without rewriting the rest.
-
-<Corsicamon who="coppa" size="mini" mood="suspicious">
-  I only want to change the footer, do I have to rewrite the whole layout?
-</Corsicamon>
-
-No. The `footer` option of `createNextSite` adds links per language and a final element to the footer. For a footer entirely your own, write the language’s layout with `NextLocaleDocument` and pass your component to its `footer` prop. The header, the pages and the search stay the kit’s.
-
-### Headings and table of contents
-
-#### Heading links
-
-On every page, `h2` to `h4` headings link to themselves, so a reader can copy the address of a section. A language’s home page has neither these links nor a table of contents, since it isn’t read as an article. To link other levels, pass them to `mdx.headingLinks`:
-
-```tsx
-// lib/site-kit.tsx
-export const siteKit = createNextSite(siteCore, {
-  /* … */
-  mdx: {
-    render: (code, components) => <MDXContent code={code} components={components} />,
-    headingLinks: [2, 3], // `false`: no heading linked
-  },
-});
-```
-
-In a route you write yourself, `siteKit.EntryPage` takes `headingLinks` too.  
-With `true` or `false`, it forces the choice on that page, home pages included:
-
-```tsx
-// app/[locale]/lp/[slug]/page.tsx
-<siteKit.EntryPage found={found} headingLinks={false} />
-```
-
-#### Table of contents depth
-
-The table of contents shows `h2` and `h3` headings by default.  
-In the `createNextSite` options, set `toc.maxDepth` to `4` to include `h4` headings and use `toc.minDepth` to choose the first level shown.
+The configuration’s `reserved` option does the opposite: it takes the entry out of the sitemap, the listings, the language switcher, the search and llms.txt. Choose it for an entry that only its dedicated route should serve.
 
 ## Interactive MDX components
 
@@ -288,7 +398,9 @@ In the `createNextSite` options, set `toc.maxDepth` to `4` to include `h4` headi
   Can I add an expandable FAQ to one of my posts?
 </Corsicamon>
 
-Yes. Create the FAQ in the `components/content/questions.tsx` file, then register its components in `mdx.clientComponents` to use their tags in MDX.
+Yes. You write the component once, declare its tag, then use it in any post.
+
+### Write the component
 
 ```tsx
 // components/content/questions.tsx
@@ -320,7 +432,9 @@ export function Question({
 }
 ```
 
-First declare each tag in `mdx.clientComponents`. The key is the tag’s name, and the path starts from the configuration file’s folder. With a path alone, the build imports the export named like the tag; for a default export, name it with `export: 'default'`:
+### Declare the tag
+
+The key is the tag’s name, and the path starts from the configuration file’s folder:
 
 ```ts
 // figatellultimate.config.ts
@@ -337,7 +451,13 @@ export default defineConfig({
 });
 ```
 
-With Content Collections, then compile the MDX with `compileWithMdxMetadata`. Its result, spread into the document, adds the list of components the page uses (`mdxComponents`) to the compiled code (`mdx`) and the headings (`headings`). Place the `components` plugin last in `rehypePlugins` so that it sees the final tree.
+With a path alone, the build imports the export named like the tag.  
+For a default export, write `export: 'default'`.
+
+### Compile the MDX
+
+In Content Collections, compile the pages with `compileWithMdxMetadata`.  
+This function notes the tags of each page, and a page without an FAQ won’t load its code:
 
 ```ts
 // content-collections.ts
@@ -369,10 +489,14 @@ const pages = withFigatellultimate(
 );
 ```
 
-`figatellultimate build` then generates the `lazyMdxComponents` registry in `#figatellultimate/mdx`. Pass it to the kit as `mdx.lazyComponents`, as sites created with `npm create figatellultimate` already do. `mdx.components` stays for the components you import yourself, such as a server component with no client code:
+Keep `components` last in `rehypePlugins`, since it reads the result of the other plugins.
+
+### Add the components to the kit
+
+The build generates the `lazyMdxComponents` registry, which the kit receives as `mdx.lazyComponents`:
 
 ```tsx
-// lib/site-kit.tsx
+// lib/site.tsx
 import { MDXContent } from '@content-collections/mdx/react';
 import { createNextSite } from '@figatellultimate/next16/kit';
 
@@ -388,7 +512,11 @@ export const siteKit = createNextSite(siteCore, {
 });
 ```
 
-Finally, write the FAQ in any page:
+`mdx.components` holds the components you import yourself, such as a server component with no client code.
+
+### Use the tag
+
+Finally, write the FAQ in a page:
 
 ```mdx
 {/* content/pages/help.mdx */}
@@ -398,21 +526,26 @@ Finally, write the FAQ in any page:
 </Questions>
 ```
 
-For each page, the kit reads `data.mdxComponents` and gives only the registry entries the page uses. A page without an FAQ therefore does not load its code. A document without this metadata, compiled before this setup, gets the full registry. Even then, each import stays deferred until the component renders. If you call `siteKit.Body` yourself, pass it the same list:
+If you call `siteKit.Body` yourself, pass it the page’s list of tags:
 
 ```tsx
 // app/[locale]/help/page.tsx
 <siteKit.Body code={entry.data.mdx} componentNames={entry.data.mdxComponents} />
 ```
 
-Components prerender by default: their HTML is in the page before React makes them interactive. A component that depends on the browser, because it measures the window or animates a canvas, takes `ssr: false` and only appears once the page has loaded:
+### Keep a component in the browser
+
+A component’s HTML is already in the page when it arrives.
+
+A component that measures the window or animates a canvas needs the browser.  
+With `ssr: false`, it only appears once the page has loaded:
 
 ```ts
 // figatellultimate.config.ts
 CorsicamonParade: { from: './components/corsicamon-parade', export: 'default', ssr: false },
 ```
 
-On this site, the [home page](/en) uses both: its FAQ is prerendered, and its Corsicamon parade only shows in the browser.
+On this site, the [home page](/en) uses both: its FAQ is already in the HTML, and its Corsicamon parade only comes in the browser.
 
 ## Metadata
 
@@ -420,8 +553,24 @@ On this site, the [home page](/en) uses both: its FAQ is prerendered, and its Co
   When I share a post on LinkedIn, do its image and summary show?
 </Corsicamon>
 
-Yes, if the frontmatter fills in the fields the collection maps to `metadata.image` and `metadata.description`.  
-`toNextMetadata` passes them to Next.js for the `og:image` and `og:description` tags.
+Yes, if its frontmatter gives them in the fields the collection maps to `metadata.image` and `metadata.description`.
+
+Here is what LinkedIn receives for a post of this site:
+
+```html
+<!-- evolving-castagna-without-spilling-your-kvass.html -->
+<title>Evolving Castagna without spilling your kvass · Figatellultimate</title>
+<meta property="og:title" content="Evolving Castagna without spilling your kvass" />
+<meta
+  property="og:description"
+  content="All about Castagna: its habitat in the maquis, its moves, and the kvass it prefers."
+/>
+<meta property="og:image" content="https://figatellultimate.vercel.app/covers/placeholder-8.jpeg" />
+<meta property="og:type" content="article" />
+```
+
+The kit writes these tags for every page.  
+In a route of your own, `toNextMetadata` prepares them:
 
 ```ts
 // app/[locale]/[[...url]]/page.tsx
@@ -430,7 +579,7 @@ import { metadataOf } from '@figatellultimate/site';
 
 import { isLocale } from '#figatellultimate/locales';
 import { findByUrl, metadataFields, urlOf } from '#figatellultimate/urls';
-import { site } from '@/lib/site';
+import { site } from '@/site';
 
 export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>) {
   const { locale, url } = await props.params;
@@ -449,13 +598,34 @@ On each language’s home page, the title is the site’s name alone.
 
 ## Sitemap and robots
 
+<Corsicamon who="coppa" size="mini" mood="sleepy">
+  Will Google find my new pages without my listing them one by one?
+</Corsicamon>
+
+Yes. The sitemap published after the next build gives it their addresses and those of their translations:
+
+```xml
+<!-- sitemap.xml -->
+<url>
+  <loc>https://figatellultimate.vercel.app/en/docs</loc>
+  <xhtml:link rel="alternate" hreflang="fr" href="https://figatellultimate.vercel.app/docs" />
+  <xhtml:link rel="alternate" hreflang="en" href="https://figatellultimate.vercel.app/en/docs" />
+  <xhtml:link rel="alternate" hreflang="x-default" href="https://figatellultimate.vercel.app/docs" />
+</url>
+```
+
+The modification date is added when the frontmatter gives it.  
+Drafts and `noindex` pages are left out.
+
+Without the kit, write the two routes this way:
+
 ```ts
 // app/sitemap.ts
 import { toNextSitemap } from '@figatellultimate/next16';
 import { sitemapOf } from '@figatellultimate/site';
 
 import { mountedUrls } from '#figatellultimate/urls';
-import { site } from '@/lib/site';
+import { site } from '@/site';
 
 export default function sitemap() {
   return toNextSitemap(sitemapOf(mountedUrls, site)); // indexable pages, translations, dates
@@ -466,20 +636,48 @@ export default function sitemap() {
 // app/robots.ts
 import { toNextRobots } from '@figatellultimate/next16';
 
-import { site } from '@/lib/site';
+import { site } from '@/site';
 
 export default function robots() {
   return toNextRobots(site);
 }
 ```
 
-<Corsicamon who="coppa" size="mini" mood="sleepy">
-  Will Google find my new pages without my listing them one by one?
+## RSS feeds
+
+<Corsicamon who="coppa" size="mini" mood="smug">
+  Will my readers be able to follow my blog in their feed reader?
 </Corsicamon>
 
-Yes. The sitemap published after the next build gives Google the URLs of new indexable pages. `sitemapOf` includes their translations and any modification dates you provide.
+Yes. Each language has its feed, with its 20 newest posts:
 
-## Structured data and feeds
+```ts
+// app/[locale]/feed.xml/route.ts
+import { blogRoutes } from '@/lib/routes';
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+export const { generateStaticParams, GET } = blogRoutes.feedRoute;
+```
+
+To let browsers and feed readers find it from any page, give its name to the kit:
+
+```tsx
+// lib/site.tsx
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  head: { feedSegment: 'feed.xml' }, // <link rel="alternate" type="application/rss+xml">
+});
+```
+
+Each post in the feed carries its title, link, date, authors and tags, with its description when one is set.
+
+## Structured data
+
+A search engine can show a post’s author, date or breadcrumb in its results.  
+It reads them in schema.org data, which the kit writes in every page.
+
+For a page of your own, these functions prepare the same data:
 
 | Function                                         | Result                                                          |
 | ------------------------------------------------ | --------------------------------------------------------------- |
@@ -495,15 +693,34 @@ Yes. The sitemap published after the next build gives Google the URLs of new ind
 
 Import the `blog…` functions from `@figatellultimate/site/blog`, and the others from `@figatellultimate/site`.
 
-<Corsicamon who="coppa" size="mini" mood="smug">
-  Will my readers be able to follow my blog in their feed reader?
-</Corsicamon>
-
-Yes. In the `app/[locale]/feed.xml/route.ts` file, export `generateStaticParams` and `GET` from `blogRoutes.feedRoute`. Each language’s feed lists its 20 newest indexable posts by default, with a link and a description when one is set. To advertise the feed in the pages’ `<head>`, pass the kit its name with `head: { feedSegment: 'feed.xml' }`.
-
 ## llms.txt
 
-Three routes serve the pages selected for LLMs in their collection’s `llms` option.
+<Corsicamon who="coppa" size="mini" mood="surprised">
+  Can an AI assistant read my documentation without getting lost in the layout?
+</Corsicamon>
+
+Yes. Each page the configuration exposes to LLMs also has a Markdown version, at the same address followed by `.md`.
+
+`llms.txt` lists these pages with their description:
+
+```md
+<!-- llms.txt -->
+
+# My site
+
+> The site's summary, in one sentence.
+
+## Documentation
+
+- [Installation](https://example.com/docs/installation.md): Create a site with one command.
+- [Configuration](https://example.com/docs/configuration.md): The languages and sections of the site.
+```
+
+`llms-full.txt` gathers the whole content of these pages, for an assistant that wants to read everything at once.  
+Each exposed page also links to its Markdown version and its language’s `llms.txt` through `<link>` tags.
+
+`createMarkdownProxy` sends `/docs/cli.md` to the `app/[locale]/llms/[[...url]]` route.  
+Without the kit, these functions write the three files:
 
 | Function            | Result                                                            |
 | ------------------- | ----------------------------------------------------------------- |
@@ -514,18 +731,31 @@ Three routes serve the pages selected for LLMs in their collection’s `llms` op
 | `pageUrlOfMarkdown` | The page of a Markdown URL.                                       |
 | `exposedPagesOf`    | A language’s published pages, sorted by `order`, then by title.   |
 
-`createMarkdownProxy` rewrites `/docs/cli.md` to the `app/[locale]/llms/[[...url]]` route.  
-Each exposed page also links to its Markdown version and its language’s `llms.txt` through `<link>` tags.
-
-<Corsicamon who="coppa" size="mini" mood="surprised">
-  Can an AI assistant read my documentation without getting lost in the layout?
-</Corsicamon>
-
-Yes. Add `.md` to the URL of a selected page to read its content in Markdown. For each language, `llms.txt` lists those pages and `llms-full.txt` gathers their content.
-
 ## Agents (ARD)
 
-`agentCatalogOf` writes the `ard.json` manifest of the [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/) convention, listing what the site offers AI agents.
+A site can offer AI agents more than pages, such as a skill or an API.  
+The [Agentic Resource Discovery](https://agenticresourcediscovery.org/spec/) convention lists them in an `ard.json` file, which `agentCatalogOf` writes:
+
+```ts
+// lib/agents.ts
+import { agentCatalogOf } from '@figatellultimate/site';
+
+import { site } from '@/site';
+
+export const agentCatalog = () =>
+  agentCatalogOf({
+    site,
+    resources: [
+      {
+        name: 'skills:recipes',
+        displayName: 'Corsican cooking',
+        type: 'application/agent-skills+md',
+        url: '/skills/recipes/SKILL.md',
+        description: 'Pick a Corsican recipe and get it right.',
+      },
+    ],
+  });
+```
 
 This site lists its skill there, [use-figatellultimate](/skills/use-figatellultimate/SKILL.md).
 
@@ -535,7 +765,18 @@ This site lists its skill there, [use-figatellultimate](/skills/use-figatellulti
   If I change the default language, will my old links break?
 </Corsicamon>
 
-No. The migration writes the `redirects.json` file, and Next.js turns it into permanent redirects:
+No, they all lead to a page.  
+The migration notes in `redirects.json` each address that goes away, with the new one:
+
+```jsonc
+// redirects.json
+[{ "from": "/en/blog/news/launch", "to": "/blog/news/launch" }]
+```
+
+When a post exists in both languages, its old address stays in use, by the other language.  
+If English becomes the default language, `/blog/news/launch` thus shows the English text, and the language switcher leads to the French one.
+
+Next.js turns them into permanent redirects:
 
 ```ts
 // next.config.ts
@@ -551,7 +792,8 @@ export default {
 
 ## Links and images
 
-To route the content’s links and images through Next.js, wrap your app in `UiProvider`:
+Next.js opens an internal page without reloading the site, and resizes images to the screen.  
+To give the content’s links and images the same treatment, wrap your app in `UiProvider`:
 
 ```tsx
 // app/[locale]/layout.tsx
@@ -569,9 +811,10 @@ export default function Layout({ children }: LayoutProps<'/[locale]'>) {
 }
 ```
 
+The kit already does it.  
 If you only want one of the two, `LinkProvider` and `ImageProvider` provide them separately.
 
-At build time, `rehypeImageSizes`, from `@figatellultimate/content-collections/images`, measures every local image in the `public/` folder.  
+At build time, `rehypeImageSizes`, from `@figatellultimate/content-collections/images`, measures every image in the `public/` folder. The page thus keeps the image’s place before it arrives, and the text doesn’t jump.  
 A remote image stays a plain `<img>`.
 
 `@figatellultimate/next16/images` also provides:
@@ -581,8 +824,10 @@ A remote image stays a plain `<img>`.
 
 ## Themes on demand
 
-`themeStylesheetRoute`, from `@figatellultimate/next16/themes`, serves each theme other than the default as a static stylesheet, `/themes/<name>.css`. The browser only loads it when the reader picks that theme. Pass `stylesheetBase` to `siteAppearanceScript` and `AppearancePicker` to tell them where these stylesheets live.
+A reader who keeps the site’s theme has no reason to download the others.
+
+`themeStylesheetRoute`, from `@figatellultimate/next16/themes`, serves each of them in its own stylesheet, `/themes/<name>.css`. The browser only loads it when the reader picks that theme. Pass `stylesheetBase` to `siteAppearanceScript` and `AppearancePicker` to tell them where these stylesheets live.
 
 <Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa congratulates you!">
-  You can now wire the content into Next.js, from its routes to its sitemap, feeds and redirects.
+  You can now serve your content with Next.js, enrich a page and let search engines find you.
 </Corsicamon>

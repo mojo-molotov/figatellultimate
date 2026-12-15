@@ -1,6 +1,6 @@
 ---
 title: 'Configuration'
-metadescription: 'A site’s languages, sections and menu, declared in one checked file.'
+metadescription: 'Decide once where posts live, which address they take and in which languages, in a single file checked at every build.'
 ---
 
 # Configuration
@@ -219,7 +219,8 @@ With `segment('year'), segment('month'), slug()`, the file `2025/03/launch.mdx` 
 | `slug()`                        | The file name, always last.                                                                  |
 | `join('-', 'category', 'slug')` | In `route`, two parts joined into one segment.                                               |
 
-TypeScript and the build enforce the same rules: exactly one `slug()`, always last; at most one `rest()` and one `locale()`. When `rest()` and `locale()` appear together, `locale()` must be the first part.
+TypeScript and the build enforce the same rules: exactly one `slug()`, always last; at most one `rest()` and one `locale()`.  
+When `rest()` and `locale()` appear together, `locale()` must be the first part.
 
 ### Free depth
 
@@ -360,7 +361,8 @@ Your route reads its text through the generated function, as it would for any pa
 
 No, a collection can do without pages. The build checks its files and generates their types as it does for the others, and your code is what displays them.
 
-Declare it with `mounted: false`. Its entries then have no address, and no place in the sitemap or the search:
+Declare it with `mounted: false`.  
+Its entries then have no address, and no place in the sitemap or the search:
 
 ```ts
 // figatellultimate.config.ts
@@ -464,7 +466,8 @@ Replace `.figatellultimate` in `tsconfig.json` and `.gitignore` too.
 
 ## URLs
 
-A collection gives each of its documents an address, from its `base` and its grammar. A few choices apply to the whole site, though, such as the default language’s prefix or the trailing slash.
+A collection gives each of its documents an address, from its `base` and its grammar.  
+A few choices apply to the whole site, though, such as the default language’s prefix or the trailing slash.
 
 ### URL shape
 
@@ -654,7 +657,7 @@ Without it, the tab shows the page’s `title` followed by the site’s name.
 That name comes from the `site` object you pass to the kit:
 
 ```ts
-// lib/site.ts
+// site.ts
 import type { Site } from '@figatellultimate/site';
 
 import { defaultLocale } from '#figatellultimate/locales';
@@ -673,7 +676,8 @@ With that name, here is what each frontmatter shows:
 | `title: 'Installation'`                                                     | `Installation · My site`          | `Installation`      |
 | `title: 'Installation'`<br />`metaTitle: 'Install My site in five minutes'` | `Install My site in five minutes` | `Installation`      |
 
-A `metaTitle` therefore replaces the whole tab title, the site’s name included. Write one when the menu’s short title does not say enough about the page in a search result:
+A `metaTitle` therefore replaces the whole tab title, the site’s name included.  
+Write one when the menu’s short title does not say enough about the page in a search result:
 
 ```md
 ---
@@ -691,7 +695,7 @@ This site’s [home page](/en) has one, so its tab shows “figatellultimate, li
 For another shape than `title · name`, give a function to `titleTemplate`. It receives the page’s title and the site’s name, and returns the full title. Braces are ordinary text there:
 
 ```ts
-// lib/site.ts
+// site.ts
 export const site: Site = {
   /* origin, defaultLocale… */
   name: 'My site',
@@ -778,7 +782,8 @@ mdx: {
 
 No. Consecutive code blocks can become tabs, and each reader sees only their own command.
 
-Declare the groups in `mdx.codeGroups`, with English identifiers shared by every language. With `remembered`, the reader’s choice applies to the whole site:
+Declare the groups in `mdx.codeGroups`, with English identifiers shared by every language.  
+With `remembered`, the reader’s choice applies to the whole site:
 
 ```ts
 // figatellultimate.config.ts

@@ -1,13 +1,16 @@
 ---
 featuredPictureUrl: /covers/placeholder-94.jpeg
 title: 'Fonctionnalité de recherche'
-metadescription: 'Une fonctionnalité de recherche dans la langue du lecteur, sans serveur à maintenir.'
+metadescription: 'Une recherche qui connaît la langue du lecteur, sur un site statique, sans abonnement ni serveur à maintenir.'
 order: 8
 ---
 
 # Fonctionnalité de recherche
 
-La fonctionnalité de recherche tourne entièrement dans le navigateur du lecteur. Elle interroge un index Pagefind, construit à partir du HTML du site. Chaque langue a son propre index, qui reconnaît les formes d’un même mot, comme «&nbsp;article&nbsp;» et «&nbsp;articles&nbsp;».
+La recherche tourne entièrement dans le navigateur du lecteur, sans serveur à maintenir.
+
+Elle interroge un index Pagefind, construit à partir des pages HTML du site.  
+Chaque langue a le sien, qui reconnaît les formes d’un même mot, comme «&nbsp;article&nbsp;» et «&nbsp;articles&nbsp;».
 
 ```sh npm
 npm install @figatellultimate/search
@@ -27,7 +30,15 @@ bun add @figatellultimate/search
 
 ## Index
 
-Lancez cette commande après le build du framework&nbsp;:
+<Corsicamon who="pietra" size="mini" mood="confused">
+  L’article que j’écris en ce moment apparaît déjà dans la recherche&nbsp;?
+</Corsicamon>
+
+Non. L’index se construit après le build, à partir des pages terminées. Votre article y entre au build suivant.
+
+### Construction
+
+Lancez la commande `search` après le build de Next.js&nbsp;:
 
 ```sh npm
 npx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
@@ -45,56 +56,91 @@ yarn figatellultimate search --site .next/server/app --out public/pagefind --loc
 bunx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
 
-`--locale-folders` correspond aux builds qui écrivent chaque langue dans son propre dossier, comme ceux de next-intl.  
-Avec une route par base, répétez `--site` pour chaque route à indexer.
+Son bilan compte les pages de chaque langue, et celles qui restent en dehors&nbsp;:
 
-<Corsicamon who="pietra" size="mini" mood="thinking">
+```text
+figatellultimate search
+✓ en: 739 pages, 235074 words · fr: 768 pages, 287097 words · 4 not searchable
+Done: public/pagefind/<locale>/pagefind.js
+```
+
+| Option             | Rôle                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `--site`           | Le dossier du HTML construit. Répétez l’option si les routes écrivent dans plusieurs dossiers.           |
+| `--out`            | Le dossier de l’index, que le site sert comme un fichier statique.                                       |
+| `--locale-folders` | À ajouter quand chaque langue a son dossier, la langue par défaut comprise. C’est le cas avec next-intl. |
+
+### Dans le build du site
+
+Pour ne jamais publier un index périmé, faites-en la suite du build.  
+`indexNextSearch` trouve lui-même les dossiers de Next.js&nbsp;:
+
+```ts
+// scripts/search.ts
+import { join } from 'node:path';
+
+import { indexNextSearch } from '@figatellultimate/cli/next';
+
+process.exitCode = await indexNextSearch({ cwd: join(import.meta.dirname, '..') });
+```
+
+```json
+// package.json
+"scripts": {
+  "build": "next build && node scripts/search.ts"
+}
+```
+
+Les sites créés avec `npm create figatellultimate` ont déjà ce script.
+
+Il gère aussi les adaptateurs de déploiement, qui rangent les pages dans un dossier par route. L’index est alors copié dans leur sortie.  
+Pour un script à vous, `prerenderedSites` et `copyIntoOutput`, de `@figatellultimate/next16/build`, font ces deux étapes.
+
+## Pages exclues
+
+<Corsicamon who="pietra" size="mini" mood="shy">
   Est-ce que je peux garder certaines pages hors des résultats de recherche&nbsp;?
 </Corsicamon>
 
-Oui. Une collection marquée `searchable: false` reste hors de l’index, comme les landing pages de ce site. Une entrée marquée `noindex: true` ou `robots: 'noindex'` dans son frontmatter est aussi exclue de la recherche locale, tandis qu’une collection déclarée `indexed: false` reste cherchable localement tant que `searchable` n’est pas à `false`.
+Oui. Vous pouvez écarter une collection entière ou une seule page&nbsp;:
 
-Dans vos pages, `SearchableContent`, de `@figatellultimate/search/react`, délimite le texte à indexer.  
-Il y joint aussi le fil d’Ariane et l’image de la page.
+| Réglage                               | Recherche du site | Google  |
+| ------------------------------------- | ----------------- | ------- |
+| `searchable: false` sur la collection | Absente           | Visible |
+| `indexed: false` sur la collection    | Visible           | Absente |
+| `noindex: true` dans le frontmatter   | Absente           | Absente |
 
-### Adaptateur de déploiement
+Les landing pages de ce site ont `searchable: false`&nbsp;: elles attendent des visiteurs venus d’ailleurs, et encombreraient les résultats.
 
-Avec un adaptateur de déploiement, Next écrit les pages prérendues dans un dossier par route.  
-Pour indexer ce cas, `@figatellultimate/next16/build` fournit&nbsp;:
+Son blog a `indexed: false`, car ses articles sont inventés.  
+Vous les trouvez avec la recherche, et Google les ignore.
 
-- `prerenderedSites`, les dossiers des pages de chaque route, avec ou sans adaptateur&nbsp;;
-- `copyIntoOutput`, qui copie l’index dans la sortie de l’adaptateur.
+Dans une page écrite sans le kit, `SearchableContent` délimite le texte à indexer.  
+Sans lui, les mots du menu compteraient aussi&nbsp;:
 
-## Client
+```tsx
+// app/[locale]/[[...url]]/page.tsx
+import { SearchableContent } from '@figatellultimate/search/react';
 
-Le client interroge l’index depuis votre code&nbsp;:
-
-```ts
-// lib/search.ts
-import { createSearch } from '@figatellultimate/search';
-
-// rien ne se charge avant la première requête
-const search = createSearch({ locale: 'en', collections: ['pages', 'blog'] });
-const page = await search.query('locale', { sort: 'date-desc' });
-
-// résultats par lots : URL, titre, extrait, collection, date
-if (page?.status === 'done') console.log(page.results, await page.more?.());
+<SearchableContent indexed trail={trail} cover={cover}>
+  <MDXContent code={entry.data.mdx} />
+</SearchableContent>;
 ```
 
-Si la requête est trop courte, le client répond `too-short` au lieu de chercher.
-
-`sort` vaut `relevance` par défaut.  
-Les autres tris sont `title-asc`, `title-desc`, `date-desc` et `date-asc`.
+`trail` et `cover` sont le fil d’Ariane et l’image que la recherche affiche à côté du résultat.
 
 ## Fenêtre de recherche
-
-`@figatellultimate/search/react` fournit un champ et une fenêtre de recherche, utilisables au clavier et avec un lecteur d’écran.
 
 <Corsicamon who="pietra" size="mini" mood="suspicious">
   Est-ce que la fenêtre de recherche va jurer avec le style de mon site&nbsp;?
 </Corsicamon>
 
 Non. Elle n’a aucun style propre, donc elle prend celui que lui donne votre thème ou votre feuille de style.
+
+Le kit Next.js la place dans l’en-tête, et l’ouvre avec `⌘K` ou `Ctrl K`.  
+Elle s’utilise au clavier et avec un lecteur d’écran.
+
+Pour la poser vous-même, le serveur prépare ses textes dans la langue du lecteur&nbsp;:
 
 ```tsx
 // app/[locale]/layout.tsx : composant serveur
@@ -114,6 +160,8 @@ const labels = searchLabelsFrom({
 
 <Search labels={labels} />;
 ```
+
+Le navigateur les complète ensuite avec le nombre de résultats&nbsp;:
 
 ```tsx
 // components/search.tsx : composant client
@@ -135,13 +183,35 @@ const { dialog, box, sort } = formatSearchLabels(labels, {
 />;
 ```
 
-## Filtres par collection ou section
+Si l’index manque, la fenêtre l’annonce avec le message `ui.search.unavailable`, et le reste du site fonctionne.
 
-Par défaut, la fenêtre de recherche interroge tout l’index sans afficher de boutons de filtre.  
-Pour laisser le lecteur restreindre ses résultats (par exemple uniquement la documentation, uniquement le blog, ou les deux à la fois), deux options s’offrent à vous&nbsp;:
+## Filtres
 
-1. **Filtrer par collections**&nbsp;: passez `filter={{ label: 'Filtrer par section', collections: ['pages', 'blog'] }}` à `SearchDialog` (ou dans `createNextSite`, sous `search.filter`).
-2. **Filtrer par sections nommées (`search.filters`)**&nbsp;: si une partie du site vit dans un sous-dossier d’une collection (comme `docs` dans `pages`), déclarez vos filtres dans `figatellultimate.config.ts`&nbsp;:
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Mes lecteurs peuvent chercher dans la documentation seulement&nbsp;?
+</Corsicamon>
+
+Oui. Ajoutez des boutons à la fenêtre, un par partie du site.
+
+Le lecteur en coche un, plusieurs ou aucun&nbsp;: les résultats réunissent les parties cochées, ou tout le site.  
+La fenêtre n’affiche pas de boutons tant que vous n’en déclarez pas.
+
+### Par collection
+
+Quand chaque partie est une collection, nommez-les dans les réglages du kit&nbsp;:
+
+```tsx
+// lib/site.tsx
+search: {
+  collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),
+  filter: { label: (t) => t('ui.search.filter'), collections: ['pages', 'blog'] },
+},
+```
+
+### Par section
+
+Sur ce site, la documentation est un dossier de la collection `pages`, à côté de l’accueil.  
+Un filtre lui donne un nom dans la configuration&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
@@ -156,7 +226,7 @@ export default defineConfig({
 });
 ```
 
-`figatellultimate search` indexe chaque filtre déclaré côté Pagefind. Il ne reste plus qu’à choisir quels boutons afficher dans `createNextSite` (ou sur `SearchDialog`)&nbsp;:
+La commande `search` range alors chaque page sous son filtre, et `scopes` choisit les boutons à montrer&nbsp;:
 
 ```ts
 // lib/site.tsx
@@ -172,7 +242,48 @@ search: {
 },
 ```
 
-Si aucun filtre n’est coché, la recherche porte sur l’ensemble du site. Si plusieurs filtres sont cochés, les résultats réunissent toutes les sections sélectionnées. Omettez simplement `filter` si vous ne souhaitez pas proposer cette barre dans votre modale.
+## Recherche dans votre code
+
+Pour afficher les résultats autrement, par exemple dans une page 404 qui propose des articles proches, interrogez l’index vous-même&nbsp;:
+
+```ts
+// lib/search.ts
+import { createSearch } from '@figatellultimate/search';
+
+// rien ne se charge avant la première requête
+const search = createSearch({ locale: 'en', collections: ['pages', 'blog'] });
+const page = await search.query('locale', { sort: 'date-desc' });
+
+// résultats par lots : URL, titre, extrait, collection, date
+if (page?.status === 'done') console.log(page.results, await page.more?.());
+```
+
+L’index ne se télécharge qu’à la première requête, et seulement les morceaux dont elle a besoin.
+
+Un résultat contient de quoi écrire un lien et son extrait&nbsp;:
+
+```ts
+// lib/search.ts
+{
+  url: '/blog/news/launch',
+  title: 'Lancement',
+  excerpt: 'Le site est <mark>en ligne</mark>…', // en HTML, les mots trouvés entourés de <mark>
+  collection: 'blog',
+  meta: { title: 'Lancement', breadcrumb: 'Blog › Nouveautés' },
+  date: '2026-11-04',
+}
+```
+
+`status` dit si la recherche a eu lieu&nbsp;:
+
+| `status`      | Situation                                      |
+| ------------- | ---------------------------------------------- |
+| `done`        | Les résultats sont là.                         |
+| `too-short`   | La requête a moins de lettres que `minLength`. |
+| `unavailable` | L’index est absent ou illisible.               |
+
+`sort` vaut `relevance` par défaut.  
+Les autres tris sont `title-asc`, `title-desc`, `date-desc` et `date-asc`.
 
 <Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra vous félicite&nbsp;!">
   Vos lecteurs cherchent maintenant dans tout le site, dans leur langue, depuis leur navigateur.

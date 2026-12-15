@@ -1,14 +1,16 @@
 ---
 featuredPictureUrl: /covers/placeholder-101.jpeg
 title: 'Interface'
-metadescription: 'Navigation, sommaire, cartes et encadrés, habillés par un thème ou par des tokens CSS.'
+metadescription: 'Mettre un site aux couleurs de sa marque, de jour comme de nuit, sans restyler chaque composant.'
 order: 9
 ---
 
 # Interface
 
-L’apparence des composants vient de tokens CSS, que fixe un thème ou votre application.  
 L’interface tient en trois paquets, tous facultatifs&nbsp;: les composants, les effets décoratifs et les thèmes.
+
+Leur apparence vient de tokens CSS, des variables que fixe un thème ou votre application.  
+Les sites créés avec `npm create figatellultimate` ont déjà les trois. Dans un autre projet, installez ceux qu’il vous faut&nbsp;:
 
 ```sh npm
 npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
@@ -26,13 +28,105 @@ yarn add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate
 bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
+## Couleurs et formes
+
+<Corsicamon who="fiadone" size="mini" mood="scheming">
+  Je veux la couleur de ma marque partout, il faut que je restyle chaque composant&nbsp;?
+</Corsicamon>
+
+Non. Tous les composants lisent la même variable, et vous ne la changez qu’une fois.
+
+### Tokens principaux
+
+| Token                                         | Règle                                              |
+| --------------------------------------------- | -------------------------------------------------- |
+| `--fig-accent`, `--fig-accent-fg`             | Les liens et les boutons, et le texte posé dessus. |
+| `--fig-bg`, `--fig-surface`                   | Le fond de la page, celui des cartes et des menus. |
+| `--fig-fg`, `--fig-muted`                     | Le texte, et le texte secondaire comme les dates.  |
+| `--fig-border`                                | Les traits et les bordures.                        |
+| `--fig-font`                                  | La police.                                         |
+| `--fig-radius`, `--fig-space`, `--fig-shadow` | L’arrondi, l’espacement et l’ombre.                |
+| `--fig-narrow`                                | La largeur de la colonne de texte.                 |
+
+### Mode sombre
+
+Une couleur que vous redéfinissez vaut le jour et la nuit.  
+Un vert profond, lisible sur fond blanc, se perdrait sur fond noir.
+
+Donnez donc aussi sa valeur sombre à chaque couleur changée&nbsp;:
+
+```css
+/* app/globals.css */
+@import '@figatellultimate/ui/styles.css';
+
+:root {
+  --fig-accent: #0f766e;
+  --fig-radius: 4px;
+}
+
+/* le système du lecteur est en mode sombre */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --fig-accent: #5eead4;
+    --fig-accent-fg: #042f2e;
+  }
+}
+
+/* le lecteur a choisi le mode sombre */
+:root[data-theme='dark'] {
+  --fig-accent: #5eead4;
+  --fig-accent-fg: #042f2e;
+}
+```
+
+Les formes, comme l’arrondi, n’ont besoin que d’une valeur.
+
+### Composant précis
+
+Chaque partie d’un composant porte un attribut `data-slot`.  
+Vos styles peuvent la viser sans toucher au reste, par exemple pour retirer le temps de lecture des cartes et épaissir les encadrés&nbsp;:
+
+```css
+/* app/globals.css */
+[data-slot='entry-card-reading'] {
+  display: none;
+}
+
+[data-slot='callout'][data-kind='warning'] {
+  border-width: 2px;
+}
+```
+
+Vos règles passent toujours devant celles des paquets, qui vivent dans des couches CSS.  
+`!important` ne sert donc à rien ici.
+
 ## Composants
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">
   Est-ce que les boutons des composants parleront la langue de mes lecteurs&nbsp;?
 </Corsicamon>
 
-Oui. Les libellés des composants viennent des messages, dans la langue du lecteur.
+Oui. Leurs libellés viennent des messages, dans la langue du lecteur.
+
+Le kit Next.js place déjà ces composants dans vos pages.  
+Vous les importez vous-même pour composer une page à vous, ici une carte sur l’accueil&nbsp;:
+
+```tsx
+// components/featured-post.tsx
+import { EntryCard } from '@figatellultimate/ui';
+
+<EntryCard
+  href="/blog/news/launch"
+  title="Le site est en ligne"
+  image="/covers/launch.jpeg"
+  date="2026-11-04"
+  locale="fr"
+  tags={[{ key: 'release', label: 'Version' }]}
+  labels={{ tags: 'Tags', authors: 'Auteurs', more: 'Autres tags' }}
+/>;
+```
+
+### Navigation
 
 | Composant                                | Rôle                                                                                                                |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -41,41 +135,104 @@ Oui. Les libellés des composants viennent des messages, dans la langue du lecte
 | `AppearancePicker`                       | Le choix de la mise en page, de la luminosité et de la palette, aussi au clavier avec les flèches gauche et droite. |
 | `Breadcrumb`                             | Le fil d’Ariane, d’après la navigation.                                                                             |
 | `TableOfContents`, `LazyTableOfContents` | Le sommaire. La version `Lazy` se charge à la demande.                                                              |
-| `Series`                                 | La place d’un article dans sa série et ses autres parties.                                                          |
-| `EntryCard`                              | L’aperçu d’un article&nbsp;: image, titre, date, temps de lecture, tags, auteurs, série.                            |
-| `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un article, son pied (tags, auteurs, partage) et ses articles liés.                                     |
-| `Callout`                                | Un encadré, écrit `> [!NOTE]` dans le MDX.                                                                          |
-| `ShareButton`                            | Le partage d’une page.                                                                                              |
-| `CodeBlock`, `CodeTabs`                  | Un bloc de code avec bouton de copie, et ses variantes en onglets.                                                  |
-| `ImageZoom`                              | Une image agrandie dans une fenêtre.                                                                                |
-| `ScrollRegion`                           | Une zone qui défile seule, comme un tableau large.                                                                  |
-| `PrintMargins`                           | Le titre et l’URL de la page dans les marges imprimées.                                                             |
-| `UiProvider`                             | Les composants de lien et d’image du framework.                                                                     |
 
-Pour changer l’apparence sans thème, redéfinissez les tokens dans votre feuille de style&nbsp;:
+La barre de navigation se replie en menu dès que ses liens ne tiennent plus sur une ligne, quelle que soit la largeur de l’écran. Un site aux titres longs n’a donc rien à régler.
 
-```css
-/* app/globals.css */
-@import '@figatellultimate/ui/styles.css';
+### Articles
 
-/* chaque composant se règle par ses tokens */
-:root {
-  --fig-accent: #0f766e;
-  --fig-radius: 4px;
-}
+| Composant                                | Rôle                                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `EntryCard`                              | L’aperçu d’un article&nbsp;: image, titre, date, temps de lecture, tags, auteurs, série. |
+| `PostMeta`, `PostFooter`, `RelatedPosts` | L’en-tête d’un article, son pied (tags, auteurs, partage) et ses articles liés.          |
+| `Series`                                 | La place d’un article dans sa série et ses autres parties.                               |
+| `ShareButton`                            | Le partage d’une page.                                                                   |
+
+### Contenu
+
+Ces composants rendent le MDX.  
+Vous écrivez du Markdown, et ils s’occupent de l’affichage&nbsp;:
+
+| Composant               | Rôle                                                               |
+| ----------------------- | ------------------------------------------------------------------ |
+| `Callout`               | Un encadré, écrit `> [!NOTE]` dans le MDX.                         |
+| `CodeBlock`, `CodeTabs` | Un bloc de code avec bouton de copie, et ses variantes en onglets. |
+| `ImageZoom`             | Une image agrandie dans une fenêtre.                               |
+| `ScrollRegion`          | Une zone qui défile seule, comme un tableau large.                 |
+
+### Page entière
+
+| Composant      | Rôle                                                    |
+| -------------- | ------------------------------------------------------- |
+| `PrintMargins` | Le titre et l’URL de la page dans les marges imprimées. |
+| `UiProvider`   | Les composants de lien et d’image du framework.         |
+
+## Thèmes
+
+<Corsicamon who="fiadone" size="mini" mood="in-love">
+  Est-ce que le choix de mes lecteurs reste d’une page à l’autre&nbsp;?
+</Corsicamon>
+
+Oui. Leur navigateur le retient, et chaque page l’applique avant de s’afficher, sans clignoter.
+
+Un thème s’obtient en associant une mise en page et une palette, au choix.  
+La première règle les formes et la disposition, la seconde les couleurs.
+
+### Mises en page
+
+| Mise en page | Fichier        | Allure                                                        |
+| ------------ | -------------- | ------------------------------------------------------------- |
+| **maquis**   | `maquis.css`   | Les formes du design system, du verre sombre sur les aperçus. |
+| **scandola** | `scandola.css` | Éditoriale et panoramique, grilles pleine largeur.            |
+
+### Palettes
+
+| Palette      | Fichier                | Couleurs                                                      |
+| ------------ | ---------------------- | ------------------------------------------------------------- |
+| **maquis**   | `palette-maquis.css`   | Celles du design system, lueur et étincelles la nuit.         |
+| **scandola** | `palette-scandola.css` | Albâtre et terre cuite le jour, obsidienne et braise la nuit. |
+| **calanque** | `palette-calanque.css` | Bleu marine profond, fond clair au grain léger, sans effet.   |
+
+### Thème fixe
+
+Importez `base.css`, qui dispose la page, puis une mise en page et une palette&nbsp;:
+
+```tsx
+// app/[locale]/layout.tsx
+import '@figatellultimate/ui/styles.css';
+import '@figatellultimate/visual-effects/styles.css';
+import '@figatellultimate/themes/base.css';
+import '@figatellultimate/themes/maquis.css';
+import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Chaque token de couleur a aussi une valeur sombre.  
-Elle s’applique quand le système du lecteur est en mode sombre, ou quand la page porte `data-theme="dark"`.
+### Choix du lecteur
 
-## Slots et tokens
+Vous pouvez aussi proposer plusieurs thèmes, comme le fait le bouton «&nbsp;Apparence&nbsp;» de ce site.  
+Le kit l’affiche à partir d’une liste&nbsp;:
 
-Le tableau liste les attributs `data-slot` et les tokens de chaque paquet, tirés de son code.  
-Vos styles peuvent s’y appuyer, car en retirer un demande une version majeure.
+```tsx
+// lib/site.tsx
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
 
-<StylingReference packageHeading="Paquet" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Paquets" />
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
+});
+```
+
+Avec `stylesheetBase`, un thème ne se télécharge que lorsqu’un lecteur le choisit.
+
+Le choix se lit sur la balise `<html>`, par exemple `data-site-theme="scandola"` et `data-site-palette="calanque"`.  
+Vos styles peuvent s’en servir pour s’adapter à un thème précis.
 
 ## Effets
+
+<Corsicamon who="fiadone" size="mini" mood="suspicious">
+  Ces animations ne vont pas gêner les lecteurs qui n’en veulent pas&nbsp;?
+</Corsicamon>
+
+Non. Quand le système du lecteur demande moins d’animations, les effets s’arrêtent ou disparaissent.  
+Ils restent aussi invisibles pour un lecteur d’écran, et ne prennent jamais un clic.
 
 | Composant   | Effet                                                                        | Token                                       |
 | ----------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
@@ -83,7 +240,7 @@ Vos styles peuvent s’y appuyer, car en retirer un demande une version majeure.
 | `Collector` | Une carte éclairée sous la souris.                                           | `--fig-collector-color`                     |
 | `Reveal`    | Le pied de page dévoilé sous la page.                                        |                                             |
 
-Ajoutez les effets à votre layout&nbsp;:
+Ajoutez-les à votre layout&nbsp;:
 
 ```tsx
 // app/[locale]/layout.tsx
@@ -99,43 +256,16 @@ import { Effects, Reveal } from '@figatellultimate/visual-effects';
 </body>;
 ```
 
-## Thèmes
+Leur code ne se charge que là où ils peuvent se voir.  
+Un téléphone, qui n’a ni curseur ni marges, ne télécharge pas ceux de `Effects`.
 
-`base.css` met le site en page&nbsp;: la colonne de texte, l’article et son sommaire, les listes, la typographie et l’impression. Une mise en page règle ensuite les formes, puis une palette règle les couleurs. Vous pouvez associer n’importe quelle mise en page à n’importe quelle palette.
+## Slots et tokens
 
-| Mise en page | Fichier        | Allure                                                        |
-| ------------ | -------------- | ------------------------------------------------------------- |
-| **maquis**   | `maquis.css`   | Les formes du design system, du verre sombre sur les aperçus. |
-| **scandola** | `scandola.css` | Éditoriale et panoramique, grilles pleine largeur.            |
+Ce tableau liste tous les attributs `data-slot` et tous les tokens de chaque paquet, tirés de son code.  
+Vos styles peuvent s’y appuyer, car en retirer un demande une version majeure.
 
-| Palette      | Fichier                | Couleurs                                                      |
-| ------------ | ---------------------- | ------------------------------------------------------------- |
-| **maquis**   | `palette-maquis.css`   | Celles du design system, lueur et étincelles la nuit.         |
-| **scandola** | `palette-scandola.css` | Albâtre et terre cuite le jour, obsidienne et braise la nuit. |
-| **calanque** | `palette-calanque.css` | Bleu marine profond, fond clair au grain léger, sans effet.   |
-
-Importez les feuilles du thème dans votre layout&nbsp;:
-
-```tsx
-// app/[locale]/layout.tsx
-import '@figatellultimate/ui/styles.css';
-import '@figatellultimate/visual-effects/styles.css';
-import '@figatellultimate/themes/base.css';
-import '@figatellultimate/themes/maquis.css';
-import '@figatellultimate/themes/palette-calanque.css';
-```
-
-Plusieurs thèmes peuvent être chargés en même temps.  
-Les attributs de `<html>` choisissent alors une mise en page et une palette, par exemple `data-site-theme="scandola"` et `data-site-palette="calanque"`.
-
-<Corsicamon who="fiadone" size="mini" mood="thinking">
-  Est-ce que le choix de mes lecteurs reste d’une page à l’autre&nbsp;?
-</Corsicamon>
-
-Oui. Le navigateur de chaque lecteur garde son choix dans son stockage local. Chaque page l’applique dès son affichage, sans clignoter.
-
-Les thèmes autres que celui par défaut ne se chargent que lorsqu’un lecteur les choisit.
+<StylingReference packageHeading="Paquet" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Paquets" />
 
 <Corsicamon who="fiadone" size="big" mood="grinning" caption="Fiadone vous félicite&nbsp;!">
-  Vous savez assembler les composants, les effets ainsi que les thèmes, et changer l’apparence du site par ses tokens.
+  Vous savez donner vos couleurs au site, de jour comme de nuit, retoucher un composant et proposer des thèmes.
 </Corsicamon>

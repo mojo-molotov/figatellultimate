@@ -1,7 +1,7 @@
 ---
 featuredPictureUrl: /covers/placeholder-258.jpeg
 title: 'Tailwind'
-metadescription: 'Des utilitaires Tailwind qui suivent le thème et le mode sombre du site.'
+metadescription: 'Écrire avec Tailwind des blocs qui changent avec le thème et le mode sombre choisis par le lecteur.'
 order: 10
 ---
 
@@ -31,7 +31,29 @@ Changez l’apparence avec le bouton «&nbsp;Apparence&nbsp;» de la barre de na
 
 ## Installation
 
-Importez Tailwind et les feuilles du thème dans votre feuille de style globale&nbsp;:
+<Corsicamon who="figatellu" size="mini" mood="thinking">
+  Mon site existe déjà, je peux lui ajouter Tailwind après coup&nbsp;?
+</Corsicamon>
+
+Oui. Une commande ajoute les paquets et le fichier de PostCSS&nbsp;:
+
+```sh npm
+npx figatellultimate add tailwind
+```
+
+```sh pnpm
+pnpm figatellultimate add tailwind
+```
+
+```sh yarn
+yarn figatellultimate add tailwind
+```
+
+```sh bun
+bunx figatellultimate add tailwind
+```
+
+Elle affiche ensuite les lignes à placer dans votre feuille de style, que voici dans leur contexte&nbsp;:
 
 ```css
 /* app/globals.css */
@@ -49,13 +71,16 @@ Importez Tailwind et les feuilles du thème dans votre feuille de style globale&
 @import 'tailwindcss/utilities.css' layer(utilities);
 ```
 
-<Corsicamon who="figatellu" size="mini" mood="thinking">
-  Est-ce qu’il me faut autre chose que Tailwind pour construire le site&nbsp;?
-</Corsicamon>
+L’ordre des couches compte&nbsp;: `utilities` vient en dernier, et un utilitaire l’emporte ainsi sur le thème.
 
-Non. Le plugin PostCSS de Tailwind, `@tailwindcss/postcss`, suffit pour le build.
+Preflight, la remise à zéro de Tailwind, n’est pas importé.  
+Il retirerait leur style aux titres et aux listes de vos articles.
 
-## Utilitaires liés aux tokens
+Les sites créés avec Tailwind ont déjà cette feuille.
+
+## Utilitaires du thème
+
+Chaque token du design system a son utilitaire&nbsp;:
 
 | Utilitaires                                                                                                  | Token                                       |
 | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
@@ -66,18 +91,55 @@ Non. Le plugin PostCSS de Tailwind, `@tailwindcss/postcss`, suffit pour le build
 | `max-w-narrow`                                                                                               | `--fig-narrow`                              |
 | `dark:`                                                                                                      | mode sombre, choisi ou du système           |
 
+Un encart pour votre flux RSS s’écrit ainsi&nbsp;:
+
+```tsx
+// components/newsletter.tsx
+export function Newsletter() {
+  return (
+    <aside className="max-w-narrow rounded-fig border border-border bg-surface p-4 text-fg shadow-fig">
+      <h2 className="font-heading text-xl">Suivre le blog</h2>
+      <p className="text-muted">Un nouvel article chaque semaine, dans votre lecteur de flux.</p>
+      <a href="/feed.xml" className="rounded-fig bg-accent px-4 py-2 text-accent-fg">
+        S’abonner
+      </a>
+    </aside>
+  );
+}
+```
+
+Il prend les couleurs et l’arrondi du thème choisi, et son mode sombre n’a rien à déclarer.
+
 Pour le reste, comme l’échelle typographique ou les points de rupture, vous gardez le thème de Tailwind.
 
-## Priorité
-
-Un utilitaire l’emporte toujours sur la mise en page et la palette, quel que soit le choix du lecteur.
+## Couleurs brutes
 
 <Corsicamon who="figatellu" size="mini" mood="suspicious">
   Est-ce qu’une couleur brute de Tailwind suit ma palette&nbsp;?
 </Corsicamon>
 
-Non. Une couleur brute comme `bg-sky-500` reste la même sous toutes les palettes. Pour suivre la palette, utilisez une couleur de token, comme `bg-accent`.
+Non. Une couleur brute comme `bg-sky-500` reste la même sous toutes les palettes.
+
+| Vous écrivez                 | Palette maquis     | Palette scandola     | La nuit                       |
+| ---------------------------- | ------------------ | -------------------- | ----------------------------- |
+| `bg-accent`                  | L’accent de maquis | L’accent de scandola | L’accent sombre de la palette |
+| `bg-sky-500`                 | Bleu ciel          | Bleu ciel            | Bleu ciel                     |
+| `bg-sky-500 dark:bg-sky-300` | Bleu ciel          | Bleu ciel            | Bleu ciel plus clair          |
+
+Gardez les couleurs brutes pour ce qui ne change pas, comme le logo d’une marque.  
+`dark:` suit la luminosité choisie par le lecteur, ou celle de son système.
+
+## Retouche d’un composant
+
+Un utilitaire l’emporte toujours sur la mise en page et la palette, quel que soit le choix du lecteur.
+
+Vous pouvez donc en passer aux composants fournis, par exemple pour une carte aux angles droits&nbsp;:
+
+```tsx
+// components/featured-post.tsx
+<EntryCard className="rounded-none" href={post.url} title={post.title} locale="fr" labels={labels} />
+```
 
 <Corsicamon who="figatellu" size="big" mood="grinning" caption="Figatellu vous félicite&nbsp;!">
-  Vos utilitaires Tailwind suivent maintenant la mise en page, la palette et la luminosité que le lecteur a choisies.
+  Vous savez écrire un bloc aux couleurs du thème et retoucher un composant, de jour comme de nuit.
 </Corsicamon>

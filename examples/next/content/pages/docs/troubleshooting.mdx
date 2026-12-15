@@ -1,11 +1,14 @@
 ---
 featuredPictureUrl: /covers/placeholder-32.jpeg
 title: 'Dépannage'
-metadescription: 'Un module introuvable, un serveur qui ne répond pas, une page absente en production : la cause et sa correction.'
+metadescription: 'Un module introuvable, une recherche muette, une page absente en production : partir du symptôme pour trouver la cause.'
 order: 12
 ---
 
 # Dépannage
+
+Cherchez ici le message que vous lisez, ou ce que vous voyez à l’écran.  
+Les erreurs que le build signale avec leur fichier portent déjà leur correction, sur la ligne qui commence par `→`.
 
 ## Premier lancement
 
@@ -21,15 +24,25 @@ Cannot find module '#figatellultimate/pages' or its corresponding type declarati
   Est-ce que j’ai oublié d’installer le paquet&nbsp;?
 </Corsicamon>
 
-Non, le paquet est bien installé. Il manque seulement le code généré, que git ne versionne pas. Le premier build le crée&nbsp;:
+Non, le paquet est bien installé.  
+Il manque seulement le code généré, que git ne versionne pas.
+
+Le premier build le crée&nbsp;:
 
 ```sh
 npx figatellultimate build
 ```
 
+Si l’erreur reste, votre éditeur a gardé l’ancien état.  
+Relancez son serveur TypeScript.
+
 ### `ERR_PNPM_IGNORED_BUILDS` à l’installation
 
-Dans un projet existant, pnpm installe les paquets puis s’arrête sur cette erreur. Il attend que vous acceptiez ou refusiez le script d’installation de chaque dépendance. Seul `isolated-vm`, qui évalue les expressions MDX, a besoin du sien. Ajoutez ces choix au fichier `pnpm-workspace.yaml`, puis relancez l’installation&nbsp;:
+Dans un projet existant, pnpm installe les paquets puis s’arrête sur cette erreur.  
+Il attend que vous acceptiez ou refusiez le script d’installation de chaque dépendance.
+
+Seul `isolated-vm`, qui évalue les expressions MDX, a besoin du sien.  
+Ajoutez ces choix au fichier `pnpm-workspace.yaml`, puis relancez l’installation&nbsp;:
 
 ```yaml
 # pnpm-workspace.yaml
@@ -42,7 +55,10 @@ Les sites créés avec `pnpm create figatellultimate` ont déjà ce fichier.
 
 ### Serveur muet au premier `next dev`
 
-`next dev` attend un premier build valide du contenu avant de servir le site. Tant qu’une erreur reste, la page ne répond pas. Le terminal liste pourtant chaque erreur avec son fichier. Dès que vous corrigez la dernière, le serveur démarre.
+La page charge sans fin, et le navigateur n’affiche rien.
+
+`next dev` attend un premier build valide du contenu avant de servir le site. Regardez le terminal&nbsp;: il liste chaque erreur avec son fichier.  
+Dès que vous corrigez la dernière, le serveur démarre.
 
 ## Développement
 
@@ -54,7 +70,70 @@ Vous modifiez une page, mais le navigateur affiche toujours l’ancienne version
   Est-ce que mon watch s’est arrêté&nbsp;?
 </Corsicamon>
 
-Non, il tourne toujours. Votre modification contient une erreur, donc le watch garde le dernier code valide pour que le site reste utilisable. Le terminal affiche cette erreur. La page se met à jour dès que vous la corrigez.
+Non, il tourne toujours.  
+Votre modification contient une erreur, et il garde le dernier code valide pour que le site reste utilisable&nbsp;:
+
+```text
+▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
+Watching for changes… (Ctrl+C to stop)
+```
+
+Le détail de l’erreur est juste avant ces lignes.  
+La page se met à jour dès que vous la corrigez.
+
+### Composant MDX inconnu
+
+Une page s’arrête sur ce message, avec le nom de votre balise&nbsp;:
+
+```text
+Expected component `Chart` to be defined: you likely forgot to import, pass, or provide it.
+```
+
+Le build vérifie le contenu, mais il ne sait pas quelles balises votre application fournit.  
+Une faute de frappe dans `<Chart />` passe donc jusqu’à l’affichage.
+
+Vérifiez l’orthographe de la balise, puis sa déclaration&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { Chart: './components/chart' },
+},
+```
+
+### Recherche indisponible
+
+La fenêtre de recherche s’ouvre, puis annonce qu’elle est indisponible.
+
+Son index se construit à partir des pages du site terminé, et `next dev` n’en produit pas.  
+Construisez-le une fois&nbsp;:
+
+```sh
+npm run build
+```
+
+La recherche fonctionne ensuite en développement, avec le contenu de ce build.
+
+### Couleurs illisibles la nuit
+
+Vous avez changé `--fig-accent` dans votre feuille de style, et les liens se perdent sur le fond sombre.
+
+Votre valeur remplace celle du jour et celle de la nuit.  
+Donnez-en une seconde au mode sombre&nbsp;:
+
+```css
+/* app/globals.css */
+:root[data-theme='dark'] {
+  --fig-accent: #5eead4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --fig-accent: #5eead4;
+  }
+}
+```
 
 ### `eval()` refusé par la Content-Security-Policy
 
@@ -90,13 +169,53 @@ export default {
 
 ### Deux watch dans le terminal
 
-Chaque changement est reconstruit deux fois. À l’arrêt, `Stopped watching` s’affiche aussi deux fois. La cause est une extension d’éditeur qui modifie les fichiers de Next, comme Console Ninja, et lance ainsi le serveur une seconde fois. Désactivez-la pour ce projet&nbsp;: un seul watch tournera de nouveau.
+Chaque changement est reconstruit deux fois, et `Stopped watching` s’affiche deux fois à l’arrêt.
+
+La cause est une extension d’éditeur qui modifie les fichiers de Next, comme Console Ninja, et lance ainsi le serveur une seconde fois.  
+Désactivez-la pour ce projet&nbsp;: un seul watch tournera de nouveau.
 
 ## Production
 
 ### Page absente du site construit
 
-Une page visible en développement peut manquer au site construit. C’est le cas d’un brouillon, marqué `draft: true` dans son frontmatter, ou d’une page dont la clé figure dans `testOnly`. Le build de production écarte les deux. Pour publier la page, retirez `draft: true`, ou retirez sa clé de `testOnly`.
+<Corsicamon who="casu-martzu" size="mini" mood="crying">
+  Je voyais ma page hier sur mon ordinateur, elle a été supprimée&nbsp;?
+</Corsicamon>
+
+Non. Le build de production a écarté un brouillon, et son bilan le compte&nbsp;:
+
+```text
+✓ 1514 entries · 2 excluded (production) · 472 ms
+```
+
+Deux réglages écartent une page&nbsp;: `draft: true` dans son frontmatter, ou sa clé dans la liste `testOnly` de la configuration.  
+Retirez celui qui la concerne, puis relancez le build.
+
+### Aperçus de liens vers `example.com`
+
+Vous partagez un article, et l’aperçu n’a pas d’image.  
+Le sitemap contient lui aussi des adresses en `https://example.com`.
+
+Un site créé avec `npm create figatellultimate` porte cette adresse provisoire jusqu’à ce que vous donniez la vôtre&nbsp;:
+
+```ts
+// site-origin.ts
+export const SITE_ORIGIN = 'https://mon-blog.fr';
+```
+
+Après le déploiement, un réseau social peut garder l’ancien aperçu quelque temps.
+
+### Ancienne adresse introuvable
+
+Un lien partagé il y a des mois mène à une page 404.
+
+L’adresse d’une page suit son dossier et le nom de son fichier, donc un fichier renommé change d’adresse.  
+Redirigez l’ancienne&nbsp;:
+
+```ts
+// next.config.ts
+redirects: async () => [{ source: '/blog/news/launch', destination: '/blog/news/first-version', permanent: true }],
+```
 
 <Corsicamon who="casu-martzu" size="big" mood="grinning" caption="Casu Martzu vous félicite&nbsp;!">
   Vous savez reconnaître ces pannes à leur symptôme, et les réparer.

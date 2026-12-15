@@ -1,113 +1,301 @@
 ---
 title: 'Messages'
-metadescription: 'Translate buttons, menus and labels without missing a language or keeping text nobody uses.'
+metadescription: 'A button missing in one language stops the build. Translate an interface with no text left out and none left over.'
 ---
 
 # Messages
 
 Interface texts, such as buttons and menus, live in one messages file per language.  
-When you add a folder or a tag to the content, each of these files must translate its name too.
+Some come from your app, the others from the folders and tags of your content.
 
-## Content keys
+## Folder and tag names
 
-The build works out from your content the keys your messages must fill. The `news` folder’s title becomes `content.blog.news.$.title`, where `$` stands for the folder itself. The `release` tag’s label becomes `taxonomies.tags.release.label`.
+<Corsicamon who="donkey-sausage" size="mini" mood="suspicious">
+  I’m adding a folder to my blog, must I touch the messages too?
+</Corsicamon>
 
-## Schema
+Yes. Its name shows in the menus and as its page’s title, so it’s translated in every language.
 
-The schema brings these content keys together with your app’s own keys:
+Take a blog that gains a `recipes` folder:
 
-```ts
-// messages/schema.ts, named by `messages.schema` in the configuration
-import { skeleton, type MessageSchema } from '#figatellultimate/messages';
-
-const _ = '';
-
-export const schema = {
-  ...skeleton, // content keys
-  ui: { toc: { title: _ } }, // the app's keys, left empty
-} as const satisfies MessageSchema;
+```text
+content/blog/
+├── news/
+│   └── launch.mdx
+└── recipes/           ← new
+    └── brocciu.mdx
 ```
 
-## Language files
+As long as this folder has no name, the build stops and asks for one:
 
-`messages/fr.ts` and `messages/en.ts` fill this schema, no more and no less.
+```text
+  messages/en.ts
+    ✖ "content.blog.recipes" is missing (a group of messages)  [missing-message]
+      → the content requires it in every locale: translate the folder or term
+  messages/fr.ts
+    ✖ "content.blog.recipes" is missing (a group of messages)  [missing-message]
+      → the content requires it in every locale: translate the folder or term
+```
+
+The key follows the folder’s path, where `$` stands for the folder itself:
+
+```ts
+// messages/en.ts
+content: {
+  blog: {
+    news: { $: { title: 'News', description: 'What is new on the site.' } },
+    recipes: { $: { title: 'Recipes', description: 'The dishes of the house.' } },
+  },
+},
+```
+
+A tag follows the same rule, under `taxonomies`.  
+The label of `release` is thus written at the key `taxonomies.tags.release.label`.
+
+When you delete a folder, its messages are reported as unknown, and you remove them in turn.
+
+## Your app’s texts
 
 <Corsicamon who="donkey-sausage" size="mini" mood="scared">
   If I forget to translate a button, will I find out before going live?
 </Corsicamon>
 
-Yes. A missing or extra key won’t compile, and `figatellultimate check` tells you the key and the file.
+Yes. The app no longer compiles, and the build names the key and the file to complete.
 
-## ICU
+### Schema
 
-The build checks the ICU syntax of every message. Each language must provide its own plural categories, such as `few` in Polish, and `other` in every language. It must also keep the default language’s arguments.
+The schema lists every key, once for all languages.  
+It brings together the content’s keys, which `skeleton` provides, and your app’s own:
+
+```ts
+// messages/schema.ts, named by `messages.schema` in the configuration
+import { skeleton, type MessageSchema, type MessagesOf } from '#figatellultimate/messages';
+
+const _ = '';
+
+export const schema = {
+  ...skeleton, // content keys
+  ui: {
+    toc: { title: _ }, // the app's keys, left empty
+    contact: { send: _ }, // a new button
+  },
+} as const satisfies MessageSchema;
+
+export type AppMessages = MessagesOf<typeof schema>;
+```
+
+### Language files
+
+`messages/fr.ts` and `messages/en.ts` give a text to each key of the schema:
 
 ```ts
 // messages/en.ts
-// `count` is a required number: leaving it out does not compile
-folder: { more: '{count, plural, one {See the post} other {See the # posts}}' },
+import type { AppMessages } from './schema.ts';
+
+export default {
+  /* content, taxonomies… */
+  ui: {
+    toc: { title: 'Contents' },
+    contact: { send: 'Send' },
+  },
+} as const satisfies AppMessages;
 ```
 
-## Translators
+If the French version forgets the button, the build answers:
 
-Outside Next.js, a translator reads these messages with their types:
+```text
+  messages/fr.ts
+    ✖ "ui.contact.send" is missing (a text)  [missing-message]
+      → every locale needs the keys of the default locale
+```
+
+An extra key is refused too, with the closest key as a suggestion.
+
+## Numbers and plurals
+
+<Corsicamon who="donkey-sausage" size="mini" mood="thinking">
+  Must I write one message for “1 post” and another for “3 posts”?
+</Corsicamon>
+
+No. A single message carries every form, and the number picks the right one.
+
+Messages follow the ICU syntax, where `#` stands for the number:
 
 ```ts
-// lib/translator.ts
-import { createTranslator } from '@figatellultimate/use-intl';
-import { loadMessages } from '#figatellultimate/messages';
-
-const t = createTranslator({ locale: 'en', messages: await loadMessages('en') });
-t('ui.folder.more', { count: 3 });
+// messages/en.ts
+found: '{count, plural, =0 {No posts} one {# post} other {# posts}}',
 ```
 
-In a Next.js app, next-intl reads the same messages, with the same types.
+| `count`   | Form    | Display         |
+| --------- | ------- | --------------- |
+| `0`       | `=0`    | No posts        |
+| `1`       | `one`   | 1 post          |
+| `3`       | `other` | 3 posts         |
+| `1000000` | `other` | 1,000,000 posts |
+
+Without `=0`, English puts zero with `other`, and the page would show “0 posts”.
+
+### Forms of each language
+
+The forms change from one language to the next. English only needs `one` and `other`, French adds `many` for millions, and Polish has `few`.  
+The build knows the forms of each language and reports the missing ones:
+
+```text
+  messages/fr.ts
+    ▲ "ui.search.found": the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+```
+
+This message is a warning. You can leave it if your lists will never reach a million.  
+Leaving out `other`, on the other hand, stops the build.
+
+### Values of a message
+
+A value has the same name in every language.  
+If French writes `{number}` where English writes `{count}`, the build shows you the difference:
+
+```text
+  messages/fr.ts
+    ✖ "ui.search.found" takes number: number instead of count: number  [message-arguments-mismatch]
+      → use the same arguments as the default locale
+```
+
+## Messages in your code
+
+### In a Next.js page
+
+next-intl reads these messages, and your editor completes their keys:
+
+```tsx
+// components/result-count.tsx
+import { useTranslations } from 'next-intl';
+
+export function ResultCount({ count }: { readonly count: number }) {
+  const t = useTranslations('ui.search');
+
+  return <p>{t('found', { count })}</p>; // leaving out `count` does not compile
+}
+```
+
+This check needs a declaration, which sites created with `npm create figatellultimate` already contain:
+
+```ts
+// global.d.ts
+import type { Locale } from '#figatellultimate/locales';
+import type { Messages } from '#figatellultimate/messages';
+
+declare module 'next-intl' {
+  interface AppConfig {
+    Locale: Locale;
+    Messages: Messages;
+  }
+}
+```
+
+### Outside Next.js
+
+An email or a script has no page where it could call next-intl.  
+Create a translator for the recipient’s language:
+
+```ts
+// lib/weekly-email.ts
+import { createTranslator } from '@figatellultimate/use-intl';
+
+import type { Locale } from '#figatellultimate/locales';
+import { loadMessages } from '#figatellultimate/messages';
+
+export async function subjectOf(locale: Locale, count: number): Promise<string> {
+  const t = createTranslator({ locale, messages: await loadMessages(locale) });
+
+  return t('ui.search.found', { count }); // "3 posts"
+}
+```
 
 ## Unused keys
 
-<Corsicamon who="donkey-sausage" size="mini" mood="thinking">
+<Corsicamon who="donkey-sausage" size="mini" mood="bored">
   Will the texts my code no longer shows stick around?
 </Corsicamon>
 
-No. `figatellultimate build` and `check` report every schema key your code no longer uses.  
-A key counts as used as soon as it appears somewhere typed as a message key:
+No. The build reports each text your app has stopped using, and you stop translating it.
 
-- `t('ui.toc.title')`;
-- ``t(`ui.sort.${sort}`)``;
-- a translator narrowed to a subtree;
-- an app function typed by the keys.
+Here is what a “Pricing” link gives once removed from the menu but not from the messages:
 
-Content keys follow the folders, so they’re never reported. If other code reads a key, such as email templates, keep it with a `figatellultimate-keep` comment. Its whole group is then kept with it:
+```text
+  messages/fr.ts
+    ▲ "nav.pricing" is not used by the app  [unused-message]
+      → remove it from the schema and every locale, or keep it: // figatellultimate-keep: <why>, above it in the schema
+```
+
+The build looks for keys wherever your code uses them:
+
+| Code                           | Keys counted as used         |
+| ------------------------------ | ---------------------------- |
+| `t('ui.toc.title')`            | This key.                    |
+| ``t(`ui.sort.${sort}`)``       | Every value `sort` can take. |
+| `useTranslations('ui.search')` | Those this translator reads. |
+| A function you pass a key to.  | Those you pass to it.        |
+
+Folder and tag names are never reported, since the content asks for them.
+
+### Keys to keep
+
+The build can’t see what other programs read, such as an email service.  
+Keep them with a comment that says why, and their whole group stays with them:
 
 ```ts
 // messages/schema.ts
 ui: {
-  // figatellultimate-keep: read by the email templates
-  legacy: { title: _ }, // kept, with the whole group
+  // figatellultimate-keep: read by the email service
+  emails: { subject: _, footer: _ }, // both texts are kept
 },
 ```
 
-`check` reads the app’s types from the `.figatellultimate/` folder, so run `figatellultimate build` first. Both commands also need a `tsconfig.json` file next to the configuration. This check is the longest step of the build. Its result is kept in `node_modules/.cache/figatellultimate/` and reused as long as neither the app’s code nor its messages change. You can skip it with `--no-unused`.
+### Time of the check
+
+This search reads the whole app, which takes a few seconds.  
+Its result is kept in `node_modules/.cache/figatellultimate/` as long as neither your code nor your messages change.
+
+When a build is urgent, skip it with `--no-unused`.  
+`figatellultimate check` runs it too, but after a first `figatellultimate build`, whose types it reads.
+
+> [!NOTE]
+> The check needs a `tsconfig.json` file next to the configuration.
 
 ## Precompiled messages
 
-With Next.js, you can compile messages at build time. Your pages then ship neither the ICU parser nor the message catalog. To do so, set `runtime: 'use-intl'` in the configuration’s `messages` block.
+<Corsicamon who="donkey-sausage" size="mini" mood="sleepy">
+  Will all these texts weigh my pages down?
+</Corsicamon>
+
+No, if you compile them at build time.  
+Your pages then only receive the texts they show.
+
+Otherwise, the browser also downloads the parser that reads the plural syntax.
+
+### Setup
+
+Set `runtime: 'use-intl'` in the configuration’s `messages` block, then connect next-intl to the compiled messages:
 
 ```ts
 // i18n/request.ts
-import { precompiledLoader } from '@figatellultimate/use-intl/precompile';
+import { createPrecompiled } from '@figatellultimate/use-intl/precompile';
 import { getRequestConfig } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+import * as rootParams from 'next/root-params';
 
-import { loadMessages, type Messages } from '#figatellultimate/messages';
+import { isLocale } from '#figatellultimate/locales';
+import { loadMessages } from '#figatellultimate/messages';
 
-// compiled once per process (`precompileMessages` for a single tree)
-const precompiled = precompiledLoader(loadMessages);
+const { requestMessages } = createPrecompiled(loadMessages);
 
-export default getRequestConfig(async ({ locale }) => ({
-  locale,
-  // next-intl types the source messages, and receives their compiled form here
-  messages: (await precompiled(locale)) as unknown as Messages,
-}));
+export default getRequestConfig(async ({ locale: explicit }) => {
+  const locale = explicit ?? (await rootParams.locale());
+
+  if (!isLocale(locale)) notFound();
+
+  return { locale, messages: await requestMessages(locale) }; // compiled once per language
+});
 ```
 
 ```ts
@@ -115,12 +303,18 @@ export default getRequestConfig(async ({ locale }) => ({
 import { withPrecompiledMessages } from '@figatellultimate/next16/config';
 import createNextIntlPlugin from 'next-intl/plugin';
 
-// next-intl's `format-only` engine
+// next-intl without its ICU parser
 export default createNextIntlPlugin('./i18n/request.ts')(withPrecompiledMessages({}));
 ```
 
-Client components receive their texts already formatted.  
-Only a text that depends on a value the browser knows, such as a result count, travels precompiled with its key:
+Sites created with `npm create figatellultimate` already have these two files.
+
+### Texts completed in the browser
+
+A client component usually receives its text ready to show, as a plain string.
+
+A result count only exists once the search is done.  
+The server therefore sends the compiled message, and the browser puts the number in:
 
 ```tsx
 // app/[locale]/layout.tsx: server component
@@ -129,18 +323,24 @@ Only a text that depends on a value the browser knows, such as a result count, t
 
 ```tsx
 // components/search-status.tsx: client component
-// leaving out `count` does not compile
-formatPrecompiled(found, locale, { count: results.length });
+formatPrecompiled(found, locale, { count: results.length }); // leaving out `count` does not compile
 ```
 
-| Helper                               | Side   | Role                                                                                                                                                                         |
-| ------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `precompiledFor(tree)`               | server | The components’ precompiled labels: `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
-| `createPrecompiledFormatter(locale)` | client | Formatting these labels in the browser: `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                           |
+`precompiled` comes from `@figatellultimate/use-intl/precompile`, and `tree` is the language’s compiled messages, returned by `precompiledMessages(locale)`.
 
 A date shows in the browser’s time zone.  
 For a named date style on the server, such as `{day, date, long}`, declare it in next-intl’s `formats`.
 
+### Component labels
+
+The provided components, such as search or pagination, have dozens of labels.  
+These functions prepare them all at once:
+
+| Helper                               | Side   | Labels prepared                                                                                                                          |
+| ------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `precompiledFor(tree)`               | server | `appearanceLabelsFrom`, `calloutLabelsFrom`, `entryCardLabelsFrom`, `searchLabelsFrom`, `paginationLabelsFrom`, `blogListingLabelsFrom`. |
+| `createPrecompiledFormatter(locale)` | client | `formatSearchLabels`, `formatPaginationLabels`, `formatBlogListingLabels`.                                                               |
+
 <Corsicamon who="donkey-sausage" size="big" mood="grinning" caption="Donkey Sausage congratulates you!">
-  You can now translate the interface into every language, and the build spots every missing or unused key.
+  You can now name a folder, translate a button, get a plural right and remove dead texts.
 </Corsicamon>

@@ -1,20 +1,16 @@
 ---
 title: 'Faceted collections'
-metadescription: 'Let readers filter and sort a long list of posts, and share any view with a link.'
+metadescription: 'Let readers filter a long list of posts and share the view with a link, even on a site without a server.'
 ---
 
 # Faceted collections
 
 A faceted collection is a list that readers filter, sort and page through.
 
-<Corsicamon who="prisuttu" size="mini" mood="confused">
-  Can my readers share a filtered list with a plain link?
-</Corsicamon>
+The Next.js kit’s blog is one, with nothing to write.  
+You can try it on this site, with [the Corsicamon posts about bagpipes](/en/blog/maquis/corsicamon?tags=bagpipes).
 
-Yes. The list’s whole state lives in the URL: its filters, its sort and its page.
-
-A static site can’t prerender every combination of filters.  
-Only the default view is prerendered, and the browser works out the others from the URL.
+This page is for building the same thing for another list, such as products or events.
 
 ```sh npm
 npm install @figatellultimate/facets react radix-ui cmdk
@@ -32,34 +28,95 @@ yarn add @figatellultimate/facets react radix-ui cmdk
 bun add @figatellultimate/facets react radix-ui cmdk
 ```
 
+## Views in the URL
+
+<Corsicamon who="prisuttu" size="mini" mood="confused">
+  Can my readers share a filtered list with a plain link?
+</Corsicamon>
+
+Yes. The list’s whole state lives in the URL, and the link opens the same view again:
+
+| URL                                    | What the reader sees                    |
+| -------------------------------------- | --------------------------------------- |
+| `/blog`                                | The whole list, from newest to oldest.  |
+| `/blog?tags=recipe`                    | The recipes.                            |
+| `/blog?tags=recipe&sort=title-asc`     | The recipes, in alphabetical order.     |
+| `/blog?tags=recipe&tags=outing&page=2` | The second page of recipes and outings. |
+
+A static site can’t prerender every combination of filters.  
+Only the default view is prerendered, and the browser works out the others from the URL.
+
 ## Engine
 
-The engine describes the list, its facets and its sorts, with no interface of its own:
+The engine describes the list, its facets and its sorts, with no interface of its own.
+
+### Declaration
+
+Take a small blog of four posts, two per page:
 
 ```ts
 // lib/blog-listing.ts
 import { defineFacetedCollection } from '@figatellultimate/facets';
 
-const engine = defineFacetedCollection({
+const posts = [
+  { url: '/blog/brocciu', title: 'Brocciu', date: '2026-06-04', tags: ['recipe', 'cheese'], authors: ['ada'] },
+  { url: '/blog/pulenda', title: 'Pulenda', date: '2026-05-12', tags: ['recipe'], authors: ['ada', 'leo'] },
+  { url: '/blog/market', title: 'Market', date: '2026-04-30', tags: ['outing'], authors: ['leo'] },
+  { url: '/blog/canistrelli', title: 'Canistrelli', date: '2026-03-18', tags: ['recipe'], authors: ['leo'] },
+];
+
+export const engine = defineFacetedCollection({
   items: posts,
   key: (post) => post.url,
   facets: {
-    tags: { values: (post) => post.tags }, // `any`: one of the checked values
-    authors: { values: (post) => post.authors, mode: 'all' }, // every checked value
+    tags: { values: (post) => post.tags },
+    authors: { values: (post) => post.authors, mode: 'all' },
   },
   sorts: {
-    'date-desc': (one, other) => other.date.localeCompare(one.date),
+    'date-desc': (one, other) => other.date.localeCompare(one.date), // the first sort is the default one
     'title-asc': (one, other) => one.title.localeCompare(other.title),
   },
-  perPage: 5,
+  perPage: 2,
   // params: { page: 'p', sort: 'order' } to rename `page` and `sort`
 });
-
-const state = engine.read('?tags=release&sort=title-asc&page=2');
-const { keys, total, pages, counts } = engine.view(state);
 ```
 
-When a reader checks several facets, an entry has to match all of them.
+### Result of a view
+
+`read` reads a URL, and `view` gives what to show:
+
+```ts
+// lib/blog-listing.ts
+const state = engine.read('?tags=recipe&sort=title-asc');
+
+engine.view(state);
+// {
+//   keys: ['/blog/brocciu', '/blog/canistrelli'],  the page's two posts
+//   total: 3,
+//   pages: 2,
+//   counts: {
+//     tags: { recipe: 3, cheese: 3, outing: 4 },
+//     authors: { ada: 2, leo: 2 },
+//   },
+// }
+```
+
+Each count says how many posts the list would have with that value checked.  
+Here, checking `outing` on top of `recipe` would show all four posts.
+
+### Several checked values
+
+Within one facet, `mode` decides what two values give:
+
+| `mode`          | A post stays if it has     | For                                              |
+| --------------- | -------------------------- | ------------------------------------------------ |
+| `any` (default) | One of the checked values. | Widening: recipes and outings.                   |
+| `all`           | Every checked value.       | Narrowing: the posts two authors wrote together. |
+
+From one facet to the next, the post always has to match both.  
+With `?tags=recipe&authors=ada&authors=leo`, only the pulenda is left, the one recipe Ada and Leo signed together.
+
+### Methods
 
 | Method                      | Result                                                                       |
 | --------------------------- | ---------------------------------------------------------------------------- |
@@ -68,12 +125,34 @@ When a reader checks several facets, an entry has to match all of them.
 | `transition(state, action)` | The next state and its URL, for `toggle`, `clear`, `sort` or `page`.         |
 | `write(state)`              | A state’s canonical URL.                                                     |
 
-By default, a filter keeps readers on the page of the post they were looking at: that’s `keepReadingPosition`.  
-If you’d rather start from page 1 on every change, pick `backToFirstPage`.
+An old link thus stays usable: a deleted tag is ignored, and page 99 opens the last one.
 
-## React
+## Page shown after a filter
 
-On the React side, `useFacetedCollection` connects the engine to the listing’s components:
+<Corsicamon who="prisuttu" size="mini" mood="furious">
+  I’m on page 3, I check a tag, and I’m sent back to the top of the list?
+</Corsicamon>
+
+No. The list opens at the page where the post you were looking at now sits.  
+When you remove the last filter, you return to the page you started from.
+
+A new sort, on the other hand, starts from the first page, since the order has changed.
+
+If your readers expect to see the top again after each filter, as in a shop, change the strategy:
+
+```ts
+// lib/blog-listing.ts
+import { backToFirstPage, defineFacetedCollection } from '@figatellultimate/facets';
+
+export const engine = defineFacetedCollection({
+  /* … */
+  reconcile: backToFirstPage, // by default: `keepReadingPosition`
+});
+```
+
+## React components
+
+`useFacetedCollection` connects the engine to the URL and to the listing’s components:
 
 ```tsx
 // components/blog-listing.tsx
@@ -89,6 +168,9 @@ const binding = useFacetedCollection(engine, useNextUrl());
 <Pagination binding={binding} labels={labels.pagination} locale="en" />
 ```
 
+The server renders the cards, and the browser only picks which ones to show.  
+Outside Next.js, replace `useNextUrl` with `useHistoryUrl`.
+
 | Component        | Role                                          |
 | ---------------- | --------------------------------------------- |
 | `FacetOptions`   | A facet’s values to check, with their counts. |
@@ -97,21 +179,35 @@ const binding = useFacetedCollection(engine, useNextUrl());
 | `PageSelect`     | The pagination as a dropdown, for a toolbar.  |
 | `ListingOptions` | The facets and the sort behind a button.      |
 
-## Paginated listings
-
-A listing prerendered with the `perPage` of `folderPages` sends each page with its own posts only.  
-`/blog/news/page/2` holds five, however big the blog gets.
+## Large listings
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
-  When my visitors filter, does the listing stay fast?
+  I have hundreds of posts, does the listing stay fast?
 </Corsicamon>
 
-Yes. On the first filter or sort, the browser loads a small file describing the listing, once. It then filters and sorts on its own, without waiting on a server.
+Yes. Each page arrives with its own posts only, and the rest waits for the reader to filter.
+
+On the first filter or sort, the browser loads a small file describing the listing, once.  
+It then filters and sorts on its own, without waiting on a server.
+
+The blog from `createNextBlog` already works this way.
+
+### Prerendered pages
+
+Set the number of posts per page and the name of the index’s route:
 
 ```ts
 // figatellultimate.config.ts: one index per paginated listing (also in a taxonomy's `pages`)
 folderPages: { levels: ['category', 'subcategory'], perPage: { subcategory: 5 }, index: 'listing' },
 ```
+
+`/blog/news/page/2` then holds five posts, however big the blog gets.
+
+A taxonomy takes the same options in its `pages`.
+
+### Index route
+
+This route serves each listing’s index, cards and page batches:
 
 ```ts
 // app/[locale]/listing/[[...folder]]/route.ts: a listing's index, cards and page batches
@@ -129,13 +225,14 @@ export const { GET, generateStaticParams } = blogListingRoute({
 });
 ```
 
-`usePagedCollection`, from `@figatellultimate/facets/react`, loads this index on the first filter.  
-The blog from `createNextBlog` already uses it.
+On the React side, `usePagedCollection` replaces `useFacetedCollection` and loads this index on the first filter.
 
 ## Fixed-order listings
 
-For a listing without filters or sorts, such as `/docs`, use `ResponsiveBatchList` and `BatchPagination` from `@figatellultimate/facets/react`.  
-The listing then scrolls in batches on phones, and paginates on desktop.
+A documentation is read in order, and its sections need no filters.
+
+For that case, `ResponsiveBatchList` and `BatchPagination`, from `@figatellultimate/facets/react`, show the list in batches.  
+It scrolls on phones, and paginates on desktop.
 
 <Corsicamon who="prisuttu" size="big" mood="grinning" caption="Prisuttu congratulates you!">
   You can now build a list your readers filter and sort, each of its views shared by a link.

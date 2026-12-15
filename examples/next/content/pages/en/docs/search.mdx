@@ -1,11 +1,14 @@
 ---
 title: 'Search feature'
-metadescription: 'A search feature in the reader’s language, with no server to maintain.'
+metadescription: 'Give a static site a search that knows the reader’s language, with no subscription and no server to maintain.'
 ---
 
 # Search feature
 
-The search feature runs entirely in the reader’s browser. It queries a Pagefind index built from the site’s HTML. Each language has its own index, which knows that “post” and “posts” are the same word.
+The search runs entirely in the reader’s browser, with no server to maintain.
+
+It queries a Pagefind index, built from the site’s HTML pages.  
+Each language has its own, which knows that “post” and “posts” are the same word.
 
 ```sh npm
 npm install @figatellultimate/search
@@ -25,7 +28,15 @@ bun add @figatellultimate/search
 
 ## Index
 
-Run this command after the framework’s build:
+<Corsicamon who="pietra" size="mini" mood="confused">
+  Does the post I’m writing right now already show in the search?
+</Corsicamon>
+
+No. The index is built after the build, from the finished pages. Your post enters it at the next build.
+
+### Build the index
+
+Run the `search` command after the Next.js build:
 
 ```sh npm
 npx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
@@ -43,56 +54,91 @@ yarn figatellultimate search --site .next/server/app --out public/pagefind --loc
 bunx figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 ```
 
-`--locale-folders` matches builds that write each language to its own folder, as next-intl does.  
-With one route per base, repeat `--site` for each route to index.
+Its report counts the pages of each language, and those left out:
 
-<Corsicamon who="pietra" size="mini" mood="thinking">
+```text
+figatellultimate search
+✓ en: 739 pages, 235074 words · fr: 768 pages, 287097 words · 4 not searchable
+Done: public/pagefind/<locale>/pagefind.js
+```
+
+| Option             | Role                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `--site`           | The folder of the built HTML. Repeat the option if the routes write to several folders.              |
+| `--out`            | The index’s folder, which the site serves as a static file.                                          |
+| `--locale-folders` | To add when each language has its folder, the default one included. This is the case with next-intl. |
+
+### Add it to the site’s build
+
+To never publish a stale index, make it the next step of the build.  
+`indexNextSearch` finds the Next.js folders on its own:
+
+```ts
+// scripts/search.ts
+import { join } from 'node:path';
+
+import { indexNextSearch } from '@figatellultimate/cli/next';
+
+process.exitCode = await indexNextSearch({ cwd: join(import.meta.dirname, '..') });
+```
+
+```json
+// package.json
+"scripts": {
+  "build": "next build && node scripts/search.ts"
+}
+```
+
+Sites created with `npm create figatellultimate` already have this script.
+
+It also handles deployment adapters, which put the pages in one folder per route. The index is then copied into their output.  
+For a script of your own, `prerenderedSites` and `copyIntoOutput`, from `@figatellultimate/next16/build`, do these two steps.
+
+## Excluded pages
+
+<Corsicamon who="pietra" size="mini" mood="shy">
   Can I keep some pages out of the search results?
 </Corsicamon>
 
-Yes. A collection marked `searchable: false` stays out of the index, as this site’s landing pages do. An entry with `noindex: true` or `robots: 'noindex'` in its frontmatter is also excluded from local search, while a collection set to `indexed: false` stays locally searchable unless `searchable: false` is also set.
+Yes. You can leave out a whole collection or a single page:
 
-In your pages, `SearchableContent`, from `@figatellultimate/search/react`, marks out the text to index.  
-It also attaches the page’s breadcrumb and image to it.
+| Setting                               | Site search | Google  |
+| ------------------------------------- | ----------- | ------- |
+| `searchable: false` on the collection | Absent      | Visible |
+| `indexed: false` on the collection    | Visible     | Absent  |
+| `noindex: true` in the frontmatter    | Absent      | Absent  |
 
-### Deployment adapter
+This site’s landing pages have `searchable: false`: they wait for visitors from elsewhere, and would clutter the results.
 
-With a deployment adapter, Next writes prerendered pages to one folder per route.  
-For that case, `@figatellultimate/next16/build` provides:
+Its blog has `indexed: false`, since its posts are made up.  
+You find them with the search, and Google ignores them.
 
-- `prerenderedSites`, the folders of every route’s pages, with or without an adapter;
-- `copyIntoOutput`, which copies the index into the adapter’s output.
+In a page written without the kit, `SearchableContent` marks out the text to index.  
+Without it, the menu’s words would count too:
 
-## Client
+```tsx
+// app/[locale]/[[...url]]/page.tsx
+import { SearchableContent } from '@figatellultimate/search/react';
 
-The client queries the index from your code:
-
-```ts
-// lib/search.ts
-import { createSearch } from '@figatellultimate/search';
-
-// nothing loads before the first query
-const search = createSearch({ locale: 'en', collections: ['pages', 'blog'] });
-const page = await search.query('locale', { sort: 'date-desc' });
-
-// results in batches: URL, title, excerpt, collection, date
-if (page?.status === 'done') console.log(page.results, await page.more?.());
+<SearchableContent indexed trail={trail} cover={cover}>
+  <MDXContent code={entry.data.mdx} />
+</SearchableContent>;
 ```
 
-If the query is too short, the client answers `too-short` instead of searching.
-
-`sort` is `relevance` by default.  
-The other sorts are `title-asc`, `title-desc`, `date-desc` and `date-asc`.
+`trail` and `cover` attach the breadcrumb and the image that the search shows beside the result.
 
 ## Search dialog
-
-`@figatellultimate/search/react` provides a search field and dialog that work with a keyboard and a screen reader.
 
 <Corsicamon who="pietra" size="mini" mood="suspicious">
   Will the search dialog clash with my site’s style?
 </Corsicamon>
 
 No. It comes with no styles of its own, so it takes whatever your theme or your stylesheet gives it.
+
+The Next.js kit puts it in the header, and opens it with `⌘K` or `Ctrl K`.  
+It works with a keyboard and a screen reader.
+
+To place it yourself, the server prepares its texts in the reader’s language:
 
 ```tsx
 // app/[locale]/layout.tsx: server component
@@ -112,6 +158,8 @@ const labels = searchLabelsFrom({
 
 <Search labels={labels} />;
 ```
+
+The browser then completes them with the number of results:
 
 ```tsx
 // components/search.tsx: client component
@@ -133,13 +181,35 @@ const { dialog, box, sort } = formatSearchLabels(labels, {
 />;
 ```
 
-## Collection and section filters
+If the index is missing, the dialog says so with the `ui.search.unavailable` message, and the rest of the site works.
 
-By default, the search dialog queries the whole index with no filter bar.  
-To let readers narrow results (for instance documentation only, blog only, or both together), you have two options:
+## Filters
 
-1. **Filter by collections**: pass `filter={{ label: 'Filter by section', collections: ['pages', 'blog'] }}` to `SearchDialog` (or under `search.filter` in `createNextSite`).
-2. **Filter by named scopes (`search.filters`)**: when a section lives under a folder inside a collection (such as `docs` inside `pages`), declare your scopes in `figatellultimate.config.ts`:
+<Corsicamon who="pietra" size="mini" mood="thinking">
+  Can my readers search the documentation only?
+</Corsicamon>
+
+Yes. Add buttons to the dialog, one per part of the site.
+
+The reader checks one, several or none: the results gather the checked parts, or the whole site.  
+The dialog shows no buttons until you declare some.
+
+### By collection
+
+When each part is a collection, name them in the kit’s settings:
+
+```tsx
+// lib/site.tsx
+search: {
+  collections: (t) => ({ pages: t('ui.collections.pages'), blog: t('ui.collections.blog') }),
+  filter: { label: (t) => t('ui.search.filter'), collections: ['pages', 'blog'] },
+},
+```
+
+### By section
+
+On this site, the documentation is a folder of the `pages` collection, beside the home page.  
+A filter gives it a name in the configuration:
 
 ```ts
 // figatellultimate.config.ts
@@ -154,7 +224,7 @@ export default defineConfig({
 });
 ```
 
-`figatellultimate search` indexes each declared scope as a Pagefind filter. Then pick which toggles to show in `createNextSite` (or on `SearchDialog`):
+The `search` command then files each page under its filter, and `scopes` picks the buttons to show:
 
 ```ts
 // lib/site.tsx
@@ -170,7 +240,48 @@ search: {
 },
 ```
 
-With no toggle active, search spans the entire site; with multiple toggles active, results include every selected scope. Simply omit `filter` if you prefer not to show the filter bar in your dialog.
+## Search in your code
+
+To show the results another way, for example on a 404 page that suggests close posts, query the index yourself:
+
+```ts
+// lib/search.ts
+import { createSearch } from '@figatellultimate/search';
+
+// nothing loads before the first query
+const search = createSearch({ locale: 'en', collections: ['pages', 'blog'] });
+const page = await search.query('locale', { sort: 'date-desc' });
+
+// results in batches: URL, title, excerpt, collection, date
+if (page?.status === 'done') console.log(page.results, await page.more?.());
+```
+
+The index only downloads on the first query, and only the parts it needs.
+
+A result holds what you need to write a link and its excerpt:
+
+```ts
+// lib/search.ts
+{
+  url: '/blog/news/launch',
+  title: 'Launch',
+  excerpt: 'The site is <mark>online</mark>…', // HTML, the matched words wrapped in <mark>
+  collection: 'blog',
+  meta: { title: 'Launch', breadcrumb: 'Blog › News' },
+  date: '2026-11-04',
+}
+```
+
+`status` says whether the search took place:
+
+| `status`      | Situation                                     |
+| ------------- | --------------------------------------------- |
+| `done`        | The results are there.                        |
+| `too-short`   | The query has fewer letters than `minLength`. |
+| `unavailable` | The index is missing or unreadable.           |
+
+`sort` is `relevance` by default.  
+The other sorts are `title-asc`, `title-desc`, `date-desc` and `date-asc`.
 
 <Corsicamon who="pietra" size="big" mood="grinning" caption="Pietra congratulates you!">
   Your readers can now search the whole site, in their own language, right in their browser.

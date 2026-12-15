@@ -1,7 +1,7 @@
 ---
 featuredPictureUrl: /covers/placeholder-250.jpeg
 title: 'Ligne de commande'
-metadescription: 'Construire, vérifier en intégration continue, changer de langue par défaut ou ajouter une section depuis le terminal.'
+metadescription: 'Bloquer une pull request qui casse un article, changer de langue par défaut sans perdre un lien, ajouter un blog à un site existant.'
 order: 11
 ---
 
@@ -11,6 +11,14 @@ order: 11
 Lancez-la à la racine du projet, là où se trouve le fichier `figatellultimate.config.ts`.
 
 ## Commandes
+
+<Corsicamon who="castagna" size="mini" mood="bored">
+  Il faut que je lance une commande chaque fois que j’écris un article&nbsp;?
+</Corsicamon>
+
+Non. Avec le plugin de Next.js, `next dev` surveille votre contenu et `next build` le construit.
+
+Les commandes servent au reste, de la vérification d’une pull request à l’ajout d’une langue&nbsp;:
 
 | Commande                             | Rôle                                                                                                                                    |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,8 +30,291 @@ Lancez-la à la racine du projet, là où se trouve le fichier `figatellultimate
 | `figatellultimate migrate`           | Déplace le contenu vers une autre langue par défaut ou une autre notation.                                                              |
 | `figatellultimate add`               | Ajoute une section, une langue, Tailwind CSS, la fonctionnalité de recherche ou llms.txt.                                               |
 
-Quand un build échoue, `watch` garde le dernier code généré valide.  
-Votre site continue donc de tourner pendant que vous corrigez.
+## Surveillance du contenu
+
+`watch` reconstruit le contenu à chaque fichier enregistré, en une fraction de seconde sur un petit site.
+
+Si vous retirez par mégarde le titre d’une page, il vous le dit aussitôt&nbsp;:
+
+```text
+✖ 1515 entries · 0 excluded (development) · 396 ms
+
+1 error, 0 warnings, 29 info in 7 files (29 unchanged, not listed again)
+  content/pages/en/archive.mdx
+    ✖ required frontmatter field "title" is missing  [missing-frontmatter-field]
+      → add `title:` to the frontmatter
+
+▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
+Watching for changes… (Ctrl+C to stop)
+```
+
+Le site continue de tourner avec la dernière version valide, pendant que vous corrigez.  
+Les remarques déjà affichées ne reviennent pas, et l’erreur reste bien visible.
+
+Sans le plugin de Next.js, `dev` lance `watch` et votre serveur ensemble&nbsp;:
+
+```sh npm
+npx figatellultimate dev -- next dev
+```
+
+```sh pnpm
+pnpm figatellultimate dev -- next dev
+```
+
+```sh yarn
+yarn figatellultimate dev -- next dev
+```
+
+```sh bun
+bunx figatellultimate dev -- next dev
+```
+
+## Intégration continue
+
+<Corsicamon who="castagna" size="mini" mood="angry">
+  Est-ce qu’une faute dans un article peut bloquer une pull request&nbsp;?
+</Corsicamon>
+
+Oui, et c’est ce qui protège votre site.  
+La commande s’arrête avec un code d’erreur, et GitHub marque la pull request en rouge.
+
+Ajoutez-la à votre workflow&nbsp;:
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx figatellultimate build
+      - run: npx tsc --noEmit
+```
+
+`build` vérifie le contenu et écrit le code généré, dont `tsc` a besoin pour vérifier l’application.  
+Si vous ne voulez que l’avis sur le contenu, `check` fait la même analyse sans rien écrire.
+
+| Code | Sens                                                                        |
+| ---- | --------------------------------------------------------------------------- |
+| `0`  | Succès.                                                                     |
+| `1`  | Erreurs de contenu ou conflits d’un ajout, chacun signalé avec son fichier. |
+| `2`  | Configuration invalide ou erreur d’usage, suivie de l’aide.                 |
+| `3`  | Échec inattendu.                                                            |
+
+Un avertissement laisse passer la pull request, car il ne casse rien.
+
+## Migrations
+
+<Corsicamon who="castagna" size="mini" mood="scared">
+  Est-ce que je peux voir le plan de la migration avant qu’elle déplace mes fichiers&nbsp;?
+</Corsicamon>
+
+Oui. La commande affiche son plan, et vos fichiers restent en place tant que vous n’ajoutez pas `--write`.
+
+### Langue par défaut
+
+Un site né en français trouve surtout ses lecteurs en anglais&nbsp;?  
+L’anglais peut prendre les adresses sans préfixe.
+
+```sh npm
+npx figatellultimate migrate default-locale en
+```
+
+```sh pnpm
+pnpm figatellultimate migrate default-locale en
+```
+
+```sh yarn
+yarn figatellultimate migrate default-locale en
+```
+
+```sh bun
+bunx figatellultimate migrate default-locale en
+```
+
+Voici le plan pour ce site&nbsp;:
+
+```text
+figatellultimate migrate
+✓ 1516 files to move · 920 URLs to redirect
+
+Moves
+  content/pages/en/docs/configuration.mdx → content/pages/docs/configuration.mdx
+  content/pages/docs/configuration.mdx → content/pages/fr/docs/configuration.mdx
+  …
+Config: defineLocales default → 'en'
+
+URLs that change (redirected)
+  /en/docs/configuration → /docs/configuration
+  …
+Old URLs now used by another entry (not redirected)
+  /docs/configuration
+  …
+Plan only: run again with --write to apply it (all or nothing).
+```
+
+Relisez-le, puis ajoutez `--write`. La commande déplace les fichiers, modifie la configuration et écrit `redirects.json`.  
+Elle applique tout le plan, ou rien du tout.
+
+Après plusieurs migrations, un ancien lien mène toujours à sa page en une seule redirection.
+
+### Notation des dossiers
+
+La langue par défaut n’a pas de dossier à elle.  
+Si vous préférez que le français ait aussi son dossier `fr/`, changez de notation&nbsp;:
+
+```sh npm
+npx figatellultimate migrate notation explicit --write
+```
+
+```sh pnpm
+pnpm figatellultimate migrate notation explicit --write
+```
+
+```sh yarn
+yarn figatellultimate migrate notation explicit --write
+```
+
+```sh bun
+bunx figatellultimate migrate notation explicit --write
+```
+
+Les fichiers changent de place, et les adresses restent les mêmes.
+
+## Ajouts
+
+<Corsicamon who="castagna" size="mini" mood="suspicious">
+  Est-ce que l’ajout risque d’écraser un fichier que j’ai modifié à la main&nbsp;?
+</Corsicamon>
+
+Non. La commande lit d’abord vos fichiers, et s’arrête avant d’écrire si l’un d’eux la contredit.
+
+### Section ou fonctionnalité
+
+| Argument        | Ajoute                                      |
+| --------------- | ------------------------------------------- |
+| `blog`          | Un blog, ses listes et son flux RSS.        |
+| `landing`       | Des landing pages, sous leur propre base.   |
+| `search`        | La recherche et le script de son index.     |
+| `llms`          | `llms.txt` et les pages en Markdown.        |
+| `tailwind`      | Tailwind CSS et son fichier de PostCSS.     |
+| `locale <code>` | Une langue, avec ses messages et ses pages. |
+
+Vous pouvez en demander plusieurs à la fois.  
+Sans argument, la commande vous propose ce qui manque encore&nbsp;:
+
+```sh npm
+npx figatellultimate add blog search
+```
+
+```sh pnpm
+pnpm figatellultimate add blog search
+```
+
+```sh yarn
+yarn figatellultimate add blog search
+```
+
+```sh bun
+bunx figatellultimate add blog search
+```
+
+Elle écrit les fichiers, la configuration, les messages, les scripts et les dépendances de `package.json`.  
+Elle affiche ensuite ce qui vous reste à faire, comme installer les paquets.
+
+### Langue
+
+Avant d’ajouter l’allemand, regardez ce que la commande changerait&nbsp;:
+
+```sh npm
+npx figatellultimate add locale de --dry-run
+```
+
+```sh pnpm
+pnpm figatellultimate add locale de --dry-run
+```
+
+```sh yarn
+yarn figatellultimate add locale de --dry-run
+```
+
+```sh bun
+bunx figatellultimate add locale de --dry-run
+```
+
+```text
+figatellultimate add (dry run)
+
+Would write
+  + content/pages/de/index.mdx
+  + messages/de.ts
+  ~ figatellultimate.config.ts
+
+Next steps
+  Translate messages/de.ts and the pages copied for de.
+
+Nothing was written.
+```
+
+`+` annonce un fichier créé, et `~` un fichier modifié.  
+Sans `--dry-run`, la commande les écrit.
+
+### Conflit
+
+Si votre fichier de PostCSS existe déjà, l’ajout de Tailwind vous rend la main&nbsp;:
+
+```text
+figatellultimate add
+✖ tailwind: postcss.config.mjs exists with other content; move it away, or merge the content below by hand.
+
+To add by hand
+  const config = {
+    plugins: {
+      '@tailwindcss/postcss': {},
+    },
+  };
+
+  export default config;
+
+Nothing was written.
+```
+
+Fusionnez les deux contenus à la main, puis relancez la commande.
+
+## Threads de compilation
+
+Un grand site compile ses pages sur plusieurs cœurs, sans réglage.
+
+À partir d’environ 2&nbsp;000 pages à compiler, la commande répartit le travail entre autant de threads que le processeur a de cœurs, quatre au plus.  
+En dessous, ou quand les pages sont déjà dans le cache, elle reste sur un seul&nbsp;: démarrer les autres prendrait plus de temps qu’ils n’en font gagner.
+
+Chaque thread occupe environ 200&nbsp;Mo de mémoire.  
+Si votre machine d’intégration continue en a peu, fixez leur nombre&nbsp;:
+
+```sh npm
+npx figatellultimate build --workers 2
+```
+
+```sh pnpm
+pnpm figatellultimate build --workers 2
+```
+
+```sh yarn
+yarn figatellultimate build --workers 2
+```
+
+```sh bun
+bunx figatellultimate build --workers 2
+```
+
+Le code généré est le même quel que soit ce nombre.  
+`--no-workers` compile tout sur un seul thread.
 
 ## Options
 
@@ -42,97 +333,6 @@ Votre site continue donc de tourner pendant que vous corrigez.
 | `-h`, `--help`          | Affiche l’aide.                                                                                                            |
 | `-v`, `--version`       | Affiche la version.                                                                                                        |
 
-## Threads de compilation
-
-À partir d’environ 2&nbsp;000 pages à compiler, la commande répartit le travail entre autant de threads que le processeur a de cœurs, quatre au plus. Un site plus petit, ou un build qui retrouve ses pages dans le cache, reste sur un seul thread, car démarrer les autres prendrait plus de temps qu’ils n’en font gagner.
-
-Pour choisir vous-même leur nombre, passez l’option `--workers`&nbsp;:
-
-```bash
-figatellultimate build --workers 2
-```
-
-Le code généré est le même quel que soit ce nombre. Chaque thread occupe environ 200&nbsp;Mo de mémoire, donc préférez `--no-workers` sur une machine qui en a peu.
-
-## Codes de sortie
-
-| Code | Sens                                                                        |
-| ---- | --------------------------------------------------------------------------- |
-| `0`  | Succès.                                                                     |
-| `1`  | Erreurs de contenu ou conflits d’un ajout, chacun signalé avec son fichier. |
-| `2`  | Configuration invalide ou erreur d’usage, suivie de l’aide.                 |
-| `3`  | Échec inattendu.                                                            |
-
-`create-figatellultimate` rend les mêmes codes de sortie.
-
-## Migrations
-
-`migrate` change la langue par défaut, ou la notation des dossiers de langue.
-
-<Corsicamon who="castagna" size="mini" mood="scared">
-  Est-ce que je peux voir le plan de la migration avant qu’elle déplace mes fichiers&nbsp;?
-</Corsicamon>
-
-Oui. Sans `--write`, la commande se contente d’afficher son plan. Avec `--write`, elle déplace les fichiers, modifie la configuration et écrit le fichier `redirects.json`. Elle applique tout le plan, ou rien du tout.
-
-```sh npm
-npx figatellultimate migrate default-locale en
-npx figatellultimate migrate default-locale en --write
-npx figatellultimate migrate notation explicit --write
-```
-
-```sh pnpm
-pnpm figatellultimate migrate default-locale en
-pnpm figatellultimate migrate default-locale en --write
-pnpm figatellultimate migrate notation explicit --write
-```
-
-```sh yarn
-yarn figatellultimate migrate default-locale en
-yarn figatellultimate migrate default-locale en --write
-yarn figatellultimate migrate notation explicit --write
-```
-
-```sh bun
-bunx figatellultimate migrate default-locale en
-bunx figatellultimate migrate default-locale en --write
-bunx figatellultimate migrate notation explicit --write
-```
-
-Les redirections d’une migration se combinent avec celles des précédentes.  
-Un ancien lien mène donc à sa page en une seule redirection.
-
-## Ajouts
-
-`add` ajoute à un projet existant une section (`blog`, `landing`), Tailwind CSS (`tailwind`), la fonctionnalité de recherche (`search`) ou llms.txt (`llms`). Pour une langue, écrivez `add locale <code>`. La commande écrit tout ce qu’il faut&nbsp;: les fichiers, la configuration, les messages, les scripts et les dépendances de `package.json`. Sans argument, elle vous propose ce qui manque encore.
-
-```sh npm
-npx figatellultimate add blog search
-npx figatellultimate add locale de --dry-run
-```
-
-```sh pnpm
-pnpm figatellultimate add blog search
-pnpm figatellultimate add locale de --dry-run
-```
-
-```sh yarn
-yarn figatellultimate add blog search
-yarn figatellultimate add locale de --dry-run
-```
-
-```sh bun
-bunx figatellultimate add blog search
-bunx figatellultimate add locale de --dry-run
-```
-
-<Corsicamon who="castagna" size="mini" mood="suspicious">
-  Est-ce que l’ajout risque d’écraser un fichier que j’ai modifié à la main&nbsp;?
-</Corsicamon>
-
-Non. Si un fichier que vous avez modifié à la main contredit l’ajout, la commande s’arrête avant d’écrire quoi que ce soit.  
-Sinon, elle affiche à la fin les étapes qui vous restent, comme l’installation des paquets.
-
 <Corsicamon who="castagna" size="big" mood="grinning" caption="Castagna vous félicite&nbsp;!">
-  Vous savez lancer chaque commande, migrer le contenu sans casser un lien, puis ajouter ce qui manque au projet.
+  Vous savez protéger vos pull requests, changer de langue sans casser un lien et agrandir le projet.
 </Corsicamon>

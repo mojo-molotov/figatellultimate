@@ -1,12 +1,14 @@
 ---
 title: 'Interface'
-metadescription: 'Navigation, table of contents, cards and callouts, dressed by a theme or by CSS tokens.'
+metadescription: 'Give a site your brand’s colors, day and night, without restyling every component.'
 ---
 
 # Interface
 
-The components get their look from CSS tokens, which a theme or your app sets.  
 The interface comes in three packages, all optional: the components, the decorative effects and the themes.
+
+They get their look from CSS tokens, variables that a theme or your app sets.  
+Sites created with `npm create figatellultimate` already have all three. In another project, install the ones you need:
 
 ```sh npm
 npm install @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
@@ -24,13 +26,105 @@ yarn add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate
 bun add @figatellultimate/ui @figatellultimate/visual-effects @figatellultimate/themes react radix-ui
 ```
 
+## Colors and shapes
+
+<Corsicamon who="fiadone" size="mini" mood="scheming">
+  I want my brand’s color everywhere, must I restyle every component?
+</Corsicamon>
+
+No. Every component reads the same variable, and you change it once.
+
+### Main tokens
+
+| Token                                         | Sets                                            |
+| --------------------------------------------- | ----------------------------------------------- |
+| `--fig-accent`, `--fig-accent-fg`             | Links and buttons, and the text on top of them. |
+| `--fig-bg`, `--fig-surface`                   | The page’s background, that of cards and menus. |
+| `--fig-fg`, `--fig-muted`                     | The text, and secondary text such as dates.     |
+| `--fig-border`                                | Lines and borders.                              |
+| `--fig-font`                                  | The font.                                       |
+| `--fig-radius`, `--fig-space`, `--fig-shadow` | The radius, the spacing and the shadow.         |
+| `--fig-narrow`                                | The text column’s width.                        |
+
+### Dark mode
+
+A color you redefine applies day and night.  
+A deep green, readable on white, would get lost on black.
+
+So give each color you change its dark value too:
+
+```css
+/* app/globals.css */
+@import '@figatellultimate/ui/styles.css';
+
+:root {
+  --fig-accent: #0f766e;
+  --fig-radius: 4px;
+}
+
+/* the reader's system is in dark mode */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --fig-accent: #5eead4;
+    --fig-accent-fg: #042f2e;
+  }
+}
+
+/* the reader has picked dark mode */
+:root[data-theme='dark'] {
+  --fig-accent: #5eead4;
+  --fig-accent-fg: #042f2e;
+}
+```
+
+Shapes, such as the radius, only need one value.
+
+### A single component
+
+Each part of a component carries a `data-slot` attribute.  
+Your styles can target it without touching the rest, for example to remove the reading time from cards and thicken the warnings:
+
+```css
+/* app/globals.css */
+[data-slot='entry-card-reading'] {
+  display: none;
+}
+
+[data-slot='callout'][data-kind='warning'] {
+  border-width: 2px;
+}
+```
+
+Your rules always win over those of the packages, which live in CSS layers.  
+There is no need for `!important` here.
+
 ## Components
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">
   Will the components’ buttons speak my readers’ language?
 </Corsicamon>
 
-Yes. The components’ labels come from the messages, in the reader’s language.
+Yes. Their labels come from the messages, in the reader’s language.
+
+The Next.js kit already puts these components in your pages.  
+You import them yourself to compose a page of your own, here a card on the home page:
+
+```tsx
+// components/featured-post.tsx
+import { EntryCard } from '@figatellultimate/ui';
+
+<EntryCard
+  href="/en/blog/news/launch"
+  title="The site is online"
+  image="/covers/launch.jpeg"
+  date="2026-11-04"
+  locale="en"
+  tags={[{ key: 'release', label: 'Release' }]}
+  labels={{ tags: 'Tags', authors: 'Authors', more: 'More tags' }}
+/>;
+```
+
+### Navigation
 
 | Component                                | Role                                                                                   |
 | ---------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -39,41 +133,104 @@ Yes. The components’ labels come from the messages, in the reader’s language
 | `AppearancePicker`                       | The choice of layout, brightness and palette, also with the Left and Right arrow keys. |
 | `Breadcrumb`                             | The breadcrumb, from the navigation.                                                   |
 | `TableOfContents`, `LazyTableOfContents` | The table of contents. The `Lazy` one loads on demand.                                 |
-| `Series`                                 | A post’s place in its series and its other parts.                                      |
-| `EntryCard`                              | A post’s preview: image, title, date, reading time, tags, authors, series.             |
-| `PostMeta`, `PostFooter`, `RelatedPosts` | A post’s header, its footer (tags, authors, sharing) and its related posts.            |
-| `Callout`                                | A callout, written `> [!NOTE]` in MDX.                                                 |
-| `ShareButton`                            | Sharing a page.                                                                        |
-| `CodeBlock`, `CodeTabs`                  | A code block with a copy button, and its variants in tabs.                             |
-| `ImageZoom`                              | An image enlarged in a dialog.                                                         |
-| `ScrollRegion`                           | An area that scrolls on its own, such as a wide table.                                 |
-| `PrintMargins`                           | The page’s title and URL in the printed margins.                                       |
-| `UiProvider`                             | The framework’s link and image components.                                             |
 
-To change the look without a theme, redefine the tokens in your stylesheet:
+The navbar folds into a menu as soon as its links no longer fit on one line, whatever the screen’s width. A site with long titles therefore has nothing to adjust.
 
-```css
-/* app/globals.css */
-@import '@figatellultimate/ui/styles.css';
+### Posts
 
-/* every component is tuned through its tokens */
-:root {
-  --fig-accent: #0f766e;
-  --fig-radius: 4px;
-}
+| Component                                | Role                                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| `EntryCard`                              | A post’s preview: image, title, date, reading time, tags, authors, series.  |
+| `PostMeta`, `PostFooter`, `RelatedPosts` | A post’s header, its footer (tags, authors, sharing) and its related posts. |
+| `Series`                                 | A post’s place in its series and its other parts.                           |
+| `ShareButton`                            | Sharing a page.                                                             |
+
+### Content
+
+These components render the MDX.  
+You write Markdown, and they take care of the display:
+
+| Component               | Role                                                       |
+| ----------------------- | ---------------------------------------------------------- |
+| `Callout`               | A callout, written `> [!NOTE]` in MDX.                     |
+| `CodeBlock`, `CodeTabs` | A code block with a copy button, and its variants in tabs. |
+| `ImageZoom`             | An image enlarged in a dialog.                             |
+| `ScrollRegion`          | An area that scrolls on its own, such as a wide table.     |
+
+### Whole page
+
+| Component      | Role                                             |
+| -------------- | ------------------------------------------------ |
+| `PrintMargins` | The page’s title and URL in the printed margins. |
+| `UiProvider`   | The framework’s link and image components.       |
+
+## Themes
+
+<Corsicamon who="fiadone" size="mini" mood="in-love">
+  Does my readers’ choice carry from page to page?
+</Corsicamon>
+
+Yes. Their browser remembers it, and every page applies it before it shows, without a flash.
+
+A theme pairs a layout with a palette, whichever you like.  
+The first sets the shapes and the arrangement, the second the colors.
+
+### Layouts
+
+| Layout       | File           | Look                                                |
+| ------------ | -------------- | --------------------------------------------------- |
+| **maquis**   | `maquis.css`   | The design system’s shapes, dark glass on previews. |
+| **scandola** | `scandola.css` | Editorial and panoramic, full-width grids.          |
+
+### Palettes
+
+| Palette      | File                   | Colors                                                        |
+| ------------ | ---------------------- | ------------------------------------------------------------- |
+| **maquis**   | `palette-maquis.css`   | The design system’s, glow and sparkles at night.              |
+| **scandola** | `palette-scandola.css` | Alabaster and terracotta by day, obsidian and ember by night. |
+| **calanque** | `palette-calanque.css` | Deep navy, a light grained background, no effects.            |
+
+### A fixed theme
+
+Import `base.css`, which arranges the page, then a layout and a palette:
+
+```tsx
+// app/[locale]/layout.tsx
+import '@figatellultimate/ui/styles.css';
+import '@figatellultimate/visual-effects/styles.css';
+import '@figatellultimate/themes/base.css';
+import '@figatellultimate/themes/maquis.css';
+import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Every color token also has a dark value.  
-It applies when the reader’s system is in dark mode, or when the page carries `data-theme="dark"`.
+### The reader’s choice
 
-## Slots and tokens
+You can also offer several themes, as this site’s “Appearance” button does.  
+The kit shows it from a list:
 
-The table lists each package’s `data-slot` attributes and tokens, taken from its code.  
-Your styles can rely on them, because removing one takes a major version.
+```tsx
+// lib/site.tsx
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
 
-<StylingReference packageHeading="Package" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Packages" />
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
+});
+```
+
+With `stylesheetBase`, a theme only downloads when a reader picks it.
+
+The choice can be read on the `<html>` tag, for example `data-site-theme="scandola"` and `data-site-palette="calanque"`.  
+Your styles can use it to adapt to a given theme.
 
 ## Effects
+
+<Corsicamon who="fiadone" size="mini" mood="suspicious">
+  Won’t these animations bother readers who don’t want them?
+</Corsicamon>
+
+No. When the reader’s system asks for less motion, the effects stop or disappear.  
+They are also hidden from screen readers, and never catch a click.
 
 | Component   | Effect                                                           | Token                                       |
 | ----------- | ---------------------------------------------------------------- | ------------------------------------------- |
@@ -81,7 +238,7 @@ Your styles can rely on them, because removing one takes a major version.
 | `Collector` | A card lit under the mouse.                                      | `--fig-collector-color`                     |
 | `Reveal`    | The footer revealed under the page.                              |                                             |
 
-Add the effects to your layout:
+Add them to your layout:
 
 ```tsx
 // app/[locale]/layout.tsx
@@ -97,44 +254,16 @@ import { Effects, Reveal } from '@figatellultimate/visual-effects';
 </body>;
 ```
 
-## Themes
+Their code only loads where they can show.  
+A phone, which has neither a cursor nor margins, doesn’t download those of `Effects`.
 
-`base.css` lays the site out: the text column, the post and its table of contents, lists, typography and print. A layout then sets the shapes, and a palette sets the colors. You can pair any layout with any palette.
+## Slots and tokens
 
-| Layout       | File           | Look                                                |
-| ------------ | -------------- | --------------------------------------------------- |
-| **maquis**   | `maquis.css`   | The design system’s shapes, dark glass on previews. |
-| **scandola** | `scandola.css` | Editorial and panoramic, full-width grids.          |
+This table lists every `data-slot` attribute and every token of each package, taken from its code.  
+Your styles can rely on them, because removing one takes a major version.
 
-| Palette      | File                   | Colors                                                        |
-| ------------ | ---------------------- | ------------------------------------------------------------- |
-| **maquis**   | `palette-maquis.css`   | The design system’s, glow and sparkles at night.              |
-| **scandola** | `palette-scandola.css` | Alabaster and terracotta by day, obsidian and ember by night. |
-| **calanque** | `palette-calanque.css` | Deep navy, a light grained background, no effects.            |
-
-Import the theme’s stylesheets in your layout:
-
-```tsx
-// app/[locale]/layout.tsx
-import '@figatellultimate/ui/styles.css';
-import '@figatellultimate/visual-effects/styles.css';
-import '@figatellultimate/themes/base.css';
-import '@figatellultimate/themes/maquis.css';
-import '@figatellultimate/themes/palette-calanque.css';
-```
-
-Several themes can be loaded at once.  
-Attributes on `<html>` then pick one layout and one palette, for example `data-site-theme="scandola"` and `data-site-palette="calanque"`.
-
-<Corsicamon who="fiadone" size="mini" mood="thinking">
-  Does my readers’ choice carry from page to page?
-</Corsicamon>
-
-Yes. Each reader’s browser keeps their choice in its local storage. Every page applies it as soon as it shows, without a flash.
-
-Themes other than the default one only load when a reader picks them.
+<StylingReference packageHeading="Package" slotsHeading="Slots" tokenHeading="Token" packagesHeading="Packages" />
 
 <Corsicamon who="fiadone" size="big" mood="grinning" caption="Fiadone congratulates you!">
-  You can now put together the components, the effects as well as the themes, and change the site’s look through its
-  tokens.
+  You can now give the site your colors, day and night, adjust a component and offer themes.
 </Corsicamon>

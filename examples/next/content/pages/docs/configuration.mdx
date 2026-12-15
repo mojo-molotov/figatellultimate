@@ -1,7 +1,7 @@
 ---
 featuredPictureUrl: /covers/placeholder-154.jpeg
 title: 'Configuration'
-metadescription: 'Langues, sections et menu d’un site, déclarés dans un seul fichier vérifié.'
+metadescription: 'Décider une fois où vivent les articles, quelle adresse ils prennent et dans quelles langues, dans un seul fichier vérifié à chaque build.'
 order: 2
 ---
 
@@ -362,7 +362,8 @@ Votre route lit son texte par la fonction générée, comme celui de n’importe
 
 Non, une collection peut se passer de pages. Le build vérifie ses fichiers et en génère les types comme pour les autres, et c’est votre code qui les affiche.
 
-Déclarez-la avec `mounted: false`. Ses entrées n’ont alors ni adresse, ni place dans le sitemap ou la recherche&nbsp;:
+Déclarez-la avec `mounted: false`.  
+Ses entrées n’ont alors ni adresse, ni place dans le sitemap ou la recherche&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
@@ -656,7 +657,7 @@ Sans lui, l’onglet montre le `title` de la page suivi du nom du site.
 Ce nom vient de l’objet `site`, que vous passez au kit&nbsp;:
 
 ```ts
-// lib/site.ts
+// site.ts
 import type { Site } from '@figatellultimate/site';
 
 import { defaultLocale } from '#figatellultimate/locales';
@@ -693,7 +694,7 @@ Ainsi, l’onglet de la [page d’accueil](/) de ce site affiche son `metaTitle`
 Pour une autre forme que `titre · nom`, donnez une fonction à `titleTemplate`. Elle reçoit le titre de la page et le nom du site, et retourne le titre complet. Les accolades y sont du texte ordinaire&nbsp;:
 
 ```ts
-// lib/site.ts
+// site.ts
 export const site: Site = {
   /* origin, defaultLocale… */
   name: 'Mon site',
@@ -779,7 +780,8 @@ mdx: {
 
 Non. Des blocs de code qui se suivent peuvent devenir des onglets, et chaque lecteur ne voit que sa commande.
 
-Déclarez les groupes dans `mdx.codeGroups`, avec des identifiants anglais partagés par toutes les langues. Avec `remembered`, le choix du lecteur vaut pour tout le site&nbsp;:
+Déclarez les groupes dans `mdx.codeGroups`, avec des identifiants anglais partagés par toutes les langues.  
+Avec `remembered`, le choix du lecteur vaut pour tout le site&nbsp;:
 
 ```ts
 // figatellultimate.config.ts

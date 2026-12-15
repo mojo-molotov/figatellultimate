@@ -1,7 +1,7 @@
 ---
 featuredPictureUrl: /covers/placeholder-227.jpeg
 title: 'Collections à facettes'
-metadescription: 'Filtrer et trier une longue liste d’articles, chaque vue partageable par un lien.'
+metadescription: 'Vos lecteurs filtrent une longue liste d’articles, puis partagent la vue par un lien, même sur un site sans serveur.'
 order: 7
 ---
 
@@ -9,14 +9,10 @@ order: 7
 
 Une collection à facettes est une liste que le lecteur filtre, trie et parcourt page par page.
 
-<Corsicamon who="prisuttu" size="mini" mood="confused">
-  Est-ce que mes lecteurs peuvent partager une liste filtrée par un simple lien&nbsp;?
-</Corsicamon>
+Le blog du kit Next.js en est une, sans rien à écrire.  
+Vous pouvez l’essayer sur ce site, avec [les articles des Corsicamons sur la cornemuse](/blog/maquis/corsicamon?tags=bagpipes).
 
-Oui. Tout l’état de la liste tient dans l’URL&nbsp;: ses filtres, son tri et sa page.
-
-Un site statique ne peut pas prérendre chaque combinaison de filtres.  
-Seule la vue par défaut est donc prérendue, et le navigateur calcule les autres à partir de l’URL.
+Cette page sert à construire la même chose pour une autre liste, comme des produits ou des événements.
 
 ```sh npm
 npm install @figatellultimate/facets react radix-ui cmdk
@@ -34,34 +30,95 @@ yarn add @figatellultimate/facets react radix-ui cmdk
 bun add @figatellultimate/facets react radix-ui cmdk
 ```
 
+## Vues dans l’URL
+
+<Corsicamon who="prisuttu" size="mini" mood="confused">
+  Est-ce que mes lecteurs peuvent partager une liste filtrée par un simple lien&nbsp;?
+</Corsicamon>
+
+Oui. Tout l’état de la liste tient dans l’URL, et le lien rouvre la même vue&nbsp;:
+
+| URL                                     | Ce que voit le lecteur                           |
+| --------------------------------------- | ------------------------------------------------ |
+| `/blog`                                 | La liste entière, du plus récent au plus ancien. |
+| `/blog?tags=recette`                    | Les recettes.                                    |
+| `/blog?tags=recette&sort=title-asc`     | Les recettes, par ordre alphabétique.            |
+| `/blog?tags=recette&tags=sortie&page=2` | La deuxième page des recettes et des sorties.    |
+
+Un site statique ne peut pas prérendre chaque combinaison de filtres.  
+Seule la vue par défaut est donc prérendue, et le navigateur calcule les autres à partir de l’URL.
+
 ## Moteur
 
-Le moteur décrit la liste, ses facettes et ses tris, sans aucune interface&nbsp;:
+Le moteur décrit la liste, ses facettes et ses tris, sans aucune interface.
+
+### Déclaration
+
+Prenons un petit blog de quatre articles, à deux par page&nbsp;:
 
 ```ts
 // lib/blog-listing.ts
 import { defineFacetedCollection } from '@figatellultimate/facets';
 
-const engine = defineFacetedCollection({
+const posts = [
+  { url: '/blog/brocciu', title: 'Brocciu', date: '2026-06-04', tags: ['recette', 'fromage'], authors: ['ada'] },
+  { url: '/blog/pulenda', title: 'Pulenda', date: '2026-05-12', tags: ['recette'], authors: ['ada', 'leo'] },
+  { url: '/blog/marche', title: 'Marché', date: '2026-04-30', tags: ['sortie'], authors: ['leo'] },
+  { url: '/blog/canistrelli', title: 'Canistrelli', date: '2026-03-18', tags: ['recette'], authors: ['leo'] },
+];
+
+export const engine = defineFacetedCollection({
   items: posts,
   key: (post) => post.url,
   facets: {
-    tags: { values: (post) => post.tags }, // `any` : l’une des valeurs cochées
-    authors: { values: (post) => post.authors, mode: 'all' }, // toutes les valeurs cochées
+    tags: { values: (post) => post.tags },
+    authors: { values: (post) => post.authors, mode: 'all' },
   },
   sorts: {
-    'date-desc': (one, other) => other.date.localeCompare(one.date),
+    'date-desc': (one, other) => other.date.localeCompare(one.date), // le premier tri est celui par défaut
     'title-asc': (one, other) => one.title.localeCompare(other.title),
   },
-  perPage: 5,
+  perPage: 2,
   // params: { page: 'p', sort: 'order' } pour renommer `page` et `sort`
 });
-
-const state = engine.read('?tags=release&sort=title-asc&page=2');
-const { keys, total, pages, counts } = engine.view(state);
 ```
 
-Quand le lecteur coche plusieurs facettes, une entrée doit toutes les satisfaire.
+### Résultat d’une vue
+
+`read` lit une URL, et `view` donne ce qu’il faut afficher&nbsp;:
+
+```ts
+// lib/blog-listing.ts
+const state = engine.read('?tags=recette&sort=title-asc');
+
+engine.view(state);
+// {
+//   keys: ['/blog/brocciu', '/blog/canistrelli'],  les deux articles de la page
+//   total: 3,
+//   pages: 2,
+//   counts: {
+//     tags: { recette: 3, fromage: 3, sortie: 4 },
+//     authors: { ada: 2, leo: 2 },
+//   },
+// }
+```
+
+Chaque compte annonce le nombre d’articles qu’aurait la liste avec cette valeur cochée.  
+Ici, cocher `sortie` en plus de `recette` montrerait les quatre articles.
+
+### Plusieurs valeurs cochées
+
+Dans une même facette, `mode` décide de ce que donnent deux valeurs&nbsp;:
+
+| `mode`             | Un article reste s’il porte | Pour                                                 |
+| ------------------ | --------------------------- | ---------------------------------------------------- |
+| `any` (par défaut) | L’une des valeurs cochées.  | Élargir&nbsp;: les recettes et les sorties.          |
+| `all`              | Toutes les valeurs cochées. | Resserrer&nbsp;: les articles écrits à quatre mains. |
+
+D’une facette à l’autre, l’article doit toujours satisfaire les deux.  
+Avec `?tags=recette&authors=ada&authors=leo`, il reste la pulenda, la seule recette qu’Ada et Leo signent ensemble.
+
+### Méthodes
 
 | Méthode                     | Résultat                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------ |
@@ -70,12 +127,34 @@ Quand le lecteur coche plusieurs facettes, une entrée doit toutes les satisfair
 | `transition(state, action)` | L’état suivant et son URL, pour `toggle`, `clear`, `sort` ou `page`.                 |
 | `write(state)`              | L’URL canonique d’un état.                                                           |
 
-Par défaut, un filtre garde le lecteur sur la page de l’article qu’il regardait&nbsp;: c’est `keepReadingPosition`.  
-Si vous préférez repartir de la page 1 à chaque changement, choisissez `backToFirstPage`.
+Un vieux lien reste ainsi utilisable&nbsp;: un tag supprimé est ignoré, et la page 99 ouvre la dernière.
 
-## React
+## Page affichée après un filtre
 
-Côté React, `useFacetedCollection` relie le moteur aux composants de la liste&nbsp;:
+<Corsicamon who="prisuttu" size="mini" mood="furious">
+  Je suis à la page 3, je coche un tag, et me voilà renvoyé au début de la liste&nbsp;?
+</Corsicamon>
+
+Non. La liste s’ouvre à la page où se trouve maintenant l’article que vous regardiez.  
+Quand vous retirez le dernier filtre, vous revenez à la page d’où vous étiez parti.
+
+Un nouveau tri, lui, repart de la première page, puisque l’ordre a changé.
+
+Si vos lecteurs s’attendent à revoir le début après chaque filtre, comme dans une boutique, changez de stratégie&nbsp;:
+
+```ts
+// lib/blog-listing.ts
+import { backToFirstPage, defineFacetedCollection } from '@figatellultimate/facets';
+
+export const engine = defineFacetedCollection({
+  /* … */
+  reconcile: backToFirstPage, // par défaut : `keepReadingPosition`
+});
+```
+
+## Composants React
+
+`useFacetedCollection` relie le moteur à l’URL et aux composants de la liste&nbsp;:
 
 ```tsx
 // components/blog-listing.tsx
@@ -91,6 +170,9 @@ const binding = useFacetedCollection(engine, useNextUrl());
 <Pagination binding={binding} labels={labels.pagination} locale="en" />
 ```
 
+Les cartes sont rendues par le serveur, et le navigateur ne fait que choisir lesquelles montrer.  
+Hors de Next.js, remplacez `useNextUrl` par `useHistoryUrl`.
+
 | Composant        | Rôle                                                        |
 | ---------------- | ----------------------------------------------------------- |
 | `FacetOptions`   | Les valeurs d’une facette à cocher, avec leur compte.       |
@@ -99,21 +181,35 @@ const binding = useFacetedCollection(engine, useNextUrl());
 | `PageSelect`     | La pagination en liste déroulante, pour une barre d’outils. |
 | `ListingOptions` | Les facettes et le tri derrière un bouton.                  |
 
-## Listes paginées
-
-Une liste prérendue avec le `perPage` de `folderPages` envoie chaque page avec ses seuls articles.  
-`/blog/news/page/2` en contient cinq, quelle que soit la taille du blog.
+## Grandes listes
 
 <Corsicamon who="prisuttu" size="mini" mood="thinking">
-  Quand mes visiteurs filtrent, est-ce que la liste reste rapide&nbsp;?
+  J’ai des centaines d’articles, est-ce que la liste reste rapide&nbsp;?
 </Corsicamon>
 
-Oui. Au premier filtre ou au premier tri, le navigateur charge une seule fois un petit fichier qui décrit la liste. Il filtre et trie ensuite lui-même, sans attendre de serveur.
+Oui. Chaque page n’arrive qu’avec ses articles, et le reste attend que le lecteur filtre.
+
+Au premier filtre ou au premier tri, le navigateur charge une seule fois un petit fichier qui décrit la liste.  
+Il filtre et trie ensuite lui-même, sans attendre de serveur.
+
+Le blog de `createNextBlog` fonctionne déjà ainsi.
+
+### Pages prérendues
+
+Fixez le nombre d’articles par page et le nom de la route de l’index&nbsp;:
 
 ```ts
 // figatellultimate.config.ts : un index par liste paginée (aussi dans les `pages` d’une taxonomie)
 folderPages: { levels: ['category', 'subcategory'], perPage: { subcategory: 5 }, index: 'listing' },
 ```
+
+`/blog/news/page/2` contient alors cinq articles, quelle que soit la taille du blog.
+
+Une taxonomie prend les mêmes options dans ses `pages`.
+
+### Route de l’index
+
+Cette route sert l’index, les cartes et les lots de pages de chaque liste&nbsp;:
 
 ```ts
 // app/[locale]/listing/[[...folder]]/route.ts : index, cartes et lots de pages d’une liste
@@ -131,13 +227,14 @@ export const { GET, generateStaticParams } = blogListingRoute({
 });
 ```
 
-`usePagedCollection`, de `@figatellultimate/facets/react`, charge cet index au premier filtre.  
-Le blog de `createNextBlog` s’en sert déjà.
+Côté React, `usePagedCollection` remplace `useFacetedCollection` et charge cet index au premier filtre.
 
 ## Listes à ordre fixe
 
-Pour une liste sans filtre ni tri, comme `/docs`, utilisez `ResponsiveBatchList` et `BatchPagination`, de `@figatellultimate/facets/react`.  
-La liste défile alors par lots sur téléphone, et se pagine sur ordinateur.
+Une documentation se lit dans l’ordre, et ses sections n’ont pas besoin de filtres.
+
+Pour ce cas, `ResponsiveBatchList` et `BatchPagination`, de `@figatellultimate/facets/react`, affichent la liste par lots.  
+Elle défile sur téléphone, et se pagine sur ordinateur.
 
 <Corsicamon who="prisuttu" size="big" mood="grinning" caption="Prisuttu vous félicite&nbsp;!">
   Vous savez construire une liste que vos lecteurs filtrent et trient, dont chaque vue se partage par un lien.

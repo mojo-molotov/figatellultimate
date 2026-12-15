@@ -1,11 +1,14 @@
 ---
 featuredPictureUrl: /covers/placeholder-32.jpeg
 title: 'Troubleshooting'
-metadescription: 'A module not found, a server that does not answer, a page missing in production: the cause and its fix.'
+metadescription: 'A module not found, a silent search, a page missing in production: start from the symptom to find the cause.'
 order: 12
 ---
 
 # Troubleshooting
+
+Look here for the message you are reading, or for what you see on screen.  
+The errors the build reports with their file already carry their fix, on the line that starts with `→`.
 
 ## First launch
 
@@ -21,15 +24,25 @@ Cannot find module '#figatellultimate/pages' or its corresponding type declarati
   Did I forget to install the package?
 </Corsicamon>
 
-No, the package is installed. Only the generated code is missing, since git doesn’t track it. The first build creates it:
+No, the package is installed.  
+Only the generated code is missing, since git doesn’t track it.
+
+The first build creates it:
 
 ```sh
 npx figatellultimate build
 ```
 
+If the error stays, your editor has kept the old state.  
+Restart its TypeScript server.
+
 ### `ERR_PNPM_IGNORED_BUILDS` during installation
 
-In an existing project, pnpm installs the packages, then stops on this error. It expects you to accept or refuse the install script of each dependency. Only `isolated-vm`, which evaluates MDX expressions, needs its own. Add these choices to `pnpm-workspace.yaml`, then run the installation again:
+In an existing project, pnpm installs the packages, then stops on this error.  
+It expects you to accept or refuse the install script of each dependency.
+
+Only `isolated-vm`, which evaluates MDX expressions, needs its own.  
+Add these choices to `pnpm-workspace.yaml`, then run the installation again:
 
 ```yaml
 # pnpm-workspace.yaml
@@ -42,7 +55,10 @@ Sites created with `pnpm create figatellultimate` already have this file.
 
 ### Silent server on the first `next dev`
 
-`next dev` waits for a first valid build of the content before serving the site. While an error remains, the page doesn’t answer. The terminal still lists each error with its file. As soon as you fix the last one, the server starts.
+The page loads forever, and the browser shows nothing.
+
+`next dev` waits for a first valid build of the content before serving the site. Look at the terminal: it lists each error with its file.  
+As soon as you fix the last one, the server starts.
 
 ## Development
 
@@ -54,7 +70,70 @@ You edit a page, but the browser still shows the old version.
   Has my watch stopped?
 </Corsicamon>
 
-No, it’s still running. Your edit has an error, so the watch keeps the last valid code to keep the site usable. The terminal shows that error. The page updates as soon as you fix it.
+No, it’s still running.  
+Your edit has an error, and the watch keeps the last valid code so that the site stays usable:
+
+```text
+▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
+Watching for changes… (Ctrl+C to stop)
+```
+
+The error’s details come right before these lines.  
+The page updates as soon as you fix it.
+
+### Unknown MDX component
+
+A page stops on this message, with the name of your tag:
+
+```text
+Expected component `Chart` to be defined: you likely forgot to import, pass, or provide it.
+```
+
+The build checks the content, but it can’t tell which tags your app provides.  
+A typo in `<Chart />` therefore goes through until the page is shown.
+
+Check the tag’s spelling, then its declaration:
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { Chart: './components/chart' },
+},
+```
+
+### Search unavailable
+
+The search dialog opens, then says it is unavailable.
+
+Its index is built from the finished site’s pages, and `next dev` produces none.  
+Build it once:
+
+```sh
+npm run build
+```
+
+The search then works in development, with the content of that build.
+
+### Unreadable colors at night
+
+You changed `--fig-accent` in your stylesheet, and links get lost on the dark background.
+
+Your value replaces both the day’s and the night’s.  
+Give dark mode a second one:
+
+```css
+/* app/globals.css */
+:root[data-theme='dark'] {
+  --fig-accent: #5eead4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --fig-accent: #5eead4;
+  }
+}
+```
 
 ### `eval()` refused by the Content-Security-Policy
 
@@ -90,13 +169,53 @@ export default {
 
 ### Two watches in the terminal
 
-Every change is rebuilt twice. On exit, `Stopped watching` also shows twice. The cause is an editor extension that modifies Next’s files, such as Console Ninja, which starts the server a second time. Disable it for this project, and you’re back to a single watch.
+Every change is rebuilt twice, and `Stopped watching` shows twice on exit.
+
+The cause is an editor extension that modifies Next’s files, such as Console Ninja, which starts the server a second time.  
+Disable it for this project, and you’re back to a single watch.
 
 ## Production
 
 ### Page missing from the built site
 
-A page you see in development can be missing from the built site. That happens to a draft, marked `draft: true` in its frontmatter, or to a page whose key is listed in `testOnly`. The production build leaves both out. To publish the page, remove `draft: true`, or remove its key from `testOnly`.
+<Corsicamon who="casu-martzu" size="mini" mood="crying">
+  I could see my page yesterday on my computer, has it been deleted?
+</Corsicamon>
+
+No. The production build left out a draft, and its report counts it:
+
+```text
+✓ 1514 entries · 2 excluded (production) · 472 ms
+```
+
+Two settings leave a page out: `draft: true` in its frontmatter, or its key in the configuration’s `testOnly` list.  
+Remove the one that concerns it, then run the build again.
+
+### Link previews pointing to `example.com`
+
+You share a post, and the preview has no image.  
+The sitemap also holds `https://example.com` addresses.
+
+A site created with `npm create figatellultimate` carries this placeholder until you give your own address:
+
+```ts
+// site-origin.ts
+export const SITE_ORIGIN = 'https://my-blog.com';
+```
+
+After the deployment, a social network may keep the old preview for a while.
+
+### Old address not found
+
+A link shared months ago leads to a 404 page.
+
+A page’s address follows its folder and its file’s name, so a renamed file changes address.  
+Redirect the old one:
+
+```ts
+// next.config.ts
+redirects: async () => [{ source: '/blog/news/launch', destination: '/blog/news/first-version', permanent: true }],
+```
 
 <Corsicamon who="casu-martzu" size="big" mood="grinning" caption="Casu Martzu congratulates you!">
   You can now recognize these breakdowns by their symptoms, and fix them.

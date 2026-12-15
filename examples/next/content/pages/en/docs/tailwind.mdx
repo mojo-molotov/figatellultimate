@@ -1,6 +1,6 @@
 ---
 title: 'Tailwind'
-metadescription: 'Tailwind utilities that follow the site’s theme and dark mode.'
+metadescription: 'Write Tailwind blocks that change with the theme and the dark mode the reader picks.'
 ---
 
 # Tailwind
@@ -29,7 +29,29 @@ Change the look with the “Appearance” button in the navigation bar, and the 
 
 ## Setup
 
-Import Tailwind and the theme’s stylesheets in your global stylesheet:
+<Corsicamon who="figatellu" size="mini" mood="thinking">
+  My site already exists, can I add Tailwind to it afterwards?
+</Corsicamon>
+
+Yes. One command adds the packages and the PostCSS file:
+
+```sh npm
+npx figatellultimate add tailwind
+```
+
+```sh pnpm
+pnpm figatellultimate add tailwind
+```
+
+```sh yarn
+yarn figatellultimate add tailwind
+```
+
+```sh bun
+bunx figatellultimate add tailwind
+```
+
+It then prints the lines to put in your stylesheet, shown here in context:
 
 ```css
 /* app/globals.css */
@@ -47,13 +69,16 @@ Import Tailwind and the theme’s stylesheets in your global stylesheet:
 @import 'tailwindcss/utilities.css' layer(utilities);
 ```
 
-<Corsicamon who="figatellu" size="mini" mood="thinking">
-  Do I need anything besides Tailwind to build the site?
-</Corsicamon>
+The order of the layers matters: `utilities` comes last, so a utility wins over the theme.
 
-No. Tailwind’s PostCSS plugin, `@tailwindcss/postcss`, is all the build needs.
+Preflight, Tailwind’s reset, isn’t imported.  
+It would strip the style from your posts’ headings and lists.
 
-## Utilities bound to tokens
+Sites created with Tailwind already have this stylesheet.
+
+## Theme utilities
+
+Each token of the design system has its utility:
 
 | Utilities                                                                                                    | Token                                    |
 | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
@@ -64,18 +89,55 @@ No. Tailwind’s PostCSS plugin, `@tailwindcss/postcss`, is all the build needs.
 | `max-w-narrow`                                                                                               | `--fig-narrow`                           |
 | `dark:`                                                                                                      | dark mode, picked or the system’s        |
 
+A box for your RSS feed is written this way:
+
+```tsx
+// components/newsletter.tsx
+export function Newsletter() {
+  return (
+    <aside className="max-w-narrow rounded-fig border border-border bg-surface p-4 text-fg shadow-fig">
+      <h2 className="font-heading text-xl">Follow the blog</h2>
+      <p className="text-muted">A new post every week, in your feed reader.</p>
+      <a href="/feed.xml" className="rounded-fig bg-accent px-4 py-2 text-accent-fg">
+        Subscribe
+      </a>
+    </aside>
+  );
+}
+```
+
+It takes the colors and the radius of the chosen theme, and its dark mode needs no declaration.
+
 For everything else, such as the type scale or breakpoints, you keep Tailwind’s own theme.
 
-## Precedence
-
-A utility always wins over the layout and the palette, whatever the reader picks.
+## Raw colors
 
 <Corsicamon who="figatellu" size="mini" mood="suspicious">
   Does a raw Tailwind color follow my palette?
 </Corsicamon>
 
-No. A raw color such as `bg-sky-500` stays the same under every palette. To follow the palette, use a token color such as `bg-accent`.
+No. A raw color such as `bg-sky-500` stays the same under every palette.
+
+| You write                    | Maquis palette  | Scandola palette  | At night                  |
+| ---------------------------- | --------------- | ----------------- | ------------------------- |
+| `bg-accent`                  | Maquis’s accent | Scandola’s accent | The palette’s dark accent |
+| `bg-sky-500`                 | Sky blue        | Sky blue          | Sky blue                  |
+| `bg-sky-500 dark:bg-sky-300` | Sky blue        | Sky blue          | A lighter sky blue        |
+
+Keep raw colors for what never changes, such as a brand’s logo.  
+`dark:` follows the brightness the reader has picked, or their system’s.
+
+## Component adjustments
+
+A utility always wins over the layout and the palette, whatever the reader picks.
+
+You can therefore pass some to the provided components, for example for a card with square corners:
+
+```tsx
+// components/featured-post.tsx
+<EntryCard className="rounded-none" href={post.url} title={post.title} locale="en" labels={labels} />
+```
 
 <Corsicamon who="figatellu" size="big" mood="grinning" caption="Figatellu congratulates you!">
-  Your Tailwind utilities now follow the layout, the palette and the brightness your reader picked.
+  You can now write a block in the theme’s colors and adjust a component, day and night.
 </Corsicamon>
