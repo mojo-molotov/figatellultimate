@@ -70,6 +70,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 
 - **Metadata**: `toNextMetadata(metadataOf(found.entry, metadataFields[found.collection], site))` for an entry, `toNextPageMetadata` (over `pageMetadataOf`) for a folder or term page, with `site = { origin, name, defaultLocale }`.
 - **Sitemap and robots**: `toNextSitemap(sitemapOf(mountedUrls, site))`, `toNextRobots(site)`; `noindex` pages are left out.
+- **Languages**: each page's own `hreflang` tags name the translations that exist. Keep `alternateLinks: false` in next-intl's `defineRouting`: its `Link` header would announce every locale at every URL, missing translations included.
 - **Structured data and feeds**: `structuredDataOf`, `breadcrumbListOf`, `translatedBreadcrumbListOf`, `jsonLd`, `rssOf`, and `blogRssOf`, `blogSeriesOf` of `@figatellultimate/site/blog`.
 - **oEmbed**: `oEmbedOf` gives an entry's oEmbed response (Discord shows its authors from it, never from Open Graph), served by `oembedRoute` and announced by `<link rel="alternate" type="application/json+oembed">` (`oembedUrlOf`).
 - **llms.txt**: `llmsTxtOf`, `llmsFullOf`, `isLlmsExposed`, `exposedPagesOf`, `createLlms` and `markdownUrlOf` of `@figatellultimate/site` collect the exposed pages and write the files; `llmsMarkdownOf(entry.body, { components })` of `@figatellultimate/content-collections/llms` gives each page's Markdown, served at the page's URL plus `.md`.

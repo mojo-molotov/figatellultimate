@@ -447,8 +447,15 @@ const ROUTING = `import { defineRouting } from 'next-intl/routing';
 
 import { defaultLocale, locales } from '#figatellultimate/locales';
 
-// The default locale at the root, the others under their prefix (/en/…).
-export const routing = defineRouting({ locales, defaultLocale, localePrefix: 'as-needed', localeDetection: false });
+// The default locale at the root, the others under their prefix (/en/…). Each page's own tags announce its
+// translations: next-intl's header (alternateLinks) would announce every locale, missing translations included.
+export const routing = defineRouting({
+  locales,
+  defaultLocale,
+  localePrefix: 'as-needed',
+  localeDetection: false,
+  alternateLinks: false,
+});
 `;
 
 const REQUEST = `import { hasLocale } from 'next-intl';

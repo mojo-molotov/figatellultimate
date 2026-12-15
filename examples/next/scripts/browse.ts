@@ -172,6 +172,8 @@ scenario('Headers', 'Page, 404 and static file headers', async () => {
     );
     check(headers.get('permissions-policy') !== null, `${url}: no permissions policy`);
     check(headers.get('strict-transport-security') !== null, `${url}: no strict transport security`);
+    // The page's own tags announce its translations, the ones that exist: next-intl's header would announce every one.
+    check(headers.get('link')?.includes('hreflang') !== true, `${url}: a header announces translations`);
   }
 });
 

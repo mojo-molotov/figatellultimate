@@ -141,6 +141,19 @@ describe('the catalog', () => {
     });
   });
 
+  it('leaves the languages of a page to its own tags, which know the translations that exist', async () => {
+    const plan = resolve(catalog, { name: 'site', features: ['pages'], locales: ['fr', 'en'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    const files = memoryFiles({});
+
+    await applyPlan(plan.value, files);
+
+    // next-intl's own `Link` header would announce every locale at every URL, missing translations and 404s included.
+    expect(files.contents.get('i18n/routing.ts')).toContain('alternateLinks: false');
+  });
+
   it('reads every MDX option its configuration may declare', async () => {
     const plan = resolve(catalog, { name: 'site', features: ['pages'], locales: ['en'] }, VERSIONS);
 

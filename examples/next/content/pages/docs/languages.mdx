@@ -212,6 +212,7 @@ export const routing = defineRouting({
   defaultLocale,
   localePrefix: 'always', // `as-needed` quand la langue par défaut est à la racine
   localeDetection: false,
+  alternateLinks: false,
 });
 ```
 
@@ -237,6 +238,7 @@ export const routing = defineRouting({
   defaultLocale,
   localePrefix: 'as-needed',
   localeDetection: true, // navigateur en anglais : /docs → /en/docs
+  alternateLinks: false,
 });
 ```
 
