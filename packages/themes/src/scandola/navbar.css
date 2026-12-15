@@ -142,7 +142,6 @@
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) main[data-folder='root'] {
     display: flex;
     flex-direction: column;
-    justify-content: center;
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
@@ -153,7 +152,6 @@
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola']) main:has(> [data-slot='section-list']) {
-    align-content: center;
     align-items: baseline;
   }
 
@@ -199,7 +197,7 @@
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     :is(main[data-folder='root'], main:has(> [data-slot='section-list']))
-    :is([data-slot='pagination'], [data-slot='pagination-fallback']) {
+    [data-slot='pagination'] {
     margin-block-start: clamp(1.5rem, 2.6vw, 2.5rem);
   }
 

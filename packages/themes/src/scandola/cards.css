@@ -4,7 +4,6 @@
   --scandola-solo-width: min(100%, 34rem);
   display: flex;
   flex-direction: column;
-  justify-content: center;
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
@@ -51,7 +50,7 @@
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   main[data-folder='root']:has(> [data-slot='folder-list'] > li:only-child)
-  > :is([data-slot='pagination'], [data-slot='pagination-fallback']) {
+  > [data-slot='pagination'] {
   width: var(--scandola-solo-width);
   margin-inline: auto;
 }
