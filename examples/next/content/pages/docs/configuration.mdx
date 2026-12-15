@@ -7,7 +7,48 @@ order: 2
 
 # Configuration
 
+## Préréglages
+
+<Corsicamon who="coppa" size="mini" mood="pleading">
+  Je veux juste un blog classique, est-ce que je dois tout déclarer moi-même&nbsp;?
+</Corsicamon>
+
+Non. Un préréglage déclare tout le blog d’un coup, et chacune de ses options reste modifiable.
+
+Pour les sections courantes, `@figatellultimate/core` fournit trois préréglages, chacun avec sa collection, ses taxonomies et sa navigation&nbsp;:
+
+- `pagesCollection`, des pages libres à la racine&nbsp;;
+- `blogPreset`, un blog avec catégories, pagination, tags, auteurs, séries et articles liés&nbsp;;
+- `landingPagesCollection`, des landing pages à plat, comme `/lp/offres-rentree`, que la recherche du site laisse de côté par défaut.
+
+```ts
+// figatellultimate.config.ts
+import { blogPreset, defineConfig, landingPagesCollection, pagesCollection } from '@figatellultimate/core';
+
+const blog = blogPreset({
+  pagination: { root: 4, category: 2, subcategory: 6 }, // ou une seule taille : `pagination: 12`
+  tags: ['release', 'guide'],
+  // `bios: true` ajoute la collection `authorBios`
+  authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
+  series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
+  navLabel: 'nav.blog',
+});
+
+export default defineConfig({
+  /* locales, splitRoutes, source… */
+  collections: {
+    pages: pagesCollection({ llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' } }),
+    ...blog.collections,
+    landingPages: landingPagesCollection(),
+  },
+  taxonomies: { ...blog.taxonomies },
+  navigation: [{ collection: 'pages', depth: 1, menus: false }, ...blog.navigation],
+});
+```
+
 ## Langues
+
+### Langues du site
 
 Chaque langue du site se déclare avec son libellé, tel que le sélecteur de langue l’affiche&nbsp;:
 
@@ -28,6 +69,8 @@ defineConfig({
 ```
 
 La `notation` s’applique à toutes les collections&nbsp;: avec `implicit`, la langue par défaut n’a pas de dossier&nbsp;; avec `explicit`, elle en a un comme les autres. Dans une grammaire, `locale()` marque uniquement la position de ce dossier dans le chemin du document&nbsp;: la décision de l’afficher ou non reste donc au même endroit que les langues.
+
+### Traductions manquantes
 
 <Corsicamon who="coppa" size="mini" mood="confused">
   Mon site est en français et en arabe, est-ce que je peux publier un article avant sa traduction&nbsp;?
@@ -56,6 +99,8 @@ content/blog/news/releases/
 #       → write news/releases/ar/first.mdx, or set `strict: false` on the collection
 ```
 
+### Exception pour une collection
+
 Une collection peut suivre une autre règle que les langues avec sa propre option `strict`.  
 Ici, le site exige chaque traduction, sauf pour le blog&nbsp;:
 
@@ -70,58 +115,189 @@ defineConfig({
 });
 ```
 
-## URL
+### Champs partagés
 
-Le bloc `urls` règle la forme des adresses du site&nbsp;:
+`shared` liste les champs qu’une traduction reprend de la langue par défaut lorsqu’elle les omet&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
-defineConfig({
+blog: defineCollection({
   /* … */
-  urls: {
-    defaultLocale: 'explicit', // préfixe aussi la langue par défaut (`implicit` par défaut)
-    trailingSlash: false,
-    page: 'p', // `/blog/news/p/2` (`page` par défaut)
-  },
+  shared: ['cover', 'date'],
+}),
+```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+cover: '/covers/launch.jpeg'
+date: 2026-03-01
+---
+```
+
+```md
+---
+# content/blog/news/en/launch.mdx
+title: 'Launch'
+# `cover` et `date` reprennent les valeurs de la version française
+---
+```
+
+> [!WARNING]
+> Les noms listés dans `shared` doivent correspondre exactement aux champs du frontmatter de la langue par défaut, ici `cover` et `date`.
+
+## Collections
+
+### Dossiers et champs
+
+Une collection regroupe des documents dont les chemins ont la même forme, comme les articles d’un blog rangés par catégorie.
+
+```ts
+// figatellultimate.config.ts
+const blog = defineCollection({
+  entry: 'blogPost', // donne `getBlogPost`
+  base: 'blog', // préfixe des URL
+  // sens de chaque dossier
+  grammar: [segment('category'), segment('subcategory'), locale(), slug()],
 });
 ```
 
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Les adresses de mon ancien site finissent par une barre oblique, est-ce que je peux les garder&nbsp;?
+Avec cette grammaire, `news/releases/first.mdx` donne la catégorie `news`, la sous-catégorie `releases` et l’URL `/blog/news/releases/first`.  
+Si un chemin compte un dossier de trop, le build signale une erreur sur ce fichier.
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Mes articles sont rangés par année puis par mois, est-ce que je peux garder cette arborescence&nbsp;?
 </Corsicamon>
 
-Oui. Avec `trailingSlash: true`, les adresses des pages se terminent par une barre oblique.
+Oui. Vous décrivez vos dossiers tels qu’ils sont, et chacun devient un champ de vos articles.  
+Avec `segment('year'), segment('month'), slug()`, le fichier `2025/03/lancement.mdx` a l’année `2025` et le mois `03`.
+
+### Grammaire
+
+| Partie                          | Sens                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `segment('category')`           | Un dossier, sa valeur dans ce champ&nbsp;: `news/` → `category: 'news'`.                                     |
+| `rest('path')`                  | Zéro, un ou plusieurs dossiers, réunis dans ce champ&nbsp;: `docs/guides/setup.mdx` → `path: 'docs/guides'`. |
+| `locale()`                      | La position du dossier de langue, dont la présence suit la `notation` des langues.                           |
+| `slug()`                        | Le nom du fichier, toujours en dernier.                                                                      |
+| `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                                                            |
+
+TypeScript et le build imposent les mêmes règles&nbsp;: un seul `slug()`, toujours dernier&nbsp;; un seul `rest()` et un seul `locale()` au maximum. Lorsque `rest()` et `locale()` sont présents ensemble, `locale()` doit être la première partie.
+
+### Profondeur libre
+
+Pour une documentation dont la profondeur est libre&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
-defineConfig({
-  /* … */
-  urls: { trailingSlash: true },
-});
+grammar: [locale(), rest('path'), slug()];
 
-// next.config.ts
-const nextConfig = {
-  /* … */
-  trailingSlash: true,
-};
-
-export default nextConfig;
+// setup.mdx              → path: '', slug: 'setup'
+// docs/guides/setup.mdx  → path: 'docs/guides', slug: 'setup'
 ```
 
-Next.js redirige la version sans barre oblique vers l’adresse générée.
+`rest()` peut aussi avoir des segments fixes avant et après lui&nbsp;: il prend les dossiers qui restent entre leurs positions.
 
-- `/blog/news` → `/blog/news/`
+```ts
+// figatellultimate.config.ts
+grammar: [rest('path'), segment('format'), slug()];
 
-Si les deux fichiers se contredisent, `next dev` et `next build` s’arrêtent et vous disent quoi écrire&nbsp;:
+// guides/pdf/setup.mdx  → path: 'guides', format: 'pdf', slug: 'setup'
+```
+
+### Grammaires refusées
+
+Ces déclarations sont refusées par TypeScript et par `figatellultimate build`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+grammar: [rest('path'), rest('ancestors'), slug()]; // deux rest()
+grammar: [rest('path'), locale(), slug()]; // locale() après rest()
+grammar: [segment('section'), locale(), rest('path'), slug()]; // locale() n’est pas la première partie
+grammar: [locale(), locale(), slug()]; // deux locale()
+```
+
+### Clés des entrées
+
+Les options `reserved`, `testOnly` et `llms` désignent des entrées par leur clé.  
+La clé d’une entrée est son chemin dans la collection, sans le dossier de langue ni l’extension&nbsp;:
 
 ```text
-$ next build
-figatellultimate build
-✖ trailingSlash is true in figatellultimate.config.ts (`urls`) and false in next.config.ts: every link would be redirected.
-→ write urls: { trailingSlash: false } in figatellultimate.config.ts, or trailingSlash: true in next.config.ts
+content/blog/
+├── news/launch.mdx          # clé `news/launch`
+├── news/ar/launch.mdx       # même clé, en arabe
+└── news/releases/first.mdx  # clé `news/releases/first`
 ```
 
+Une clé seule désigne une entrée.  
+Une clé suivie de `/*` désigne tout ce que contient ce dossier, à n’importe quelle profondeur&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  reserved: ['news/launch'], // cette entrée seule, servie par sa propre page
+  testOnly: ['news/fixtures/*'], // tout le dossier `news/fixtures/`, absent en production
+}),
+pages: defineCollection({
+  /* … */
+  llms: { include: ['docs', 'docs/*'] }, // la page `docs` et toutes celles rangées sous `docs/`
+}),
+```
+
+### Clés sans entrée
+
+Si une clé de `reserved` ou de `testOnly` ne désigne aucune entrée, le build affiche un avertissement qui propose la clé la plus proche. Il écrit tout de même le code généré&nbsp;:
+
+```ts valid
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  reserved: ['news/launch'], // `content/blog/news/launch.mdx` existe
+}),
+```
+
+```ts invalid
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  reserved: ['news/lauch'], // faute de frappe : aucune entrée n’a cette clé
+}),
+
+// figatellultimate build
+//   blog (collection)
+//     ▲ the reservation "news/lauch" matches no entry  [unused-reservation]
+//       → did you mean "news/launch"?
+```
+
+Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `unused-test-only`.
+
+### Options
+
+| Option                                        | Effet                                                                                                                                  |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `route`                                       | Composition de l’URL à partir de la grammaire.                                                                                         |
+| `reserved`                                    | Clés d’entrées servies par une page dédiée seulement, retirées du sitemap, des listes et de la recherche.                              |
+| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                                                        |
+| `maxNameLength`                               | Longueur maximale d’un nom de fichier ou de dossier (80 par défaut).                                                                   |
+| `draft`                                       | Champ booléen des brouillons, absents en production.                                                                                   |
+| `testOnly`                                    | Clés d’entrées de test, absentes en production.                                                                                        |
+| `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                                                         |
+| `strict`                                      | Chaque entrée exigée dans chaque langue (`true`) ou non (`false`). Sans cette option, la collection suit les langues.                  |
+| `references`                                  | Champs qui renvoient à une taxonomie.                                                                                                  |
+| `related`                                     | Entrées liées automatiques, manuelles ou avec override.                                                                                |
+| `metadata`                                    | Champs du titre, de la description, de l’image, des dates, des robots, du booléen `noindex`, de l’URL canonique et de l’ordre.         |
+| `indexed`                                     | `false`&nbsp;: marque la collection (ou ses pages de dossiers) `noindex` et la retire du sitemap et de `llms.txt` (`true` par défaut). |
+| `llms`                                        | Pages publiées pour les LLM.                                                                                                           |
+| `searchable`                                  | Indexation par la fonctionnalité de recherche (`true` par défaut).                                                                     |
+| `folderPages`                                 | Dossiers qui ont leur propre page.                                                                                                     |
+| `mounted`                                     | `false`&nbsp;: aucune page, contenu lu par les fonctions générées seulement.                                                           |
+| `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                                                |
+
 ## Fichiers
+
+### Extensions
 
 <Corsicamon who="coppa" size="mini" mood="thinking">
   J’ai déjà des centaines d’articles en Markdown, est-ce que je peux les garder tels quels&nbsp;?
@@ -201,6 +377,61 @@ defineConfig({ /* … */ output: 'generated' });
 
 Remplacez aussi `.figatellultimate` dans `tsconfig.json` et `.gitignore`.
 
+## URL
+
+### Forme des URL
+
+Le bloc `urls` règle la forme des adresses du site&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+defineConfig({
+  /* … */
+  urls: {
+    defaultLocale: 'explicit', // préfixe aussi la langue par défaut (`implicit` par défaut)
+    trailingSlash: false,
+    page: 'p', // `/blog/news/p/2` (`page` par défaut)
+  },
+});
+```
+
+### Barre oblique finale
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Les adresses de mon ancien site finissent par une barre oblique, est-ce que je peux les garder&nbsp;?
+</Corsicamon>
+
+Oui. Avec `trailingSlash: true`, les adresses des pages se terminent par une barre oblique.
+
+```ts
+// figatellultimate.config.ts
+defineConfig({
+  /* … */
+  urls: { trailingSlash: true },
+});
+
+// next.config.ts
+const nextConfig = {
+  /* … */
+  trailingSlash: true,
+};
+
+export default nextConfig;
+```
+
+Next.js redirige la version sans barre oblique vers l’adresse générée.
+
+- `/blog/news` → `/blog/news/`
+
+Si les deux fichiers se contredisent, `next dev` et `next build` s’arrêtent et vous disent quoi écrire&nbsp;:
+
+```text
+$ next build
+figatellultimate build
+✖ trailingSlash is true in figatellultimate.config.ts (`urls`) and false in next.config.ts: every link would be redirected.
+→ write urls: { trailingSlash: false } in figatellultimate.config.ts, or trailingSlash: true in next.config.ts
+```
+
 ## Routes
 
 `splitRoutes` décide combien de routes Next servent les pages du contenu.  
@@ -238,210 +469,6 @@ Oui. Donnez une route à chaque base, et une landing page ne charge plus le code
 
 Ce site utilise `splitRoutes: true`, avec une route pour ses pages, son [blog](/blog), ses [séries](/series/vigil-tales), ses [auteurs](/authors/napoleon) et ses landing pages.  
 Une route unique ajouterait environ 10&nbsp;% de JavaScript à chacune de ses pages de documentation, et environ 15&nbsp;% à ses landing pages.
-
-## Collections
-
-<Corsicamon who="coppa" size="mini" mood="confused">
-  Mes articles sont rangés par année puis par mois, est-ce que je peux garder cette arborescence&nbsp;?
-</Corsicamon>
-
-Oui. Vous décrivez vos dossiers tels qu’ils sont, et chacun devient un champ de vos articles.  
-Avec `segment('year'), segment('month'), slug()`, le fichier `2025/03/lancement.mdx` a l’année `2025` et le mois `03`.
-
-Une collection regroupe des documents dont les chemins ont la même forme, comme les articles d’un blog rangés par catégorie.
-
-```ts
-// figatellultimate.config.ts
-const blog = defineCollection({
-  entry: 'blogPost', // donne `getBlogPost`
-  base: 'blog', // préfixe des URL
-  // sens de chaque dossier
-  grammar: [segment('category'), segment('subcategory'), locale(), slug()],
-});
-```
-
-Avec cette grammaire, `news/releases/first.mdx` donne la catégorie `news`, la sous-catégorie `releases` et l’URL `/blog/news/releases/first`.  
-Si un chemin compte un dossier de trop, le build signale une erreur sur ce fichier.
-
-Les options `reserved`, `testOnly` et `llms` désignent des entrées par leur clé.  
-La clé d’une entrée est son chemin dans la collection, sans le dossier de langue ni l’extension&nbsp;:
-
-```text
-content/blog/
-├── news/launch.mdx          # clé `news/launch`
-├── news/ar/launch.mdx       # même clé, en arabe
-└── news/releases/first.mdx  # clé `news/releases/first`
-```
-
-Une clé seule désigne une entrée.  
-Une clé suivie de `/*` désigne tout ce que contient ce dossier, à n’importe quelle profondeur&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-blog: defineCollection({
-  /* … */
-  reserved: ['news/launch'], // cette entrée seule, servie par sa propre page
-  testOnly: ['news/fixtures/*'], // tout le dossier `news/fixtures/`, absent en production
-}),
-pages: defineCollection({
-  /* … */
-  llms: { include: ['docs', 'docs/*'] }, // la page `docs` et toutes celles rangées sous `docs/`
-}),
-```
-
-Si une clé de `reserved` ou de `testOnly` ne désigne aucune entrée, le build affiche un avertissement qui propose la clé la plus proche. Il écrit tout de même le code généré&nbsp;:
-
-```ts valid
-// figatellultimate.config.ts
-blog: defineCollection({
-  /* … */
-  reserved: ['news/launch'], // `content/blog/news/launch.mdx` existe
-}),
-```
-
-```ts invalid
-// figatellultimate.config.ts
-blog: defineCollection({
-  /* … */
-  reserved: ['news/lauch'], // faute de frappe : aucune entrée n’a cette clé
-}),
-
-// figatellultimate build
-//   blog (collection)
-//     ▲ the reservation "news/lauch" matches no entry  [unused-reservation]
-//       → did you mean "news/launch"?
-```
-
-Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `unused-test-only`.
-
-### Grammaire
-
-| Partie                          | Sens                                                                                                         |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `segment('category')`           | Un dossier, sa valeur dans ce champ&nbsp;: `news/` → `category: 'news'`.                                     |
-| `rest('path')`                  | Zéro, un ou plusieurs dossiers, réunis dans ce champ&nbsp;: `docs/guides/setup.mdx` → `path: 'docs/guides'`. |
-| `locale()`                      | La position du dossier de langue, dont la présence suit la `notation` des langues.                           |
-| `slug()`                        | Le nom du fichier, toujours en dernier.                                                                      |
-| `join('-', 'category', 'slug')` | Dans `route`, deux parties réunies en un segment.                                                            |
-
-TypeScript et le build imposent les mêmes règles&nbsp;: un seul `slug()`, toujours dernier&nbsp;; un seul `rest()` et un seul `locale()` au maximum. Lorsque `rest()` et `locale()` sont présents ensemble, `locale()` doit être la première partie.
-
-Pour une documentation dont la profondeur est libre&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-grammar: [locale(), rest('path'), slug()];
-
-// setup.mdx              → path: '', slug: 'setup'
-// docs/guides/setup.mdx  → path: 'docs/guides', slug: 'setup'
-```
-
-`rest()` peut aussi avoir des segments fixes avant et après lui&nbsp;: il prend les dossiers qui restent entre leurs positions.
-
-```ts
-// figatellultimate.config.ts
-grammar: [rest('path'), segment('format'), slug()];
-
-// guides/pdf/setup.mdx  → path: 'guides', format: 'pdf', slug: 'setup'
-```
-
-Ces déclarations sont refusées par TypeScript et par `figatellultimate build`&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-grammar: [rest('path'), rest('ancestors'), slug()]; // deux rest()
-grammar: [rest('path'), locale(), slug()]; // locale() après rest()
-grammar: [segment('section'), locale(), rest('path'), slug()]; // locale() n’est pas la première partie
-grammar: [locale(), locale(), slug()]; // deux locale()
-```
-
-## Options des collections
-
-| Option                                        | Effet                                                                                                                                  |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `route`                                       | Composition de l’URL à partir de la grammaire.                                                                                         |
-| `reserved`                                    | Clés d’entrées servies par une page dédiée seulement, retirées du sitemap, des listes et de la recherche.                              |
-| `indexForbiddenUnder`, `indexForbiddenAtRoot` | Où un `index.mdx` est interdit.                                                                                                        |
-| `maxNameLength`                               | Longueur maximale d’un nom de fichier ou de dossier (80 par défaut).                                                                   |
-| `draft`                                       | Champ booléen des brouillons, absents en production.                                                                                   |
-| `testOnly`                                    | Clés d’entrées de test, absentes en production.                                                                                        |
-| `shared`                                      | Champs que les traductions reprennent de la langue par défaut.                                                                         |
-| `strict`                                      | Chaque entrée exigée dans chaque langue (`true`) ou non (`false`). Sans cette option, la collection suit les langues.                  |
-| `references`                                  | Champs qui renvoient à une taxonomie.                                                                                                  |
-| `related`                                     | Entrées liées automatiques, manuelles ou avec override.                                                                                |
-| `metadata`                                    | Champs du titre, de la description, de l’image, des dates, des robots, du booléen `noindex`, de l’URL canonique et de l’ordre.         |
-| `indexed`                                     | `false`&nbsp;: marque la collection (ou ses pages de dossiers) `noindex` et la retire du sitemap et de `llms.txt` (`true` par défaut). |
-| `llms`                                        | Pages publiées pour les LLM.                                                                                                           |
-| `searchable`                                  | Indexation par la fonctionnalité de recherche (`true` par défaut).                                                                     |
-| `folderPages`                                 | Dossiers qui ont leur propre page.                                                                                                     |
-| `mounted`                                     | `false`&nbsp;: aucune page, contenu lu par les fonctions générées seulement.                                                           |
-| `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                                                |
-
-<Corsicamon who="coppa" size="mini" mood="shy">
-  Est-ce que je peux écrire un article en avance sans qu’il paraisse sur le site&nbsp;?
-</Corsicamon>
-
-Oui. Un brouillon s’affiche pendant que vous écrivez, en développement, et reste hors du build de production.  
-Donnez à `draft` le nom du champ booléen à lire dans le frontmatter, puis utilisez ce nom pour marquer chaque brouillon&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-blog: defineCollection({
-  /* … */
-  draft: 'isDraft',
-}),
-```
-
-```md
----
-# content/blog/news/launch.mdx
-title: 'Lancement'
-isDraft: true
----
-```
-
-Si `draft` nomme un champ qu’aucun fichier n’écrit, alors qu’un nom proche existe, le build vous prévient&nbsp;:
-
-```text
-$ figatellultimate build
-  blog (collection)
-    ▲ `draft` names the field "draft", which no file writes: drafts are published  [unwritten-field]
-      → did you mean "isDraft"?
-```
-
-Cet avertissement vaut pour toutes les options qui nomment un champ&nbsp;: `shared`, `metadata`, `llms.exclude`, `references`, `ordered` et `related.field`.
-
-### Champs partagés
-
-`shared` liste les champs qu’une traduction reprend de la langue par défaut lorsqu’elle les omet&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-blog: defineCollection({
-  /* … */
-  shared: ['cover', 'date'],
-}),
-```
-
-```md
----
-# content/blog/news/launch.mdx
-title: 'Lancement'
-cover: '/covers/launch.jpeg'
-date: 2026-03-01
----
-```
-
-```md
----
-# content/blog/news/en/launch.mdx
-title: 'Launch'
-# `cover` et `date` reprennent les valeurs de la version française
----
-```
-
-> [!WARNING]
-> Les noms listés dans `shared` doivent correspondre exactement aux champs du frontmatter de la langue par défaut, ici `cover` et `date`.
 
 ## Métadonnées
 
@@ -537,6 +564,8 @@ metaTitle: 'Installer Mon site en cinq minutes' # onglet, tel quel
 La page d’accueil d’une langue fait exception. Son onglet affiche le nom du site seul, `Mon site`, sauf si elle a un `metaTitle`.  
 Ainsi, l’onglet de la [page d’accueil](/) de ce site affiche son `metaTitle`, «&nbsp;figatellultimate, comme un générateur de sites statiques, mais avec Next.js&nbsp;».
 
+### Modèle de titre
+
 Pour une autre forme que `titre · nom`, donnez une fonction à `titleTemplate`. Elle reçoit le titre de la page et le nom du site, et retourne le titre complet. Les accolades y sont du texte ordinaire&nbsp;:
 
 ```ts
@@ -551,263 +580,250 @@ export const site: Site = {
 
 Avec le modèle texte `'{title} | {name}'`, l’onglet affiche `Installation | Mon site`.
 
-## Adresse canonique
+## Contenu MDX
 
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Mon article est d’abord paru sur un autre site, est-ce que je peux dire à Google lequel est l’original&nbsp;?
+### Composants clients
+
+<Corsicamon who="coppa" size="mini" mood="suspicious">
+  Si j’ajoute un graphique interactif dans un article, est-ce que mes autres pages seront plus lentes&nbsp;?
 </Corsicamon>
 
-Oui. Déclarez le champ `canonical`, puis donnez l’adresse de l’original dans l’article&nbsp;:
+Non. Seules les pages qui l’utilisent chargent son code.
+
+`mdx` déclare les composants clients que le MDX utilise comme balises.
 
 ```ts
 // figatellultimate.config.ts
-metadata: { title: 'title', canonical: 'canonical' },
+mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
 ```
 
-```md
----
-# content/blog/news/launch.mdx
-title: 'Lancement'
-canonical: 'https://autre-site.fr/lancement' # d’abord paru là-bas
----
+### Expressions JavaScript
+
+Une page peut aussi contenir des expressions JavaScript, par exemple pour filtrer une liste ou calculer un total.  
+Le build les évalue une fois, puis la page et sa version Markdown utilisent le même résultat&nbsp;:
+
+```mdx
+{/* content/blog/related-posts.mdx */}
+
+<RelatedPosts
+  posts={[
+    { title: 'Premier article', url: '/blog/first', featured: true },
+    { title: 'Second article', url: '/blog/second', featured: false },
+  ]
+    .filter((post) => post.featured)
+    .map((post) => ({ title: post.title, url: post.url }))}
+/>
+
+<Feature title={`${'Documentation'} — Next.js`} count={2 + 2} />
 ```
 
-Sans ce champ, chaque page a sa propre adresse pour référence.
+Ce que vous pouvez écrire dépend de l’endroit&nbsp;:
 
-## Désindexation
+| Endroit             | Valeurs admises                                                                   |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Dans le texte       | Une chaîne ou un nombre fini. Un booléen, `null` et `undefined` n’affichent rien. |
+| Prop d’un composant | Une valeur JSON, ou `undefined` pour la prop entière.                             |
 
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Est-ce que je peux empêcher Google d’indexer un blog de démonstration ou une page d’archive tout en les gardant en
-  ligne&nbsp;?
-</Corsicamon>
+Le build refuse les `import`, les `export` et les props étalées (`{...props}`).
 
-Oui. Pour tout un blog, déclarez `indexed: false` sur sa collection ou son `blogPreset`. Les pages d’une taxonomie acceptent la même option.
+> [!WARNING]
+> `Math.random()` et `Date.now()` peuvent changer la valeur publiée à chaque build. Utilisez des valeurs fixes si le contenu doit rester identique d’un build à l’autre.
+
+### Limites de calcul
+
+Une expression dispose de 100 ms et de 32 Mio de mémoire.  
+Si un calcul demande davantage, relevez ces limites avec `mdx.evaluation`&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
-const metadata = {
-  title: 'title',
-  robots: 'robots', // directives libres, p. ex. 'noindex, nofollow'
-  noindex: 'noindex', // booléen par entrée (`true` exclut, `false` réintègre)
-} as const;
-
-const blog = blogPreset({
-  /* … */
-  metadata,
-  // Articles, pages de dossiers, auteurs et séries marqués `noindex` et retirés du sitemap
-  indexed: false,
-});
-
-pages: defineCollection({
-  /* … */
-  metadata,
-});
-```
-
-Pour une seule page, marquez-la dans son frontmatter, avec le champ nommé par `metadata.noindex`&nbsp;:
-
-```md
----
-# content/pages/archive.mdx
-title: 'Archives'
-noindex: true
----
-```
-
-Une page marquée ainsi quitte aussi la recherche locale et les flux RSS, alors qu’une collection entière y reste&nbsp;:
-
-| Portée                                          | Balise `robots` | Sitemap & `llms.txt` | Recherche locale & flux RSS |
-| ----------------------------------------------- | --------------- | -------------------- | --------------------------- |
-| Collection / taxonomie (`indexed: false`)       | `noindex`       | Exclue               | Conservée (`searchable`)    |
-| Entrée (`noindex: true` ou `robots: 'noindex'`) | `noindex`       | Exclue               | Exclue                      |
-| Entrée (`noindex: false` dans `indexed: false`) | Aucune          | Réintégrée           | Conservée                   |
-
-Si la page écrit aussi ses propres directives dans `robots`, elles l’emportent sur `noindex: false`.
-
-Le build rappelle ce que vous avez écarté de l’indexation&nbsp;:
-
-```text
-$ figatellultimate build
-  authors (taxonomy)
-    ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]
-  blog (collection)
-    ℹ "blog" has indexed: false: search engines are asked not to index 1479 of its entries, left out of the sitemap and llms.txt  [collection-noindex]
-      → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)
-```
-
-Une traduction peut oublier ce champ.  
-Si une page est indexée dans une langue mais pas dans une autre, le build vous prévient&nbsp;:
-
-```text
-content/pages/
-├── archive.mdx      # noindex: true
-└── en/
-    └── archive.mdx  # sans noindex
-
-$ figatellultimate build
-  content/pages/archive.mdx
-    ▲ search engines may index this page in en, but not in fr  [indexing-mismatch]
-      → give every language the same noindex, or the same robots
-```
-
-## Ordre des pages
-
-<Corsicamon who="coppa" size="mini" mood="unamused">
-  Je veux que l’installation passe en premier dans mon menu, est-ce que je dois renommer mes fichiers&nbsp;?
-</Corsicamon>
-
-Non. Un nombre dans le frontmatter de chaque page fixe sa place, quel que soit le nom de son fichier.
-
-Pour placer une page parmi ses voisines, donnez-lui un `order`.  
-La plus petite valeur passe en premier, et les pages sans `order` viennent ensuite, triées par titre&nbsp;:
-
-```text
-content/pages/docs/
-├── configuration.mdx   # order: 2
-├── installation.mdx    # order: 1
-├── messages.mdx        # order: 3
-├── glossary.mdx        # sans order, titre « Glossaire »
-└── changelog.mdx       # sans order, titre « Changements »
-```
-
-Le menu les range ainsi&nbsp;:
-
-```text
-Documentation
-├── Installation
-├── Configuration
-├── Messages
-├── Changements
-└── Glossaire
-```
-
-Le menu de cette documentation suit les `order` de ses pages.
-
-## Pages de dossier
-
-`folderPages` donne une page aux dossiers des niveaux que vous choisissez. Sur un blog, la page `/blog` liste les catégories, chaque catégorie liste ses sous-catégories avec leurs derniers articles, et chaque sous-catégorie liste ses articles.
-
-```ts
-// figatellultimate.config.ts
-folderPages: {
-  root: true, // la page `/blog` elle-même
-  levels: ['category', 'subcategory'],
-  preview: 2, // articles montrés par sous-catégorie
-  images: { news: '/covers/news.jpeg' },
-  perPage: { root: 6, subcategory: 5 },
+mdx: {
+  runtime: 'next',
+  clientComponents: { Questions: './components/content/questions' },
+  evaluation: { timeoutMs: 200, memoryLimitMb: 64 }, // entiers, au moins 8 pour la mémoire
 },
 ```
 
-<Corsicamon who="coppa" size="mini" mood="sleepy">
-  J’ai trois cents articles dans une catégorie, est-ce que sa page va devenir interminable&nbsp;?
+## Groupes de code en onglets
+
+### Groupes
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Mes lecteurs utilisent npm, pnpm ou Yarn, est-ce que je dois écrire toutes les commandes à la suite&nbsp;?
 </Corsicamon>
 
-Non. La liste se découpe en pages de la taille que vous choisissez, chacune à sa propre adresse.
+Non. Des blocs de code qui se suivent peuvent devenir des onglets, et chaque lecteur ne voit que sa commande.
 
-`perPage` fixe combien d’éléments chaque niveau montre par page. Une page qui liste des dossiers compte des dossiers, et une page qui liste des articles compte des articles. Au-delà, la liste continue à `…/page/2`, `…/page/3`, et chacune de ces pages est prérendue, traduite et ajoutée au sitemap. Un niveau absent de `perPage` montre tout sur une seule page.
+Déclarez les groupes dans `mdx.codeGroups`, avec des identifiants anglais partagés par toutes les langues. Avec `remembered`, le choix du lecteur vaut pour tout le site&nbsp;:
 
-Avec `perPage: { root: 6, subcategory: 5 }`, `/blog` montre six catégories par page.  
-Une sous-catégorie de douze articles s’étale sur trois pages&nbsp;: cinq articles, encore cinq, puis deux.
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  codeGroups: {
+    'package-manager': { tabs: ['npm', 'pnpm', 'yarn', 'bun'], remembered: true },
+    routes: { tabs: ['one-route', 'route-per-base'] },
+  },
+  clientComponents: { /* … */ },
+},
+```
 
-Une page de dossier n’a pas de frontmatter. Son titre et sa description viennent des messages, les fichiers de traduction du site (`messages/fr.ts`, `messages/en.ts`…). Chaque dossier y range ses textes sous la clé `$`&nbsp;:
+### Libellés des onglets
+
+Le titre du groupe et le libellé de chaque onglet se traduisent dans les messages du site.  
+Le build et le typecheck échouent tant qu’il en manque un&nbsp;:
 
 ```ts
 // messages/fr.ts
-content: {
-  blog: {
-    $: { description: 'Les nouvelles du projet.' }, // `/blog`
-    news: {
-      $: { title: 'Actualités', description: 'Les annonces et les versions.' }, // `/blog/news`
-      releases: { $: { title: 'Versions', description: 'Chaque version et ses nouveautés.' } }, // `/blog/news/releases`
-    },
+const codeGroups = {
+  'package-manager': {
+    label: 'Gestionnaire de paquets',
+    tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
   },
-},
+  routes: {
+    label: 'Organisation des routes',
+    tabs: { 'one-route': 'Une route', 'route-per-base': 'Une route par base' },
+  },
+} as const satisfies AppMessages['codeGroups'];
 ```
-
-L’option `messages` de la collection déclare les champs que chaque niveau doit avoir. `folderPages.metadata` nomme celui qui sert de meta description. Chaque niveau qui a une page doit déclarer ce champ, sinon la configuration est refusée au chargement&nbsp;:
-
-```ts valid
-// figatellultimate.config.ts
-// `$root` : la page du blog elle-même
-messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
-folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
-```
-
-```ts invalid
-// figatellultimate.config.ts
-// `subcategory` ne déclare pas `description`
-messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title'] },
-folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
-
-// ✖ Collection "blogPost": folderPages.metadata.description reads "description", which messages.subcategory
-//   does not declare: add it there, so that every subcategory page has its description
-```
-
-Ce site montre ce que donnent ces options&nbsp;: la page du [blog](/blog) et sa [deuxième page](/blog/page/2), la catégorie [Le maquis](/blog/maquis) et sa sous-catégorie [Veillées](/blog/maquis/vigils).
-
-## Pages pour les LLM
-
-`llms` publie les pages d’une collection pour les LLM, selon la convention [llms.txt](https://llmstxt.org).  
-Le site sert alors un `llms.txt` par langue, ainsi que chaque page en Markdown, à son URL suivie de `.md`.
 
 ```ts
-// figatellultimate.config.ts
-pages: defineCollection({
-  entry: 'page',
-  base: '',
-  grammar: [locale(), rest('path'), slug()],
-  // clés comme `reserved` ; `exclude` nomme le champ qui écarte une page
-  llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
-}),
+// messages/en.ts
+const codeGroups = {
+  'package-manager': {
+    label: 'Package manager',
+    tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
+  },
+  routes: {
+    label: 'Route layout',
+    tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' },
+  },
+} as const satisfies AppMessages['codeGroups'];
 ```
 
-Pour écarter une page entière, donnez la valeur `true` au champ nommé par `llms.exclude`&nbsp;:
+### Marqueurs des blocs
 
-```mdx
----
-# content/pages/notes.mdx
-title: 'Notes internes'
-llmExclude: true
----
+Dans un article, écrivez le marqueur après le langage du bloc. Les blocs du même groupe qui se suivent forment les onglets, et un bloc isolé reste un bloc de code ordinaire&nbsp;:
+
+````mdx
+```sh npm
+npx figatellultimate dev
 ```
 
-> [!WARNING]
-> La valeur de `llms.exclude` doit correspondre exactement au nom du champ booléen du frontmatter, ici `llmExclude`.
-
-Ce site publie ainsi sa documentation.  
-La page `/docs/installation` a sa version Markdown à [`/docs/installation.md`](https://figatellultimate.vercel.app/docs/installation.md), et [`/llms.txt`](https://figatellultimate.vercel.app/llms.txt) liste toutes ces pages.
-
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Est-ce que je peux cacher un passage aux IA sans le cacher à mes lecteurs&nbsp;?
-</Corsicamon>
-
-Oui. Entourez ce passage de la balise `<llm-exclude>`, avec une ligne vide de chaque côté&nbsp;: la page l’affiche toujours, mais sa version Markdown l’omet.
-
-```mdx
-{/* content/pages/docs/tailwind.mdx */}
-
-<llm-exclude>
-
-Ce passage reste sur la page et sort de sa version Markdown.
-
-</llm-exclude>
+```sh pnpm
+pnpm figatellultimate dev
 ```
+````
 
-En Markdown, les commentaires MDX disparaissent.  
-Un composant s’y réduit à son contenu, sauf si vous lui donnez sa propre version Markdown&nbsp;:
+Le site retient l’identifiant de l’onglet choisi, et non son libellé.  
+Le lecteur retrouve donc son choix quand il change de langue.
+
+## Coloration du code
+
+### Installation de Shiki
+
+Shiki colore les blocs de code, et les sites créés avec `npm create figatellultimate` l’ont déjà.  
+Dans un projet existant, installez-le, puis ajoutez-le à la compilation du MDX&nbsp;:
+
+```sh
+pnpm add -D shiki @shikijs/rehype
+```
 
 ```ts
-// lib/routes.ts
-export const siteCore = createNextSiteCore(siteManifest, {
-  /* site, i18n… */
-  toMarkdown: (body) =>
-    llmsMarkdownOf(body, {
-      components: { Callout: ({ type }, content) => `> **${String(type)}** ${content}` },
-    }),
+// content-collections.ts
+import { rehypeHighlight } from '@figatellultimate/content-collections/shiki';
+
+const transform = createMdxTransform({
+  compile: compileMDX,
+  rehypePlugins: [
+    [
+      rehypeHighlight,
+      {
+        languages: config.mdx?.highlight?.languages,
+        themes: { light: 'github-light', dark: 'github-dark' },
+        defaultColor: false,
+      },
+    ],
+  ],
 });
 ```
 
+### Langages chargés
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Mes articles ne montrent que du TypeScript et du shell, est-ce que je dois charger tous les langages&nbsp;?
+</Corsicamon>
+
+Non. Shiki en connaît plus de 300, et tous les charger ajoute quelques secondes au build.  
+Avec `'auto-optimized'`, il ne charge que ceux de vos pages&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+mdx: {
+  runtime: 'next',
+  clientComponents: { /* … */ },
+  highlight: { languages: 'auto-optimized' },
+},
+```
+
+| Valeur                       | Langages chargés                                                       |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `'auto'`                     | Tous ceux de Shiki. C’est la valeur par défaut.                        |
+| `'auto-optimized'`           | Ceux que vos pages utilisent, trouvés pendant la compilation.          |
+| `shikiLanguages('ts', 'sh')` | Ceux de la liste. Un bloc écrit dans un autre langage arrête le build. |
+
+Les trois valeurs donnent les mêmes couleurs, et `'auto-optimized'` convient à la plupart des sites. Préférez une liste si vous voulez décider des langages admis dans vos articles. TypeScript en vérifie les noms et refuse les doublons&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+import { shikiLanguages } from '@figatellultimate/content-collections/shiki';
+
+highlight: { languages: shikiLanguages('ts', 'tsx', 'sh') },
+```
+
+Quand un bloc utilise un langage absent de la liste, le build nomme la page et le langage&nbsp;:
+
+```text
+content/blog/news/launch.mdx
+  ✖ the content source cannot read this file: a code block is in "css", which `mdx.highlight.languages` does not list: add it to the list  [unreadable-source]
+```
+
+## Images
+
+### Images manquantes
+
+<Corsicamon who="coppa" size="mini" mood="scared">
+  Si je réorganise le dossier de mes images, est-ce que des pages risquent de s’afficher cassées&nbsp;?
+</Corsicamon>
+
+Non. Le build vérifie chaque image locale, qu’elle vienne des métadonnées, des dossiers ou du texte.  
+Une image absente l’arrête avec l’erreur `missing-image`, qui propose le fichier le plus proche&nbsp;:
+
+```text
+figatellultimate build
+✖ 42 entries · 0 excluded (production) · 380 ms
+
+1 error, 0 warnings, 0 info in 1 file
+  content/blog/news/releases/first.mdx
+    ✖ "/covers/first.jpg" (cover) is not in "public": the page would show a broken image  [missing-image]
+      → did you mean "/covers/first.jpeg"?
+
+▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
+Done with errors
+```
+
+### Dossier des images
+
+Le build cherche les images locales dans le dossier `public/`.  
+Si elles sont ailleurs, nommez leur dossier avec `publicDirectory`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+export default defineConfig({ publicDirectory: 'static', locales, collections, source }); // `public` par défaut
+```
+
 ## Taxonomies
+
+### Termes
 
 Les tags, les auteurs et les séries sont des listes fermées, que vous déclarez une fois.
 
@@ -1049,6 +1065,88 @@ $ figatellultimate build
 La collection visée doit avoir des pages.  
 Une collection déclarée avec `mounted: false` n’a aucune adresse vers laquelle pointer.
 
+## Pages de dossier
+
+### Niveaux
+
+`folderPages` donne une page aux dossiers des niveaux que vous choisissez. Sur un blog, la page `/blog` liste les catégories, chaque catégorie liste ses sous-catégories avec leurs derniers articles, et chaque sous-catégorie liste ses articles.
+
+```ts
+// figatellultimate.config.ts
+folderPages: {
+  root: true, // la page `/blog` elle-même
+  levels: ['category', 'subcategory'],
+  preview: 2, // articles montrés par sous-catégorie
+  images: { news: '/covers/news.jpeg' },
+  perPage: { root: 6, subcategory: 5 },
+},
+```
+
+### Pagination
+
+<Corsicamon who="coppa" size="mini" mood="sleepy">
+  J’ai trois cents articles dans une catégorie, est-ce que sa page va devenir interminable&nbsp;?
+</Corsicamon>
+
+Non. La liste se découpe en pages de la taille que vous choisissez, chacune à sa propre adresse.
+
+`perPage` fixe combien d’éléments chaque niveau montre par page. Une page qui liste des dossiers compte des dossiers, et une page qui liste des articles compte des articles. Au-delà, la liste continue à `…/page/2`, `…/page/3`, et chacune de ces pages est prérendue, traduite et ajoutée au sitemap. Un niveau absent de `perPage` montre tout sur une seule page.
+
+Avec `perPage: { root: 6, subcategory: 5 }`, `/blog` montre six catégories par page.  
+Une sous-catégorie de douze articles s’étale sur trois pages&nbsp;: cinq articles, encore cinq, puis deux.
+
+Ce site montre ce que donnent ces options&nbsp;: la page du [blog](/blog) et sa [deuxième page](/blog/page/2), la catégorie [Le maquis](/blog/maquis) et sa sous-catégorie [Veillées](/blog/maquis/vigils).
+
+### Titres et descriptions
+
+Une page de dossier n’a pas de frontmatter. Son titre et sa description viennent des messages, les fichiers de traduction du site (`messages/fr.ts`, `messages/en.ts`…). Chaque dossier y range ses textes sous la clé `$`&nbsp;:
+
+```ts
+// messages/fr.ts
+content: {
+  blog: {
+    $: { description: 'Les nouvelles du projet.' }, // `/blog`
+    news: {
+      $: { title: 'Actualités', description: 'Les annonces et les versions.' }, // `/blog/news`
+      releases: { $: { title: 'Versions', description: 'Chaque version et ses nouveautés.' } }, // `/blog/news/releases`
+    },
+  },
+},
+```
+
+L’option `messages` de la collection déclare les champs que chaque niveau doit avoir. `folderPages.metadata` nomme celui qui sert de meta description. Chaque niveau qui a une page doit déclarer ce champ, sinon la configuration est refusée au chargement&nbsp;:
+
+```ts valid
+// figatellultimate.config.ts
+// `$root` : la page du blog elle-même
+messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title', 'description'] },
+folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
+```
+
+```ts invalid
+// figatellultimate.config.ts
+// `subcategory` ne déclare pas `description`
+messages: { $root: ['description'], category: ['title', 'description'], subcategory: ['title'] },
+folderPages: { root: true, levels: ['category', 'subcategory'], metadata: { description: 'description' } },
+
+// ✖ Collection "blogPost": folderPages.metadata.description reads "description", which messages.subcategory
+//   does not declare: add it there, so that every subcategory page has its description
+```
+
+### Images des dossiers
+
+Un dossier sans image dans `folderPages.images` prend celle de son entrée la plus récente.  
+Le build vous le signale dans son bilan&nbsp;:
+
+```text
+$ figatellultimate build
+…
+0 errors, 0 warnings, 23 info in 1 file
+  blog (collection)
+    ℹ the folder "academy/linting" shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+…
+```
+
 ## Navigation
 
 <Corsicamon who="coppa" size="mini" mood="unamused">
@@ -1065,276 +1163,248 @@ navigation: [
 ],
 ```
 
-## Préréglages
+## Ordre des pages
 
-<Corsicamon who="coppa" size="mini" mood="pleading">
-  Je veux juste un blog classique, est-ce que je dois tout déclarer moi-même&nbsp;?
+<Corsicamon who="coppa" size="mini" mood="unamused">
+  Je veux que l’installation passe en premier dans mon menu, est-ce que je dois renommer mes fichiers&nbsp;?
 </Corsicamon>
 
-Non. Un préréglage déclare tout le blog d’un coup, et chacune de ses options reste modifiable.
+Non. Un nombre dans le frontmatter de chaque page fixe sa place, quel que soit le nom de son fichier.
 
-Pour les sections courantes, `@figatellultimate/core` fournit trois préréglages, chacun avec sa collection, ses taxonomies et sa navigation&nbsp;:
-
-- `pagesCollection`, des pages libres à la racine&nbsp;;
-- `blogPreset`, un blog avec catégories, pagination, tags, auteurs, séries et articles liés&nbsp;;
-- `landingPagesCollection`, des landing pages à plat, comme `/lp/offres-rentree`, que la recherche du site laisse de côté par défaut.
-
-```ts
-// figatellultimate.config.ts
-import { blogPreset, defineConfig, landingPagesCollection, pagesCollection } from '@figatellultimate/core';
-
-const blog = blogPreset({
-  pagination: { root: 4, category: 2, subcategory: 6 }, // ou une seule taille : `pagination: 12`
-  tags: ['release', 'guide'],
-  // `bios: true` ajoute la collection `authorBios`
-  authors: { terms: { ada: { avatar: '/authors/ada.jpeg' } }, perPage: 12, bios: true },
-  series: { terms: ['type-discipline'], orderField: 'seriesOrder' },
-  navLabel: 'nav.blog',
-});
-
-export default defineConfig({
-  /* locales, splitRoutes, source… */
-  collections: {
-    pages: pagesCollection({ llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' } }),
-    ...blog.collections,
-    landingPages: landingPagesCollection(),
-  },
-  taxonomies: { ...blog.taxonomies },
-  navigation: [{ collection: 'pages', depth: 1, menus: false }, ...blog.navigation],
-});
-```
-
-## Composants MDX
-
-<Corsicamon who="coppa" size="mini" mood="suspicious">
-  Si j’ajoute un graphique interactif dans un article, est-ce que mes autres pages seront plus lentes&nbsp;?
-</Corsicamon>
-
-Non. Seules les pages qui l’utilisent chargent son code.
-
-`mdx` déclare les composants clients que le MDX utilise comme balises.
-
-```ts
-// figatellultimate.config.ts
-mdx: { runtime: 'next', clientComponents: { Questions: './components/content/questions' } },
-```
-
-Une page peut aussi contenir des expressions JavaScript, par exemple pour filtrer une liste ou calculer un total.  
-Le build les évalue une fois, puis la page et sa version Markdown utilisent le même résultat&nbsp;:
-
-```mdx
-{/* content/blog/related-posts.mdx */}
-
-<RelatedPosts
-  posts={[
-    { title: 'Premier article', url: '/blog/first', featured: true },
-    { title: 'Second article', url: '/blog/second', featured: false },
-  ]
-    .filter((post) => post.featured)
-    .map((post) => ({ title: post.title, url: post.url }))}
-/>
-
-<Feature title={`${'Documentation'} — Next.js`} count={2 + 2} />
-```
-
-Ce que vous pouvez écrire dépend de l’endroit&nbsp;:
-
-| Endroit             | Valeurs admises                                                                   |
-| ------------------- | --------------------------------------------------------------------------------- |
-| Dans le texte       | Une chaîne ou un nombre fini. Un booléen, `null` et `undefined` n’affichent rien. |
-| Prop d’un composant | Une valeur JSON, ou `undefined` pour la prop entière.                             |
-
-Le build refuse les `import`, les `export` et les props étalées (`{...props}`).
-
-> [!WARNING]
-> `Math.random()` et `Date.now()` peuvent changer la valeur publiée à chaque build. Utilisez des valeurs fixes si le contenu doit rester identique d’un build à l’autre.
-
-Une expression dispose de 100 ms et de 32 Mio de mémoire.  
-Si un calcul demande davantage, relevez ces limites avec `mdx.evaluation`&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-mdx: {
-  runtime: 'next',
-  clientComponents: { Questions: './components/content/questions' },
-  evaluation: { timeoutMs: 200, memoryLimitMb: 64 }, // entiers, au moins 8 pour la mémoire
-},
-```
-
-## Groupes de code en onglets
-
-<Corsicamon who="coppa" size="mini" mood="confused">
-  Mes lecteurs utilisent npm, pnpm ou Yarn, est-ce que je dois écrire toutes les commandes à la suite&nbsp;?
-</Corsicamon>
-
-Non. Des blocs de code qui se suivent peuvent devenir des onglets, et chaque lecteur ne voit que sa commande.
-
-Déclarez les groupes dans `mdx.codeGroups`, avec des identifiants anglais partagés par toutes les langues. Avec `remembered`, le choix du lecteur vaut pour tout le site&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-mdx: {
-  runtime: 'next',
-  codeGroups: {
-    'package-manager': { tabs: ['npm', 'pnpm', 'yarn', 'bun'], remembered: true },
-    routes: { tabs: ['one-route', 'route-per-base'] },
-  },
-  clientComponents: { /* … */ },
-},
-```
-
-Le titre du groupe et le libellé de chaque onglet se traduisent dans les messages du site.  
-Le build et le typecheck échouent tant qu’il en manque un&nbsp;:
-
-```ts
-// messages/fr.ts
-const codeGroups = {
-  'package-manager': {
-    label: 'Gestionnaire de paquets',
-    tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
-  },
-  routes: {
-    label: 'Organisation des routes',
-    tabs: { 'one-route': 'Une route', 'route-per-base': 'Une route par base' },
-  },
-} as const satisfies AppMessages['codeGroups'];
-```
-
-```ts
-// messages/en.ts
-const codeGroups = {
-  'package-manager': {
-    label: 'Package manager',
-    tabs: { npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun' },
-  },
-  routes: {
-    label: 'Route layout',
-    tabs: { 'one-route': 'One route', 'route-per-base': 'One route per base' },
-  },
-} as const satisfies AppMessages['codeGroups'];
-```
-
-Dans un article, écrivez le marqueur après le langage du bloc. Les blocs du même groupe qui se suivent forment les onglets, et un bloc isolé reste un bloc de code ordinaire&nbsp;:
-
-````mdx
-```sh npm
-npx figatellultimate dev
-```
-
-```sh pnpm
-pnpm figatellultimate dev
-```
-````
-
-Le site retient l’identifiant de l’onglet choisi, et non son libellé.  
-Le lecteur retrouve donc son choix quand il change de langue.
-
-## Coloration du code
-
-Shiki colore les blocs de code, et les sites créés avec `npm create figatellultimate` l’ont déjà.  
-Dans un projet existant, installez-le, puis ajoutez-le à la compilation du MDX&nbsp;:
-
-```sh
-pnpm add -D shiki @shikijs/rehype
-```
-
-```ts
-// content-collections.ts
-import { rehypeHighlight } from '@figatellultimate/content-collections/shiki';
-
-const transform = createMdxTransform({
-  compile: compileMDX,
-  rehypePlugins: [
-    [
-      rehypeHighlight,
-      {
-        languages: config.mdx?.highlight?.languages,
-        themes: { light: 'github-light', dark: 'github-dark' },
-        defaultColor: false,
-      },
-    ],
-  ],
-});
-```
-
-<Corsicamon who="coppa" size="mini" mood="thinking">
-  Mes articles ne montrent que du TypeScript et du shell, est-ce que je dois charger tous les langages&nbsp;?
-</Corsicamon>
-
-Non. Shiki en connaît plus de 300, et tous les charger ajoute quelques secondes au build.  
-Avec `'auto-optimized'`, il ne charge que ceux de vos pages&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-mdx: {
-  runtime: 'next',
-  clientComponents: { /* … */ },
-  highlight: { languages: 'auto-optimized' },
-},
-```
-
-| Valeur                       | Langages chargés                                                       |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `'auto'`                     | Tous ceux de Shiki. C’est la valeur par défaut.                        |
-| `'auto-optimized'`           | Ceux que vos pages utilisent, trouvés pendant la compilation.          |
-| `shikiLanguages('ts', 'sh')` | Ceux de la liste. Un bloc écrit dans un autre langage arrête le build. |
-
-Les trois valeurs donnent les mêmes couleurs, et `'auto-optimized'` convient à la plupart des sites. Préférez une liste si vous voulez décider des langages admis dans vos articles. TypeScript en vérifie les noms et refuse les doublons&nbsp;:
-
-```ts
-// figatellultimate.config.ts
-import { shikiLanguages } from '@figatellultimate/content-collections/shiki';
-
-highlight: { languages: shikiLanguages('ts', 'tsx', 'sh') },
-```
-
-Quand un bloc utilise un langage absent de la liste, le build nomme la page et le langage&nbsp;:
+Pour placer une page parmi ses voisines, donnez-lui un `order`.  
+La plus petite valeur passe en premier, et les pages sans `order` viennent ensuite, triées par titre&nbsp;:
 
 ```text
-content/blog/news/launch.mdx
-  ✖ the content source cannot read this file: a code block is in "css", which `mdx.highlight.languages` does not list: add it to the list  [unreadable-source]
+content/pages/docs/
+├── configuration.mdx   # order: 2
+├── installation.mdx    # order: 1
+├── messages.mdx        # order: 3
+├── glossary.mdx        # sans order, titre « Glossaire »
+└── changelog.mdx       # sans order, titre « Changements »
 ```
 
-## Images
-
-<Corsicamon who="coppa" size="mini" mood="scared">
-  Si je réorganise le dossier de mes images, est-ce que des pages risquent de s’afficher cassées&nbsp;?
-</Corsicamon>
-
-Non. Le build vérifie chaque image locale, qu’elle vienne des métadonnées, des dossiers ou du texte.  
-Une image absente l’arrête avec l’erreur `missing-image`, qui propose le fichier le plus proche&nbsp;:
+Le menu les range ainsi&nbsp;:
 
 ```text
-figatellultimate build
-✖ 42 entries · 0 excluded (production) · 380 ms
-
-1 error, 0 warnings, 0 info in 1 file
-  content/blog/news/releases/first.mdx
-    ✖ "/covers/first.jpg" (cover) is not in "public": the page would show a broken image  [missing-image]
-      → did you mean "/covers/first.jpeg"?
-
-▲ Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).
-Done with errors
+Documentation
+├── Installation
+├── Configuration
+├── Messages
+├── Changements
+└── Glossaire
 ```
 
-Un dossier sans image dans `folderPages.images` prend celle de son entrée la plus récente.  
-Le build vous le signale dans son bilan&nbsp;:
+Le menu de cette documentation suit les `order` de ses pages.
+
+## Brouillons
+
+<Corsicamon who="coppa" size="mini" mood="shy">
+  Est-ce que je peux écrire un article en avance sans qu’il paraisse sur le site&nbsp;?
+</Corsicamon>
+
+Oui. Un brouillon s’affiche pendant que vous écrivez, en développement, et reste hors du build de production.  
+Donnez à `draft` le nom du champ booléen à lire dans le frontmatter, puis utilisez ce nom pour marquer chaque brouillon&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+blog: defineCollection({
+  /* … */
+  draft: 'isDraft',
+}),
+```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+isDraft: true
+---
+```
+
+Si `draft` nomme un champ qu’aucun fichier n’écrit, alors qu’un nom proche existe, le build vous prévient&nbsp;:
 
 ```text
 $ figatellultimate build
-…
-0 errors, 0 warnings, 23 info in 1 file
   blog (collection)
-    ℹ the folder "academy/linting" shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
-…
+    ▲ `draft` names the field "draft", which no file writes: drafts are published  [unwritten-field]
+      → did you mean "isDraft"?
 ```
 
-Le build cherche les images locales dans le dossier `public/`.  
-Si elles sont ailleurs, nommez leur dossier avec `publicDirectory`&nbsp;:
+Cet avertissement vaut pour toutes les options qui nomment un champ&nbsp;: `shared`, `metadata`, `llms.exclude`, `references`, `ordered` et `related.field`.
+
+## Adresse canonique
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Mon article est d’abord paru sur un autre site, est-ce que je peux dire à Google lequel est l’original&nbsp;?
+</Corsicamon>
+
+Oui. Déclarez le champ `canonical`, puis donnez l’adresse de l’original dans l’article&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
-export default defineConfig({ publicDirectory: 'static', locales, collections, source }); // `public` par défaut
+metadata: { title: 'title', canonical: 'canonical' },
+```
+
+```md
+---
+# content/blog/news/launch.mdx
+title: 'Lancement'
+canonical: 'https://autre-site.fr/lancement' # d’abord paru là-bas
+---
+```
+
+Sans ce champ, chaque page a sa propre adresse pour référence.
+
+## Désindexation
+
+### Collection entière
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Est-ce que je peux empêcher Google d’indexer un blog de démonstration ou une page d’archive tout en les gardant en
+  ligne&nbsp;?
+</Corsicamon>
+
+Oui. Pour tout un blog, déclarez `indexed: false` sur sa collection ou son `blogPreset`. Les pages d’une taxonomie acceptent la même option.
+
+```ts
+// figatellultimate.config.ts
+const metadata = {
+  title: 'title',
+  robots: 'robots', // directives libres, p. ex. 'noindex, nofollow'
+  noindex: 'noindex', // booléen par entrée (`true` exclut, `false` réintègre)
+} as const;
+
+const blog = blogPreset({
+  /* … */
+  metadata,
+  // Articles, pages de dossiers, auteurs et séries marqués `noindex` et retirés du sitemap
+  indexed: false,
+});
+
+pages: defineCollection({
+  /* … */
+  metadata,
+});
+```
+
+### Page seule
+
+Pour une seule page, marquez-la dans son frontmatter, avec le champ nommé par `metadata.noindex`&nbsp;:
+
+```md
+---
+# content/pages/archive.mdx
+title: 'Archives'
+noindex: true
+---
+```
+
+Une page marquée ainsi quitte aussi la recherche locale et les flux RSS, alors qu’une collection entière y reste&nbsp;:
+
+| Portée                                          | Balise `robots` | Sitemap & `llms.txt` | Recherche locale & flux RSS |
+| ----------------------------------------------- | --------------- | -------------------- | --------------------------- |
+| Collection / taxonomie (`indexed: false`)       | `noindex`       | Exclue               | Conservée (`searchable`)    |
+| Entrée (`noindex: true` ou `robots: 'noindex'`) | `noindex`       | Exclue               | Exclue                      |
+| Entrée (`noindex: false` dans `indexed: false`) | Aucune          | Réintégrée           | Conservée                   |
+
+Si la page écrit aussi ses propres directives dans `robots`, elles l’emportent sur `noindex: false`.
+
+### Vérifications du build
+
+Le build rappelle ce que vous avez écarté de l’indexation&nbsp;:
+
+```text
+$ figatellultimate build
+  authors (taxonomy)
+    ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]
+  blog (collection)
+    ℹ "blog" has indexed: false: search engines are asked not to index 1479 of its entries, left out of the sitemap and llms.txt  [collection-noindex]
+      → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)
+```
+
+Une traduction peut oublier ce champ.  
+Si une page est indexée dans une langue mais pas dans une autre, le build vous prévient&nbsp;:
+
+```text
+content/pages/
+├── archive.mdx      # noindex: true
+└── en/
+    └── archive.mdx  # sans noindex
+
+$ figatellultimate build
+  content/pages/archive.mdx
+    ▲ search engines may index this page in en, but not in fr  [indexing-mismatch]
+      → give every language the same noindex, or the same robots
+```
+
+## Pages pour les LLM
+
+### Pages publiées
+
+`llms` publie les pages d’une collection pour les LLM, selon la convention [llms.txt](https://llmstxt.org).  
+Le site sert alors un `llms.txt` par langue, ainsi que chaque page en Markdown, à son URL suivie de `.md`.
+
+```ts
+// figatellultimate.config.ts
+pages: defineCollection({
+  entry: 'page',
+  base: '',
+  grammar: [locale(), rest('path'), slug()],
+  // clés comme `reserved` ; `exclude` nomme le champ qui écarte une page
+  llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
+}),
+```
+
+Ce site publie ainsi sa documentation.  
+La page `/docs/installation` a sa version Markdown à [`/docs/installation.md`](https://figatellultimate.vercel.app/docs/installation.md), et [`/llms.txt`](https://figatellultimate.vercel.app/llms.txt) liste toutes ces pages.
+
+### Pages écartées
+
+Pour écarter une page entière, donnez la valeur `true` au champ nommé par `llms.exclude`&nbsp;:
+
+```mdx
+---
+# content/pages/notes.mdx
+title: 'Notes internes'
+llmExclude: true
+---
+```
+
+> [!WARNING]
+> La valeur de `llms.exclude` doit correspondre exactement au nom du champ booléen du frontmatter, ici `llmExclude`.
+
+### Passages masqués
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Est-ce que je peux cacher un passage aux IA sans le cacher à mes lecteurs&nbsp;?
+</Corsicamon>
+
+Oui. Entourez ce passage de la balise `<llm-exclude>`, avec une ligne vide de chaque côté&nbsp;: la page l’affiche toujours, mais sa version Markdown l’omet.
+
+```mdx
+{/* content/pages/docs/tailwind.mdx */}
+
+<llm-exclude>
+
+Ce passage reste sur la page et sort de sa version Markdown.
+
+</llm-exclude>
+```
+
+### Composants en Markdown
+
+En Markdown, les commentaires MDX disparaissent.  
+Un composant s’y réduit à son contenu, sauf si vous lui donnez sa propre version Markdown&nbsp;:
+
+```ts
+// lib/routes.ts
+export const siteCore = createNextSiteCore(siteManifest, {
+  /* site, i18n… */
+  toMarkdown: (body) =>
+    llmsMarkdownOf(body, {
+      components: { Callout: ({ type }, content) => `> **${String(type)}** ${content}` },
+    }),
+});
 ```
 
 <Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa vous félicite&nbsp;!">
