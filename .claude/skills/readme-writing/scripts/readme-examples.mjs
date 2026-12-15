@@ -57,8 +57,9 @@ for (const readme of readmes) {
 
       writeFileSync(file, `${imports}\n${declarations}\n${body}\nexport {};\n`);
       errors = compile(folder)
-        .split('\n')
-        .filter((line) => line.includes('__readme_check__'));
+        // An error with its indented explanation.
+        .split(/\n(?! )/)
+        .filter((error) => error.includes('__readme_check__'));
 
       const free = errors.flatMap((line) => {
         const match =
@@ -82,11 +83,18 @@ for (const readme of readmes) {
 
   console.log(`${readme}${declared.size > 0 ? `  (from the project: ${[...declared].join(', ')})` : ''}`);
 
-  for (const line of real) console.log(`    ${line.replace(/^.*error /, '')}`);
+  for (const line of real) console.log(`    ${line.split('\n')[0].replace(/^.*error /, '')}`);
 
   // What the context explains: an unresolved module, an untyped stylesheet, a callback of a value declared `any`, and
-  // `import.meta.dirname` in a package compiled without Node's types.
-  if (real.some((line) => !/TS2307|TS2882|TS18046|on type 'ImportMeta'/.test(line))) failed = true;
+  // `import.meta.dirname` in a package compiled without Node's types. With `next-intl` unresolved, its translator
+  // accepts no known key: `missingMessages` is then the one property missing (several would be listed together).
+  const untyped = real.some((line) => /TS2307.*'next-intl/.test(line));
+
+  const explained = (line) =>
+    /TS2307|TS2882|TS18046|on type 'ImportMeta'/.test(line) ||
+    (untyped && /TS2769/.test(line) && /Property 'missingMessages' is missing/.test(line));
+
+  if (real.some((line) => !explained(line))) failed = true;
 }
 
 process.exit(failed ? 1 : 0);
