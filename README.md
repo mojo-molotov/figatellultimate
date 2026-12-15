@@ -24,6 +24,7 @@ For full documentation, visit [figatellultimate.vercel.app](https://figatellulti
 
 - [Example app](https://mojo-molotov.github.io/figatellultimate/example/)
 - [Scaffolding](https://mojo-molotov.github.io/figatellultimate/scaffolding/)
+- [Conformance](https://mojo-molotov.github.io/figatellultimate/conformance/)
 
 ### Performance
 

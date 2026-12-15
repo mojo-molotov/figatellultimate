@@ -132,7 +132,7 @@ describe('GitHub Actions', () => {
 
     const expected = publishers.map((file) => /^name: (.+)$/m.exec(readFileSync(file, 'utf8'))?.[1]).sort();
 
-    const declared = /workflows: \[([^\]]+)]/
+    const declared = /workflows:\s+\[([^\]]+)]/
       .exec(site)?.[1]
       ?.split(',')
       .map((name) => name.trim())
@@ -174,7 +174,10 @@ describe('GitHub Actions', () => {
     expect(dependabot).toMatch(
       /package-ecosystem: github-actions\n\s+directories:\n\s+- \/\n\s+- \/\.github\/actions\/\*/,
     );
-    expect(dependabot.match(/commit-message:\n\s+prefix: (build|ci)\n\s+include: scope/g)).toHaveLength(3);
+    expect(dependabot).toMatch(
+      /package-ecosystem: docker\n\s+directory: \/tooling\/conformance\n\s+schedule:\n\s+interval: weekly/,
+    );
+    expect(dependabot.match(/commit-message:\n\s+prefix: (build|ci)\n\s+include: scope/g)).toHaveLength(4);
     // Its pull requests change packages without a changeset (none before the first release), their bodies quote
     // release notes over commitlint's line length: those two checks are skipped for them alone.
     // By the pull request's author, not the run's actor: a commit pushed on one by someone else keeps it Dependabot's.
@@ -208,6 +211,24 @@ describe('GitHub Actions', () => {
       expect(image).toMatch(
         new RegExp(`^mcr\\.microsoft\\.com/playwright:v${String(version)}-[a-z]+@sha256:[0-9a-f]{64}$`),
       );
+    }
+  });
+
+  it("pins the conformance tests' images by digest, and what they install by commit or version (supply chain)", () => {
+    const folder = join(ROOT, 'tooling', 'conformance');
+    const recipes = readdirSync(folder).filter((name) => name.endsWith('.Dockerfile'));
+
+    // Precondition: the images were found.
+    expect(recipes.length).toBeGreaterThanOrEqual(2);
+
+    for (const recipe of recipes) {
+      const source = readFileSync(join(folder, recipe), 'utf8');
+      const fetched = [...source.matchAll(/^ADD (\S+)/gm)].map(([, address]) => address);
+      const installed = /^RUN pip install (.+)$/m.exec(source)?.[1]?.split(' ') ?? [];
+
+      expect(source, recipe).toMatch(/^FROM [\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$/m);
+      expect(fetched.filter((address) => !/#[0-9a-f]{40}$/.test(address ?? ''))).toEqual([]);
+      expect(installed.filter((part) => !part.startsWith('--') && !/^[\w-]+==[\d.]+$/.test(part))).toEqual([]);
     }
   });
 

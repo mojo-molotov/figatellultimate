@@ -1,0 +1,197 @@
+/**
+ * What the conformance tests check the site with, each in a container: FreshRSS, a feed reader people use; the W3C's feed validator; the official
+ * sitemap schema and a sitemap crawler.
+ *
+ *     feed-reader.Dockerfile ──> FreshRSS ──> its Google Reader API ──> subscriptions, articles
+ *     validators.Dockerfile  ──> feedvalidator, sitemap.py          ──> errors, pages
+ *
+ * Key design decisions:
+ *     - Free and run here: no online validator, no account. Only building the images downloads something.
+ *     - Pinned: the images by digest, the validator by commit, the Python packages by version.
+ *     - FreshRSS refuses local addresses, a protection of its own: the site's is the only one allowed.
+ *     - Its cache lasts a second, set in its image: otherwise a refresh soon after another never asks the site.
+ */
+import { execFile, spawn } from 'node:child_process';
+import { text } from 'node:stream/consumers';
+import { setTimeout as wait } from 'node:timers/promises';
+import { promisify } from 'node:util';
+
+import * as v from 'valibot';
+
+const run = promisify(execFile);
+const VALIDATORS = 'figatellultimate-validators';
+const READER = 'figatellultimate-feed-reader';
+// A throwaway account, in a container only this machine reaches.
+const USER = 'reader';
+const PASSWORD = 'reader-password';
+/** Docker Desktop names the host by itself, Docker on Linux through this. */
+const HOST = ['--add-host', 'host.docker.internal:host-gateway'] as const;
+const APP = '/var/www/FreshRSS';
+
+const docker = async (...args: readonly string[]): Promise<string> =>
+  (await run('docker', [...args], { maxBuffer: 2 ** 26 })).stdout.trim();
+
+const Subscribed = v.object({ numResults: v.number(), query: v.optional(v.string()), error: v.optional(v.string()) });
+
+const Articles = v.object({
+  items: v.array(
+    v.object({
+      title: v.string(),
+      published: v.number(),
+      canonical: v.tuple([v.object({ href: v.string() })]),
+      categories: v.array(v.string()),
+      summary: v.object({ content: v.string() }),
+      author: v.optional(v.string(), ''),
+    }),
+  ),
+});
+
+const Pages = v.array(v.object({ url: v.string(), modified: v.nullable(v.string()) }));
+
+/** An article as the reader shows it. */
+interface ReadArticle {
+  readonly url: string;
+  readonly title: string;
+  /** Its summary, as the HTML the reader displays. */
+  readonly summary: string;
+  readonly author: string;
+  /** Its day, `2026-11-12`. */
+  readonly date: string;
+  readonly categories: readonly string[];
+}
+
+/** A running feed reader. */
+export interface FeedReader {
+  /** Subscribes from any page's address, as a person pastes it. Gives the address of the feed it found. */
+  readonly subscribe: (page: string) => Promise<string>;
+  /** Asks every feed for its news. Gives what the reader says of it. */
+  readonly refresh: () => Promise<string>;
+  readonly articles: () => Promise<readonly ReadArticle[]>;
+  readonly dispose: () => Promise<void>;
+}
+
+/** Builds the images, from Docker's cache once they were. */
+export async function buildReaders(): Promise<void> {
+  const image = (name: string, file: string): Promise<string> =>
+    docker('build', '--quiet', '--tag', name, '--file', `${import.meta.dirname}/${file}`, import.meta.dirname);
+
+  await Promise.all([image(READER, 'feed-reader.Dockerfile'), image(VALIDATORS, 'validators.Dockerfile')]);
+}
+
+/**
+ * Starts a feed reader with one account and no subscription.
+ *
+ * @param allowed - The site's `host:port`, the one local address it may read.
+ * @returns The reader, ready.
+ *
+ * @example
+ * const reader = await startFeedReader(site.host);
+ * await reader.subscribe(site.origin);
+ */
+export async function startFeedReader(allowed: string): Promise<FeedReader> {
+  const install = `--api-enabled --default-user=${USER} --auth-type=form --db-type=sqlite --language=en --disable-update`;
+  const account = `--user=${USER} --password=${PASSWORD} --api-password=${PASSWORD} --language=en --no-default-feeds`;
+
+  const id = await docker(
+    ...['run', '--detach', '--rm', ...HOST, '--publish', '127.0.0.1::80', '--env', 'TZ=UTC'],
+    ...['--env', `INTERNAL_HOST_ALLOWLIST=${allowed}`],
+    ...['--env', `FRESHRSS_INSTALL=${install}`, '--env', `FRESHRSS_USER=${account}`, READER],
+  );
+
+  const api = `http://${await docker('port', id, '80')}/api/greader.php`;
+
+  const signIn = (): Promise<string | undefined> =>
+    fetch(`${api}/accounts/ClientLogin`, {
+      method: 'POST',
+      body: new URLSearchParams({ Email: USER, Passwd: PASSWORD }),
+    }).then(
+      async (response) => /^Auth=(.+)$/m.exec(await response.text())?.[1],
+      () => undefined,
+    );
+
+  let token = await signIn();
+
+  while (token === undefined) {
+    await wait(500);
+    token = await signIn();
+  }
+
+  const headers = { authorization: `GoogleLogin auth=${token}` };
+
+  return {
+    subscribe: async (page) => {
+      const response = await fetch(`${api}/reader/api/0/subscription/quickadd`, {
+        method: 'POST',
+        headers,
+        body: new URLSearchParams({ quickadd: page }),
+      });
+
+      const answer = v.parse(Subscribed, await response.json());
+
+      return answer.query ?? `No feed found: ${answer.error ?? ''}`;
+    },
+    refresh: async () => {
+      const feeds = await docker(
+        ...['exec', '--user', 'www-data', id, 'sh', '-c'],
+        `sleep 2; for feed in 1 2; do php ${APP}/cli/actualize-user.php --user ${USER} --feed-id $feed || exit 1; done`,
+      );
+
+      return feeds;
+    },
+    articles: async () => {
+      const response = await fetch(`${api}/reader/api/0/stream/contents/reading-list?output=json&n=1000`, { headers });
+      const { items } = v.parse(Articles, await response.json());
+
+      return items.map((item) => ({
+        url: item.canonical[0].href,
+        title: item.title,
+        summary: item.summary.content,
+        author: item.author,
+        date: new Date(item.published * 1000).toISOString().slice(0, 10),
+        categories: item.categories.filter((category) => !category.startsWith('user/')),
+      }));
+    },
+    dispose: async () => {
+      await docker('stop', '--time', '1', id);
+    },
+  };
+}
+
+/**
+ * Has the W3C's validator read a feed.
+ *
+ * @param url - The feed's address, as a container reaches it.
+ * @returns What the validator says, its errors and warnings included.
+ */
+export const validateFeed = (url: string): Promise<string> =>
+  docker('run', '--rm', ...HOST, VALIDATORS, 'sh', '-c', 'python demo.py "$1" A || true', 'sh', url);
+
+/**
+ * Validates a sitemap against the official schema, without any network.
+ *
+ * @param xml - The sitemap.
+ * @returns The schema's errors, empty when there are none.
+ */
+export async function validateSitemap(xml: string): Promise<string> {
+  const args = ['run', '--rm', '--interactive', '--network', 'none', VALIDATORS, 'python', '/sitemap.py', 'schema'];
+  const child = spawn('docker', args, { stdio: ['pipe', 'pipe', 'pipe'] });
+
+  child.stdin.end(xml);
+
+  const [output, errors] = await Promise.all([text(child.stdout), text(child.stderr)]);
+
+  return `${output}${errors}`.trim();
+}
+
+/**
+ * Has a crawler find the site's pages from its `robots.txt`.
+ *
+ * @param origin - The site's address, as a container reaches it.
+ * @returns Each page found, with its date when it has one.
+ */
+export async function crawlSitemap(origin: string): Promise<v.InferOutput<typeof Pages>> {
+  return v.parse(
+    Pages,
+    JSON.parse(await docker('run', '--rm', ...HOST, VALIDATORS, 'python', '/sitemap.py', 'crawl', origin)),
+  );
+}

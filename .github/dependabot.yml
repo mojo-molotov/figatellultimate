@@ -34,3 +34,12 @@ updates:
     commit-message:
       prefix: ci
       include: scope
+
+  # The conformance tests' images, pinned by digest (`pnpm test:conformance`).
+  - package-ecosystem: docker
+    directory: /tooling/conformance
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope

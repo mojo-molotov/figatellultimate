@@ -39,8 +39,16 @@ const config: ViteUserConfig = defineConfig({
       join(ROOT, 'tooling', 'console.setup.ts'),
     ],
     include: ['**/*.test.{ts,tsx}'],
-    // `*.lab.test.ts`: the watch lab, run by `pnpm test:lab` only; `*.cli.test.ts`: the built CLI, `pnpm test:cli`.
-    exclude: ['**/node_modules/**', '**/dist/**', '**/fixtures/**', '**/*.lab.test.ts', '**/*.cli.test.ts'],
+    // `*.lab.test.ts`: the watch lab, run by `pnpm test:lab` only; `*.cli.test.ts`: the built CLI, `pnpm test:cli`;
+    // `*.conformance.test.ts`: the conformance tests, `pnpm test:conformance`.
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/fixtures/**',
+      '**/*.lab.test.ts',
+      '**/*.cli.test.ts',
+      '**/*.conformance.test.ts',
+    ],
     typecheck: {
       enabled: true,
       include: ['**/*.test-d.{ts,tsx}'],

@@ -17,6 +17,7 @@ description: Write figatellultimate's tests in the right family and the right sh
 | a user meets on the command line: help, usage errors, output, exit code, signals | cli | `__tests__/x.cli.test.ts` | `pnpm test:cli` after `pnpm build`, every push |
 | that depends on real layout, focus, keyboard, pointer | browsers | the component's ordinary test file | `pnpm test:browser`, weekly |
 | that depends on timing under load (the watch under bursts, a race only repetition shows) | lab | `__tests__/x.lab.test.ts` | `pnpm test:lab`, weekly |
+| of a file other software reads: the RSS feed, the sitemap | conformance | `tooling/conformance/__tests__/feed-sitemap.conformance.test.ts` | `pnpm test:conformance`, weekly, Docker running |
 | of the example as a site: routes, metadata, navigation | example | `examples/next` scripts | `example:build`, `example:verify`, `example:browse` |
 
 A behavior lives in one family. The CLI's surface is not also tested in process; a component's layout is not mocked in happy-dom and checked again by a browser test of its own: the browser family replays the same file.
@@ -55,6 +56,14 @@ A test whose project a tool loads from `node_modules` (Content Collections loadi
 
 Use a fast-check property where an invariant holds for a whole space: a total parser, a round trip, a URL reading. Hand-picked cases become the property's `examples`, checked first. The seed is fixed (`tooling/fast-check.setup.ts`); `FC_SEED=<n> pnpm test` explores another draw, and a counterexample it finds becomes an example. A generator that could produce a degenerate case (an empty list, an input equal to the output) is filtered, or the test asserts its precondition.
 
+## Files other software reads
+
+The scenarios check the XML figatellultimate writes against what we believe is right; the conformance family checks it with tools that know nothing of us. It once found a sitemap whose dates the official schema refuses, in a file every scenario accepted. A copy of the example is built and served, then FreshRSS subscribes to it, the W3C's validator reads its feed, the official schema and a crawler its sitemap.
+
+- Free tools only, run in containers on the machine, pinned (`tooling/conformance/*.Dockerfile`): never an online validator.
+- Check the mapping itself (order, escaping, dates) in the package's scenarios: they run at every push, the conformance tests weekly.
+- After a change to `feed.ts`, `sitemap.ts` or their routes, run `pnpm test:conformance` before pushing.
+
 ## Severity
 
 Allure sorts the reports by severity, read from the end of a test's title: `@allure.label.severity:critical`. Most tests carry none, which reads as an ordinary one. Judge what a user of the site loses when the behavior breaks, never copy the severity of the test above:
@@ -78,6 +87,7 @@ pnpm test                                     # every package, through Turborepo
 pnpm test:cli                                 # the CLI's surface, built first
 pnpm test:browser <file>                      # Chromium, Firefox, WebKit
 pnpm test:lab                                 # the lab, built first
+pnpm test:conformance                             # the feed and the sitemap in outside tools, Docker running
 pnpm test:coverage                            # a report on the pure code, never a threshold
 ```
 

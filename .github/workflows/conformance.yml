@@ -1,0 +1,72 @@
+name: Conformance
+
+# The example's feed and sitemap, read by a feed reader, the W3C's validator, the official schema and a crawler, each in
+# a container of the runner: no online service. Weekly and on demand; Linux only, the one runner with Docker's images.
+on:
+  schedule:
+    - cron: '30 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    name: Feed and sitemap
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Have the feed and the sitemap read
+        run: pnpm test:conformance
+      - name: Upload the Allure results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: allure-results-conformance
+          path: allure-results/
+          retention-days: 1
+
+  # This workflow's Allure report, published under /conformance/ next to the others (see the reports-publish action).
+  report:
+    name: Publish the report
+    needs: conformance
+    if: always() && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # A family's publications one at a time; each family has its own branch, so families publish independently.
+    concurrency:
+      group: allure-reports-conformance
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: allure-results-conformance
+          path: allure-results
+        continue-on-error: true
+      - if: hashFiles('allure-results/**') != ''
+        uses: ./.github/actions/reports-publish
+        with:
+          family: conformance
+          title: Conformance (weekly)
+          frequency: weekly
