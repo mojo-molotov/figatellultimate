@@ -3,7 +3,7 @@
 // of the copy, then timed (figatellultimate build, typecheck, next build, search index) and measured (JavaScript,
 // HTML, generated code, navigation in Chromium, a burst of clicks on next with the server a cold CDN away, with and
 // without the listings' batches). Plain Node, as `verify.ts`.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -81,6 +81,26 @@ rmSync(target, { recursive: true, force: true });
 mkdirSync(target, { recursive: true });
 cpSync(example, target, { recursive: true, filter: (source) => !SKIP.has(basename(source)) });
 symlinkSync(join(example, 'node_modules'), join(target, 'node_modules'), 'dir');
+
+// A repository of its own, as a user's site: Tailwind gives up every exclusion in a folder git ignores, as `.tmp/` is,
+// and would read the 180,000 files of the packages at each build. A link is no folder for git: named without a slash.
+const git = spawnSync('git', ['init', '--quiet', target], { encoding: 'utf8' });
+
+if (git.status !== 0) throw new Error(`git init failed in the copy: ${git.stderr}`);
+
+writeFileSync(join(target, '.git', 'info', 'exclude'), 'node_modules\n');
+
+// Next stops at the nearest repository, and the packages are in the workspace's: the copy's config names it.
+const nextConfig = join(target, 'next.config.ts');
+const configured = readFileSync(nextConfig, 'utf8');
+const options = 'const nextConfig: NextConfig = {';
+
+if (!configured.includes(options)) throw new Error(`next.config.ts no longer holds "${options}"`);
+
+writeFileSync(
+  nextConfig,
+  configured.replace(options, `${options}\n  turbopack: { root: ${JSON.stringify(join(example, '..', '..'))} },`),
+);
 
 // --- The content: real posts' bodies, new titles, dates, tags and authors (deterministic) ------------------------
 let seed = 42;
