@@ -113,8 +113,13 @@ try {
 
   expectThat('the build accepts them once the line is there', accepted.ok, accepted.output);
 
-  // Written by the search brick: without it, the site has no index to check.
+  // Written by the search brick: without it, the site has no index to check. Run here too, since the brick added to a
+  // site leaves its build script alone.
   if (existsSync(join(root, 'scripts', 'search.ts'))) {
+    const indexed = spawnSync(process.execPath, [join('scripts', 'search.ts')], { cwd: root, encoding: 'utf8' });
+
+    expectThat('the search index builds', indexed.status === 0, `${indexed.stdout}${indexed.stderr}`);
+
     const { all, withoutCollections } = searchBundles();
 
     expectThat(
