@@ -5,7 +5,7 @@ import { FileSystem } from '@japa/file-system';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { cacheFileOf } from '../build-cache.js';
-import { cachedKeyUsage } from '../usage-cache.js';
+import { cachedKeyUsage, outdatedScanOf, scanToKeep } from '../usage-cache.js';
 import type { KeyUsage, KeyUsageInput } from '../usage.js';
 
 const app = new FileSystem(join(import.meta.dirname, '..', '..', '..', '.tmp', randomUUID()));
@@ -41,8 +41,8 @@ afterEach(() => app.cleanup());
 describe('the scan of unused messages kept between builds', () => {
   it('gives the kept result back, without building a program, while nothing changed', () => {
     const { scan, calls } = countingScan();
-    const first = cachedKeyUsage(inputOf(), scan);
-    const second = cachedKeyUsage(inputOf(), scan);
+    const first = cachedKeyUsage(inputOf(), { scan });
+    const second = cachedKeyUsage(inputOf(), { scan });
 
     expect(calls()).toBe(1);
     expect([...(second?.used ?? [])]).toEqual([...(first?.used ?? [])]);
@@ -58,9 +58,9 @@ describe('the scan of unused messages kept between builds', () => {
   ])('scans the app again after a change to %s', async (_change, change) => {
     const { scan, calls } = countingScan();
 
-    cachedKeyUsage(inputOf(), scan);
+    cachedKeyUsage(inputOf(), { scan });
     await change();
-    cachedKeyUsage(inputOf(), scan);
+    cachedKeyUsage(inputOf(), { scan });
 
     expect(calls()).toBe(2);
   });
@@ -68,8 +68,8 @@ describe('the scan of unused messages kept between builds', () => {
   it('scans the app again for other keys', () => {
     const { scan, calls } = countingScan();
 
-    cachedKeyUsage(inputOf(), scan);
-    cachedKeyUsage(inputOf(['ui.title', 'ui.fresh']), scan);
+    cachedKeyUsage(inputOf(), { scan });
+    cachedKeyUsage(inputOf(['ui.title', 'ui.fresh']), { scan });
 
     expect(calls()).toBe(2);
   });
@@ -79,11 +79,53 @@ describe('the scan of unused messages kept between builds', () => {
     async (text) => {
       const { scan, calls } = countingScan();
 
-      cachedKeyUsage(inputOf(), scan);
+      cachedKeyUsage(inputOf(), { scan });
       await app.create(cacheFileOf('', 'unused-messages.json'), text);
 
-      expect(cachedKeyUsage(inputOf(), scan)?.used.has('ui.title')).toBe(true);
+      expect(cachedKeyUsage(inputOf(), { scan })?.used.has('ui.title')).toBe(true);
       expect(calls()).toBe(2);
     },
   );
+
+  it('uses a scan made ahead, without another program, while the app is the one it read', async () => {
+    const { scan, calls } = countingScan();
+
+    cachedKeyUsage(inputOf(), { scan });
+    await app.create('app.ts', "export const title = 'ui.dead';\n");
+
+    const ahead = scanToKeep(inputOf(), () => ({
+      used: new Set(['ui.dead']),
+      kept: [],
+      read: [join(app.basePath, 'app.ts')],
+    }));
+
+    expect([...(cachedKeyUsage(inputOf(), { scan, ahead })?.used ?? [])]).toEqual(['ui.dead']);
+    // Kept in its turn, for the next build.
+    expect([...(cachedKeyUsage(inputOf(), { scan })?.used ?? [])]).toEqual(['ui.dead']);
+    expect(calls()).toBe(1);
+  });
+
+  it.each([
+    ['a file it read', () => app.create('app.ts', "export const other = 'ui.title';\n"), inputOf()],
+    ['the root files', () => app.create('more.ts', 'export {};\n'), inputOf()],
+    ['the keys', () => Promise.resolve(), inputOf(['ui.title', 'ui.fresh'])],
+  ])('scans again when %s changed since the scan made ahead', async (_change, change, input) => {
+    const { scan, calls } = countingScan();
+    const ahead = scanToKeep(inputOf(), () => ({ used: new Set(), kept: [], read: [join(app.basePath, 'app.ts')] }));
+
+    await change();
+
+    expect(cachedKeyUsage(input, { scan, ahead })?.used.has('ui.title')).toBe(true);
+    expect(calls()).toBe(1);
+  });
+
+  it('asks the kept scan again only once the app changed', async () => {
+    expect(outdatedScanOf(app.basePath)).toBeUndefined();
+
+    cachedKeyUsage(inputOf(), { scan: countingScan().scan });
+    expect(outdatedScanOf(app.basePath)).toBeUndefined();
+
+    await app.create('app.ts', "export const title = 'ui.dead';\n");
+    expect(outdatedScanOf(app.basePath)).toEqual(inputOf());
+  });
 });

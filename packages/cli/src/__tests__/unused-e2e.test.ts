@@ -231,7 +231,8 @@ describe('unused messages, end to end', () => {
     // The kept scan claims the app uses the dead key: a build giving it back warns nothing, one scanning again does.
     const kept = await project.contents(cache);
 
-    expect(kept).not.toContain('"ui.dead"');
+    expect(kept).toContain('"used":[');
+    expect(kept).not.toContain('"used":["ui.dead"');
     await project.create(cache, kept.replace('"used":[', '"used":["ui.dead",'));
     await project.create('content/blog/news/second.mdx', '---\ntitle: Second\n---\nSecond.\n');
 

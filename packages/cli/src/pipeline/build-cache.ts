@@ -4,7 +4,7 @@
  *
  *     node_modules/.cache/figatellultimate/
  *         readings.json          each entry's reading, by its id, with the digest of the body it was counted on
- *         unused-messages.json   the keys the app's code uses, with the digest of every file its program read
+ *         unused-messages.json   the keys the app's code uses, what the scan was asked, the digest of each file read
  *
  * Key design decisions:
  *     - In `node_modules/.cache/`, where build tools keep theirs: ignored by Git and by every packager, removed with

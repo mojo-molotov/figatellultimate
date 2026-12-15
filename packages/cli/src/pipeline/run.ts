@@ -5,7 +5,8 @@
  *
  * Key design decision: the unused messages are read from the app's types, which import `.figatellultimate/`. `build`
  * reads them after writing. `check` writes nothing, so it reads them only when the output on disk is what this run
- * would write, and otherwise says it skipped: stale types would report keys the app does use.
+ * would write, and otherwise says it skipped: stale types would report keys the app does use. The scan starts with the
+ * run, on a thread, when the app changed (`usage-ahead.ts`); its result counts only if the run leaves the output alone.
  *
  * Invariants, checked by `e2e.test.ts` and `unused-e2e.test.ts`:
  *     - A run with errors, or an aborted run, writes nothing.
@@ -40,6 +41,7 @@ import { loadMessageModules } from '../input/load-messages.js';
 import { missingImages } from './images.js';
 import { missingMdxComponents } from './mdx.js';
 import { loadReadings, saveReadings } from './build-cache.js';
+import { startScanAhead, type ScanAhead } from './usage-ahead.js';
 import { cachedKeyUsage } from './usage-cache.js';
 
 /**
@@ -163,17 +165,25 @@ async function isWritten(
   return true;
 }
 
-/** The app's unused messages, read from its types once `.figatellultimate/` is written. */
-function unusedMessagesOf(
+/**
+ * The app's unused messages, read from its types once `.figatellultimate/` is written; `ahead` is the scan made
+ * meanwhile, given only when the output is what it was when that scan started.
+ */
+async function unusedMessagesOf(
   config: FigatellultimateConfig,
   directory: string,
   outputDirectory: string,
   model: MessagesModel,
-): { check: UnusedMessagesCheck; diagnostics: readonly MessageDiagnostic[] } {
+  ahead: ScanAhead | undefined,
+): Promise<{ check: UnusedMessagesCheck; diagnostics: readonly MessageDiagnostic[] }> {
   const messages = config.messages;
   const folder = join(directory, ...(messages?.directory ?? 'messages').split('/'));
   const markers = messages?.schema === undefined ? [] : [join(folder, ...messages.schema.split('/'))];
-  const usage = cachedKeyUsage({ directory, keys: referenceKeys(model), skip: [outputDirectory, folder], markers });
+
+  const usage = cachedKeyUsage(
+    { directory, keys: referenceKeys(model), skip: [outputDirectory, folder], markers },
+    { ahead: await ahead?.result },
+  );
 
   if (usage === undefined) return { check: 'no-tsconfig', diagnostics: [] };
 
@@ -197,6 +207,17 @@ function unusedMessagesOf(
  *   valid state.
  */
 export async function runOnce(input: RunInput): Promise<RunResult> {
+  const ahead =
+    input.unused === true && input.config.messages !== undefined ? startScanAhead(input.directory) : undefined;
+
+  try {
+    return await runWith(input, ahead);
+  } finally {
+    ahead?.stop();
+  }
+}
+
+async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<RunResult> {
   const { config, directory, mode, write, signal } = input;
   // A watch's memo, empty on its first run, starts from the last build's too.
   const kept = input.readings === undefined || input.readings.size === 0 ? loadReadings(directory) : undefined;
@@ -246,7 +267,7 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
           outputDirectory,
           emit({ config, assembly, outputDirectory, messages: messages.model, readings }),
         ))
-        ? unusedMessagesOf(config, directory, outputDirectory, messages.model)
+        ? await unusedMessagesOf(config, directory, outputDirectory, messages.model, ahead)
         : { check: 'stale' as const, diagnostics: [] }
       : undefined;
 
@@ -272,8 +293,15 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
   if (committed.ok && input.readings === undefined && readings !== undefined)
     saveReadings(directory, readings, assembly.entries);
 
+  const untouched = committed.ok && committed.value.written === 0 && committed.value.removed === 0;
+
+  // Of no use any more, and the scan to make needs the processor.
+  if (!untouched) ahead?.stop();
+
   const unused =
-    checksUnused && committed.ok ? unusedMessagesOf(config, directory, outputDirectory, messages.model) : undefined;
+    checksUnused && committed.ok
+      ? await unusedMessagesOf(config, directory, outputDirectory, messages.model, untouched ? ahead : undefined)
+      : undefined;
 
   return {
     assembly,
