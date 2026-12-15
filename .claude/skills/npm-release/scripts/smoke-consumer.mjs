@@ -91,8 +91,14 @@ function entries(manifest) {
 
 const consumer = mkdtempSync(join(tmpdir(), 'smoke-consumer-'));
 const failures = [];
-const run = (file, fileArgs, options = {}) =>
-  spawnSync(file, fileArgs, { cwd: consumer, encoding: 'utf8', shell: onWindows, timeout: 5 * 60_000, ...options });
+// A shell for npm only, a `.cmd` on Windows: `cmd` would split the code given to Node at its spaces.
+const run = (file, fileArgs) =>
+  spawnSync(file, fileArgs, {
+    cwd: consumer,
+    encoding: 'utf8',
+    shell: onWindows && file !== process.execPath,
+    timeout: 5 * 60_000,
+  });
 
 try {
   writeFileSync(
