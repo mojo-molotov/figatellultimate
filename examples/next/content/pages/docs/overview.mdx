@@ -1,0 +1,111 @@
+---
+featuredPictureUrl: /covers/placeholder-1.jpeg
+title: 'Présentation'
+metadescription: 'Un article écrit, un site complet autour : ce que figatellultimate fait de vos fichiers, et la page à ouvrir selon votre besoin.'
+order: 0
+---
+
+# Présentation
+
+Vous écrivez un fichier, et figatellultimate construit tout ce que le site en montre&nbsp;:
+
+```text
+content/blog/news/launch.mdx
+├── /blog/news/launch  # l’article
+├── /blog/news         # sa carte dans la catégorie
+├── /authors/ada       # sa carte chez son auteur
+├── /feed.xml          # son annonce aux abonnés
+└── /sitemap.xml       # son adresse pour les moteurs de recherche
+```
+
+Le résultat est un site Next.js aux pages déjà construites.  
+Il reste votre projet&nbsp;: chaque partie se règle, se remplace ou se complète avec vos composants React.
+
+## Contrôles du build
+
+<Corsicamon who="donkey-sausage" size="mini" mood="suspicious">
+  Est-ce que je verrai mes erreurs avant mes lecteurs&nbsp;?
+</Corsicamon>
+
+Oui. Le build relit tout le contenu et s’arrête sur ce qu’un lecteur aurait trouvé cassé&nbsp;:
+
+```text
+$ figatellultimate build
+  content/blog/news/launch.mdx
+    ✖ "relase" is not a known tags term (field "tags")  [unknown-taxonomy-term]
+      → did you mean "release"?
+```
+
+Il repère de la même façon une image introuvable, un bouton oublié dans une langue ou deux pages à la même adresse. Pendant ce temps, la version déjà en ligne ne bouge pas.
+
+## Points de départ
+
+<Corsicamon who="donkey-sausage" size="mini" mood="shy">
+  Est-ce que je dois tout lire avant d’écrire mon premier article&nbsp;?
+</Corsicamon>
+
+Non, deux pages suffisent. [Installation](/docs/installation) crée un site en une commande, et [Rédaction du contenu](/docs/content) vous accompagne du premier fichier à l’article illustré.
+
+Les autres pages suivent la vie du site, de ses premiers articles à sa mise en ligne. Chacune se lit seule, le jour où vous en avez besoin. Vous pouvez aussi entrer par votre situation&nbsp;:
+
+| Votre situation                   | Page                                      |
+| --------------------------------- | ----------------------------------------- |
+| Votre site Next.js existe déjà.   | [Projet existant](/docs/existing-project) |
+| Vous cherchez une option précise. | [Configuration](/docs/configuration)      |
+| Quelque chose ne marche pas.      | [Dépannage](/docs/troubleshooting)        |
+
+## Contenu
+
+Un site commence souvent par quelques pages dans une langue.  
+Il gagne ensuite un blog, une traduction, un article qui s’anime&nbsp;:
+
+| Pour                                                             | Page                                   |
+| ---------------------------------------------------------------- | -------------------------------------- |
+| Publier en plusieurs langues, une page à la fois                 | [Langues](/docs/languages)             |
+| Classer les articles par catégories, tags, auteurs et séries     | [Blog](/docs/blog)                     |
+| Glisser une FAQ, un graphique ou une démonstration dans le texte | [Composants MDX](/docs/mdx-components) |
+
+## Apparence
+
+Le site a dès le départ un thème clair et un thème sombre.  
+Vous le mettez ensuite à vos couleurs, puis vous changez ce que vous voulez de sa mise en page&nbsp;:
+
+| Pour                                                      | Page                         |
+| --------------------------------------------------------- | ---------------------------- |
+| Choisir un thème, une palette, la couleur de votre marque | [Interface](/docs/interface) |
+| Retrouver ces couleurs dans vos utilitaires               | [Tailwind](/docs/tailwind)   |
+| Changer le pied de page, la page 404 ou un seul article   | [Next.js](/docs/nextjs)      |
+
+## Lecteurs et moteurs de recherche
+
+Un article publié doit encore être trouvé, sur le site comme ailleurs&nbsp;:
+
+| Pour                                                       | Page                                                |
+| ---------------------------------------------------------- | --------------------------------------------------- |
+| Laisser chaque lecteur chercher dans sa langue             | [Fonctionnalité de recherche](/docs/search)         |
+| Filtrer une longue liste, et partager la vue par un lien   | [Collections à facettes](/docs/faceted-collections) |
+| Choisir ce que montrent Google et les réseaux sociaux      | [Référencement](/docs/seo)                          |
+| Donner aux assistants IA une version Markdown de vos pages | [Assistants IA](/docs/llms)                         |
+
+## Textes et code
+
+Vos composants se servent du même contenu que les pages, avec la même vérification&nbsp;: un texte ou un article qui n’existe plus ne compile pas.
+
+| Pour                                         | Page                                |
+| -------------------------------------------- | ----------------------------------- |
+| Traduire un bouton, accorder un pluriel      | [Messages](/docs/messages)          |
+| Afficher vos derniers articles sur l’accueil | [Code généré](/docs/generated-code) |
+
+## Mise en ligne
+
+Reliez le site à un hébergeur, et chaque `git push` le met à jour.  
+Vos pull requests peuvent même refuser une faute de contenu avant la publication&nbsp;:
+
+| Pour                                                      | Page                              |
+| --------------------------------------------------------- | --------------------------------- |
+| Publier chez un hébergeur ou sur votre serveur            | [Mise en ligne](/docs/deployment) |
+| Vérifier les pull requests, ajouter une langue ou un blog | [Ligne de commande](/docs/cli)    |
+
+<Corsicamon who="donkey-sausage" size="big" mood="grinning" caption="Donkey Sausage vous félicite&nbsp;!">
+  Vous savez ce que le site fait de vos fichiers, et quelle page ouvrir pour la suite.
+</Corsicamon>

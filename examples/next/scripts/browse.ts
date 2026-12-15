@@ -394,10 +394,10 @@ scenario('Accessibility', 'Visible navbar focus ring', async (_browser, open) =>
 // The section's series starts open on its first page. On client navigation, the next page gets its own disclosure,
 // closed, rather than keeping the first page's open state.
 scenario('Content', 'Series disclosure state per page', async (_browser, open) => {
-  const page = await open('/docs/installation');
+  const page = await open('/docs/overview');
   const details = page.locator('[data-slot="series-details"]').filter({ visible: true });
 
-  check((await details.getAttribute('open')) !== null, '/docs/installation: the section series should start open');
+  check((await details.getAttribute('open')) !== null, '/docs/overview: the section series should start open');
   await page.locator('[data-slot="series-link"][href="/docs/configuration"]').click();
   await page.waitForURL(`${base}/docs/configuration`);
   await page.waitForFunction(

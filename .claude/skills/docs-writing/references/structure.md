@@ -39,6 +39,16 @@ A documentation needs one troubleshooting page: a reader arrives with a symptom 
 - **One fact, one page**: a pitfall of one feature stays on that feature's page, under its own heading; the troubleshooting page holds the symptoms whose cause is not where the reader would look. When an entry needs a fact another page explains (the search index is built after the site), it keeps one sentence of it and the fix, never the explanation.
 - **Mascots**: `casu-martzu`, the bug, is this page's Corsicamon (`mascots.md`): a mini where a reader would ask « pourquoi ça ? », at most one per entry, and often none.
 
+### Overview
+
+A documentation of twenty pages needs a first one that presents the others (`docs/overview.mdx`, « Présentation »). Its reader knows the product's name and little else, and asks two things: what do I gain here, and where do I go? It is neither the home page, which convinces, nor the installation, which starts the work.
+
+- **Value before the plan.** It opens on what the tool does with one file the reader writes, shown whole (the post, its card in the category, its line in the feed), then on one real message of the build. « Cette documentation comprend… » comes after, or never.
+- **Two pages, then a choice.** It names the two pages that are enough to start, then the entries of the readers who are elsewhere (an existing project, an option to look up, a failure).
+- **Rows say a need, never a page's subject.** « Classer les articles par catégories, tags, auteurs et séries » leads to « Blog »; « Tout sur le blog » says nothing. A need comes from the page's own questions and meta description, so it is true of the page.
+- **Sections follow the life of a site** (content, look, readers, code, release), each opened by one sentence that says why its reader gets there, not what the section contains.
+- **The only page of links.** Every other page stands alone; this one links them all, each under its own title (checked by `tooling/__tests__/example-docs.test.ts`): a page added or renamed is added or renamed here.
+
 ## 2. Headings
 
 Headings are read alone more often than the text: in the table of contents, in search results, when skimming. Read them in sequence with no body; they must tell the reader what each section covers.

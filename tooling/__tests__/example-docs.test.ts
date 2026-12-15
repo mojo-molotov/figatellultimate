@@ -7,6 +7,8 @@
  * Key design decisions:
  *     - No page links another page of the documentation: each stands alone, saying the one fact it needs where a
  *       link would send the reader elsewhere. Code blocks aside, which show code, not links.
+ *     - The overview is the exception, and its job: it links every page, under the page's own title, so that a new page
+ *       cannot be left out of it nor a renamed one keep its old name there.
  *     - Every snippet of a file opens on a comment naming that file with its path (`// lib/site.ts`, `# content/…`
  *       under an MDX frontmatter's `---`): a reader copies it into the right file without guessing. Commands,
  *       terminal views and trees (`sh`, `text`) are no file and name none.
@@ -44,6 +46,9 @@ const collections = [
 const pages = readdirSync(PAGES, { recursive: true, encoding: 'utf8' })
   .filter((path) => /(^|\/)docs\/[^/]+\.mdx$/.test(path.split('\\').join('/')))
   .map((path) => ({ path: path.split('\\').join('/'), text: readFileSync(join(PAGES, path), 'utf8') }));
+
+/** The documentation's first page, which presents the others. */
+const isOverview = (path: string): boolean => path.endsWith('docs/overview.mdx');
 
 const MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'] as const;
 
@@ -165,9 +170,29 @@ describe("the example's documentation", () => {
     expect(commands.flatMap((command) => installFaults(command).brought)).toEqual([]);
   });
 
-  it.each(pages)('$path: links no other page of the documentation', ({ text }) => {
-    const prose = text.replace(/^```[\s\S]*?^```/gm, '');
+  it.each(pages.filter(({ path }) => !isOverview(path)))(
+    '$path: links no other page of the documentation',
+    ({ text }) => {
+      const prose = text.replace(/^```[\s\S]*?^```/gm, '');
 
-    expect(prose.match(/\]\((?:\.{1,2}\/|\/(?:en\/)?docs)[^)]*\)|href="\/(?:en\/)?docs[^"]*"/g) ?? []).toEqual([]);
-  });
+      expect(prose.match(/\]\((?:\.{1,2}\/|\/(?:en\/)?docs)[^)]*\)|href="\/(?:en\/)?docs[^"]*"/g) ?? []).toEqual([]);
+    },
+  );
+
+  it.each(pages.filter(({ path }) => isOverview(path)))(
+    '$path: links every other page, by its title',
+    ({ path, text }) => {
+      const folder = path.slice(0, path.lastIndexOf('/') + 1);
+
+      const others = pages
+        .filter((page) => page.path.startsWith(folder) && !/\/(?:overview|index)\.mdx$/.test(page.path))
+        .map((page) => `[${/^title: '(.+)'$/m.exec(page.text)?.[1] ?? ''}](/${page.path.replace(/\.mdx$/, '')})`);
+
+      // Precondition: the folder's pages were read.
+      expect(others.length).toBeGreaterThan(10);
+      expect([...text.matchAll(/\[[^\]]+\]\(\/(?:en\/)?docs[^)]*\)/g)].map(([link]) => link).sort()).toEqual(
+        others.sort(),
+      );
+    },
+  );
 });

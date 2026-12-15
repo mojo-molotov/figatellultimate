@@ -1459,7 +1459,7 @@ suite.group('Content', 'Documentation order, pager and section box');
   const order = hrefsOf(htmlOf('/docs') ?? '', 'entry-card-link');
 
   check(
-    order.slice(0, 4).join() === '/docs/installation,/docs/existing-project,/docs/content,/docs/languages',
+    order.slice(0, 4).join() === '/docs/overview,/docs/installation,/docs/existing-project,/docs/content',
     `/docs: not in its reading order [${order.join(', ')}]`,
   );
 
@@ -1467,23 +1467,23 @@ suite.group('Content', 'Documentation order, pager and section box');
     ['', (total: number) => `Page 2 sur ${String(total)}`],
     ['/en', (total: number) => `Page 2 of ${String(total)}`],
   ] as const) {
-    const first = htmlOf(`${prefix}/docs/installation`) ?? '';
-    const url = `${prefix}/docs/existing-project`;
+    const first = htmlOf(`${prefix}/docs/overview`) ?? '';
+    const url = `${prefix}/docs/installation`;
     const html = htmlOf(url) ?? '';
     const pager = html.match(/<nav[^>]*data-slot="pager".*?<\/nav>/s)?.[0] ?? '';
 
     check(
       first.includes('<details data-slot="series-details" open=""'),
-      `${prefix}/docs/installation: the first page's section box should start open`,
+      `${prefix}/docs/overview: the first page's section box should start open`,
     );
 
     check(
-      new RegExp(
-        `href="${prefix}/docs/installation"[^>]*rel="prev"|rel="prev"[^>]*href="${prefix}/docs/installation"`,
-      ).test(pager) &&
-        new RegExp(`href="${prefix}/docs/content"[^>]*rel="next"|rel="next"[^>]*href="${prefix}/docs/content"`).test(
-          pager,
-        ),
+      new RegExp(`href="${prefix}/docs/overview"[^>]*rel="prev"|rel="prev"[^>]*href="${prefix}/docs/overview"`).test(
+        pager,
+      ) &&
+        new RegExp(
+          `href="${prefix}/docs/existing-project"[^>]*rel="next"|rel="next"[^>]*href="${prefix}/docs/existing-project"`,
+        ).test(pager),
       `${url}: no previous and next pages`,
     );
     check(!pager.includes('data-slot="pager-progress"'), `${url}: the pager still shows the page's place`);

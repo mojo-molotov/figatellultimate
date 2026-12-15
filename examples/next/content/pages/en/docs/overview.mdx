@@ -1,0 +1,109 @@
+---
+title: 'Overview'
+metadescription: 'One post written, a whole site around it: what figatellultimate makes of your files, and which page to open for what you need.'
+---
+
+# Overview
+
+You write one file, and figatellultimate builds everything the site shows of it:
+
+```text
+content/blog/news/en/launch.mdx
+├── /en/blog/news/launch  # the post
+├── /en/blog/news         # its card in the category
+├── /en/authors/ada       # its card on its author’s page
+├── /en/feed.xml          # its announcement to subscribers
+└── /sitemap.xml          # its address for search engines
+```
+
+The result is a Next.js site whose pages are already built.  
+It remains your project: every part can be set, replaced or extended with your own React components.
+
+## Build checks
+
+<Corsicamon who="donkey-sausage" size="mini" mood="suspicious">
+  Will I see my mistakes before my readers do?
+</Corsicamon>
+
+Yes. The build reads all the content and stops on what a reader would have found broken:
+
+```text
+$ figatellultimate build
+  content/blog/news/en/launch.mdx
+    ✖ "relase" is not a known tags term (field "tags")  [unknown-taxonomy-term]
+      → did you mean "release"?
+```
+
+It catches in the same way a missing image, a button forgotten in one language or two pages at the same address. Meanwhile, the version already online stays as it is.
+
+## Starting points
+
+<Corsicamon who="donkey-sausage" size="mini" mood="shy">
+  Do I have to read everything before I write my first post?
+</Corsicamon>
+
+No, two pages are enough. [Installation](/en/docs/installation) creates a site with one command, and [Content authoring](/en/docs/content) takes you from the first file to an illustrated post.
+
+The other pages follow the life of the site, from its first posts to its release. Each one reads on its own, on the day you need it. You can also start from where you are:
+
+| Where you are                     | Page                                          |
+| --------------------------------- | --------------------------------------------- |
+| Your Next.js site already exists. | [Existing project](/en/docs/existing-project) |
+| You are looking for one option.   | [Configuration](/en/docs/configuration)       |
+| Something doesn’t work.           | [Troubleshooting](/en/docs/troubleshooting)   |
+
+## Content
+
+A site often starts with a few pages in one language.  
+Then it gains a blog, a translation, a post that moves:
+
+| To                                                    | Page                                      |
+| ----------------------------------------------------- | ----------------------------------------- |
+| Publish in several languages, one page at a time      | [Languages](/en/docs/languages)           |
+| Sort posts by category, tag, author and series        | [Blog](/en/docs/blog)                     |
+| Slip an FAQ, a chart or a demonstration into the text | [MDX components](/en/docs/mdx-components) |
+
+## Look
+
+The site has a light and a dark theme from the start.  
+You then give it your colors, and change what you want of its layout:
+
+| To                                               | Page                            |
+| ------------------------------------------------ | ------------------------------- |
+| Choose a theme, a palette, your brand’s color    | [Interface](/en/docs/interface) |
+| Find these colors in your utilities              | [Tailwind](/en/docs/tailwind)   |
+| Change the footer, the 404 page or a single post | [Next.js](/en/docs/nextjs)      |
+
+## Readers and search engines
+
+A published post still has to be found, on the site and elsewhere:
+
+| To                                                  | Page                                                |
+| --------------------------------------------------- | --------------------------------------------------- |
+| Let every reader search in their language           | [Search feature](/en/docs/search)                   |
+| Filter a long list, and share the view with a link  | [Faceted collections](/en/docs/faceted-collections) |
+| Choose what Google and social networks show         | [Search engines](/en/docs/seo)                      |
+| Give AI assistants a Markdown version of your pages | [AI assistants](/en/docs/llms)                      |
+
+## Texts and code
+
+Your components use the same content as the pages, with the same check: a text or a post that no longer exists does not compile.
+
+| To                                      | Page                                      |
+| --------------------------------------- | ----------------------------------------- |
+| Translate a button, get a plural right  | [Messages](/en/docs/messages)             |
+| Show your latest posts on the home page | [Generated code](/en/docs/generated-code) |
+
+## Release
+
+Connect the site to a host, and every `git push` updates it.  
+Your pull requests can even refuse a content mistake before it is published:
+
+| To                                            | Page                              |
+| --------------------------------------------- | --------------------------------- |
+| Publish with a host or on your own server     | [Deployment](/en/docs/deployment) |
+| Check pull requests, add a language or a blog | [Command line](/en/docs/cli)      |
+
+<Corsicamon who="donkey-sausage" size="big" mood="grinning" caption="Donkey Sausage congratulates you!">
+  You know what the site makes of your files, and which page to open next.
+</Corsicamon>
