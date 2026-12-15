@@ -15,11 +15,14 @@ This page follows your documents, from their folder to their publication. For a 
 
 No. A preset declares the whole blog at once, and each of its options can still be changed.
 
-For the usual sections, `@figatellultimate/core` has three presets, each with its collection, its taxonomies and its navigation:
+For the usual sections, `@figatellultimate/core` has three presets:
 
 - `pagesCollection`, free-form pages at the root;
 - `blogPreset`, a blog with categories, pagination, tags, authors, series and related posts;
 - `landingPagesCollection`, flat landing pages, such as `/lp/offers-summer`, which the site’s search leaves out by default.
+
+`pagesCollection` and `landingPagesCollection` each give a collection.  
+`blogPreset` also gives the blog’s taxonomies and menu entry, hence the three `...blog` in this configuration:
 
 ```ts
 // figatellultimate.config.ts
@@ -46,6 +49,19 @@ export default defineConfig({
 });
 ```
 
+To depart from a preset on one point, pass that option and keep the rest.  
+A journal without subcategories, served at `/journal`, is written this way:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  base: 'journal',
+  levels: ['category'], // a single level of folders
+});
+
+// content/blog/news/launch.mdx → /journal/news/launch
+```
+
 ## Locales
 
 ### Site languages
@@ -68,7 +84,27 @@ defineConfig({
 });
 ```
 
-The `notation` applies to every collection: with `implicit`, the default language has no folder; with `explicit`, it has one like every other language. In a grammar, `locale()` only marks where that folder sits in the document’s path: whether it appears is decided in the same declaration as the languages.
+### Default language folder
+
+The `notation` decides whether the default language has a folder of its own, in every collection at once:
+
+```text
+# notation: 'implicit'
+content/blog/news/
+├── launch.mdx       # English, the default language
+└── ar/
+    └── launch.mdx   # Arabic
+
+# notation: 'explicit'
+content/blog/news/
+├── en/
+│   └── launch.mdx
+└── ar/
+    └── launch.mdx
+```
+
+Addresses stay the same from one notation to the other.  
+Their language prefix is set separately, with `urls.defaultLocale`.
 
 ### Missing translations
 
@@ -187,7 +223,8 @@ TypeScript and the build enforce the same rules: exactly one `slug()`, always la
 
 ### Free depth
 
-For documentation with a free folder depth:
+The folders of a documentation do not all have the same depth.  
+With `rest('path')`, a page can sit at the root as well as three folders down:
 
 ```ts
 // figatellultimate.config.ts
@@ -273,6 +310,26 @@ blog: defineCollection({
 
 A key of `testOnly` with no entry gives the same warning, under the `unused-test-only` code.
 
+### Reserved pages
+
+A contact page often has a layout of its own, with a form, while its text is better off translated with the others. Reserve its entry, then write its route:
+
+```ts
+// figatellultimate.config.ts
+pages: defineCollection({
+  /* … */
+  reserved: ['contact'], // content/pages/contact.mdx
+}),
+```
+
+```tsx
+// app/[locale]/contact/page.tsx
+const contact = await getPage({ locale, path: 'contact' });
+```
+
+The site no longer serves it by itself, and leaves it out of the menu, the lists and the sitemap.  
+Your route reads its text through the generated function, as it would for any page.
+
 ### Options
 
 | Option                                        | Effect                                                                                                                           |
@@ -294,6 +351,34 @@ A key of `testOnly` with no entry gives the same warning, under the `unused-test
 | `folderPages`                                 | Folders with a page of their own.                                                                                                |
 | `mounted`                                     | `false`: no page, content read through the generated functions only.                                                             |
 | `messages`                                    | Fields each folder must have in the messages.                                                                                    |
+
+## Collections without pages
+
+<Corsicamon who="coppa" size="mini" mood="scheming">
+  My customers’ reviews only show on the home page, do they each need a page?
+</Corsicamon>
+
+No, a collection can do without pages. The build checks its files and generates their types as it does for the others, and your code is what displays them.
+
+Declare it with `mounted: false`. Its entries then have no address, and no place in the sitemap or the search:
+
+```ts
+// figatellultimate.config.ts
+testimonials: defineCollection({
+  entry: 'testimonial',
+  base: '',
+  grammar: [locale(), slug()],
+  mounted: false,
+}),
+```
+
+```tsx
+// components/testimonials.tsx
+const ada = await getTestimonial({ locale: 'en', slug: 'ada' }); // content/testimonials/ada.mdx
+```
+
+The biographies of a blog’s authors are kept this way.  
+They show on each author’s page, which already has its address.
 
 ## Files
 
@@ -434,6 +519,33 @@ figatellultimate build
 → write urls: { trailingSlash: false } in figatellultimate.config.ts, or trailingSlash: true in next.config.ts
 ```
 
+### Composed address
+
+By default, each folder of the grammar becomes a piece of the address.  
+The `route` option decides otherwise, for instance to sort landing pages by campaign while keeping a short address:
+
+```ts
+// figatellultimate.config.ts
+landingPages: defineCollection({
+  entry: 'landingPage',
+  base: 'lp',
+  grammar: [segment('campaign'), locale(), slug()],
+  route: [join('-', 'campaign', 'slug')],
+}),
+
+// content/landing-pages/launch/offer.mdx → /lp/launch-offer
+```
+
+Two files can then end up at the same address.  
+The build stops and names them both:
+
+```text
+$ figatellultimate build
+  content/landing-pages/launch/spring-offer.mdx
+    ✖ this file has the same URL (/lp/launch-spring-offer) as landingPages/launch-spring/offer.mdx  [url-collision]
+      → rename one of them
+```
+
 ## Routes
 
 `splitRoutes` decides how many Next routes serve the content’s pages.  
@@ -478,7 +590,7 @@ Once the document is served at its address, its frontmatter decides what tabs, s
 
 ### Frontmatter fields
 
-Each `metadata` key names a piece of data read by the metadata, the sitemap, the feeds or the sorts.  
+Each `metadata` key names a piece of data that the page’s tags, the sitemap, the feeds or the sorts read.  
 Its value names the frontmatter field holding that data:
 
 ```ts
@@ -531,9 +643,15 @@ blog: defineCollection({
 
 Yes. The menu keeps its short title, and the tab and search results can show a longer one.
 
-A page has two titles. The `title` of its frontmatter shows as written in the menu and the breadcrumb. The browser tab, bookmarks and search engine results show a tab title, made of the `title` followed by the site’s name.
+To write one, declare the field that holds it in the collection’s metadata:
 
-That name is the one of the `site` object you pass to the kit:
+```ts
+// figatellultimate.config.ts
+metadata: { title: 'title', metaTitle: 'metaTitle' },
+```
+
+Without it, the tab shows the page’s `title` followed by the site’s name.  
+That name comes from the `site` object you pass to the kit:
 
 ```ts
 // lib/site.ts
@@ -555,7 +673,7 @@ With that name, here is what each frontmatter shows:
 | `title: 'Installation'`                                                     | `Installation · My site`          | `Installation`      |
 | `title: 'Installation'`<br />`metaTitle: 'Install My site in five minutes'` | `Install My site in five minutes` | `Installation`      |
 
-Without a `metaTitle`, the tab therefore shows the `title`, a middle dot, then the site’s name. A `metaTitle` replaces that whole tab title: the tab shows it as you write it, without adding the site’s name, and the menu keeps the `title`. Write one when the menu’s short title does not say enough about the page in a search result:
+A `metaTitle` therefore replaces the whole tab title, the site’s name included. Write one when the menu’s short title does not say enough about the page in a search result:
 
 ```md
 ---
@@ -621,7 +739,7 @@ The build evaluates them once, and both the page and its Markdown version use th
     .map((post) => ({ title: post.title, url: post.url }))}
 />
 
-<Feature title={`${'Documentation'} — Next.js`} count={2 + 2} />
+A three-day workshop at €450 a day costs €{3 \* 450}.
 ```
 
 What you can write depends on the place:
@@ -655,7 +773,7 @@ mdx: {
 ### Groups
 
 <Corsicamon who="coppa" size="mini" mood="confused">
-  My readers use npm, pnpm or Yarn, do I have to write every command one after the other?
+  Should I write the same command for npm, pnpm and Yarn one after the other?
 </Corsicamon>
 
 No. Consecutive code blocks can become tabs, and each reader sees only their own command.
@@ -799,7 +917,7 @@ content/blog/news/launch.mdx
 ### Missing images
 
 <Corsicamon who="coppa" size="mini" mood="scared">
-  If I reorganize my images folder, could some pages show broken images?
+  What if I reorganize my images folder, will some pages show broken images?
 </Corsicamon>
 
 No. The build checks every local image, whether it comes from the metadata, a folder or the text.  
@@ -942,10 +1060,13 @@ Each of their parts, such as [The legend of the invalidated cache](/en/blog/maqu
 ## Related entries
 
 <Corsicamon who="coppa" size="mini" mood="bored">
-  I want to suggest other posts under each of mine, do I have to pick them by hand?
+  Do I have to pick by hand the posts to read after each of mine?
 </Corsicamon>
 
-No. The build can pick them, or you can provide your own list. `related` offers three policies through `mode`: `auto` by default, `manual` and `override`. In all three, `limit` caps the number of entries kept, at three by default.
+No. The build can pick them, and you keep control over the posts that deserve a list of your own.
+
+`related` is set with `mode`: `auto` by default, `manual` or `override`.  
+In all three, `limit` sets how many entries are suggested, three by default.
 
 ### Automatic
 
@@ -1005,7 +1126,7 @@ related: [news/releases/first, academy/typescript/strict-types]
 > [!WARNING]
 > The value of `related.field` must exactly match the frontmatter field. Every key must exist in the post’s language, or the build fails.
 
-The key is the post’s path in its collection, without the language or the extension:
+Each key reads off the file’s path:
 
 - `content/blog/news/releases/first.mdx` → `news/releases/first`
 
@@ -1096,7 +1217,7 @@ folderPages: {
 ### Pagination
 
 <Corsicamon who="coppa" size="mini" mood="sleepy">
-  I have three hundred posts in one category, will its page become endless?
+  With three hundred posts in one category, will its page become endless?
 </Corsicamon>
 
 No. The listing is split into pages of the size you choose, each at its own address.
@@ -1164,7 +1285,9 @@ $ figatellultimate build
   I’m opening a new section on my blog, do I also have to add it to the menu?
 </Corsicamon>
 
-No. A folder you add to the content shows up in the navigation, in every language.
+No. A folder you add to the content shows up in the menu, in every language where it holds a page.
+
+You only declare which collections enter the menu, and how deep:
 
 ```ts
 // figatellultimate.config.ts
@@ -1174,16 +1297,36 @@ navigation: [
 ],
 ```
 
+```text
+Home                  # content/pages/index.mdx
+Documentation         # content/pages/docs/, a plain link with `menus: false`
+Blog                  # the text of `nav.blog` in the messages
+├── News              # content/blog/news/
+│   └── Releases      # content/blog/news/releases/
+└── Tutorials         # content/blog/tutorials/
+```
+
+| Option    | Effect                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------- |
+| `depth`   | How many levels of folders show. With `0`, only the pages at the collection’s root.                     |
+| `label`   | Key of the message naming the collection. It then forms a single menu entry, its folders inside.        |
+| `menus`   | `false`: a folder with a page of its own becomes a link to it, without a dropdown.                      |
+| `exclude` | Keys of the entries to keep out of the menu, for instance a legal notice that only the footer links to. |
+
+Each folder’s name comes from the messages, under its `$.title` key.  
+The build therefore asks for its translation as soon as you create the folder.
+
 ## Page order
 
 <Corsicamon who="coppa" size="mini" mood="unamused">
-  I want installation first in my menu, do I have to rename my files?
+  To get installation first in my menu, must I rename my files?
 </Corsicamon>
 
 No. A number in each page’s frontmatter sets its place, whatever its file’s name.
 
-To place a page among its siblings, give it an `order`.  
-The lowest value comes first, and pages without an `order` follow, sorted by title:
+To place a page among its siblings, give it an `order`. The lowest value comes first, and pages without an `order` follow, sorted by title. `pagesCollection` already reads this field; in your own collections, declare it with `metadata: { order: 'order' }`.
+
+Take this folder:
 
 ```text
 content/pages/docs/
@@ -1217,7 +1360,7 @@ You can hold some of them back, starting with the ones you have not finished.
 </Corsicamon>
 
 Yes. A draft shows while you write, in development, and stays out of the production build.  
-Give `draft` the name of the boolean field to read in the frontmatter, then use that name to mark each draft:
+The presets read the `draft` field. For another name, or in a collection of your own, give the `draft` option the boolean field to read:
 
 ```ts
 // figatellultimate.config.ts

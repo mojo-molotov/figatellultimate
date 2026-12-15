@@ -8,7 +8,8 @@
 4. Paragraphs, examples, lists and tables
 5. Two languages
 6. Long pages
-7. What well-known projects do
+7. Depth
+8. What well-known projects do
 
 ## 1. Page types
 
@@ -140,7 +141,40 @@ The test of a passing sentence: remove it. If only the link is lost (« Voyons m
 
 **Move, then reread.** Reorder with a script that checks that every line is there once, in both languages, and commit no rewriting hidden in the move. Then read the whole page in its new order for what the move broke: a term used before its definition, « cette option » whose option is now elsewhere, a fact said twice, links to a renamed heading (`git grep '<page>#'`).
 
-## 7. What well-known projects do
+## 7. Depth
+
+A page can be well ordered, well written, and still shallow: it names each option and never says when to want it. Depth is measured by the reader's situations the page answers, not by its length.
+
+**An option deserves more than its row** when a reader would not guess its use from its name. Look for them in the tables: for each row, ask « dans quel cas ? ». If the answer takes more than the cell, it is a missing section. On the configuration page, `mounted: false` said « aucune page, contenu lu par les fonctions générées seulement »; its section starts from customer reviews shown on the home page. `route`, `reserved` and `menus` hid the same way. Search the other direction too: every option a snippet shows must be explained beside it, or leave the snippet.
+
+**The full shape of an answer**, of which a section takes what it needs and never the five by duty:
+
+1. the situation, in the reader's terms (« Une page de contact a souvent sa propre mise en page… »);
+2. the setting, in a snippet that holds nothing else;
+3. what it gives: the address, the menu, the file tree, the message on screen;
+4. the mistake the reader will make, and what the build answers;
+5. a page of this site where it can be seen.
+
+Most shallow sections stop at 2. Point 3 is the one to add first: a tree or an output says in four lines what a paragraph describes badly.
+
+**Pick the illustration by what changes:**
+
+| What the setting changes | Show |
+|---|---|
+| where files go | two trees, before and after |
+| an address | `file → address`, as a comment in the snippet |
+| what a page shows | a table, what is written beside what is displayed |
+| an order, a menu | the folder, then the menu it gives |
+| a choice made by a calculation | the calculation on four lines of data (the related entries' scores) |
+| a refusal | the real message, with `valid` and `invalid` tabs |
+
+**Facts are run, not remembered.** Copy the example into a git-ignored folder (`.tmp/`), make the mistake, and paste what the build prints. The message you expect is often not the one printed: one folder too many answers `unknown-locale`, not a depth error. Read the function that returns a value before saying how many things it returns: « trois préréglages, chacun avec ses taxonomies » was true of one.
+
+**What to cut while deepening:** a fact said before the example, in the example, then after it. Keep the example and one sentence. A warning repeated from one section to the next stays when it names that section's own field, and goes when it is word for word the same.
+
+**Vary the question.** Read the mascots' questions alone, in a row. Twenty « …, est-ce que je peux… ? » make twenty good questions sound like one: turn some into « Faut-il que… », « Et si… », a plain statement with a question mark, as people speak.
+
+## 8. What well-known projects do
 
 Observed on the documentation and home pages of Astro (French and English), Vite, Tailwind CSS, React (French and English), Stripe (French), Svelte, Next.js and Rust (December 2026):
 

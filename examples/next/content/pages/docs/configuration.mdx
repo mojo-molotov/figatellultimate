@@ -17,11 +17,14 @@ Cette page suit vos documents, de leur dossier à leur publication. Pour un site
 
 Non. Un préréglage déclare tout le blog d’un coup, et chacune de ses options reste modifiable.
 
-Pour les sections courantes, `@figatellultimate/core` fournit trois préréglages, chacun avec sa collection, ses taxonomies et sa navigation&nbsp;:
+Pour les sections courantes, `@figatellultimate/core` fournit trois préréglages&nbsp;:
 
 - `pagesCollection`, des pages libres à la racine&nbsp;;
 - `blogPreset`, un blog avec catégories, pagination, tags, auteurs, séries et articles liés&nbsp;;
 - `landingPagesCollection`, des landing pages à plat, comme `/lp/offres-rentree`, que la recherche du site laisse de côté par défaut.
+
+`pagesCollection` et `landingPagesCollection` donnent chacun une collection.  
+`blogPreset` donne aussi les taxonomies et l’entrée de menu du blog, d’où les trois `...blog` de cette configuration&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
@@ -48,6 +51,19 @@ export default defineConfig({
 });
 ```
 
+Pour vous écarter d’un préréglage sur un point, passez l’option concernée et gardez le reste.  
+Un journal sans sous-catégories, servi à `/journal`, s’écrit ainsi&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  base: 'journal',
+  levels: ['category'], // un seul niveau de dossiers
+});
+
+// content/blog/news/launch.mdx → /journal/news/launch
+```
+
 ## Langues
 
 ### Langues du site
@@ -70,7 +86,27 @@ defineConfig({
 });
 ```
 
-La `notation` s’applique à toutes les collections&nbsp;: avec `implicit`, la langue par défaut n’a pas de dossier&nbsp;; avec `explicit`, elle en a un comme les autres. Dans une grammaire, `locale()` marque uniquement la position de ce dossier dans le chemin du document&nbsp;: la décision de l’afficher ou non reste donc au même endroit que les langues.
+### Dossier de la langue par défaut
+
+La `notation` décide si la langue par défaut a son propre dossier, dans toutes les collections à la fois&nbsp;:
+
+```text
+# notation: 'implicit'
+content/blog/news/
+├── launch.mdx       # français, la langue par défaut
+└── ar/
+    └── launch.mdx   # arabe
+
+# notation: 'explicit'
+content/blog/news/
+├── fr/
+│   └── launch.mdx
+└── ar/
+    └── launch.mdx
+```
+
+Les adresses ne changent pas d’une notation à l’autre.  
+Leur préfixe de langue se règle à part, avec `urls.defaultLocale`.
 
 ### Traductions manquantes
 
@@ -189,7 +225,8 @@ TypeScript et le build imposent les mêmes règles&nbsp;: un seul `slug()`, touj
 
 ### Profondeur libre
 
-Pour une documentation dont la profondeur est libre&nbsp;:
+Les dossiers d’une documentation n’ont pas tous la même profondeur.  
+Avec `rest('path')`, une page se range aussi bien à la racine que trois dossiers plus bas&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
@@ -275,6 +312,26 @@ blog: defineCollection({
 
 Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `unused-test-only`.
 
+### Pages réservées
+
+Une page de contact a souvent sa propre mise en page, avec un formulaire, alors que son texte gagne à rester traduit avec les autres. Réservez son entrée, puis écrivez sa route&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+pages: defineCollection({
+  /* … */
+  reserved: ['contact'], // content/pages/contact.mdx
+}),
+```
+
+```tsx
+// app/[locale]/contact/page.tsx
+const contact = await getPage({ locale, path: 'contact' });
+```
+
+Le site ne la sert plus de lui-même et la retire du menu, des listes et du sitemap.  
+Votre route lit son texte par la fonction générée, comme celui de n’importe quelle page.
+
 ### Options
 
 | Option                                        | Effet                                                                                                                                  |
@@ -296,6 +353,34 @@ Une clé de `testOnly` sans entrée donne le même avertissement, sous le code `
 | `folderPages`                                 | Dossiers qui ont leur propre page.                                                                                                     |
 | `mounted`                                     | `false`&nbsp;: aucune page, contenu lu par les fonctions générées seulement.                                                           |
 | `messages`                                    | Champs que chaque dossier doit avoir dans les messages.                                                                                |
+
+## Collections sans pages
+
+<Corsicamon who="coppa" size="mini" mood="scheming">
+  Les avis de mes clients s’affichent seulement sur l’accueil, je dois leur faire une page chacun&nbsp;?
+</Corsicamon>
+
+Non, une collection peut se passer de pages. Le build vérifie ses fichiers et en génère les types comme pour les autres, et c’est votre code qui les affiche.
+
+Déclarez-la avec `mounted: false`. Ses entrées n’ont alors ni adresse, ni place dans le sitemap ou la recherche&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+testimonials: defineCollection({
+  entry: 'testimonial',
+  base: '',
+  grammar: [locale(), slug()],
+  mounted: false,
+}),
+```
+
+```tsx
+// components/testimonials.tsx
+const ada = await getTestimonial({ locale: 'fr', slug: 'ada' }); // content/testimonials/ada.mdx
+```
+
+Les biographies des auteurs d’un blog sont rangées de cette façon.  
+Elles s’affichent sur la page de chaque auteur, qui a déjà son adresse.
 
 ## Fichiers
 
@@ -402,7 +487,7 @@ defineConfig({
 ### Barre oblique finale
 
 <Corsicamon who="coppa" size="mini" mood="thinking">
-  Les adresses de mon ancien site finissent par une barre oblique, est-ce que je peux les garder&nbsp;?
+  Mon ancien site avait des adresses qui finissent par une barre oblique, je peux les garder&nbsp;?
 </Corsicamon>
 
 Oui. Avec `trailingSlash: true`, les adresses des pages se terminent par une barre oblique.
@@ -434,6 +519,33 @@ $ next build
 figatellultimate build
 ✖ trailingSlash is true in figatellultimate.config.ts (`urls`) and false in next.config.ts: every link would be redirected.
 → write urls: { trailingSlash: false } in figatellultimate.config.ts, or trailingSlash: true in next.config.ts
+```
+
+### Adresse composée
+
+Par défaut, chaque dossier de la grammaire devient un morceau de l’adresse.  
+L’option `route` en décide autrement, par exemple pour ranger des landing pages par campagne tout en gardant une adresse courte&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+landingPages: defineCollection({
+  entry: 'landingPage',
+  base: 'lp',
+  grammar: [segment('campaign'), locale(), slug()],
+  route: [join('-', 'campaign', 'slug')],
+}),
+
+// content/landing-pages/launch/offer.mdx → /lp/launch-offer
+```
+
+Deux fichiers peuvent alors tomber sur la même adresse.  
+Le build s’arrête et nomme les deux&nbsp;:
+
+```text
+$ figatellultimate build
+  content/landing-pages/launch/spring-offer.mdx
+    ✖ this file has the same URL (/lp/launch-spring-offer) as landingPages/launch-spring/offer.mdx  [url-collision]
+      → rename one of them
 ```
 
 ## Routes
@@ -480,7 +592,7 @@ Une fois le document servi à son adresse, son frontmatter décide de ce qu’en
 
 ### Champs du frontmatter
 
-Chaque clé de `metadata` désigne une donnée lue par les métadonnées, le sitemap, les flux ou les tris.  
+Chaque clé de `metadata` désigne une donnée que lisent les balises de la page, le sitemap, les flux ou les tris.  
 Sa valeur nomme le champ du frontmatter qui contient cette donnée&nbsp;:
 
 ```ts
@@ -533,9 +645,15 @@ blog: defineCollection({
 
 Oui. Le menu garde son titre court, et l’onglet comme les résultats de recherche peuvent en afficher un plus long.
 
-Une page a deux titres. Le `title` de son frontmatter s’affiche tel quel dans le menu et le fil d’Ariane. L’onglet du navigateur, les favoris et les résultats des moteurs de recherche montrent un titre d’onglet, formé du `title` suivi du nom du site.
+Pour l’écrire, déclarez le champ qui le porte dans les métadonnées de la collection&nbsp;:
 
-Ce nom est celui de l’objet `site`, que vous passez au kit&nbsp;:
+```ts
+// figatellultimate.config.ts
+metadata: { title: 'title', metaTitle: 'metaTitle' },
+```
+
+Sans lui, l’onglet montre le `title` de la page suivi du nom du site.  
+Ce nom vient de l’objet `site`, que vous passez au kit&nbsp;:
 
 ```ts
 // lib/site.ts
@@ -557,7 +675,7 @@ Avec ce nom, voici ce qu’affiche chaque frontmatter&nbsp;:
 | `title: 'Installation'`                                                        | `Installation · Mon site`            | `Installation`       |
 | `title: 'Installation'`<br />`metaTitle: 'Installer Mon site en cinq minutes'` | `Installer Mon site en cinq minutes` | `Installation`       |
 
-Sans `metaTitle`, l’onglet affiche donc le `title`, un point médian, puis le nom du site. Un `metaTitle` remplace tout ce titre d’onglet&nbsp;: l’onglet l’affiche tel que vous l’écrivez, sans y ajouter le nom du site, et le menu garde le `title`. Écrivez-en un quand le titre court du menu ne dit pas assez de quoi parle la page dans un résultat de recherche&nbsp;:
+Un `metaTitle` remplace donc tout le titre d’onglet, nom du site compris. Écrivez-en un quand le titre court du menu ne dit pas assez de quoi parle la page dans un résultat de recherche&nbsp;:
 
 ```md
 ---
@@ -622,7 +740,7 @@ Le build les évalue une fois, puis la page et sa version Markdown utilisent le 
     .map((post) => ({ title: post.title, url: post.url }))}
 />
 
-<Feature title={`${'Documentation'} — Next.js`} count={2 + 2} />
+Un atelier de trois jours à 450 € par jour coûte {3 \* 450} €.
 ```
 
 Ce que vous pouvez écrire dépend de l’endroit&nbsp;:
@@ -656,7 +774,7 @@ mdx: {
 ### Groupes
 
 <Corsicamon who="coppa" size="mini" mood="confused">
-  Mes lecteurs utilisent npm, pnpm ou Yarn, est-ce que je dois écrire toutes les commandes à la suite&nbsp;?
+  Faut-il que j’écrive la même commande pour npm, pnpm et Yarn à la suite&nbsp;?
 </Corsicamon>
 
 Non. Des blocs de code qui se suivent peuvent devenir des onglets, et chaque lecteur ne voit que sa commande.
@@ -800,7 +918,7 @@ content/blog/news/launch.mdx
 ### Images manquantes
 
 <Corsicamon who="coppa" size="mini" mood="scared">
-  Si je réorganise le dossier de mes images, est-ce que des pages risquent de s’afficher cassées&nbsp;?
+  Et si je réorganise le dossier de mes images, des pages vont s’afficher cassées&nbsp;?
 </Corsicamon>
 
 Non. Le build vérifie chaque image locale, qu’elle vienne des métadonnées, des dossiers ou du texte.  
@@ -943,10 +1061,13 @@ Chacune de leurs parties, comme [La légende du cache invalidé](/blog/maquis/vi
 ## Entrées liées
 
 <Corsicamon who="coppa" size="mini" mood="bored">
-  Je veux proposer d’autres articles sous chacun des miens, est-ce que je dois les choisir à la main&nbsp;?
+  Faut-il que je choisisse à la main les articles à lire après chacun des miens&nbsp;?
 </Corsicamon>
 
-Non. Le build peut les choisir, mais vous pouvez aussi imposer votre propre liste. `related` propose trois politiques avec `mode`&nbsp;: `auto` par défaut, `manual` et `override`. Dans les trois cas, `limit` borne le nombre d’entrées retenues, à trois par défaut.
+Non. Le build peut les choisir, et vous gardez la main sur les articles qui méritent votre propre liste.
+
+`related` se règle avec `mode`&nbsp;: `auto` par défaut, `manual` ou `override`.  
+Dans les trois cas, `limit` fixe combien d’entrées sont proposées, trois par défaut.
 
 ### Automatique
 
@@ -1005,7 +1126,7 @@ related: [news/releases/first, academy/typescript/strict-types]
 > [!WARNING]
 > La valeur de `related.field` doit correspondre exactement au champ du frontmatter. Chaque clé doit exister dans la langue de l’article, sinon le build échoue.
 
-La clé est le chemin de l’article dans sa collection, sans la langue ni l’extension&nbsp;:
+Chaque clé se lit dans le chemin du fichier&nbsp;:
 
 - `content/blog/news/releases/first.mdx` → `news/releases/first`
 
@@ -1096,7 +1217,7 @@ folderPages: {
 ### Pagination
 
 <Corsicamon who="coppa" size="mini" mood="sleepy">
-  J’ai trois cents articles dans une catégorie, est-ce que sa page va devenir interminable&nbsp;?
+  Avec trois cents articles dans une catégorie, sa page va devenir interminable&nbsp;?
 </Corsicamon>
 
 Non. La liste se découpe en pages de la taille que vous choisissez, chacune à sa propre adresse.
@@ -1161,10 +1282,12 @@ $ figatellultimate build
 ## Navigation
 
 <Corsicamon who="coppa" size="mini" mood="unamused">
-  J’ouvre une nouvelle rubrique sur mon blog, est-ce que je dois aussi l’ajouter au menu&nbsp;?
+  Quand j’ouvre une rubrique sur mon blog, il faut aussi que je l’ajoute au menu&nbsp;?
 </Corsicamon>
 
-Non. Un dossier que vous ajoutez au contenu apparaît dans la navigation, dans chaque langue.
+Non. Un dossier que vous ajoutez au contenu apparaît dans le menu, dans chaque langue où il contient une page.
+
+Vous déclarez seulement quelles collections entrent dans le menu, et jusqu’à quelle profondeur&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
@@ -1174,16 +1297,36 @@ navigation: [
 ],
 ```
 
+```text
+Accueil               # content/pages/index.mdx
+Documentation         # content/pages/docs/, un simple lien avec `menus: false`
+Blog                  # le texte de `nav.blog` dans les messages
+├── Actualités        # content/blog/news/
+│   └── Versions      # content/blog/news/releases/
+└── Tutoriels         # content/blog/tutorials/
+```
+
+| Option    | Effet                                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------------------------- |
+| `depth`   | Nombre de niveaux de dossiers montrés. Avec `0`, seules les pages à la racine de la collection.                |
+| `label`   | Clé du message qui nomme la collection. Elle forme alors une seule entrée du menu, ses dossiers rangés dedans. |
+| `menus`   | `false`&nbsp;: un dossier qui a sa page devient un lien vers elle, sans menu déroulant.                        |
+| `exclude` | Clés des entrées à laisser hors du menu, par exemple des mentions légales que seul le pied de page relie.      |
+
+Le nom de chaque dossier vient des messages, sous sa clé `$.title`.  
+Le build vous réclame donc sa traduction dès que vous créez le dossier.
+
 ## Ordre des pages
 
 <Corsicamon who="coppa" size="mini" mood="unamused">
-  Je veux que l’installation passe en premier dans mon menu, est-ce que je dois renommer mes fichiers&nbsp;?
+  Pour que l’installation passe en premier dans mon menu, je dois renommer mes fichiers&nbsp;?
 </Corsicamon>
 
 Non. Un nombre dans le frontmatter de chaque page fixe sa place, quel que soit le nom de son fichier.
 
-Pour placer une page parmi ses voisines, donnez-lui un `order`.  
-La plus petite valeur passe en premier, et les pages sans `order` viennent ensuite, triées par titre&nbsp;:
+Pour placer une page parmi ses voisines, donnez-lui un `order`. La plus petite valeur passe en premier, et les pages sans `order` viennent ensuite, triées par titre. `pagesCollection` lit déjà ce champ&nbsp;; dans vos propres collections, déclarez-le avec `metadata: { order: 'order' }`.
+
+Prenons ce dossier&nbsp;:
 
 ```text
 content/pages/docs/
@@ -1217,7 +1360,7 @@ Vous pouvez en garder certains à l’écart, à commencer par ceux que vous n�
 </Corsicamon>
 
 Oui. Un brouillon s’affiche pendant que vous écrivez, en développement, et reste hors du build de production.  
-Donnez à `draft` le nom du champ booléen à lire dans le frontmatter, puis utilisez ce nom pour marquer chaque brouillon&nbsp;:
+Les préréglages lisent le champ `draft`. Pour un autre nom, ou dans votre propre collection, donnez à l’option `draft` celui du champ booléen à lire&nbsp;:
 
 ```ts
 // figatellultimate.config.ts
