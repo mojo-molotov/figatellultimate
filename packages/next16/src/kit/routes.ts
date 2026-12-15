@@ -239,7 +239,8 @@ export interface NextSiteCore<
  *
  * @example
  * const siteCore = createNextSiteCore(siteManifest, { site, i18n, toMarkdown: llmsMarkdownOf, agents });
- * export const { GET } = siteCore.ardRoutes.ard; // `.well-known/ard.json/route.ts`: no check, `agents` given
+ * // `.well-known/ard.json/route.ts`: no check, `agents` given
+ * export const { GET, generateStaticParams } = siteCore.ardRoutes.ard;
  */
 export function createNextSiteCore<
   L extends string,

@@ -5,8 +5,21 @@
  * A page's Markdown doubles the page at another address: its response names the page as its canonical, in a `Link`
  * header, the form search engines read for a file that is not HTML (`routes.test.ts`).
  *
- * Segment config exports (`export const dynamic = 'force-static'`, `export const dynamicParams = false`) and
- * `proxy.ts`'s `export const config = { matcher: [...] }` stay as literals in each app file, as Next.js requires.
+ *     app/<route>/route.ts
+ *       export const { GET, generateStaticParams } = …Route({ … });       ← the whole file, in both modes of Next
+ *
+ * Key design decisions:
+ *     - A route file holds no segment config: the same one builds with and without Cache Components
+ *       (`cacheComponents`), which `create-next-app` turns on and which refuse `dynamic` and `dynamicParams`. Next
+ *       prerenders a `GET` beside a `generateStaticParams` in both modes, so every factory gives one, those of a route
+ *       without parameters included.
+ *     - Without `dynamicParams = false`, an address nobody prerendered reaches the handler: each one answers 404 by
+ *       itself.
+ *     - `proxy.ts`'s `export const config = { matcher: [...] }` stays a literal in the app's file, as Next.js requires.
+ *
+ * Invariants, checked by `routes.test.ts`:
+ *     - A route without parameters gives one empty set of them, without which Next runs it at each request.
+ *     - Parameters the site does not have answer 404.
  */
 import {
   absoluteUrl,
@@ -550,23 +563,27 @@ export function blogFeedRoute<L extends string, FLabel extends string = string>(
   });
 }
 
-/** Static `GET` handler returned by `ardRoute` and `aiCatalogRoute`. */
+/** The handlers of a route without parameters, returned by `ardRoute` and `aiCatalogRoute`. */
 export interface StaticGetRoute {
+  /** One empty set of parameters: exported beside `GET`, it has Next prerender the route in both of its modes. */
+  readonly generateStaticParams: () => Record<string, never>[];
   readonly GET: () => Response;
 }
+
+const withoutParams = (): Record<string, never>[] => [{}];
 
 /**
  * Static Agentic Resource Discovery (ARD) JSON route (`app/.well-known/ard.json/route.ts`).
  *
  * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
- * @returns Static `GET` handler returning `application/json`.
+ * @returns `generateStaticParams`, and a static `GET` handler returning `application/json`.
  *
  * @example
- * export const dynamic = 'force-static';
- * export const { GET } = ardRoute(agentCatalog);
+ * export const { GET, generateStaticParams } = ardRoute(agentCatalog);
  */
 export function ardRoute(catalog: () => AgentCatalog): StaticGetRoute {
   return {
+    generateStaticParams: withoutParams,
     GET: () => Response.json(catalog()),
   };
 }
@@ -576,14 +593,14 @@ export function ardRoute(catalog: () => AgentCatalog): StaticGetRoute {
  * under `CONTENT_TYPES.aiCatalog` (`application/ai-catalog+json`).
  *
  * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
- * @returns Static `GET` handler returning `application/ai-catalog+json; charset=utf-8`.
+ * @returns `generateStaticParams`, and a static `GET` handler returning `application/ai-catalog+json; charset=utf-8`.
  *
  * @example
- * export const dynamic = 'force-static';
- * export const { GET } = aiCatalogRoute(agentCatalog);
+ * export const { GET, generateStaticParams } = aiCatalogRoute(agentCatalog);
  */
 export function aiCatalogRoute(catalog: () => AgentCatalog): StaticGetRoute {
   return {
+    generateStaticParams: withoutParams,
     GET: () =>
       new Response(JSON.stringify(catalog()), {
         headers: { 'content-type': CONTENT_TYPES.aiCatalog },

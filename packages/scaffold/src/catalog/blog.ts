@@ -194,8 +194,6 @@ function post(
 function pageRoute(route: string): string {
   return `import { blog } from '../../../../lib/blog';
 
-export const dynamicParams = true;
-
 export const { generateStaticParams, generateMetadata } = blog.${route};
 export default blog.${route}.Page;
 `;
@@ -205,9 +203,6 @@ function staticRoute(route: string, exports: string): string {
   const depth = route === 'feedRoute' ? '../../../' : '../../../../';
 
   return `import { blogRoutes } from '${depth}lib/routes';
-
-export const dynamic = 'force-static';
-export const dynamicParams = false;
 
 export const { ${exports} } = blogRoutes.${route};
 `;

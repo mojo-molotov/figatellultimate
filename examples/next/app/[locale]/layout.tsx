@@ -9,8 +9,6 @@ import { siteKit } from '../../lib/site';
 // token bridge; non-default themes (`/themes/<name>.css`) load lazily on hover/click or before first paint.
 import '../globals.css';
 
-export const dynamicParams = true;
-
 export const generateStaticParams = siteKit.generateLocaleStaticParams;
 
 /** Root layout delegating `<html lang dir>`, first-paint scripts, `ThemeProvider`, `NextUiProvider` and footer to `siteKit`. */

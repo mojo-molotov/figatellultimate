@@ -62,9 +62,6 @@ export const llms: Feature<'llms'> = defineFeature({
 function route(name: 'txt' | 'full' | 'markdown', depth: string): string {
   return `import { siteCore } from '${depth}lib/routes';
 
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-
 export const { generateStaticParams, GET } = siteCore.llmsRoutes.${name};
 `;
 }

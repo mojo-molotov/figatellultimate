@@ -215,7 +215,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     );
   });
 
-  it('ardRoute and aiCatalogRoute serve the agent catalog with their respective content types', async () => {
+  it('ardRoute and aiCatalogRoute serve the agent catalog, prerendered, with their respective content types', async () => {
     const catalog = () => ({
       specVersion: '0.9' as const,
       host: { displayName: 'Example' },
@@ -224,6 +224,10 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
 
     const ard = ardRoute(catalog).GET();
     const ai = aiCatalogRoute(catalog).GET();
+
+    // One empty set of parameters: beside `GET`, what has Next prerender a route without any, in both of its modes.
+    expect(ardRoute(catalog).generateStaticParams()).toEqual([{}]);
+    expect(aiCatalogRoute(catalog).generateStaticParams()).toEqual([{}]);
 
     expect(ard.status).toBe(200);
     expect(ard.headers.get('content-type')).toContain('application/json');

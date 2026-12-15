@@ -533,8 +533,6 @@ import { siteKit } from '../../lib/site';
 
 import '../globals.css';
 
-export const dynamicParams = true;
-
 export const generateStaticParams = siteKit.generateLocaleStaticParams;
 
 export default function LocaleLayout(props: LayoutProps<'/[locale]'>): Promise<ReactNode> {
@@ -569,9 +567,6 @@ import { themeStylesheetRoute } from '@figatellultimate/next16/themes';
 import { lazyStylesheetsOf } from '@figatellultimate/ui/scripts';
 
 import { APPEARANCE } from '../../../site';
-
-export const dynamic = 'force-static';
-export const dynamicParams = false;
 
 const resolveFromApp = createRequire(join(process.cwd(), 'package.json')).resolve;
 

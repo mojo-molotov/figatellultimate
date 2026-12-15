@@ -11,9 +11,6 @@ import { lazyStylesheetsOf } from '@figatellultimate/ui/scripts';
 
 import { APPEARANCE } from '../../../site';
 
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-
 const resolveFromApp = createRequire(join(process.cwd(), 'package.json')).resolve;
 
 export const { GET, generateStaticParams } = themeStylesheetRoute({

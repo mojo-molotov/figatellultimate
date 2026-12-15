@@ -82,8 +82,6 @@ const COLLECTION = `const landingPages = withFigatellultimate(
 
 const ROUTE = `import { siteKit } from '../../../../lib/site';
 
-export const dynamicParams = true;
-
 // Landing pages, at /lp/<campaign>-<page>.
 const route = siteKit.entryRoute('lp');
 

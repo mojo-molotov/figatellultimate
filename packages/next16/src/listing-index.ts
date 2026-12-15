@@ -5,16 +5,12 @@
  * `createIndexLoader` of `@figatellultimate/facets/react`).
  *
  *     app/[locale]/listing/[...folder]/route.ts
- *       export const dynamic = 'force-static';           ← written in the route: Next reads them as literals
- *       export const dynamicParams = false;
  *       export const { GET, generateStaticParams } = listingIndexRoute({ listings, params, build });
  *
  * Key design decisions:
  *     - The app says what a listing is and what its index holds (`listings`, `build`); the route does the rest: one
- *       prerendered JSON per listing, a 404 for anything else, never rendered on demand.
+ *       prerendered JSON per listing, a 404 for anything else, which builds nothing.
  *     - The params are the app's own (its route's segments), matched exactly, arrays element by element.
- *     - The segment config (`dynamic`, `dynamicParams`) stays in the route file: Next only reads it there, as literals.
- *
  *     - Batches without an index: a folder of folders has nothing to filter, but its pages are batched alike
  *       (`pages.listings`), under the same route.
  *     - A split index's cards in chunks (`chunks`), under the same route: the app says how many each listing has, 0 for
@@ -99,11 +95,9 @@ function paramsKey(value: Params): string {
  * The route of the listings' indexes: one static JSON per listing.
  *
  * @param options - The listings, each one's params in the route, and each one's index.
- * @returns `generateStaticParams` and `GET`, to export from the route file beside its literal segment config.
+ * @returns `generateStaticParams` and `GET`, to export from the route file.
  *
  * @example
- * export const dynamic = 'force-static';
- * export const dynamicParams = false;
  * export const { GET, generateStaticParams } = listingIndexRoute({
  *   listings: () => pagedFolders,
  *   params: (folder) => ({ locale: folder.locale, folder: Object.values(folder.segments) }),

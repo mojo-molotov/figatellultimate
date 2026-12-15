@@ -2,9 +2,6 @@
  * `@figatellultimate/next16/pages`: reusable Next.js 16 App Router page factories (`contentPage`, `sectionPage`) that
  * eliminate repetitive `generateStaticParams`, `pageAt` resolution, `notFound()`, and paged-section metadata wiring.
  *
- * Segment config exports (`export const dynamicParams = true`) stay as literals in each `page.tsx`, as Next.js
- * requires.
- *
  * Key design decision: an app's own `page.tsx` at a content entry's URL (which Next serves before the catch-all
  * route) is built by `ownPage` from the generated getter of that entry, so that the page names the entry once, typed
  * by the content, and reads and checks the URL's locale through the kit. Rejected: generating such pages, which would

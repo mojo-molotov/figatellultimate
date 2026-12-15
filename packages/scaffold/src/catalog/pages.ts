@@ -100,16 +100,11 @@ const COLLECTION = `const pages = withFigatellultimate(
 
 const PAGE_ROUTE = `import { sections } from '../../../lib/sections';
 
-export const dynamicParams = true;
-
 export const { generateStaticParams, generateMetadata } = sections.pagesRoute;
 export default sections.pagesRoute.Page;
 `;
 
 const BATCHES_ROUTE = `import { sectionBatches } from '../../../../lib/routes';
-
-export const dynamic = 'force-static';
-export const dynamicParams = false;
 
 export const { GET, generateStaticParams } = sectionBatches.sectionBatchesRoute;
 `;

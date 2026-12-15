@@ -5,8 +5,6 @@
  * '/themes/'`).
  *
  *     app/themes/[name]/route.ts
- *       export const dynamic = 'force-static';           ← written in the route: Next reads them as literals
- *       export const dynamicParams = false;
  *       export const { GET, generateStaticParams } = themeStylesheetRoute({ themes, read });
  *
  * Key design decisions:
@@ -31,7 +29,7 @@ export interface ThemeStylesheetRouteOptions<T extends string> {
   readonly cacheControl?: string | undefined;
 }
 
-/** The route's handlers, to export from `app/themes/[name]/route.ts` beside its literal segment config. */
+/** The route's handlers, to export from `app/themes/[name]/route.ts`. */
 export interface ThemeStylesheetRoute {
   readonly generateStaticParams: () => { readonly name: string }[];
   readonly GET: (
@@ -46,11 +44,9 @@ const DEFAULT_CACHE_CONTROL = 'public, max-age=0, s-maxage=31536000, must-revali
  * Static CSS route for lazy non-default site themes (`/themes/<theme>.css`).
  *
  * @param options - The lazy theme names, a reader returning each theme's CSS, and an optional cache header.
- * @returns `generateStaticParams` and `GET`, to export from the route file beside its literal segment config.
+ * @returns `generateStaticParams` and `GET`, to export from the route file.
  *
  * @example
- * export const dynamic = 'force-static';
- * export const dynamicParams = false;
  * export const { GET, generateStaticParams } = themeStylesheetRoute({
  *   themes: ['calanque'],
  *   read: (theme) => readFileSync(require.resolve(`@figatellultimate/themes/${theme}.css`), 'utf8'),
