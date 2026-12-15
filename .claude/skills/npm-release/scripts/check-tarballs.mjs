@@ -10,7 +10,8 @@
 //            - "private": true
 //            - an exports/main/module/types/typings/bin target missing from the tarball
 //            - secrets-looking files (.env*, .npmrc, *.pem, id_rsa*)
-//   warnings - no LICENSE or README inside; source/test folders shipped; source maps without their sources;
+//            - a repository.url other than the one most of the tarballs name: trusted publishing would refuse it
+//   warnings - no repository; no LICENSE or README inside; source/test folders shipped; source maps without their sources;
 //              a workspace-only export condition (e.g. "source", "development" pointing at .ts files);
 //              no "files" allowlist; tarball over 5 MB unpacked
 // Prints a report per tarball and a summary; exits 1 when any error is found.
@@ -158,6 +159,10 @@ function check(tarball) {
 
     if (!list.some((file) => /^readme/i.test(file))) warnings.push('no README inside: the npm page will be empty');
 
+    const repository = typeof manifest.repository === 'string' ? manifest.repository : manifest.repository?.url;
+
+    if (repository === undefined) warnings.push('no repository: trusted publishing and provenance need its URL');
+
     if (!Array.isArray(manifest.files)) warnings.push('no "files" allowlist: everything not ignored ships');
 
     const maps = list.filter((file) => file.endsWith('.map'));
@@ -167,13 +172,32 @@ function check(tarball) {
 
     if (size > 5 * 1024 * 1024) warnings.push(`${(size / 1024 / 1024).toFixed(1)} MB unpacked`);
 
-    return { tarball, name: manifest.name, version: manifest.version, files: list.length, size, errors, warnings };
+    return {
+      tarball,
+      name: manifest.name,
+      version: manifest.version,
+      repository,
+      files: list.length,
+      size,
+      errors,
+      warnings,
+    };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
 const results = tarballs.map(check);
+const repositories = Map.groupBy(
+  results.filter(({ repository }) => repository !== undefined),
+  ({ repository }) => repository,
+);
+const [common] = [...repositories].sort(([, a], [, b]) => b.length - a.length)[0] ?? [];
+
+if (repositories.size > 1)
+  for (const result of results)
+    if (result.repository !== undefined && result.repository !== common)
+      result.errors.push(`repository.url is "${result.repository}", when other packages name "${common}"`);
 
 if (asJson) console.log(JSON.stringify(results, null, 2));
 else {

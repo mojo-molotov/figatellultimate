@@ -4,20 +4,21 @@
 //   node smoke-consumer.mjs <dir-with-.tgz> [--skip <regex>]... [--bins] [--skip-lib-check] [--typescript <range>]
 //                                           [--with <package>]... [--tarballs] [--keep]
 //
-// Reads each tarball's package.json (recursively found in the directory), then in a fresh folder outside the repo:
-//   1. installs every package at its packed version, plus typescript and @types/node, from the configured registry
-//      (run it through local-registry.mjs so unreleased packages resolve: npm_config_registry is set for it);
+// Reads each tarball's package.json (recursively found in the directory), then for each package, alone in a fresh
+// folder outside the repo: side by side, a package would find the neighbor it imports without declaring it.
+//   1. installs it at its packed version, plus typescript and @types/node, from the configured registry (run it
+//      through local-registry.mjs so unreleased packages resolve: npm_config_registry is set for it);
 //   2. runtime: imports every public entry (each non-pattern `exports` subpath, or the main entry) in Node;
 //   3. types: typechecks `import type * as` of every typed entry under moduleResolution "bundler" and "node16",
 //      strict, with the shipped .d.ts files checked (skipLibCheck false unless --skip-lib-check); only errors in
-//      the tested packages' own files count, those inside third-party declarations are reported as a number;
+//      the packed packages' own files count, those inside third-party declarations are reported as a number;
 //   4. with --bins: runs every bin with --help and expects exit code 0.
-// --tarballs installs the .tgz files themselves instead of name@version from a registry: enough for a single package
-// or packages without dependencies on each other, which then need no local registry.
+// --tarballs installs the .tgz files themselves, together in one folder, instead of name@version from a registry:
+// enough for a single package or packages without dependencies on each other, which then need no local registry.
 // --with <package> adds what a real consumer would have next to them: optional peers an entry needs (`@wrksz/themes`),
 // type packages of peers (@types/react).
 // --skip <regex> leaves out matching specifiers (browser-only entries, for instance) from the runtime and type checks.
-// Prints each failure and exits 1 when any check fails; the consumer folder is removed unless --keep.
+// Prints each failure and exits 1 when any check fails; the consumer folders are removed unless --keep.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import console from 'node:console';
@@ -89,110 +90,123 @@ function entries(manifest) {
     .filter(({ specifier }) => !skips.some((skip) => skip.test(specifier)));
 }
 
-const consumer = mkdtempSync(join(tmpdir(), 'smoke-consumer-'));
 const failures = [];
 // A shell for npm only, a `.cmd` on Windows: `cmd` would split the code given to Node at its spaces.
-const run = (file, fileArgs) =>
+const runIn = (cwd) => (file, fileArgs) =>
   spawnSync(file, fileArgs, {
-    cwd: consumer,
+    cwd,
     encoding: 'utf8',
     shell: onWindows && file !== process.execPath,
     timeout: 5 * 60_000,
   });
 
-try {
-  writeFileSync(
-    join(consumer, 'package.json'),
-    JSON.stringify({ name: 'smoke-consumer', private: true, type: 'module' }),
-  );
+/** Installs these packages in a folder of their own, then imports, typechecks and runs them there. */
+function tryPackages(tried, packages) {
+  const label = tried.length === 1 ? tried[0].name : `${tried.length} packages`;
+  const consumer = mkdtempSync(join(tmpdir(), 'smoke-consumer-'));
+  const run = runIn(consumer);
 
-  const packages = flag('tarballs') ? tarballs : manifests.map(({ name, version }) => `${name}@${version}`);
-  const installs = [...packages, ...values('with'), `typescript@${typescript}`];
-  const install = run('npm', ['install', '--no-audit', '--no-fund', ...installs, '@types/node']);
-
-  if (install.status !== 0) throw new Error(`npm install failed:\n${install.stdout}${install.stderr}`);
-
-  const all = manifests.flatMap(entries);
-
-  for (const { specifier } of all) {
-    const result = run(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(specifier)});`]);
-
-    if (result.status === 0) console.log(`ok    import ${specifier}`);
-    else failures.push(`import ${specifier}\n${result.stderr.trim()}`);
-  }
-
-  const typed = all.filter((entry) => entry.typed);
-
-  if (typed.length > 0) {
+  try {
     writeFileSync(
-      join(consumer, 'check.ts'),
-      `${typed.map(({ specifier }, index) => `import type * as m${index} from ${JSON.stringify(specifier)};`).join('\n')}
-export type Modules = [${typed.map((_, index) => `typeof m${index}`).join(', ')}];\n`,
+      join(consumer, 'package.json'),
+      JSON.stringify({ name: 'smoke-consumer', private: true, type: 'module' }),
     );
 
-    const ownFiles = ['check.ts', ...manifests.map(({ name }) => `node_modules/${name}/`)];
-    const tsManifest = JSON.parse(readFileSync(join(consumer, 'node_modules/typescript/package.json'), 'utf8'));
-    const tsc = join(
-      consumer,
-      'node_modules/typescript',
-      typeof tsManifest.bin === 'string' ? tsManifest.bin : tsManifest.bin.tsc,
-    );
+    const installs = [...packages, ...values('with'), `typescript@${typescript}`];
+    const install = run('npm', ['install', '--no-audit', '--no-fund', ...installs, '@types/node']);
 
-    for (const [resolution, module] of [
-      ['bundler', 'preserve'],
-      ['node16', 'node16'],
-    ]) {
-      const tsconfig = `tsconfig.${resolution}.json`;
+    if (install.status !== 0) throw new Error(`npm install failed:\n${install.stdout}${install.stderr}`);
 
+    const all = tried.flatMap(entries);
+
+    for (const { specifier } of all) {
+      const result = run(process.execPath, [
+        '--input-type=module',
+        '-e',
+        `await import(${JSON.stringify(specifier)});`,
+      ]);
+
+      if (result.status === 0) console.log(`ok    import ${specifier}`);
+      else failures.push(`import ${specifier}\n${result.stderr.trim()}`);
+    }
+
+    const typed = all.filter((entry) => entry.typed);
+
+    if (typed.length > 0) {
       writeFileSync(
-        join(consumer, tsconfig),
-        JSON.stringify({
-          compilerOptions: {
-            strict: true,
-            noEmit: true,
-            skipLibCheck: flag('skip-lib-check'),
-            target: 'es2022',
-            lib: ['esnext', 'dom', 'dom.iterable'],
-            module,
-            moduleResolution: resolution,
-            verbatimModuleSyntax: true,
-            jsx: 'react-jsx',
-            types: ['node'],
-          },
-          files: ['check.ts'],
-        }),
+        join(consumer, 'check.ts'),
+        `${typed.map(({ specifier }, index) => `import type * as m${index} from ${JSON.stringify(specifier)};`).join('\n')}
+export type Modules = [${typed.map((_, index) => `typeof m${index}`).join(', ')}];\n`,
       );
 
-      const result = run(process.execPath, [tsc, '-p', tsconfig, '--pretty', 'false']);
-      const errors = `${result.stdout}${result.stderr}`.split('\n').filter((line) => /\): error TS\d+/.test(line));
-      const own = errors.filter((line) => ownFiles.some((prefix) => line.replaceAll('\\', '/').startsWith(prefix)));
-      const ignored = errors.length - own.length;
-      const note = ignored > 0 ? ` (${ignored} error(s) in third-party declarations ignored)` : '';
+      const ownFiles = ['check.ts', ...manifests.map(({ name }) => `node_modules/${name}/`)];
+      const tsManifest = JSON.parse(readFileSync(join(consumer, 'node_modules/typescript/package.json'), 'utf8'));
+      const tsc = join(
+        consumer,
+        'node_modules/typescript',
+        typeof tsManifest.bin === 'string' ? tsManifest.bin : tsManifest.bin.tsc,
+      );
 
-      if (result.status !== 0 && errors.length === 0)
-        failures.push(`types (${resolution}): tsc failed\n${`${result.stdout}${result.stderr}`.trim()}`);
-      else if (own.length === 0) console.log(`ok    types (${resolution}) for ${typed.length} entries${note}`);
-      else failures.push(`types (${resolution})${note}\n${own.join('\n')}`);
-    }
-  }
+      for (const [resolution, module] of [
+        ['bundler', 'preserve'],
+        ['node16', 'node16'],
+      ]) {
+        const tsconfig = `tsconfig.${resolution}.json`;
 
-  if (flag('bins'))
-    for (const manifest of manifests) {
-      const bins = typeof manifest.bin === 'string' ? { [manifest.name]: manifest.bin } : (manifest.bin ?? {});
+        writeFileSync(
+          join(consumer, tsconfig),
+          JSON.stringify({
+            compilerOptions: {
+              strict: true,
+              noEmit: true,
+              skipLibCheck: flag('skip-lib-check'),
+              target: 'es2022',
+              lib: ['esnext', 'dom', 'dom.iterable'],
+              module,
+              moduleResolution: resolution,
+              verbatimModuleSyntax: true,
+              jsx: 'react-jsx',
+              types: ['node'],
+            },
+            files: ['check.ts'],
+          }),
+        );
 
-      for (const [name, target] of Object.entries(bins)) {
-        const result = run(process.execPath, [join(consumer, 'node_modules', manifest.name, target), '--help']);
+        const result = run(process.execPath, [tsc, '-p', tsconfig, '--pretty', 'false']);
+        const errors = `${result.stdout}${result.stderr}`.split('\n').filter((line) => /\): error TS\d+/.test(line));
+        const own = errors.filter((line) => ownFiles.some((prefix) => line.replaceAll('\\', '/').startsWith(prefix)));
+        const ignored = errors.length - own.length;
+        const note = ignored > 0 ? ` (${ignored} error(s) in third-party declarations ignored)` : '';
 
-        if (result.status === 0) console.log(`ok    bin ${name} --help`);
-        else failures.push(`bin ${name} --help (exit ${result.status})\n${result.stderr.trim()}`);
+        if (result.status !== 0 && errors.length === 0)
+          failures.push(`types of ${label} (${resolution}): tsc failed\n${`${result.stdout}${result.stderr}`.trim()}`);
+        else if (own.length === 0)
+          console.log(`ok    types of ${label} (${resolution}), ${typed.length} entries${note}`);
+        else failures.push(`types of ${label} (${resolution})${note}\n${own.join('\n')}`);
       }
     }
-} catch (error) {
-  failures.push(error instanceof Error ? error.message : String(error));
-} finally {
-  if (flag('keep')) console.log(`Consumer kept in ${consumer}`);
-  else rmSync(consumer, { recursive: true, force: true });
+
+    if (flag('bins'))
+      for (const manifest of tried) {
+        const bins = typeof manifest.bin === 'string' ? { [manifest.name]: manifest.bin } : (manifest.bin ?? {});
+
+        for (const [name, target] of Object.entries(bins)) {
+          const result = run(process.execPath, [join(consumer, 'node_modules', manifest.name, target), '--help']);
+
+          if (result.status === 0) console.log(`ok    bin ${name} --help`);
+          else failures.push(`bin ${name} --help (exit ${result.status})\n${result.stderr.trim()}`);
+        }
+      }
+  } catch (error) {
+    failures.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    if (flag('keep')) console.log(`Consumer of ${label} kept in ${consumer}`);
+    else rmSync(consumer, { recursive: true, force: true });
+  }
 }
+
+if (flag('tarballs')) tryPackages(manifests, tarballs);
+else for (const manifest of manifests) tryPackages([manifest], [`${manifest.name}@${manifest.version}`]);
 
 for (const failure of failures) console.error(`\nFAIL  ${failure}`);
 
