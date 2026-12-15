@@ -24,6 +24,7 @@ export const STEPS = {
   cold: 'figatellultimate build',
   unchanged: 'figatellultimate build (warm, no-op)',
   post: 'figatellultimate build (warm, 1-file edit)',
+  added: 'figatellultimate build (warm, 1 post added)',
   app: 'figatellultimate build (warm, 1 component edited)',
   restored: 'figatellultimate build (caches restored, no output)',
   withoutPages: 'figatellultimate build (without the compiled pages)',
@@ -69,6 +70,7 @@ interface Scenario {
 const SCENARIOS: readonly Scenario[] = [
   { step: STEPS.unchanged, cold: STEPS.cold, situation: 'Nothing changed' },
   { step: STEPS.post, cold: STEPS.cold, situation: 'One post edited' },
+  { step: STEPS.added, cold: STEPS.cold, situation: 'One post added, or removed' },
   { step: STEPS.app, cold: STEPS.cold, situation: 'One component of the app edited' },
   { step: STEPS.restored, cold: STEPS.cold, situation: 'A CI that restores the caches, nothing generated yet' },
   ...CACHES.map(({ path, without }) => ({ step: without, cold: STEPS.cold, situation: `Without \`${path}\`` })),

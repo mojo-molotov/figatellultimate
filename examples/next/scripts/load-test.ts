@@ -211,6 +211,13 @@ function touchOneFileCommand(file: string, comment: readonly [open: string, clos
   return `${quoteShellArg(process.execPath)} -e ${quoteShellArg(script)}`;
 }
 
+/** Cross-platform `--prepare` command adding a copy of one post, or removing it: the list of posts changes each time. */
+function toggleCopyCommand(file: string, copy: string): string {
+  const script = `const fs=require('node:fs');const [f,c]=${JSON.stringify([file, copy])};if(fs.existsSync(c))fs.rmSync(c);else fs.copyFileSync(f,c);`;
+
+  return `${quoteShellArg(process.execPath)} -e ${quoteShellArg(script)}`;
+}
+
 async function run(
   label: string,
   command: string,
@@ -241,6 +248,17 @@ if (suite === 'all' || suite === 'pipeline') {
 
   if (values.warm) {
     await run(STEPS.unchanged, bin('figatellultimate'), ['build'], { warmup: 1 });
+
+    if (posts > 0) {
+      const folder = join('content', 'blog', SUBCATEGORIES[0] ?? '');
+      const copy = join(folder, 'load-added.mdx');
+
+      await run(STEPS.added, bin('figatellultimate'), ['build'], {
+        prepare: toggleCopyCommand(join(folder, 'load-00000.mdx'), copy),
+        warmup: 1,
+      });
+      rmSync(join(target, copy), { force: true });
+    }
 
     for (const [label, file, comment] of [
       [STEPS.post, join('content', 'blog', SUBCATEGORIES[0] ?? '', 'load-00000.mdx'), ['{/*', '*/}']],

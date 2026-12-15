@@ -9,8 +9,10 @@
  *
  * Key design decisions:
  *     - An exact cache: the kept result is given back only when everything the scan read is byte for byte what it
- *       was. Rejected: a time stamp, wrong after a checkout, and skipping the scan in `next build`, which would hide
- *       unused messages from an app that only builds with Next.
+ *       was, the list of entries below apart. Rejected: a time stamp, wrong after a checkout, and skipping the scan
+ *       in `next build`, which would hide unused messages from an app that only builds with Next.
+ *     - The list of a collection's entries, in its generated types, is left out of the fingerprint: it grows with each
+ *       post and names no message. The rest of those types counts, as every file the program read.
  *     - The program's root files are listed again from the tsconfig (a quick glob, no program): a new file of the
  *       app is a miss. The lockfile stands for the packages a program could find: a package installed that an
  *       import did not resolve to before, or a new `@types` package, which the program includes by itself.
@@ -19,13 +21,14 @@
  *
  * Invariants, checked by `__tests__/usage-cache.test.ts`:
  *     - Nothing changed: the kept result, without a program built.
+ *     - A post added: the kept result too (`../../__tests__/unused-e2e.test.ts`, against the real generated types).
  *     - A file the program read, a new root file, a marker, a key or the lockfile changed: the app scanned again.
  *
  * Limitations: a file outside the tsconfig's roots that an import did not resolve to (an app that does not compile)
  * and that appears later is only seen once something else changes.
  */
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import { ts } from 'ts-morph';
 
@@ -35,6 +38,19 @@ import { SCANNER, scanKeyUsage, type KeyUsage, type KeyUsageInput } from './usag
 const CACHE = 'unused-messages.json';
 
 const LOCKFILES = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock', 'bun.lockb'];
+
+/** A collection's entries in its generated types, as `@figatellultimate/codegen` writes them (`files/types.ts`). */
+const ENTRIES = /^export interface \w+Tree \{\n[\s\S]*?^\}/m;
+
+/** The digest of a file the program read: without the entries it lists when it is a collection's generated types. */
+function readDigestOf(path: string, skip: readonly string[]): string {
+  const generated =
+    basename(path) === 'types.d.ts' && skip.some((folder) => resolve(path, '..', '..') === resolve(folder));
+
+  if (!generated || !existsSync(path)) return fileDigestOf(path);
+
+  return digestOf(readFileSync(path, 'utf8').replace(ENTRIES, ''));
+}
 
 /** The lockfile the app's packages come from: in its folder, or in a workspace's above it. */
 function lockfileOf(directory: string): string | undefined {
@@ -121,7 +137,7 @@ export function cachedKeyUsage(
   if (
     isStored(stored) &&
     stored.fingerprint === fingerprint &&
-    stored.files.every(([path, digest]) => fileDigestOf(path) === digest)
+    stored.files.every(([path, digest]) => readDigestOf(path, input.skip) === digest)
   )
     return { used: new Set(stored.used), kept: stored.kept, read: stored.files.map(([path]) => path) };
 
@@ -130,7 +146,7 @@ export function cachedKeyUsage(
   if (usage !== undefined) {
     writeCache(file, {
       fingerprint,
-      files: usage.read.map((path) => [path, fileDigestOf(path)]),
+      files: usage.read.map((path) => [path, readDigestOf(path, input.skip)]),
       used: [...usage.used].sort(),
       kept: usage.kept,
     } satisfies Stored);

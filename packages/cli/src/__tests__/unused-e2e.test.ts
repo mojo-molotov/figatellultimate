@@ -222,6 +222,30 @@ describe('unused messages, end to end', () => {
     }
   });
 
+  it('keeps its scan when a post is added, and scans again when the app changes', async () => {
+    const cache = 'node_modules/.cache/figatellultimate/unused-messages.json';
+
+    await project.create('posts.ts', "export { listBlogPosts } from '#figatellultimate/blog';\n");
+    await run('build');
+
+    // The kept scan claims the app uses the dead key: a build giving it back warns nothing, one scanning again does.
+    const kept = await project.contents(cache);
+
+    expect(kept).not.toContain('"ui.dead"');
+    await project.create(cache, kept.replace('"used":[', '"used":["ui.dead",'));
+    await project.create('content/blog/news/second.mdx', '---\ntitle: Second\n---\nSecond.\n');
+
+    expect(unusedIn((await run('build')).output)).toEqual([]);
+    expect(await project.contents('.figatellultimate/blog/types.d.ts')).toContain('"second"');
+
+    await project.create('posts.ts', "export { listBlogPosts as posts } from '#figatellultimate/blog';\n");
+    expect(unusedIn((await run('build')).output)).toEqual(['ui.dead']);
+
+    await project.remove('posts.ts');
+    await project.remove('content/blog/news/second.mdx');
+    await run('build');
+  });
+
   it.each(['build', 'check'] as const)('%s --no-unused skips the scan, silently', async (command) => {
     const { code, output } = await run(command, '--no-unused');
 

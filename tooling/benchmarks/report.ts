@@ -36,6 +36,7 @@ const CANONICAL_STEP_ORDER: readonly string[] = [
   STEPS.cold,
   STEPS.unchanged,
   STEPS.post,
+  STEPS.added,
   STEPS.app,
   STEPS.restored,
   STEPS.withoutPages,
