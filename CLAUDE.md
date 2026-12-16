@@ -101,7 +101,8 @@ Test what matters, from the outside, the way a user meets it: the public contrac
   - **scenarios** (`pnpm test`): every package, components in happy-dom, type tests (`*.test-d.ts`) and properties;
   - **cli** (`pnpm test:cli`, after `pnpm build`): the command line's surface against the built binary in real processes, with cli-testing-library: help, usage errors, exit codes, each command's output, `watch` and `dev` stopped by a signal. The CLI is a user interface: its surface is checked there, not in process;
   - **browsers** and **lab**, weekly: the same component tests in Chromium, Firefox and WebKit; the watch under bursts of changes, and other races that only repetition shows;
-  - **conformance** (`pnpm test:conformance`, Docker running), weekly: a copy of the example, built and served, its feed read by FreshRSS and the W3C's validator, its sitemap by the official schema and a crawler, all in local containers, never an online service (`tooling/conformance`).
+  - **conformance** (`pnpm test:conformance`, Docker running), weekly: a copy of the example, built and served, its feed read by FreshRSS and the W3C's validator, its sitemap by the official schema and a crawler, all in local containers, never an online service (`tooling/conformance`);
+  - **security**, weekly: CodeQL on the code and the workflows, and the tests of hostile input (`pnpm test:security`: injections, paths, headers, supply chain), which stay in their packages and carry `@allure.label.tag:security` in their title.
 - **Properties** (fast-check) where an invariant holds for a whole space: a total URL reading, a round trip, a parser answering any input. Hand-picked cases become the property's `examples`; the seed is fixed (`tooling/fast-check.setup.ts`), `FC_SEED` explores another draw.
 - **Lean**: one test per behavior; a table (`it.each`) or a property rather than near-identical tests; a test that another family covers better is removed.
 - **Tests live in a sibling `__tests__` folder**, with their scenarios; disposable file trees are generated at test time (`@japa/file-system`), never committed fixtures (the boundaries lint fixtures excepted).
@@ -111,7 +112,7 @@ Test what matters, from the outside, the way a user meets it: the public contrac
 - **Coverage** (`pnpm test:coverage`): branches included, on the pure code only; adapters and components are covered by the other families. A report, never a threshold.
 - **Reports** use Allure on GitHub Pages, with a separate report per family (`.github/actions/reports-publish`). The macOS report keeps only the latest run. Run `pnpm allure` locally.
 - **The tests' configuration stays plain**: what Vitest and Allure document, never a layer of our own over them. A test's severity is written in its title, `@allure.label.severity:critical`, and nothing lists test files by path.
-- **No network in unit tests.** Real browsers (`browsers.yml`), the watch lab (`watch-lab.yml`), macOS tests (`macos.yml`), the example's full build and navigation in Chromium (`example.yml`), the feed's and the sitemap's conformance (`conformance.yml`) and the load test (`load.yml`) run weekly and on demand.
+- **No network in unit tests.** Real browsers (`browsers.yml`), the watch lab (`watch-lab.yml`), macOS tests (`macos.yml`), the example's full build and navigation in Chromium (`example.yml`), the feed's and the sitemap's conformance (`conformance.yml`), CodeQL (`security.yml`) and the load test (`load.yml`) run weekly and on demand.
 
 ## Language
 

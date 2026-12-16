@@ -53,7 +53,7 @@ describe('formatTitle and absoluteUrl', () => {
     ).toBe('Pricing ($100) | Acme · {{ beta }}');
   });
 
-  it('builds absolute URLs without doubling slashes and leaves http(s) URLs unchanged while neutralizing non-http schemes @allure.label.severity:critical', () => {
+  it('builds absolute URLs without doubling slashes and leaves http(s) URLs unchanged while neutralizing non-http schemes @allure.label.severity:critical @allure.label.tag:security', () => {
     const site = { origin: 'https://example.dev///', defaultLocale: 'en' };
 
     expect(absoluteUrl(site, '/docs/cli')).toBe('https://example.dev/docs/cli');
@@ -63,7 +63,7 @@ describe('formatTitle and absoluteUrl', () => {
     expect(absoluteUrl(site, '//evil.dev/x')).toBe('https://example.dev/evil.dev/x');
   });
 
-  it('escapes quotes, backslashes, angle brackets, line breaks, form feeds and NUL bytes in cssString @allure.label.severity:critical', () => {
+  it('escapes quotes, backslashes, angle brackets, line breaks, form feeds and NUL bytes in cssString @allure.label.severity:critical @allure.label.tag:security', () => {
     expect(cssString('A\fB\nC\u0000"\\</style>')).toBe('"A B C \\"\\\\\\3C /style>"');
   });
 });

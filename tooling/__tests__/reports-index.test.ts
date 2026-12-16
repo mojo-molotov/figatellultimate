@@ -217,7 +217,7 @@ describe('renderIndex', () => {
     expect(html).not.toContain('<address');
   });
 
-  it('escapes every text it writes', () => {
+  it('escapes every text it writes @allure.label.tag:security', () => {
     const html = renderIndex([{ family: 'x"><script>', title: 't', frequency: '<b>&</b>' }]);
 
     expect(html).not.toContain('<script>');
@@ -288,7 +288,7 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('.image-files td { vertical-align: middle; }');
   });
 
-  it('renders image previews and links with their URLs escaped', () => {
+  it('renders image previews and links with their URLs escaped @allure.label.tag:security', () => {
     const html = renderMarkdownPage(
       'Lighthouse',
       [

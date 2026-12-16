@@ -68,7 +68,7 @@ describe('inline scripts', () => {
       'calanque',
     ],
   ])(
-    '%s never closes its element, and still reads the key it was given @allure.label.severity:critical',
+    '%s never closes its element, and still reads the key it was given @allure.label.severity:critical @allure.label.tag:security',
     (_, script, remember, applied, expected) => {
       expect(script()).toContain('script');
       expect(script().toLowerCase()).not.toContain('</');

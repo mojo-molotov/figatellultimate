@@ -24,7 +24,7 @@ describe('createNodeFiles', () => {
   });
 
   it.each(['../outside.txt', '/absolute.txt', 'content/../../outside.txt', 'content\\outside.txt'])(
-    'refuses the unsafe path %s @allure.label.severity:critical',
+    'refuses the unsafe path %s @allure.label.severity:critical @allure.label.tag:security',
     async (path) => {
       const files = createNodeFiles(folder.basePath);
 
@@ -33,7 +33,7 @@ describe('createNodeFiles', () => {
     },
   );
 
-  it('refuses to follow a symbolic link inside the project', async () => {
+  it('refuses to follow a symbolic link inside the project @allure.label.tag:security', async () => {
     const root = join(folder.basePath, 'project');
     const outside = join(folder.basePath, 'outside');
 

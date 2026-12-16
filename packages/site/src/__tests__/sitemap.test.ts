@@ -38,7 +38,7 @@ describe('sitemapXmlOf', () => {
 `);
   });
 
-  it('escapes the addresses, whose query may hold an ampersand', () => {
+  it('escapes the addresses, whose query may hold an ampersand @allure.label.tag:security', () => {
     const address = 'https://example.com/search?a=1&b="2"';
     const xml = sitemapXmlOf([{ url: address, alternates: { fr: address } }]);
 

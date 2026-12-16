@@ -30,6 +30,10 @@ For full documentation, visit [figatellultimate.vercel.app](https://figatellulti
 - [2,500 posts per language](https://mojo-molotov.github.io/figatellultimate/load/)
 - [Watch under bursts of changes](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
 
+### Security
+
+- [CodeQL and hostile input](https://mojo-molotov.github.io/figatellultimate/security/)
+
 ### Conformance and interoperability
 
 - [Feed and sitemap](https://mojo-molotov.github.io/figatellultimate/conformance/)

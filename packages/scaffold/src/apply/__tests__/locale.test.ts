@@ -92,7 +92,7 @@ describe('addLocale', () => {
     expect((await readInstalled(catalog, files)).features).toEqual(expect.arrayContaining(['base', 'pages', 'blog']));
   });
 
-  it('refuses a default locale that is unsafe to use in a path @allure.label.severity:critical', async () => {
+  it('refuses a default locale that is unsafe to use in a path @allure.label.severity:critical @allure.label.tag:security', async () => {
     const files = memoryFiles({
       'figatellultimate.config.ts': `export default defineConfig({
   locales: defineLocales({ list: { '../../outside': { label: 'Outside' } }, default: '../../outside' }),

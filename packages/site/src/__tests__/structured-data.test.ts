@@ -166,7 +166,7 @@ describe('personOf', () => {
 });
 
 describe('jsonLd', () => {
-  it('can never close its script, and parses back to the same data @allure.label.severity:critical', () => {
+  it('can never close its script, and parses back to the same data @allure.label.severity:critical @allure.label.tag:security', () => {
     const data = personOf({ name: '</script><script>alert(1)</script>', url: '/a' }, site);
     const json = jsonLd([data]);
 

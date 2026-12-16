@@ -53,7 +53,7 @@ describe('createNodeFileWriter', () => {
     expect(await project.contents('.figatellultimate/a.ts')).toContain('2');
   });
 
-  it('never removes a file it did not generate @allure.label.severity:critical', async () => {
+  it('never removes a file it did not generate @allure.label.severity:critical @allure.label.tag:security', async () => {
     await project.create('.figatellultimate/mine.ts', 'export const userFile = true;\n');
     const result = await createNodeFileWriter(output).commit([generated('a.ts', 'x')]);
 
@@ -79,7 +79,7 @@ describe('createNodeFileWriter', () => {
     expect(entries.map((e) => e.basename)).not.toContainEqual(expect.stringContaining('.tmp'));
   });
 
-  it('rejects a generated path escaping the output folder (broken caller contract) @allure.label.severity:critical', async () => {
+  it('rejects a generated path escaping the output folder (broken caller contract) @allure.label.severity:critical @allure.label.tag:security', async () => {
     await expect(createNodeFileWriter(output).commit([generated('../escape.ts', 'x')])).rejects.toThrow(TypeError);
   });
 });

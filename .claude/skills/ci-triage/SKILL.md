@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Scaffolding, Watch lab, Benchmarks, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
+description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Security, Scaffolding, Watch lab, Benchmarks, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
 ---
 
 # Triaging CI
@@ -18,6 +18,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Load test | `load.yml` | weekly, dispatch | 2,500 posts per locale against budgets | the job's own steps, rarely worth it locally |
 | macOS | `macos.yml` | weekly, dispatch | package and CLI tests on macOS with Node 24 and 26 | `pnpm test`, `pnpm build`, `pnpm test:cli` on macOS |
 | Conformance | `conformance.yml` | weekly, dispatch | the example's feed and sitemap read by FreshRSS, the W3C's validator, the official schema and a crawler, in containers | `pnpm test:conformance`, Docker running |
+| Security | `security.yml` | weekly, dispatch | CodeQL on the code and the workflows, the tests of hostile input; an alert's place is in the Security tab only | `pnpm test:security` |
 | Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mjs` |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
 | Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux; read its report with the benchmark-analysis skill |

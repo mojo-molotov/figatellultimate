@@ -110,7 +110,7 @@ describe('createNodePathLister', () => {
     expect(result).toEqual(err({ reason: 'ENOENT' }));
   });
 
-  it('rejects directories outside the project (broken caller contract)', async () => {
+  it('rejects directories outside the project (broken caller contract) @allure.label.tag:security', async () => {
     const lister = await nodeLister({});
 
     await expect(lister.list('../outside')).rejects.toThrow(TypeError);

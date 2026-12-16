@@ -511,7 +511,7 @@ describe('SearchBox', () => {
     expect(plain?.querySelector('[data-slot="search-box-result-media"]')).toBeNull();
   });
 
-  it('renders <mark> highlights and HTML entities safely without interpreting arbitrary HTML or unsafe URLs @allure.label.severity:critical', async () => {
+  it('renders <mark> highlights and HTML entities safely without interpreting arbitrary HTML or unsafe URLs @allure.label.severity:critical @allure.label.tag:security', async () => {
     const navigate = vi.fn();
 
     const customSearch: Search<Collection> = {

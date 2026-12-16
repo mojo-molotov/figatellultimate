@@ -250,7 +250,7 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
     expect(instance.typeSource?.('unknown', FIXTURES)).toBeUndefined();
   });
 
-  it('never leaks an absolute path, raw or URL-encoded @allure.label.severity:critical', async () => {
+  it('never leaks an absolute path, raw or URL-encoded @allure.label.severity:critical @allure.label.tag:security', async () => {
     const serialized = JSON.stringify(await load(source()));
 
     expect(serialized).not.toContain(FIXTURES);

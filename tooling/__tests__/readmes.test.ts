@@ -145,6 +145,7 @@ describe('the READMEs', () => {
       'Unit, integration and functional',
       'End-to-end and acceptance',
       'Performance',
+      'Security',
       'Conformance and interoperability',
     ]);
 

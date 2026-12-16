@@ -75,6 +75,10 @@ Allure sorts the reports by severity, read from the end of a test's title: `@all
 
 The label comes after the behavior, which must read well without it.
 
+## Security
+
+A test of hostile input carries `@allure.label.tag:security` at the end of its title, after its severity: a text that could close its element or open a script, a path out of its folder, an address with another scheme, a header, a workflow's trust. It stays beside the code it checks and runs at every push; the label also puts it in the weekly Security report, next to CodeQL's rules (`security.yml`). Give the hostile text itself as the input, and check both that it did nothing and that the legitimate text came through whole.
+
 ## Fixtures
 
 Disposable file trees are generated at test time with `@japa/file-system`, never committed (the boundaries lint fixtures excepted). A test asserts its precondition when the tree could be empty, so that a loop over nothing cannot pass.
@@ -87,6 +91,7 @@ pnpm test                                     # every package, through Turborepo
 pnpm test:cli                                 # the CLI's surface, built first
 pnpm test:browser <file>                      # Chromium, Firefox, WebKit
 pnpm test:lab                                 # the lab, built first
+pnpm test:security                            # the tests labeled as security, in every package
 pnpm test:conformance                             # the feed and the sitemap in outside tools, Docker running
 pnpm test:coverage                            # a report on the pure code, never a threshold
 ```

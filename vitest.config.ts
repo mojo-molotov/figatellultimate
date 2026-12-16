@@ -40,7 +40,7 @@ const config: ViteUserConfig = defineConfig({
     ],
     include: ['**/*.test.{ts,tsx}'],
     // `*.lab.test.ts`: the watch lab, run by `pnpm test:lab` only; `*.cli.test.ts`: the built CLI, `pnpm test:cli`;
-    // `*.conformance.test.ts`: the conformance tests, `pnpm test:conformance`.
+    // `*.conformance.test.ts`: the conformance tests, `pnpm test:conformance`; `*.codeql.test.ts`: CodeQL's results.
     exclude: [
       '**/node_modules/**',
       '**/dist/**',
@@ -48,6 +48,7 @@ const config: ViteUserConfig = defineConfig({
       '**/*.lab.test.ts',
       '**/*.cli.test.ts',
       '**/*.conformance.test.ts',
+      '**/*.codeql.test.ts',
     ],
     typecheck: {
       enabled: true,

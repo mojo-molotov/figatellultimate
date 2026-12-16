@@ -4,7 +4,19 @@ on:
   workflow_dispatch:
   workflow_run:
     workflows:
-      [Benchmarks, CI, Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Scaffolding, Watch lab]
+      [
+        Benchmarks,
+        CI,
+        Browsers,
+        Example app,
+        Lighthouse,
+        Load test,
+        macOS,
+        Conformance,
+        Security,
+        Scaffolding,
+        Watch lab,
+      ]
     types: [completed]
 
 permissions:

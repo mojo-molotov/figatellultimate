@@ -40,7 +40,7 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it('pins every external action to a commit, its version in a comment (supply chain)', () => {
+  it('pins every external action to a commit, its version in a comment (supply chain) @allure.label.tag:security', () => {
     const loose = uses
       .filter(({ action }) => !action.startsWith('./'))
       .filter(({ action, rest }) => !PINNED.test(action) || !VERSION_COMMENT.test(rest))
@@ -136,6 +136,7 @@ describe('GitHub Actions', () => {
       .exec(site)?.[1]
       ?.split(',')
       .map((name) => name.trim())
+      .filter((name) => name !== '')
       .sort();
 
     expect(declared).toEqual(expected);
@@ -214,7 +215,7 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it("pins the conformance tests' images by digest, and what they install by commit or version (supply chain)", () => {
+  it("pins the conformance tests' images by digest, and what they install by commit or version (supply chain) @allure.label.tag:security", () => {
     const folder = join(ROOT, 'tooling', 'conformance');
     const recipes = readdirSync(folder).filter((name) => name.endsWith('.Dockerfile'));
 
@@ -232,7 +233,7 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it('never interpolates untrusted inputs, branch refs, or tokens directly inside run: shell scripts', () => {
+  it('never interpolates untrusted inputs, branch refs, or tokens directly inside run: shell scripts @allure.label.tag:security', () => {
     const violations: string[] = [];
 
     for (const file of files) {
@@ -278,7 +279,7 @@ describe('GitHub Actions', () => {
     );
   });
 
-  it('publishes to npm by hand only, what was verified, the right to publish given to one job', () => {
+  it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', () => {
     const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
     const publish = jobs.find((job) => job.startsWith('  publish:')) ?? '';

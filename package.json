@@ -17,6 +17,8 @@
     "test:lab": "turbo run build --filter=@figatellultimate/content-collections && vitest run --config vitest.lab.config.ts",
     "test:cli": "turbo run test:cli",
     "test:conformance": "turbo run build --filter=figatellultimate-example-next^... && vitest run --config vitest.conformance.config.ts",
+    "test:security": "turbo run build --filter=@figatellultimate/content-collections && vitest run -t @allure.label.tag:security",
+    "test:codeql": "vitest run --config vitest.codeql.config.ts",
     "test:coverage": "turbo run build --filter=@figatellultimate/content-collections && vitest run --coverage",
     "allure": "allure generate allure-results && allure open allure-report",
     "build": "turbo run build",

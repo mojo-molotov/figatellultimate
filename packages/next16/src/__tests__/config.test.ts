@@ -64,7 +64,7 @@ describe('withPrecompiledMessages', () => {
 });
 
 describe('createSecurityHeaders', () => {
-  it('emits production security headers with Pagefind wasm-unsafe-eval and without unsafe-eval @allure.label.severity:critical', () => {
+  it('emits production security headers with Pagefind wasm-unsafe-eval and without unsafe-eval @allure.label.severity:critical @allure.label.tag:security', () => {
     const headers = createSecurityHeaders({ development: false });
     const byKey = new Map(headers.map(({ key, value }) => [key, value]));
 
@@ -89,7 +89,7 @@ describe('createSecurityHeaders', () => {
     );
   });
 
-  it("adds 'unsafe-eval' to script-src only in development and merges custom CSP extensions @allure.label.severity:critical", () => {
+  it("adds 'unsafe-eval' to script-src only in development and merges custom CSP extensions @allure.label.severity:critical @allure.label.tag:security", () => {
     const headers = createSecurityHeaders({
       development: true,
       csp: {
