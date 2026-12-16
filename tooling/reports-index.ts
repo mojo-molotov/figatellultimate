@@ -27,7 +27,9 @@
  *       run is its number;
  *       the frequency its shortest word (`push`, `weekly`). No size, no notes, no host: what the reader scans for.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
- *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole, several are a gallery. Structured producer counts take precedence over the legacy status rows.
+ *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole, several
+ *       are a gallery, and a click enlarges them (`image-viewer.ts`). Structured producer counts take precedence over
+ *       the legacy status rows.
  *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
  *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
  *       (`runs/<run number>/`), the newest at the family's root with the previous ones listed below it, linked, dated,
@@ -45,6 +47,8 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+
+import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 
 /** The kinds of results, in the order they are listed. */
 const KINDS = ['passed', 'failed', 'broken', 'skipped'] as const;
@@ -394,8 +398,8 @@ figcaption { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; align-items: b
 figcaption span { color: var(--muted); font-size: 0.85rem; }
 .plate, .gallery { margin: 1rem 0 2rem; }
 .plate img { max-height: 80vh; }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
-.gallery img { height: 15rem; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.gallery img { height: 18rem; }
 ul {
   margin: 1rem 0 1.5rem;
   padding: 0.95rem 1.25rem 0.95rem 2.25rem;
@@ -648,7 +652,7 @@ const inline = (text: string): string =>
 /** An image published with the page, alone on its line: a figure, its text as the caption; one alone takes the page's width, several a gallery. */
 const IMAGE_LINE = /^!\[([^\]]*)\]\(((?![a-z][a-z\d+.-]*:|\/\/)[^)\s]+)\)$/i;
 
-const figure = (line: string): string => {
+const figure = (line: string, family: string | undefined): string => {
   const [, label = '', href = ''] = IMAGE_LINE.exec(line) ?? [];
   const safe = safeHref(href);
 
@@ -656,8 +660,9 @@ const figure = (line: string): string => {
 
   const [name = '', detail] = label.split(/: (.*)/s);
   const caption = `<strong>${escape(name)}</strong>${detail === undefined ? '' : ` <span>${escape(detail)}</span>`}`;
+  const interactive = family === 'graphs' && /^graphs\/[a-z\d-]+\.svg$/.test(safe) ? ' data-interactive-graph' : '';
 
-  return `<figure><a href="${escape(safe)}"><img src="${escape(safe)}" alt="${escape(label)}" loading="lazy"></a><figcaption>${caption}</figcaption></figure>`;
+  return `<figure><a href="${escape(safe)}"${interactive}><img src="${escape(safe)}" alt="${escape(label)}" loading="lazy"></a><figcaption>${caption}</figcaption></figure>`;
 };
 
 const cells = (line: string): string[] =>
@@ -740,8 +745,7 @@ function preformattedText(lines: readonly string[]): string {
  * @param title - The page's title.
  * @param markdown - The report.
  * @param back - The index's URL, linked as the parent directory.
- * @param options - The run's number, written before the report's title and the tab's, and the previous runs,
- *   newest first, listed below the report (the newest run's page only).
+ * @param options - The report family, run number and previous runs. Only the newest page lists previous runs.
  * @returns The page.
  *
  * @example
@@ -751,7 +755,11 @@ export function renderMarkdownPage(
   title: string,
   markdown: string,
   back: string,
-  { run, previous = [] }: { readonly run?: string | undefined; readonly previous?: readonly PreviousRun[] } = {},
+  {
+    family,
+    run,
+    previous = [],
+  }: { readonly family?: string; readonly run?: string; readonly previous?: readonly PreviousRun[] } = {},
 ): string {
   const numbered = (text: string): string => (run === undefined ? text : `#${run} ${text}`);
   const html: string[] = [];
@@ -842,18 +850,20 @@ export function renderMarkdownPage(
     } else if (IMAGE_LINE.test(line)) {
       const figures: string[] = [];
 
-      for (; i < lines.length && IMAGE_LINE.test(lines[i] ?? ''); i++) figures.push(figure(lines[i] ?? ''));
+      for (; i < lines.length && IMAGE_LINE.test(lines[i] ?? ''); i++) figures.push(figure(lines[i] ?? '', family));
 
       i--;
       html.push(`<div class="${figures.length === 1 ? 'plate' : 'gallery'}">${figures.join('')}</div>`);
     } else if (line.trim() !== '') html.push(`<p>${inline(line)}</p>`);
   }
 
+  const viewer = html.some((block) => block.includes('<figure>'));
+
   return page(
     numbered(title),
-    `<p class="parent-link"><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}`,
+    `<p class="parent-link"><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}`,
     FOOTER_HTML,
-    MARKDOWN_REPORT_STYLE,
+    `${MARKDOWN_REPORT_STYLE}${viewer ? IMAGE_VIEWER_STYLE : ''}`,
   );
 }
 
@@ -1125,7 +1135,7 @@ if (import.meta.main) {
         mkdirSync(dir, { recursive: true });
         rmSync(runs, { recursive: true, force: true });
         rmSync(rootAssets, { recursive: true, force: true });
-        writeFileSync(join(dir, 'index.html'), renderMarkdownPage(title, markdown, '../', { run }));
+        writeFileSync(join(dir, 'index.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
 
         if (assets !== undefined && existsSync(assets)) cpSync(assets, rootAssets, { recursive: true });
 
@@ -1138,7 +1148,7 @@ if (import.meta.main) {
       rmSync(own, { recursive: true, force: true });
       mkdirSync(own, { recursive: true });
       writeFileSync(join(own, 'report.md'), markdown);
-      writeFileSync(join(own, 'index.html'), renderMarkdownPage(title, markdown, '../../', { run }));
+      writeFileSync(join(own, 'index.html'), renderMarkdownPage(title, markdown, '../../', { family, run }));
       writeFileSync(
         join(own, 'meta.json'),
         `${JSON.stringify(markdownMeta({ family, title, frequency: values.frequency, markdown, counts, env: process.env, now }), null, 2)}\n`,
@@ -1168,6 +1178,7 @@ if (import.meta.main) {
       writeFileSync(
         join(dir, 'index.html'),
         renderMarkdownPage(title, readFileSync(join(runs, newest, 'report.md'), 'utf8'), '../', {
+          family,
           run: newest,
           previous,
         }),

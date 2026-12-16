@@ -229,6 +229,7 @@ describe('reports publication', () => {
 
     mkdirSync(join(site, 'tooling'), { recursive: true });
     cpSync(join(ROOT, 'tooling', 'reports-index.ts'), join(site, 'tooling', 'reports-index.ts'));
+    cpSync(join(ROOT, 'tooling', 'image-viewer.ts'), join(site, 'tooling', 'image-viewer.ts'));
 
     const assembled = execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load', 'example'], {
       cwd: site,
