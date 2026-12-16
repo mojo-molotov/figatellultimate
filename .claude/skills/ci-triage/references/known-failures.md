@@ -16,6 +16,8 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 
 **A limit in milliseconds judges the machine.** `evaluates 2 + 2` received `UNKNOWN` on macOS: V8's timeout counts the time that passes, and a loaded runner kept the thread waiting past 100 ms. It was a fault of the product, since a user's build could refuse a valid page the same way. Judge the work by the thread's own time (`process.threadCpuUsage()`), never by raising the limit in the test.
 
+**A click on the prerendered page is lost.** `Archive controls on arrival: page.waitForFunction: Timeout` on Windows alone, the toggle never pressed. A list that reads its address is prerendered, then drawn again by the browser: until then its controls look ready and answer nothing. A slow runner clicks before that. `networkidle` does not prove hydration, nor does an element the prerendered page already has: wait for one that only hydration writes (`data-batch-mode` on a section's list). To reproduce it, raise `Emulation.setCPUThrottlingRate` to 20.
+
 ## Workflow
 
 **`ECONNREFUSED http://localhost:4873/pnpm/-/pnpm-….tgz` in pnpm's setup.** `npm_config_registry` pointed at the local registry for the whole job, so `pnpm/action-setup` fetched pnpm from a registry not yet started. Set a registry variable on the steps that use it, after the step that starts it.

@@ -4768,11 +4768,13 @@ scenario('Listings', 'Archive controls on arrival', async (browser) => {
     const name = `${path} (last view: ${remembered})`;
     const toggle = page.locator('[data-slot="archive-toggle"]');
 
+    // `data-batch-mode` comes with hydration. The prerendered page has the same controls: a click on them is lost.
     await page.waitForFunction(
       (shown) =>
-        shown
+        document.querySelector('[data-slot="section-list"][data-batch-mode]') !== null &&
+        (shown
           ? document.querySelectorAll('[data-slot="archive-post"]').length > 100
-          : document.querySelector('[data-slot="page-select-trigger"]') !== null,
+          : document.querySelector('[data-slot="page-select-trigger"]') !== null),
       all,
     );
     const seen = await page.evaluate(() => (window as unknown as { __archiveControls: string[] }).__archiveControls);
