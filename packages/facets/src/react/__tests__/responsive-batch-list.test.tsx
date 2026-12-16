@@ -131,9 +131,11 @@ function stubObserver() {
 function Demo({
   load,
   phoneMedia,
+  onPagination,
 }: {
   readonly load: (url: string) => Promise<readonly TestItem[]>;
   readonly phoneMedia?: string | undefined;
+  readonly onPagination?: (() => void) | undefined;
 }) {
   const [search, setSearch] = useState('');
 
@@ -152,19 +154,23 @@ function Demo({
       load={load}
       renderItem={(item) => ({ key: item.id, node: <span>{item.label}</span> })}
       phoneMedia={phoneMedia}
-      renderPagination={({ onPageChange, onPrefetchPage, renderedPage }) => (
-        <BatchPagination
-          totalItems={5}
-          batchSize={2}
-          url={url}
-          locale="en"
-          onPageChange={onPageChange}
-          onPrefetchPage={onPrefetchPage}
-          renderedPage={renderedPage}
-          selectLabels={SELECT_LABELS}
-          paginationLabels={PAGINATION_LABELS}
-        />
-      )}
+      renderPagination={({ onPageChange, onPrefetchPage, renderedPage }) => {
+        onPagination?.();
+
+        return (
+          <BatchPagination
+            totalItems={5}
+            batchSize={2}
+            url={url}
+            locale="en"
+            onPageChange={onPageChange}
+            onPrefetchPage={onPrefetchPage}
+            renderedPage={renderedPage}
+            selectLabels={SELECT_LABELS}
+            paginationLabels={PAGINATION_LABELS}
+          />
+        );
+      }}
     />
   );
 }
@@ -210,16 +216,16 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     expect(media).toHaveBeenCalledWith('(max-width: 30rem)');
   });
 
-  it('unmounts pagination on phones and reveals batches sequentially on scroll', async () => {
+  it('never draws pagination on a phone it mounts on, and reveals batches sequentially on scroll', async () => {
     stubMatchMedia(true);
     // The hook builds one observer for each next batch, after the batch shows.
     const { built, intersect } = stubObserver();
     const load = vi.fn((url: string) => Promise.resolve(BATCHES[url] ?? []));
-    const { container } = render(<Demo load={load} />);
+    const onPagination = vi.fn();
+    const { container } = render(<Demo load={load} onPagination={onPagination} />);
 
-    await waitFor(() => {
-      expect(screen.queryByRole('navigation', { name: 'Pagination' })).toBeNull();
-    });
+    // Drawn once and then dropped, it would have its menus fetched for nothing.
+    expect(onPagination).not.toHaveBeenCalled();
     expect(load).not.toHaveBeenCalled();
     expect(container.querySelector('[data-slot="section-list-status"]')).not.toBeNull();
     expect(container.querySelector('[data-slot="section-list"]')?.getAttribute('data-batch-mode')).toBe('scroll');
