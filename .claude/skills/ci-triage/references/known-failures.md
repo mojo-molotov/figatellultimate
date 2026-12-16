@@ -6,6 +6,8 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 
 **macOS job cancelled, never started.** The annotations reported that the hosted runner could not be acquired because of macOS arm64 capacity constraints. Another job of the same run passed with `macos-latest`. Re-run once or leave it to the next weekly macOS run. The `-large` and `-xlarge` runners require billing.
 
+**Docker Hub refuses an anonymous token for a public image.** Semgrep's image and Conformance's `python:3.14-slim` have failed with `failed to fetch oauth token` and `401 Unauthorized` before any scan; an immediate retry received `429 Too Many Requests` after too many failed attempts from the runner's IP. CI and Conformance now log in with the read-only Docker Hub account, and `tooling/semgrep.ts` can fall back to the same pinned Semgrep release through pipx when Docker is unavailable. Read the login step first when this error appears again.
+
 ## Environment
 
 **A process's child survives a signal on Linux only.** `dev stops with its command on SIGTERM, the command too` failed on Ubuntu, passed on macOS. The command was spawned through `sh -c`; Ubuntu's `sh` is dash, which does not hand a signal to its child. Spawn the command without a shell on POSIX (`spawn(file, args)`), with one on Windows only.
