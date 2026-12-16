@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
@@ -108,8 +110,27 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
       projectRoot: FIXTURES,
     });
 
-  it('exposes the collection directories, relative to the project root (single declaration)', async () => {
-    expect(await source().directories()).toEqual({ blog: 'content/blog' });
+  it('exposes the collection directories, relative to the project root, no document read when asked alone', async () => {
+    const readFile = vi.spyOn(fs, 'readFile');
+
+    // Content Collections imports `readFile` by its name.
+    syncBuiltinESMExports();
+
+    const documentsRead = () =>
+      readFile.mock.calls.filter(([path]) => typeof path === 'string' && path.endsWith('.mdx')).length;
+
+    try {
+      const instance = source();
+
+      expect(await instance.directories({ alone: true })).toEqual({ blog: 'content/blog' });
+      expect(documentsRead()).toBe(0);
+
+      expect(await instance.directories()).toEqual({ blog: 'content/blog' });
+      expect(documentsRead()).toBeGreaterThan(0);
+    } finally {
+      readFile.mockRestore();
+      syncBuiltinESMExports();
+    }
   });
 
   it('delivers every parsed document with its frontmatter as written, flagged when the schema rejects it @allure.label.severity:critical', async () => {

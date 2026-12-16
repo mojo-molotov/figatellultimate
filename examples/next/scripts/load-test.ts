@@ -279,6 +279,10 @@ async function run(
 
 if (suite === 'all' || suite === 'pipeline') {
   await run(STEPS.cold, bin('figatellultimate'), ['build'], { prepare: cleanCommand(...CONTENT_STATE) });
+  // Right after the build it is compared with, on the same machine. Cold only: a warm build starts no worker.
+  await run(STEPS.withoutWorkers, bin('figatellultimate'), ['build', '--no-workers'], {
+    prepare: cleanCommand(...CONTENT_STATE),
+  });
 
   if (values.warm) {
     await run(STEPS.unchanged, bin('figatellultimate'), ['build'], { warmup: 1 });

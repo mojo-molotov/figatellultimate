@@ -220,4 +220,14 @@ describe('figatellultimate search, end to end', () => {
     expect(output).toContain('/docs/guide (site/docs/guide.html) empty-search-content');
     expect(output).toContain('data-pagefind-body');
   });
+
+  it('refuses an output folder holding other files, the folder named rather than a page', async () => {
+    const { code, output } = await run('search', '--site', 'site', '--out', 'site', '--json');
+
+    expect(code).toBe(EXIT.content);
+    expect(output).toMatch(
+      /"code": "foreign-output",\s+"file": "site",\s+"message": "the output folder site holds other files: ./,
+    );
+    expect(output).not.toContain('"url"');
+  });
 });
