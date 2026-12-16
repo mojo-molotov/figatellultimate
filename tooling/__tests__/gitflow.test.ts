@@ -1,0 +1,74 @@
+/** Gitflow's rules (`../gitflow.ts`), and where the repository applies them: CI, the hook and Dependabot. */
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { gitflowProblem } from '../gitflow.ts';
+
+const ROOT = join(import.meta.dirname, '..', '..');
+const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
+
+describe('gitflowProblem', () => {
+  it.each([
+    ['feature/series-panel', 'dev'],
+    ['dependabot/npm_and_yarn/next-16.5.0', 'dev'],
+    ['release/0.2.0', 'main'],
+    ['release/1.0.0-beta.1', 'main'],
+    ['hotfix/feed-encoding', 'main'],
+  ])('lets %s join %s', (head, base) => {
+    expect(gitflowProblem(head, base)).toBeUndefined();
+  });
+
+  it.each([
+    ['feature/series-panel', 'main', 'joins "dev"'],
+    ['dev', 'main', 'only release/<version>'],
+    ['main', 'dev', 'feature/<name>'],
+    ['dependabot/npm_and_yarn/next-16.5.0', 'main', 'only release/<version>'],
+    ['release/next', 'main', 'only release/<version>'],
+    ['series-panel', 'dev', 'feature/<name>'],
+    ['feature/Series_Panel', 'dev', 'feature/<name>'],
+    ['release/0.2.0', 'dev', 'feature/<name>'],
+    ['feature/panel', 'feature/series', 'takes no pull request'],
+  ])('refuses %s into %s, saying what to do', (head, base, advice) => {
+    expect(gitflowProblem(head, base)).toContain(advice);
+  });
+});
+
+describe('gitflow in the repository', () => {
+  it('is checked on every pull request, and CI runs on both long-lived branches', () => {
+    const ci = read('.github/workflows/ci.yml');
+
+    expect(ci).toMatch(/push:\n\s+branches: \[main, dev\]/);
+    expect(ci).toContain('run: node tooling/gitflow.ts "$HEAD_REF" "$BASE_REF"');
+  });
+
+  it('has Vercel deploy main and dev alone: the site, and a preview of what comes next', () => {
+    // A branch is deployed as soon as one rule it matches is true, and by default when it matches none.
+    expect(JSON.parse(read('examples/next/vercel.json'))).toMatchObject({
+      git: { deploymentEnabled: { '**': false, main: true, dev: true } },
+    });
+  });
+
+  it('sends Dependabot’s updates to dev', () => {
+    const dependabot = read('.github/dependabot.yml');
+    const updates = dependabot.match(/package-ecosystem:/g)?.length;
+
+    expect(updates).toBeGreaterThan(0);
+    expect(dependabot.match(/target-branch: dev/g)).toHaveLength(updates ?? 0);
+  });
+
+  it.skipIf(process.platform === 'win32').each([
+    ['refs/heads/main', 1],
+    ['refs/heads/dev', 1],
+    ['refs/heads/feature/main', 0],
+    ['refs/tags/v1.0.0', 0],
+  ])('the hook answers a push to %s with the exit code %i', (ref, code) => {
+    const { status } = spawnSync('sh', [join(ROOT, '.husky', 'pre-push'), 'origin', 'url'], {
+      input: `refs/heads/here ${'1'.repeat(40)} ${ref} ${'0'.repeat(40)}\n`,
+    });
+
+    expect(status).toBe(code);
+  });
+});

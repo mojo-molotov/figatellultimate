@@ -29,6 +29,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `commits` | write a commit message, split work into commits |
 | `dependabot` | merge Dependabot's pull requests, remove their branches |
 | `docs-writing` | write the documentation and any prose of the example site |
+| `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `home-copywriting` | write the home page or a landing page |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
 | `npm-release` | publish the packages to npm |
@@ -52,7 +53,16 @@ The skill published for the users of the library, `examples/next/public/skills/u
 3. **Implement** the smallest increment that makes the tests pass; one module at a time.
 4. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
 5. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
-6. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request.
+6. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
+
+## Branches
+
+The repository follows **gitflow**; the gitflow skill has the commands.
+
+- `main` holds what is published, `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green, **merged by squash only**.
+- Work starts from `dev` on a `feature/<name>` branch, one subject per branch, and joins `dev`. A `release/<version>` branch starts from `main`, takes the content of `dev` and joins `main`; a `hotfix/<name>` branch starts from `main`, joins it, and is picked into `dev`.
+- "Commit and push" means: on the branch of that work, with its pull request to `dev`.
+- Checked by CI on every pull request (`tooling/gitflow.ts`) and by the `pre-push` hook.
 
 ## Principle
 
@@ -88,7 +98,7 @@ The skill published for the users of the library, `examples/next/public/skills/u
 - **No `pnpm.overrides`**: never add `pnpm.overrides` (or equivalent transitive dependency overrides) to silence advisories or force transitive versions — wait for upstream releases and Dependabot pull requests instead.
 - **Dependency build scripts are reviewed one by one** (supply chain): `allowBuilds` in `pnpm-workspace.yaml` lists each, with its reason, and only `isolated-vm` may run; pnpm refuses any other. A new one is reviewed before it is allowed, never allowed to make an install pass.
 - Workspace packages resolve each other through their sources (the `@figatellultimate/source` export condition; in tests, through Vite only, `tooling/sources.ts`). A tool that loads a disposable project from `node_modules` (Content Collections) gets the built package, as a user's project does: the tests of `cli` and `content-collections` build it first through Turborepo, as do `pnpm test:lab` and `pnpm test:coverage`. A package's tests run through Turborepo (`pnpm test`, each package's `test` script runs its own vitest project from the root's configuration), or `pnpm vitest run --project <name>`.
-- CI (`.github/workflows/ci.yml`) checks format, lint, boundaries, knip, types, build, the example's types (`example:typecheck`), generated artifacts, publint and attw, changeset status, and commitlint. Tests run on Linux and Windows with Node 24 and 26. The weekly macOS workflow (`macos.yml`) runs package and CLI tests on those Node versions. Every job of a matrix runs to its end whatever another one did (`fail-fast: false`). Runs of `main` finish independently, and a newer run may replace an older run on a pull request.
+- CI (`.github/workflows/ci.yml`) checks format, lint, boundaries, knip, types, build, the example's types (`example:typecheck`), generated artifacts, publint and attw, changeset status, and commitlint. Tests run on Linux and Windows with Node 24 and 26. The weekly macOS workflow (`macos.yml`) runs package and CLI tests on those Node versions. Every job of a matrix runs to its end whatever another one did (`fail-fast: false`). Runs of `main` and `dev` finish independently, and a newer run may replace an older run on a pull request.
 - **GitHub Actions are pinned, against supply-chain attacks**: any action not from GitHub's `actions/` is pinned to the full commit SHA of its latest stable release at the time it is written, its version in a comment (`uses: pnpm/action-setup@<40-hex sha> # v6.1.1`), never to a tag or a branch, which can be moved; resolve the SHA of the release's commit (an annotated tag points to a tag object, not to the commit). A container image is pinned by its digest too (`image:tag@sha256:…`); Playwright's, which runs the browser jobs, is the release of the repository's `playwright`, so that its browsers match. Checked, with the matrix and cancellation rules, by `tooling/__tests__/github-actions.test.ts`.
 - Conventional Commits (commitlint, husky `commit-msg`): lowercase subject, header and body lines at most 100 characters. Releases through changesets, by `release.yml`, started by hand only: it rehearses by default and publishes nothing unless the user asks for it (checked by `tooling/__tests__/github-actions.test.ts`).
 - No coverage ignore on a whole file or a range to inflate coverage (lint-checked); generated output (`.figatellultimate/`, `dist/`) is never committed.

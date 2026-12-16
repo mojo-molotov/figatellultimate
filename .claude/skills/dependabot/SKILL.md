@@ -9,6 +9,8 @@ Dependabot opens one pull request per update, weekly, for the npm packages (thro
 
 ## Method
 
+Updates join `dev`, security updates included: it is the repository's default branch.
+
 1. **List what is waiting**, pull requests and branches both:
 
    ```sh
@@ -38,7 +40,7 @@ Dependabot opens one pull request per update, weekly, for the npm packages (thro
 
 5. **Rebase what the previous merge made conflict.** Updates share the lockfile, so the next one often conflicts once the first is in. Comment `@dependabot rebase` on it (`gh pr comment <n> --body '@dependabot rebase'`), wait for its checks to pass again, then merge it as in step 4. Never resolve the lockfile by hand on Dependabot's branch.
 
-6. **Remove the leftovers.** For each remaining `dependabot/*` branch, find its pull request (`gh pr list --state all --head <branch>`). If it is merged or closed, and `main` has the version it brought or a later one, delete it:
+6. **Remove the leftovers.** For each remaining `dependabot/*` branch, find its pull request (`gh pr list --state all --head <branch>`). If it is merged or closed, and `dev` has the version it brought or a later one, delete it:
 
    ```sh
    git push origin --delete <branch>…
@@ -47,7 +49,7 @@ Dependabot opens one pull request per update, weekly, for the npm packages (thro
 
    Only `dependabot/*` branches are touched. `allure-reports-*` and `custom-reports-*` branches hold the reports and stay.
 
-7. **Check main**: `git pull`, `pnpm install`, `pnpm check`. When a release follows, its tarballs are built from this state.
+7. **Check dev**: `git switch dev && git pull`, `pnpm install`, `pnpm check`. When a release follows, its tarballs are built from this state.
 
 8. **Report** each pull request (merged, rebased then merged, closed, or handed back, with the reason) and the branches deleted. Mention the security alerts GitHub prints on push (`git push` shows their count) when there are any: Dependabot's security updates fix them through the same pull requests.
 

@@ -1,0 +1,9 @@
+# Gitflow: main and dev only move by pull request (see the gitflow skill).
+while read -r _ _ remote _; do
+  case "$remote" in
+    refs/heads/main | refs/heads/dev)
+      echo "No direct push to ${remote#refs/heads/}: push a branch and open a pull request (gitflow)." >&2
+      exit 1
+      ;;
+  esac
+done

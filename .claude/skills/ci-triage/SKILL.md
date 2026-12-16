@@ -48,7 +48,7 @@ A red Reports site while the tests are green loses no result: every report waits
    | Bucket | Signs | Fix |
    |---|---|---|
    | Infra | annotation "not acquired by Runner", "capacity constraints"; cancelled before any step; a network error fetching a third-party tool that a re-run fetches | re-run the failed jobs once (`gh run rerun <id> --failed`); if it happens again, leave it to the next weekly run and say so. Never a code change, never a `timeout-minutes`: it counts running time, not queueing |
-   | Regression | the last green run of that workflow on main is older than a commit that touches what failed | reproduce with the table's command, write the failing test first, fix |
+   | Regression | the last green run of that workflow on dev is older than a commit that touches what failed | reproduce with the table's command, write the failing test first, fix |
    | Environment | the same test passes locally or in another job of the matrix (happy-dom vs a browser, Linux vs macOS, a shell) | fix the test or the code so that both environments are right; `references/known-failures.md` |
    | Workflow | the job fails before its tests: a setup step, an install, a registry, an action | fix the YAML; its rules are checked by `tooling/__tests__/github-actions.test.ts` |
 
@@ -63,7 +63,7 @@ A red Reports site while the tests are green loses no result: every report waits
 ## Guardrails
 
 - Re-run a job only for the infra bucket, and only once. A second identical failure is not infra.
-- A run of main is never cancelled by a newer one (`cancel-in-progress` only for pull requests): if one was, the workflow drifted.
+- A run of main or dev is never cancelled by a newer one (`cancel-in-progress` only for pull requests): if one was, the workflow drifted.
 - A workflow file in a fix follows its rules: actions outside `actions/` pinned to a full commit SHA with the version in a comment, `fail-fast: false` on every matrix.
 - Never print a whole log into the conversation: the report, `grep`, then a few lines around a match.
 
