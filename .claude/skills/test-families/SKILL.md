@@ -54,7 +54,7 @@ A test whose project a tool loads from `node_modules` (Content Collections loadi
 
 ## Properties
 
-Use a fast-check property where an invariant holds for a whole space: a total parser, a round trip, a URL reading. Hand-picked cases become the property's `examples`, checked first. The seed is fixed (`tooling/fast-check.setup.ts`); `FC_SEED=<n> pnpm test` explores another draw, and a counterexample it finds becomes an example. A generator that could produce a degenerate case (an empty list, an input equal to the output) is filtered, or the test asserts its precondition.
+Use a fast-check property where an invariant holds for a whole space: a total parser, a round trip, a URL reading. Hand-picked cases become the property's `examples`, checked first. The seed is fixed (`tooling/fast-check.setup.ts`); `FC_SEED=<n> pnpm test` explores another draw, and a counterexample it finds becomes an example. A generator that could produce a degenerate case (an empty list, an input equal to the output) is filtered, or the test asserts its precondition. Which property to choose, how one ends up checking nothing and how to read a counterexample are in `references/properties.md`: read it before writing or reviewing one.
 
 ## Files other software reads
 
