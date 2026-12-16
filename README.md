@@ -31,8 +31,8 @@ Who imports whom, package by package: the [dependency graphs](https://mojo-molot
 ### Performance
 
 - [Benchmarks](https://mojo-molotov.github.io/figatellultimate/benchmarks/)
-- [2,500 posts per language](https://mojo-molotov.github.io/figatellultimate/load/)
-- [Watch under bursts of changes](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
+- [Load test](https://mojo-molotov.github.io/figatellultimate/load/)
+- [Watch mode (`figatellultimate watch`)](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
 
 ### Security
 
