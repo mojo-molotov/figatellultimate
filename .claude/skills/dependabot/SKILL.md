@@ -38,6 +38,15 @@ Updates join `dev`, security updates included: it is the repository's default br
 
    Squash is the repository's only merge method. `--delete-branch` is what keeps GitHub clean: the repository does not delete merged branches by itself, and every merge without the flag left a `dependabot/…` branch behind.
 
+   Then look for the Vercel deployments of that pull request alone, and delete them:
+
+   ```sh
+   pnpm vercel:leftovers <n>            # what it would delete
+   pnpm vercel:leftovers <n> --delete
+   ```
+
+   **Never delete the production deployment, nor the project's latest one.** The script refuses both, as it refuses any branch but the pull request's own: delete through it, never by hand with `vercel rm`. Dependabot's branches deploy nothing any more (`examples/next/vercel.json`), so it usually finds nothing; a preview it does find after that file was in place means the rule drifted.
+
 5. **Rebase what the previous merge made conflict.** Updates share the lockfile, so the next one often conflicts once the first is in. Comment `@dependabot rebase` on it (`gh pr comment <n> --body '@dependabot rebase'`), wait for its checks to pass again, then merge it as in step 4. Never resolve the lockfile by hand on Dependabot's branch.
 
 6. **Remove the leftovers.** For each remaining `dependabot/*` branch, find its pull request (`gh pr list --state all --head <branch>`). If it is merged or closed, and `dev` has the version it brought or a later one, delete it:

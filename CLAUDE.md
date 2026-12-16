@@ -90,6 +90,7 @@ The repository follows **gitflow**; the gitflow skill has the commands.
 
 - TypeScript `strict`, with `noImplicitOverride`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `isolatedModules` and `isolatedDeclarations` (`tsconfig.base.json`); type-only imports are separate.
 - **Types never promise more than the runtime guarantees.**
+- **Scripts are typed**: a new script is written in `.ts` or `.mts`, those of the skills included, which Node runs as they are; `.mjs` only where the tool that reads the file requires it (Allure, PostCSS, a GitHub action's entry).
 - **Airy functions**, tests included: a blank line before a `return`, after a group of declarations, and around control flow (`if`, loops, `switch`, `try`); consecutive one-line declarations stay together, and a declaration spanning several lines has a blank line on each side. Enforced and fixed by the `@stylistic/padding-line-between-statements` rule (`tooling/boundaries/airy.ts`, also applied to the example): run `pnpm exec eslint . --fix`.
 - **No unused variables** (`@typescript-eslint/no-unused-vars`), in the workspace and the example.
 - **No useless fragments**: a `<>…</>` holding a single child, an expression included, is the child itself. Enforced and fixed by `@eslint-react/jsx-no-useless-fragment` (`tooling/boundaries/fragments.ts`, also applied to the example): run `pnpm exec eslint . --fix`.
