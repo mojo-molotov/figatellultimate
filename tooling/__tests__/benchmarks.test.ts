@@ -331,6 +331,21 @@ describe('benchmark reports', () => {
     expect(html).toContain("group.addEventListener('mouseenter'");
   });
 
+  it('hides the selection recap and shows a centered warning when every chart layer is disabled', () => {
+    const html = renderBenchmarkHtml(report);
+
+    expect(html).toContain('<div class="selection-bar" id="selection-bar">');
+    expect(html).toContain('const hasLayers = layers.duration || layers.memory || layers.rss;');
+    expect(html).toContain('selectionBar.hidden = !hasLayers;');
+    expect(html).toContain('button.disabled = !hasLayers;');
+    expect(html).toContain('inspector.hidden = true;');
+    expect(html).toContain("msg.textContent = '⚠️  Enable at least one layer above to display the chart.';");
+    expect(html).toContain('white-space: pre-wrap;');
+    expect(html).toContain('align-items: center;');
+    expect(html).toContain('justify-content: center;');
+    expect(html).toContain('.selection-bar[hidden] { display: none; }');
+  });
+
   it('omits the overview chart section from the HTML of a profile-only run', () => {
     const html = renderBenchmarkHtml({ ...report, measurements: [] });
 
