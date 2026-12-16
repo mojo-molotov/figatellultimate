@@ -185,6 +185,7 @@ export async function benchmarkProcess(
 
     const timing = hyperfine === undefined ? oneTiming(durationMs) : hyperfine.timing;
     const peakRssPerRun = hyperfine?.peakRssPerRun;
+    const cpuPerRun = hyperfine?.cpuPerRun;
 
     const nonEmpty = samples.filter((entry) => entry.rssBytes > 0);
     const final = nonEmpty.at(-1) ?? samples[0];
@@ -209,6 +210,7 @@ export async function benchmarkProcess(
       startRssBytes: initial.rssBytes,
       endRssBytes: final.rssBytes,
       peakRssBytes: Math.max(sampledPeakRss, peakRssPerRun?.max ?? 0),
+      ...(cpuPerRun === undefined ? {} : { cpuPerRun }),
       ...(peakRssPerRun === undefined ? {} : { peakRssPerRun }),
       peakPssBytes: peak(samples, 'pssBytes'),
       peakPrivateBytes: peak(samples, 'privateBytes'),

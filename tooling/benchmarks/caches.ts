@@ -22,6 +22,7 @@ import type { BenchmarkMeasurement } from './measurement.ts';
 /** The steps timed, named once for the script that runs them and the report that compares them. */
 export const STEPS = {
   cold: 'figatellultimate build',
+  withoutWorkers: 'figatellultimate build (--no-workers)',
   unchanged: 'figatellultimate build (warm, no-op)',
   post: 'figatellultimate build (warm, 1-file edit)',
   added: 'figatellultimate build (warm, 1 post added)',

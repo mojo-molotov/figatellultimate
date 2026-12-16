@@ -26,6 +26,7 @@ export interface BenchmarkTiming {
 
 export interface HyperfineResults {
   readonly timing: BenchmarkTiming;
+  readonly cpuPerRun?: BenchmarkDistribution | undefined;
   readonly peakRssPerRun?: BenchmarkDistribution | undefined;
 }
 
@@ -93,7 +94,7 @@ export function hyperfineArguments(
     '--runs',
     String(runs),
     ...(warmup !== undefined && warmup > 0 ? ['--warmup', String(warmup)] : []),
-    '--metrics=time_wall_clock,memory_peak_resident',
+    '--metrics=time_wall_clock,time_cpu,memory_peak_resident',
     shell ? '--shell=default' : '--shell=none',
     ...(prepare === undefined ? [] : ['--prepare', prepare]),
     '--show-output',
@@ -142,6 +143,13 @@ export function readHyperfineResults(path: string): HyperfineResults {
     optionalBytes(field(field(measurement, 'memory_peak_resident'), 'value')),
   );
 
+  // Every thread of the process and of those it started: what a build costs the machine, however long it lasts.
+  const cpuValues = measurements.flatMap((measurement: unknown) => {
+    const value = field(field(measurement, 'time_cpu'), 'value');
+
+    return value === undefined ? [] : [seconds(value)];
+  });
+
   const allMemory = memoryValues.every((value): value is number => value !== undefined) ? memoryValues : undefined;
 
   return {
@@ -156,6 +164,7 @@ export function readHyperfineResults(path: string): HyperfineResults {
       maxMs: timeStats.max,
       timesMs: timeStats.values,
     },
+    ...(cpuValues.length === measurements.length ? { cpuPerRun: summarizeDistribution(cpuValues) } : {}),
     ...(allMemory === undefined ? {} : { peakRssPerRun: summarizeDistribution(allMemory) }),
   };
 }
