@@ -311,14 +311,14 @@ Un résultat contient de quoi écrire un lien et son extrait&nbsp;:
 
 `createSearch` règle l’ensemble des recherches&nbsp;:
 
-| Option        | Rôle                                                                          | Par défaut    |
-| ------------- | ----------------------------------------------------------------------------- | ------------- |
-| `locale`      | La langue de l’index à interroger.                                            | obligatoire   |
-| `collections` | Les collections dont les résultats sont gardés.                               | obligatoire   |
-| `minLength`   | Le nombre de lettres à partir duquel la recherche a lieu.                     | `3`           |
-| `batch`       | Le nombre de résultats par lot.                                               | `5`           |
-| `debounce`    | L’attente après la dernière lettre tapée, en millisecondes.                   | `300`         |
-| `base`        | L’adresse de l’index, si `--out` l’écrit ailleurs que dans `public/pagefind`. | `'/pagefind'` |
+| Option        | Rôle                                                                                                           | Par défaut    |
+| ------------- | -------------------------------------------------------------------------------------------------------------- | ------------- |
+| `locale`      | La langue de l’index à interroger.                                                                             | obligatoire   |
+| `collections` | Les collections dont les résultats sont gardés.                                                                | obligatoire   |
+| `minLength`   | Le nombre de lettres à partir duquel la recherche a lieu.                                                      | `3`           |
+| `batch`       | Le nombre de résultats par lot.                                                                                | `5`           |
+| `throttle`    | Au plus une recherche par cet intervalle, en millisecondes, pendant la frappe. La première part tout de suite. | `300`         |
+| `base`        | L’adresse de l’index, si `--out` l’écrit ailleurs que dans `public/pagefind`.                                  | `'/pagefind'` |
 
 `query` prend les réglages d’une seule recherche&nbsp;:
 

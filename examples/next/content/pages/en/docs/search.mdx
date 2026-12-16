@@ -309,14 +309,14 @@ A result holds what you need to write a link and its excerpt:
 
 `createSearch` sets up every search:
 
-| Option        | Role                                                                   | Default       |
-| ------------- | ---------------------------------------------------------------------- | ------------- |
-| `locale`      | The language of the index to query.                                    | required      |
-| `collections` | The collections whose results are kept.                                | required      |
-| `minLength`   | The number of letters from which the search runs.                      | `3`           |
-| `batch`       | The number of results per batch.                                       | `5`           |
-| `debounce`    | The wait after the last letter typed, in milliseconds.                 | `300`         |
-| `base`        | The index’s address, when `--out` writes it outside `public/pagefind`. | `'/pagefind'` |
+| Option        | Role                                                                                    | Default       |
+| ------------- | --------------------------------------------------------------------------------------- | ------------- |
+| `locale`      | The language of the index to query.                                                     | required      |
+| `collections` | The collections whose results are kept.                                                 | required      |
+| `minLength`   | The number of letters from which the search runs.                                       | `3`           |
+| `batch`       | The number of results per batch.                                                        | `5`           |
+| `throttle`    | At most one search per this many milliseconds while typing. The first one runs at once. | `300`         |
+| `base`        | The index’s address, when `--out` writes it outside `public/pagefind`.                  | `'/pagefind'` |
 
 `query` takes the settings of a single search:
 

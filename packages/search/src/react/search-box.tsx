@@ -16,7 +16,7 @@
  *       into view; ↓ comes back to the first. Without "see more", ↓ stays on the last.
  *     - Results are already filtered by the index: cmdk only handles the keyboard and the active result.
  *     - A new sort searches at once, priming its first result as active once focus returns to the field; a typed term
- *       waits the client's quiet time.
+ *       is throttled by the client (the first search at once, then at most once per interval).
  *     - No style, no text of its own: every label required, dates formatted for the given locale.
  *     - A placeholder that reads badly aloud has a spoken text (`labels.spoken.placeholder`), as the sorts' names do:
  *       the placeholder is then drawn over the field, `aria-hidden`, never the input's `placeholder` (which a screen
