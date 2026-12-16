@@ -9,8 +9,8 @@
  *     - only the Corsicamons of the Corsicadex exist: the sprites' folders, each post about a Corsicamon and each
  *       table of them name no other;
  *     - at most one Corsicamon per section (the text under a `##` heading, or before the first), one big per page but
- *       the home page, which gives life to several; the questions of a `<Questions>` (`<Question>`, one mini each) and the
- *       closing recap aside;
+ *       the home page, which gives life to several; the questions of a `<Questions>` (`<Question>`, one mini each), the
+ *       closing recap and one mini under each reason of the home page (its `###` headings) aside;
  *     - a documentation page but its index asks at least one question, and shows one Corsicamon, the one who asks
  *       all its questions; two pages next to each other in reading order show different ones, and the pages are
  *       shared out evenly among the eight;
@@ -184,18 +184,23 @@ describe("the example's Corsicamons", () => {
     ({ path, text, placements }) => {
       const lines = text.split('\n');
 
-      const headingOf = (line: number): string =>
-        lines
+      const home = /^pages\/(?:en\/)?index\.mdx$/.test(path);
+
+      // Each reason of the home page is a section of its own for the question it answers.
+      const sectionOf = ({ line, size }: Placement): string => {
+        const level = home && size === 'mini' ? /^###? / : /^## /;
+
+        const heading = lines
           .slice(0, line)
           .reverse()
-          .find((row) => row.startsWith('## ')) ?? '';
+          .find((row) => level.test(row));
 
-      const sections = placements
-        .filter((placement) => placement.answer === '' && !isRecap(placement))
-        .map(({ line }) => headingOf(line));
+        return `${home ? size : ''} ${heading ?? ''}`;
+      };
+
+      const sections = placements.filter((placement) => placement.answer === '' && !isRecap(placement)).map(sectionOf);
 
       expect(new Set(sections).size).toBe(sections.length);
-      const home = /^pages\/(?:en\/)?index\.mdx$/.test(path);
 
       expect(placements.filter(({ size }) => size === 'big').length).toBeLessThanOrEqual(home ? Infinity : 1);
     },

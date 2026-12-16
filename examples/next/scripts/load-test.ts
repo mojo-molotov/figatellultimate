@@ -729,8 +729,8 @@ const budgets: [string, number, number][] = [
     (sizes.get(url)?.jsGzip ?? Infinity) / KB,
     240,
   ]),
-  // The home includes the seven reasons, the full editorial questions and their illustrated sections.
-  ['HTML gzip of / (kB)', (sizes.get('/')?.htmlGzip ?? Infinity) / KB, 25],
+  // The home includes the seven reasons and their questions, the full editorial questions and their illustrated sections.
+  ['HTML gzip of / (kB)', (sizes.get('/')?.htmlGzip ?? Infinity) / KB, 27],
   ['HTML gzip of /blog (kB)', (sizes.get('/blog')?.htmlGzip ?? Infinity) / KB, 13],
   // `/docs` prerenders a paginated section list with desktop image preloads and anti-CLS pagination fallbacks.
   ['HTML gzip of /docs (kB)', (sizes.get('/docs')?.htmlGzip ?? Infinity) / KB, 14],

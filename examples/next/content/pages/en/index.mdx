@@ -21,37 +21,67 @@ figatellultimate grew out of small frustrations with static site generators, whe
 
 ### Reason #1: your mistakes stay between us
 
-A misspelled tag, for instance, quietly created a new tag page with a single post on it. The build now rejects any tag you haven’t declared. It also suggests the closest declared tag. Rename a cover, and the page used to show an empty frame. Every missing image is now reported, and so are two pages that claim the same URL. As long as a mistake remains, the live version stays as it is.
+<Corsicamon who="casu-martzu" size="mini" mood="suspicious">
+  If I misspell a tag, will my readers see it?
+</Corsicamon>
+
+No. Until now, a misspelled tag quietly created a new tag page with a single post on it. The build now rejects any tag you haven’t declared. It also suggests the closest declared tag. Rename a cover, and the page used to show an empty frame. Every missing image is now reported, and so are two pages that claim the same URL. As long as a mistake remains, the live version stays as it is.
 
 ### Reason #2: a whole blog in one command
 
-With Next.js, a blog is built piece by piece: the categories, the tags, the author pages, the filters, the RSS feed. Here, a single command adds all of it to your site. It reads your files first and stops before writing if one of them contradicts it, so it never overwrites your work. The same command also adds landing pages, a search feature or one more language. The files it creates then live in your project, where you edit them like any other.
+<Corsicamon who="castagna" size="mini" mood="thinking">
+  Do I have to put my blog together myself?
+</Corsicamon>
+
+No. With Next.js, a blog is usually built piece by piece: the categories, the tags, the author pages, the filters, the RSS feed. Here, a single command adds all of it to your site. It reads your files first and stops before writing if one of them contradicts it, so it never overwrites your work. The same command also adds landing pages, a search feature or one more language. The files it creates then live in your project, where you edit them like any other.
 
 ### Reason #3: your readers filter, sort and share
 
-On most blogs, a tag leads to a list, and the choice ends there. Here, readers combine several tags and several authors, then sort by date or by title. The list changes at once, without reloading the page. Every selection has its own address, so they can bookmark it or send it to a colleague.
+<Corsicamon who="fiadone" size="mini" mood="smiling">
+  Will my readers be able to pick several tags at once?
+</Corsicamon>
+
+Yes. On most blogs, a tag leads to a list, and the choice ends there. Here, readers combine several tags and several authors, then sort by date or by title. The list changes at once, without reloading the page. Every selection has its own address, so they can bookmark it or send it to a colleague.
 
 ### Reason #4: rock-solid i18n, out of the box
 
-Internationalization is often set up by hand, and what was forgotten shows up once the site is live. Here, the build compares all the languages: a missing translation key stops it, and an unused one is reported. It even checks the plural forms, language by language. The hreflang tags and the sitemap link the versions of a page, so that search engines offer the right one. Arabic and other right-to-left languages are laid out the right way.
-
-<Corsicamon who="pietra" size="big" mood="in-love">
-  Everything is in your language, down to the last button.
+<Corsicamon who="coppa" size="mini" mood="scared">
+  If I forget to translate a button, does my site go live like that?
 </Corsicamon>
+
+No. Internationalization is often set up by hand, and what was forgotten shows up once the site is live. Here, the build compares all the languages: a missing translation key stops it, and an unused one is reported. It even checks the plural forms, language by language. The hreflang tags and the sitemap link the versions of a page, so that search engines offer the right one. Arabic and other right-to-left languages are laid out the right way.
 
 ### Reason #5: your templates are real code
 
-Templates were written in a language of their own, which the code editor couldn’t check. They’re now React components, which your editor completes and checks like the rest of your code. It even underlines the line of a component that refers to a deleted post. It works the other way round too, since a post can call a component in the middle of its text to show a chart or a demo.
+<Corsicamon who="donkey-sausage" size="mini" mood="shy">
+  Do I have to learn a template language?
+</Corsicamon>
+
+No. Templates were written in a language of their own, which the code editor couldn’t check. They’re now React components, which your editor completes and checks like the rest of your code. It even underlines the line of a component that refers to a deleted post. It works the other way round too, since a post can call a component in the middle of its text to show a chart or a demo.
 
 ### Reason #6: your AI agent stops guessing
 
-An agent new to a site has to guess its rules, so it files a post in the wrong place or makes up a tag. Here, it starts by asking for the project’s map, with the languages, the folders and the accepted tags. The build then checks everything it wrote. Its message names the file to fix and suggests a correction, so the agent knows what to do. Your readers have assistants too, which can read the pages you choose in Markdown.
+<Corsicamon who="figatellu" size="mini" mood="suspicious">
+  Can I hand a post over to my AI agent?
+</Corsicamon>
+
+Yes. An agent new to a site usually has to guess its rules, so it files a post in the wrong place or makes up a tag. Here, it starts by asking for the project’s map, with the languages, the folders and the accepted tags. The build then checks everything it wrote. Its message names the file to fix and suggests a correction, so the agent knows what to do. Your readers have assistants too, which can read the pages you choose in Markdown.
 
 ### Reason #7: zero vendor lock-in
 
-With a no-code tool, your site lives with its vendor, and leaving often means starting over. Here, your posts are Markdown files kept in your repository, with no database to install or back up. The site itself is an ordinary Next.js project, where you add the pages and components you want. Host it on your own server or go serverless, it’s up to you. And if your site already exists, it keeps its pages and makes room for a blog or documentation beside them.
+<Corsicamon who="prisuttu" size="mini" mood="thinking">
+  If I change my mind one day, can I leave with my posts?
+</Corsicamon>
+
+Yes. With a no-code tool, your site lives with its vendor, and leaving often means starting over. Here, your posts are Markdown files kept in your repository, with no database to install or back up. The site itself is an ordinary Next.js project, where you add the pages and components you want. Host it on your own server or go serverless, it’s up to you. And if your site already exists, it keeps its pages and makes room for a blog or documentation beside them.
 
 <CallToAction href="/en/docs/installation">Create my first site</CallToAction>
+
+<Corsicamon who="pietra" size="big" mood="in-love">
+  Your mistakes are stopped before they go live. The blog arrives in one command, and your readers filter it as they
+  please. Your editor checks your templates, your AI agent knows the rules, and your files stay yours. Everything is in
+  your language, down to the last button.
+</Corsicamon>
 
 ## Is it for you?
 

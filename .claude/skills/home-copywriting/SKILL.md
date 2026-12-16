@@ -70,6 +70,8 @@ Write each one as a dense paragraph of four to seven sentences: the irritation a
 
 Six or seven reasons, the strongest first. The last says what stays the reader's, against no-code tools: files in their repository, no database, an ordinary Next.js project, the host they choose. No function, package or option name: that is the documentation's.
 
+Each reason opens on the question a visitor would ask about it, a mini Corsicamon's, and its paragraph opens on the answer (« Non. », « Oui. »): seven reasons, seven Corsicamons. The eighth, under the button that closes them, sums them all up in its bubble.
+
 A reason takes its subject whole: what it says leaves the audience section and the questions, so that nothing on the page is read twice.
 
 ## Audience

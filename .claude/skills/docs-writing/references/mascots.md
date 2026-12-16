@@ -28,7 +28,7 @@ Most paragraphs get none. Every documentation page but its index asks one or two
 
 On a long page, find the gaps before writing a question: the scanner reports every stretch of more than 150 lines without one (`question-gap`), and the gaps are where a reader goes a long way without a use case. When one `##` section is long and already holds its question (the configuration's « Collections », with its grammar, options, metadata, folder pages and pages for LLMs), promote its subjects to sections of their own (« Métadonnées », « Pages de dossier »): each gets its question, and the table of contents reads better. Never relax the one-per-section rule to fit more. When asked for candidate questions, list one per gap and section, each with its use case and its one-line answer, and expect to write them all: a reference page carries more of them than seems reasonable at first.
 
-Every answer is checked in the code before it is written, and says what the reader must do for it to be true, all of it: « Oui. Avec `trailingSlash: true`, chaque adresse que le site génère finit par une barre oblique. Donnez la même valeur à `trailingSlash` dans `next.config.ts`, pour que Next les serve telles quelles. » A draft « s’affiche pendant que vous écrivez, en développement, et reste hors du build de production »: read in the CLI before written. No ease in the bubble or the answer (« juste », « en quelques lignes », "just"): the scanner flags them. The one exception is a list of frequently asked questions, such as the home page's: an accordion (`<Questions>`) where each question (`<Question>`) has its mini.
+Every answer is checked in the code before it is written, and says what the reader must do for it to be true, all of it: « Oui. Avec `trailingSlash: true`, chaque adresse que le site génère finit par une barre oblique. Donnez la même valeur à `trailingSlash` dans `next.config.ts`, pour que Next les serve telles quelles. » A draft « s’affiche pendant que vous écrivez, en développement, et reste hors du build de production »: read in the CLI before written. No ease in the bubble or the answer (« juste », « en quelques lignes », "just"): the scanner flags them. Two exceptions to one per section, both on the home page: its frequently asked questions, an accordion (`<Questions>`) where each question (`<Question>`) has its mini, and its reasons, each opening on the question it answers.
 
 When a page holds several, they follow the reader's train of thought: each question is the one the previous answer raises, or the next thing the same reader wonders. Read the bubbles alone, in order: they tell how a person thinks through the page.
 
@@ -83,7 +83,7 @@ Les résultats s’affichent pendant qu’ils tapent.
 
 ## 3. Big: a moment of the page
 
-A big Corsicamon takes room: centered, 14 to 18rem high, with an optional line above it. It marks a moment of the page rather than a question: the home page's welcome, the result a tutorial reaches, the reaction to a costly pitfall. One per page at most, and most pages have none. The home page is the exception: it gives life to several, one per section at most (its welcome under the headline, a moment of the why, the closing call to action), each saying a short fact, besides the minis of its FAQ.
+A big Corsicamon takes room: centered, 14 to 18rem high, with an optional line above it. It marks a moment of the page rather than a question: the home page's welcome, the result a tutorial reaches, the reaction to a costly pitfall. One per page at most, and most pages have none. The home page is the exception: it gives life to several, one per section at most (the recap of the reasons, the closing call to action), besides the minis of its reasons and of its FAQ. The recap stands under the button that closes the reasons: its bubble sums them up in a few sentences, and Pietra, who asks none of them, says it.
 
 On the home page only, Corsicamons also stroll across the screen now and then (`<CorsicamonParade />`, `components/corsicamon-parade.tsx`): several may be out at once, never two starting together, never the same one twice on screen, walking different ways; nothing strolls for a reader who asks for less motion. A post may have one Corsicamon of its own strolling (Castagna on its post), shown to every reader.
 
@@ -97,7 +97,7 @@ Its line, when there is one, is a short fact said by the character (« Le build 
 
 ### Closing recap
 
-A documentation page whose minis ask questions ends on a big Corsicamon, the last thing on the page, right before the previous and next buttons. It is the Corsicamon who asked the page's questions, `grinning`, its bubble saying in a sentence what the reader can now do (« Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la production. »), its `caption` naming it under the sprite (« Castagna vous félicite&nbsp;! », "Castagna congratulates you!"). The bubble is the one summing-up line a page keeps, and the caption the one cheer: they close the comic strip the questions opened. Never on the home page, which ends on its call to action, nor on a page without questions.
+A documentation page whose minis ask questions ends on a big Corsicamon, the last thing on the page, right before the previous and next buttons. It is the Corsicamon who asked the page's questions, `grinning`, its bubble saying in a sentence what the reader can now do (« Vous savez créer un site ou équiper un projet Next.js, puis le lancer en développement et le construire pour la production. »), its `caption` naming it under the sprite (« Castagna vous félicite&nbsp;! », "Castagna congratulates you!"). The bubble is the one summing-up line a page keeps, and the caption the one cheer: they close the comic strip the questions opened. Never with a caption on the home page, which ends on its call to action, nor on a page without questions.
 
 ```mdx
 <Corsicamon who="castagna" size="big" mood="grinning" caption="Castagna vous félicite&nbsp;!">
@@ -165,7 +165,7 @@ A question takes the mood of the reader asking it (`confused`, `thinking`, `surp
 - a sprite folder, a post about a Corsicamon or a table of them names one the Corsicadex does not have;
 - a sprite a page names does not exist (the MDX is not type-checked, so this is the check);
 - a mini's words are more than one paragraph, or do not end with `?`;
-- a section shows two (the questions of a `<Questions>` and the closing recap aside), or a page but the home page two big ones;
+- a section shows two (the questions of a `<Questions>` and the closing recap aside, and a mini under each reason of the home page), or a page but the home page two big ones;
 - a documentation page but its index asks no question, or shows two different Corsicamons;
 - two documentation pages next to each other in reading order show the same Corsicamon, or one shows on more pages than an even share among the eight;
 - a documentation page with minis does not end on its recap, or its caption does not name it; or another page has one;

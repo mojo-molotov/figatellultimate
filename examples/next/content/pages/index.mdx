@@ -21,37 +21,67 @@ figatellultimate est né d’agacements accumulés avec les générateurs de sit
 
 ### Raison #1&nbsp;: vos erreurs restent entre nous
 
-Un tag mal orthographié, par exemple, créait en silence une nouvelle page de tag avec un seul article dedans. Désormais, le build refuse tout tag qui n’a pas été déclaré. Il indique aussi le tag déclaré le plus proche. Une couverture renommée, elle, laissait un cadre vide sur la page. Chaque image introuvable est maintenant signalée, comme deux pages qui se disputent la même adresse. Tant qu’une erreur reste, la version en ligne ne bouge pas.
+<Corsicamon who="casu-martzu" size="mini" mood="suspicious">
+  Si je me trompe dans un tag, est-ce que mes lecteurs vont le voir&nbsp;?
+</Corsicamon>
+
+Non. Un tag mal orthographié créait jusqu’ici, en silence, une nouvelle page de tag avec un seul article dedans. Désormais, le build refuse tout tag qui n’a pas été déclaré. Il indique aussi le tag déclaré le plus proche. Une couverture renommée, elle, laissait un cadre vide sur la page. Chaque image introuvable est maintenant signalée, comme deux pages qui se disputent la même adresse. Tant qu’une erreur reste, la version en ligne ne bouge pas.
 
 ### Raison #2&nbsp;: un blog complet en une commande
 
-Avec Next.js, un blog se construit pièce par pièce&nbsp;: les catégories, les tags, les pages d’auteurs, les filtres, le flux RSS. Ici, une seule commande ajoute le tout à votre site. Elle lit d’abord vos fichiers et s’arrête avant d’écrire si l’un d’eux la contredit, donc elle n’écrase jamais votre travail. La même commande ajoute aussi des landing pages, une fonctionnalité de recherche ou une langue de plus. Les fichiers qu’elle crée vivent ensuite dans votre projet, où vous les modifiez comme les autres.
+<Corsicamon who="castagna" size="mini" mood="thinking">
+  Est-ce que je dois assembler mon blog moi-même&nbsp;?
+</Corsicamon>
+
+Non. Avec Next.js, un blog se construit d’ordinaire pièce par pièce&nbsp;: les catégories, les tags, les pages d’auteurs, les filtres, le flux RSS. Ici, une seule commande ajoute le tout à votre site. Elle lit d’abord vos fichiers et s’arrête avant d’écrire si l’un d’eux la contredit, donc elle n’écrase jamais votre travail. La même commande ajoute aussi des landing pages, une fonctionnalité de recherche ou une langue de plus. Les fichiers qu’elle crée vivent ensuite dans votre projet, où vous les modifiez comme les autres.
 
 ### Raison #3&nbsp;: vos lecteurs filtrent, trient et partagent
 
-Sur la plupart des blogs, un tag mène à une liste, et le choix s’arrête là. Ici, le lecteur croise plusieurs tags et plusieurs auteurs, puis trie par date ou par titre. La liste change aussitôt, sans recharger la page. Chaque sélection a sa propre adresse, donc il peut la garder en favori ou l’envoyer à un collègue.
+<Corsicamon who="fiadone" size="mini" mood="smiling">
+  Est-ce que mes lecteurs pourront choisir plusieurs tags à la fois&nbsp;?
+</Corsicamon>
+
+Oui. Sur la plupart des blogs, un tag mène à une liste, et le choix s’arrête là. Ici, le lecteur croise plusieurs tags et plusieurs auteurs, puis trie par date ou par titre. La liste change aussitôt, sans recharger la page. Chaque sélection a sa propre adresse, donc il peut la garder en favori ou l’envoyer à un collègue.
 
 ### Raison #4&nbsp;: une i18n blindée, clé en main
 
-L’internationalisation se règle souvent à la main, et ses oublis se découvrent en ligne. Ici, le build compare toutes les langues entre elles&nbsp;: une clé de traduction manquante l’arrête, et une clé inutilisée est signalée. Il vérifie même les formes du pluriel, langue par langue. Les balises hreflang et le sitemap relient les versions d’une même page, pour que les moteurs de recherche proposent la bonne. L’arabe et les autres langues écrites de droite à gauche s’affichent dans le bon sens.
-
-<Corsicamon who="pietra" size="big" mood="in-love">
-  Tout est dans votre langue, jusqu’au dernier bouton.
+<Corsicamon who="coppa" size="mini" mood="scared">
+  Si j’oublie de traduire un bouton, est-ce que mon site part en ligne comme ça&nbsp;?
 </Corsicamon>
+
+Non. L’internationalisation se règle souvent à la main, et ses oublis se découvrent en ligne. Ici, le build compare toutes les langues entre elles&nbsp;: une clé de traduction manquante l’arrête, et une clé inutilisée est signalée. Il vérifie même les formes du pluriel, langue par langue. Les balises hreflang et le sitemap relient les versions d’une même page, pour que les moteurs de recherche proposent la bonne. L’arabe et les autres langues écrites de droite à gauche s’affichent dans le bon sens.
 
 ### Raison #5&nbsp;: vos gabarits sont du vrai code
 
-Les gabarits s’écrivaient dans un langage à part, que l’éditeur de code ne savait pas vérifier. Ce sont maintenant des composants React, donc l’éditeur les complète et les vérifie comme le reste du code. Il souligne même la ligne d’un composant qui cite un article supprimé. Dans l’autre sens, un article peut appeler un composant au milieu de son texte, pour y glisser un graphique ou une démonstration.
+<Corsicamon who="donkey-sausage" size="mini" mood="shy">
+  Est-ce que je dois apprendre un langage de gabarits&nbsp;?
+</Corsicamon>
+
+Non. Les gabarits s’écrivaient dans un langage à part, que l’éditeur de code ne savait pas vérifier. Ce sont maintenant des composants React, donc l’éditeur les complète et les vérifie comme le reste du code. Il souligne même la ligne d’un composant qui cite un article supprimé. Dans l’autre sens, un article peut appeler un composant au milieu de son texte, pour y glisser un graphique ou une démonstration.
 
 ### Raison #6&nbsp;: votre agent IA ne devine plus
 
-Un agent qui découvre un site doit en deviner les règles, alors il range un article au mauvais endroit ou invente un tag. Ici, il commence par demander la carte du projet, avec les langues, les dossiers et les tags acceptés. Le build relit ensuite tout ce qu’il a écrit. Son message nomme le fichier à reprendre et propose une correction, donc l’agent sait quoi faire. Vos lecteurs ont eux aussi leurs assistants, qui peuvent lire en Markdown les pages que vous choisissez.
+<Corsicamon who="figatellu" size="mini" mood="suspicious">
+  Est-ce que je peux confier un article à mon agent IA&nbsp;?
+</Corsicamon>
+
+Oui. D’habitude, un agent qui découvre un site doit en deviner les règles, alors il range un article au mauvais endroit ou invente un tag. Ici, il commence par demander la carte du projet, avec les langues, les dossiers et les tags acceptés. Le build relit ensuite tout ce qu’il a écrit. Son message nomme le fichier à reprendre et propose une correction, donc l’agent sait quoi faire. Vos lecteurs ont eux aussi leurs assistants, qui peuvent lire en Markdown les pages que vous choisissez.
 
 ### Raison #7&nbsp;: zéro vendor lock-in
 
-Avec une solution no-code, votre site vit chez l’éditeur, et le quitter oblige souvent à tout refaire. Ici, vos articles sont des fichiers Markdown rangés dans votre dépôt, sans base de données à installer ni à sauvegarder. Le site lui-même est un projet Next.js ordinaire, où vous ajoutez les pages et les composants que vous voulez. Vous l’hébergez sur votre serveur ou en serverless, à vous de voir. Et si votre site existe déjà, il garde ses pages et accueille un blog ou une documentation à côté.
+<Corsicamon who="prisuttu" size="mini" mood="thinking">
+  Si je change d’avis un jour, est-ce que je peux repartir avec mes articles&nbsp;?
+</Corsicamon>
+
+Oui. Avec une solution no-code, votre site vit chez l’éditeur, et le quitter oblige souvent à tout refaire. Ici, vos articles sont des fichiers Markdown rangés dans votre dépôt, sans base de données à installer ni à sauvegarder. Le site lui-même est un projet Next.js ordinaire, où vous ajoutez les pages et les composants que vous voulez. Vous l’hébergez sur votre serveur ou en serverless, à vous de voir. Et si votre site existe déjà, il garde ses pages et accueille un blog ou une documentation à côté.
 
 <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
+
+<Corsicamon who="pietra" size="big" mood="in-love">
+  Vos erreurs sont arrêtées avant la mise en ligne. Le blog arrive en une commande, et vos lecteurs le filtrent à leur
+  guise. Votre éditeur relit vos gabarits, votre agent IA connaît les règles, et vos fichiers restent à vous. Tout est
+  dans votre langue, jusqu’au dernier bouton.
+</Corsicamon>
 
 ## Est-ce fait pour vous&nbsp;?
 
