@@ -59,8 +59,8 @@ The skill published for the users of the library, `examples/next/public/skills/u
 
 The repository follows **gitflow**; the gitflow skill has the commands.
 
-- `main` holds what is published, `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green, **merged by squash only**.
-- Work starts from `dev` on a `feature/<name>` branch, one subject per branch, and joins `dev`. A `release/<version>` branch starts from `main`, takes the content of `dev` and joins `main`; a `hotfix/<name>` branch starts from `main`, joins it, and is picked into `dev`.
+- `main` holds what is stable and tested, published or not, `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green, **merged by squash only**.
+- Work starts from `dev` on a `feature/<name>` branch, one subject per branch, and joins `dev`. A `batch/<date>` branch starts from `main`, takes the content of `dev` once it is all green, weekly workflows included, and joins `main`, which puts the site in production and publishes nothing. A `release/<version>` branch, only when the user decides to publish, starts from `main` and joins it; a `hotfix/<name>` branch starts from `main`, joins it, and is picked into `dev`.
 - "Commit and push" means: on the branch of that work, with its pull request to `dev`.
 - Checked by CI on every pull request (`tooling/gitflow.ts`) and by the `pre-push` hook.
 
